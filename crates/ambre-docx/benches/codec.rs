@@ -38,7 +38,7 @@ fn page(number: u32, document: &mut WordDocument) {
     }
     for at in 0..6 {
         let mut bold = Run::plain(WORDS);
-        bold.format.bold = Weight::Bold;
+        bold.format.bold = Some(Weight::Bold);
         document.body.push(paragraph(vec![
             Inline::Run(Run::plain(WORDS.repeat(6))),
             Inline::Run(bold),
@@ -50,6 +50,7 @@ fn page(number: u32, document: &mut WordDocument) {
             list: WordId::new(1),
             level: Bounded::<ListDepth>::MIN,
             kind: ListKind::Bullet,
+            marker: None,
         }),
         inlines: vec![Inline::Run(Run::plain(WORDS))],
         ..Paragraph::default()
@@ -88,6 +89,7 @@ fn page(number: u32, document: &mut WordDocument) {
         ..TableCell::default()
     };
     document.body.push(Block::Table(Table {
+        rules: ambre_docx::model::TableRules::Drawn,
         columns: Vec::new(),
         rows: vec![
             TableRow {

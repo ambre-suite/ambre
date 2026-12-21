@@ -17,8 +17,8 @@ const TWIPS_PER_PT: f32 = 20.0;
 pub(super) fn section(
     xml: &mut XmlWriter,
     page: Option<&PageSetup>,
-    header: Option<&RelId>,
-    footer: Option<&RelId>,
+    (header, footer): (Option<&RelId>, Option<&RelId>),
+    (header_height, footer_height): (Option<PrintLength<Pt>>, Option<PrintLength<Pt>>),
 ) {
     if page.is_none() && header.is_none() && footer.is_none() {
         return;
@@ -48,8 +48,8 @@ pub(super) fn section(
             ("w:right", twips(page.margins.right)),
             ("w:bottom", twips(page.margins.bottom)),
             ("w:left", twips(page.margins.left)),
-            ("w:header", "708".to_owned()),
-            ("w:footer", "708".to_owned()),
+            ("w:header", distance(page.margins.top, header_height)),
+            ("w:footer", distance(page.margins.bottom, footer_height)),
             ("w:gutter", "0".to_owned()),
         ];
         let margins: Vec<(&str, &str)> = margins.iter().map(|(k, v)| (*k, v.as_str())).collect();
@@ -101,4 +101,13 @@ pub(super) fn half_points(size: FontSize) -> String {
     )]
     let half = (size.points() * 2.0).round() as i64;
     half.to_string()
+}
+
+/// The distance of a band from the edge of the paper. It is Word's 708
+/// twips, or less when the band would reach past its margin. It rounds down
+/// to the twip (`ambre-spec-prose-import-export.md section 3`).
+fn distance(margin: PrintLength<Pt>, height: Option<PrintLength<Pt>>) -> String {
+    let room = height.map_or(f32::INFINITY, |height| (margin - height).get());
+    let points = (708.0 / TWIPS_PER_PT).min(room).max(0.0);
+    ((points * TWIPS_PER_PT).floor() as u32).to_string()
 }

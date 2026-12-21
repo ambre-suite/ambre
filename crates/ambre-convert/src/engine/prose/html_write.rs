@@ -188,6 +188,7 @@ impl Writer<'_> {
                 styled,
                 runs,
                 tabs,
+                format: _,
             } => {
                 // A stop and a named style have no form in the format, so
                 // they are lost.
@@ -197,7 +198,12 @@ impl Writer<'_> {
                 }
                 self.element("p", runs);
             }
-            IrBlock::Heading { style, level, runs } => {
+            IrBlock::Heading {
+                style,
+                level,
+                runs,
+                format: _,
+            } => {
                 if style.is_some() {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
@@ -212,6 +218,8 @@ impl Writer<'_> {
                 style,
                 runs,
                 children,
+                format: _,
+                marker: _,
             } => {
                 self.out.push_str("<li>");
                 if let IrListStyle::Todo(mark) = style {
@@ -228,7 +236,7 @@ impl Writer<'_> {
                 }
                 self.out.push_str("</li>\n");
             }
-            IrBlock::Table { merged, rows } => {
+            IrBlock::Table { merged, rows, .. } => {
                 if *merged == Merging::Merged {
                     self.report.approximated(UnsupportedFeature::MergedCells);
                 }
@@ -370,7 +378,7 @@ impl Writer<'_> {
                 close.push("</span>");
             }
             let flags: [(bool, &'static str, &'static str); 7] = [
-                (run.bold == Weight::Bold, "<strong>", "</strong>"),
+                (run.bold == Some(Weight::Bold), "<strong>", "</strong>"),
                 (run.italic == Slant::Italic, "<em>", "</em>"),
                 (run.underline == Underline::Underlined, "<u>", "</u>"),
                 (run.strikethrough == Strikethrough::Struck, "<s>", "</s>"),

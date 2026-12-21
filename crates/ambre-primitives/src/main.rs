@@ -32,6 +32,10 @@
 //!       counts the facts of the launcher's wiring over every unit;
 //!   * `check --unwrap-strict` also runs the strict unwrap report on the same
 //!     records, and prints both verdicts. It fails when either fails;
+//!   * `check --changed` reads only the crates of the change since the merge
+//!     base with `origin/main` (`scope.rs`, `ARCH-141` to `ARCH-143`). It
+//!     judges the keys and the lines of those crates alone, and leaves the
+//!     checks that join every crate to the full run;
 //!   * `--rekey` rewrites the key of a line whose item moved to another file
 //!     or module, in the three allowlists. One stale line and one unlisted
 //!     site must pair on the rest of the key (`rekey.rs`);
@@ -47,12 +51,20 @@
 mod aliases;
 mod allowlist;
 mod boundaries;
+/// The units an earlier run read, and the seal of each record.
+mod cache;
+/// The change a run reads, from git and cargo.
+mod changes;
 mod features;
 mod files;
+/// The lint lines narrowed to the crates of a change.
+mod narrow;
 mod newtypes;
 mod records;
 mod rekey;
 mod run;
+/// Which crates one run reads.
+mod scope;
 mod units;
 mod unwraps;
 mod views;
@@ -63,6 +75,7 @@ use std::process::ExitCode;
 
 use allowlist::{Allowlist, Category, Defect, HEADER};
 use records::Records;
+use scope::Scope;
 use unwraps::{Strictness, UNWRAP_ALLOWLIST};
 
 /// The allowlist, relative to the workspace root. It sits beside the other
@@ -72,7 +85,7 @@ const ALLOWLIST: &str = "specs/1-Foundations/ambre-primitives.tsv";
 /// What one run does.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
-    Check(Report),
+    Check(Report, Reach),
     Prune,
     Rekey,
     Unwrap(Strictness),
@@ -85,6 +98,15 @@ enum Report {
     Primitives,
     /// The primitive gate, then the strict unwrap report on the same records.
     WithStrictUnwrap,
+}
+
+/// Which crates `check` reads.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reach {
+    /// Every crate, and every check of the workspace.
+    Workspace,
+    /// The crates of the change since the merge base with `origin/main`.
+    Changed,
 }
 
 /// The verdict of one report.
@@ -119,8 +141,8 @@ impl Verdict {
     }
 }
 
-const USAGE: &str = "usage: ambre-primitives [check [--unwrap-strict] | --prune | --rekey | unwrap \
-                     [--strict]] [--records <dir>]";
+const USAGE: &str = "usage: ambre-primitives [check [--unwrap-strict] [--changed] | --prune | \
+                     --rekey | unwrap [--strict]] [--records <dir>]";
 
 /// The mode and the records directory the arguments name.
 fn arguments(args: &[String]) -> Result<(Mode, Option<PathBuf>), String> {
@@ -136,8 +158,12 @@ fn arguments(args: &[String]) -> Result<(Mode, Option<PathBuf>), String> {
         }
     }
     let mode = match words.as_slice() {
-        [] | ["check"] => Mode::Check(Report::Primitives),
-        ["check", "--unwrap-strict"] => Mode::Check(Report::WithStrictUnwrap),
+        [] | ["check"] => Mode::Check(Report::Primitives, Reach::Workspace),
+        ["check", "--unwrap-strict"] => Mode::Check(Report::WithStrictUnwrap, Reach::Workspace),
+        ["check", "--changed"] => Mode::Check(Report::Primitives, Reach::Changed),
+        ["check", "--unwrap-strict", "--changed"] | ["check", "--changed", "--unwrap-strict"] => {
+            Mode::Check(Report::WithStrictUnwrap, Reach::Changed)
+        }
         ["--prune"] => Mode::Prune,
         ["--rekey"] => Mode::Rekey,
         ["unwrap"] => Mode::Unwrap(Strictness::Report),
@@ -157,9 +183,36 @@ fn main() -> ExitCode {
         }
     };
     let root = workspace_root();
+    let scope = match mode {
+        Mode::Check(_, Reach::Changed) => match changes::scope(&root) {
+            Ok(scope) => scope,
+            Err(why) => {
+                eprintln!("primitives: {why}");
+                return ExitCode::FAILURE;
+            }
+        },
+        _ => Scope::Workspace,
+    };
+    if let Scope::Crates { read, .. } = &scope {
+        if read.is_empty() {
+            println!(
+                "primitives: no crate changed since the merge base with origin/main, so the \
+                 gate reads none. `just primitives-full` reads every crate"
+            );
+            return ExitCode::SUCCESS;
+        }
+        let names: Vec<&str> = read.iter().map(scope::CrateName::as_str).collect();
+        println!(
+            "primitives: reads the {} crates of the change: {}. Their dependents, the lines \
+             of every other crate and the checks that join every crate wait for \
+             `just primitives-full` (ARCH-143)",
+            names.len(),
+            names.join(", ")
+        );
+    }
     let (dir, compiled) = match given {
         Some(dir) => (dir, None),
-        None => match run::compile(&root) {
+        None => match run::compile(&root, &scope) {
             Ok(compiled) => (compiled.records.clone(), Some(compiled)),
             Err(errors) => {
                 for error in errors {
@@ -169,7 +222,8 @@ fn main() -> ExitCode {
             }
         },
     };
-    let records = Records::read(&dir);
+    let mut records = Records::read(&dir);
+    records.retain(&scope);
     if !records.errors.is_empty() {
         for error in &records.errors {
             eprintln!("primitives: {error}");
@@ -177,17 +231,17 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let verdict = match mode {
-        Mode::Unwrap(strictness) => unwraps(&records, &root, strictness),
+        Mode::Unwrap(strictness) => unwraps(&records, &root, strictness, &scope),
         Mode::Prune => prune(&records, &root),
         Mode::Rekey => rekey(&records, &root),
-        Mode::Check(report) => {
-            let primitives = gate(&records, &root, compiled.as_ref());
+        Mode::Check(report, _) => {
+            let primitives = gate(&records, &root, compiled.as_ref(), &scope);
             match report {
                 Report::Primitives => primitives,
                 Report::WithStrictUnwrap => {
                     // Both reports read the one set of records, and the second
                     // runs whatever the first says.
-                    let unwrap = unwraps(&records, &root, Strictness::Strict);
+                    let unwrap = unwraps(&records, &root, Strictness::Strict, &scope);
                     println!(
                         "primitives: the primitive gate {}, the strict unwrap report {}",
                         primitives.word(),
@@ -211,12 +265,13 @@ fn workspace_root() -> PathBuf {
         .to_path_buf()
 }
 
-/// The allowlist, parsed, or the errors that keep it from parsing.
-fn allowlist(root: &Path) -> Result<(Allowlist, PathBuf), Vec<String>> {
+/// The allowlist, parsed, each line of a crate `scope` does not read set
+/// aside, or the errors that keep it from parsing.
+fn allowlist(root: &Path, scope: &Scope) -> Result<(Allowlist, PathBuf), Vec<String>> {
     let path = root.join(ALLOWLIST);
     let text =
         std::fs::read_to_string(&path).map_err(|_| vec![format!("cannot read {ALLOWLIST}")])?;
-    let list = Allowlist::parse(&text).map_err(|errors| {
+    let list = Allowlist::parse(&scope::masked(&text, scope)).map_err(|errors| {
         errors
             .into_iter()
             .map(|e| format!("{ALLOWLIST}: {e}"))
@@ -226,12 +281,14 @@ fn allowlist(root: &Path) -> Result<(Allowlist, PathBuf), Vec<String>> {
 }
 
 /// The unwrap report: each refusal, then the counts.
-fn unwraps(records: &Records, root: &Path, strictness: Strictness) -> Verdict {
+fn unwraps(records: &Records, root: &Path, strictness: Strictness, scope: &Scope) -> Verdict {
     for (key, at) in &records.unwraps {
         println!("{at}: {key}");
     }
     println!("unwrap: {} refusals", records.unwraps.len());
-    let text = std::fs::read_to_string(root.join(UNWRAP_ALLOWLIST)).ok();
+    let text = std::fs::read_to_string(root.join(UNWRAP_ALLOWLIST))
+        .ok()
+        .map(|text| scope::masked(&text, scope));
     let keys = records.unwraps.iter().map(|(key, _)| key.as_str());
     let judgement = match unwraps::judge(keys, text.as_deref(), strictness) {
         Ok(judgement) => judgement,
@@ -259,7 +316,7 @@ fn unwraps(records: &Records, root: &Path, strictness: Strictness) -> Verdict {
 /// Removes the lines that name no site, and the census lines that name no
 /// newtype.
 fn prune(records: &Records, root: &Path) -> Verdict {
-    let (list, path) = match allowlist(root) {
+    let (list, path) = match allowlist(root, &Scope::Workspace) {
         Ok(found) => found,
         Err(errors) => {
             for error in errors {
@@ -320,8 +377,15 @@ fn rekey(records: &Records, root: &Path) -> Verdict {
 }
 
 /// The primitive gate on one set of records. `compiled` carries the features
-/// of the compiles, absent when the records come from an earlier run.
-fn gate(records: &Records, root: &Path, compiled: Option<&run::Compiled>) -> Verdict {
+/// of the compiles, absent when the records come from an earlier run. A run
+/// on a change skips the checks that join every crate (`ARCH-142`).
+fn gate(
+    records: &Records,
+    root: &Path,
+    compiled: Option<&run::Compiled>,
+    scope: &Scope,
+) -> Verdict {
+    let whole = *scope == Scope::Workspace;
     let mut failed = false;
     let mut report = |what: &str, refusals: Vec<String>| {
         for refusal in &refusals {
@@ -332,7 +396,7 @@ fn gate(records: &Records, root: &Path, compiled: Option<&run::Compiled>) -> Ver
             failed = true;
         }
     };
-    if let Some(compiled) = compiled {
+    if let Some(compiled) = compiled.filter(|_| whole) {
         report(
             "the feature check (ARCH-033)",
             features::check(root, &compiled.features),
@@ -340,19 +404,25 @@ fn gate(records: &Records, root: &Path, compiled: Option<&run::Compiled>) -> Ver
     }
     report(
         "the file check (ARCH-033, ARCH-046, UI-THREAD-062)",
-        files::check(root, &records.files),
+        files::check(root, &records.files, scope),
     );
-    let census = std::fs::read_to_string(root.join(newtypes::NEWTYPES)).ok();
+    let census = std::fs::read_to_string(root.join(newtypes::NEWTYPES))
+        .ok()
+        .map(|text| scope::masked(&text, scope));
     let found = records.newtypes.keys().cloned().collect();
     report(
         "the newtype census (ARCH-062)",
         newtypes::judge(census.as_deref(), &found),
     );
-    let spec = std::fs::read_to_string(root.join(aliases::SPEC)).ok();
-    report(
-        "the bare-alias check (ambre-spec-newtypes.md section 3)",
-        aliases::judge(spec.as_deref(), records),
-    );
+    // The families table is held against the generics of ambre-core. A run
+    // on a change reads them only when one of its crates depends on it.
+    if whole || !records.generics.is_empty() {
+        let spec = std::fs::read_to_string(root.join(aliases::SPEC)).ok();
+        report(
+            "the bare-alias check (ambre-spec-newtypes.md section 3)",
+            aliases::judge(spec.as_deref(), records),
+        );
+    }
     let manifests = boundaries::metadata(root)
         .and_then(|text| boundaries::Graph::parse(&text))
         .map_or_else(
@@ -368,22 +438,24 @@ fn gate(records: &Records, root: &Path, compiled: Option<&run::Compiled>) -> Ver
         "the crate boundaries of the manifests (ambre-spec-architecture.md section 2)",
         manifests,
     );
-    report(
-        "the one wire definition (ARCH-006)",
-        boundaries::wire(records),
-    );
-    report(
-        "the launcher's wiring (ambre-spec-architecture.md section 2)",
-        boundaries::wiring(records),
-    );
-    report(
-        "the open-time create (CHROME-037)",
-        boundaries::chrome::facts(records),
-    );
-    report(
-        "the views, the shell signals and the client build (ambre-spec-ui.md section 2)",
-        views::views(records),
-    );
+    if whole {
+        report(
+            "the one wire definition (ARCH-006)",
+            boundaries::wire(records),
+        );
+        report(
+            "the launcher's wiring (ambre-spec-architecture.md section 2)",
+            boundaries::wiring(records),
+        );
+        report(
+            "the open-time create (CHROME-037)",
+            boundaries::chrome::facts(records),
+        );
+        report(
+            "the views, the shell signals and the client build (ambre-spec-ui.md section 2)",
+            views::views(records),
+        );
+    }
     for (check, message) in &records.refusals {
         eprintln!("primitives: {check}: {message}");
     }
@@ -396,7 +468,7 @@ fn gate(records: &Records, root: &Path, compiled: Option<&run::Compiled>) -> Ver
         );
         failed = true;
     }
-    let list = match allowlist(root) {
+    let list = match allowlist(root, scope) {
         Ok((list, _)) => list,
         Err(errors) => {
             for error in errors {

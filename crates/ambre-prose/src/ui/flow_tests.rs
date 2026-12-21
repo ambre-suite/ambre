@@ -137,14 +137,23 @@ fn a_flow_shows_each_footnote_after_the_block_that_calls_it() {
         .into_iter()
         .find(|slot| slot.footnote_id == note.footnote_id)
         .expect("the slice shows the note");
-    let separator = crate::logic::layout::place::NOTE_SEPARATOR;
+    // The note stands below one line of the document's text set single
+    // (`PROSE-167`): taller than the bare rule, shorter than two lines.
+    let defaults = crate::logic::document::read_defaults(state.document(), state.roots());
+    let size = Px::<Doc>::new(defaults.font_size.points() * 96.0 / 72.0);
     let note_top = column(note.page, slot.top);
+    let band = note_top - text_bottom;
     assert!(
-        (note_top - (text_bottom + separator)).abs() < Px::<Doc>::new(0.01),
-        "{note_top:?} against {text_bottom:?}"
+        band >= size && band <= size * 2.0,
+        "{note_top:?} against {text_bottom:?}: a band of {band:?} for text of {size:?}"
     );
     let next = &layout.blocks[index + 1];
-    assert!(column(next.page_start, next.y_in_page) >= note_top + note.height);
+    assert!(
+        column(next.page_start, next.y_in_page) + Px::<Doc>::new(0.01) >= note_top + note.height,
+        "next {:?} note {note_top:?} + {:?}",
+        column(next.page_start, next.y_in_page),
+        note.height
+    );
     let surface = {
         let mut surface = RecordingSurface::new();
         ui.paint(&mut surface, &palette());

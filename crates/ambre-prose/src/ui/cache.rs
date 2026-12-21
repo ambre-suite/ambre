@@ -72,6 +72,8 @@ pub struct GlyphRunAt {
 pub enum RunKey {
     Block(TreeID),
     Note(Id<Footnote>),
+    /// The marker of a list item, beside its text.
+    Marker(TreeID),
 }
 
 /// The drawing half of a run: where each of its glyph runs sits, in the

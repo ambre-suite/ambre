@@ -62,7 +62,7 @@ pub use display::{
 };
 pub use element::{BoolOp, ElementKind, ShapeKind, Sources};
 pub use error::ToileError;
-pub use event::{SelectionStats, StatsRequestKind, ToileEvent};
+pub use event::{MediaResolution, SelectionStats, StatsRequestKind, ToileEvent};
 pub use geometry::{
     Anchor, Cap, EndCaps, InputFocus, MAX_ZOOM, MIN_ZOOM, PathType, StrokePoint, Viewport,
     ZOOM_RANGE,

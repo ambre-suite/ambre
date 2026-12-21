@@ -98,10 +98,11 @@ impl<'a> Writer<'a> {
         let Some(first) = paragraphs.first().and_then(|p| p.list) else {
             return;
         };
-        let mut levels: Vec<Option<ListKind>> = vec![None; 9];
+        let mut levels: Vec<Option<(ListKind, Option<ambre_docx::model::MarkerText>)>> =
+            vec![None; 9];
         for membership in paragraphs.iter().filter_map(|p| p.list) {
             if let Some(slot) = levels.get_mut(usize::from(membership.level.get())) {
-                slot.get_or_insert(membership.kind);
+                slot.get_or_insert((membership.kind, membership.marker));
             }
         }
         // Each list carries an id, so a later list of the same Word list
@@ -195,7 +196,10 @@ impl<'a> Writer<'a> {
         for (before, inlines) in pieces {
             let style = self.styles.paragraph(ParagraphStyle {
                 parent: parent.clone(),
-                align: paragraph.align,
+                format: ambre_docx::model::ParagraphFormat {
+                    align: paragraph.align,
+                    ..paragraph.format
+                },
                 tabs: paragraph.tabs.clone(),
                 before,
             });
@@ -236,9 +240,12 @@ impl<'a> Writer<'a> {
                 fills.push(fill);
             }
         }
+        // A table that draws its lines gives each cell a border, which reads
+        // back as such (`ambre-spec-prose-import-export.md section 3`).
+        let ruled = table.rules == ambre_docx::model::TableRules::Drawn;
         self.styles
             .tables
-            .push((table.columns.clone(), fills.clone()));
+            .push((table.columns.clone(), fills.clone(), ruled));
         let name = format!("Table{}", self.styles.tables.len());
         let mut xml = XmlWriter::fragment();
         xml.open("table:table", &[("table:name", &name)]);
@@ -300,7 +307,9 @@ impl<'a> Writer<'a> {
                 let span_text = span.to_string();
                 let rows = 1 + merged_below(table, at, column);
                 let rows_text = rows.to_string();
-                let fill_name = fill.map(|f| format!("{name}.F{}", f + 1));
+                let fill_name = fill
+                    .map(|f| format!("{name}.F{}", f + 1))
+                    .or_else(|| ruled.then(|| format!("{name}.R")));
                 let mut attrs: Vec<(&str, &str)> = vec![("office:value-type", "string")];
                 if let Some(fill_name) = &fill_name {
                     attrs.push(("table:style-name", fill_name));

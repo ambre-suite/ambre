@@ -333,6 +333,8 @@ async fn the_format_bar_announces_the_registry_labels() {
             ambre_core::Px::<ambre_core::View>::new(100.0),
         )),
         active: None,
+        values: None,
+        held: true,
     });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -571,6 +573,8 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
     signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
         anchor: Some(ambre_core::Point::default()),
         active: None,
+        values: None,
+        held: true,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -631,6 +635,8 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
     signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
         anchor: Some(ambre_core::Point::default()),
         active: None,
+        values: None,
+        held: true,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -1143,6 +1149,8 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
             ambre_core::Px::<ambre_core::View>::new(100.0),
         )),
         active: None,
+        values: None,
+        held: true,
     });
     let panel = mount_prose_panel(signals);
     let bar = mount_in_container(
@@ -1223,6 +1231,8 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
     signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
         anchor: Some(ambre_core::Point::default()),
         active: None,
+        values: None,
+        held: true,
     });
     leptos::task::tick().await;
     assert!(!in_panel(), "a selection");
@@ -1353,10 +1363,12 @@ async fn the_mode_chip_reads_editing_or_suggesting() {
 fn selection_with(signals: ProseSignals, values: ambre_prose::message::SelectionValues) {
     signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
         anchor: Some(ambre_core::Point::default()),
+        values: Some(values.clone()),
         active: Some(ambre_prose::message::ActiveMarks {
             values,
             ..ambre_prose::message::ActiveMarks::default()
         }),
+        held: true,
     });
 }
 
@@ -1516,6 +1528,82 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
         Some(ambre_prose::ui::toolbar::BarPrompt::Link)
     );
     assert_eq!(signals.text_write.get_untracked().map(|w| w.value), None);
+    root.remove();
+}
+
+/// A list button pressed over paragraphs that are already its list takes
+/// the list off, back to body paragraphs. Over a mixed selection it makes
+/// them all its list (`PROSE-UI-406`).
+#[wasm_bindgen_test]
+async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
+    use ambre_chrome::commands::Reading;
+    use ambre_prose::message::{ListStyle, OrderedStyle, ParagraphKind, SelectionValues};
+    use ambre_prose::ui::panel::TextValue;
+    let numbered = ParagraphKind::List(ListStyle::Ordered(OrderedStyle::Decimal));
+    let signals = ProseSignals::new();
+    selection_with(
+        signals,
+        SelectionValues {
+            kind: Reading::Uniform(Some(numbered)),
+            ..SelectionValues::default()
+        },
+    );
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let button = |root: &web_sys::Element| -> web_sys::HtmlElement {
+        root.query_selector("[aria-label=\"Numbered list\"]")
+            .unwrap()
+            .unwrap()
+            .dyn_into()
+            .unwrap()
+    };
+    assert_eq!(
+        button(&root).get_attribute("aria-pressed").as_deref(),
+        Some("true")
+    );
+    button(&root).click();
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::Kind(ParagraphKind::Body)),
+        "a numbered paragraph goes back to a body paragraph"
+    );
+    signals.text_write.set(None);
+    selection_with(
+        signals,
+        SelectionValues {
+            kind: Reading::Mixed,
+            ..SelectionValues::default()
+        },
+    );
+    leptos::task::tick().await;
+    button(&root).click();
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::Kind(numbered)),
+        "a mixed selection becomes the list"
+    );
+    // The bulleted list takes itself off the same way.
+    signals.text_write.set(None);
+    selection_with(
+        signals,
+        SelectionValues {
+            kind: Reading::Uniform(Some(ParagraphKind::List(ListStyle::Bullet))),
+            ..SelectionValues::default()
+        },
+    );
+    leptos::task::tick().await;
+    let bullets: web_sys::HtmlElement = root
+        .query_selector("[aria-label=\"Bulleted list\"]")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    bullets.click();
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::Kind(ParagraphKind::Body)),
+        "a bulleted paragraph goes back to a body paragraph"
+    );
     root.remove();
 }
 

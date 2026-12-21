@@ -215,6 +215,15 @@ crate::define_flag! {
         /// A line through the middle of the glyphs.
         Struck,
     }
+
+    /// Whether a run of text is drawn in the case it was typed in, or in
+    /// capitals. Capitals are a look over the text as typed: the characters
+    /// stay as typed.
+    pub enum Casing {
+        AsTyped,
+        /// Each letter drawn as its capital.
+        Capitals,
+    }
 }
 
 /// How a line of text wider than its box is laid out: overflow, wrap or
@@ -340,6 +349,17 @@ impl FontFamily {
         }
     }
 
+    /// Whether a line of the family may break where the source did not.
+    /// No face ships for the family, or its face has other widths
+    /// (`ambre-spec-prose-import-export.md section 3`).
+    #[must_use]
+    pub fn is_approximated(&self) -> bool {
+        match self {
+            Self::Other(_) => !self.metric_face().is_some_and(MetricFace::holds_widths),
+            Self::Sans | Self::Serif | Self::Mono => false,
+        }
+    }
+
     /// The label the panel shows for the family: its own name, then the face
     /// that draws it when a metric face stands in (`CANVAS-104`).
     #[must_use]
@@ -353,13 +373,15 @@ impl FontFamily {
     }
 }
 
-/// A face that ships under a free licence with the advance widths of a
-/// family Ambre cannot ship (`CANVAS-101`).
+/// A face that ships under a free licence and stands in for a family Ambre
+/// cannot ship (`CANVAS-101`).
 ///
 /// An imported document names the family its author's machine held. Each
-/// face here has the same advance widths as that family, so a line of the
-/// document breaks where it broke on that machine. The faces are lazy: a
-/// peer fetches one from its own origin when a document names its family.
+/// face but EB Garamond has the same advance widths as that family. A line
+/// of the document then breaks where it broke on that machine. No free face
+/// holds the widths of Garamond, so EB Garamond keeps its design alone. The
+/// faces are lazy: a peer fetches one from its own origin when a document
+/// names its family.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum MetricFace {
     /// Gelasio, for Georgia.
@@ -374,17 +396,20 @@ pub enum MetricFace {
     Tinos,
     /// Cousine, for Courier New.
     Cousine,
+    /// EB Garamond, for Garamond: the same design, with its own widths.
+    EbGaramond,
 }
 
 impl MetricFace {
     /// Every metric face, in a fixed order.
-    pub const ALL: [MetricFace; 6] = [
+    pub const ALL: [MetricFace; 7] = [
         MetricFace::Gelasio,
         MetricFace::Carlito,
         MetricFace::Caladea,
         MetricFace::Arimo,
         MetricFace::Tinos,
         MetricFace::Cousine,
+        MetricFace::EbGaramond,
     ];
 
     /// The family name the face registers under, read from its name table.
@@ -397,6 +422,7 @@ impl MetricFace {
             MetricFace::Arimo => "Arimo",
             MetricFace::Tinos => "Tinos",
             MetricFace::Cousine => "Cousine",
+            MetricFace::EbGaramond => "EB Garamond",
         }
     }
 
@@ -407,10 +433,46 @@ impl MetricFace {
             MetricFace::Gelasio => &["Georgia"],
             MetricFace::Carlito => &["Calibri"],
             MetricFace::Caladea => &["Cambria"],
-            MetricFace::Arimo => &["Arial"],
+            MetricFace::Arimo => &["Arial", "Helvetica"],
             MetricFace::Tinos => &["Times New Roman", "Times"],
             MetricFace::Cousine => &["Courier New", "Courier"],
+            MetricFace::EbGaramond => &["Garamond"],
         }
+    }
+
+    /// The height of a line of the family the face stands in for, over its
+    /// font size. It is its ascent and its descent, as Word and Google Docs
+    /// read them. A line spacing of one is this height, so EB Garamond spaces as
+    /// Garamond does, though its own face is taller.
+    #[must_use]
+    pub fn line_factor(self) -> f32 {
+        match self {
+            MetricFace::Gelasio => 1.1362,
+            MetricFace::Carlito => 1.2207,
+            MetricFace::Caladea | MetricFace::EbGaramond => 1.1719,
+            MetricFace::Arimo | MetricFace::Tinos => 1.1499,
+            MetricFace::Cousine => 1.1328,
+        }
+    }
+
+    /// The room set after each character, over the font size, so a line is
+    /// as long as in the family the face stands in for. EB Garamond draws
+    /// about 3.5 % narrower than Garamond, measured on Word's own lines; the
+    /// faces that hold the widths add none.
+    #[must_use]
+    pub fn tracking(self) -> f32 {
+        match self {
+            MetricFace::EbGaramond => 0.015,
+            _ => 0.0,
+        }
+    }
+
+    /// Whether the face holds the advance widths of the families it stands
+    /// in for. A line set in it then breaks where it broke in the source, so
+    /// an import names no approximation (`ambre-spec-prose-import-export.md section 3`).
+    #[must_use]
+    pub fn holds_widths(self) -> bool {
+        !matches!(self, MetricFace::EbGaramond)
     }
 
     /// The face a family label names, ignoring ASCII case: one of the

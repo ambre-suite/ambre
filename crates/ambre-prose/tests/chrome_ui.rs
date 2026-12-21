@@ -204,6 +204,8 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
     signals.toolbar.set(ToolbarState {
         anchor: Some(at(200.0, 100.0)),
         active: None,
+        values: None,
+        held: true,
     });
     leptos::task::tick().await;
     assert!(one(&root, ".ambre-format-bar").is_some());
@@ -216,6 +218,8 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
             italic: TriState::Mixed,
             ..ActiveMarks::default()
         }),
+        values: None,
+        held: true,
     });
     leptos::task::tick().await;
     assert_eq!(pressed(&root), ["true", "mixed", "false", "false"]);
@@ -235,6 +239,8 @@ async fn a_control_press_hands_its_command_back_and_keeps_the_focus() {
     signals.toolbar.set(ToolbarState {
         anchor: Some(at(200.0, 100.0)),
         active: None,
+        values: None,
+        held: true,
     });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -648,6 +654,8 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
     signals.toolbar.set(ToolbarState {
         anchor: Some(at(200.0, 100.0)),
         active: None,
+        values: None,
+        held: true,
     });
     let root = mount_in_container(move || {
         view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -815,6 +823,8 @@ fn a_selection(active: Option<ActiveMarks>) -> ToolbarState {
     ToolbarState {
         anchor: Some(at(200.0, 100.0)),
         active,
+        values: None,
+        held: true,
     }
 }
 
@@ -959,5 +969,107 @@ async fn the_keyboard_key_hides_the_keyboard_and_writes_nothing() {
         "the same selection"
     );
     pipe.remove();
+    root.remove();
+}
+
+/// A scroll bar of a 600 px canvas on 40 pages, the canvas on the fifth
+/// page. The thumb is 60 px long and 100 px down its track.
+fn a_scroll_bar() -> ambre_prose::ui::scroll_bar::ScrollBar {
+    ambre_prose::ui::scroll_bar::ScrollBar {
+        canvas_width: Px::<View>::new(900.0),
+        track: Px::<View>::new(600.0),
+        thumb_top: Px::<View>::new(100.0),
+        thumb_length: Px::<View>::new(60.0),
+        page: Pos::new(4),
+        page_count: ambre_core::index::Len::new(40),
+    }
+}
+
+/// `PROSE-UI-405`: the bar sits over the right edge of the canvas, its
+/// thumb where the view placed it. A drag of the thumb hands back the top
+/// the pointer asks for. The same element follows the view, and a label
+/// names the page while it moves (`PROSE-UI-403`). A press on the track
+/// hands back the side it fell on (`PROSE-UI-402`), and a bar the view
+/// takes away leaves the page.
+#[wasm_bindgen_test]
+async fn the_scroll_bar_sits_on_the_canvas_edge_and_hands_back_each_move() {
+    use ambre_prose::ui::scroll_bar::{BarJump, TrackSide};
+    let signals = ProseSignals::new();
+    signals.canvas_origin.set(origin());
+    let root = mount_in_container(move || view! { <chrome::ProseScrollBar signals=signals /> });
+    leptos::task::tick().await;
+    assert!(one(&root, ".ambre-prose-scrollbar").is_none(), "no bar yet");
+    signals.scroll_bar.set(Some(a_scroll_bar()));
+    leptos::task::tick().await;
+
+    let bar = one(&root, ".ambre-prose-scrollbar").expect("the bar shows");
+    let edge = bar.get_bounding_client_rect();
+    assert!(
+        (edge.right() - (40.0 + 900.0)).abs() < 0.5,
+        "the right edge"
+    );
+    assert!((edge.top() - 30.0).abs() < 0.5 && (edge.height() - 600.0).abs() < 0.5);
+    let thumb = one(&root, ".ambre-prose-scrollbar-thumb").expect("a thumb");
+    let held = thumb.get_bounding_client_rect();
+    assert!((held.top() - 130.0).abs() < 0.5 && (held.height() - 60.0).abs() < 0.5);
+    assert!(
+        one(&root, ".ambre-prose-scrollbar-label").is_none(),
+        "no drag yet"
+    );
+
+    let x = (edge.left() + edge.width() / 2.0) as f32;
+    pointer_at(&thumb, "pointerdown", x, 150);
+    leptos::task::tick().await;
+    assert_eq!(bar.get_attribute("data-dragging").as_deref(), Some("true"));
+    assert_eq!(
+        signals.bar_jump.get_untracked(),
+        None,
+        "a grab moves nothing"
+    );
+    let label = one(&root, ".ambre-prose-scrollbar-label").expect("a label");
+    assert!(
+        label.text_content().unwrap().contains("40"),
+        "the page count"
+    );
+    assert!(
+        label.text_content().unwrap().contains('5'),
+        "the page shown"
+    );
+
+    pointer_at(&thumb, "pointermove", x, 200);
+    leptos::task::tick().await;
+    assert_eq!(
+        signals.bar_jump.get_untracked(),
+        Some(BarJump::Thumb(Px::<View>::new(150.0))),
+        "the thumb top under the pointer, held where it was grabbed"
+    );
+    // The view takes the jump and publishes the bar it moved.
+    signals.bar_jump.set(None);
+    signals
+        .scroll_bar
+        .set(Some(ambre_prose::ui::scroll_bar::ScrollBar {
+            thumb_top: Px::<View>::new(150.0),
+            ..a_scroll_bar()
+        }));
+    leptos::task::tick().await;
+    let same = one(&root, ".ambre-prose-scrollbar-thumb").expect("a thumb");
+    assert!(same.is_same_node(Some(&thumb)), "a drag keeps its element");
+    assert!((same.get_bounding_client_rect().top() - 180.0).abs() < 0.5);
+    pointer_at(&thumb, "pointerup", x, 200);
+    leptos::task::tick().await;
+    assert!(one(&root, ".ambre-prose-scrollbar-label").is_none());
+
+    pointer_at(&bar, "pointerdown", x, 500);
+    leptos::task::tick().await;
+    assert_eq!(
+        signals.bar_jump.get_untracked(),
+        Some(BarJump::Page(TrackSide::Below))
+    );
+    signals.scroll_bar.set(None);
+    leptos::task::tick().await;
+    assert!(
+        one(&root, ".ambre-prose-scrollbar").is_none(),
+        "the column fits"
+    );
     root.remove();
 }

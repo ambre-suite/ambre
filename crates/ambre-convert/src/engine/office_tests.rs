@@ -20,6 +20,7 @@ fn a_form_written_by_the_module_reads_back_through_it() {
             tabs: Vec::new(),
             styled: OwnStyle::Plain,
             runs: vec![IrRun::plain("hello")],
+            format: Default::default(),
         }],
         ..ProseIr::default()
     };
@@ -53,6 +54,7 @@ fn a_form_written_as_an_odt_by_the_module_reads_back_through_it() {
             tabs: Vec::new(),
             styled: OwnStyle::Plain,
             runs: vec![IrRun::plain("hello")],
+            format: Default::default(),
         }],
         ..ProseIr::default()
     };

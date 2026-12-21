@@ -7,7 +7,7 @@ use crate::DocxError;
 use crate::construct::WordConstruct;
 use crate::model::{
     Alignment, Block, GridSpan, Inline, ListDepth, ListKind, ListMembership, Paragraph,
-    ParagraphRole, RowRole, Table, TableCell, TableRow, VerticalMerge, WordId,
+    ParagraphRole, RowRole, Table, TableCell, TableRow, TableRules, VerticalMerge, WordId,
 };
 use crate::opc::Package;
 use crate::read::package::PartContext;
@@ -40,6 +40,8 @@ impl Reader {
         parent: &Element,
         out: &mut Vec<Block>,
     ) -> Result<(), DocxError> {
+        // The style of the paragraph last pushed, and its contextual spacing.
+        let mut last_spacing: Option<(String, bool)> = None;
         for element in parent.elements() {
             if element.ns != Ns::W {
                 if element.is(Ns::Mc, "AlternateContent") {
@@ -54,8 +56,24 @@ impl Reader {
             }
             match element.name() {
                 "p" => {
-                    let paragraph = self.paragraph(package, context, element)?;
+                    let mut paragraph = self.paragraph(package, context, element)?;
+                    let spacing = Some(self.spacing_of(element));
+                    // Contextual spacing: no space between two neighbours of
+                    // one style, each on its own side (`ambre-spec-prose-import-export.md section 3`).
+                    if let (Some(Block::Paragraph(previous)), Some((style, before)), Some(spaced)) =
+                        (out.last_mut(), spacing.as_ref(), last_spacing.as_ref())
+                        && spaced.0 == *style
+                    {
+                        if spaced.1 {
+                            previous.format.space_after = Some(PrintLength::ZERO);
+                        }
+                        if *before {
+                            paragraph.format.space_before = Some(PrintLength::ZERO);
+                        }
+                    }
+                    last_spacing = spacing;
                     out.push(Block::Paragraph(paragraph));
+                    continue;
                 }
                 "tbl" => {
                     let table = self.table(package, context, element)?;
@@ -145,12 +163,44 @@ impl Reader {
                 )
             })
             .or_else(|| self.style_numbering(style));
-        paragraph.list = numbering.and_then(|(id, level)| self.list(id, level));
+        let listed = numbering.and_then(|(id, level)| self.list(id, level));
+        paragraph.list = listed.map(|(membership, _)| membership);
         paragraph.align = properties
             .and_then(|p| p.child(Ns::W, "jc"))
             .and_then(|jc| jc.w_attr("val"))
             .and_then(alignment)
             .or_else(|| self.style_alignment(style));
+        // The alignment is the paragraph's own field: `format` carries the
+        // rest, so a written file reads back with one copy of it.
+        paragraph.format = crate::word_style::ParagraphFormat {
+            align: None,
+            ..crate::read::styles::paragraph_format(properties)
+        };
+        // The list level's indents stand under the paragraph's own. Those
+        // the writer gives a level of no indent of its own read as none, so a
+        // written list reads back as it left.
+        let depth = paragraph
+            .list
+            .map_or(0.0, |list| f32::from(list.level.get()));
+        let written = |level: &ListLevel| {
+            level.indent_left == Some(PrintLength::new(36.0 * (depth + 1.0)))
+                && level.indent_first == Some(PrintLength::new(-18.0))
+        };
+        if let Some((_, level)) = listed
+            && !written(&level)
+            && paragraph.format.indent_left.is_none()
+            && paragraph.format.indent_first.is_none()
+        {
+            paragraph.format.indent_left = level.indent_left;
+            paragraph.format.indent_first = level.indent_first;
+        }
+        paragraph.placement = <crate::model::Placement as ambre_core::Flag>::from_bool(
+            properties.is_some_and(|p| p.child(Ns::W, "framePr").is_some()),
+        );
+        paragraph.mark = properties
+            .and_then(|p| p.child(Ns::W, "rPr"))
+            .map(|mark| crate::read::state::RunProps::read(mark).into_format())
+            .unwrap_or_default();
         let own = crate::read::tabs::read_tabs(properties);
         let chain = self.style_chain(style);
         paragraph.tabs = crate::read::tabs::merged(
@@ -186,6 +236,24 @@ impl Reader {
             &mut paragraph.inlines,
         )?;
         Ok(paragraph)
+    }
+
+    /// The style a paragraph names, and whether it asks for contextual
+    /// spacing: its own `w:contextualSpacing`, or its style chain's.
+    fn spacing_of(&self, element: &Element) -> (String, bool) {
+        let properties = element.child(Ns::W, "pPr");
+        let style = properties
+            .and_then(|p| p.child(Ns::W, "pStyle"))
+            .and_then(|s| s.w_attr("val"))
+            .unwrap_or_default();
+        let contextual = crate::read::styles::contextual(properties)
+            .or_else(|| {
+                self.style_chain(Some(style).filter(|s| !s.is_empty()))
+                    .into_iter()
+                    .find_map(|def| def.contextual)
+            })
+            .unwrap_or(false);
+        (style.to_owned(), contextual)
     }
 
     fn role(&self, style: Option<&str>, properties: Option<&Element>) -> ParagraphRole {
@@ -244,7 +312,11 @@ impl Reader {
             .find_map(|def| def.align)
     }
 
-    fn list(&mut self, id: Option<String>, level: Option<String>) -> Option<ListMembership> {
+    fn list(
+        &mut self,
+        id: Option<String>,
+        level: Option<String>,
+    ) -> Option<(ListMembership, ListLevel)> {
         let id = id?;
         let number: u32 = id.parse().ok()?;
         // `numId` 0 removes the numbering a style gives.
@@ -263,6 +335,7 @@ impl Reader {
             Some(ListLevel {
                 kind: Some(kind),
                 exact,
+                ..
             }) => {
                 if exact == Exactness::Approximated {
                     self.report
@@ -276,11 +349,24 @@ impl Reader {
                 ListKind::Bullet
             }
         };
-        Some(ListMembership {
-            list: WordId::new(number),
-            level,
-            kind,
-        })
+        let defined = defined.unwrap_or(ListLevel {
+            kind: Some(kind),
+            exact: Exactness::Approximated,
+            marker: None,
+            indent_left: None,
+            indent_first: None,
+        });
+        Some((
+            ListMembership {
+                list: WordId::new(number),
+                level,
+                kind,
+                // The marker the writer gives a list of no marker of its own
+                // reads as none.
+                marker: crate::model::MarkerText::own(defined.marker, kind),
+            },
+            defined,
+        ))
     }
 
     fn table(
@@ -299,6 +385,18 @@ impl Reader {
             .collect();
         let mut rows = Vec::new();
         for row in unwrap_content(element, "tr") {
+            // A row's height, at least as tall, or exactly, which reads as
+            // at least: a cell taller than it grows it (`ambre-spec-prose-import-export.md section 3`).
+            let min_height = row
+                .child(Ns::W, "trPr")
+                .and_then(|p| p.child(Ns::W, "trHeight"))
+                .filter(|h| h.w_attr("hRule") != Some("auto"))
+                .and_then(|h| twips(h.w_attr("val")))
+                .filter(|h| h.get() > 0.0);
+            let cant_split = row
+                .child(Ns::W, "trPr")
+                .and_then(|p| p.child(Ns::W, "cantSplit"))
+                .is_some_and(|c| on_off(c.w_attr("val")));
             let role = match row
                 .child(Ns::W, "trPr")
                 .and_then(|p| p.child(Ns::W, "tblHeader"))
@@ -331,11 +429,74 @@ impl Reader {
                     span,
                     merge,
                     fill,
+                    border: cell_border(properties),
                     blocks,
                 });
             }
-            rows.push(TableRow { role, cells });
+            rows.push(TableRow {
+                role,
+                min_height,
+                cant_split,
+                cells,
+            });
         }
-        Ok(Table { columns, rows })
+        Ok(Table {
+            columns,
+            rows,
+            rules: rules_of(element),
+        })
+    }
+}
+
+/// The border a cell's `w:tcBorders` draws: its widest edge, in eighths of
+/// a point, and the colour of the first edge that names one. An edge of
+/// `nil` or `none` draws nothing (`ambre-spec-prose-import-export.md section 3`).
+fn cell_border(properties: Option<&Element>) -> Option<crate::model::CellBorder> {
+    let borders = properties?.child(Ns::W, "tcBorders")?;
+    let edges: Vec<&Element> = borders
+        .elements()
+        .filter(|edge| !matches!(edge.w_attr("val"), Some("nil" | "none") | None))
+        .collect();
+    let eighths = edges
+        .iter()
+        .filter_map(|edge| edge.w_attr("sz")?.parse::<u16>().ok())
+        .max()?;
+    let color = edges
+        .iter()
+        .filter_map(|edge| edge.w_attr("color"))
+        .find_map(hex_color);
+    Some(crate::model::CellBorder {
+        width: PrintLength::new(f32::from(eighths) / 8.0),
+        color,
+    })
+}
+
+/// Whether a table draws lines between its cells. It does when it names a
+/// style, which may draw them. It also does when it names a border of its own
+/// or of a cell that is not `nil` or `none`. Word draws none otherwise (`ambre-spec-prose-import-export.md section 3`).
+fn rules_of(table: &Element) -> TableRules {
+    let properties = table.child(Ns::W, "tblPr");
+    if properties
+        .and_then(|p| p.child(Ns::W, "tblStyle"))
+        .is_some()
+    {
+        return TableRules::Drawn;
+    }
+    let drawn = |borders: Option<&Element>| {
+        borders.is_some_and(|borders| {
+            borders
+                .elements()
+                .any(|edge| !matches!(edge.w_attr("val"), Some("nil" | "none")))
+        })
+    };
+    let cells = unwrap_content(table, "tr")
+        .into_iter()
+        .flat_map(|row| unwrap_content(row, "tc"))
+        .filter_map(|cell| cell.child(Ns::W, "tcPr"));
+    let mut cell_borders = cells.map(|properties| properties.child(Ns::W, "tcBorders"));
+    if drawn(properties.and_then(|p| p.child(Ns::W, "tblBorders"))) || cell_borders.any(drawn) {
+        TableRules::Drawn
+    } else {
+        TableRules::Hidden
     }
 }

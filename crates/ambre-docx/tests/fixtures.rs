@@ -236,7 +236,7 @@ fn dump_run(out: &mut String, run: &Run) {
     let format = &run.format;
     let mut marks = String::new();
     for (on, mark) in [
-        (format.bold.as_bool(), 'b'),
+        (format.bold == Some(ambre_core::Weight::Bold), 'b'),
         (format.italic.as_bool(), 'i'),
         (format.underline.as_bool(), 'u'),
         (format.strike.as_bool(), 's'),
@@ -473,7 +473,7 @@ fn a_libreoffice_file_reads_every_construct_it_states() {
     assert!(
         styled
             .iter()
-            .any(|r| r.text == "bold" && r.format.bold.as_bool())
+            .any(|r| r.text == "bold" && r.format.bold == Some(ambre_core::Weight::Bold))
     );
     let link = body[1]
         .inlines
@@ -985,8 +985,9 @@ fn an_unknown_element_is_reported_and_its_text_kept() {
 }
 
 /// `PROSE-IO-086`: a run effect the model has no form for is named in the
-/// report, never dropped in silence. Small capitals and all capitals are
-/// dropped, hidden text and a double strikethrough approximated.
+/// report, never dropped in silence. Small capitals are dropped, hidden
+/// text and a double strikethrough approximated. All capitals has a form
+/// now and is kept, named nowhere (`PROSE-IO-164`).
 #[test]
 fn a_run_effect_the_model_lacks_is_named_in_the_report() {
     let run = |effect: &str, text: &str| {
@@ -1003,7 +1004,16 @@ fn a_run_effect_the_model_lacks_is_named_in_the_report() {
     assert_eq!(text(paragraphs(&decoded.document.body)[0]), "abcd");
     let count = |construct, outcome| decoded.report.count(construct, outcome).get();
     assert_eq!(count(WordConstruct::SmallCaps, Outcome::Dropped), 1);
-    assert_eq!(count(WordConstruct::AllCaps, Outcome::Dropped), 1);
+    assert_eq!(count(WordConstruct::AllCaps, Outcome::Dropped), 0);
+    let runs: Vec<_> = paragraphs(&decoded.document.body)[0]
+        .inlines
+        .iter()
+        .filter_map(|inline| match inline {
+            ambre_docx::model::Inline::Run(run) => Some((run.text.as_str(), run.format.casing)),
+            _ => None,
+        })
+        .collect();
+    assert!(runs.contains(&("b", ambre_core::Casing::Capitals)));
     assert_eq!(count(WordConstruct::HiddenText, Outcome::Approximated), 1);
     assert_eq!(count(WordConstruct::DoubleStrike, Outcome::Approximated), 1);
 }
@@ -1031,6 +1041,169 @@ fn a_date_reads_its_utc_instant_when_the_part_gives_one() {
                 wall,
             }),
             Some(WordDate::Floating(wall)),
+        ]
+    );
+}
+
+/// `PROSE-IO-152`: the text of a paragraph of no style takes the run
+/// properties of the default paragraph style over `w:docDefaults`, as Word
+/// sets it. Its family and its size are the document's defaults. The
+/// style's spacing stays with the style.
+#[test]
+fn the_default_paragraph_style_sets_the_defaults_over_doc_defaults() {
+    let styles = r#"<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/></w:rPr></w:rPrDefault><w:pPrDefault/></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:after="120"/></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr></w:style></w:styles>"#;
+    let bytes = package(|writer| {
+        writer.relate(
+            &part("word/document.xml"),
+            rel::STYLES,
+            RelTarget::Part(part("word/styles.xml")),
+        );
+        writer.part(
+            part("word/styles.xml"),
+            None,
+            Payload::new(styles.as_bytes().to_vec()),
+        );
+    });
+    let decoded = read(&bytes).expect("reads");
+    let defaults = &decoded.document.default_run;
+    assert_eq!(defaults.font.as_deref(), Some("Times New Roman"));
+    assert_eq!(defaults.size.map(ambre_core::FontSize::points), Some(12.0));
+    assert_eq!(decoded.document.default_paragraph.space_after, None);
+}
+
+/// `PROSE-IO-154`: a table that names no style and no border draws none, as
+/// Word lays it out. One that names a style, or a border it draws, keeps its
+/// lines.
+#[test]
+fn a_table_of_no_style_and_no_border_reads_as_unruled() {
+    let table = |properties: &str| {
+        format!(
+            "<w:tbl><w:tblPr>{properties}</w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid>\
+             <w:tr><w:tc><w:p><w:r><w:t>a</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+        )
+    };
+    let rules = |properties: &str| {
+        let decoded = read(&package_with(&table(properties), |_| {})).expect("reads");
+        match &decoded.document.body[0] {
+            ambre_docx::model::Block::Table(table) => table.rules,
+            other => panic!("a table, not {other:?}"),
+        }
+    };
+    use ambre_docx::model::TableRules;
+    assert_eq!(
+        rules("<w:tblW w:w=\"0\" w:type=\"auto\"/>"),
+        TableRules::Hidden
+    );
+    assert_eq!(
+        rules("<w:tblBorders><w:top w:val=\"nil\"/><w:insideH w:val=\"none\"/></w:tblBorders>"),
+        TableRules::Hidden
+    );
+    assert_eq!(
+        rules("<w:tblStyle w:val=\"TableGrid\"/>"),
+        TableRules::Drawn
+    );
+    assert_eq!(
+        rules("<w:tblBorders><w:top w:val=\"single\" w:sz=\"4\"/></w:tblBorders>"),
+        TableRules::Drawn
+    );
+}
+
+/// `PROSE-IO-159`: a footer that reaches above the bottom margin pushes the
+/// body up, as Word lays it out. The body ends above the footer, which
+/// stands at its distance from the edge of the paper. A header pushes the
+/// body down the same way. A band that stays inside its margin moves
+/// nothing.
+#[test]
+fn a_band_taller_than_its_margin_pushes_the_body() {
+    let line = "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/><w:sz w:val=\"24\"/></w:rPr><w:t>1</w:t></w:r></w:p>";
+    let read_with = |lines: usize| {
+        let band = format!(
+            "<w:ftr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">{}</w:ftr>",
+            line.repeat(lines)
+        );
+        let body = "<w:p><w:r><w:t>hi</w:t></w:r></w:p><w:sectPr>\
+                    <w:footerReference w:type=\"default\" r:id=\"rId1\"/>\
+                    <w:pgSz w:w=\"12240\" w:h=\"15840\"/>\
+                    <w:pgMar w:top=\"851\" w:right=\"1350\" w:bottom=\"851\" w:left=\"1980\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>\
+                    </w:sectPr>";
+        let bytes = package_with(body, |writer| {
+            // The first relationship of the main part, `rId1`.
+            writer.relate(
+                &part("word/document.xml"),
+                rel::FOOTER,
+                RelTarget::Part(part("word/footer1.xml")),
+            );
+            writer.part(
+                part("word/footer1.xml"),
+                None,
+                Payload::new(band.into_bytes()),
+            );
+        });
+        let decoded = read(&bytes).expect("reads");
+        decoded.document.page.expect("a page").margins
+    };
+    // Two lines of Times New Roman 12 at 36 pt from the edge.
+    // Rounded to the twip, as the margins of a file are.
+    let expected =
+        ((36.0 + 2.0 * 12.0 * ambre_core::MetricFace::Tinos.line_factor()) * 20.0).round() / 20.0;
+    let pushed = read_with(2);
+    assert!(
+        (pushed.bottom.get() - expected).abs() < 0.05,
+        "the body ends {} pt from the edge, not {expected}",
+        pushed.bottom.get()
+    );
+    assert!(
+        (pushed.top.get() - 42.55).abs() < 0.01,
+        "no header, no push"
+    );
+    // No band at all: the margin stands.
+    let bare = read_with(0);
+    assert!((bare.bottom.get() - 42.55).abs() < 0.01);
+}
+
+/// `PROSE-IO-160`: a paragraph whose style asks for contextual spacing
+/// takes no space from a neighbour of the same style, as Word lays it out.
+/// The lines of a poem in one style stand at their line spacing alone. The
+/// last of them keeps the space its style gives it.
+#[test]
+fn contextual_spacing_drops_the_space_between_paragraphs_of_one_style() {
+    let styles = r#"<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:styleId="Verse"><w:name w:val="Verse"/><w:pPr><w:spacing w:before="100" w:after="200"/><w:contextualSpacing/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Prose"><w:name w:val="Prose"/></w:style></w:styles>"#;
+    let line = |style: &str| {
+        format!("<w:p><w:pPr><w:pStyle w:val=\"{style}\"/></w:pPr><w:r><w:t>a</w:t></w:r></w:p>")
+    };
+    let body = [line("Verse"), line("Verse"), line("Verse"), line("Prose")].concat();
+    let bytes = package_with(&body, |writer| {
+        writer.relate(
+            &part("word/document.xml"),
+            rel::STYLES,
+            RelTarget::Part(part("word/styles.xml")),
+        );
+        writer.part(
+            part("word/styles.xml"),
+            None,
+            Payload::new(styles.as_bytes().to_vec()),
+        );
+    });
+    let decoded = read(&bytes).expect("reads");
+    let spacing: Vec<(Option<f32>, Option<f32>)> = decoded
+        .document
+        .body
+        .iter()
+        .map(|block| match block {
+            Block::Paragraph(paragraph) => (
+                paragraph.format.space_before.map(|s| s.get()),
+                paragraph.format.space_after.map(|s| s.get()),
+            ),
+            other => panic!("a paragraph, not {other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        spacing,
+        [
+            (None, Some(0.0)),
+            (Some(0.0), Some(0.0)),
+            (Some(0.0), None),
+            (None, None),
         ]
     );
 }

@@ -98,6 +98,8 @@ impl Writer {
                 style,
                 runs,
                 children,
+                format: _,
+                marker: _,
             } = block
             {
                 self.item(&mut run, *style, runs, children, indent);
@@ -117,6 +119,7 @@ impl Writer {
                 styled,
                 runs,
                 tabs,
+                format: _,
             } => {
                 // A stop and a named style have no form in the format, so
                 // they are lost.
@@ -127,7 +130,12 @@ impl Writer {
                 let text = self.inline(runs);
                 self.line(indent, &escape_line_start(&text));
             }
-            IrBlock::Heading { style, level, runs } => {
+            IrBlock::Heading {
+                style,
+                level,
+                runs,
+                format: _,
+            } => {
                 if style.is_some() {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
@@ -151,7 +159,7 @@ impl Writer {
                 }
                 self.line(indent, &fence);
             }
-            IrBlock::Table { merged, rows } => {
+            IrBlock::Table { merged, rows, .. } => {
                 if *merged == Merging::Merged {
                     self.report.unsupported(UnsupportedFeature::MergedCells);
                 }
@@ -225,6 +233,8 @@ impl Writer {
                 style,
                 runs,
                 children,
+                format: _,
+                marker: _,
             } = child
             {
                 // A list opening the item sits on the next line, so the
@@ -293,6 +303,7 @@ impl Writer {
                     styled,
                     runs,
                     tabs,
+                    format: _,
                 } => {
                     // A stop and a named style have no form in the format,
                     // so they are lost.
@@ -382,7 +393,7 @@ impl Writer {
         {
             wanted.push(Delimiter::Link(url.clone()));
         }
-        if run.bold == Weight::Bold {
+        if run.bold == Some(Weight::Bold) {
             wanted.push(Delimiter::Bold);
         }
         if run.italic == Slant::Italic {

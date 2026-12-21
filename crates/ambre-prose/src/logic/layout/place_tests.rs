@@ -18,6 +18,7 @@ fn metrics(lines: u32) -> TextMetrics {
         text_height: Px::<Doc>::new(lines as f32 * LINE),
         line_count: Len::<BlockLine>::new(lines),
         line_tops,
+        cut_foot: Px::<Doc>::ZERO,
     }
 }
 
@@ -30,12 +31,15 @@ pub(super) fn text(n: i32, lines: u32) -> MeasuredBlock {
         space_after: Px::<Doc>::new(0.0),
         keep_together: KeepTogether::Splittable,
         keep_with_next: KeepWithNext::Free,
+        lone_lines: crate::message::LoneLines::Guarded,
+        overhang: Px::<Doc>::ZERO,
         metrics: Some(metrics(lines)),
         notes: Vec::new(),
         run: None,
         text_len: None,
         table: None,
         picture: None,
+        list: None,
     }
 }
 
@@ -48,12 +52,15 @@ pub(super) fn of_type(n: i32, kind: BlockType, height_px: f32) -> MeasuredBlock 
         space_after: Px::<Doc>::new(0.0),
         keep_together: KeepTogether::Splittable,
         keep_with_next: KeepWithNext::Free,
+        lone_lines: crate::message::LoneLines::Guarded,
+        overhang: Px::<Doc>::ZERO,
         metrics: None,
         notes: Vec::new(),
         run: None,
         text_len: None,
         table: None,
         picture: None,
+        list: None,
     }
 }
 
@@ -122,14 +129,36 @@ fn a_break_is_honoured_even_where_the_page_had_room_to_spare() {
 }
 
 #[test]
-fn a_block_a_whole_page_holds_moves_rather_than_splits() {
-    // Eight lines on a page with six left: the block moves whole
-    // (`PROSE-149`).
+fn a_block_that_asks_nothing_breaks_where_the_page_ends() {
+    // Eight lines on a page with six left. The block asks nothing, so it
+    // breaks where the page ends, as Word breaks it (`PROSE-075`). Six lines
+    // stay here and two go on the next.
     let placement = place(&[text(1, 4), text(2, 8)], Px::<Doc>::new(BODY));
     let second = &placement.blocks[1];
-    assert!(!second.is_split());
-    assert_eq!(second.page_start, Pos::<crate::message::Page>::new(1));
-    assert_eq!(second.y_in_page, Px::<Doc>::new(0.0));
+    assert!(second.is_split());
+    assert_eq!(second.page_start, Pos::<crate::message::Page>::new(0));
+    assert_eq!(second.y_in_page, Px::<Doc>::new(4.0 * LINE));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(2));
+    nothing_overflows(&placement, BODY);
+}
+
+/// `PROSE-IO-171`: a table cut before its end holds the bottom edge of the
+/// row above the cut on its page. It does so on its first page as on each
+/// after. Ten
+/// rows of twenty fill a page to the pixel, so nine stay with their edge.
+#[test]
+fn a_table_cut_holds_its_bottom_edge_on_each_page() {
+    let mut table = text(1, 20);
+    table.block_type = BlockType::Table;
+    table.lone_lines = crate::message::LoneLines::Allowed;
+    if let Some(metrics) = table.metrics.as_mut() {
+        metrics.cut_foot = Px::<Doc>::new(2.0);
+    }
+    let placement = place(&[table], Px::<Doc>::new(BODY));
+    let block = &placement.blocks[0];
+    let cuts: Vec<usize> = block.split_points.iter().map(|p| p.to_usize()).collect();
+    assert_eq!(cuts, vec![9, 18], "nine rows and their edge on each page");
+    nothing_overflows(&placement, BODY);
 }
 
 #[test]
@@ -335,4 +364,57 @@ fn placement_never_goes_back_to_a_page_it_left() {
         highest = block.last_page();
     }
     nothing_overflows(&placement, BODY);
+}
+
+#[test]
+fn a_block_that_lets_a_line_stand_alone_fills_the_page() {
+    // Four lines with three of room. A block that lets a line stand alone
+    // leaves three on the page and carries one, as Word with its widow
+    // control off (`PROSE-164`).
+    let mut alone = text(2, 4);
+    alone.lone_lines = crate::message::LoneLines::Allowed;
+    let placement = place(&[text(1, 7), alone], Px::<Doc>::new(BODY));
+    let second = &placement.blocks[1];
+    assert!(second.is_split());
+    assert_eq!(second.page_start, Pos::<crate::message::Page>::new(0));
+    assert_eq!(second.split_points, vec![Pos::<BlockLine>::new(3)]);
+    // One line of room: it still breaks, leaving that one line.
+    let mut alone = text(2, 4);
+    alone.lone_lines = crate::message::LoneLines::Allowed;
+    let placement = place(&[text(1, 9), alone], Px::<Doc>::new(BODY));
+    assert_eq!(
+        placement.blocks[1].page_start,
+        Pos::<crate::message::Page>::new(0)
+    );
+    assert_eq!(
+        placement.blocks[1].split_points,
+        vec![Pos::<BlockLine>::new(1)]
+    );
+    nothing_overflows(&placement, BODY);
+}
+
+#[test]
+fn a_last_line_reaches_past_the_body_by_the_room_its_spacing_adds() {
+    // A body a tenth of a line short of ten lines, and ten lines whose
+    // spacing adds a fifth of a line under each. The tenth line's text ends
+    // inside the body, so it stays on the page, as Word sets it
+    // (`PROSE-165`). The page stops there: an eleventh does not fit.
+    let body = 10.0 * LINE - 0.1 * LINE;
+    let spaced = |n, lines| {
+        let mut block = text(n, lines);
+        block.overhang = Px::<Doc>::new(0.2 * LINE);
+        block
+    };
+    let placement = place(&[spaced(1, 9), spaced(2, 1)], Px::<Doc>::new(body));
+    assert_eq!(placement.page_count, Len::<crate::message::Page>::new(1));
+    let placement = place(&[spaced(1, 9), spaced(2, 2)], Px::<Doc>::new(body));
+    assert_eq!(
+        placement.blocks[1].page_start,
+        Pos::<crate::message::Page>::new(1)
+    );
+    let placement = place(&[spaced(1, 12)], Px::<Doc>::new(body));
+    assert_eq!(
+        placement.blocks[0].split_points,
+        vec![Pos::<BlockLine>::new(10)]
+    );
 }

@@ -19,6 +19,7 @@
 | `toile-elements` | Everything on a board is an element: a note, a shape, a picture, a frame, a stroke. | implemented | 47 |  |
 | `toile-engine` | A user drags a note across an endless plane, and every collaborator sees it move. | implemented | 43 |  |
 | `toile-frames` | A frame is a titled region of the board. | implemented | 25 |  |
+| `toile-media` | A picture on the board is stored once, wherever it appears, and the server that keeps it never sees it. | implemented | 44 |  |
 | `toile-pdf-export` | Toile's half of the shared PDF export (`ambre-spec-pdf-export.md`): one page per slide, and the clip that keeps a page to its own frame. | implemented | 21 |  |
 | `toile-pptx-export` | A user hands the deck to someone who presents with PowerPoint, Keynote or Google Slides. | implemented | 26 |  |
 | `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 39 |  |
@@ -37,7 +38,6 @@
 | `toile-groups` | A user selects several elements and binds them: from then on one click takes the set, and one drag moves it. | partial | 32 |  |
 | `toile-import-export` | A user brings a drawing that came from somewhere else onto the board. | partial | 86 |  |
 | `toile-links` | A user makes an element clickable: a web address, a frame on this board, or another Ambre document. | partial | 19 |  |
-| `toile-media` | A picture on the board is stored once, wherever it appears, and the server that keeps it never sees it. | partial | 37 |  |
 | `toile-menus` | A user right-clicks and gets what applies to what is under the cursor. | partial | 62 |  |
 | `toile-presentation` | A user orders a few frames into a deck and presents them. | partial | 54 |  |
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 36 |  |
@@ -47,4 +47,4 @@
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 47 |  |
 
-**31 features: 12 implemented, 19 partial, 0 design-only. 1073 contract rows, 0 loose.**
+**31 features: 13 implemented, 18 partial, 0 design-only. 1080 contract rows, 0 loose.**

@@ -121,7 +121,7 @@ fn word_document(pages: u32) -> Vec<u8> {
         }
         for _ in 0..4 {
             let mut bold = Run::plain(WORDS);
-            bold.format.bold = ambre_core::Weight::Bold;
+            bold.format.bold = Some(ambre_core::Weight::Bold);
             document.body.push(Block::Paragraph(Paragraph {
                 inlines: vec![
                     Inline::Run(Run::plain(WORDS.repeat(3))),

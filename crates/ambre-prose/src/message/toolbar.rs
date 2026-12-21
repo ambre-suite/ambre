@@ -79,6 +79,9 @@ pub struct SelectionValues {
     pub line_height: ambre_commands::Reading<Option<LineHeight>>,
     pub indent_left: ambre_commands::Reading<PrintLength<Pt>>,
     pub indent_first: ambre_commands::Reading<PrintLength<Pt>>,
+    /// Whether a break may leave one line of the paragraphs alone on a page
+    /// (`PROSE-164`).
+    pub lone_lines: ambre_commands::Reading<super::LoneLines>,
     /// `None` for a block the paragraph style control does not name: a code
     /// block, a table cell's own structure.
     pub kind: ambre_commands::Reading<Option<ParagraphKind>>,
@@ -88,6 +91,19 @@ pub struct SelectionValues {
     /// The paragraph styles the document holds, which the paragraph style
     /// list offers after the built-in ones (`PROSE-UI-397`).
     pub styles: Vec<StyleChoice>,
+    /// The text colours the document already holds, in the order the text
+    /// first shows them, which the colour picker offers first.
+    pub used_inks: Vec<ambre_core::Rgba>,
+    /// The highlights the document already holds, in the same order.
+    pub used_highlights: Vec<ambre_core::Rgba>,
+    /// The text the selected list items draw around their number, or their
+    /// bullet. `None` for the plain marker.
+    pub list_marker: ambre_commands::Reading<Option<super::ListMarker>>,
+    /// The bullets the document already draws, in the order of the text.
+    pub used_bullets: Vec<super::ListMarker>,
+    /// The numberings the document already draws: the style of the number
+    /// and the text around it.
+    pub used_numberings: Vec<(super::OrderedStyle, super::ListMarker)>,
 }
 
 /// A paragraph style of the document, as the paragraph style list offers
@@ -111,9 +127,15 @@ impl Default for SelectionValues {
             line_height: Uniform(None),
             indent_left: Uniform(PrintLength::<Pt>::ZERO),
             indent_first: Uniform(PrintLength::<Pt>::ZERO),
+            lone_lines: Uniform(super::LoneLines::Guarded),
             kind: Uniform(Some(ParagraphKind::Body)),
             named: Uniform(None),
             styles: Vec::new(),
+            used_inks: Vec::new(),
+            used_highlights: Vec::new(),
+            list_marker: Uniform(None),
+            used_bullets: Vec::new(),
+            used_numberings: Vec::new(),
         }
     }
 }

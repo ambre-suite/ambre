@@ -262,6 +262,10 @@ RETIRED = {
     # owner's invite replace a present member's exchange key, which the key
     # hierarchy rules out. The named row refuses that entry.
     "SYNC-285": "SYNC-217",
+    # Withdrawn as the reverse of a row of the same document: it moved every
+    # block whole that a page could hold. The named row keeps that for a
+    # block kept together and breaks any other where the page ends, as Word.
+    "PROSE-149": "PROSE-075",
 }
 
 # A finding that states no rule, and why. It is the `RETIRED` register applied to

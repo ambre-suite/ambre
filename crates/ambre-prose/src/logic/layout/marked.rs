@@ -18,10 +18,14 @@ use loro::{LoroText, LoroValue, TextDelta};
 pub struct MarkedSpan {
     pub start: Pos<Byte>,
     pub end: Pos<Byte>,
-    pub bold: Weight,
+    /// Bold, regular over a bold style, or `None` for the weight of the
+    /// block (`PROSE-IO-161`).
+    pub bold: Option<Weight>,
     pub italic: ambre_core::Slant,
     pub underline: ambre_core::Underline,
     pub strike: ambre_core::Strikethrough,
+    /// Capitals drawn over the text as typed (`PROSE-IO-164`).
+    pub casing: ambre_core::Casing,
     /// The size the span is set in, over the size of its block.
     pub size: Option<ambre_core::FontSize>,
     /// The shipped face the family of the span resolves to (`PROSE-108`).
@@ -36,10 +40,11 @@ impl MarkedSpan {
     /// Whether the span carries any mark the shaper reads.
     #[must_use]
     pub fn is_marked(&self) -> bool {
-        self.bold.as_bool()
+        self.bold.is_some()
             || self.italic.as_bool()
             || self.underline.as_bool()
             || self.strike.as_bool()
+            || self.casing.as_bool()
             || self.size.is_some()
             || self.family.is_some()
             || self.ink.is_some()
@@ -94,10 +99,18 @@ pub fn marked_text(
         let span = MarkedSpan {
             start: Pos::<Byte>::from_usize(out.len()),
             end: Pos::<Byte>::from_usize(out.len() + insert.len()),
-            bold: Weight::from_bool(on("b")),
+            // A bold mark wins over a regular one (`PROSE-IO-161`).
+            bold: if on(MarkRoot::Bold.as_str()) {
+                Some(Weight::Bold)
+            } else if on(MarkRoot::Regular.as_str()) {
+                Some(Weight::Regular)
+            } else {
+                None
+            },
             italic: ambre_core::Slant::from_bool(on("i")),
             underline: ambre_core::Underline::from_bool(on("u")),
             strike: ambre_core::Strikethrough::from_bool(on("s")),
+            casing: ambre_core::Casing::from_bool(on(MarkRoot::Caps.as_str())),
             size: text_of(MarkRoot::FontSize).and_then(|raw| mark::read_font_size(&raw)),
             family: text_of(MarkRoot::FontFamily)
                 .filter(|label| !label.is_empty())

@@ -99,7 +99,7 @@ fn a_run_shaped_from_the_edit_on_matches_one_shaped_whole() {
         vec![MarkedSpan {
             start: Pos::<Byte>::new(20),
             end: Pos::<Byte>::from_usize(text.len() / 2),
-            bold: Weight::Bold,
+            bold: Some(Weight::Bold),
             ..MarkedSpan::default()
         }]
     };
@@ -251,7 +251,7 @@ fn an_edit_near_the_start_shapes_a_few_lines_and_keeps_the_rest() {
         vec![MarkedSpan {
             start: Pos::<Byte>::from_usize(text.len() - 200),
             end: Pos::<Byte>::from_usize(text.len() - 100),
-            bold: Weight::Bold,
+            bold: Some(Weight::Bold),
             ..MarkedSpan::default()
         }]
     };
@@ -311,7 +311,7 @@ fn a_mark_changed_past_the_edit_is_shaped_again() {
     let marks = [MarkedSpan {
         start: Pos::<Byte>::from_usize(edited.len() - 300),
         end: Pos::<Byte>::from_usize(edited.len() - 10),
-        bold: Weight::Bold,
+        bold: Some(Weight::Bold),
         ..MarkedSpan::default()
     }];
     let (_, _, windowed) = measurer.measure_with_lines(
@@ -458,4 +458,225 @@ fn an_at_least_floor_below_the_font_leaves_the_lines_alone() {
     style.at_least_floor = Some(Px::<Doc>::new(1.0));
     let floored = measurer.measure(LONG, &style, Px::<Doc>::new(200.0));
     assert_eq!(floored, natural);
+}
+
+/// A measurer holding Tinos, the face with the widths of Times New Roman.
+fn with_tinos() -> Measurer {
+    let mut measurer = shipped_measurer();
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
+    let bytes = std::fs::read(format!("{dir}Tinos-Regular.ttf")).expect("the Tinos face ships");
+    measurer.register_faces(&ambre_draw::FontFace::new(ambre_core::Payload::new(bytes)));
+    measurer
+}
+
+/// A line of a Word file in Times New Roman 12 pt, 604.8 px wide set as is,
+/// and its sixteen spaces.
+const WORD_LINE: &str = "enfant. Ils avaient eu une fille, Thébis. Elle était mariée \
+                         depuis des années et habitait à Siranaï.";
+
+#[test]
+fn a_justified_line_tightens_its_spaces_to_hold_a_word_as_word_does() {
+    // A short word may stand past the end by a third of itself and a
+    // twelfth of the size (`PROSE-FEAT-371`). A quarter of the spaces take
+    // that back. "à" is 7.1 px at 16 px: it may stand 3.8 px past.
+    let mut measurer = with_tinos();
+    let text = format!("{WORD_LINE} à");
+    let mut style = style();
+    style.font_family = ambre_core::FontFamily::from("Times New Roman".to_owned());
+    style.font_size = Px::<Doc>::new(16.0);
+    let natural = {
+        let (_, run) = measurer.measure_run(&text, &style, Px::<Doc>::new(2000.0));
+        run.data()
+            .lines()
+            .map(|(line, _)| line.metrics().advance)
+            .sum::<f32>()
+    };
+    let mut lines = |align: Align, over: f32| {
+        style.align = align;
+        measurer
+            .measure(&text, &style, Px::<Doc>::new(natural - over))
+            .line_count
+            .to_usize()
+    };
+    assert_eq!(
+        lines(Align::Justify, 3.3),
+        1,
+        "3.3 px past: Word keeps the word"
+    );
+    assert_eq!(
+        lines(Align::Justify, 4.5),
+        2,
+        "4.5 px past: Word breaks before it"
+    );
+    // A line not justified sets its spaces as they are.
+    assert_eq!(lines(Align::Left, 3.3), 2);
+}
+
+#[test]
+fn the_last_line_of_a_justified_paragraph_keeps_its_spaces_whole() {
+    // The last line is not stretched, so it shows its spaces as they are,
+    // as Word sets it (`PROSE-FEAT-371`).
+    let mut measurer = with_tinos();
+    let advance = |measurer: &mut Measurer, align: Align| {
+        let mut style = style();
+        style.font_family = ambre_core::FontFamily::from("Times New Roman".to_owned());
+        style.font_size = Px::<Doc>::new(16.0);
+        style.align = align;
+        let text = format!("{WORD_LINE} Elle ne leur avait pas donné de descendance.");
+        // Wide enough that both alignments break the same.
+        let (_, run) = measurer.measure_run(&text, &style, Px::<Doc>::new(620.0));
+        let lines: Vec<f32> = run
+            .data()
+            .lines()
+            .map(|(line, _)| line.metrics().advance)
+            .collect();
+        assert_eq!(lines.len(), 2);
+        *lines.last().expect("a last line")
+    };
+    let justified = advance(&mut measurer, Align::Justify);
+    let left = advance(&mut measurer, Align::Left);
+    assert!(
+        (justified - left).abs() < 0.01,
+        "the last line is {justified} px, not {left}"
+    );
+}
+
+/// `PROSE-FEAT-371`: a span of its own colour inside a justified line
+/// leaves the line where Word breaks it. The line keeps the word its spaces
+/// take back, as it does with the text all in one colour.
+#[test]
+fn a_coloured_span_leaves_a_justified_line_where_it_breaks() {
+    let mut measurer = with_tinos();
+    let text = format!("{WORD_LINE} \u{e0}");
+    let mut style = style();
+    style.font_family = ambre_core::FontFamily::from("Times New Roman".to_owned());
+    style.font_size = Px::<Doc>::new(16.0);
+    let natural = {
+        let (_, run) = measurer.measure_run(&text, &style, Px::<Doc>::new(2000.0));
+        run.data()
+            .lines()
+            .map(|(line, _)| line.metrics().advance)
+            .sum::<f32>()
+    };
+    style.align = Align::Justify;
+    let width = Px::<Doc>::new(natural - 3.3);
+    let lines = |measurer: &mut Measurer, marks: &[MarkedSpan]| {
+        measurer.shape(&text, marks, &style, width).len()
+    };
+    assert_eq!(
+        lines(&mut measurer, &[]),
+        1,
+        "in one colour, the line keeps the word"
+    );
+    // The space after "enfant." in a colour of its own.
+    let span = |start: usize, end: usize, ink: Option<ambre_core::Rgba>| MarkedSpan {
+        start: Pos::<Byte>::from_usize(start),
+        end: Pos::<Byte>::from_usize(end),
+        ink,
+        ..MarkedSpan::default()
+    };
+    let coloured = [
+        span(0, 7, None),
+        span(7, 8, Some(ambre_core::Rgba::from_bits(0xff00_00ff))),
+        span(8, text.len(), None),
+    ];
+    assert_eq!(
+        lines(&mut measurer, &coloured),
+        1,
+        "a coloured space changes nothing"
+    );
+}
+
+/// `PROSE-FEAT-371`: the piece after a hyphen stands past the end by a third
+/// of itself at most, with no slack. Word breaks "ajouta-t-" / "il." where
+/// it keeps a word as wide after a space.
+#[test]
+fn a_piece_after_a_hyphen_stands_past_the_end_by_a_third_of_itself_at_most() {
+    let mut measurer = with_tinos();
+    let mut style = style();
+    style.font_family = ambre_core::FontFamily::from("Times New Roman".to_owned());
+    style.font_size = Px::<Doc>::new(16.0);
+    let advance = |measurer: &mut Measurer, text: &str| {
+        let (_, run) = measurer.measure_run(text, &style, Px::<Doc>::new(2000.0));
+        run.data()
+            .lines()
+            .map(|(line, _)| line.metrics().advance)
+            .sum::<f32>()
+    };
+    let piece = advance(&mut measurer, "il.");
+    let lines = |measurer: &mut Measurer, text: &str| {
+        let natural = advance(measurer, text);
+        let mut justified = style.clone();
+        justified.align = Align::Justify;
+        // Past the end by 0.34 of the last piece.
+        let width = Px::<Doc>::new(natural - 0.34 * piece);
+        measurer
+            .measure(text, &justified, width)
+            .line_count
+            .to_usize()
+    };
+    assert_eq!(
+        lines(&mut measurer, &format!("{WORD_LINE} ajouta-t-il.")),
+        2,
+        "after a hyphen, the piece goes to the next line"
+    );
+    assert_eq!(
+        lines(&mut measurer, &format!("{WORD_LINE} ajouta il.")),
+        1,
+        "after a space, the word stays"
+    );
+}
+
+/// `PROSE-IO-171`: a table cut before its end draws the bottom edge of the
+/// row above the cut, which the page holds. The first rows take their
+/// height and that edge. The whole table takes its height alone.
+#[test]
+fn a_cut_before_the_end_adds_what_stands_under_the_fragment() {
+    let metrics = TextMetrics {
+        text_height: Px::<Doc>::new(30.0),
+        line_count: Len::<BlockLine>::new(3),
+        line_tops: vec![
+            Px::<Doc>::ZERO,
+            Px::<Doc>::new(10.0),
+            Px::<Doc>::new(20.0),
+            Px::<Doc>::new(30.0),
+        ],
+        cut_foot: Px::<Doc>::new(1.5),
+    };
+    assert_eq!(
+        metrics.height_of_first(Len::<BlockLine>::new(1)),
+        Px::<Doc>::new(11.5)
+    );
+    assert_eq!(
+        metrics.height_of_first(Len::<BlockLine>::new(3)),
+        Px::<Doc>::new(30.0)
+    );
+    assert_eq!(
+        metrics.lines_fitting_in(Px::<Doc>::new(21.0)),
+        Len::<BlockLine>::new(1)
+    );
+}
+
+/// `PROSE-FEAT-372`: a pair of letters Times New Roman kerns, such as "AV",
+/// is set at the sum of its advances. Word sets a run so when it asks for no
+/// kerning, its default.
+#[test]
+fn a_kerned_pair_is_set_at_the_sum_of_its_advances() {
+    let mut measurer = with_tinos();
+    let mut style = style();
+    style.font_family = ambre_core::FontFamily::from("Times New Roman".to_owned());
+    style.font_size = Px::<Doc>::new(16.0);
+    let mut advance = |text: &str| {
+        let (_, run) = measurer.measure_run(text, &style, Px::<Doc>::new(2000.0));
+        run.data()
+            .lines()
+            .map(|(line, _)| line.metrics().advance)
+            .sum::<f32>()
+    };
+    let pairs = advance("AVAVAVAV");
+    let apart = 4.0 * (advance("A") + advance("V"));
+    assert!(
+        (pairs - apart).abs() < 0.01,
+        "{pairs} px set, {apart} px apart"
+    );
 }

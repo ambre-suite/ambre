@@ -11,13 +11,41 @@ impl ToileView {
         match ev {
             // The pixels behind an address this view asked for (`toile-media`).
             // They land in the store the render walk consults, and the next
-            // frame paints the picture instead of the placeholder.
-            ToileEvent::MediaDecoded { hash, size, pixels } => {
+            // frame paints the picture instead of the placeholder. A thumbnail
+            // may make its picture worth sharpening, so the view chooses again
+            // (`TOILE-IO-207`).
+            ToileEvent::MediaDecoded {
+                hash,
+                size,
+                pixels,
+                resolution: MediaResolution::Thumbnail,
+            } => {
                 self.media_requested.remove(&hash);
-                self.images
-                    .insert(hash, render::DecodedImage { pixels, size });
+                self.sharp.thumbnail_arrived(
+                    hash,
+                    render::DecodedImage { pixels, size },
+                    &mut self.images,
+                );
                 self.data_dirty = true;
                 self.needs_full = true;
+                self.request_sharp_media();
+            }
+            // The stored file, in place of the thumbnail while the frame
+            // still wants it (`TOILE-IO-035`).
+            ToileEvent::MediaDecoded {
+                hash,
+                size,
+                pixels,
+                resolution: MediaResolution::Full,
+            } => {
+                if self.sharp.full_arrived(
+                    hash,
+                    render::DecodedImage { pixels, size },
+                    &mut self.images,
+                ) {
+                    self.data_dirty = true;
+                    self.needs_full = true;
+                }
             }
             ToileEvent::ViewportData(dv) => {
                 if dv.version < self.accepted_version {

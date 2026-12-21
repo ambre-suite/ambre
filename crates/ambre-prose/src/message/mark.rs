@@ -19,9 +19,16 @@ ambre_core::crdt_names! {
     /// carry a mark only under one of these.
     pub enum MarkRoot {
         Bold = "b",
+        /// The regular weight over a bold style: a run that turns off the
+        /// bold of its paragraph's style (`PROSE-IO-161`). A bold mark on
+        /// the same text wins.
+        Regular = "rg",
         Italic = "i",
         Underline = "u",
         Strike = "s",
+        /// Capitals drawn over the text as typed: the characters stay as
+        /// typed (`PROSE-IO-164`).
+        Caps = "cp",
         Superscript = "sup",
         Subscript = "sub",
         Code = "c",
@@ -94,11 +101,13 @@ pub fn canonical_number(size: FontSize) -> String {
 
 /// The keys whose presence alone is the formatting, and which therefore take
 /// no value (`ambre-spec-prose-schema.md section 3`).
-const FLAG_KEYS: [MarkRoot; 7] = [
+const FLAG_KEYS: [MarkRoot; 9] = [
     MarkRoot::Bold,
+    MarkRoot::Regular,
     MarkRoot::Italic,
     MarkRoot::Underline,
     MarkRoot::Strike,
+    MarkRoot::Caps,
     MarkRoot::Superscript,
     MarkRoot::Subscript,
     MarkRoot::Code,

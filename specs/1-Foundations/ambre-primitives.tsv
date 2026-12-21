@@ -1373,8 +1373,8 @@ ambre-draw | src/text.rs | crate::text | BundledFamily::face_name() | ret | &'st
 ambre-draw | src/text.rs | crate::text | LazyFont::face_name() | ret | &'static str	foreign-api	the family name the font database of fontique matches a face by
 ambre-draw | src/text.rs | crate::text | LazyFont::for_char(c) | param | char	generic	generic parser/reader/formatter over text
 ambre-draw | src/text.rs | crate::text | LazyFont::is_held() | ret | bool	generic	predicate result
-ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u32	generic	the 29 bits that name a lazy face, the mask every set of them lies in
-ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u32	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
+ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u64	generic	the 34 bits that name a lazy face, the mask every set of them lies in
+ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
 ambre-draw | src/text.rs | crate::text | LazyScripts::of_text(text) | param | &str	generic	generic parser/reader/formatter over text
 ambre-draw | src/shaping.rs | crate::shaping | TextBuilder.text | field | &'a str	free-text	the text a layout is built from, the user's words with no rule, which parley's build takes as a str
 ambre-draw | src/shaping.rs | crate::shaping | emoji_sequences(text) | param | &str	free-text	the text a layout is built from, the user's words with no rule, scanned for emoji sequences
@@ -2350,11 +2350,9 @@ ambre-toile | src/logic/index.rs | crate::logic::index | <ElementBounds as RTree
 ambre-toile | src/logic/index.rs | crate::logic::index | SpatialIndex::is_empty() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/index.rs | crate::logic::index | SpatialIndex::seen_by() | ret | bool	generic	predicate: whether a camera sees the leaf
 ambre-toile | src/logic/interop/board_import.rs | crate::logic::interop::board_import | ROUND_CORNER_SHARE | const | f64	math	the share of its shorter side a rounded rectangle takes as its corner radius: a ratio
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | Entry.pixels | field | Option<Vec<u8>>	generic	opaque bytes handed to a parser/encoder/decoder
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::is_empty() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::pixels() | ret | Option<&[u8]>	generic	opaque bytes handed to a parser/encoder/decoder
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::resolve() | ret | bool	generic	predicate or handled-flag result
-ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache::resolve(pixels) | param | Vec<u8>	generic	opaque bytes handed to a parser/encoder/decoder
+ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache<P>::is_empty() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache<P>::resolve() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCache<P>::is_busy() | ret | bool	generic	predicate: whether every slot holds an address
 ambre-toile | src/logic/interop/media.rs | crate::logic::interop::media | MediaCacheCapacity::is_exceeded_by() | ret | bool	generic	predicate result: whether a held count is past the bound
 ambre-toile | src/logic/interop/export_element.rs | crate::logic::interop::export_element | ExportElement.text | field | Option<String>	free-text	label, message or user text
 ambre-toile | src/logic/interop/batch.rs | crate::logic::interop::batch | ImportError::Decode.0 | field | String	free-text	foreign error message
@@ -3182,6 +3180,22 @@ ambre-sync | src/http/url.rs | crate::http::url | Url<K>::at(text) | param | Str
 ambre-sync | src/http/url.rs | crate::http::url | Url<RelayHost>::is_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-sync | src/http/url.rs | crate::http::url | Url<RelayHost>::new(host) | param | String	newtype-inner	Url newtype, the address text a fetch or a socket reads
 ambre-sync | src/http/url.rs | crate::http::url | Url<Route>::query(value) | param | &str	free-text	the text a query parameter carries, a user's search among them, percent-encoded whole before it joins the address
+ambre-primitives | src/cache.rs | crate::cache | Cache::drop_stale() | ret | usize	generic	the number of units whose seal no longer holds, printed once
+ambre-primitives | src/cache.rs | crate::cache | Cache::forget(stem) | param | &str	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::holds() | ret | Option<String>	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::holds(stems) | param | &[String]	generic	the file stems of one unit, compared with the names of the record files
+ambre-primitives | src/cache.rs | crate::cache | Cache::publish() | ret | Result<PathBuf,String>	free-text	the records directory, or an error message printed to the terminal
+ambre-primitives | src/cache.rs | crate::cache | Cache::publish(named) | param | &BTreeSet<String>	generic	the stems of the records of the units the lines named
+ambre-primitives | src/cache.rs | crate::cache | Cache::record(stem) | param | &str	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::seal(stem) | param | &str	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::take() | ret | Option<String>	generic	the stem of a record file, as cargo names the output of the unit
+ambre-primitives | src/cache.rs | crate::cache | Cache::take(stems) | param | &[String]	generic	the file stems of one unit, compared with the names of the record files
+ambre-primitives | src/cache.rs | crate::cache | Digest.0 | field | u64	newtype-inner	the inside of Digest, printed in hexadecimal in a seal
+ambre-primitives | src/cache.rs | crate::cache | Seal.text | field | String	newtype-inner	the inside of Seal, the text the gate writes and compares
+ambre-primitives | src/run.rs | crate::run | run_line() | ret | Vec<String>	free-text	the names of the units read again, printed in a message
+ambre-primitives | src/run.rs | crate::run | run_line(errors) | param | &mut Vec<String>	free-text	the errors of the compiles, each a message
+ambre-primitives | src/run.rs | crate::run | run_line(named) | param | &mut BTreeSet<String>	generic	the stems of the records of the units the lines named
+ambre-primitives | src/run.rs | crate::run | run_lines() | ret | Result<Compiled,Vec<String>>	free-text	the errors of the compiles, each a message
 ambre-primitives | src/features.rs | crate::features | EXCLUSIONS | const | &str	generic	the path of the feature exclusions file, below the root; the gate links no ambre-core, so no family holds it
 ambre-primitives | src/features.rs | crate::features | HEADER | const | &str	generic	the header line the parser matches back against the file: part of the codec of the exclusions file
 ambre-primitives | src/features.rs | crate::features | check() | ret | Vec<String>	free-text	error messages printed to the terminal
@@ -3281,8 +3295,8 @@ ambre-commands | src/keybinding.rs | crate::keybinding | FunctionKey::from_dom_n
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar.0 | field | char	newtype-inner	the inside of the character of a key, lowercased for an ASCII letter
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar::get() | ret | char	newtype-inner	the one way out of the character of a key, to a label or a menu initial
 ambre-commands | src/keybinding.rs | crate::keybinding | KeyChar::new(c) | param | char	newtype-inner	the constructor of the character of a key; it lowercases an ASCII letter
-ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::ALL | const | u32	generic	the three bits that name a modifier, the mask every modifier set lies in
-ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::Repr | assoc | u32	newtype-inner	the integer a modifier set holds its three bits in, the inside of Flags
+ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::ALL | const | u64	generic	the three bits that name a modifier, the mask every modifier set lies in
+ambre-commands | src/keybinding.rs | crate::keybinding | <ModifierKeys as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a modifier set holds its three bits in, the inside of Flags
 ambre-trame | src/message/text.rs | crate::message::text | <CellText<F> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-trame | src/message/text.rs | crate::message::text | CellText.text | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-trame | src/message/text.rs | crate::message::text | CellText<F>::as_str() | ret | &str	newtype-inner	CellText newtype, its text
@@ -3536,10 +3550,10 @@ ambre-core | src/count.rs | crate::count | CountRepr::saturating_from_usize(len)
 ambre-core | src/flag.rs | crate::flag | Flag::as_bool() | ret | bool	generic	the bool a store or a wire writes for a flag, through this one door for every flag
 ambre-core | src/flag.rs | crate::flag | Flag::from_bool(value) | param | bool	generic	the bool a store or a wire holds for a flag, which every flag reads through this one door
 ambre-core | src/flags.rs | crate::flags | Flags<K>::contains() | ret | bool	generic	predicate result
-ambre-core | src/flags.rs | crate::flags | Flags<K>::get() | ret | u32	newtype-inner	Flags newtype, the bits of the set
+ambre-core | src/flags.rs | crate::flags | Flags<K>::get() | ret | u64	newtype-inner	Flags newtype, the bits of the set
 ambre-core | src/flags.rs | crate::flags | Flags<K>::is_empty() | ret | bool	generic	predicate result
-ambre-core | src/flags.rs | crate::flags | Flags<K>::admitted(bits) | param | u32	newtype-inner	Flags newtype, bits already checked against FlagsKind::ALL or built from two sets that hold
-ambre-core | src/flags.rs | crate::flags | Flags<K>::new(bits) | param | u32	newtype-inner	Flags newtype, bits read at run time, refused when one lies outside FlagsKind::ALL
+ambre-core | src/flags.rs | crate::flags | Flags<K>::admitted(bits) | param | u64	newtype-inner	Flags newtype, bits already checked against FlagsKind::ALL or built from two sets that hold
+ambre-core | src/flags.rs | crate::flags | Flags<K>::new(bits) | param | u64	newtype-inner	Flags newtype, bits read at run time, refused when one lies outside FlagsKind::ALL
 ambre-core | src/opaque.rs | crate::opaque | <Opaque<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-core | src/opaque.rs | crate::opaque | Opaque.text | field | String	newtype-inner	Opaque newtype, a text the code carries and reads none of
 ambre-core | src/opaque.rs | crate::opaque | Opaque<K>::as_str() | ret | &str	newtype-inner	Opaque newtype, its text lent to the one site that reads it
@@ -3763,6 +3777,7 @@ ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::d
 ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::direct(id) | param | &str	generic	a package id as cargo metadata writes it
 ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::member() | ret | Option<&str>	generic	the package id of a workspace member, as cargo metadata writes it
 ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::member(name) | param | &str	generic	a package name as cargo metadata spells it, matched against the graph; the gate links no ambre-core, so no family holds it
+ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::members() | ret | Vec<(String,std::path::PathBuf)>	generic	a package name and its manifest path, as cargo metadata writes them
 ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::name() | ret | &'a str	generic	the package name cargo metadata gives an id, printed in a refusal or matched against a list
 ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::name(id) | param | &'a str	generic	a package id as cargo metadata writes it
 ambre-primitives | src/boundaries/graph.rs | crate::boundaries::graph | Graph::parse() | ret | Result<Self,String>	free-text	the error of a metadata the check cannot read, printed to the terminal
@@ -4004,6 +4019,48 @@ ambre-primitives | src/views.rs | crate::views | Fact.rest | field | &'a str	gen
 ambre-primitives | src/views.rs | crate::views | ONE_EVENT_COPY_ACCEPTED | const | &[(&str,&str)]	generic	each event and signal pair a reviewer accepted, matched against the joined facts, with the reason a reviewer reads
 ambre-primitives | src/views.rs | crate::views | split(name) | param | &str	generic	the name of a fact as the driver writes it, matched against the records
 ambre-primitives | src/views.rs | crate::views | views() | ret | Vec<String>	free-text	error messages printed to the terminal
+ambre-primitives | src/changes.rs | crate::changes | BASE | const | &str	generic	the git ref the change is read against, which git parses
+ambre-primitives | src/changes.rs | crate::changes | changed_lines() | ret | Vec<String>	generic	the lines a unified diff adds or removes, parsed again as allowlist lines
+ambre-primitives | src/changes.rs | crate::changes | changed_lines(diff) | param | &str	generic	the text of a unified diff git prints, parsed at once
+ambre-primitives | src/changes.rs | crate::changes | git() | ret | Result<String,String>	generic	the output git prints, parsed at once, or the error message printed to the terminal
+ambre-primitives | src/changes.rs | crate::changes | git(args) | param | &[&str]	generic	the words of a git command line, which git parses
+ambre-primitives | src/changes.rs | crate::changes | members() | ret | Result<Vec<Member>,String>	free-text	error messages printed to the terminal
+ambre-primitives | src/changes.rs | crate::changes | same_lint_lines() | ret | bool	generic	predicate result: whether the lint lines of the justfile changed
+ambre-primitives | src/changes.rs | crate::changes | same_lint_lines(base) | param | &str	generic	a commit id as git prints it, which git parses back
+ambre-primitives | src/changes.rs | crate::changes | scope() | ret | Result<Scope,String>	free-text	error messages printed to the terminal
+ambre-primitives | src/narrow.rs | crate::narrow | DEV_TARGETS | const | &[&str]	generic	the words of a cargo command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | EVERY | const | &[&str]	generic	the words of a cargo command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | SELECTORS | const | &[&str]	generic	the words of a cargo command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | UNIFY | const | &[&str]	generic	the words of a cargo command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | VALUED | const | &[&str]	generic	the words of a cargo command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | lines() | ret | Result<Vec<Compile>,Vec<String>>	free-text	error messages printed to the terminal
+ambre-primitives | src/narrow.rs | crate::narrow | narrowed(features) | param | &[String]	generic	feature names as cargo writes them, package/feature, passed back to cargo
+ambre-primitives | src/narrow.rs | crate::narrow | packages(args) | param | &[String]	generic	the words of a cargo command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | pairs() | ret | Vec<(&str,Option<&str>)>	generic	the words of a cargo command line, each flag beside its value
+ambre-primitives | src/narrow.rs | crate::narrow | pairs(args) | param | &[String]	generic	the words of a cargo command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | tree_args() | ret | Vec<String>	generic	the words of a cargo tree command line, which cargo parses
+ambre-primitives | src/narrow.rs | crate::narrow | tree_features() | ret | Vec<String>	generic	feature names as cargo writes them, package/feature, passed back to cargo
+ambre-primitives | src/narrow.rs | crate::narrow | tree_features(text) | param | &str	generic	the text cargo tree prints, parsed at once
+ambre-primitives | src/scope.rs | crate::scope | ALLOWLISTS | const | &[&str]	generic	paths below the root of the files the gate reads, as git prints them
+ambre-primitives | src/scope.rs | crate::scope | Change.lines | field | Vec<String>	generic	the lines of an allowlist a change adds or removes, parsed again
+ambre-primitives | src/scope.rs | crate::scope | Change.path | field | String	generic	a path below the root as git prints it, compared by its prefix with the directory of a member
+ambre-primitives | src/scope.rs | crate::scope | CrateName.0 | field | String	newtype-inner	the inside of CrateName, or its constructor
+ambre-primitives | src/scope.rs | crate::scope | CrateName::as_str() | ret | &str	newtype-inner	the inside of CrateName, or its constructor
+ambre-primitives | src/scope.rs | crate::scope | CrateName::new(name) | param | &str	newtype-inner	the inside of CrateName, or its constructor
+ambre-primitives | src/scope.rs | crate::scope | Member.dir | field | String	generic	a path below the root as git prints it, compared by its prefix with the directory of a member
+ambre-primitives | src/scope.rs | crate::scope | Scope::Crates.members | field | BTreeMap<CrateName,String>	generic	the directory of each member, a path below the root compared by its prefix
+ambre-primitives | src/scope.rs | crate::scope | Scope::judges() | ret | bool	generic	predicate result: whether a run on a change judges a crate, a key or a file
+ambre-primitives | src/scope.rs | crate::scope | Scope::judges_key() | ret | bool	generic	predicate result: whether a run on a change judges a crate, a key or a file
+ambre-primitives | src/scope.rs | crate::scope | Scope::judges_key(key) | param | &str	generic	a key of a site, an unwrap or a newtype, whose first field names its crate
+ambre-primitives | src/scope.rs | crate::scope | Scope::owns() | ret | bool	generic	predicate result: whether a run on a change judges a crate, a key or a file
+ambre-primitives | src/scope.rs | crate::scope | WHOLE | const | &[&str]	generic	paths below the root of the files the gate reads, as git prints them
+ambre-primitives | src/scope.rs | crate::scope | WHOLE_DIRS | const | &[&str]	generic	paths below the root of the directories the gate reads, as git prints them
+ambre-primitives | src/scope.rs | crate::scope | first_field() | ret | &str	generic	the first field of a key or an allowlist line, parsed at once into a CrateName
+ambre-primitives | src/scope.rs | crate::scope | first_field(line) | param | &str	generic	a key or an allowlist line, whose first field names its crate
+ambre-primitives | src/scope.rs | crate::scope | masked() | ret | String	generic	the text of an allowlist file, parsed at once
+ambre-primitives | src/scope.rs | crate::scope | masked(text) | param | &str	generic	the text of an allowlist file the gate reads
+ambre-primitives | src/scope.rs | crate::scope | owner(members) | param | &'m BTreeMap<CrateName,String>	generic	the directory of each member, a path below the root compared by its prefix
+ambre-primitives | src/scope.rs | crate::scope | owner(path) | param | &str	generic	a path below the root as git prints it, compared by its prefix with the directory of a member
 ambre-sync | src/converter.rs | crate::converter | NAME_DIGITS | const | usize	local	how many hex digits of the digest the file name carries, read by module_path alone
 ambre-sync | src/converter.rs | crate::converter | fetch(path) | param | &str	foreign-api	the relative address gloo_net::http::Request::get takes
 ambre-sync | src/converter.rs | crate::converter | module_path() | ret | String	foreign-api	the relative address handed to gloo_net::http::Request::get
@@ -5507,6 +5564,9 @@ ambre-toile | src/ui/panel.rs | crate::ui::panel | elements() | ret | String	fre
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::bar_style() | ret | usize	generic	the count of style entries of a constant bar list, before its separator
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::opens_text() | ret | bool	generic	a predicate: whether the text section of the kind ends on the row that opens the text
 ambre-toile | src/ui/panel.rs | crate::ui::panel | shown_on_its_own() | ret | bool	generic	a predicate: whether the panel shows the command in a row of its own
+ambre-toile | src/ui/sharp.rs | crate::ui::sharp | DENSITY_ALLOWANCE | const | f64	math	a ratio: the physical pixels a logical pixel may fill on a dense screen
+ambre-toile | src/ui/sharp.rs | crate::ui::sharp | SharpPictures::full_arrived() | ret | bool	generic	predicate or handled-flag result
+ambre-toile | src/ui/sharp.rs | crate::ui::sharp | linear_scale() | ret | f64	math	a scalar multiplier: the length scale of a transform, the root of its determinant
 ambre-toile | src/ui/viewport.rs | crate::ui::viewport | OPEN_ZOOM | const | f64	math	a zoom scale: the screen pixels per board unit a board opens at
 ambre-chrome | src/color.rs | crate::color | INLINE | const | [InlineColour;7]	free-text	the name and the CSS text of each inline swatch a person reads and picks
 ambre-chrome | src/color.rs | crate::color | InlineColour | alias | (ambre_commands::TitleWords,&'static str,Rgb)	free-text	one inline swatch: the name a person reads, and the CSS text of its colour
@@ -5541,6 +5601,7 @@ ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_value() | ret 
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | length_text() | ret | String	free-text	a length as the ruler badge names it, to 0.05 of its unit, which a person reads
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | RulerState::takes_new_stop() | ret | bool	generic	predicate result
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_side() | ret | Option<&'static str>	foreign-api	the data-handle attribute the stylesheet reads to tell the keys apart
+ambre-prose | src/chrome/scroll_bar.rs | crate::chrome::scroll_bar | page_label() | ret | String	free-text	the page and the page count the label of a dragged thumb shows, which a person reads
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | <CurrencyCode as ambre_core::validated::Rule>::LOGGED_AS | const | Option<&'static str>	free-text	the name a validated text prints through Debug, for a log line
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | <CurrencyCode as ambre_core::validated::Rule>::admit() | ret | Result<String,NotACurrencyCode>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | <CurrencyCode as ambre_core::validated::Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
@@ -5588,6 +5649,8 @@ ambre-crdt | src/history/map_write.rs | crate::history::map_write | holds_own_wr
 ambre-toile | src/logic/state/names.rs | crate::logic::state::names | ReactionKey::user_of(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned() | ret | bool	generic	predicate: whether a reaction entry binds to the user its key names
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | owned(key) | param | &str	foreign-api	a reactions map key as Loro hands it back
+ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_decode() | ret | bool	generic	predicate: whether a decode ticket belongs to a full picture
+ambre-toile | src/logic/state/sharp.rs | crate::logic::state::sharp | ToileState::owes_full_fetch() | ret | bool	generic	predicate: whether a download ticket belongs to a full picture
 ambre-core | src/encoded.rs | crate::encoded | KEM_CT_LEN | const | usize	math	the length of an X-Wing ciphertext, which sizes the wrap
 ambre-core | src/envelope.rs | crate::envelope | <WrapDigest as FixedRole>::Array | assoc | [u8;32]	newtype-inner	the storage of a FixedBytes newtype, which states its width
 ambre-core | src/public_key.rs | crate::public_key | <MlDsaPublicKey as FixedRole>::Array | assoc | [u8;1952]	newtype-inner	the storage of a FixedBytes newtype, which states its width

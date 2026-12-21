@@ -253,12 +253,18 @@ pub struct ProseUiState {
     pub(crate) splitting: Option<crate::ui::provisional::Splitting>,
     /// The composition as last shaped, and the text it was shaped from.
     pub(crate) compose_shape: Option<(String, ShapedRun)>,
+    /// The marker of each list item the layout carries, as last shaped, and
+    /// the text it was shaped from.
+    pub(crate) marker_shapes: std::collections::HashMap<loro::TreeID, MarkerShape>,
     /// The marks the Logic thread read for a selection, and that selection
     /// (`PROSE-UI-057`).
     pub(crate) marks: Option<(
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
         crate::message::ActiveMarks,
     )>,
+    /// The values of the last read, which the context panel keeps while the
+    /// read of a new caret is on its way (`PROSE-UI-409`).
+    pub(crate) shown_values: Option<crate::message::SelectionValues>,
     /// The selection and the layout version the last read was asked for.
     pub(crate) marks_asked: Option<(
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
@@ -760,3 +766,15 @@ impl ProseUiState {
 #[cfg(test)]
 #[path = "state_tests.rs"]
 mod tests;
+
+/// The marker of a list item as the thread that paints shaped it. It holds
+/// its text, its shape, and where it starts from the left edge of the item's
+/// text. It also holds the run of the item it took its look from. A face that arrives shapes the
+/// item again, and so its marker.
+#[derive(Clone)]
+pub(crate) struct MarkerShape {
+    pub(crate) text: String,
+    pub(crate) run: ShapedRun,
+    pub(crate) at: ambre_core::Px<ambre_core::Doc>,
+    pub(crate) source: ShapedRun,
+}

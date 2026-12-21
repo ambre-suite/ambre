@@ -36,6 +36,8 @@ mod write;
 #[cfg(feature = "codec")]
 mod xml;
 
+/// How far a header or a footer reaches into the page.
+pub mod bands;
 /// Why a package produced no document.
 mod error;
 /// The ids of a document numbered again.

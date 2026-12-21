@@ -120,7 +120,14 @@ pub(super) fn repeat(value: Option<&str>) -> u32 {
 
 /// The size, the margins and the orientation of a page layout.
 pub(super) fn page_setup(properties: &Element) -> Option<PageSetup> {
-    let length = |name: &str| properties.attr(Ns::Fo, name).and_then(points);
+    // To the twentieth of a point, as Word counts a page: a page in
+    // centimetres reads as its Word twin does.
+    let length = |name: &str| {
+        properties
+            .attr(Ns::Fo, name)
+            .and_then(points)
+            .map(|length| PrintLength::new((length.get() * 20.0).round() / 20.0))
+    };
     Some(PageSetup {
         width: length("page-width")?,
         height: length("page-height")?,

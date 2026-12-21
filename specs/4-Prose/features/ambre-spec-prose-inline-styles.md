@@ -41,7 +41,11 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-023` | `IO` | Reading a stored colour and writing it back MUST leave the bytes unchanged. | this spec section 3; `PROSE-008` | `ambre_prose::logic::marks::tests::a_stored_colour_written_back_leaves_the_bytes_unchanged` | none | verified |
 | `PROSE-FEAT-313` | `INV` | A font size MUST read as at most 1638 points, the word-processing cap: a stored, received or pasted size past it reads as 1638. | this spec section 3; `CANVAS-088`; `PROSE-FEAT-022` | `ambre_prose::logic::document::style::tests::a_stored_size_past_the_prose_cap_reads_as_the_cap` -- a mark of a million points, and a typed 1639 refused; `ambre_prose::logic::document::tests::a_default_size_past_the_cap_reads_as_the_cap` -- the document default; `ambre_prose::logic::clipboard::tests::a_crafted_payload_writes_only_the_marks_a_typed_mark_may` -- an own-bytes paste; `ambre_prose::logic::clipboard::html_paste::colours_and_sizes_land_canonical` -- an HTML paste | none | verified |
 | `PROSE-FEAT-309` | `OBS` | A paragraph's first line MUST start at its first-line indent, counted from its left indent, and every later line at the left indent. | this spec section 3 | `ambre_prose::logic::layout::run::tests::the_first_line_starts_at_its_indent` | none | verified |
-| `PROSE-FEAT-310` | `OBS` | A negative first-line indent MUST start the first line that far left of the left indent. | this spec section 3 | not built | unbuilt -- lands with the `Hanging indents` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `PROSE-FEAT-310` | `OBS` | A negative first-line indent MUST start the first line that far left of the left indent. | this spec section 3 | `ambre_prose::logic::layout::run::tests::a_hanging_first_line_starts_left_of_the_others` -- the first line starts left and breaks over the room it gains, and the ruler still shows such a first line at the left indent and drags it no further left | none | verified |
+| `PROSE-FEAT-368` | `OBS` | A run in a face that stands in for a narrower-drawn family MUST be set out after each character by that face's tracking, in proportion to the run's size, so a line is as long as the family drew it. | this spec section 3 | `ambre_prose::logic::layout::run::tests::garamond_is_set_to_the_width_of_the_source_face` -- the oracle is the face's advance table, and the tracking itself is read off Word's lines, not off Garamond's own table | none | verified |
+| `PROSE-FEAT-370` | `OBS` | An empty paragraph with a first-line indent MUST stand as high as it does without the indent. | this spec section 3 | `ambre_prose::logic::layout::run::tests::an_empty_paragraph_with_a_first_line_indent_keeps_its_line` | none | verified |
+| `PROSE-FEAT-371` | `OBS` | A justified line MUST keep a word that stands past its end when a quarter of the width of its spaces takes the overflow back and the overflow is at most a third of the word plus a twelfth of the size of its text; a piece of a word that follows a hyphen MUST stand past by a third of itself at most. Each span of the line MUST count once, whatever its colour. The last line of the paragraph, and a line that ends in a line break, MUST show its spaces whole. A line aligned otherwise MUST set its spaces as they are. | this spec section 3 | `ambre_prose::logic::layout::measure::tests::a_justified_line_tightens_its_spaces_to_hold_a_word_as_word_does`; `::the_last_line_of_a_justified_paragraph_keeps_its_spaces_whole`; `::a_coloured_span_leaves_a_justified_line_where_it_breaks`; `::a_piece_after_a_hyphen_stands_past_the_end_by_a_third_of_itself_at_most` | none | verified |
+| `PROSE-FEAT-372` | `OBS` | A run MUST be set with no pair of its letters kerned, as Word sets a run that asks for no kerning, its default. | this spec section 3 | `ambre_prose::logic::layout::measure::tests::a_kerned_pair_is_set_at_the_sum_of_its_advances` | none | verified |
 
 ### 1.2 Apply a mark to a range
 
@@ -82,10 +86,10 @@ status values are normative in `ambre-spec-template.md`.
   pagination path rather than beside it.
 * **Boundary.** none of its own: a mark is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 38 `verified`, 1 `unimplemented`. `PROSE-FEAT-311` holds the three levels of the
-  cascade it was written for, and `PROSE-FEAT-020` and `PROSE-FEAT-362` the two named levels.
-  `PROSE-FEAT-310` is the hanging indent. The layout carries the first-line indent as a box ahead of
-  the text, and a box has no negative width.
+* **Verification.** 43 `verified`. `PROSE-FEAT-311` holds the three levels of the cascade it was
+  written for, and `PROSE-FEAT-020` and `PROSE-FEAT-362` the two named levels. `PROSE-FEAT-310` is
+  the hanging indent. A positive first-line indent is a box ahead of the text. A negative one is a
+  text indent, which sets the first line out and breaks it over the room it gains.
 
   `PROSE-FEAT-021`, `PROSE-FEAT-008`, `PROSE-FEAT-184` and `PROSE-FEAT-176` are the four the
   two-peer table below is written for. The four `FRAME` rows are each held by the same test as
@@ -192,6 +196,22 @@ pub enum Align { Left = 0, Center = 1, Right = 2, Justify = 3 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LineHeight { Multiple(LineSpacingMultiple), Exact(PrintLength<Pt>), AtLeast(PrintLength<Pt>) }
 ```
+
+A justified line breaks as Word 2013 and later break it (`PROSE-FEAT-371`). A word that stands
+past the end stays on the line when two bounds hold. A quarter of the width of the spaces takes it
+back. It stands past by no more than a third of itself and a twelfth of the size. Past a
+hyphen, the piece may stand past by a third of itself.
+
+The figures come from 3,100 paragraphs of a
+Word file in Times New Roman, set against the PDF Word printed of it. No pair of letters is
+kerned, as Word sets a run by default (`PROSE-FEAT-372`).
+
+The space is the one of the paragraph's
+face, at the size of each span. The justification then widens the spaces again to fill the line.
+The last line, and a line that ends in a line break, are not stretched. They are shaped again with
+their spaces whole, unless that would break the paragraph elsewhere. A Word file in Times New
+Roman paginates as in Word only under this rule. Without it, its justified lines carry a word over
+every few paragraphs.
 
 The command carries every property, each optional; the handler compares what it names against
 what is stored and writes only the keys that differ (`PROSE-FEAT-025`). The command stays coarse

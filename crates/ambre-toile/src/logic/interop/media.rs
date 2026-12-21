@@ -8,8 +8,8 @@
 //! The cache is keyed by a [`ContentHash`] the caller supplies, so nothing here
 //! ever inspects plaintext bytes.
 //!
-//! The state machine is what Phase 0 needs standalone; Phase 1 wires it to the
-//! `RestCommand::UploadMedia` / `DownloadMedia` service plane.
+//! The board engine owns one, holding the stored files it decoded for the
+//! screen (`TOILE-IO-208`, `TOILE-IO-212`).
 
 use ambre_core::Count;
 use ambre_core::Validated;
@@ -43,11 +43,21 @@ pub enum RequestOutcome {
     Busy,
 }
 
+/// The longest side, in pixels, of a stored file decoded for the screen
+/// (`TOILE-IO-208`, `ambre-spec-budgets.md section 6`). Four times the
+/// thumbnail edge, and at four bytes a pixel at most 4 MiB a picture.
+pub const SHARP_EDGE: ambre_core::Px<ambre_core::Image> = ambre_core::Px::new(1024);
+
+/// The slots of the cache the board engine holds for the screen
+/// (`ambre-spec-budgets.md section 6`). Each holds at most one picture at
+/// [`SHARP_EDGE`], so the cache stays under 32 MiB.
+pub const SHARP_SLOTS: Count<CachedBlobs> = Count::<CachedBlobs>::new(8);
+
 /// One cache slot: the lifecycle state plus, once `Ready`, the decoded pixels the
 /// `toile-board-rendering` texture path uploads. Pixels stay `None` while `Loading`/`Failed`.
-struct Entry {
+struct Entry<P> {
     state: MediaState,
-    pixels: Option<Vec<u8>>,
+    pixels: Option<P>,
 }
 
 /// How many blobs a media cache holds.
@@ -81,14 +91,14 @@ impl MediaCacheCapacity {
 /// evicted (its pending download would resolve into a dropped slot). The cache
 /// never holds plaintext beyond the session -- it lives in Logic-thread memory
 /// only, consistent with the confidentiality posture.
-pub struct MediaCache {
+pub struct MediaCache<P = Vec<u8>> {
     capacity: MediaCacheCapacity,
-    entries: HashMap<Validated<ContentHash>, Entry>,
+    entries: HashMap<Validated<ContentHash>, Entry<P>>,
     /// Access order, least-recently-used at the front, most-recently at the back.
     order: Vec<Validated<ContentHash>>,
 }
 
-impl MediaCache {
+impl<P> MediaCache<P> {
     /// A cache bounded to `capacity` resident blobs.
     pub fn new(capacity: MediaCacheCapacity) -> Self {
         Self {
@@ -118,17 +128,7 @@ impl MediaCache {
             self.touch(hash);
             return RequestOutcome::CacheHit(state);
         }
-        // A board names any count of hashes. A loading slot is never evicted,
-        // so the loads in flight stop at the capacity (`TOILE-324`).
-        let loading = self
-            .entries
-            .values()
-            .filter(|entry| entry.state == MediaState::Loading)
-            .count();
-        if self
-            .capacity
-            .is_exceeded_by(Count::<CachedBlobs>::of(loading + 1))
-        {
+        if self.is_busy() {
             return RequestOutcome::Busy;
         }
         self.insert(
@@ -141,12 +141,26 @@ impl MediaCache {
         RequestOutcome::Fetch
     }
 
+    /// Whether a request for a new address would find every slot in flight
+    /// and answer [`RequestOutcome::Busy`].
+    pub fn is_busy(&self) -> bool {
+        // A board names any count of hashes. A loading slot is never evicted,
+        // so the loads in flight stop at the capacity (`TOILE-324`).
+        let loading = self
+            .entries
+            .values()
+            .filter(|entry| entry.state == MediaState::Loading)
+            .count();
+        self.capacity
+            .is_exceeded_by(Count::<CachedBlobs>::of(loading + 1))
+    }
+
     /// Resolve an in-flight (or unknown) blob to `Ready`, storing its decoded
     /// pixels. Returns `true` if a `Loading` slot was fulfilled, `false` if it
     /// resolved an unknown or already-terminal slot. The transition is still
     /// applied: last write wins, matching a late-arriving download. Touches the
     /// entry as most-recently-used.
-    pub fn resolve(&mut self, hash: &Validated<ContentHash>, pixels: Vec<u8>) -> bool {
+    pub fn resolve(&mut self, hash: &Validated<ContentHash>, pixels: P) -> bool {
         let was_loading = matches!(
             self.entries.get(hash).map(|e| e.state),
             Some(MediaState::Loading)
@@ -198,8 +212,8 @@ impl MediaCache {
 
     /// The decoded pixels of a `Ready` blob, or `None` otherwise. A cache hit here
     /// is the "0 refetch" path.
-    pub fn pixels(&self, hash: &Validated<ContentHash>) -> Option<&[u8]> {
-        self.entries.get(hash).and_then(|e| e.pixels.as_deref())
+    pub fn pixels(&self, hash: &Validated<ContentHash>) -> Option<&P> {
+        self.entries.get(hash).and_then(|e| e.pixels.as_ref())
     }
 
     // --- internal LRU bookkeeping -------------------------------------------
@@ -214,7 +228,7 @@ impl MediaCache {
 
     /// Insert a fresh entry as most-recently-used, evicting the LRU non-`Loading`
     /// entry if over capacity.
-    fn insert(&mut self, hash: Validated<ContentHash>, entry: Entry) {
+    fn insert(&mut self, hash: Validated<ContentHash>, entry: Entry<P>) {
         self.entries.insert(hash.clone(), entry);
         self.order.push(hash);
         self.evict_if_needed();

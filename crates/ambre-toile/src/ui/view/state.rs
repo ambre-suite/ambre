@@ -381,11 +381,9 @@ pub struct ToileView {
     pub(super) gesture_commit_pending: bool,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
-    /// `Image` elements paint real pixels (`toile-media`). Empty
-    /// until the media cache resolves a hash: an unresolved image paints a
-    /// placeholder box. The screen-side population (from `MediaDownloaded`) lands
-    /// with the media cache slice; the field is here so the walk has a stable
-    /// source today.
+    /// `Image` elements paint real pixels (`toile-media`). Each holds the
+    /// thumbnail first, then the full picture while the frame wants it sharp
+    /// (`TOILE-IO-035`). An unresolved image paints a placeholder box.
     pub(super) images:
         HashMap<ambre_core::Validated<ambre_core::ContentHash>, render::DecodedImage>,
     /// Addresses already asked for and not yet answered. The view asks for a
@@ -397,6 +395,9 @@ pub struct ToileView {
     /// A media request the queue dropped. The next frame offers it again
     /// (`BUS-024`): a viewport reply may never come to ask for it.
     pub(super) media_retry: bool,
+    /// The pictures that paint their stored file in place of their thumbnail
+    /// (`TOILE-IO-207`).
+    pub(super) sharp: crate::ui::sharp::SharpPictures,
 
     /// Which `doc_embed` holds input focus, and the click-vs-drag arbitration
     /// that decides it (`toile-embeds`, "Input focus"). View-local,

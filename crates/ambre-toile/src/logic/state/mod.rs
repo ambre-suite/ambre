@@ -76,6 +76,8 @@ mod schema_reading;
 #[cfg(test)]
 #[path = "schema_shape_tests.rs"]
 mod schema_shape;
+/// The stored file of a picture on screen, fetched and decoded at the sharp edge.
+mod sharp;
 
 #[cfg(any(test, feature = "fixtures"))]
 use engine::scaffold_identity;

@@ -143,11 +143,23 @@ pub fn write(document: &WordDocument) -> Result<Payload<PackageBytes>, DocxError
     xml.open("w:document", &namespaces());
     xml.open("w:body", &[]);
     context.blocks(&mut xml, &document.body);
+    // Each band stands close enough to the edge to stay inside its margin,
+    // so the margin read back is the one written (`ambre-spec-prose-import-export.md section 3`).
+    let heights = (
+        document
+            .header
+            .as_deref()
+            .map(|blocks| crate::bands::band_height(&document, blocks)),
+        document
+            .footer
+            .as_deref()
+            .map(|blocks| crate::bands::band_height(&document, blocks)),
+    );
     section(
         &mut xml,
         document.page.as_ref(),
-        header.as_ref(),
-        footer.as_ref(),
+        (header.as_ref(), footer.as_ref()),
+        heights,
     );
     xml.close("w:body");
     xml.close("w:document");

@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use super::check;
+use crate::scope::{CrateName, Scope};
 
 /// A tree written to a fresh directory, removed on drop.
 struct Tree(PathBuf);
@@ -48,7 +49,7 @@ fn a_rust_file_no_compile_reads_is_refused() {
     ]);
     let tree = tree(&files);
     let read: BTreeSet<PathBuf> = [tree.0.join("crates/demo/src/lib.rs")].into();
-    let refusals = check(&tree.0, &read);
+    let refusals = check(&tree.0, &read, &Scope::Workspace);
     let [refusal] = refusals.as_slice() else {
         panic!("one refusal expected: {refusals:?}");
     };
@@ -74,7 +75,7 @@ fn a_nested_worktree_is_not_scanned() {
     ]);
     let tree = tree(&files);
     let read: BTreeSet<PathBuf> = [tree.0.join("crates/demo/src/lib.rs")].into();
-    let refusals = check(&tree.0, &read);
+    let refusals = check(&tree.0, &read, &Scope::Workspace);
     assert!(refusals.is_empty(), "{refusals:?}");
 }
 
@@ -89,7 +90,7 @@ fn a_stray_workspace_and_a_named_one_that_declares_none_are_refused() {
         ("fuzz/Cargo.toml", "[package]\nname = \"f\"\n"),
         NESTED[1],
     ]);
-    let refusals = check(&tree.0, &BTreeSet::new());
+    let refusals = check(&tree.0, &BTreeSet::new(), &Scope::Workspace);
     assert_eq!(refusals.len(), 2, "{refusals:?}");
     assert!(
         refusals
@@ -116,7 +117,7 @@ fn a_renamed_zeroize_crate_is_refused() {
         ),
     ]);
     let tree = tree(&files);
-    let refusals = check(&tree.0, &BTreeSet::new());
+    let refusals = check(&tree.0, &BTreeSet::new(), &Scope::Workspace);
     let [refusal] = refusals.as_slice() else {
         panic!("one refusal expected: {refusals:?}");
     };
@@ -150,7 +151,7 @@ fn a_murmure_file_outside_its_thread_directories_is_refused() {
         .chain(&stray)
         .map(|path| tree.0.join(path))
         .collect();
-    let refusals = check(&tree.0, &read);
+    let refusals = check(&tree.0, &read, &Scope::Workspace);
     assert_eq!(refusals.len(), stray.len(), "{refusals:?}");
     for path in stray {
         assert!(
@@ -183,7 +184,7 @@ fn each_split_crate_reads_its_own_thread_directories() {
         .chain(&stray)
         .map(|path| tree.0.join(path))
         .collect();
-    let refusals = check(&tree.0, &read);
+    let refusals = check(&tree.0, &read, &Scope::Workspace);
     assert_eq!(refusals.len(), stray.len(), "{refusals:?}");
     for path in stray {
         assert!(
@@ -210,4 +211,40 @@ fn every_split_crate_names_a_source_directory_of_the_workspace() {
             );
         }
     }
+}
+
+#[test]
+fn a_run_on_a_change_refuses_an_unread_file_of_its_crates_alone() {
+    let mut files = NESTED.to_vec();
+    files.extend([
+        ("Cargo.toml", "[workspace]\n"),
+        ("crates/demo/src/lib.rs", ""),
+        ("crates/demo/src/orphan.rs", ""),
+        ("crates/other/src/lib.rs", ""),
+    ]);
+    let tree = tree(&files);
+    let read: BTreeSet<PathBuf> = [tree.0.join("crates/demo/src/lib.rs")].into();
+    let members = [("demo", "crates/demo"), ("other", "crates/other")];
+    let scope = |name: &str| Scope::Crates {
+        read: [CrateName::new(name)].into(),
+        members: members
+            .iter()
+            .map(|(n, d)| (CrateName::new(n), (*d).to_owned()))
+            .collect(),
+    };
+    // The run reads `demo`: its orphan is refused, and `other` is not judged.
+    let refusals = check(&tree.0, &read, &scope("demo"));
+    let [refusal] = refusals.as_slice() else {
+        panic!("one refusal expected: {refusals:?}");
+    };
+    assert!(
+        refusal.starts_with("crates/demo/src/orphan.rs"),
+        "{refusal}"
+    );
+    // The run reads `other` alone: the orphan of `demo` waits for the full run.
+    let refusals = check(&tree.0, &read, &scope("other"));
+    let [refusal] = refusals.as_slice() else {
+        panic!("one refusal expected: {refusals:?}");
+    };
+    assert!(refusal.starts_with("crates/other/src/lib.rs"), "{refusal}");
 }

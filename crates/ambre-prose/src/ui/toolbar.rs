@@ -26,6 +26,12 @@ pub struct ToolbarState {
     /// What each control reports. `None` until the Logic thread answered for
     /// this very selection.
     pub active: Option<ActiveMarks>,
+    /// What the context panel shows: the values of `active`, or those of
+    /// the last read while the next one is on its way (`PROSE-UI-409`).
+    pub values: Option<crate::message::SelectionValues>,
+    /// Whether text is selected, whether or not the bar can be placed or an
+    /// Escape dismissed it: the context panel then shows the text.
+    pub held: bool,
 }
 
 impl ToolbarState {
@@ -81,17 +87,40 @@ impl ProseUiState {
     /// on the canvas as it scrolls and zooms (`PROSE-UI-055`).
     #[must_use]
     pub fn toolbar(&self) -> ToolbarState {
-        let Some(selection) = self.selection().filter(|s| Some(*s) != self.bar_dismissed) else {
-            return ToolbarState::default();
+        let Some(selection) = self.selection() else {
+            // A caret shows no bar, but the panel reads the marks of the
+            // text at the caret.
+            let active = self
+                .caret_spot()
+                .and_then(|spot| {
+                    self.marks
+                        .as_ref()
+                        .filter(|(read, _)| *read == (spot, spot))
+                })
+                .map(|(_, marks)| marks.clone());
+            let values = self.panel_of(active.as_ref());
+            return ToolbarState {
+                anchor: None,
+                values,
+                active,
+                held: false,
+            };
         };
         let active = self
             .marks
             .as_ref()
             .filter(|(read, _)| *read == selection)
             .map(|(_, marks)| marks.clone());
+        let anchor = if Some(selection) == self.bar_dismissed {
+            None
+        } else {
+            self.selection_top(selection)
+        };
         ToolbarState {
-            anchor: self.selection_top(selection),
+            anchor,
+            values: self.panel_of(active.as_ref()),
             active,
+            held: true,
         }
     }
 
@@ -106,7 +135,21 @@ impl ProseUiState {
             return None;
         }
         let cursor = self.cursor.as_ref()?;
-        self.flow_index(&crate::logic::outcome::tree_id(cursor.block_id))
+        let block = crate::logic::outcome::tree_id(cursor.block_id);
+        // A caret in a cell stands at its table's place in the flow
+        // (`PROSE-UI-408`).
+        self.flow_index(&block).or_else(|| {
+            self.shaped
+                .tables
+                .iter()
+                .find(|(_, table)| {
+                    table
+                        .cells
+                        .iter()
+                        .any(|cell| cell.blocks.iter().any(|(id, _, _)| *id == block))
+                })
+                .and_then(|(table, _)| self.flow_index(table))
+        })
     }
 
     /// The words of the selected text, counted as the word count counts
@@ -145,13 +188,28 @@ impl ProseUiState {
     /// With no selection, what was read for the last one is forgotten, so
     /// the next one starts from nothing (`PROSE-UI-097`).
     pub fn marks_query(&mut self) -> Option<ProseCommand> {
-        let Some(selection) = self.selection() else {
+        let Some(selection) = self.marks_spots() else {
             self.marks = None;
             self.marks_asked = None;
             return None;
         };
         if self.marks_asked == Some((selection, self.layout_version)) {
             return None;
+        }
+        // Neither the answer nor the question of another span is this
+        // one's: a span left and met again is asked afresh (`PROSE-UI-097`).
+        if self
+            .marks
+            .as_ref()
+            .is_some_and(|(read, _)| *read != selection)
+        {
+            self.marks = None;
+        }
+        if self
+            .marks_asked
+            .is_some_and(|(asked, _)| asked != selection)
+        {
+            self.marks_asked = None;
         }
         let ((a, a_off), (f, f_off)) = selection;
         Some(ProseCommand::ReadMarks {
@@ -163,12 +221,41 @@ impl ProseUiState {
     /// The read [`marks_query`](Self::marks_query) answered reached the
     /// channel: it is not asked again for this selection and this layout.
     pub fn marks_sent(&mut self) {
-        self.marks_asked = self.selection().map(|s| (s, self.layout_version));
+        self.marks_asked = self.marks_spots().map(|s| (s, self.layout_version));
+    }
+
+    /// The span whose marks the panel shows: the selection, or the caret
+    /// read as an empty span.
+    fn marks_spots(&self) -> Option<(Spot, Spot)> {
+        self.selection()
+            .or_else(|| self.caret_spot().map(|spot| (spot, spot)))
+    }
+
+    /// The spot of a caret with no selection.
+    fn caret_spot(&self) -> Option<Spot> {
+        if self.selection().is_some() {
+            return None;
+        }
+        let cursor = self.cursor.as_ref()?;
+        Some((cursor.block_id, cursor.offset))
+    }
+
+    /// The values the context panel shows (`PROSE-UI-258`, `PROSE-UI-409`).
+    #[must_use]
+    pub fn panel_values(&self) -> Option<crate::message::SelectionValues> {
+        self.toolbar().values
+    }
+
+    fn panel_of(&self, active: Option<&ActiveMarks>) -> Option<crate::message::SelectionValues> {
+        active
+            .map(|marks| marks.values.clone())
+            .or_else(|| self.shown_values.clone())
     }
 
     /// Take the marks the Logic thread read, for the selection it names.
     pub(crate) fn take_marks(&mut self, anchor: Spot, focus: Spot, marks: &ActiveMarks) {
         self.marks = Some(((anchor, focus), marks.clone()));
+        self.shown_values = Some(marks.values.clone());
     }
 
     /// The field of the format bar a press of `id` opens: the link or the
@@ -234,11 +321,51 @@ impl ProseUiState {
     }
 
     /// The selection the context panel shows, which a pick copies into its
-    /// write (`PROSE-UI-281`). `None` with no text selected.
+    /// write (`PROSE-UI-281`).
+    ///
+    /// A caret inside a word picks the word, as a word processor does: a
+    /// colour picked there paints it. A caret elsewhere picks the empty span
+    /// at the caret, which a paragraph write still reaches. `None` with
+    /// nothing in focus.
     #[must_use]
     pub fn picked_selection(&self) -> Option<crate::ui::panel::PickedSelection> {
-        let (anchor, focus) = self.selection()?;
-        Some(crate::ui::panel::PickedSelection { anchor, focus })
+        use ambre_core::index::Pos;
+        if let Some((anchor, focus)) = self.selection() {
+            return Some(crate::ui::panel::PickedSelection { anchor, focus });
+        }
+        let (block, at) = self.caret_spot()?;
+        let caret = crate::ui::panel::PickedSelection {
+            anchor: (block, at),
+            focus: (block, at),
+        };
+        let Some(text) = self.shown_text(block) else {
+            return Some(caret);
+        };
+        let chars: Vec<char> = text.chars().collect();
+        let in_word = |c: char| c.is_alphanumeric() || matches!(c, '\'' | '\u{2019}' | '-');
+        let i = at.to_usize();
+        let inside = i > 0
+            && chars.get(i - 1).is_some_and(|c| in_word(*c))
+            && chars.get(i).is_some_and(|c| in_word(*c));
+        if !inside {
+            return Some(caret);
+        }
+        let start = chars
+            .get(..i)
+            .unwrap_or_default()
+            .iter()
+            .rposition(|c| !in_word(*c))
+            .map_or(0, |p| p + 1);
+        let end = chars
+            .get(i..)
+            .unwrap_or_default()
+            .iter()
+            .position(|c| !in_word(*c))
+            .map_or(chars.len(), |p| i + p);
+        Some(crate::ui::panel::PickedSelection {
+            anchor: (block, Pos::from_usize(start)),
+            focus: (block, Pos::from_usize(end)),
+        })
     }
 
     /// The one command a control of the context panel asks for, over the
@@ -299,6 +426,12 @@ impl ProseUiState {
                 anchor,
                 focus,
                 kind,
+            }),
+            TextValue::List(style, marker) => Some(ProseCommand::SetSelectionList {
+                anchor,
+                focus,
+                style,
+                marker,
             }),
             TextValue::Named(style) => Some(ProseCommand::SetSelectionStyle {
                 anchor,

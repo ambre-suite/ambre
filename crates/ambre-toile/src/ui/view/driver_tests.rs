@@ -3490,7 +3490,7 @@ fn a_dropped_media_request_is_offered_again() {
     rig.show(vec![DisplayNode::Element(picture)]);
     let asks = |sent: &[ToileCommand]| {
         sent.iter()
-            .filter(|c| matches!(c, ToileCommand::RequestMedia { hashes } if hashes.len() == 1 && hashes[0].as_str() == hash))
+            .filter(|c| matches!(c, ToileCommand::RequestMedia { hashes, .. } if hashes.len() == 1 && hashes[0].as_str() == hash))
             .count()
     };
     assert_eq!(asks(&rig.drain()), 0, "the full queue took the request");

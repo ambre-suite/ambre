@@ -14,9 +14,7 @@
 //! (`PROSE-IO-060`).
 
 use ambre_core::index::Pos;
-use ambre_core::{
-    Bounded, Count, PrintLength, Pt, Slant, Strikethrough, ThreadState, Underline, Weight,
-};
+use ambre_core::{Bounded, Count, PrintLength, Pt, Slant, Strikethrough, ThreadState, Underline};
 use ambre_docx::WordDocument;
 use ambre_docx::model::{
     Alignment, Block, BreakKind, Comment, CommentMarker, CommentState, HeadingDepth, Image, Inline,
@@ -37,9 +35,8 @@ use ambre_core::Flag as _;
 /// such run. Word ships it on every platform it runs on.
 const CODE_FONT: &str = "Courier New";
 
-/// The page a paged document takes in Word: A4 portrait, 25.4 mm margins.
-/// The form flags the page and carries none of its values, so the writer
-/// reports it approximated.
+/// The page a paged document takes in Word when the form carries none: A4
+/// portrait, 25.4 mm margins, which the writer reports approximated.
 const A4: PageSetup = PageSetup {
     width: PrintLength::<Pt>::new(595.3),
     height: PrintLength::<Pt>::new(841.9),
@@ -81,11 +78,31 @@ pub fn write(ir: &ProseIr, zone: &Zone) -> (WordDocument, FormReport) {
         default_paragraph: ir.styles.default_paragraph,
         ..WordDocument::default()
     };
-    if ir.meta.paged == Paging::Paged {
+    // The page the form carries leaves as itself (`PROSE-IO-155`).
+    if let Some(page) = ir.meta.page {
+        document.page = Some(page);
+    } else if ir.meta.paged == Paging::Paged {
         document.page = Some(A4);
         writer.warnings.approximated(UnsupportedFeature::PageFormat);
     }
-    if ir.meta.bands == Banding::Banded {
+    // A band whose line the form carries leaves as itself (`PROSE-IO-165`).
+    document.header = ir.meta.header.as_ref().map(band);
+    document.footer = ir.meta.footer.as_ref().map(band);
+    // A Prose band stands inside the margins and a Word band in them: the
+    // margin takes the height of the line back (`PROSE-IO-166`).
+    let heights = (
+        ir.meta.header.as_ref().map(|band| band.height),
+        ir.meta.footer.as_ref().map(|band| band.height),
+    );
+    if let Some(page) = &mut document.page {
+        if let Some(height) = heights.0 {
+            page.margins.top = PrintLength::new(page.margins.top.get() + height.get());
+        }
+        if let Some(height) = heights.1 {
+            page.margins.bottom = PrintLength::new(page.margins.bottom.get() + height.get());
+        }
+    }
+    if ir.meta.bands == Banding::Banded && ir.meta.header.is_none() && ir.meta.footer.is_none() {
         writer
             .warnings
             .unsupported(UnsupportedFeature::HeaderAndFooter);
@@ -105,6 +122,10 @@ pub fn write(ir: &ProseIr, zone: &Zone) -> (WordDocument, FormReport) {
     document.comments = writer.comments();
     (document, writer.warnings)
 }
+
+/// A single line, as Word counts it: twelve points to the line.
+const SINGLE_LINE: ambre_docx::model::LineSpacing =
+    ambre_docx::model::LineSpacing::Auto(PrintLength::new(12.0));
 
 struct Writer<'a> {
     zone: &'a Zone,
@@ -225,6 +246,8 @@ impl Writer<'_> {
             style,
             runs,
             children,
+            format: _,
+            marker,
         } = block
         else {
             self.warnings
@@ -251,7 +274,12 @@ impl Writer<'_> {
             }),
         };
         out.push(Block::Paragraph(Paragraph {
-            list: Some(ListMembership { list, level, kind }),
+            list: Some(ListMembership {
+                list,
+                level,
+                kind,
+                marker: *marker,
+            }),
             inlines: self.inlines(runs),
             ..Paragraph::default()
         }));
@@ -287,8 +315,27 @@ impl Writer<'_> {
                 Inline::Run(Run::plain(format!("[{}]", image.alt)))
             }
         };
+        // A picture set in from the margin is the indent of its paragraph.
+        let format = ambre_docx::model::ParagraphFormat {
+            indent_left: (image.indent.get() > 0.0 && align.is_none()).then_some(image.indent),
+            // The room above the picture is the space before its paragraph
+            // (`PROSE-IO-163`).
+            space_before: (image.room.get() > 0.0).then_some(image.room),
+            // The room is all Prose sets above the picture. A line spacing
+            // the document gives every paragraph would add to it, so the
+            // picture's paragraph spaces its line single.
+            line: self
+                .ir
+                .styles
+                .default_paragraph
+                .line
+                .filter(|line| *line != SINGLE_LINE)
+                .map(|_| SINGLE_LINE),
+            ..ambre_docx::model::ParagraphFormat::default()
+        };
         out.push(Block::Paragraph(Paragraph {
             align,
+            format,
             inlines: vec![inline],
             ..Paragraph::default()
         }));
@@ -309,6 +356,7 @@ impl Writer<'_> {
                 style,
                 runs,
                 tabs,
+                format,
             } => {
                 if *styled == OwnStyle::Styled {
                     self.warnings
@@ -318,10 +366,17 @@ impl Writer<'_> {
                     style: style.clone(),
                     inlines: self.inlines(runs),
                     tabs: tabs.clone(),
+                    align: format.align,
+                    format: *format,
                     ..Paragraph::default()
                 }));
             }
-            IrBlock::Heading { level, style, runs } => {
+            IrBlock::Heading {
+                level,
+                style,
+                runs,
+                format,
+            } => {
                 let depth = Bounded::<HeadingDepth>::new(level.get()).unwrap_or_else(|| {
                     self.warnings.approximated(UnsupportedFeature::HeadingLevel);
                     if level.get() == 0 {
@@ -334,6 +389,8 @@ impl Writer<'_> {
                     role: ParagraphRole::Heading(depth),
                     style: style.clone(),
                     inlines: self.inlines(runs),
+                    align: format.align,
+                    format: *format,
                     ..Paragraph::default()
                 }));
             }
@@ -341,7 +398,12 @@ impl Writer<'_> {
                 let list = self.mint_list();
                 self.list_item(block, list, Count::ZERO, out);
             }
-            IrBlock::Table { merged, rows } => {
+            IrBlock::Table {
+                merged,
+                rows,
+                rules,
+                columns,
+            } => {
                 if merged.as_bool() {
                     self.warnings.approximated(UnsupportedFeature::MergedCells);
                 }
@@ -362,17 +424,21 @@ impl Writer<'_> {
                                     blocks.push(Block::Paragraph(Paragraph::default()));
                                 }
                                 TableCell {
+                                    border: cell.border,
                                     blocks,
                                     ..TableCell::default()
                                 }
                             })
                             .collect(),
+                        min_height: row.min_height,
+                        cant_split: row.cant_split,
                         ..TableRow::default()
                     })
                     .collect();
                 out.push(Block::Table(Table {
-                    columns: Vec::new(),
+                    columns: columns.clone(),
                     rows,
+                    rules: *rules,
                 }));
             }
             IrBlock::CodeBlock { lang, text } => {
@@ -483,11 +549,7 @@ impl Writer<'_> {
             text: run.text.clone(),
             style: run.style.clone(),
             format: RunFormat {
-                bold: if run.bold == Weight::Bold {
-                    Weight::Bold
-                } else {
-                    Weight::Regular
-                },
+                bold: run.bold,
                 italic: if run.italic == Slant::Italic {
                     Slant::Italic
                 } else {
@@ -503,6 +565,7 @@ impl Writer<'_> {
                 } else {
                     Strikethrough::Plain
                 },
+                casing: run.casing,
                 position,
                 font,
                 ..RunFormat::default()
@@ -590,3 +653,24 @@ fn author_name(name: Option<&ambre_core::Validated<ambre_core::DisplayName>>) ->
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "word_write_tests.rs"]
 mod tests;
+
+/// The Word paragraph of the line of a band (`PROSE-IO-165`).
+fn band(band: &crate::IrBand) -> Vec<Block> {
+    let inlines = band
+        .parts
+        .iter()
+        .map(|part| match part {
+            crate::IrBandPart::Text(text) => Inline::Run(Run::plain(text.clone())),
+            crate::IrBandPart::Field(kind) => Inline::Field(ambre_docx::model::Field {
+                kind: *kind,
+                format: RunFormat::default(),
+                shown: String::new(),
+            }),
+        })
+        .collect();
+    vec![Block::Paragraph(Paragraph {
+        align: band.align,
+        inlines,
+        ..Paragraph::default()
+    })]
+}

@@ -19,7 +19,9 @@ use ambre_core::{
 };
 use serde::{Deserialize, Serialize};
 
-pub use crate::word_style::{KeepLines, KeepNext, ParagraphFormat, WordStyle, WordStyleKind};
+pub use crate::word_style::{
+    KeepLines, KeepNext, LineSpacing, ParagraphFormat, WidowControl, WordStyle, WordStyleKind,
+};
 
 /// The date of a comment or a tracked change. Word writes `w:date` as the
 /// author's wall time with a `Z` it does not mean, so that text alone names
@@ -122,9 +124,28 @@ pub struct Paragraph {
     pub style: Option<Redacted<String>>,
     pub list: Option<ListMembership>,
     pub align: Option<Alignment>,
+    /// The properties the paragraph's own `w:pPr` sets, its style's left out.
+    pub format: ParagraphFormat,
+    /// The look of the paragraph mark, `w:pPr/w:rPr`. Word sizes the line of
+    /// an empty paragraph by it.
+    pub mark: RunFormat,
     /// The tab stops of the paragraph, by position, its style's merged in.
     pub tabs: Vec<TabStop>,
+    /// Whether the paragraph stands in a text frame, `w:framePr`.
+    pub placement: Placement,
     pub inlines: Vec<Inline>,
+}
+
+ambre_core::define_flag! {
+    /// Whether a paragraph stands in the flow of its part or in a text frame
+    /// (`w:framePr`). Word places a frame apart, and the text around it
+    /// flows past.
+    pub enum Placement {
+        /// The paragraph stands in the flow.
+        InFlow,
+        /// The paragraph stands in a frame, out of the flow.
+        Framed,
+    }
 }
 
 /// What a paragraph is, as its style says.
@@ -190,6 +211,110 @@ pub struct ListMembership {
     /// The nesting, 0 for the outermost.
     pub level: Bounded<ListDepth>,
     pub kind: ListKind,
+    /// The text around the number, or the bullet, the level draws. `None`
+    /// for the plain marker: a number and a full stop, or a round bullet.
+    pub marker: Option<MarkerText>,
+}
+
+/// The text a list level draws: the character before its number and the
+/// one after, as `(%1)` or `%1-` spell them. A bullet is its one character,
+/// in `before`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct MarkerText {
+    pub before: Option<char>,
+    pub after: Option<char>,
+}
+
+impl MarkerText {
+    /// The marker a Word `w:lvlText` spells for a numbered level: one
+    /// placeholder, at most one character on each side. `None` for any
+    /// other text, as `%1.%2.`.
+    #[must_use]
+    pub fn of_numbered(text: &str) -> Option<Self> {
+        Self::spelled_numbered(text)
+    }
+
+    /// The marker a writer gives a list of `kind` that names none: a round
+    /// bullet, or a number and a full stop.
+    #[must_use]
+    pub const fn plain(kind: ListKind) -> Self {
+        match kind {
+            ListKind::Bullet => Self {
+                before: Some('\u{2022}'),
+                after: None,
+            },
+            ListKind::Numbered(_) => Self {
+                before: None,
+                after: Some('.'),
+            },
+        }
+    }
+
+    /// `marker`, or `None` when it is the plain marker of `kind`, which a
+    /// list of no marker of its own draws.
+    #[must_use]
+    pub fn own(marker: Option<Self>, kind: ListKind) -> Option<Self> {
+        marker.filter(|marker| *marker != Self::plain(kind))
+    }
+
+    fn spelled_numbered(text: &str) -> Option<Self> {
+        let mut chars = text.chars().peekable();
+        let mut before = None;
+        if chars.peek().is_some_and(|c| *c != '%') {
+            before = chars.next();
+        }
+        if chars.next()? != '%' || !chars.next()?.is_ascii_digit() {
+            return None;
+        }
+        let after = chars.next();
+        if chars.next().is_some() {
+            return None;
+        }
+        Some(Self { before, after })
+    }
+
+    /// The marker a Word `w:lvlText` spells for a bullet level. A symbol
+    /// font's private code reads as the bullet it draws.
+    #[must_use]
+    pub fn of_bullet(text: &str) -> Option<Self> {
+        let mut chars = text.chars();
+        let glyph = chars.next()?;
+        if chars.next().is_some() {
+            return None;
+        }
+        let glyph = match u32::from(glyph) {
+            0xF0B7 | 0xF06C => '\u{2022}',
+            0xF0A7 | 0xF06E => '\u{25AA}',
+            0xF0D8 => '\u{27A2}',
+            0xF0FC => '\u{2713}',
+            0xF076 => '\u{2756}',
+            0xF0E0 => '\u{2794}',
+            0xF02D | 0xF0BE => '\u{2013}',
+            0xF000..=0xF0FF => '\u{2022}',
+            _ if glyph == 'o' => '\u{25E6}',
+            _ => glyph,
+        };
+        Some(Self {
+            before: Some(glyph),
+            after: None,
+        })
+    }
+
+    /// The Word `w:lvlText` of the marker at level `level`, zero-based.
+    #[must_use]
+    pub fn level_text(self, kind: ListKind, level: u8) -> String {
+        match kind {
+            ListKind::Bullet => self.before.unwrap_or('\u{2022}').to_string(),
+            ListKind::Numbered(_) => {
+                let mut text = String::new();
+                text.extend(self.before);
+                text.push('%');
+                text.push_str(&(level + 1).to_string());
+                text.extend(self.after);
+                text
+            }
+        }
+    }
 }
 
 /// The nesting of a list paragraph: 0 to 8, the nine levels of a Word list.
@@ -301,13 +426,41 @@ pub struct Table {
     /// The width of each grid column. Empty when the file gives none.
     pub columns: Vec<PrintLength<Pt>>,
     pub rows: Vec<TableRow>,
+    /// Whether the table draws lines between its cells.
+    pub rules: TableRules,
+}
+
+/// Whether a table draws lines between its cells.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TableRules {
+    /// The file gives the table a border, or a style that may draw one.
+    #[default]
+    Drawn,
+    /// The file gives the table no border and no style: Word draws none.
+    Hidden,
 }
 
 /// One row of a table.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct TableRow {
     pub role: RowRole,
+    /// The height the row keeps at least, from `w:trHeight`; the text of a
+    /// taller cell grows it (`ambre-spec-prose-import-export.md section 3`).
+    #[serde(default)]
+    pub min_height: Option<PrintLength<Pt>>,
+    /// The row moves to the next page whole rather than break across two,
+    /// from `w:cantSplit` (`ambre-spec-prose-import-export.md section 3`).
+    #[serde(default)]
+    pub cant_split: bool,
     pub cells: Vec<TableCell>,
+}
+
+/// The line drawn around a cell: the widest of its four edges, and its
+/// colour, `None` for the automatic one (`ambre-spec-prose-import-export.md section 3`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct CellBorder {
+    pub width: PrintLength<Pt>,
+    pub color: Option<Rgb>,
 }
 
 /// Whether a row repeats as the table's header.
@@ -325,6 +478,9 @@ pub struct TableCell {
     pub span: Bounded<GridSpan>,
     pub merge: VerticalMerge,
     pub fill: Option<Rgb>,
+    /// The cell's own border, from `w:tcBorders`.
+    #[serde(default)]
+    pub border: Option<CellBorder>,
     pub blocks: Vec<Block>,
 }
 
@@ -335,6 +491,7 @@ impl Default for TableCell {
             span: Bounded::<GridSpan>::MIN,
             merge: VerticalMerge::default(),
             fill: None,
+            border: None,
             blocks: Vec::new(),
         }
     }
@@ -382,6 +539,59 @@ pub enum Inline {
     CommentEnd(WordId<CommentMarker>),
     Link(Link),
     Image(Image),
+    /// A field the model resolves as it draws: the page number or the page
+    /// count, set in the format of its result (`ambre-spec-prose-import-export.md section 3`).
+    Field(Field),
+}
+
+/// A field the model holds, with the value it showed when the file was
+/// written: a reader that cannot resolve it draws that value.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct Field {
+    pub kind: FieldKind,
+    pub format: RunFormat,
+    pub shown: String,
+}
+
+impl fmt::Debug for Field {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Field")
+            .field("kind", &self.kind)
+            .field("format", &self.format)
+            .field("shown", &Redacted::new(&self.shown))
+            .finish()
+    }
+}
+
+/// What a field the model holds shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum FieldKind {
+    /// The number of the page it is drawn on: `PAGE`.
+    Page,
+    /// The number of pages of the document: `NUMPAGES`.
+    Pages,
+}
+
+impl FieldKind {
+    /// The field an instruction names, from its first word, or `None` for
+    /// one the model does not hold.
+    #[must_use]
+    pub fn of_instruction(instruction: &str) -> Option<Self> {
+        match instruction.split_whitespace().next()? {
+            word if word.eq_ignore_ascii_case("PAGE") => Some(Self::Page),
+            word if word.eq_ignore_ascii_case("NUMPAGES") => Some(Self::Pages),
+            _ => None,
+        }
+    }
+
+    /// The instruction a writer writes.
+    #[must_use]
+    pub const fn instruction(self) -> &'static str {
+        match self {
+            Self::Page => "PAGE",
+            Self::Pages => "NUMPAGES",
+        }
+    }
 }
 
 /// What a break ends.
@@ -435,10 +645,15 @@ impl fmt::Debug for Run {
 /// The look of a run.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct RunFormat {
-    pub bold: Weight,
+    /// Bold, regular, or `None` when the run says nothing and takes the
+    /// weight of its style. A regular weight turns off a bold style
+    /// (`ambre-spec-prose-import-export.md section 3`).
+    pub bold: Option<Weight>,
     pub italic: Slant,
     pub underline: Underline,
     pub strike: Strikethrough,
+    /// Capitals drawn over the text as typed: `w:caps`.
+    pub casing: ambre_core::Casing,
     pub position: VerticalPosition,
     pub size: Option<FontSize>,
     pub color: Option<Rgb>,
@@ -455,6 +670,7 @@ impl fmt::Debug for RunFormat {
             .field("italic", &self.italic)
             .field("underline", &self.underline)
             .field("strike", &self.strike)
+            .field("casing", &self.casing)
             .field("position", &self.position)
             .field("size", &self.size)
             .field("color", &self.color)

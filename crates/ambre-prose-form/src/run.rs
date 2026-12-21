@@ -13,10 +13,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct IrRun {
     pub text: String,
-    pub bold: Weight,
+    /// Bold, regular over a bold style, or `None` for the weight of the
+    /// style (`PROSE-IO-161`).
+    pub bold: Option<Weight>,
     pub italic: Slant,
     pub underline: Underline,
     pub strikethrough: Strikethrough,
+    /// Capitals drawn over the text as typed (`PROSE-IO-164`).
+    pub casing: ambre_core::Casing,
     pub superscript: Superscript,
     pub subscript: Subscript,
     pub code: InlineCode,
@@ -106,6 +110,7 @@ impl std::fmt::Debug for IrRun {
             .field("italic", &self.italic)
             .field("underline", &self.underline)
             .field("strikethrough", &self.strikethrough)
+            .field("casing", &self.casing)
             .field("superscript", &self.superscript)
             .field("subscript", &self.subscript)
             .field("code", &self.code)

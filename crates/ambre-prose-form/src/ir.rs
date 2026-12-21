@@ -74,6 +74,13 @@ pub struct IrImage {
     pub address: Option<Validated<ambre_core::ContentHash>>,
     /// The bytes a file carried, or the bytes an export embeds.
     pub bytes: Option<IrImageBytes>,
+    /// How far from the margin the picture starts: the first line of the
+    /// paragraph it stood in.
+    pub indent: ambre_core::PrintLength<ambre_core::Pt>,
+    /// The room the line of the paragraph it stood in sets above it. Word
+    /// draws a picture's line at its height times the line spacing
+    /// (`PROSE-IO-163`).
+    pub room: ambre_core::PrintLength<ambre_core::Pt>,
 }
 
 impl std::fmt::Debug for IrImage {
@@ -86,6 +93,8 @@ impl std::fmt::Debug for IrImage {
             .field("height", &self.height)
             .field("address", &self.address)
             .field("bytes", &self.bytes)
+            .field("indent", &self.indent)
+            .field("room", &self.room)
             .finish()
     }
 }
@@ -167,8 +176,11 @@ impl ProseIr {
                 | IrBlock::Toc => {}
             }
         }
+        // The format of a note is the one its style gives, resolved
+        // (`PROSE-IO-169`): a form without styles holds none.
         for note in &mut self.footnotes {
             unstyle(&mut note.runs);
+            note.format = ambre_docx::model::ParagraphFormat::default();
         }
         self
     }
@@ -284,7 +296,7 @@ pub struct IrSuggestion {
 
 /// What the document carries beside its blocks. The title is content, so
 /// `Debug` prints its length alone.
-#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrMeta {
     pub title: Option<String>,
     /// The document has a page format. Every Prose document has one, and a
@@ -292,6 +304,12 @@ pub struct IrMeta {
     pub paged: Paging,
     /// The document has a header or a footer.
     pub bands: Banding,
+    /// The size and the margins of the page, when the file gives them.
+    pub page: Option<ambre_docx::model::PageSetup>,
+    /// The text of the header and of the footer drawn on every page, when
+    /// the format carries it (`PROSE-IO-165`).
+    pub header: Option<IrBand>,
+    pub footer: Option<IrBand>,
 }
 
 impl std::fmt::Debug for IrMeta {
@@ -300,7 +318,45 @@ impl std::fmt::Debug for IrMeta {
             .field("title", &self.title.as_ref().map(ambre_core::Redacted::new))
             .field("paged", &self.paged)
             .field("bands", &self.bands)
+            .field("page", &self.page)
+            .field("header", &self.header)
+            .field("footer", &self.footer)
             .finish()
+    }
+}
+
+/// The text of a header or a footer: one line, its alignment, and the
+/// fields it shows among its text (`PROSE-IO-165`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct IrBand {
+    /// Where the line stands: `None` for the start.
+    pub align: Option<ambre_docx::model::Alignment>,
+    pub parts: Vec<IrBandPart>,
+    /// How tall the line stands where Prose draws it. A Prose band stands
+    /// inside the margins and a Word band in them. A Word export adds the
+    /// height to the margin, as an import takes it off (`PROSE-IO-166`). A reader
+    /// leaves it zero: Prose measures the line it lands as.
+    pub height: ambre_core::PrintLength<ambre_core::Pt>,
+}
+
+/// A piece of the line of a band: text, or a field drawn as its value on
+/// each page.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub enum IrBandPart {
+    Text(String),
+    Field(ambre_docx::model::FieldKind),
+}
+
+// The text of a band is content: `Debug` prints its length alone.
+impl std::fmt::Debug for IrBandPart {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Text(text) => f
+                .debug_tuple("Text")
+                .field(&ambre_core::Redacted::new(text))
+                .finish(),
+            Self::Field(kind) => f.debug_tuple("Field").field(kind).finish(),
+        }
     }
 }
 
@@ -320,6 +376,9 @@ pub enum IrBlock {
         /// The tab stops of the paragraph, by position
         /// (`features/ambre-spec-prose-tabs.md section 3`).
         tabs: Vec<TabStop>,
+        /// The alignment, the indents, the spacing and the line spacing the
+        /// paragraph sets of its own, its named style's left out.
+        format: ambre_docx::model::ParagraphFormat,
     },
     /// The level is the stored one, unclamped (`PROSE-FEAT-091`).
     Heading {
@@ -328,16 +387,31 @@ pub enum IrBlock {
         /// it: a key of [`IrStyles::named`].
         style: Option<ambre_core::Redacted<String>>,
         runs: Vec<IrRun>,
+        /// The alignment, the indents, the spacing and the line spacing the
+        /// heading sets of its own, as [`Self::Paragraph`] carries them
+        /// (`PROSE-IO-162`).
+        format: ambre_docx::model::ParagraphFormat,
     },
     ListItem {
         style: IrListStyle,
         runs: Vec<IrRun>,
         children: Vec<IrBlock>,
+        /// The spacing and the line spacing the item's paragraph sets of its
+        /// own, as [`Self::Paragraph`] carries them.
+        format: ambre_docx::model::ParagraphFormat,
+        /// The text around the item's number, or its bullet. `None` for the
+        /// plain marker.
+        marker: Option<ambre_docx::model::MarkerText>,
     },
     Table {
         /// Two or more cells are merged into one.
         merged: Merging,
         rows: Vec<IrTableRow>,
+        /// The width of each column, fitted to the text width of the page.
+        /// Empty when the source gives none.
+        columns: Vec<ambre_core::PrintLength<ambre_core::Pt>>,
+        /// Whether the table draws lines between its cells.
+        rules: ambre_docx::model::TableRules,
     },
     CodeBlock {
         lang: Option<Validated<CodeLang>>,
@@ -360,33 +434,52 @@ impl std::fmt::Debug for IrBlock {
                 style,
                 runs,
                 tabs,
+                format,
             } => f
                 .debug_struct("Paragraph")
                 .field("styled", styled)
                 .field("style", style)
                 .field("runs", runs)
                 .field("tabs", tabs)
+                .field("format", format)
                 .finish(),
-            Self::Heading { level, style, runs } => f
+            Self::Heading {
+                level,
+                style,
+                runs,
+                format,
+            } => f
                 .debug_struct("Heading")
                 .field("level", level)
                 .field("style", style)
                 .field("runs", runs)
+                .field("format", format)
                 .finish(),
             Self::ListItem {
                 style,
                 runs,
                 children,
+                format,
+                marker,
             } => f
                 .debug_struct("ListItem")
                 .field("style", style)
                 .field("runs", runs)
                 .field("children", children)
+                .field("format", format)
+                .field("marker", marker)
                 .finish(),
-            Self::Table { merged, rows } => f
+            Self::Table {
+                merged,
+                rows,
+                columns,
+                rules,
+            } => f
                 .debug_struct("Table")
                 .field("merged", merged)
                 .field("rows", rows)
+                .field("columns", columns)
+                .field("rules", rules)
                 .finish(),
             Self::CodeBlock { lang, text } => f
                 .debug_struct("CodeBlock")
@@ -406,6 +499,12 @@ impl std::fmt::Debug for IrBlock {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableRow {
+    /// The height the row keeps at least (`PROSE-IO-171`).
+    #[serde(default)]
+    pub min_height: Option<ambre_core::PrintLength<ambre_core::Pt>>,
+    /// The row moves to the next page whole (`PROSE-IO-172`).
+    #[serde(default)]
+    pub cant_split: bool,
     pub cells: Vec<IrTableCell>,
 }
 
@@ -413,6 +512,9 @@ pub struct IrTableRow {
 pub struct IrTableCell {
     /// The cell carries a fill, a border, a padding or a vertical alignment.
     pub styled: OwnStyle,
+    /// The border the source draws around the cell (`PROSE-IO-171`).
+    #[serde(default)]
+    pub border: Option<ambre_docx::model::CellBorder>,
     pub blocks: Vec<IrBlock>,
 }
 
@@ -420,7 +522,12 @@ pub struct IrTableCell {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct IrFootnote {
     pub ordinal: Ordinal<FootnoteCall>,
+    /// The text of the note. A line break parts two of its paragraphs.
     pub runs: Vec<IrRun>,
+    /// The format of the note's first paragraph, its style's below its own
+    /// (`PROSE-IO-169`).
+    #[serde(default)]
+    pub format: ambre_docx::model::ParagraphFormat,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

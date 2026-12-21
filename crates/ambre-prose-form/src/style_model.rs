@@ -2,6 +2,6 @@
 //! form carries it in [`crate::IrStyles`], and Prose maps it onto its store.
 
 pub use ambre_docx::model::{
-    Alignment, KeepLines, KeepNext, ParagraphFormat, RunFormat, VerticalPosition, WordStyle,
-    WordStyleKind,
+    Alignment, KeepLines, KeepNext, LineSpacing, Margins, Orientation, PageSetup, ParagraphFormat,
+    RunFormat, VerticalPosition, WidowControl, WordStyle, WordStyleKind,
 };

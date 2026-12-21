@@ -42,6 +42,7 @@ fn note_call(height: f32) -> NoteCall {
         ordinal: Ordinal::<FootnoteCall>::FIRST,
         line: Pos::<BlockLine>::ZERO,
         height: Px::<Doc>::new(height),
+        lead: crate::logic::layout::place::NOTE_SEPARATOR,
     }
 }
 

@@ -10,7 +10,7 @@ use ambre_core::{Count, Instant, PageLoad, Rgba};
 use kurbo::Rect;
 use loro::{ExportMode, LoroDoc, VersionVector};
 
-use super::{BoardKey, caches, connectors, file_jobs, import, names, presentation};
+use super::{BoardKey, caches, connectors, file_jobs, import, names, presentation, sharp};
 use crate::logic::command::{Broadcast, PresencePayload, PresentMode, ToileError};
 use crate::logic::document::schema;
 use crate::logic::document::values::{NodeId, PlaybackState};
@@ -159,6 +159,9 @@ pub struct ToileState {
     /// The file reads and writes on the converter thread, by their ticket
     /// (`ARCH-129`).
     pub(super) file_jobs: file_jobs::FileJobs,
+    /// The pictures shown at full resolution: their cache, and the fetches
+    /// and decodes in flight (`TOILE-IO-208`).
+    pub(super) sharp: sharp::SharpPictures,
 }
 
 /// Write a merge's edits into the text it was computed against, in order. The
@@ -367,6 +370,7 @@ impl ToileState {
             converted: None,
             decoding: HashMap::default(),
             file_jobs: file_jobs::FileJobs::default(),
+            sharp: sharp::SharpPictures::default(),
         }
     }
 

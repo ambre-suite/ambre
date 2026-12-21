@@ -149,9 +149,16 @@ ambre_core::crdt_names! {
         LineHeight = "line_height",
         KeepTogether = "keep_together",
         KeepWithNext = "keep_with_next",
+        LoneLines = "lone_lines",
+        /// The text a list item draws around its number, or its bullet:
+        /// `%` stands for the number, as `(%)` or `%-`.
+        ListMarker = "list_marker",
         /// The tab stop map, a mergeable child keyed by the position of each
         /// stop in twentieths of a point (`PROSE-150`).
         TabStops = "tb",
+        /// The marks of the paragraph mark of an empty paragraph, as a run
+        /// stores them: the look its empty line shows and the panel names.
+        MarkLook = "pm",
     }
 }
 
@@ -200,6 +207,13 @@ ambre_core::crdt_names! {
         Padding = "pad",
         /// A cell's vertical alignment: 0 top, 1 middle, 2 bottom.
         VAlign = "va",
+        /// The height a table row keeps at least, in points: an imported
+        /// Word row's `w:trHeight` (`PROSE-IO-171`).
+        RowHeight = "rh",
+        /// Whether a table row moves to the next page whole rather than
+        /// break across two: an imported Word row's `w:cantSplit`
+        /// (`PROSE-IO-172`).
+        RowWhole = "rw",
         /// The deepest heading level a table of contents lists, one to six.
         MaxLevel = "max_level",
         /// Whether a table of contents numbers its entries.
@@ -221,9 +235,10 @@ ambre_core::crdt_names! {
 }
 
 /// The attributes the schema declares and the schema scenario does not write.
-/// The images Story writes every image attribute, so none is left.
+/// A row's height and whether it splits come from an import alone: no
+/// command sets them yet.
 #[cfg(test)]
-pub(crate) const UNWRITTEN_ATTRS: [AttrKey; 0] = [];
+pub(crate) const UNWRITTEN_ATTRS: [AttrKey; 2] = [AttrKey::RowHeight, AttrKey::RowWhole];
 
 ambre_core::crdt_names! {
     /// The keys of a merged region's record.

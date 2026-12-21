@@ -21,6 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-026` | `OBS` | The ordinal drawn on an ordered item MUST count only the unbroken run of neighbouring items that share one parent and one numbering style. | this spec section 3 | `ambre_prose::logic::document::numbering::tests::an_ordinal_counts_the_unbroken_run_of_one_style`; `::a_nested_run_is_numbered_and_measured_on_its_own_level` | none | verified |
 | `PROSE-FEAT-136` | `OBS` | A run that resumes after an interruption MUST be drawn starting at one. | this spec section 5 | `ambre_prose::logic::document::numbering::tests::a_run_that_resumes_after_an_interruption_starts_at_one` | none | verified |
 | `PROSE-FEAT-137` | `CONC` | Two peers whose block trees have converged MUST draw the same ordinal on every item of a list. | this spec section 5 | `ambre_prose::logic::convergence_tests::two_peers_appending_to_one_list_draw_the_same_ordinals` | none | verified |
+| `PROSE-UI-407` | `OBS` | The marker of a list item MUST be shaped again whenever its item is, so a face that arrives after the first paint reaches the number or the bullet as it reaches the text. | this spec section 3; `CANVAS-102` | `ambre_prose::ui::paint::tests::a_marker_is_shaped_again_with_its_item` -- a layout that leaves the item alone keeps its marker, one that shapes the item again shapes the marker again | none | verified |
 
 ### 1.2 Add an item
 
@@ -59,7 +60,7 @@ status values are normative in `ambre-spec-template.md`.
   pagination pays for them once per layout.
 * **Boundary.** none of its own: a list item is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 17 `verified`, nothing else. The two `INV` rows are held twice over: a test
+* **Verification.** 18 `verified`, nothing else. The two `INV` rows are held twice over: a test
   reads the depth and the ordinal from the tree, and the schema freeze names neither. Every other
   row is one gesture against one document. `PROSE-FEAT-137` is the row the four commands were
   designed to earn, and it is held by two peers appending at once. It fails the moment any command

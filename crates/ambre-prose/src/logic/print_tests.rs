@@ -163,10 +163,18 @@ fn a_pdf_page_carries_the_pages_the_screen_shows() {
     let texts = page_texts(&bytes);
     for (block, marker) in &blocks {
         let on = page_of(&mut state, *block).to_usize();
+        // A block cut at the foot of a page is drawn whole on each page it
+        // spans, clipped to its part there. Its text reads on each.
+        let id = crate::logic::outcome::tree_id(*block);
+        let spans = layout
+            .blocks
+            .iter()
+            .find(|placed| placed.block_id == id)
+            .map_or(0, |placed| placed.split_points.len());
         for (index, text) in texts.iter().enumerate() {
             assert_eq!(
                 text.contains(marker.as_str()),
-                index == on,
+                (on..=on + spans).contains(&index),
                 "{marker} is laid out on page {on}, read on page {index}"
             );
         }

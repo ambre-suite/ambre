@@ -4,11 +4,16 @@
 use ambre_core::Flag as _;
 use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::model::{
-    Alignment, BreakKind, ListKind, NumberFormat, Orientation, ParagraphFormat, RunFormat,
-    TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument, WordStyleKind,
+    Alignment, BreakKind, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
+    ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument,
+    WordStyleKind,
 };
 
 use crate::xml::XmlWriter;
+
+/// The kind and the marker of one level of a list, as its first paragraph
+/// gave them.
+type ListLevel = Option<(ListKind, Option<MarkerText>)>;
 
 /// The automatic styles one part needs, each named in the order the walk
 /// first asks for it.
@@ -18,15 +23,20 @@ pub(super) struct Styles {
     pub(super) paragraphs: Vec<ParagraphStyle>,
     /// Each run format, with the named text style it derives from.
     pub(super) texts: Vec<(RunFormat, Option<String>)>,
-    pub(super) lists: Vec<Vec<Option<ListKind>>>,
-    pub(super) tables: Vec<(Vec<PrintLength<Pt>>, Vec<Rgb>)>,
+    /// Each list's levels: its kind, and its marker when it is not the
+    /// plain one.
+    pub(super) lists: Vec<Vec<ListLevel>>,
+    /// Each table's column widths, its cell fills, and whether it draws
+    /// its lines.
+    pub(super) tables: Vec<(Vec<PrintLength<Pt>>, Vec<Rgb>, bool)>,
 }
 
 #[derive(Clone, PartialEq)]
 pub(super) struct ParagraphStyle {
     /// The named style it derives from: the file's own, or the role's.
     pub(super) parent: String,
-    pub(super) align: Option<Alignment>,
+    /// The paragraph's own format, its alignment included.
+    pub(super) format: ParagraphFormat,
     pub(super) tabs: Vec<TabStop>,
     pub(super) before: Option<BreakKind>,
 }
@@ -70,10 +80,9 @@ impl Styles {
                     ("style:parent-style-name", &style.parent),
                 ],
             );
-            let mut props: Vec<(&str, &str)> = Vec::new();
-            if let Some(align) = style.align {
-                props.push(("fo:text-align", align_value(align)));
-            }
+            let spelled = paragraph_props(&style.format);
+            let mut props: Vec<(&str, &str)> =
+                spelled.iter().map(|(k, v)| (*k, v.as_str())).collect();
             match style.before {
                 Some(BreakKind::Page) => props.push(("fo:break-before", "page")),
                 Some(BreakKind::Column) => props.push(("fo:break-before", "column")),
@@ -103,26 +112,42 @@ impl Styles {
         for (at, levels) in self.lists.iter().enumerate() {
             let name = format!("L{}", at + 1);
             xml.open("text:list-style", &[("style:name", &name)]);
-            for (level, kind) in levels.iter().enumerate() {
+            for (level, held) in levels.iter().enumerate() {
                 let number = (level + 1).to_string();
+                // A list of no marker of its own draws the plain one
+                // (`ambre-spec-prose-import-export.md section 3`).
+                let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
+                let marker = held
+                    .and_then(|(_, marker)| marker)
+                    .unwrap_or(MarkerText::plain(kind));
+                let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
                 match kind {
-                    Some(ListKind::Numbered(format)) => xml.empty(
-                        "text:list-level-style-number",
-                        &[
-                            ("text:level", &number),
-                            ("style:num-format", number_format(*format)),
-                            ("style:num-suffix", "."),
-                        ],
-                    ),
-                    Some(ListKind::Bullet) | None => xml.empty(
-                        "text:list-level-style-bullet",
-                        &[("text:level", &number), ("text:bullet-char", "\u{2022}")],
-                    ),
+                    ListKind::Numbered(format) => {
+                        let (prefix, suffix) = (spelled(marker.before), spelled(marker.after));
+                        let mut attrs = vec![
+                            ("text:level", number.as_str()),
+                            ("style:num-format", number_format(format)),
+                        ];
+                        if !prefix.is_empty() {
+                            attrs.push(("style:num-prefix", &prefix));
+                        }
+                        if !suffix.is_empty() {
+                            attrs.push(("style:num-suffix", &suffix));
+                        }
+                        xml.empty("text:list-level-style-number", &attrs);
+                    }
+                    ListKind::Bullet => {
+                        let bullet = marker.before.unwrap_or('\u{2022}').to_string();
+                        xml.empty(
+                            "text:list-level-style-bullet",
+                            &[("text:level", &number), ("text:bullet-char", &bullet)],
+                        );
+                    }
                 }
             }
             xml.close("text:list-style");
         }
-        for (at, (columns, fills)) in self.tables.iter().enumerate() {
+        for (at, (columns, fills, ruled)) in self.tables.iter().enumerate() {
             let table = format!("Table{}", at + 1);
             for (column, width) in columns.iter().enumerate() {
                 let name = format!("{table}.C{}", column + 1);
@@ -137,6 +162,7 @@ impl Styles {
                 );
                 xml.close("style:style");
             }
+            const BORDER: &str = "0.5pt solid #000000";
             for (fill_at, fill) in fills.iter().enumerate() {
                 let name = format!("{table}.F{}", fill_at + 1);
                 let color = hex(*fill);
@@ -144,10 +170,20 @@ impl Styles {
                     "style:style",
                     &[("style:name", &name), ("style:family", "table-cell")],
                 );
-                xml.empty(
-                    "style:table-cell-properties",
-                    &[("fo:background-color", &color)],
+                let mut props = vec![("fo:background-color", color.as_str())];
+                if *ruled {
+                    props.push(("fo:border", BORDER));
+                }
+                xml.empty("style:table-cell-properties", &props);
+                xml.close("style:style");
+            }
+            if *ruled {
+                let name = format!("{table}.R");
+                xml.open(
+                    "style:style",
+                    &[("style:name", &name), ("style:family", "table-cell")],
                 );
+                xml.empty("style:table-cell-properties", &[("fo:border", BORDER)]);
                 xml.close("style:style");
             }
         }
@@ -182,8 +218,34 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
     }
 }
 
+/// The paragraph default style: the line spacing every paragraph that sets
+/// none takes (`ambre-spec-prose-import-export.md section 3`). Nothing when the document sets none.
+pub(super) fn default_style(xml: &mut XmlWriter, document: &WordDocument) {
+    let Some(line) = document.default_paragraph.line else {
+        return;
+    };
+    xml.open("style:default-style", &[("style:family", "paragraph")]);
+    paragraph_properties(
+        xml,
+        &ParagraphFormat {
+            line: Some(line),
+            ..ParagraphFormat::default()
+        },
+    );
+    xml.close("style:default-style");
+}
+
 /// The paragraph properties of a named style. Nothing when it sets none.
 fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
+    let spelled = paragraph_props(format);
+    let props: Vec<(&str, &str)> = spelled.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    if !props.is_empty() {
+        xml.empty("style:paragraph-properties", &props);
+    }
+}
+
+/// The attributes of `style:paragraph-properties` a paragraph format sets.
+fn paragraph_props(format: &ParagraphFormat) -> Vec<(&'static str, String)> {
     let lengths = [
         ("fo:margin-left", format.indent_left),
         ("fo:margin-right", format.indent_right),
@@ -191,14 +253,13 @@ fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
         ("fo:margin-top", format.space_before),
         ("fo:margin-bottom", format.space_after),
     ];
-    let spelled: Vec<(&str, String)> = lengths
+    let mut props: Vec<(&'static str, String)> = lengths
         .into_iter()
         .filter_map(|(name, length)| Some((name, self::length(length?))))
         .collect();
-    let keep = |on: bool| if on { "always" } else { "auto" };
-    let mut props: Vec<(&str, &str)> = spelled.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let keep = |on: bool| if on { "always" } else { "auto" }.to_owned();
     if let Some(align) = format.align {
-        props.push(("fo:text-align", align_value(align)));
+        props.push(("fo:text-align", align_value(align).to_owned()));
     }
     if let Some(next) = format.keep_next {
         props.push(("fo:keep-with-next", keep(next.as_bool())));
@@ -206,9 +267,24 @@ fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
     if let Some(lines) = format.keep_lines {
         props.push(("fo:keep-together", keep(lines.as_bool())));
     }
-    if !props.is_empty() {
-        xml.empty("style:paragraph-properties", &props);
+    if let Some(control) = format.widow_control {
+        let count = if control.as_bool() { "2" } else { "0" };
+        props.push(("fo:widows", count.to_owned()));
+        props.push(("fo:orphans", count.to_owned()));
     }
+    // A share of a line is a percentage of the single line, 12 pt in the
+    // model (`ambre-spec-prose-import-export.md section 3`).
+    match format.line {
+        Some(LineSpacing::Auto(share)) => {
+            props.push(("fo:line-height", format!("{}%", share.get() / 12.0 * 100.0)));
+        }
+        Some(LineSpacing::Exact(height)) => props.push(("fo:line-height", length(height))),
+        Some(LineSpacing::AtLeast(height)) => {
+            props.push(("style:line-height-at-least", length(height)));
+        }
+        None => {}
+    }
+    props
 }
 
 fn text_properties(xml: &mut XmlWriter, format: &RunFormat) {
@@ -217,8 +293,11 @@ fn text_properties(xml: &mut XmlWriter, format: &RunFormat) {
     let fill = format.fill.map(hex);
     let font = format.font.as_ref().map(|font| format!("'{font}'"));
     let mut props: Vec<(&str, &str)> = Vec::new();
-    if format.bold == Weight::Bold {
-        props.push(("fo:font-weight", "bold"));
+    match format.bold {
+        Some(Weight::Bold) => props.push(("fo:font-weight", "bold")),
+        // A regular weight turns off a bold style (`ambre-spec-prose-import-export.md section 3`).
+        Some(Weight::Regular) => props.push(("fo:font-weight", "normal")),
+        None => {}
     }
     if format.italic == Slant::Italic {
         props.push(("fo:font-style", "italic"));
@@ -227,6 +306,9 @@ fn text_properties(xml: &mut XmlWriter, format: &RunFormat) {
         props.push(("style:text-underline-style", "solid"));
         props.push(("style:text-underline-width", "auto"));
         props.push(("style:text-underline-color", "font-color"));
+    }
+    if format.casing == ambre_core::Casing::Capitals {
+        props.push(("fo:text-transform", "uppercase"));
     }
     if format.strike == Strikethrough::Struck {
         props.push(("style:text-line-through-style", "solid"));

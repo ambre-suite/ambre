@@ -51,11 +51,24 @@ pub(in crate::logic) enum ImportOp {
         tabs: Vec<crate::message::TabStop>,
         /// The named style the block carries (`PROSE-FEAT-020`).
         style: Option<crate::message::StyleId>,
+        /// The paragraph properties the block sets of its own, written over
+        /// those of its named style.
+        paragraph: crate::message::ParagraphStyle,
     },
     Table {
         parent: Parent,
         rows: Len<Row>,
         cols: Len<Col>,
+        /// The width of each column, or none for the default width.
+        widths: Vec<ambre_core::PrintLength<ambre_core::Pt>>,
+        /// Whether the table draws lines between its cells.
+        rules: ambre_prose_form::TableRules,
+        /// The height each row keeps at least, row for row (`PROSE-IO-171`).
+        heights: Vec<Option<ambre_core::PrintLength<ambre_core::Pt>>>,
+        /// Whether each row moves to the next page whole (`PROSE-IO-172`).
+        whole: Vec<bool>,
+        /// The border each cell of the source draws, cell for cell.
+        borders: Vec<Vec<Option<ambre_prose_form::CellBorder>>>,
     },
     /// A picture whose address the media flow gave (`PROSE-FEAT-319`).
     Image {
@@ -65,6 +78,10 @@ pub(in crate::logic) enum ImportOp {
         caption: ambre_core::Validated<ambre_core::Caption>,
         size: crate::message::DisplaySize,
         align: crate::message::ImageAlign,
+        /// The picture's left indent: the first line of its paragraph.
+        indent: ambre_core::PrintLength<ambre_core::Pt>,
+        /// The room its line sets above it (`PROSE-IO-163`).
+        room: ambre_core::PrintLength<ambre_core::Pt>,
     },
 }
 
@@ -188,9 +205,10 @@ impl Builder<'_, '_> {
                 styled,
                 runs,
                 tabs,
+                format,
             } => {
-                // The form carries the flag and none of the values, so the
-                // look is lost and named (`PROSE-IO-087`).
+                // A title or a quote the form flags is a look lost, and named
+                // (`PROSE-IO-087`).
                 if *styled == OwnStyle::Styled {
                     self.warnings
                         .unsupported(crate::message::UnsupportedFeature::ParagraphFormatting);
@@ -200,20 +218,34 @@ impl Builder<'_, '_> {
                 if let Some(ImportOp::Block {
                     tabs: held,
                     style: carried,
+                    paragraph,
                     ..
                 }) = ops.get_mut(index.to_usize())
                 {
                     held.clone_from(tabs);
                     *carried = named;
+                    *paragraph = super::styles::paragraph_of(format);
                 }
             }
-            IrBlock::Heading { style, level, runs } => {
+            IrBlock::Heading {
+                style,
+                level,
+                runs,
+                format,
+            } => {
                 let level = level.clamped();
                 let index = self.push(ops, parent, BlockInit::Heading { level }, runs);
                 let named = self.styles.paragraph(style.as_ref());
-                if let Some(ImportOp::Block { style: carried, .. }) = ops.get_mut(index.to_usize())
+                if let Some(ImportOp::Block {
+                    style: carried,
+                    paragraph,
+                    ..
+                }) = ops.get_mut(index.to_usize())
                 {
                     *carried = named;
+                    // A heading keeps the format it sets of its own, as a
+                    // paragraph does (`PROSE-IO-162`).
+                    *paragraph = super::styles::paragraph_of(format);
                 }
             }
             IrBlock::CodeBlock { lang, text } => {
@@ -230,18 +262,33 @@ impl Builder<'_, '_> {
                 style,
                 runs,
                 children,
+                format,
+                marker,
             } => {
                 let init = BlockInit::ListItem {
                     style: list_style(*style),
                 };
                 let index = self.push(ops, parent, init, runs);
+                // The item keeps its paragraph's own spacing and line
+                // spacing, as a paragraph does.
+                if let Some(ImportOp::Block { paragraph, .. }) = ops.get_mut(index.to_usize()) {
+                    *paragraph = crate::message::ParagraphStyle {
+                        list_marker: *marker,
+                        ..super::styles::paragraph_of(format)
+                    };
+                }
                 let mut inner = chain.to_vec();
                 inner.push(Parent::Op(index));
                 for child in children {
                     self.place(ops, child, &inner);
                 }
             }
-            IrBlock::Table { rows, .. } => {
+            IrBlock::Table {
+                rows,
+                columns,
+                rules,
+                ..
+            } => {
                 let cols = rows.iter().map(|row| row.cells.len()).max().unwrap_or(0);
                 if rows.is_empty() || cols == 0 {
                     return;
@@ -251,6 +298,18 @@ impl Builder<'_, '_> {
                     parent,
                     rows: Len::<Row>::of(rows.len()),
                     cols: Len::<Col>::of(cols),
+                    rules: *rules,
+                    heights: rows.iter().map(|row| row.min_height).collect(),
+                    whole: rows.iter().map(|row| row.cant_split).collect(),
+                    borders: rows
+                        .iter()
+                        .map(|row| row.cells.iter().map(|cell| cell.border).collect())
+                        .collect(),
+                    widths: if columns.len() == cols {
+                        columns.clone()
+                    } else {
+                        Vec::new()
+                    },
                 });
                 for (row, cells) in rows.iter().enumerate() {
                     for (col, cell) in cells.cells.iter().enumerate() {
@@ -279,6 +338,8 @@ impl Builder<'_, '_> {
                     caption: image.caption.clone(),
                     size: display_of(image),
                     align: image_align(image.align),
+                    indent: image.indent,
+                    room: image.room,
                 }),
                 None => self.warnings.dropped(DroppedElement::Image),
             },
@@ -295,21 +356,38 @@ impl Builder<'_, '_> {
         runs: &[IrRun],
     ) -> Pos<Op> {
         let index = Pos::<Op>::from_usize(ops.len());
-        let runs = runs.iter().map(|run| self.marked_of(run)).collect();
+        let mut marked = Vec::with_capacity(runs.len());
+        for run in runs {
+            marked.push(self.marked_of(run));
+            // A footnote call follows the text it ends: one carrier marked
+            // with the note's id (`PROSE-IO-169`).
+            if let Some(ordinal) = run.footnote_ref
+                && let Some(note) = self.styles.notes.iter().find(|n| n.ordinal == ordinal)
+            {
+                marked.push(MarkedRun {
+                    text: document::CARRIER.to_string(),
+                    marks: vec![(
+                        MarkRoot::Footnote.key(),
+                        LoroValue::from(note.id.to_hyphenated()),
+                    )],
+                });
+            }
+        }
+        let runs = marked;
         ops.push(ImportOp::Block {
             parent,
             init,
             runs,
             tabs: Vec::new(),
             style: None,
+            paragraph: crate::message::ParagraphStyle::default(),
         });
         index
     }
 
     /// The marks a run of the form writes: the formatting it carries, the link,
     /// and the threads and the suggestions it lies under (`PROSE-IO-060`). A
-    /// footnote call is not built on import, so it is reported and its text
-    /// kept.
+    /// footnote call lands as a carrier beside it (`PROSE-IO-169`).
     fn marked_of(&mut self, run: &IrRun) -> MarkedRun {
         let mut marked = marked_of(run);
         // A run under a character style of the file names it. It sheds each
@@ -328,8 +406,16 @@ impl Builder<'_, '_> {
             self.warnings
                 .unsupported(crate::message::UnsupportedFeature::Styling);
         }
-        if run.footnote_ref.is_some() {
-            self.warnings.dropped(DroppedElement::Footnote);
+        // A family Ambre ships no face of the same widths for keeps its name
+        // and shows in another face (`PROSE-IO-150`).
+        if run
+            .look
+            .font_family
+            .as_ref()
+            .is_some_and(ambre_core::FontFamily::is_approximated)
+        {
+            self.warnings
+                .approximated(crate::message::UnsupportedFeature::FontFamily);
         }
         let Some(ids) = self.ids else {
             if !run.comments.is_empty() {
@@ -366,18 +452,24 @@ impl Builder<'_, '_> {
 
 /// A cell stores a look of its own: a fill, a border, a padding or a
 /// vertical alignment (`PROSE-IO-004`).
-pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID) -> bool {
+/// In a table that draws no lines, the borders of no width are the table's
+/// rules, which leave with it. So `unruled` leaves the edges out
+/// (`PROSE-IO-154`).
+pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID, unruled: bool) -> bool {
+    const EDGES: [document::AttrKey; 4] = [
+        document::AttrKey::EdgeTop,
+        document::AttrKey::EdgeBottom,
+        document::AttrKey::EdgeLeft,
+        document::AttrKey::EdgeRight,
+    ];
     document::attrs_read(tree, cell).is_some_and(|attrs| {
         [
             document::AttrKey::CellBg,
-            document::AttrKey::EdgeTop,
-            document::AttrKey::EdgeBottom,
-            document::AttrKey::EdgeLeft,
-            document::AttrKey::EdgeRight,
             document::AttrKey::Padding,
             document::AttrKey::VAlign,
         ]
         .iter()
+        .chain(if unruled { &[][..] } else { &EDGES[..] })
         .any(|key| attrs.contains(*key))
     })
 }
@@ -443,10 +535,16 @@ fn list_style(style: IrListStyle) -> ListStyle {
 pub(super) fn marked_of(run: &IrRun) -> MarkedRun {
     let mut marks = Vec::new();
     let flags = [
-        (run.bold.as_bool(), MarkRoot::Bold),
+        (run.bold == Some(ambre_core::Weight::Bold), MarkRoot::Bold),
+        // A run that turns off the bold of its style (`PROSE-IO-161`).
+        (
+            run.bold == Some(ambre_core::Weight::Regular),
+            MarkRoot::Regular,
+        ),
         (run.italic.as_bool(), MarkRoot::Italic),
         (run.underline.as_bool(), MarkRoot::Underline),
         (run.strikethrough.as_bool(), MarkRoot::Strike),
+        (run.casing.as_bool(), MarkRoot::Caps),
         (run.superscript.as_bool(), MarkRoot::Superscript),
         (run.subscript.as_bool(), MarkRoot::Subscript),
         (run.code.as_bool(), MarkRoot::Code),

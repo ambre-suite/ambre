@@ -31,7 +31,8 @@ COLRv1 vector build is not yet supported by swash.
 ## Metric faces
 
 Each face stands in for a family Ambre cannot ship, with the same advance widths
-(`specs/1-Foundations/ambre-spec-render-assets.md`, `CANVAS-101`). Each file is the upstream
+(`specs/1-Foundations/ambre-spec-render-assets.md`, `CANVAS-101`). EB Garamond alone keeps
+its own widths, since no free face holds those of Garamond. Each file is the upstream
 file unmodified, fetched from the URL below at a pinned commit. Its git blob id was checked
 against the upstream tree at that commit, and its SHA-256 is recorded here. Every face is
 under the SIL Open Font License 1.1, which permits embedding in a document, and its `fsType`
@@ -64,3 +65,7 @@ licence text, `OFL-<Face>.txt`, with its copyright line.
 | `Cousine-Bold.ttf` | Courier New | 298048 | `331215ec6445f41e98d8971251bb6237e722907f4101faae990583accfe79545` | <https://raw.githubusercontent.com/googlefonts/cousine/c0fbdb438443968c884a5c13f5f9bee916a7f89b/fonts/ttf/Cousine-Bold.ttf> | OFL 1.1, `OFL-Cousine.txt` |
 | `Cousine-Italic.ttf` | Courier New | 306880 | `afb869eee8643d09915c3286edb61dad66278ceb1511c79b474ce21548421bcd` | <https://raw.githubusercontent.com/googlefonts/cousine/c0fbdb438443968c884a5c13f5f9bee916a7f89b/fonts/ttf/Cousine-Italic.ttf> | OFL 1.1, `OFL-Cousine.txt` |
 | `Cousine-BoldItalic.ttf` | Courier New | 308292 | `7f804549c941ceaac0a9635389ed09c4bbc86e4bfe37589191dacd1b5b0e26a5` | <https://raw.githubusercontent.com/googlefonts/cousine/c0fbdb438443968c884a5c13f5f9bee916a7f89b/fonts/ttf/Cousine-BoldItalic.ttf> | OFL 1.1, `OFL-Cousine.txt` |
+| `EBGaramond-Regular.ttf` | Garamond | 627304 | `2028dc06d3c130b4761693481436a32a8e35ed500bf58c25c53de004106125b8` | <https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/fonts/ttf/EBGaramond-Regular.ttf> | OFL 1.1, `OFL-EBGaramond.txt` |
+| `EBGaramond-Bold.ttf` | Garamond | 687396 | `0cfed122e51e3fd44ccedaef7637efed6d5bdc4ad89a6117d70241510309a186` | <https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/fonts/ttf/EBGaramond-Bold.ttf> | OFL 1.1, `OFL-EBGaramond.txt` |
+| `EBGaramond-Italic.ttf` | Garamond | 602136 | `d4ad1d0a9390d26d6d3f176117a1d121441edb8c8632bfca52cfad084b9059cb` | <https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/fonts/ttf/EBGaramond-Italic.ttf> | OFL 1.1, `OFL-EBGaramond.txt` |
+| `EBGaramond-BoldItalic.ttf` | Garamond | 631696 | `3437cf76a720b01580218614e7f0ce9d66035a075c34a98394cec9a888cf38d6` | <https://raw.githubusercontent.com/octaviopardo/EBGaramond12/106a4a6d377987459ae5e68673a4570f13b957fb/fonts/ttf/EBGaramond-BoldItalic.ttf> | OFL 1.1, `OFL-EBGaramond.txt` |

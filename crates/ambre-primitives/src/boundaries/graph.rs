@@ -237,6 +237,15 @@ impl Graph {
         })
     }
 
+    /// The name and the manifest of each workspace member.
+    pub(crate) fn members(&self) -> Vec<(String, std::path::PathBuf)> {
+        self.members
+            .iter()
+            .filter_map(|id| self.packages.get(id))
+            .map(|p| (p.name.clone(), std::path::PathBuf::from(&p.manifest)))
+            .collect()
+    }
+
     /// The name of the package `id`.
     fn name<'a>(&'a self, id: &'a str) -> &'a str {
         self.packages.get(id).map_or(id, |p| p.name.as_str())

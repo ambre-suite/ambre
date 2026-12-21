@@ -40,6 +40,7 @@ fn each_named_family_resolves_to_its_metric_face() {
         ("Arial", MetricFace::Arimo),
         ("Times New Roman", MetricFace::Tinos),
         ("Courier New", MetricFace::Cousine),
+        ("Garamond", MetricFace::EbGaramond),
     ];
     for (label, face) in map {
         let family = resolve_label(label);

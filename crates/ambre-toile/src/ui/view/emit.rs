@@ -16,18 +16,43 @@ impl ToileView {
     pub(super) fn request_missing_media(&mut self) {
         let wanted =
             render::missing_media(&self.display.nodes, &self.images, &self.media_requested);
-        if wanted.is_empty() {
-            return;
-        }
         // Mark the requests in flight only once they left: a dropped request
         // that stayed marked is a picture nothing ever asks for again
         // (`BUS-024`). A dropped one goes out again on the next frame.
-        if self.send_lossy(ToileCommand::RequestMedia {
-            hashes: wanted.clone(),
-        }) {
-            for h in wanted {
-                self.media_requested.insert(h);
+        if !wanted.is_empty() {
+            if self.send_lossy(ToileCommand::RequestMedia {
+                hashes: wanted.clone(),
+                resolution: MediaResolution::Thumbnail,
+            }) {
+                for h in wanted {
+                    self.media_requested.insert(h);
+                }
+            } else {
+                self.media_retry = true;
             }
+        }
+        self.request_sharp_media();
+    }
+
+    /// Ask for the stored file of each picture drawn larger than its
+    /// thumbnail (`TOILE-IO-207`). A picture no longer drawn so gets its
+    /// thumbnail back (`TOILE-IO-210`).
+    pub(super) fn request_sharp_media(&mut self) {
+        let settled = self
+            .sharp
+            .settle(&self.display.nodes, self.cam.zoom, &mut self.images);
+        if settled.repaint == crate::ui::sharp::Repaint::Due {
+            self.data_dirty = true;
+            self.needs_full = true;
+        }
+        if settled.ask.is_empty() {
+            return;
+        }
+        if self.send_lossy(ToileCommand::RequestMedia {
+            hashes: settled.ask.clone(),
+            resolution: MediaResolution::Full,
+        }) {
+            self.sharp.asked(&settled.ask);
         } else {
             self.media_retry = true;
         }

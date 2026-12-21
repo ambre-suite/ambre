@@ -650,6 +650,12 @@ impl ShapedRun {
     pub fn data(&self) -> &ParleyRunData {
         &self.0
     }
+
+    /// Whether `other` is this very shape, not one shaped again.
+    #[must_use]
+    pub fn is_same(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
 }
 
 impl PartialEq for ShapedRun {
@@ -692,6 +698,22 @@ pub struct CellBorderPx {
 
     /// None takes the theme's border colour.
     pub color: Option<Rgba>,
+}
+
+impl CellBorderPx {
+    /// How far the text stands in from the cell's left: past its left edge
+    /// (`PROSE-IO-171`).
+    #[must_use]
+    pub fn inset_left(&self) -> Px<Doc> {
+        self.left
+    }
+
+    /// How much the edges narrow the room of the text, as Word sets a cell's
+    /// lines (`PROSE-IO-171`). The left edge counts whole, the right one half.
+    #[must_use]
+    pub fn narrowing(&self) -> Px<Doc> {
+        self.left + self.right * 0.5
+    }
 }
 
 // `PROSE-UI-113`: the run crosses from the thread that shapes to the thread

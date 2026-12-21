@@ -265,6 +265,7 @@ impl ToileView {
             images: HashMap::default(),
             media_requested: HashSet::default(),
             media_retry: false,
+            sharp: crate::ui::sharp::SharpPictures::default(),
             embed_focus: embed::EmbedFocus::default(),
             embed_sessions: embed::EmbedSessions::default(),
             child_route: None,
