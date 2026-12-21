@@ -480,6 +480,7 @@ ambre-odt | src/read/state.rs | crate::read::state | Reader.styles | field | BTr
 ambre-odt | src/read/styles.rs | crate::read::styles | Reader::chain(name) | param | Option<&str>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/blocks.rs | crate::read::blocks | Reader::membership(style) | param | Option<&str>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/blocks.rs | crate::read::blocks | Reader::new_list(continued) | param | bool	local	a flag the caller states, private to the codec
+ambre-odt | src/read/blocks.rs | crate::read::blocks | Reader::level_indents(style) | param | Option<&str>	foreign-api	a list style name of ODF, as the file spells it, around its parse
 ambre-odt | src/read/inlines.rs | crate::read::inlines | Reader::push_text(text) | param | &str	free-text	the text of a run, which a person wrote
 ambre-odt | src/read/state.rs | crate::read::state | RunProps.caps | field | Option<bool>	foreign-api	whether a run carries Word's w:caps, an on-off property the model has no form for
 ambre-odt | src/read/state.rs | crate::read::state | RunProps.double_strike | field | Option<bool>	foreign-api	whether a run carries Word's w:dstrike, an on-off property the model approximates
@@ -496,6 +497,10 @@ ambre-odt | src/read/state.rs | crate::read::state | InlineState.style | field |
 ambre-odt | src/read/state.rs | crate::read::state | Reader.own | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/state.rs | crate::read::state | Reader.used | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	foreign-api	the name of a style as the file spells it, escapes and all
+ambre-odt | src/read/state.rs | crate::read::state | Grid.ruled | field | bool	local	whether the table draws its rules, a flag of the walk over a table, private to it
+ambre-odt | src/read/state.rs | crate::read::state | Grid.shares | field | Vec<Option<f32>>	math	the share of the table width each column takes, a pure ratio
+ambre-odt | src/read/state.rs | crate::read::state | StyleDef.column_share | field | Option<f32>	math	the share of the table width a column style takes, a pure ratio
+ambre-odt | src/read/state.rs | crate::read::state | StyleDef.ruled | field | Option<bool>	foreign-api	whether a table style of ODF draws its borders, as the file states it
 ambre-odt | src/read/values.rs | crate::read::values | alignment(value) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | break_kind(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | decode_name() | ret | String	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
@@ -509,6 +514,7 @@ ambre-odt | src/read/styles.rs | crate::read::styles | number_level(format) | pa
 ambre-odt | src/read/styles.rs | crate::read::styles | Reader::named() | ret | Option<String>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/styles.rs | crate::read::styles | Reader::named(name) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/styles.rs | crate::read::styles | Reader::word_style(key) | param | &(Family,String)	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/read/styles.rs | crate::read::styles | ruled() | ret | Option<bool>	foreign-api	whether a table style of ODF draws its borders, as the file states it
 ambre-odt | src/read/values.rs | crate::read::values | odf_date(text) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | points(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | position(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
@@ -548,6 +554,9 @@ ambre-odt | src/write/styles.rs | crate::write::styles | number_format() | ret |
 ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | String	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.texts | field | Vec<(RunFormat,Option<String>)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles::text(style) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles.tables | field | Vec<(Vec<PrintLength<Pt>>,Vec<Rgb>,bool)>	local	the tables the writer gathers for their automatic styles, private to the writer
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::write::BORDER | const | &str	foreign-api	the border attribute value ODF reads, as the format spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | paragraph_props() | ret | Vec<(&'static str,String)>	foreign-api	the attribute names and values of an ODF paragraph style, as the format spells them
 ambre-odt | src/write/parts.rs | crate::write::parts | root_attrs() | ret | Vec<(&'static str,&'static str)>	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | [(&str,&str);14]	foreign-api	an ODF style name and the XML the writer spells into a part
 ambre-odt | src/write/state.rs | crate::write::state | same_deletion() | ret | bool	generic	predicate
@@ -594,6 +603,7 @@ ambre-odt | src/xml.rs | crate::xml | open(reader) | param | &NsReader<&[u8]>	fo
 ambre-odt | src/xml.rs | crate::xml | predefined_entity() | ret | Option<char>	foreign-api	the bytes or the text of an XML part, around quick-xml
 ambre-odt | src/xml.rs | crate::xml | predefined_entity(name) | param | &str	foreign-api	the bytes or the text of an XML part, around quick-xml
 ambre-odt | src/xml.rs | crate::xml | push_text(text) | param | &str	foreign-api	the bytes or the text of an XML part, around quick-xml
+ambre-odt | src/read/frames.rs | crate::read::frames | WIDER_THAN_A_PAGE | const | f32	math	a ratio of a frame width to the page width, past which the frame reads as a full-width band
 ambre-prose-form | src/kinds.rs | crate::kinds | <MarkKey as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of MarkKey copies into its text
 ambre-prose-form | src/kinds.rs | crate::kinds | <MarkKey as std::borrow::Borrow<str>>::borrow() | ret | &str	newtype-inner	the inner text of MarkKey, lent through Borrow
 ambre-prose | src/message/event.rs | crate::message::event | <SharedLayout as PartialEq>::eq() | ret | bool	generic	predicate
@@ -1175,6 +1185,10 @@ ambre-core | src/font.rs | crate::font | MetricFace::face_name() | ret | &'stati
 ambre-core | src/font.rs | crate::font | MetricFace::families() | ret | &'static[&'static str]	generic	the codec of a fieldless enum: the family names a document writes for the face
 ambre-core | src/font.rs | crate::font | MetricFace::for_label(label) | param | &str	generic	the codec of a fieldless enum: a family name as a document writes it, read without ASCII case
 ambre-core | src/font.rs | crate::font | <FontPoints as Refuses>::Raw | assoc | f32	generic	the refused value the error echoes
+ambre-core | src/font.rs | crate::font | FontFamily::is_approximated() | ret | bool	generic	predicate
+ambre-core | src/font.rs | crate::font | MetricFace::holds_widths() | ret | bool	generic	predicate
+ambre-core | src/font.rs | crate::font | MetricFace::line_factor() | ret | f32	math	a ratio of the line height to the em, a pure factor of the face metrics
+ambre-core | src/font.rs | crate::font | MetricFace::tracking() | ret | f32	math	a ratio of the letter spacing to the em, a pure factor of the face metrics
 ambre-core | src/id.rs | crate::id | <E as Entity>::Repr | assoc | Uuid	newtype-inner	the value an Id of a UUID entity holds, given once for every UuidEntity marker
 ambre-core | src/id.rs | crate::id | <Connector as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
 ambre-core | src/id.rs | crate::id | <Element as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
@@ -1398,6 +1412,8 @@ ambre-draw | src/text.rs | crate::text | LazyFont::is_held() | ret | bool	generi
 ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u64	generic	the 34 bits that name a lazy face, the mask every set of them lies in
 ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
 ambre-draw | src/text.rs | crate::text | LazyScripts::of_text(text) | param | &str	generic	generic parser/reader/formatter over text
+ambre-draw | src/text.rs | crate::text | BundledFamily::line_factor() | ret | f32	math	a ratio of the line height to the em, a pure factor of the face metrics
+ambre-draw | src/text.rs | crate::text | BundledFamily::tracking() | ret | f32	math	a ratio of the letter spacing to the em, a pure factor of the face metrics
 ambre-draw | src/shaping.rs | crate::shaping | TextBuilder.text | field | &'a str	free-text	the text a layout is built from, the user's words with no rule, which parley's build takes as a str
 ambre-draw | src/shaping.rs | crate::shaping | emoji_sequences(text) | param | &str	free-text	the text a layout is built from, the user's words with no rule, scanned for emoji sequences
 ambre-draw | src/shaping.rs | crate::shaping | holds_emoji_sequence() | ret | bool	generic	predicate result: whether a text holds an emoji sequence closed by a presentation selector
