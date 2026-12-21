@@ -33,6 +33,18 @@ impl fmt::Debug for FootnoteEntry {
     }
 }
 
+/// Whether the author an annotation shows is one a signer vouches for
+/// (`AUTHOR-039`, `AUTHOR-045`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AuthorStanding {
+    /// Every write resolves to the user the annotation names.
+    Verified,
+    /// An annotation of the file this reader opened, by a peer nothing
+    /// resolves. It shows under the name it stores, marked as not verified,
+    /// and counts as no one's.
+    Unverified,
+}
+
 /// One reply of a comment thread (`features/ambre-spec-prose-comments.md`).
 ///
 /// The author is the one the writing session stamped, never a field the
@@ -42,6 +54,8 @@ pub struct CommentReply {
     pub reply_id: Id<Reply>,
     pub author: Option<ambre_core::Validated<ambre_core::DisplayName>>,
     pub user_id: Id<User>,
+    /// Whether a signer vouches for the author (`AUTHOR-045`).
+    pub standing: AuthorStanding,
     pub created_at: Instant<Authored>,
     pub text: String,
 }
@@ -53,6 +67,7 @@ impl fmt::Debug for CommentReply {
             .field("reply_id", &self.reply_id)
             .field("author", &self.author)
             .field("user_id", &self.user_id)
+            .field("standing", &self.standing)
             .field("created_at", &self.created_at)
             .field("text", &ambre_core::RedactedChars::of(&self.text))
             .finish()
@@ -114,6 +129,8 @@ pub struct Suggestion {
     pub kind: SuggestionKind,
     pub author: Option<ambre_core::Validated<ambre_core::DisplayName>>,
     pub user_id: Id<User>,
+    /// Whether a signer vouches for the author (`AUTHOR-045`).
+    pub standing: AuthorStanding,
     pub spans: Vec<SuggestionSpan>,
 }
 

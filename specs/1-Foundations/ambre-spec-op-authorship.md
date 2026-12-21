@@ -109,13 +109,21 @@ writer fills. The delta check above holds the PeerID of each operation, and neve
 | `AUTHOR-039` | `INV` | A reader MUST bind an authored field to a user only when every write to it resolves to that user. | this spec section 3, bind an authored field | `ambre_crdt::authored::tests::a_message_binds_to_its_creator_until_another_user_writes_inside` -- a key another user rewrote or a character another user typed binds the map to no one; `ambre_crdt::authored::tests::a_message_under_another_name_binds_to_its_writer`; `ambre_crdt::authored::tests::a_message_another_user_cut_binds_to_nobody` -- characters another user deleted from a body bind it to no one, though every character left is its author's; `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and a verified signer answers; `ambre_crdt::authored::tests::the_own_session_resolves_to_its_user` | none | verified |
 | `AUTHOR-043` | `INV` | A reader MUST resolve a PeerID through its registry entry only once the Sync worker verified the entry's signature under a key the membership directory binds to the user the entry names. | this spec section 3, bind an authored field; `AUTHOR-005`, `AUTHOR-020` | `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and only the entries their own session wrote go to the check; `ambre_sync::dispatch::tests::a_check_vouches_for_a_registry_entry_only_under_its_users_key` -- an entry another key signed naming Alice, an entry naming a stranger, and the entries of a closed document are not vouched for; `ambre_logic::authorship_tests::a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it` -- an entry a snapshot folded resolves to no one, goes to the check once the document is ready, and resolves once vouched for | none | verified |
 
+### 1.9 Read the authors of a file opened from outside
+
+A file lands as a new document, with operations no member vouches for (`DOCFILE-021`).
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `AUTHOR-045` | `FAIL` | Given an authored field of a file the reader opened, written by PeerIDs nothing resolves, the reader MUST show it under the name it stores marked as not verified, and MUST NOT bind it to any user; any other reader, and this one once such a PeerID writes past the file, MUST read it as `AUTHOR-043` says. | this spec section 3, a file opened from outside; `AUTHOR-039`, `AUTHOR-043`; `ambre-spec-docfile.md`, `DOCFILE-021` | `ambre_crdt::authored::tests::a_message_of_an_opened_file_binds_as_not_verified_and_to_no_one` -- the history marks the file's message unverified and no one's, a write past the history and a reused PeerID take the mark away, and a vouched message stays verified; `ambre_prose::logic::file_history::tests::the_opener_of_a_file_reads_its_authors_as_not_verified` -- the opener reads the file's reply under its stored user and name, marked, its own reply verified, and a second reader of the copy reads the file's reply as no one's | none | verified |
+
 * **Budget.** one row of `ambre-spec-budgets.md section 1`, the check of one received delta. It
   decodes the blob metadata without importing it, and compares one PeerID per author. An
   application check on top of it cites its own row. Checking a snapshot costs one import and one
   comparison.
 * **Boundary.** the session nonce rides inside the sealed payload (`AUTHOR-010`), so the relay
   learns nothing beyond the `ZK-007` set. The registry is document content, sealed like the rest.
-* **Verification.** 44 `verified`. Every delta is checked, and every row on it holds by a test.
+* **Verification.** 45 `verified`. Every delta is checked, and every row on it holds by a test.
 
 ---
 
@@ -234,6 +242,22 @@ A forged message then shows under no name, and a correction by another member hi
 rather than speak for its author. Every peer holds the same operations, so every peer binds alike.
 The application rows are `TOILE-FEAT-115`, `TOILE-FEAT-116`, `PROSE-FEAT-358` and `PROSE-FEAT-359`.
 Murmure checks each operation before import instead (`MURMURE-082`). Trame stores no authored field.
+
+**A file opened from outside** (`AUTHOR-045`). A `.ambre` file lands as a new document
+(`DOCFILE-021`), and its operations came from sessions no member vouches for. So its comments
+would show under no name. The page that landed the file asks the document to keep its history. That
+history names each PeerID of the file and the count of its operations, in `meta`, under the
+reader's own session.
+
+1. The history counts only for the reader whose session alone wrote it.
+2. A map of that history shows under the name it stores, marked as not verified. Every write to
+   it is by a PeerID nothing resolves, and none lies past the history. It binds to no user, so no
+   one may delete it as their own.
+3. A PeerID that writes past the history counts as any other writer, so a reused one hides again.
+
+The ask rides the address of the landing alone. A reload before it, or any other reader, falls back
+to `AUTHOR-043`: the authors of the file stay hidden, and nothing shows as verified. Prose holds
+the history today; Toile reads its authors as before.
 
 **Open from a snapshot, in steps.** A snapshot is pending until a member other than its author
 confirms it (`SRV-126`).

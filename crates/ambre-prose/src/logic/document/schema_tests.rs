@@ -261,3 +261,16 @@ fn an_older_document_opens_with_no_character_style_on_any_run() {
         }
     }
 }
+
+/// `PROSE-169`: a document of an older version opens with no file history.
+/// Every author of a file it holds so stays hidden, as it did.
+#[test]
+fn an_older_document_opens_with_no_file_history() {
+    let old = opened(VERSION_1, 1);
+    assert_eq!(old.schema_version(), SCHEMA_VERSION);
+    assert!(
+        crate::logic::document::meta(&old.doc)
+            .get(crate::logic::document::MetaKey::FileHistory)
+            .is_none()
+    );
+}

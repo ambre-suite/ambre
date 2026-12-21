@@ -139,6 +139,22 @@ pub struct Binder<'a> {
     own: Option<Id<User>>,
     signers: &'a Signers,
     writers: &'a ContainerWriters,
+    /// The history of the file this reader opened the document from, when it
+    /// did (`AUTHOR-045`). `None` for every other document.
+    file_history: Option<loro::VersionVector>,
+}
+
+/// What an authored map binds to (`AUTHOR-039`, `AUTHOR-045`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bound {
+    /// Every write resolves to this user.
+    Verified(Id<User>),
+    /// Every write is of the history of the file this reader opened, by
+    /// PeerIDs nothing resolves. The map shows under the name it stores,
+    /// marked as not verified, and never counts as anyone's.
+    Unverified,
+    /// Nothing binds the map: it shows under no one.
+    Nobody,
 }
 
 /// The PeerIDs that wrote inside each container of one document, a
@@ -210,7 +226,74 @@ impl<'a> Binder<'a> {
             own,
             signers,
             writers,
+            file_history: None,
         }
+    }
+
+    /// This binder, for a reader who opened the document from a file whose
+    /// history is `history` (`AUTHOR-045`).
+    #[must_use]
+    pub fn with_file_history(mut self, history: Option<loro::VersionVector>) -> Self {
+        self.file_history = history;
+        self
+    }
+
+    /// Whether `peer` wrote only inside the history of the file this reader
+    /// opened, and resolves to nobody (`AUTHOR-045`). A PeerID with an
+    /// operation past that history fails: a peer that reuses it after the
+    /// file is a writer like any other.
+    fn of_file(&self, peer: PeerId) -> bool {
+        let Some(history) = &self.file_history else {
+            return false;
+        };
+        let held = history.get(&peer.get()).copied().unwrap_or(0);
+        let now = self.doc.oplog_vv().get(&peer.get()).copied().unwrap_or(0);
+        held > 0 && now <= held && self.user_of(peer).is_none()
+    }
+
+    /// What `map` binds to: [`Binder::author`], or, for a map of the history
+    /// of the file this reader opened, [`Bound::Unverified`]
+    /// (`AUTHOR-045`).
+    #[must_use]
+    pub fn bound<K: FieldKey>(&self, map: &Fields<K>, keys: &[K]) -> Bound {
+        if let Some(user) = self.author(map, keys) {
+            return Bound::Verified(user);
+        }
+        let from_file = match map.map().id() {
+            ContainerID::Normal { peer, .. } => self.of_file(PeerId::new(peer)),
+            ContainerID::Root { .. } => false,
+        };
+        let file_peer = |peer: PeerId| self.of_file(peer);
+        let all = from_file
+            && keys.iter().all(|key| {
+                key_written_by(map.map(), key.as_str(), &file_peer)
+                    && match map.map().get(key.as_str()) {
+                        Some(ValueOrContainer::Container(container)) => {
+                            self.untouched(&container, &file_peer)
+                        }
+                        _ => true,
+                    }
+            });
+        if all {
+            Bound::Unverified
+        } else {
+            Bound::Nobody
+        }
+    }
+
+    /// Whether every write to `container`, and inside it, resolves to the
+    /// reader of this binder: a register this session alone wrote.
+    #[must_use]
+    pub fn written_by_reader(&self, container: &Container) -> bool {
+        let Some(own) = self.own else {
+            return false;
+        };
+        let by_reader = |peer: PeerId| self.user_of(peer) == Some(own);
+        let created = match container.id() {
+            ContainerID::Normal { peer, .. } => by_reader(PeerId::new(peer)),
+            ContainerID::Root { .. } => false,
+        };
+        created && written_by(container, &by_reader) && self.untouched(container, &by_reader)
     }
 
     /// The user `peer` resolves to, `None` when nothing resolves it

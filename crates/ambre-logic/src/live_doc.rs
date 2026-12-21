@@ -68,6 +68,11 @@ pub(super) struct LiveDoc {
     /// The collaborators the view last heard of (`CHROME-264`), so an
     /// unchanged set is not sent again.
     pub(super) peers_told: Vec<Id<User>>,
+    /// Whether the local copy of the document landed this session.
+    pub(super) local: LocalCopy,
+    /// Whether the page landed the document from a file and waits for its
+    /// history to be kept (`AUTHOR-045`).
+    pub(super) landed: Landing,
 }
 
 ambre_core::define_flag! {
@@ -77,6 +82,23 @@ ambre_core::define_flag! {
         Opening,
         /// Every delta the relay kept is replayed.
         Ready,
+    }
+
+    /// Whether the local copy of a live document landed this session.
+    pub(super) enum LocalCopy {
+        /// No local restore has landed.
+        Pending,
+        /// A local restore landed: the document holds what the store kept.
+        Landed,
+    }
+
+    /// Whether the page landed a live document from a file and its history
+    /// waits to be kept (`AUTHOR-045`).
+    pub(super) enum Landing {
+        /// The page asked nothing, or the history is kept.
+        Absent,
+        /// The page landed it from a file, and the local copy has not landed.
+        Waiting,
     }
 
     /// Whether a `DocumentReady` waits for the last slice of a replay.
@@ -124,6 +146,8 @@ impl LiveDoc {
             deck_export: None,
             window: send_window::SendWindow::default(),
             peers_told: Vec::new(),
+            local: LocalCopy::Pending,
+            landed: Landing::Absent,
         }
     }
 

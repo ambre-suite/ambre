@@ -165,3 +165,38 @@ impl LogicState {
         }
     }
 }
+
+impl LogicState {
+    /// The page landed `document_id` from a file and showed it
+    /// (`AUTHOR-045`). The history of the file is kept once the local copy
+    /// has landed, since that copy holds the file. A history kept before it
+    /// would name none of the file's sessions.
+    pub(crate) fn landed_from_file(&mut self, document_id: Id<Document>) {
+        if let Some(doc) = self.docs.get_mut(&document_id) {
+            doc.landed = crate::live_doc::Landing::Waiting;
+        }
+        self.keep_landed_history(document_id);
+    }
+
+    /// Keep the history of the file `document_id` was landed from, once its
+    /// local copy has landed (`AUTHOR-045`). A Prose document keeps it, so
+    /// its opener reads the authors of the file, marked as not verified.
+    /// Another application keeps nothing, and reads those authors as before.
+    pub(crate) fn keep_landed_history(&mut self, document_id: Id<Document>) {
+        let Some(doc) = self.docs.get_mut(&document_id) else {
+            return;
+        };
+        if doc.landed != crate::live_doc::Landing::Waiting
+            || doc.local != crate::live_doc::LocalCopy::Landed
+        {
+            return;
+        }
+        doc.landed = crate::live_doc::Landing::Absent;
+        if matches!(doc.state, DocState::Prose(_)) {
+            self.handle_app_command(
+                document_id,
+                AppCommand::Prose(ambre_prose::message::ProseCommand::KeepFileHistory),
+            );
+        }
+    }
+}
