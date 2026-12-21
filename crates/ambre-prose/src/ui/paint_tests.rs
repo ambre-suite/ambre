@@ -1731,7 +1731,7 @@ proptest::proptest! {
         let mut runs = RunCache::default();
         let mut walked = RecordingSurface::new();
         PageWalk {
-            runs: &mut runs,
+            runs: Some(&mut runs),
             highlights_walked: ambre_core::Count::<crate::ui::walk::Highlights>::ZERO,
         }
         .walk(&view, region, &mut walked);

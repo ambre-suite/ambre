@@ -14,9 +14,10 @@ use crate::read::state::{Family, Grid, Reader, Scope};
 use crate::read::values::{page_setup, repeat};
 use crate::read::{Pictures, points};
 
-/// A width past any page, in points: 200 inches.
-const WIDER_THAN_A_PAGE: f32 = 14_400.0;
 use crate::xml::{Element, Ns};
+
+/// A width past any page: 200 inches.
+const WIDER_THAN_A_PAGE: PrintLength<ambre_core::Pt> = PrintLength::new(14_400.0);
 
 impl Reader {
     /// A frame or a shape: a picture in the text, or a construct the model
@@ -140,14 +141,10 @@ impl Reader {
                 .chain(Family::Table, element.attr(Ns::Table, "style-name"))
                 .iter()
                 .find_map(|def| def.table_width)
-                .unwrap_or(PrintLength::new(WIDER_THAN_A_PAGE));
+                .unwrap_or(WIDER_THAN_A_PAGE);
             table.columns = shares.iter().map(|share| width * (share / total)).collect();
         }
-        table.rules = if grid.ruled {
-            TableRules::Drawn
-        } else {
-            TableRules::Hidden
-        };
+        table.rules = grid.rules.unwrap_or(TableRules::Hidden);
         Ok(table)
     }
 
@@ -264,8 +261,9 @@ impl Reader {
                 let fill = chain.iter().find_map(|def| def.fill);
                 // A table draws its lines when one of its cells does, as a
                 // Word table of one bordered cell does (`ambre-spec-prose-import-export.md section 3`).
-                if chain.iter().find_map(|def| def.ruled) == Some(true) {
-                    grid.ruled = true;
+                let drawn = Some(TableRules::Drawn);
+                if chain.iter().find_map(|def| def.rules) == drawn {
+                    grid.rules = drawn;
                 }
                 let blocks = self.blocks(cell, &mut Scope::default(), pictures)?;
                 row.cells.push(TableCell {

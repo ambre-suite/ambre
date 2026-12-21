@@ -480,6 +480,7 @@ ambre-odt | src/read/state.rs | crate::read::state | Reader.styles | field | BTr
 ambre-odt | src/read/styles.rs | crate::read::styles | Reader::chain(name) | param | Option<&str>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/blocks.rs | crate::read::blocks | Reader::membership(style) | param | Option<&str>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/blocks.rs | crate::read::blocks | Reader::new_list(continued) | param | bool	local	a flag the caller states, private to the codec
+ambre-odt | src/read/blocks.rs | crate::read::blocks | Reader::level_indents(style) | param | Option<&str>	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/inlines.rs | crate::read::inlines | Reader::push_text(text) | param | &str	free-text	the text of a run, which a person wrote
 ambre-odt | src/read/state.rs | crate::read::state | RunProps.caps | field | Option<bool>	foreign-api	whether a run carries Word's w:caps, an on-off property the model has no form for
 ambre-odt | src/read/state.rs | crate::read::state | RunProps.double_strike | field | Option<bool>	foreign-api	whether a run carries Word's w:dstrike, an on-off property the model approximates
@@ -496,6 +497,8 @@ ambre-odt | src/read/state.rs | crate::read::state | InlineState.style | field |
 ambre-odt | src/read/state.rs | crate::read::state | Reader.own | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/state.rs | crate::read::state | Reader.used | field | std::collections::BTreeSet<(Family,String)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/read/state.rs | crate::read::state | StyleDef.spelled | field | String	foreign-api	the name of a style as the file spells it, escapes and all
+ambre-odt | src/read/state.rs | crate::read::state | Grid.shares | field | Vec<Option<f32>>	math	a scalar multiplier: the share each column takes of its table, from style:rel-column-width
+ambre-odt | src/read/state.rs | crate::read::state | StyleDef.column_share | field | Option<f32>	math	a scalar multiplier: the share a column takes of its table, from style:rel-column-width
 ambre-odt | src/read/values.rs | crate::read::values | alignment(value) | param | &str	foreign-api	a style id, a style name or an attribute value of WordprocessingML, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | break_kind(value) | param | &str	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
 ambre-odt | src/read/values.rs | crate::read::values | decode_name() | ret | String	foreign-api	a style name, a list style name or an attribute value of ODF, as the file spells it, around its parse
@@ -548,6 +551,8 @@ ambre-odt | src/write/styles.rs | crate::write::styles | number_format() | ret |
 ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | String	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.texts | field | Vec<(RunFormat,Option<String>)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles::text(style) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | Styles::write::BORDER | const | &str	foreign-api	the fo:border value of a cell that draws its lines, as the writer spells it into the package
+ambre-odt | src/write/styles.rs | crate::write::styles | paragraph_props() | ret | Vec<(&'static str,String)>	foreign-api	the attributes of an ODF paragraph style, name and value, as the writer spells them into the package
 ambre-odt | src/write/parts.rs | crate::write::parts | root_attrs() | ret | Vec<(&'static str,&'static str)>	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | [(&str,&str);14]	foreign-api	an ODF style name and the XML the writer spells into a part
 ambre-odt | src/write/state.rs | crate::write::state | same_deletion() | ret | bool	generic	predicate
@@ -1172,6 +1177,10 @@ ambre-core | src/font.rs | crate::font | MetricFace::face_name() | ret | &'stati
 ambre-core | src/font.rs | crate::font | MetricFace::families() | ret | &'static[&'static str]	generic	the codec of a fieldless enum: the family names a document writes for the face
 ambre-core | src/font.rs | crate::font | MetricFace::for_label(label) | param | &str	generic	the codec of a fieldless enum: a family name as a document writes it, read without ASCII case
 ambre-core | src/font.rs | crate::font | <FontPoints as Refuses>::Raw | assoc | f32	generic	the refused value the error echoes
+ambre-core | src/font.rs | crate::font | FontFamily::is_approximated() | ret | bool	generic	predicate: whether the face that draws the family differs from it in width
+ambre-core | src/font.rs | crate::font | MetricFace::holds_widths() | ret | bool	generic	predicate: whether the face has the widths of the family it stands in for
+ambre-core | src/font.rs | crate::font | MetricFace::line_factor() | ret | f32	math	a scalar multiplier: the height of a line over the font size
+ambre-core | src/font.rs | crate::font | MetricFace::tracking() | ret | f32	math	a scalar multiplier: the room set after each character, over the font size
 ambre-core | src/id.rs | crate::id | <E as Entity>::Repr | assoc | Uuid	newtype-inner	the value an Id of a UUID entity holds, given once for every UuidEntity marker
 ambre-core | src/id.rs | crate::id | <Connector as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
 ambre-core | src/id.rs | crate::id | <Element as Entity>::Repr | assoc | String	newtype-inner	the value an Id of this kind holds: the text a peer mints
@@ -1395,6 +1404,8 @@ ambre-draw | src/text.rs | crate::text | LazyFont::is_held() | ret | bool	generi
 ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::ALL | const | u64	generic	the 34 bits that name a lazy face, the mask every set of them lies in
 ambre-draw | src/text.rs | crate::text | <LazyScripts as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a set of lazy scripts holds its bits in, the inside of Flags
 ambre-draw | src/text.rs | crate::text | LazyScripts::of_text(text) | param | &str	generic	generic parser/reader/formatter over text
+ambre-draw | src/text.rs | crate::text | BundledFamily::line_factor() | ret | f32	math	a scalar multiplier: the height of a line over the font size
+ambre-draw | src/text.rs | crate::text | BundledFamily::tracking() | ret | f32	math	a scalar multiplier: the room set after each character, over the font size
 ambre-draw | src/shaping.rs | crate::shaping | TextBuilder.text | field | &'a str	free-text	the text a layout is built from, the user's words with no rule, which parley's build takes as a str
 ambre-draw | src/shaping.rs | crate::shaping | emoji_sequences(text) | param | &str	free-text	the text a layout is built from, the user's words with no rule, scanned for emoji sequences
 ambre-draw | src/shaping.rs | crate::shaping | holds_emoji_sequence() | ret | bool	generic	predicate result: whether a text holds an emoji sequence closed by a presentation selector
@@ -5481,10 +5492,11 @@ ambre-prose | src/chrome/panel_lengths.rs | crate::chrome::panel_lengths | <Inch
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | decode(code) | param | i64	foreign-api	the i64 a Loro map entry holds for a tab stop, read back into its alignment and its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | encode() | ret | i64	foreign-api	the i64 a Loro map entry holds for a tab stop: its alignment plus four times its leader
 ambre-prose | src/logic/document/tabs.rs | crate::logic::document::tabs | within() | ret | bool	generic	predicate result: whether a stop sits inside the column
-ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_DASH | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
-ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_DASH_STEP | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
-ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_DOT_STEP | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
-ambre-prose | src/ui/walk.rs | crate::ui::walk | LEADER_STROKE | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/walk.rs | crate::ui::walk | Placed::shows_line() | ret | bool	generic	predicate: whether the page shows some of a line
+ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | LEADER_DASH | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | LEADER_DASH_STEP | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | LEADER_DOT_STEP | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/walk_run.rs | crate::ui::walk_run | LEADER_STROKE | const | f64	generic	a drawing measure of a leader in pixels of the page, handed to the surface as a kurbo coordinate
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::is_swept() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/logic/channel/sweeping.rs | crate::logic::channel::sweeping | ChannelState::sweep_arrival() | ret | bool	generic	state flag/predicate
 ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | property_title() | ret | String	free-text	the label a person reads in the tooltip of a colour trigger

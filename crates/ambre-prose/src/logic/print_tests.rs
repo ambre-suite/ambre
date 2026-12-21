@@ -163,22 +163,38 @@ fn a_pdf_page_carries_the_pages_the_screen_shows() {
     let texts = page_texts(&bytes);
     for (block, marker) in &blocks {
         let on = page_of(&mut state, *block).to_usize();
-        // A block cut at the foot of a page is drawn whole on each page it
-        // spans, clipped to its part there. Its text reads on each.
-        let id = crate::logic::outcome::tree_id(*block);
-        let spans = layout
-            .blocks
-            .iter()
-            .find(|placed| placed.block_id == id)
-            .map_or(0, |placed| placed.split_points.len());
         for (index, text) in texts.iter().enumerate() {
             assert_eq!(
                 text.contains(marker.as_str()),
-                (on..=on + spans).contains(&index),
+                on == index,
                 "{marker} is laid out on page {on}, read on page {index}"
             );
         }
     }
+}
+
+/// `PROSE-IO-131`: a paragraph cut at the foot of a page reads once in the
+/// file. Each page holds the words of the lines it shows, and no word of the
+/// lines the other page shows.
+#[test]
+fn a_paragraph_cut_at_a_page_foot_reads_once_in_the_file() {
+    let mut state = state();
+    let words: Vec<String> = (0..1_500).map(|n| format!("w{n:04}")).collect();
+    let block = append(&mut state, BlockInit::Paragraph, &words.join(" "));
+    let id = crate::logic::outcome::tree_id(block);
+    let layout = state.paginate(&[]).clone();
+    let cuts = layout
+        .blocks
+        .iter()
+        .find(|placed| placed.block_id == id)
+        .map_or(0, |placed| placed.split_points.len());
+    assert!(cuts >= 1, "the paragraph spans pages");
+    let texts = page_texts(&export(&mut state, DocumentLocale::NONE));
+    assert_eq!(texts.concat(), words.concat(), "each word reads once");
+    assert!(
+        texts.iter().take(cuts + 1).all(|text| text.contains('w')),
+        "each page shows some of it"
+    );
 }
 
 /// The annotations of every page: the page it sits on, the URI it

@@ -28,7 +28,11 @@ pub(super) struct Styles {
     pub(super) lists: Vec<Vec<ListLevel>>,
     /// Each table's column widths, its cell fills, and whether it draws
     /// its lines.
-    pub(super) tables: Vec<(Vec<PrintLength<Pt>>, Vec<Rgb>, bool)>,
+    pub(super) tables: Vec<(
+        Vec<PrintLength<Pt>>,
+        Vec<Rgb>,
+        ambre_docx::model::TableRules,
+    )>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -147,7 +151,8 @@ impl Styles {
             }
             xml.close("text:list-style");
         }
-        for (at, (columns, fills, ruled)) in self.tables.iter().enumerate() {
+        for (at, (columns, fills, rules)) in self.tables.iter().enumerate() {
+            let ruled = *rules == ambre_docx::model::TableRules::Drawn;
             let table = format!("Table{}", at + 1);
             for (column, width) in columns.iter().enumerate() {
                 let name = format!("{table}.C{}", column + 1);
@@ -171,13 +176,13 @@ impl Styles {
                     &[("style:name", &name), ("style:family", "table-cell")],
                 );
                 let mut props = vec![("fo:background-color", color.as_str())];
-                if *ruled {
+                if ruled {
                     props.push(("fo:border", BORDER));
                 }
                 xml.empty("style:table-cell-properties", &props);
                 xml.close("style:style");
             }
-            if *ruled {
+            if ruled {
                 let name = format!("{table}.R");
                 xml.open(
                     "style:style",

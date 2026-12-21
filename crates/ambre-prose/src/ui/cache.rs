@@ -65,6 +65,8 @@ pub struct GlyphRunAt {
     pub item: Pos<LineItem>,
     /// The top of its line.
     pub top: Px<Doc>,
+    /// The bottom of its line, the top of the next one.
+    pub bottom: Px<Doc>,
 }
 
 /// Which run an entry is for: a block, or a footnote.
@@ -91,13 +93,18 @@ impl RunDrawState {
         let tops = data.line_tops();
         for (line_index, (line, _)) in data.lines().enumerate() {
             let top = tops.get(line_index).copied().unwrap_or(Px::<Doc>::ZERO);
-
+            // The height of the run closes the tops.
+            let bottom = tops
+                .get(line_index.saturating_add(1))
+                .copied()
+                .unwrap_or(top);
             for (item_index, item) in line.items().enumerate() {
                 if matches!(item, ambre_draw::PositionedLayoutItem::GlyphRun(_)) {
                     glyph_runs.push(GlyphRunAt {
                         line: Pos::<RunLine>::from_usize(line_index),
                         item: Pos::<LineItem>::from_usize(item_index),
                         top,
+                        bottom,
                     });
                 }
             }

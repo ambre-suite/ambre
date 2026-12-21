@@ -106,9 +106,9 @@ impl Reader {
                         .child(Ns::Style, "table-cell-properties")
                         .and_then(|p| p.attr(Ns::Fo, "background-color"))
                         .and_then(hex_color),
-                    ruled: style
+                    rules: style
                         .child(Ns::Style, "table-cell-properties")
-                        .and_then(ruled),
+                        .and_then(rules_of),
                 };
                 self.styles.insert((family, name.to_owned()), def);
             }
@@ -412,7 +412,7 @@ fn number_level(format: Option<&str>) -> ListLevel {
 
 /// Whether the cell properties draw a border: `None` when they name none,
 /// and a border of `none` or of no width draws nothing (`ambre-spec-prose-import-export.md section 3`).
-fn ruled(properties: &Element) -> Option<bool> {
+fn rules_of(properties: &Element) -> Option<ambre_docx::model::TableRules> {
     let named: Vec<&str> = [
         "border",
         "border-top",
@@ -423,14 +423,17 @@ fn ruled(properties: &Element) -> Option<bool> {
     .into_iter()
     .filter_map(|side| properties.attr(Ns::Fo, side))
     .collect();
-    (!named.is_empty()).then(|| {
-        named.iter().any(|border| {
-            let border = border.trim();
-            border != "none"
-                && !border.starts_with("0pt")
-                && !border.starts_with("0cm")
-                && !border.starts_with("0in")
-        })
+    let drawn = named.iter().any(|border| {
+        let border = border.trim();
+        border != "none"
+            && !border.starts_with("0pt")
+            && !border.starts_with("0cm")
+            && !border.starts_with("0in")
+    });
+    (!named.is_empty()).then_some(if drawn {
+        ambre_docx::model::TableRules::Drawn
+    } else {
+        ambre_docx::model::TableRules::Hidden
     })
 }
 
