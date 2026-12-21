@@ -135,6 +135,14 @@ impl ReceiveKeys {
         })
     }
 
+    /// The generations of the keys derived for `sender`, which a test reads.
+    #[cfg(test)]
+    pub(super) fn chained(&self, sender: Seq<SenderIndex>) -> Vec<u64> {
+        self.senders
+            .get(&sender)
+            .map_or_else(Vec::new, |r| r.chain.keys().map(|g| g.get()).collect())
+    }
+
     /// Whether the receiver holds no key of any sender.
     #[must_use]
     pub fn is_empty(&self) -> bool {

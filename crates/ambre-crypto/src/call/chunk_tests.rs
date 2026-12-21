@@ -1686,3 +1686,80 @@ fn a_receiver_holds_a_few_keys_per_sender_and_no_step_back() {
     keys.insert(Seq::new(1), Seq::new(5), SenderKey::generate(), T0);
     assert_eq!(keys.held(Seq::new(1)).0, [6, 7, 8, 9]);
 }
+
+/// An encapsulation is its format byte and a ciphertext of 1 120 bytes on the wire. One byte
+/// short or long reads as no encapsulation.
+#[test]
+fn an_encapsulation_spells_its_exact_length_on_the_wire() {
+    let (sent, _) = encapsulate(&CallKemKey::generate().public()).unwrap_or_else(|e| panic!("{e}"));
+    let bytes = sent.to_bytes().into_bytes();
+    assert_eq!(bytes.len(), 1 + 1120);
+    assert_eq!(
+        Encapsulation::from_bytes(&Payload::new(bytes.clone())),
+        Some(sent)
+    );
+    let mut long = bytes.clone();
+    long.push(0);
+    assert_eq!(Encapsulation::from_bytes(&Payload::new(long)), None);
+    let short = bytes.get(..bytes.len() - 1).unwrap_or_default().to_vec();
+    assert_eq!(Encapsulation::from_bytes(&Payload::new(short)), None);
+}
+
+/// The debug forms of a pair half and of a pair key show no byte of their secret.
+#[test]
+fn the_debug_form_of_a_pair_secret_shows_no_byte() {
+    let (_, half) = encapsulate(&CallKemKey::generate().public()).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(format!("{half:?}"), "PairHalf([REDACTED])");
+    let (key, _) = pair(1, 2);
+    assert_eq!(format!("{key:?}"), "PairKey([REDACTED])");
+}
+
+/// `CALL-179`: the keys a receiver derived hold no generation at or below its oldest held
+/// key once newer wraps push the older ones out (audit `W724`).
+#[test]
+fn the_derived_keys_drop_below_the_oldest_held_key() {
+    let mut keys = receiver(1, 0, &SenderKey::generate());
+    let mut forged = sealer(&SenderKey::generate(), 1, 3);
+    assert!(keys.open_audio(seal(&mut forged, b"forged"), T0).is_err());
+    assert_eq!(keys.chained(Seq::new(1)), [1, 2, 3]);
+    for generation in 2..=5 {
+        keys.insert(Seq::new(1), Seq::new(generation), SenderKey::generate(), T0);
+    }
+    assert_eq!(keys.held(Seq::new(1)).0, [2, 3, 4, 5]);
+    assert_eq!(keys.chained(Seq::new(1)), [3]);
+}
+
+/// `CALL-179`: once a chunk of a fresh epoch opens, the keys derived in the older epoch drop
+/// and those derived in the fresh one stay.
+#[test]
+fn a_fresh_epoch_keeps_its_derived_keys_and_drops_the_older_ones() {
+    let fresh = SenderKey::generate();
+    let epoch = Seq::<KeyGeneration>::ZERO.next_epoch().map_or(0, Seq::get);
+    let mut keys = receiver(1, 0, &SenderKey::generate());
+    keys.insert(Seq::new(1), Seq::new(epoch), fresh.clone(), T0);
+    for generation in [2, epoch + 2] {
+        let mut forged = sealer(&SenderKey::generate(), 1, generation);
+        assert!(keys.open_audio(seal(&mut forged, b"forged"), T0).is_err());
+    }
+    assert_eq!(keys.chained(Seq::new(1)), [1, 2, epoch + 1, epoch + 2]);
+    let mut bob = sealer(&fresh, 1, epoch);
+    assert!(keys.open_audio(seal(&mut bob, b"fresh"), T0).is_ok());
+    assert_eq!(keys.chained(Seq::new(1)), [epoch + 1, epoch + 2]);
+}
+
+/// `CALL-179`: a key wrapped at a generation the receiver already ratcheted to opens its
+/// chunks: a held key comes before a derived one of the same generation.
+#[test]
+fn a_wrapped_key_comes_before_a_derived_key_of_its_generation() {
+    let mut keys = receiver(1, 0, &SenderKey::generate());
+    let mut forged = sealer(&SenderKey::generate(), 1, 3);
+    assert!(keys.open_audio(seal(&mut forged, b"forged"), T0).is_err());
+    let wrapped = SenderKey::generate();
+    keys.insert(Seq::new(1), Seq::new(3), wrapped.clone(), T0);
+    let mut bob = sealer(&wrapped, 1, 3);
+    assert_eq!(
+        keys.open_audio(seal(&mut bob, b"wrapped"), T0)
+            .map(|(s, _)| s),
+        Ok(Seq::new(1))
+    );
+}
