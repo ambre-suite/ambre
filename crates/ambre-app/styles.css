@@ -1051,12 +1051,12 @@ body {
 /* An author of a file this reader opened, whom no member vouches for: shown,
    never as verified (`AUTHOR-045`). */
 .ambre-prose-reply-unverified {
-    margin-left: 6px;
-    padding: 0 4px;
+    margin-left: var(--space-3);
+    padding: 0 var(--space-2);
     border: 1px solid var(--warning);
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
     color: var(--warning);
-    font-size: 0.85em;
+    font-size: var(--font-xs);
 }
 
 .ambre-prose-ruler {
