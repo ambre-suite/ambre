@@ -464,7 +464,12 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         document::NodeKey::SpaceAfter => format!("{} px below", style.space_after.get()),
         document::NodeKey::LineHeight => format!("lines {:?}", style.line_height),
         document::NodeKey::MarkLook => {
-            format!("its mark looks {:?}", document::read_mark_look(&tree, &id))
+            let marks = document::read_mark_look(&tree, &id);
+            let look: Vec<(&str, &str)> = marks
+                .iter()
+                .map(|(key, value)| (key.as_str(), value.as_str()))
+                .collect();
+            format!("its mark looks {look:?}")
         }
         document::NodeKey::KeepTogether => {
             format!("kept together {}", style.keep_together.as_bool())
@@ -559,7 +564,7 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
         document::AttrKey::VAlign => format!("set {:?}", cell().valign),
         document::AttrKey::RowWhole => format!(
             "moves whole {}",
-            crate::logic::layout::pass::row_whole(&tree, id)
+            ambre_core::Flag::as_bool(crate::logic::layout::pass::row_whole(&tree, id))
         ),
         document::AttrKey::RowHeight => format!(
             "at least {} pt high",

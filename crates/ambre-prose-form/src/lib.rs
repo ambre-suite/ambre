@@ -22,9 +22,18 @@ pub mod link;
 mod report;
 /// A run of text and the look it carries.
 mod run;
+/// The Word reader's header and footer: a band read as its one line.
+#[cfg(feature = "word")]
+mod word_band;
+/// The Word reader's paragraph format: what a paragraph keeps of its styles.
+#[cfg(feature = "word")]
+mod word_format;
 /// The Word reader: a document read into the form.
 #[cfg(feature = "word")]
 pub mod word_read;
+/// The Word reader's tables: a table and its grid read into the form.
+#[cfg(feature = "word")]
+mod word_table;
 /// The Word writer: the form written as a document.
 #[cfg(feature = "word")]
 pub mod word_write;
@@ -34,8 +43,8 @@ pub mod zone;
 
 pub use ambre_docx::WordConstruct;
 pub use ambre_docx::model::{
-    CellBorder, FieldKind, ImageBytes, ImageFormat, MAX_TAB_STOPS, MarkerText, TabAlignment,
-    TabLeader, TabStop, TableRules,
+    CellBorder, FieldKind, ImageBytes, ImageFormat, MAX_TAB_STOPS, MarkerText, RowSplit,
+    TabAlignment, TabLeader, TabStop, TableRules,
 };
 /// The model of a named style of a file, as the Word model holds it.
 pub mod style_model;

@@ -44,8 +44,12 @@ mod error;
 mod renumber;
 /// The document without the styles of its file.
 mod unstyle;
+/// The ids that pair comments, notes, tracked changes and lists, which the model re-exports.
+mod word_id;
 /// The named styles of `styles.xml`, which the model re-exports.
 mod word_style;
+/// The tables of a document, which the model re-exports.
+mod word_table;
 
 pub use construct::WordConstruct;
 pub use error::DocxError;

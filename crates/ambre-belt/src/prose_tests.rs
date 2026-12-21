@@ -433,7 +433,7 @@ async fn a_highlight_picked_in_the_panel_reaches_the_screen() {
         .wait_for(
             "the highlight swatches",
             "const b = document.querySelector( \
-               '.ambre-color-popover button[aria-label=\"#92d050\"]'); \
+               '.ambre-color-popover button[aria-label=\"#00ff00\"]'); \
              if (b) { b.click(); } return !!b;",
             STEP,
         )
@@ -445,7 +445,7 @@ async fn a_highlight_picked_in_the_panel_reaches_the_screen() {
             "the highlight read back",
             "const s = document.querySelector( \
                '.ambre-color button[aria-label=\"Highlight\"] .swatch-strip'); \
-             return !!s && s.style.backgroundColor === 'rgb(146, 208, 80)';",
+             return !!s && s.style.backgroundColor === 'rgb(0, 255, 0)';",
             STEP,
         )
         .await;

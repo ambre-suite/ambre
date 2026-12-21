@@ -26,9 +26,10 @@ use leptos::html;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
-/// The hues of the colour wheel: the colours a user may pick, which no
-/// theme sets, so the wheel carries them rather than the stylesheet.
-const WHEEL: &str = "background: conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red)";
+/// The hues of the colour wheel. No theme sets them, so the wheel carries
+/// them rather than the stylesheet. They go in as one property, because the
+/// page policy drops a whole `style` attribute.
+const WHEEL: &str = "conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red)";
 
 /// The colours a field lays out inline, before its custom-colour button
 /// (`CHROME-252`). They are black, a light grey and the saturated hues of the
@@ -694,7 +695,7 @@ fn color_popover(
                         />
                         <label
                             class="wheel"
-                            style=WHEEL
+                            style:background=WHEEL
                             title=ambre_commands::tr!("More colours...", "Plus de couleurs...")
                         >
                             <input

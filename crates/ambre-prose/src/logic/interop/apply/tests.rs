@@ -684,7 +684,7 @@ mod word {
                     merged: Merging::Unmerged,
                     rows: vec![IrTableRow {
                         min_height: None,
-                        cant_split: false,
+                        cant_split: ambre_prose_form::RowSplit::Splits,
                         cells: vec![IrTableCell {
                             border: None,
                             styled: OwnStyle::Styled,
@@ -1649,7 +1649,7 @@ mod word {
                 .collect(),
             ..TableCell::default()
         };
-        let row = |cant_split: bool| TableRow {
+        let row = |cant_split: ambre_prose_form::RowSplit| TableRow {
             cant_split,
             cells: vec![lines(3)],
             ..TableRow::default()
@@ -1657,7 +1657,10 @@ mod word {
         let model = WordDocument {
             body: vec![Block::Table(Table {
                 columns: Vec::new(),
-                rows: vec![row(true), row(false)],
+                rows: vec![
+                    row(ambre_prose_form::RowSplit::Whole),
+                    row(ambre_prose_form::RowSplit::Splits),
+                ],
                 rules: TableRules::Drawn,
             })],
             ..WordDocument::default()

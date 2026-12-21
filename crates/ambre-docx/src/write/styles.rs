@@ -2,10 +2,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ambre_core::Payload;
+use ambre_core::{Bounded, Payload};
 
 use crate::model::{
-    Alignment, Block, ListInstance, ListKind, NumberFormat, Paragraph, ParagraphFormat,
+    Alignment, Block, ListDepth, ListInstance, ListKind, NumberFormat, Paragraph, ParagraphFormat,
     ParagraphRole, RunFormat, WordDocument, WordId, WordStyleKind,
 };
 use crate::opc::PartBytes;
@@ -450,7 +450,10 @@ pub(super) fn numbering(
             let (format, text) = match kind {
                 ListKind::Bullet => (
                     "bullet",
-                    marker.map_or_else(|| "\u{2022}".to_owned(), |m| m.level_text(kind, 0)),
+                    marker.map_or_else(
+                        || "\u{2022}".to_owned(),
+                        |m| m.level_text(kind, Bounded::<ListDepth>::of_u8::<0>()),
+                    ),
                 ),
                 ListKind::Numbered(format) => (
                     match format {
@@ -462,7 +465,15 @@ pub(super) fn numbering(
                     },
                     marker.map_or_else(
                         || format!("%{}.", level + 1),
-                        |m| m.level_text(kind, u8::try_from(level).unwrap_or(0)),
+                        |m| {
+                            m.level_text(
+                                kind,
+                                u8::try_from(level)
+                                    .ok()
+                                    .and_then(Bounded::<ListDepth>::new)
+                                    .unwrap_or(Bounded::<ListDepth>::of_u8::<0>()),
+                            )
+                        },
                     ),
                 ),
             };

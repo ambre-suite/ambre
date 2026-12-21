@@ -331,9 +331,10 @@ impl Context {
         xml.close("w:tblGrid");
         for row in &table.rows {
             xml.open("w:tr", &[]);
-            if row.role == RowRole::Header || row.min_height.is_some() || row.cant_split {
+            let whole = row.cant_split == crate::model::RowSplit::Whole;
+            if row.role == RowRole::Header || row.min_height.is_some() || whole {
                 xml.open("w:trPr", &[]);
-                if row.cant_split {
+                if whole {
                     xml.empty("w:cantSplit", &[]);
                 }
                 if let Some(height) = row.min_height {

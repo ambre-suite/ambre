@@ -334,7 +334,7 @@ async fn the_format_bar_announces_the_registry_labels() {
         )),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -574,7 +574,7 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
         anchor: Some(ambre_core::Point::default()),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -636,7 +636,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         anchor: Some(ambre_core::Point::default()),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -694,40 +694,46 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         })
         .collect();
     assert_eq!(icons[icons.len().saturating_sub(2)..], scripts[..]);
-    // Four swatches, the ink first, then the highlight as an icon.
-    let colour_row = root
+    // The text colour, then the highlight, each one icon in one row.
+    let colour = root
         .query_selector(&format!(
             "[data-reach=\"{}\"]",
             ambre_chrome::commands::Reach::Property(panel::COLOUR).marker()
         ))
         .unwrap()
-        .unwrap()
-        .parent_element()
         .unwrap();
-    let swatches = colour_row.query_selector_all(".ambre-swatch").unwrap();
-    assert_eq!(swatches.length(), 4);
-    let highlight = colour_row
+    let highlight = colour
+        .parent_element()
+        .unwrap()
         .query_selector(&format!(
             "[data-reach=\"{}\"]",
             ambre_chrome::commands::Reach::Property(panel::HIGHLIGHT).marker()
         ))
         .unwrap()
         .expect("the highlight ends the colour row");
-    assert!(
-        highlight.query_selector("svg").unwrap().is_some(),
-        "an icon"
-    );
-    let amber: web_sys::HtmlElement = root
-        .query_selector("[aria-label=\"Amber\"]")
+    for field in [&colour, &highlight] {
+        assert!(field.query_selector("svg").unwrap().is_some(), "an icon");
+    }
+    // The colour opens its palette; a swatch of it writes the colour.
+    let trigger: web_sys::HtmlElement = colour
+        .query_selector("button")
         .unwrap()
         .unwrap()
         .dyn_into()
         .unwrap();
-    amber.click();
+    trigger.click();
+    leptos::task::tick().await;
+    let blue: web_sys::HtmlElement = colour
+        .query_selector(".ambre-color-popover [aria-label=\"#4472c4\"]")
+        .unwrap()
+        .expect("the palette shows")
+        .dyn_into()
+        .unwrap();
+    blue.click();
     assert_eq!(
         signals.text_write.get_untracked().map(|w| w.value),
         Some(TextValue::Colour(Some(ambre_core::Rgba::from_bits(
-            0xb453_0bff
+            0x4472_c4ff
         ))))
     );
     // The alignment and the lists show icons alone, their names in the
@@ -767,6 +773,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         let mut marks = ambre_prose::message::ActiveMarks::default();
         marks.values.indent_left =
             ambre_commands::Reading::Uniform(ambre_core::PrintLength::<ambre_core::Pt>::new(36.0));
+        bar.values = Some(marks.values.clone());
         bar.active = Some(marks);
     });
     leptos::task::tick().await;
@@ -1150,7 +1157,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         )),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     let panel = mount_prose_panel(signals);
     let bar = mount_in_container(
@@ -1232,7 +1239,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         anchor: Some(ambre_core::Point::default()),
         active: None,
         values: None,
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
     leptos::task::tick().await;
     assert!(!in_panel(), "a selection");
@@ -1368,7 +1375,7 @@ fn selection_with(signals: ProseSignals, values: ambre_prose::message::Selection
             values,
             ..ambre_prose::message::ActiveMarks::default()
         }),
-        held: true,
+        held: ambre_prose::ui::panel::TextSelected::Held,
     });
 }
 
@@ -1635,8 +1642,8 @@ async fn a_mixed_paragraph_reads_mixed_in_the_panel() {
 
 /// `PROSE-UI-300`: a selection that names no font, size or line spacing of
 /// its own reads the document's, as the mockup names the face it sees.
-/// `PROSE-UI-301`: the highlight closes the colour row, after the four
-/// swatches, so no row of its own pushes the sections below.
+/// `PROSE-UI-301`: the highlight closes the colour row, after the text
+/// colour, so no row of its own pushes the sections below.
 #[wasm_bindgen_test]
 async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
     use ambre_prose::ui::panel;
@@ -1662,8 +1669,9 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
     assert_eq!(shown(panel::FONT), "Noto Serif");
     // The size names its unit (`PROSE-UI-348`).
     assert_eq!(shown(panel::SIZE), "11 pt");
-    assert_eq!(shown(panel::LINE_SPACING), "1.5");
-    // The highlight sits in the row of the swatches, after them.
+    // The seeded spacing is no listed choice, so it reads as its own.
+    assert_eq!(shown(panel::LINE_SPACING), "1.1");
+    // The highlight sits in the row of the text colour, after it.
     let highlight = root
         .query_selector(&format!(
             "[data-reach=\"{}\"]",
@@ -1672,18 +1680,46 @@ async fn a_selection_with_no_value_of_its_own_reads_the_document_defaults() {
         .unwrap()
         .expect("the highlight shows");
     let row = highlight.parent_element().expect("a row");
-    let swatches = row
+    let colour = row
         .query_selector(&format!(
             "[data-reach=\"{}\"]",
             ambre_chrome::commands::Reach::Property(panel::COLOUR).marker()
         ))
         .unwrap()
-        .expect("the swatches share the row");
+        .expect("the text colour shares the row");
     assert_eq!(
-        swatches.next_element_sibling().as_ref(),
+        colour.next_element_sibling().as_ref(),
         Some(&highlight),
-        "the highlight follows the swatches"
+        "the highlight follows the text colour"
     );
+    root.remove();
+}
+
+/// `PROSE-UI-300`: a document spacing that is no choice of the list reads
+/// as the default, never as a mixed one. A Word file may hold 1.08.
+#[wasm_bindgen_test]
+async fn a_document_spacing_no_choice_offers_reads_as_the_default() {
+    use ambre_prose::ui::panel;
+    let signals = ProseSignals::new();
+    signals
+        .fonts
+        .set(Some(ambre_prose::logic::document::DocFonts {
+            line_height: ambre_prose::message::LineSpacingMultiple::new(1.08)
+                .expect("a ratio above zero"),
+            ..ambre_prose::logic::document::DocFonts::default()
+        }));
+    selection_with(signals, ambre_prose::message::SelectionValues::default());
+    let root = mount_prose_panel(signals);
+    leptos::task::tick().await;
+    let shown = root
+        .query_selector(&format!(
+            "[data-reach=\"{}\"] .ambre-select-value",
+            ambre_chrome::commands::Reach::Property(panel::LINE_SPACING).marker()
+        ))
+        .unwrap()
+        .and_then(|e| e.text_content())
+        .unwrap_or_default();
+    assert_eq!(shown, "Default");
     root.remove();
 }
 

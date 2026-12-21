@@ -31,7 +31,7 @@ pub struct ToolbarState {
     pub values: Option<crate::message::SelectionValues>,
     /// Whether text is selected, whether or not the bar can be placed or an
     /// Escape dismissed it: the context panel then shows the text.
-    pub held: bool,
+    pub held: crate::ui::panel::TextSelected,
 }
 
 impl ToolbarState {
@@ -103,7 +103,7 @@ impl ProseUiState {
                 anchor: None,
                 values,
                 active,
-                held: false,
+                held: crate::ui::panel::TextSelected::Empty,
             };
         };
         let active = self
@@ -120,7 +120,7 @@ impl ProseUiState {
             anchor,
             values: self.panel_of(active.as_ref()),
             active,
-            held: true,
+            held: crate::ui::panel::TextSelected::Held,
         }
     }
 

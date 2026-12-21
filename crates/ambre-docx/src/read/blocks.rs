@@ -1,7 +1,7 @@
 //! The blocks of a part: paragraphs, their roles and styles, lists and
 //! tables.
 
-use ambre_core::{Bounded, PrintLength};
+use ambre_core::{Bounded, Flag as _, PrintLength};
 
 use crate::DocxError;
 use crate::construct::WordConstruct;
@@ -393,10 +393,11 @@ impl Reader {
                 .filter(|h| h.w_attr("hRule") != Some("auto"))
                 .and_then(|h| twips(h.w_attr("val")))
                 .filter(|h| h.get() > 0.0);
-            let cant_split = row
-                .child(Ns::W, "trPr")
-                .and_then(|p| p.child(Ns::W, "cantSplit"))
-                .is_some_and(|c| on_off(c.w_attr("val")));
+            let cant_split = crate::model::RowSplit::from_bool(
+                row.child(Ns::W, "trPr")
+                    .and_then(|p| p.child(Ns::W, "cantSplit"))
+                    .is_some_and(|c| on_off(c.w_attr("val"))),
+            );
             let role = match row
                 .child(Ns::W, "trPr")
                 .and_then(|p| p.child(Ns::W, "tblHeader"))
