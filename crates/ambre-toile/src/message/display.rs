@@ -65,6 +65,11 @@ pub struct DisplayViewport {
     /// thread whose anchor element is gone carries no pin (`TOILE-025`).
     /// Ordered by thread id, so the derived viewport equals a full rebuild.
     pub pins: Vec<CommentPin>,
+    /// The slide number of each visible frame the show plays
+    /// (`TOILE-UI-492`). The board paints it before the frame's title, so a
+    /// user reads the deck order on the board itself. Keyed by frame and ordered
+    /// by id, so the derived viewport equals a full rebuild.
+    pub slides: BTreeMap<Id<Element>, ambre_core::index::Pos<super::Slide>>,
 }
 
 #[derive(Clone, Debug)]

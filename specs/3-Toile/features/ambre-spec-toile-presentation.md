@@ -53,7 +53,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-496` | `OBS` | On a phone held upright, the show MUST give way to the presenter's remote: the notes, the next slide, the timer and two large steps. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_show_holds_the_presenters_remote_for_a_phone` -- wasm tier, the remote holds the notes and two steps during the show alone. The media query that shows it on an upright phone is held by hand | none | verified |
 | `TOILE-UI-497` | `OBS` | On a touch screen the show MUST name its two gestures until the first touch. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_bar_hides_at_rest_and_wakes_in_the_lower_third` -- wasm tier, the hint shows on entering the show and the first touch dismisses it | none | verified |
 | `TOILE-UI-491` | `OBS` | The context panel of a selected frame MUST show its speaker notes, and an edit there MUST splice them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | `ambre_toile::logic::state::presentation::frame_tests::each_frame_of_the_show_carries_its_slide_number` -- the number in reading order, then in the written order, and none off the deck; `ambre_toile::ui::render::tests::a_frame_of_the_show_paints_its_slide_number_before_its_title` -- the accent disc, and the title moved right of it | none | verified |
 | `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | `ambre_toile::ui::presenter::tests::the_notes_size_steps_inside_its_bounds`; `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes` -- the step inside its bounds, and the size the notes take | none | verified |
 
 ### 1.2 Order the deck
@@ -156,7 +156,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 80 `verified`, 8 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 81 `verified`, 7 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.

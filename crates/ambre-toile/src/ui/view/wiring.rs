@@ -151,6 +151,7 @@ impl ToileView {
                 ground: crate::message::BoardGround::Theme,
                 reactions: Default::default(),
                 pins: Vec::new(),
+                slides: Default::default(),
                 viewport: Viewport::default(),
                 nodes: Vec::new(),
             },

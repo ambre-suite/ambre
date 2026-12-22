@@ -645,10 +645,10 @@ impl std::fmt::Debug for FrameTitle<'_> {
 /// paint order (`TOILE-253`). One source for the painter, the hit test and the
 /// editor, so the three cannot disagree on where a title is.
 pub fn frame_bands<'a>(
-    nodes: &'a [DisplayNode],
+    vp: &'a DisplayViewport,
     cam: &'a ViewportTransform,
 ) -> impl Iterator<Item = (&'a DisplayElement, Rect, FrameTitle<'a>)> {
-    nodes.iter().filter_map(move |node| {
+    vp.nodes.iter().filter_map(move |node| {
         let DisplayNode::Element(e) = node else {
             return None;
         };
@@ -656,10 +656,35 @@ pub fn frame_bands<'a>(
             return None;
         };
         let shown = frame_title_label(title);
-        let band = frame_title_box(world_rect_to_screen(e.bounds, cam), shown)?;
+        let band = frame_band(vp, e, cam, shown)?;
         Some((e, band, shown))
     })
 }
+
+/// The band of one frame's title: after its slide number when the show plays
+/// it (`TOILE-UI-492`), at its left edge otherwise.
+pub fn frame_band(
+    vp: &DisplayViewport,
+    e: &DisplayElement,
+    cam: &ViewportTransform,
+    shown: FrameTitle<'_>,
+) -> Option<Rect> {
+    let screen = world_rect_to_screen(e.bounds, cam);
+    let screen = if vp.slides.contains_key(&e.id) {
+        let advance = SLIDE_BADGE.get() + SLIDE_BADGE_GAP.get();
+        screen.with_origin((screen.x0 + f64::from(advance), screen.y0))
+    } else {
+        screen
+    };
+    frame_title_box(screen, shown)
+}
+
+/// The diameter of the slide number's disc, a little taller than the title.
+const SLIDE_BADGE: ambre_core::Px<ambre_core::View> = ambre_core::Px::<ambre_core::View>::new(18.0);
+
+/// The gap between the slide number's disc and the title after it.
+const SLIDE_BADGE_GAP: ambre_core::Px<ambre_core::View> =
+    ambre_core::Px::<ambre_core::View>::new(6.0);
 
 /// The screen-space box a frame's title occupies, above its top-left corner
 /// (`TOILE-253`), or `None` when there is nothing to draw.
@@ -697,7 +722,8 @@ fn paint_frame_titles<S: DrawSurface>(
     editing: Option<&super::edit::EditTarget>,
 ) {
     let editing = editing.and_then(|t| t.frame_title());
-    for (e, band, shown) in frame_bands(&vp.nodes, cam) {
+    paint_slide_badges(surface, vp, cam, palette, font_cx, text_cache);
+    for (e, band, shown) in frame_bands(vp, cam) {
         // The title under edit is painted by the editor overlay instead, as an
         // element's body is (`TOILE-261`).
         if editing == Some(&e.id) {
@@ -728,6 +754,62 @@ fn paint_frame_titles<S: DrawSurface>(
                     &run,
                     ambre_draw::LayoutText::whole(shown.label()),
                     &brush,
+                    Affine::translate((tx, ty)),
+                );
+            }
+        }
+    }
+}
+
+/// Paint the slide number of each visible frame the show plays, a disc in the
+/// accent before the title (`TOILE-UI-492`). The number is the frame's place in
+/// the show, so a user reads the deck order on the board itself.
+fn paint_slide_badges<S: DrawSurface>(
+    surface: &mut S,
+    vp: &DisplayViewport,
+    cam: &ViewportTransform,
+    palette: &Palette,
+    font_cx: &mut FontContext,
+    text_cache: &mut TextCache,
+) {
+    let tall = f64::from(FRAME_TITLE_HEIGHT.get());
+    let radius = f64::from(SLIDE_BADGE.get()) / 2.0;
+    for node in &vp.nodes {
+        let DisplayNode::Element(e) = node else {
+            continue;
+        };
+        let Some(rank) = vp.slides.get(&e.id) else {
+            continue;
+        };
+        let screen = world_rect_to_screen(e.bounds, cam);
+        let bottom = screen.y0 - f64::from(FRAME_TITLE_GAP.get());
+        let centre = Point::new(screen.x0 + radius, bottom - tall / 2.0);
+        surface.fill_path(
+            &kurbo::Shape::to_path(&kurbo::Circle::new(centre, radius), 0.1),
+            &Brush::Solid(palette.selection),
+        );
+        let label = format!("{}", rank.number());
+        let layout = text_cache.get_or_build(
+            font_cx,
+            &label,
+            ambre_canvas::Look::body(
+                ambre_core::Px::<ambre_core::View>::new(FRAME_TITLE_HEIGHT.get() * 0.85),
+                ambre_core::Px::<ambre_core::View>::new(f32::MAX),
+            ),
+        );
+        let width = f64::from(layout.width());
+        let height = f64::from(layout.height());
+        for line in layout.lines() {
+            for item in line.items() {
+                let PositionedLayoutItem::GlyphRun(run) = item else {
+                    continue;
+                };
+                let tx = centre.x - width / 2.0 + run.offset() as f64;
+                let ty = centre.y - height / 2.0 + run.baseline() as f64;
+                surface.draw_glyphs(
+                    &run,
+                    ambre_draw::LayoutText::whole(&label),
+                    &Brush::Solid(palette.content_bg),
                     Affine::translate((tx, ty)),
                 );
             }
