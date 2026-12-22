@@ -22,7 +22,7 @@ use super::text::fold_cmp;
 use super::types::{
     CellId, CellValue, EngineSheet, FormulaError, Op, RangeId, RangeValue, nearly_equal,
 };
-use crate::logic::document::SheetIndex;
+use crate::logic::document::{SheetIndex, Uid};
 use ambre_core::{Cells, Count, Instant, SheetDateTime};
 
 /// Upper bound on the number of cells a single range reference may materialize
@@ -63,6 +63,19 @@ fn grant_range(rows: Len<Row>, cols: Len<Col>, left: &mut Count<Cells>) -> Optio
 /// kilobytes of the call stack at most.
 const SETTLE_DEPTH: Count<Cells> = Count::<Cells>::new(32);
 
+/// The rows the shared filter hides, by sheet and row identity. The filter
+/// is document state, so every peer holds the same set (`TRAME-345`).
+pub type FilteredRows = HashMap<Pos<EngineSheet>, HashSet<Uid>>;
+
+/// Which rows of a range an evaluation reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum RangeRows {
+    /// Every row, as any formula but a total of shown rows reads.
+    All,
+    /// The rows the shared filter shows, as `SUBTOTAL` reads (`TRAME-061`).
+    Shown,
+}
+
 /// One step of [`EvalContext::settle`].
 #[derive(Debug, Clone, Copy)]
 enum Settle {
@@ -96,6 +109,9 @@ pub struct EvalContext<'a> {
     pub current_row: Option<Pos<Row>>,
     /// Column of the cell currently being evaluated, for `COLUMN()`.
     pub current_col: Option<Pos<Col>>,
+    /// The rows the shared filter hides on each sheet, which a total of shown
+    /// rows skips (`TRAME-061`). `None` reads every row.
+    pub filtered: Option<&'a FilteredRows>,
     /// Range cells this pass may still read (`MAX_PASS_RANGE_CELLS`). A range
     /// that would overdraw it reads as `#REF!`, like one over `MAX_RANGE_CELLS`.
     pub range_cells_left: Count<Cells>,
@@ -142,6 +158,7 @@ impl<'a> EvalContext<'a> {
             now_serial,
             current_row: None,
             current_col: None,
+            filtered: None,
             range_cells_left: MAX_PASS_RANGE_CELLS,
             met_loop: MetLoop::No,
             looped: HashSet::default(),
@@ -275,7 +292,7 @@ impl<'a> EvalContext<'a> {
         for op in &code.ops {
             match op {
                 Op::PushCell(r) => reads.extend(self.bound_cell(*r)),
-                Op::EvalRange(dep) => self.range_reads(dep, &mut reads),
+                Op::EvalRange(dep) | Op::EvalShownRange(dep) => self.range_reads(dep, &mut reads),
                 _ => {}
             }
         }
@@ -384,7 +401,11 @@ impl<'a> EvalContext<'a> {
                 }
 
                 Op::EvalRange(dep) => {
-                    stack.push(CellValue::Range(self.eval_range(dep)));
+                    stack.push(CellValue::Range(self.eval_range(dep, RangeRows::All)));
+                }
+
+                Op::EvalShownRange(dep) => {
+                    stack.push(CellValue::Range(self.eval_range(dep, RangeRows::Shown)));
                 }
 
                 Op::Add => self.binop(&mut stack, |a, b| a + b),
@@ -501,7 +522,11 @@ impl<'a> EvalContext<'a> {
     /// preserves the 2D shape (needed by `VLOOKUP`/`INDEX`/`MATCH`). Endpoints
     /// resolve through the current index; cells beyond the used range read
     /// `Empty`. A deleted bound endpoint yields a single `#REF!` value.
-    fn eval_range(&mut self, dep: &RangeId) -> RangeValue {
+    ///
+    /// Under [`RangeRows::Shown`], a row the shared filter hides reads blank.
+    /// A cell that totals shown rows itself reads blank too, so a nested
+    /// total counts once (`TRAME-061`, `TRAME-344`). The shape stays whole.
+    fn eval_range(&mut self, dep: &RangeId, rows_read: RangeRows) -> RangeValue {
         let Some(idx) = self.indices.get(&dep.sheet) else {
             return RangeValue::broken_ref();
         };
@@ -530,10 +555,26 @@ impl<'a> EvalContext<'a> {
             return RangeValue::broken_ref();
         };
         let mut values = Vec::with_capacity(usize::try_from(cells.get()).unwrap_or_default());
+        let hidden = match rows_read {
+            RangeRows::All => None,
+            RangeRows::Shown => self.filtered.and_then(|rows| rows.get(&dep.sheet)),
+        };
         for rp in rs.through(re) {
+            let row = idx.row_id(rp);
+            let row_hidden = matches!((hidden, row), (Some(set), Some(uid)) if set.contains(&uid));
             for cp in cs.through(ce) {
-                let v = match (idx.row_id(rp), idx.col_id(cp)) {
-                    (Some(row), Some(col)) => self.eval_cell(CellId::bound(dep.sheet, row, col)),
+                let v = match (row, idx.col_id(cp)) {
+                    _ if row_hidden => CellValue::Empty,
+                    (Some(row), Some(col)) => {
+                        let at = CellId::bound(dep.sheet, row, col);
+                        let nested = rows_read == RangeRows::Shown
+                            && self.bc.get(&at).is_some_and(|code| code.reads_shown_rows());
+                        if nested {
+                            CellValue::Empty
+                        } else {
+                            self.eval_cell(at)
+                        }
+                    }
                     _ => CellValue::Empty,
                 };
                 values.push(v);

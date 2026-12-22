@@ -302,6 +302,10 @@ pub enum Op {
     PushCell(CellId),
     /// Evaluate every cell in a range and push them as `CellValue::Range`.
     EvalRange(RangeId),
+    /// As [`Op::EvalRange`], but a row the shared filter hides, and a cell
+    /// that holds a total of shown rows itself, read as blank. Only a range
+    /// argument of `SUBTOTAL` compiles to it (`TRAME-061`, `TRAME-344`).
+    EvalShownRange(RangeId),
 
     // -- Binary arithmetic -----------------------------------------------------
     Add,
@@ -366,6 +370,16 @@ pub struct CellBytecode {
     pub cell_deps: Vec<CellId>,
     /// Range dependencies extracted at compile time (uid-anchored).
     pub range_deps: Vec<RangeId>,
+}
+
+impl CellBytecode {
+    /// Whether the formula totals shown rows alone, so the rows the shared
+    /// filter hides change its value (`TRAME-061`).
+    pub fn reads_shown_rows(&self) -> bool {
+        self.ops
+            .iter()
+            .any(|op| matches!(op, Op::EvalShownRange(_)))
+    }
 }
 
 // -----------------------------------------------------------------------------

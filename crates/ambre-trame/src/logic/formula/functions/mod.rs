@@ -31,7 +31,7 @@ use builtins_a::{
     abs, and, arg, average, ceil_floor, concat_fn, count, counta, countblank, first_num,
     flatten_all, flatten_numeric, flatten_total, if_fn, int_fn, is_blank, is_number, is_truthy,
     left, len, lower, max, median, mid, min, mod_fn, not, one, or, power, product, rest_from,
-    right, round, round_dir, sqrt, sum, sumproduct, trim, upper, xor,
+    right, round, round_dir, sqrt, subtotal, sum, sumproduct, trim, upper, xor,
 };
 use builtins_b::{
     averageif, averageifs, compare_cells, countif, countifs, date, day, find_fn, iferror, index,

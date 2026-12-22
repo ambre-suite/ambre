@@ -478,6 +478,9 @@ impl TrameState {
         }
         if moved || imported.filters.contains(&active) {
             self.rebuild_filter();
+        } else if !imported.filters.is_empty() {
+            // Another sheet's filter moved: its totals of shown rows follow.
+            self.sync_engine_filter();
         }
         (conflicts, repaint)
     }

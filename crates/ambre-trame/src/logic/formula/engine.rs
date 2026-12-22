@@ -18,7 +18,7 @@ use super::cache::BytecodeCache;
 use super::dag::DependencyGraph;
 use super::text::StoredForm;
 use super::types::{CellId, CellValue, EngineSheet, FormulaCtx};
-use super::vm::EvalContext;
+use super::vm::{EvalContext, FilteredRows};
 use crate::logic::document::SheetIndex;
 use ambre_core::index::Pos;
 use ambre_core::{Instant, SheetDateTime, TimeSpan};
@@ -57,6 +57,9 @@ pub struct FormulaEngine {
     /// caller last cleared the set. The caller names them to the view
     /// (`TRAME-284`).
     pub changed: HashSet<CellId>,
+    /// The rows the shared filter hides on each sheet, which `SUBTOTAL`
+    /// skips (`TRAME-061`).
+    filtered: FilteredRows,
 }
 
 impl FormulaEngine {
@@ -67,6 +70,7 @@ impl FormulaEngine {
             formula_cache: RefCell::new(HashMap::default()),
             dirty: HashSet::default(),
             changed: HashSet::default(),
+            filtered: FilteredRows::default(),
         }
     }
 
@@ -374,6 +378,7 @@ impl FormulaEngine {
         {
             let cache_ref = self.formula_cache.borrow();
             let mut ctx = EvalContext::new(&self.bytecode, &cache_ref, indices, now_serial());
+            ctx.filtered = Some(&self.filtered);
             while let Some(node) = ready.pop() {
                 let cell = dag[node];
                 if self.bytecode.get(&cell).is_some() {
@@ -398,6 +403,41 @@ impl FormulaEngine {
         self.dirty.clear();
     }
 
+    /// The rows the shared filter hides on each sheet, as last taken.
+    pub fn filtered_rows(&self) -> &FilteredRows {
+        &self.filtered
+    }
+
+    /// Take the rows the shared filter hides on each sheet. When they change,
+    /// every formula that totals shown rows, and every cell downstream of
+    /// one, is marked dirty (`TRAME-061`). A pass costs one scan of the
+    /// compiled formulas, and only on a change.
+    pub fn set_filtered_rows(
+        &mut self,
+        rows: FilteredRows,
+        indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
+    ) {
+        if rows == self.filtered {
+            return;
+        }
+        self.filtered = rows;
+        let totals: Vec<CellId> = self
+            .bytecode
+            .cells()
+            .copied()
+            .filter(|cell| {
+                self.bytecode
+                    .get(cell)
+                    .is_some_and(|code| code.reads_shown_rows())
+            })
+            .collect();
+        for cell in totals {
+            let downstream = self.deps.collect_dirty(cell, indices);
+            self.dirty.extend(downstream);
+            self.dirty.insert(cell);
+        }
+    }
+
     /// Recompute every cell in the `dirty` set in topological order.
     pub fn compute_all_dirty(&mut self, indices: &HashMap<Pos<EngineSheet>, SheetIndex>) {
         if self.dirty.is_empty() {
@@ -409,6 +449,7 @@ impl FormulaEngine {
         {
             let cache_ref = self.formula_cache.borrow();
             let mut ctx = EvalContext::new(&self.bytecode, &cache_ref, indices, now_serial());
+            ctx.filtered = Some(&self.filtered);
 
             let mut topo = Topo::new(&self.deps.cell_dag);
             while let Some(node) = topo.next(&self.deps.cell_dag) {

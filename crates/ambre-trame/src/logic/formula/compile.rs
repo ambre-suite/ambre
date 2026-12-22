@@ -161,8 +161,23 @@ fn compile_into(
             }
         }
         Expr::FnCall { name, args } => {
-            for arg in args {
-                compile_into(arg, indices, ops, cell_deps, range_deps);
+            // A range argument of `SUBTOTAL` past its function number reads
+            // the shown rows alone (`TRAME-061`).
+            let shown = matches!(name.as_str(), "SUBTOTAL");
+            for (place, arg) in args.iter().enumerate() {
+                match arg {
+                    Expr::Range(r) if shown && place > 0 => {
+                        let id = resolve_range(r, indices);
+                        range_deps.push(id.clone());
+                        ops.push(Op::EvalShownRange(id));
+                    }
+                    Expr::AxisSpan(s) if shown && place > 0 => {
+                        let id = resolve_span(s);
+                        range_deps.push(id.clone());
+                        ops.push(Op::EvalShownRange(id));
+                    }
+                    _ => compile_into(arg, indices, ops, cell_deps, range_deps),
+                }
             }
             ops.push(Op::CallFn {
                 name: name.clone(),

@@ -345,7 +345,7 @@ cell shows the source again. Both are specified in `features/ambre-spec-trame-ce
 | An empty cell takes the zero of its peer | a type error on any comparison with a blank | a formula dragged one row past its data must keep working. Refusing the comparison made `=IF(A1>5,...)` fail on the blank cell instead of reading it as zero |
 | Evaluation refuses a range past a million cells | clamping to the used range | it silently answers something else. A co-editor can type `A1:ZZ100000` by accident, and the cost lands on every peer, not only the author |
 | A line deleted then reinserted is a different line | finding the cell by its position after a delete and a reinsert, which Excel can do | it is a heuristic that fails hardest in the case it is wanted for, where the position moved between the two operations on another peer. A delete is an explicit intent and the reinsertion mints a new identity, so `#REF!` states exactly one thing: the target no longer exists. The user retypes or copies the formula onto the new line |
-| A result never depends on view state | excluding hidden rows from an aggregate | `SUBTOTAL` will do that explicitly instead. Two peers scrolled elsewhere, filtered differently or on another tab must read the same number, or the document has no single value (`TRAME-021`) |
+| A result never depends on view state | excluding hidden rows from an aggregate | `SUBTOTAL` does that explicitly instead, over the shared filter its marks hold in the document (`TRAME-061`, `TRAME-345`). Two peers scrolled elsewhere, filtered differently or on another tab must read the same number, or the document has no single value (`TRAME-021`) |
 
 ---
 

@@ -616,3 +616,93 @@ pub(crate) fn len(args: &[CellValue]) -> CellValue {
     }
     CellValue::Number(arg(args, Pos::<Arg>::new(0)).to_display().chars().count() as f64)
 }
+
+/// SUBTOTAL(function_num, ref...) -- the aggregate `function_num` names, over
+/// the rows the shared filter shows. The machine blanks the hidden rows and
+/// any nested total before the call, so the body folds values alone
+/// (`TRAME-061`, `TRAME-203`). Numbers 101 to 111 name the same aggregates:
+/// Trame hides no row by hand, so only a filter hides one.
+pub(crate) fn subtotal(args: &[CellValue]) -> CellValue {
+    let Some((code, refs)) = args.split_first().filter(|(_, refs)| !refs.is_empty()) else {
+        return CellValue::Error(FormulaError::TypeError);
+    };
+    let op = match SubtotalOp::of(code) {
+        Ok(op) => op,
+        Err(err) => return CellValue::Error(err),
+    };
+    match op {
+        Some(SubtotalOp::Average) => average(refs),
+        Some(SubtotalOp::Count) => count(refs),
+        Some(SubtotalOp::CountA) => counta(refs),
+        Some(SubtotalOp::Max) => max(refs),
+        Some(SubtotalOp::Min) => min(refs),
+        Some(SubtotalOp::Product) => product(refs),
+        Some(SubtotalOp::StDev) => stdev(refs),
+        Some(SubtotalOp::StDevP) => match population_variance(refs) {
+            CellValue::Number(v) => CellValue::Number(v.sqrt()),
+            other => other,
+        },
+        Some(SubtotalOp::Sum) => sum(refs),
+        Some(SubtotalOp::Var) => variance(refs),
+        Some(SubtotalOp::VarP) => population_variance(refs),
+        // A number outside both sets names no aggregate (`TRAME-346`).
+        None => CellValue::Error(FormulaError::TypeError),
+    }
+}
+
+/// The aggregate a `SUBTOTAL` function number names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SubtotalOp {
+    Average,
+    Count,
+    CountA,
+    Max,
+    Min,
+    Product,
+    StDev,
+    StDevP,
+    Sum,
+    Var,
+    VarP,
+}
+
+impl SubtotalOp {
+    /// The aggregate the function number `code` names: 1 to 11, or the same
+    /// plus 100. A fraction is truncated, as Excel reads it.
+    fn of(code: &CellValue) -> Result<Option<Self>, FormulaError> {
+        let n = code.as_number()?.trunc();
+        let code = if n > 100.0 { n - 100.0 } else { n };
+        const ORDER: [SubtotalOp; 11] = [
+            SubtotalOp::Average,
+            SubtotalOp::Count,
+            SubtotalOp::CountA,
+            SubtotalOp::Max,
+            SubtotalOp::Min,
+            SubtotalOp::Product,
+            SubtotalOp::StDev,
+            SubtotalOp::StDevP,
+            SubtotalOp::Sum,
+            SubtotalOp::Var,
+            SubtotalOp::VarP,
+        ];
+        Ok(ORDER
+            .iter()
+            .zip(1u8..)
+            .find(|(_, place)| f64::from(*place) == code)
+            .map(|(op, _)| *op))
+    }
+}
+
+/// The variance over the whole population (denominator `n`).
+fn population_variance(args: &[CellValue]) -> CellValue {
+    let nums = match flatten_total(args) {
+        Ok(nums) => nums,
+        Err(err) => return err,
+    };
+    if nums.is_empty() {
+        return CellValue::Error(FormulaError::DivisionByZero);
+    }
+    let count = nums.len() as f64;
+    let mean = exact_sum(nums.iter().copied()) / count;
+    CellValue::Number(nums.iter().map(|n| (n - mean).powi(2)).sum::<f64>() / count)
+}
