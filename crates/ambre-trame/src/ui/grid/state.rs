@@ -149,6 +149,11 @@ pub struct TrameUiState {
     /// `TrameEvent::FindResult`; empty when the panel is closed or there is no
     /// match. UI-only view state, never synced.
     pub find_matches: Vec<CellPos>,
+
+    /// The cells of the active sheet that hold an open comment thread, from
+    /// the last `TrameEvent::SheetComments` (`TRAME-UI-235`). The overlay
+    /// marks each one; the view keeps nothing else of the threads.
+    pub comment_marks: Vec<CellPos>,
 }
 
 impl TrameUiState {
@@ -190,6 +195,7 @@ impl TrameUiState {
             clipboard_anchor: None,
             fill_preview: None,
             find_matches: Vec::new(),
+            comment_marks: Vec::new(),
         };
         s.recompute_viewport_dims();
         s

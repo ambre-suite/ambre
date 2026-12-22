@@ -205,6 +205,13 @@ impl TrameView {
                     self.fit_to_window(used);
                 }
             }
+            // The threads of the active sheet: the grid marks the cells that
+            // hold an open one (`TRAME-UI-235`). The relay hands the same event
+            // to the panel.
+            TrameEvent::SheetComments(threads) => {
+                self.state.on_sheet_comments(&threads);
+                self.needs_full = true;
+            }
             // Chrome-only variants: surfaced as toasts / toolbar state / undo-redo
             // enablement by the switchboard (`ambre-app`). No canvas state
             // changes -- the cache is refreshed by the DataReset that accompanies

@@ -43,6 +43,25 @@ pub(crate) fn fill_disc<S: DrawSurface>(
     }
 }
 
+/// The comment mark of `cell`: a right triangle of side `side` in its
+/// top-right corner. Painted as 1px-tall `fill_rect` spans, as
+/// [`fill_disc`] is, since the GPU surface fills axis-aligned quads alone.
+pub(crate) fn fill_corner_mark<S: DrawSurface>(s: &mut S, cell: Rect, side: f64, color: Color) {
+    if side <= 0.0 {
+        return;
+    }
+    let mut dy = 0.0;
+    while dy < side {
+        // Each span runs from the hypotenuse to the right edge of the cell.
+        let width = side - dy;
+        s.fill_rect(
+            Rect::new(cell.x1 - width, cell.y0 + dy, cell.x1, cell.y0 + dy + 1.0),
+            color,
+        );
+        dy += 1.0;
+    }
+}
+
 /// Inline insert badge: an Excel-style filled pill floating on the hovered header
 /// boundary (`trame-headers`). A solid `fill` disc with a 1px contrasting `ring` halo
 /// (so it reads on both header and content backgrounds) and a centred `glyph`-
@@ -345,6 +364,18 @@ pub fn draw_overlay<S: DrawSurface>(
             if let Some(cell) = state.cell_pixel_rect(at) {
                 surface.fill_rect(cell, palette.selection.with_alpha(0.28));
             }
+        }
+    }
+
+    // -- 1c'. Comment marks (`TRAME-UI-235`): a triangle in the top-right
+    //         corner of each cell that holds an open thread. Its side scales
+    //         with the zoom, and never exceeds half the cell.
+    for &at in &state.comment_marks {
+        if let Some(cell) = state.cell_pixel_rect(at) {
+            let side = (6.0 * state.zoom.get())
+                .min(cell.width() / 2.0)
+                .min(cell.height() / 2.0);
+            fill_corner_mark(surface, cell, side, palette.selection);
         }
     }
 

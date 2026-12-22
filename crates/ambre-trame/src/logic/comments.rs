@@ -1,0 +1,347 @@
+//! The comment threads of a sheet (`trame-cell-comments`).
+//!
+//! `comments_{sheet}` holds one map per thread under a minted id:
+//!
+//! ```text
+//! comments_{sheet} (LoroMap)
+//! `-- {thread_id} (LoroMap): anchor: String (the cell key), resolved: bool
+//!     `-- replies (LoroList)
+//!         `-- [n] (LoroMap): author: String, user_id: String, created_at: i64
+//!             `-- text (LoroText)
+//! ```
+//!
+//! **Why the anchor is the cell key.** A sort and a move change the order of
+//! the lines, never their elements, so the thread follows its cell
+//! (`TRAME-FEAT-075`). A key no line places is a thread without a cell: the
+//! thread stays, and only the delete command removes it (`TRAME-FEAT-076`).
+//!
+//! **Why the reply is Prose's.** One comment model serves the suite, under one
+//! author rule. A reader shows a reply only when every write to it resolves to
+//! the user it names (`TRAME-FEAT-078`, `AUTHOR-039`).
+//!
+//! **Why no comment leaves an undo item.** `Ctrl+Z` reverts what the user
+//! typed in a cell. A teammate may have read the comment, so taking it back is
+//! a deletion nobody asked for. Every write here commits under
+//! [`CommitOrigin::Comment`](ambre_core::crdt::CommitOrigin::Comment), which the
+//! history skips (`TRAME-FEAT-081`).
+
+use ambre_core::crdt::CrdtName as _;
+use ambre_core::id::{Id, Sheet, Thread, User};
+use ambre_core::{Authored, DisplayName, Instant, StoredAsI64 as _, ThreadState, Validated};
+use loro::{Container, LoroList, LoroMap, LoroText, LoroValue, ValueOrContainer};
+
+use super::TrameState;
+use super::document::SheetIndex;
+use super::document::schema::{Fields, ReplyKey, SheetContainer, SheetRoot, ThreadKey};
+use super::outcome::TrameOutcome;
+use crate::message::{CellReply, CellThread, TrameEvent};
+
+impl TrameState {
+    /// Seed the user the session belongs to, from `SessionReady`. A comment
+    /// reply carries it (`TRAME-FEAT-077`).
+    pub fn set_user_id(&mut self, user: Id<User>) {
+        self.my_user_id = Some(user);
+    }
+
+    /// Seed the display name of the session, from the same `SessionReady`.
+    /// A reply shows it beside the user, and nothing decides on it.
+    pub fn set_display_name(&mut self, name: Validated<DisplayName>) {
+        self.my_name = Some(name);
+    }
+
+    /// The author binding of this document (`AUTHOR-039`).
+    pub(super) fn binder(&self) -> ambre_crdt::authored::Binder<'_> {
+        ambre_crdt::authored::Binder::new(
+            &self.doc,
+            self.my_user_id,
+            &self.signers,
+            &self.container_writers,
+        )
+    }
+
+    /// The comment map of `sheet`.
+    fn comments_root(&self, sheet: &Id<Sheet>) -> LoroMap {
+        self.doc
+            .get_map(SheetContainer::of(SheetRoot::Comments, sheet).as_str())
+    }
+
+    /// Whether `sheet` holds a thread.
+    pub(super) fn holds_threads(&self, sheet: &Id<Sheet>) -> bool {
+        !self.comments_root(sheet).is_empty()
+    }
+
+    /// Open a thread on the active cell, seeded with a reply holding `text`
+    /// (`TRAME-FEAT-082`). An empty text and a session with no user write
+    /// nothing (`TRAME-FEAT-083`).
+    pub(super) fn add_comment(&mut self, text: &str, now: Instant<Authored>) -> TrameOutcome {
+        if text.is_empty() || self.my_user_id.is_none() {
+            return TrameOutcome::display_only(Vec::new());
+        }
+        // The anchor is the key of the cell, so the cell needs its lines. They
+        // commit under the materialize origin, which the history skips too.
+        if let Err(refused) = self.materialize(self.active) {
+            return TrameOutcome::display_only(vec![refused.notice()]);
+        }
+        let Some(anchor) = self.index.key_at(self.active) else {
+            return TrameOutcome::display_only(Vec::new());
+        };
+        let Some(counter) = self.thread_counter else {
+            tracing::warn!("[Logic] the session has no fresh thread id; comment not added");
+            return TrameOutcome::display_only(Vec::new());
+        };
+        self.thread_counter = counter.next();
+        let thread = Id::<Thread>::mint_from(ambre_core::PeerId::new(self.doc.peer_id()), counter);
+        let root = self.comments_root(&self.active_sheet.clone());
+        // One pass writes the whole thread, so no reply mints a rival list.
+        let written = root
+            .insert_container(thread.as_str(), LoroMap::new())
+            .ok()
+            .map(Fields::<ThreadKey>::new)
+            .and_then(|entry| {
+                entry.insert(ThreadKey::Anchor, anchor.as_str()).ok()?;
+                entry.insert(ThreadKey::Resolved, false).ok()?;
+                let replies = entry
+                    .insert_container(ThreadKey::Replies, LoroList::new())
+                    .ok()?;
+                self.push_reply(&replies, text, now)
+            });
+        if written.is_none() {
+            tracing::warn!("[Logic] a comment thread was not written whole");
+        }
+        self.commit_comments()
+    }
+
+    /// Append a reply holding `text` to `thread`, and reopen it
+    /// (`TRAME-FEAT-085`). A thread the sheet does not hold writes nothing
+    /// (`TRAME-FEAT-086`).
+    pub(super) fn reply_comment(
+        &mut self,
+        thread: &Id<Thread>,
+        text: &str,
+        now: Instant<Authored>,
+    ) -> TrameOutcome {
+        if text.is_empty() || self.my_user_id.is_none() {
+            return TrameOutcome::display_only(Vec::new());
+        }
+        let Some(entry) = self.thread_entry(thread) else {
+            return TrameOutcome::display_only(Vec::new());
+        };
+        let Some(replies) = replies_of(&entry) else {
+            return TrameOutcome::display_only(Vec::new());
+        };
+        if self.push_reply(&replies, text, now).is_none() {
+            tracing::warn!("[Logic] a comment reply was not written whole");
+        }
+        let _ = entry.insert(ThreadKey::Resolved, false);
+        self.commit_comments()
+    }
+
+    /// Resolve or reopen `thread`, whoever opened it (`TRAME-FEAT-087`). A
+    /// thread already in `state` writes nothing.
+    pub(super) fn set_comment_state(
+        &mut self,
+        thread: &Id<Thread>,
+        state: ThreadState,
+    ) -> TrameOutcome {
+        let Some(entry) = self.thread_entry(thread) else {
+            return TrameOutcome::display_only(Vec::new());
+        };
+        let resolved = state.is_resolved();
+        if matches!(entry.value(ThreadKey::Resolved), Some(LoroValue::Bool(now)) if now == resolved)
+        {
+            return TrameOutcome::display_only(Vec::new());
+        }
+        let _ = entry.insert(ThreadKey::Resolved, resolved);
+        self.commit_comments()
+    }
+
+    /// Remove `thread` with its replies, and leave its cell as it was
+    /// (`TRAME-FEAT-088`). Any collaborator may, as in Prose.
+    pub(super) fn delete_comment(&mut self, thread: &Id<Thread>) -> TrameOutcome {
+        if self.thread_entry(thread).is_none() {
+            return TrameOutcome::display_only(Vec::new());
+        }
+        let _ = self
+            .comments_root(&self.active_sheet.clone())
+            .delete(thread.as_str());
+        self.commit_comments()
+    }
+
+    /// One reply at the end of `replies`, stamped from the session and never
+    /// from the command (`TRAME-FEAT-077`). `None` when a write was refused.
+    fn push_reply(&self, replies: &LoroList, text: &str, now: Instant<Authored>) -> Option<()> {
+        let user = self.my_user_id?;
+        let name = self
+            .my_name
+            .clone()
+            .map(Validated::into_string)
+            .unwrap_or_default();
+        write_reply(replies, &name, user, now, text)
+    }
+
+    /// Commit the comment writes outside the history, and answer the
+    /// threads of the active sheet with the delta.
+    fn commit_comments(&mut self) -> TrameOutcome {
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
+        self.doc.commit();
+        let update = self.flush_delta();
+        TrameOutcome {
+            display: vec![self.sheet_comments_event()],
+            update,
+            ephemeral: None,
+        }
+    }
+
+    /// The map of `thread` on the active sheet, when it holds one.
+    fn thread_entry(&self, thread: &Id<Thread>) -> Option<Fields<ThreadKey>> {
+        match self
+            .comments_root(&self.active_sheet.clone())
+            .get(thread.as_str())?
+        {
+            ValueOrContainer::Container(Container::Map(map)) => Some(Fields::new(map)),
+            _ => None,
+        }
+    }
+
+    /// The threads of the active sheet, as [`TrameEvent::SheetComments`]
+    /// carries them. It records what it described, so a window answer sends
+    /// them again only once the workbook or the sheet moved (`TRAME-UI-237`).
+    pub(super) fn sheet_comments_event(&mut self) -> TrameEvent {
+        self.comments_sent = Some((self.doc.state_frontiers(), self.active_sheet.clone()));
+        self.sheet_comments()
+    }
+
+    /// The threads of the active sheet, read again with the signers as they
+    /// stand. A signer admitted after a batch binds the replies it wrote
+    /// (`AUTHOR-039`).
+    #[must_use]
+    pub fn sheet_comments(&self) -> TrameEvent {
+        TrameEvent::SheetComments(self.threads_of(&self.active_sheet, &self.index))
+    }
+
+    /// [`Self::sheet_comments_event`], when the workbook or the active sheet
+    /// moved since the last send. A scroll over an unchanged workbook reads
+    /// no thread.
+    pub(super) fn sheet_comments_if_moved(&mut self) -> Option<TrameEvent> {
+        let unchanged = self.comments_sent.as_ref().is_some_and(|(at, sheet)| {
+            *sheet == self.active_sheet && *at == self.doc.state_frontiers()
+        });
+        (!unchanged).then(|| self.sheet_comments_event())
+    }
+
+    /// Every thread of `sheet`, in id order so two peers list them alike. Each
+    /// is placed by `index`, the line order of that sheet; a key it places
+    /// nowhere is a thread without a cell (`TRAME-FEAT-076`).
+    pub(super) fn threads_of(&self, sheet: &Id<Sheet>, index: &SheetIndex) -> Vec<CellThread> {
+        let root = self.comments_root(sheet);
+        let mut ids: Vec<String> = root.keys().map(|key| key.to_string()).collect();
+        if ids.is_empty() {
+            return Vec::new();
+        }
+        ids.sort_unstable();
+        let binder = self.binder();
+        ids.into_iter()
+            .filter_map(|id| {
+                let ValueOrContainer::Container(Container::Map(map)) = root.get(&id)? else {
+                    return None;
+                };
+                let entry = Fields::<ThreadKey>::new(map);
+                let Some(LoroValue::String(anchor)) = entry.value(ThreadKey::Anchor) else {
+                    return None;
+                };
+                let resolved = matches!(
+                    entry.value(ThreadKey::Resolved),
+                    Some(LoroValue::Bool(true))
+                );
+                let replies = replies_of(&entry)
+                    .map(|list| read_replies(&list, &binder))
+                    .unwrap_or_default();
+                Some(CellThread {
+                    id: Id::<Thread>::from_text(id),
+                    at: index.place(&anchor).map(|(at, _)| at),
+                    state: ThreadState::resolved_if(resolved),
+                    replies,
+                })
+            })
+            .collect()
+    }
+}
+
+/// Write one reply at the end of `replies`: the name, the user, the clock and
+/// the body container, in one pass. `None` when Loro refused a write.
+pub(super) fn write_reply(
+    replies: &LoroList,
+    name: &str,
+    user: Id<User>,
+    now: Instant<Authored>,
+    text: &str,
+) -> Option<()> {
+    let reply = replies
+        .push_container(LoroMap::new())
+        .ok()
+        .map(Fields::<ReplyKey>::new)?;
+    reply.insert(ReplyKey::Author, name).ok()?;
+    reply.insert(ReplyKey::User, user.to_string()).ok()?;
+    reply
+        .insert(ReplyKey::Created, now.to_i64_saturating())
+        .ok()?;
+    let body = reply
+        .insert_container(ReplyKey::Text, LoroText::new())
+        .ok()?;
+    body.insert(0, text).ok()
+}
+
+/// The reply list of a thread map.
+fn replies_of(entry: &Fields<ThreadKey>) -> Option<LoroList> {
+    match entry.get(ThreadKey::Replies)? {
+        ValueOrContainer::Container(Container::List(list)) => Some(list),
+        _ => None,
+    }
+}
+
+/// The replies of `list` a reader may show, in list order. Each binds to the
+/// user it names, and no other user wrote inside it (`TRAME-FEAT-078`).
+fn read_replies(list: &LoroList, binder: &ambre_crdt::authored::Binder<'_>) -> Vec<CellReply> {
+    (0..list.len())
+        .filter_map(|at| match list.get(at)? {
+            ValueOrContainer::Container(Container::Map(map)) => Some(Fields::<ReplyKey>::new(map)),
+            _ => None,
+        })
+        .filter_map(|reply| {
+            let named = match reply.value(ReplyKey::User)? {
+                LoroValue::String(user) => Id::<User>::parse_str(&user).ok()?,
+                _ => return None,
+            };
+            let bound = binder.author(&reply, ReplyKey::ALL)?;
+            if bound != named {
+                return None;
+            }
+            let author = match reply.value(ReplyKey::Author) {
+                Some(LoroValue::String(name)) => {
+                    Validated::<DisplayName>::try_from(name.to_string()).ok()
+                }
+                _ => None,
+            };
+            let created_at = match reply.value(ReplyKey::Created) {
+                Some(LoroValue::I64(at)) => Instant::<Authored>::from_i64(at),
+                _ => Instant::<Authored>::default(),
+            };
+            let text = match reply.get(ReplyKey::Text)? {
+                ValueOrContainer::Container(Container::Text(body)) => body.to_string(),
+                _ => return None,
+            };
+            Some(CellReply {
+                author,
+                user: named,
+                created_at,
+                text,
+            })
+        })
+        .collect()
+}
+
+/// The unit tests of the comment threads.
+#[cfg(test)]
+#[path = "comments_tests.rs"]
+mod tests;

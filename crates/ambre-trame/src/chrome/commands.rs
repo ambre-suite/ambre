@@ -67,6 +67,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::SelectRange { .. }
             | TrameEvent::MergeRejected { .. }
             | TrameEvent::MergeConflictDetected { .. }
+            | TrameEvent::SheetComments(_)
             | TrameEvent::SheetList { .. }
             | TrameEvent::LocaleState { .. }
             | TrameEvent::Error { .. }
@@ -225,6 +226,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::CellsChanged { .. }
         | TrameEvent::SelectRange { .. }
         | TrameEvent::UndoState { .. }
+        | TrameEvent::SheetComments(_)
         | TrameEvent::SheetList { .. }
         | TrameEvent::LocaleState { .. }
         | TrameEvent::EditTargetMoved { .. }

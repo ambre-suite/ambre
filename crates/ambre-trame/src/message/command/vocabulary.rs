@@ -3,10 +3,10 @@
 use super::super::*;
 use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
 use super::names::{DefinedName, SheetName};
-use ambre_core::id::{CondFormat, FilterView, Sheet};
+use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::id::{Id, User};
 use ambre_core::index::{Len, Pos};
-use ambre_core::{Rank, Validated};
+use ambre_core::{Authored, Instant, Rank, ThreadState, Validated};
 
 // -----------------------------------------------------------------------------
 // Trame (spreadsheet) -- commands (UI -> Logic)
@@ -736,6 +736,32 @@ pub enum TrameCommand {
         sheet_id: Id<Sheet>,
         range: CellRect,
     },
+
+    /// Open a thread on the active cell, seeded with a first reply holding
+    /// `text` (`TRAME-FEAT-082`). The engine stamps the author from the
+    /// session; `now` is the writer's clock, shown and never ordered by.
+    AddComment {
+        text: String,
+        now: Instant<Authored>,
+    },
+
+    /// Append a reply holding `text` to `thread` of the active sheet, which
+    /// reopens it (`TRAME-FEAT-085`).
+    ReplyComment {
+        thread: Id<Thread>,
+        text: String,
+        now: Instant<Authored>,
+    },
+
+    /// Resolve or reopen `thread` of the active sheet (`TRAME-FEAT-087`).
+    SetCommentState {
+        thread: Id<Thread>,
+        state: ThreadState,
+    },
+
+    /// Remove `thread` of the active sheet with its replies
+    /// (`TRAME-FEAT-088`).
+    DeleteComment { thread: Id<Thread> },
 }
 
 /// The unit tests of the command module.
