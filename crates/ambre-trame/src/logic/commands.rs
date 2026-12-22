@@ -240,6 +240,7 @@ impl TrameState {
             TrameCommand::MergeSelectionLines { lines } => {
                 self.merge_lines(self.live_selection_rect(), lines)
             }
+            TrameCommand::SizeSelection { size } => self.size_selection(size),
             TrameCommand::UnmergeActive => self.unmerge_selection(),
             // Single-column shared sort over the tracked selection
             // (`trame-sort`). Reference column = the range's first column

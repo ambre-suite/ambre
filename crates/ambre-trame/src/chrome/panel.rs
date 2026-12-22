@@ -38,7 +38,7 @@ use ambre_chrome::cell::{
     BorderColour, BorderGrid, BorderLineList, CellEdit, CellHAlignBar, CellVAlignBar,
 };
 
-use super::panel_axis::axis_group;
+use super::panel_axis::{axis_group, size_group};
 
 /// What the sheet's panel reads and where its controls write.
 #[derive(Clone, Copy)]
@@ -60,6 +60,8 @@ pub struct TramePanelSignals {
     pub sheets: RwSignal<Vec<crate::message::SheetTab>>,
     /// The active sheet.
     pub active_sheet: RwSignal<ambre_core::Id<ambre_core::id::Sheet>>,
+    /// The sink of a size typed in the Size group (`CHROME-650`).
+    pub on_size: Callback<crate::message::LineSize>,
     /// The rename sink, the one the sheet tabs use.
     pub on_rename: Callback<(
         ambre_core::Id<ambre_core::id::Sheet>,
@@ -212,6 +214,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         sheet,
         sheets,
         active_sheet,
+        on_size,
         on_rename,
     } = signals;
     // The shape of the selection picks the sort commands and the reach of the
@@ -639,13 +642,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
 
     // A Row group, then a Column group, each with its caption above its
     // buttons. Each group then fits one line in German (`CHROME-420` to
-    // `CHROME-422`, `CHROME-404`).
+    // `CHROME-422`, `CHROME-404`). The Size group ends the section
+    // (`CHROME-650`).
     let rows_cols = move || {
-        panel::AXIS_GROUPS
+        let groups = panel::AXIS_GROUPS
             .iter()
             .map(|&group| axis_group(group, on_command))
-            .collect_view()
-            .into_any()
+            .collect_view();
+        view! { {groups}{size_group(selection, on_size)} }.into_any()
     };
     // A text action per command, which leads with its icon (`CHROME-249`).
     // The shape picks the commands (`CHROME-253`, `CHROME-423`,

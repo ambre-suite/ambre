@@ -41,10 +41,10 @@ pub use calendar::{DateParts, DayOfMonth, Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
     CsvDelimiter, CsvImport, DefinedName, DelimiterByte, EditSession, FreezeIntent, FrozenPane,
-    InvalidDefinedName, MergeLines, PageMargins, PageOrientation, PageSetup, PageSetupPatch,
-    PaperSize, PdfExport, PrintFit, PrintRange, SelectionKind, SheetName, SheetNameKey,
-    SheetNameRefusal, TitleRow, TrameCommand, TrameExport, TrameImport, TrameInterop,
-    WorkbookImport,
+    InvalidDefinedName, LineSize, MergeLines, PageMargins, PageOrientation, PageSetup,
+    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, SelectionKind, SheetName,
+    SheetNameKey, SheetNameRefusal, SizeRefusal, TitleRow, TrameCommand, TrameExport, TrameImport,
+    TrameInterop, WorkbookImport,
 };
 pub use event::{
     CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, Merge,

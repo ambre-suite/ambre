@@ -14,9 +14,10 @@
 // chord and the palette reach it.
 // ============================================================================
 
-use ambre_commands::{Property, Reach};
+use ambre_commands::{Property, Reach, Reading};
 use ambre_core::Flag as _;
-use ambre_core::{Commands, PanelSections, Properties, StaticKey};
+use ambre_core::index::Pos;
+use ambre_core::{Commands, Doc, PanelSections, Properties, Px, StaticKey};
 
 use super::commands as cmd;
 
@@ -70,6 +71,10 @@ pub const PAPER: StaticKey<Properties> = StaticKey::new("trame.page.paper");
 pub const ORIENTATION: StaticKey<Properties> = StaticKey::new("trame.page.orientation");
 /// The margins a sheet prints with.
 pub const MARGINS: StaticKey<Properties> = StaticKey::new("trame.page.margins");
+/// The width of the columns the selection spans, in pixels before the zoom.
+pub const COL_WIDTH: StaticKey<Properties> = StaticKey::new("trame.lines.col_width");
+/// The height of the rows the selection spans, in pixels before the zoom.
+pub const ROW_HEIGHT: StaticKey<Properties> = StaticKey::new("trame.lines.row_height");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -101,6 +106,8 @@ properties! {
     PAPER: PAPER, "Paper", "Papier";
     ORIENTATION: ORIENTATION, "Orientation", "Orientation";
     MARGINS: MARGINS, "Margins", "Marges";
+    COL_WIDTH: COL_WIDTH, "Column width", "Largeur de colonne";
+    ROW_HEIGHT: ROW_HEIGHT, "Row height", "Hauteur de ligne";
 }
 
 /// The sections the panel shows over a lone cell and over a range, in order
@@ -168,12 +175,17 @@ impl ambre_core::Displayed for RangeLabel {}
 
 /// What the header of the panel names of the selection: its reference, and
 /// the number of cells it spans, which the subtitle counts.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PanelSelection {
     /// The reference, such as `B2:D5`, which the title shows (`CHROME-227`).
     pub reference: ambre_core::Validated<RangeLabel>,
     /// The cells the selection spans, its hidden rows included.
     pub cells: ambre_core::Count<ambre_core::Cells>,
+    /// The width the columns of the selection read, before the zoom
+    /// (`CHROME-650`).
+    pub width: Reading<Px<Doc>>,
+    /// The height the rows of the selection read, before the zoom.
+    pub height: Reading<Px<Doc>>,
 }
 
 impl Default for PanelSelection {
@@ -181,8 +193,45 @@ impl Default for PanelSelection {
         Self {
             reference: ambre_core::Validated::new(""),
             cells: ambre_core::Count::new(1),
+            width: Reading::Uniform(crate::COL_WIDTH),
+            height: Reading::Uniform(crate::ROW_HEIGHT),
         }
     }
+}
+
+/// The size the lines of `spans` read: one size when every line holds it,
+/// else mixed. A line absent from `sizes` holds `default`. The walk is over
+/// the sizes set, never over the lines, so a whole band costs no more.
+#[must_use]
+pub fn size_reading<L: ambre_core::index::Axis>(
+    sizes: &ambre_core::hash::HashMap<Pos<L>, Px<Doc>>,
+    spans: &[(Pos<L>, Pos<L>)],
+    default: Px<Doc>,
+) -> Reading<Px<Doc>> {
+    let mut seen: Option<Px<Doc>> = None;
+    let mut agree = |size: Px<Doc>| match seen {
+        Some(s) => s == size,
+        None => {
+            seen = Some(size);
+            true
+        }
+    };
+    for &(first, last) in spans {
+        let mut set = 0_u64;
+        for (&line, &size) in sizes {
+            if line >= first && line <= last {
+                set += 1;
+                if !agree(size) {
+                    return Reading::Mixed;
+                }
+            }
+        }
+        let lines = u64::from(last.get().saturating_sub(first.get())) + 1;
+        if set < lines && !agree(default) {
+            return Reading::Mixed;
+        }
+    }
+    seen.map_or(Reading::Uniform(default), Reading::Uniform)
 }
 
 impl PanelSelection {

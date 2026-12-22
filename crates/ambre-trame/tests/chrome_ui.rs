@@ -1076,6 +1076,7 @@ async fn the_panel_announces_the_registry_labels() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..panel::PanelSelection::default()
     });
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
@@ -1087,6 +1088,7 @@ async fn the_panel_announces_the_registry_labels() {
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
@@ -1108,6 +1110,7 @@ async fn the_panel_announces_the_registry_labels() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
     });
     leptos::task::tick().await;
     let shown = panel::ROW_COL_COMMANDS
@@ -1273,6 +1276,7 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..panel::PanelSelection::default()
     });
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
@@ -1284,6 +1288,7 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
@@ -1396,6 +1401,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
     });
     let sheet = RwSignal::new(Some(panel::ActiveSheet {
         page: PageSetup {
@@ -1421,6 +1427,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
                 name: SheetName::new("Budget").unwrap(),
             }]),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
@@ -1670,6 +1677,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("C3"),
         cells: ambre_core::Count::new(1),
+        ..panel::PanelSelection::default()
     });
     leptos::task::tick().await;
     // `CHROME-437`, `CHROME-316`, `CHROME-315`: a lone cell reads the cell,
@@ -2564,10 +2572,12 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             selection: RwSignal::new(panel::PanelSelection {
                 reference: ambre_core::Validated::new("B2:D5"),
                 cells: ambre_core::Count::new(12),
+                ..panel::PanelSelection::default()
             }),
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
@@ -2705,6 +2715,7 @@ fn mount_sheet_panel(
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
@@ -2734,6 +2745,7 @@ async fn the_grouping_toggle_takes_a_number_in_general() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..panel::PanelSelection::default()
     });
     let style = StyleState::new();
     let container = mount_sheet_panel(selection, style);
@@ -2800,6 +2812,7 @@ async fn the_merge_arrow_is_off_on_a_lone_cell() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..panel::PanelSelection::default()
     });
     let container = mount_sheet_panel(selection, StyleState::new());
     leptos::task::tick().await;
@@ -2820,6 +2833,7 @@ async fn the_merge_arrow_is_off_on_a_lone_cell() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
     });
     leptos::task::tick().await;
     assert_eq!(halves(), [false, false], "a range merges");
@@ -2837,6 +2851,7 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
     });
     let style = StyleState::new();
     let container = mount_sheet_panel(selection, style);
@@ -3021,6 +3036,7 @@ async fn the_sheet_actions_lead_with_their_icon_and_the_trash_stands_alone() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
     });
     let container = mount_sheet_panel(selection, StyleState::new());
     leptos::task::tick().await;
@@ -3068,6 +3084,7 @@ async fn the_sheet_actions_lead_with_their_icon_and_the_trash_stands_alone() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("C3"),
         cells: ambre_core::Count::new(1),
+        ..panel::PanelSelection::default()
     });
     leptos::task::tick().await;
     for &id in &panel::CELL_SORT_COMMANDS {
@@ -3087,6 +3104,7 @@ async fn a_sheet_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
     });
     let root = mount_sheet_panel(selection, StyleState::new());
     let anchor = RwSignal::new(Some(panel::RangeBarAnchor {
@@ -3198,6 +3216,7 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
         let selection = RwSignal::new(panel::PanelSelection {
             reference: ambre_core::Validated::new("B2:D5"),
             cells: ambre_core::Count::new(12),
+            ..panel::PanelSelection::default()
         });
         let handle = mount_to(inner.body().unwrap(), move || {
             let content = chrome::trame_panel(chrome::TramePanelSignals {
@@ -3209,6 +3228,7 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
                 sheet: RwSignal::new(None),
                 sheets: RwSignal::new(Vec::new()),
                 active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+                on_size: Callback::new(|_| {}),
                 on_rename: Callback::new(|_| {}),
             });
             let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::MIN, Fold::Open);
@@ -3262,4 +3282,109 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
         frame.remove();
     }
     ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+}
+
+/// `CHROME-650`: the rows and columns section ends on the Size group. A
+/// column width field comes first, then a row height field, each in pixels. `TRAME-UI-223`: a size out of range is refused, says why and
+/// sends nothing. `TRAME-UI-221`: a size in range leaves as a column width.
+#[wasm_bindgen_test]
+async fn the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range() {
+    use ambre_trame::message::LineSize;
+    use ambre_trame::ui::panel;
+    let sent = RwSignal::new(None::<LineSize>);
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:C4"),
+        cells: ambre_core::Count::new(6),
+        width: ambre_chrome::commands::Reading::Uniform(ambre_core::Px::new(120.0)),
+        height: ambre_chrome::commands::Reading::Mixed,
+    });
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Dark),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(move |size| sent.set(Some(size))),
+            on_rename: Callback::new(|_| {}),
+        });
+        let prefs = ambre_chrome::PanelPrefs::new(
+            ambre_chrome::DockSide::Right,
+            ambre_chrome::PanelWidth::DEFAULT,
+            ambre_chrome::Fold::Open,
+        );
+        view! {
+            <ambre_chrome::ContextPanel
+                prefs=prefs
+                title=content.title
+                subtitle=content.subtitle
+                sections=content.sections
+                cover=RwSignal::new(ambre_client_core::cover::Cover::default())
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let section = format!(
+        ".ambre-ctx-section[data-section=\"{}\"]",
+        panel::ROWS_COLS.as_str()
+    );
+    let list = container
+        .query_selector_all(&format!("{section} .ambre-kit-label"))
+        .unwrap();
+    let labels: Vec<String> = (0..list.length())
+        .filter_map(|i| list.item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    let tail: Vec<&str> = labels
+        .iter()
+        .rev()
+        .take(2)
+        .rev()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(tail, ["Column width", "Row height"], "{labels:?}");
+    let input = |name: &str| -> web_sys::HtmlInputElement {
+        container
+            .query_selector(&format!("{section} input[aria-label=\"{name}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("the {name} field"))
+            .dyn_into()
+            .unwrap()
+    };
+    assert_eq!(input("Column width").value(), "120");
+    assert_eq!(input("Row height").value(), "", "the rows disagree");
+    assert_eq!(input("Row height").placeholder(), "Mixed");
+    let change = || {
+        let ev = web_sys::Event::new("change").unwrap();
+        ev.init_event_with_bubbles("change", true);
+        ev
+    };
+
+    input("Column width").set_value("5000");
+    input("Column width").dispatch_event(&change()).unwrap();
+    leptos::task::tick().await;
+    assert_eq!(sent.get_untracked(), None, "a refused size is not sent");
+    assert_eq!(
+        input("Column width")
+            .get_attribute("aria-invalid")
+            .as_deref(),
+        Some("true")
+    );
+    assert_eq!(
+        input("Column width").title(),
+        "a column is 24 to 4096 pixels wide"
+    );
+
+    input("Column width").set_value("150");
+    input("Column width").dispatch_event(&change()).unwrap();
+    leptos::task::tick().await;
+    assert_eq!(
+        sent.get_untracked(),
+        Some(LineSize::ColWidth(ambre_core::Px::new(150.0)))
+    );
+    assert_eq!(input("Column width").get_attribute("aria-invalid"), None);
+    container.remove();
 }

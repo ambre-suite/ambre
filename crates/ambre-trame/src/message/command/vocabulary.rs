@@ -269,6 +269,11 @@ pub enum TrameCommand {
     /// [`TrameEvent::MergeRejected`] on a non-empty covered cell; a line of
     /// one cell is no merge.
     MergeSelectionLines { lines: MergeLines },
+    /// Write one size on each line the selection spans, in one commit: a
+    /// width on each column, or a height on each row (`TRAME-UI-221`,
+    /// `TRAME-UI-222`). A size outside the range of its axis is refused
+    /// with a notice, and the stored sizes stay (`TRAME-UI-223`).
+    SizeSelection { size: super::LineSize },
     /// Unmerge the merge containing the active cell (equivalent to
     /// [`UnmergeCells`](TrameCommand::UnmergeCells) at the active cell). A no-op outside a merge.
     UnmergeActive,

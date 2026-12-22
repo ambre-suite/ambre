@@ -44,6 +44,8 @@ pub enum TrameRefusal {
     /// The margins leave less than the smallest printable area on the
     /// paper (`TRAME-IO-085`).
     NoPrintableArea,
+    /// A typed size lies outside the range of its axis (`TRAME-UI-223`).
+    Size(crate::message::SizeRefusal),
 }
 
 impl std::fmt::Display for TrameRefusal {
@@ -95,6 +97,7 @@ impl std::fmt::Display for TrameRefusal {
             Self::NoPrintableArea => {
                 f.write_str(ambre_commands::tr!("the margins leave too little of the page to print on", "les marges laissent trop peu de la page pour imprimer"))
             }
+            Self::Size(refusal) => refusal.fmt(f),
         }
     }
 }

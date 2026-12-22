@@ -1,8 +1,8 @@
 //! The groups of the rows and columns section of the panel: the inserts of
-//! an axis and its delete.
+//! an axis and its delete, then the Size group.
 
-use ambre_chrome::{ActionButton, ActionFace, ActionGroup};
-use ambre_core::{Commands, StaticKey};
+use ambre_chrome::{ActionButton, ActionFace, ActionGroup, Field, LengthField};
+use ambre_core::{Commands, Doc, Px, StaticKey};
 use leptos::prelude::*;
 
 use crate::ui::commands as registry;
@@ -42,4 +42,46 @@ pub(super) fn axis_group(
         }
     });
     view! { <ActionGroup caption=group.caption()>{inserts}{delete}</ActionGroup> }.into_any()
+}
+
+/// The Size group that ends the rows and columns section: a column width
+/// field, then a row height field, in pixels before the zoom (`CHROME-650`).
+/// A typed size goes to each line the selection spans (`TRAME-UI-221`,
+/// `TRAME-UI-222`). A size outside the range of its axis is refused: the
+/// field says why, and nothing is sent (`TRAME-UI-223`).
+pub(super) fn size_group(
+    selection: RwSignal<panel::PanelSelection>,
+    on_size: Callback<crate::message::LineSize>,
+) -> AnyView {
+    use crate::message::LineSize;
+    let field = move |id, read: fn(&panel::PanelSelection) -> _, size: fn(Px<Doc>) -> LineSize| {
+        let refusal = RwSignal::new(None::<String>);
+        let write = Callback::new(move |px: Px<Doc>| match size(px).checked() {
+            Ok(checked) => {
+                refusal.set(None);
+                on_size.run(checked);
+            }
+            Err(why) => refusal.set(Some(why.to_string())),
+        });
+        let property = panel::PROPERTIES.iter().find(|p| p.id == id);
+        property.map(|property| {
+            view! {
+                <LengthField
+                    property=property
+                    value=Signal::derive(move || selection.with(read))
+                    on_write=write
+                    refusal=refusal
+                />
+            }
+        })
+    };
+    view! {
+        <Field label=ambre_commands::tr!("Column width", "Largeur de colonne")>
+            {field(panel::COL_WIDTH, |s| s.width, LineSize::ColWidth)}
+        </Field>
+        <Field label=ambre_commands::tr!("Row height", "Hauteur de ligne")>
+            {field(panel::ROW_HEIGHT, |s| s.height, LineSize::RowHeight)}
+        </Field>
+    }
+    .into_any()
 }

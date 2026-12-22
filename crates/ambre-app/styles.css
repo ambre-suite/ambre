@@ -1437,7 +1437,7 @@ body {
 .ambre-prose-picker-grid {
     display: grid;
     grid-template-columns: repeat(10, 18px);
-    gap: 2px;
+    gap: var(--space-1);
 }
 
 .ambre-prose-picker-cell {
@@ -1445,7 +1445,7 @@ body {
     height: 18px;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: 2px;
+    border-radius: var(--radius-sm);
     background: var(--surface);
 }
 
@@ -1457,7 +1457,7 @@ body {
 .ambre-prose-picker-size {
     min-height: 1.2em;
     text-align: center;
-    font-size: var(--text-sm, 12px);
+    font-size: var(--font-small);
 }
 
 .ambre-prose-picker-steppers {
@@ -5047,24 +5047,22 @@ body {
     font-size: var(--font-xs);
 }
 
-.ambre-stepper-step {
-    display: inline-grid;
-    place-items: center;
+/* Each step is a ghost icon button, flattened into the box of the field. */
+.ambre-stepper > .ambre-stepper-step {
     width: var(--control-sm);
     height: 100%;
-    padding: 0;
     border: 0;
+    border-radius: 0;
     background: transparent;
-    color: var(--text-dim);
-    cursor: pointer;
 }
 
-.ambre-stepper-step > svg {
+.ambre-stepper > .ambre-stepper-step > svg {
     width: var(--icon-sm);
     height: var(--icon-sm);
 }
 
-.ambre-stepper-step:hover {
+.ambre-stepper > .ambre-stepper-step:hover {
+    background: transparent;
     color: var(--text);
 }
 

@@ -249,12 +249,14 @@ fn the_head_reads_the_cell_or_the_cells_as_the_mockup_does() {
     let cell = PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..PanelSelection::default()
     };
     assert_eq!(cell.title(), "Cell B2");
     assert_eq!(cell.subtitle("Expenses"), "sheet \u{201c}Expenses\u{201d}");
     let range = PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..PanelSelection::default()
     };
     assert_eq!(range.title(), "Cells");
     assert_eq!(range.subtitle("Expenses"), "B2:D5 \u{b7} 12 cells");
@@ -398,4 +400,37 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
         ambre_commands::bar_defects(&BAR, cmd::COMMANDS, PROPERTIES),
         vec![]
     );
+}
+
+/// `CHROME-650`: the Size group reads one size when every line of the
+/// selection holds it. An untouched line holds the default. Two lines that
+/// disagree read mixed.
+#[test]
+fn the_size_group_reads_one_size_or_mixed() {
+    use crate::Col;
+    use ambre_core::index::Pos;
+    use ambre_core::{Doc, Px};
+    let px = Px::<Doc>::new;
+    let col = Pos::<Col>::new;
+    let d = px(92.0);
+    let mut sizes = ambre_core::hash::HashMap::default();
+    assert_eq!(
+        size_reading(&sizes, &[(col(0), col(9))], d),
+        Reading::Uniform(d)
+    );
+    sizes.insert(col(2), px(150.0));
+    sizes.insert(col(3), px(150.0));
+    assert_eq!(
+        size_reading(&sizes, &[(col(2), col(3))], d),
+        Reading::Uniform(px(150.0))
+    );
+    assert_eq!(size_reading(&sizes, &[(col(1), col(3))], d), Reading::Mixed);
+    assert_eq!(
+        size_reading(&sizes, &[(col(2), col(2)), (col(5), col(5))], d),
+        Reading::Mixed,
+        "a disjoint rectangle reads too"
+    );
+    // A band over every column walks the sizes set, not the columns.
+    let all = (col(0), col(crate::LAST_COL.get()));
+    assert_eq!(size_reading(&sizes, &[all], d), Reading::Mixed);
 }

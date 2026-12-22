@@ -452,6 +452,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |patch| trame(TrameIntent::Style(patch))
     });
+    let on_size = Callback::new({
+        let trame = trame.clone();
+        move |size| trame(TrameIntent::Size(size))
+    });
     let on_filter_apply = Callback::new({
         let trame = trame.clone();
         move |kind| trame(TrameIntent::Filter(kind))
@@ -637,6 +641,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             sheet: sheet_setup,
             sheets,
             active_sheet,
+            on_size,
             on_rename: on_sheet_rename,
         })
     } else {

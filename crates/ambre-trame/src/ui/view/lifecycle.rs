@@ -329,7 +329,31 @@ impl TrameView {
                 corner(bounds.bottom_right)
             )
         });
-        crate::ui::panel::PanelSelection { reference, cells }
+        // The sizes the Size group reads, over every rectangle of the
+        // selection (`CHROME-650`).
+        let rects: Vec<_> = self.state.selection.rects().collect();
+        let cols: Vec<_> = rects
+            .iter()
+            .map(|r| (r.top_left.col, r.bottom_right.col))
+            .collect();
+        let rows: Vec<_> = rects
+            .iter()
+            .map(|r| (r.top_left.row, r.bottom_right.row))
+            .collect();
+        crate::ui::panel::PanelSelection {
+            reference,
+            cells,
+            width: crate::ui::panel::size_reading(
+                &self.state.col_widths,
+                &cols,
+                crate::ui::grid::COL_WIDTH,
+            ),
+            height: crate::ui::panel::size_reading(
+                &self.state.row_heights,
+                &rows,
+                crate::ui::grid::ROW_HEIGHT,
+            ),
+        }
     }
 
     /// Where the range bar sits: the centre of the top edge of the selection

@@ -5366,6 +5366,7 @@ ambre-chrome | src/kit.rs | crate::kit | FontField(detail) | param | Option<Sign
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Slider(label) | param | String	free-text	the accessible name of a range input, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(label) | param | String	free-text	the accessible name of a stepper, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(on_text) | param | Callback<String>	foreign-api	the value an `<input>` reports; the property shim of `kit` parses it into its length at once
+ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(refusal) | param | Option<Signal<Option<String>>>	free-text	the reason a field shows for a value its owner refused, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(text) | param | Signal<Option<String>>	foreign-api	the text an `<input>` shows; the property shim of `kit` writes it from a typed length
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(unit) | param | &'static str	free-text	the unit a person reads after the number
 ambre-chrome | src/controls/select.rs | crate::controls::select | list_key(initials) | param | &[char]	free-text	text, label or user content
@@ -5418,6 +5419,8 @@ ambre-chrome | src/kit.rs | crate::kit | <PrintLength<Mm> as FieldLength>::of_fi
 ambre-chrome | src/kit.rs | crate::kit | <Px<StoredBoard> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Px<StoredBoard> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Px<Board> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-chrome | src/kit.rs | crate::kit | <Px<ambre_core::Doc> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-chrome | src/kit.rs | crate::kit | <Px<ambre_core::Doc> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Px<Board> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Radians as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Radians as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
@@ -5437,6 +5440,8 @@ ambre-chrome | src/kit.rs | crate::kit | LengthUnit::text() | ret | String	forei
 ambre-chrome | src/kit.rs | crate::kit | LengthUnit::text(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | length_core(value) | param | Signal<Option<f64>>	local	the number the field shows, from the typed adapter of LengthField alone; private
 ambre-chrome | src/kit.rs | crate::kit | length_core(on_write) | param | Callback<f64>	local	the number the field writes, to the typed adapter of LengthField alone; private
+ambre-chrome | src/kit.rs | crate::kit | LengthField(refusal) | param | Option<Signal<Option<String>>>	free-text	the reason a field shows for a value its owner refused, display text
+ambre-chrome | src/kit.rs | crate::kit | length_core(refusal) | param | Option<Signal<Option<String>>>	free-text	the reason a field shows for a value its owner refused, display text
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(subtitle) | param | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtitle | field | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | SHOW_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the frame reads

@@ -135,6 +135,82 @@ impl TrameState {
         }
     }
 
+    /// Write one typed size on each line the selection spans, in one commit
+    /// (`TRAME-UI-221`, `TRAME-UI-222`). A size outside its range is refused
+    /// and writes nothing (`TRAME-UI-223`). Only the size register of the
+    /// axis is written: no other line, no cell content (`TRAME-UI-224`).
+    pub(super) fn size_selection(&mut self, size: crate::message::LineSize) -> TrameOutcome {
+        use crate::message::LineSize;
+        let size = match size.checked() {
+            Ok(size) => size,
+            Err(why) => {
+                return TrameOutcome::display_only(vec![TrameEvent::Error {
+                    refusal: crate::message::TrameRefusal::Size(why),
+                }]);
+            }
+        };
+        let rects = self.selection_rects();
+        let (root, uids) = match size {
+            LineSize::ColWidth(width) => {
+                let mut cols = std::collections::BTreeSet::new();
+                for rect in &rects {
+                    let mut col = rect.top_left.col;
+                    while col <= rect.bottom_right.col {
+                        cols.insert(col);
+                        col = col.next();
+                    }
+                }
+                let mut uids = Vec::with_capacity(cols.len());
+                for &col in &cols {
+                    match self.materialize(CellPos::new(Pos::<Row>::ZERO, col)) {
+                        Ok((_, uid)) => uids.push((uid, width)),
+                        Err(why) => return TrameOutcome::display_only(vec![why.notice()]),
+                    }
+                }
+                // The cache takes the sizes once every line has its id.
+                for col in cols {
+                    self.col_widths.insert(col, width);
+                }
+                (SheetRoot::ColWidths, uids)
+            }
+            LineSize::RowHeight(height) => {
+                let mut rows = std::collections::BTreeSet::new();
+                for rect in &rects {
+                    let mut row = rect.top_left.row;
+                    while row <= rect.bottom_right.row {
+                        rows.insert(row);
+                        row = row.next();
+                    }
+                }
+                let mut uids = Vec::with_capacity(rows.len());
+                for &row in &rows {
+                    match self.materialize(CellPos::new(row, Pos::<Col>::ZERO)) {
+                        Ok((uid, _)) => uids.push((uid, height)),
+                        Err(why) => return TrameOutcome::display_only(vec![why.notice()]),
+                    }
+                }
+                // The cache takes the sizes once every line has its id.
+                for row in rows {
+                    self.row_heights.insert(row, height);
+                }
+                (SheetRoot::RowHeights, uids)
+            }
+        };
+        let map = self
+            .doc
+            .get_map(SheetContainer::of(root, &self.active_sheet).as_str());
+        for (uid, px) in uids {
+            let _ = map.insert(&uid.to_key_part(), f64::from(px.get()));
+        }
+        self.doc.commit();
+        let update = self.flush_delta();
+        TrameOutcome {
+            display: vec![TrameEvent::DataReset],
+            update,
+            ephemeral: None,
+        }
+    }
+
     /// Rebuild the in-memory [`col_widths`](Self::col_widths) /
     /// [`row_heights`](Self::row_heights) position caches from the active sheet's
     /// `col_widths_{sheet}` / `row_heights_{sheet}` maps. Keys are stable `Uid`s,

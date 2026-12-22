@@ -29,7 +29,7 @@ other documents of the DOM side.
 | `CHROME-641` | `OBS` | In Prose and Trame, each shared control MUST take the form Trame shows: the fill as the colour dropdown of the text colour, the grid of eight borders with its colour dropdown and line list, alignment icons, and the merge split button. | this spec section 3; `CHROME-323`; `CHROME-416`; `CHROME-417`; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-642` | `OBS` | A control of the shared section MUST show only in the panel of an application that declares it. | this spec section 2, the mapping | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-643` | `OBS` | In Prose and Trame, the rows and columns section MUST show the Row group, Above, Below and a trash, then the Column group, Left, Right and a trash. | this spec section 3; `CHROME-421` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-650` | `OBS` | In Prose and Trame, the rows and columns section MUST end on the Size group: a column width field, then a row height field. | this spec section 3; `2-Trame/features/ambre-spec-trame-resize.md section 3`; `4-Prose/features/ambre-spec-prose-table-configuration.md section 3` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-650` | `OBS` | In Prose and Trame, the rows and columns section MUST end on the Size group: a column width field, then a row height field. | this spec section 3; `2-Trame/features/ambre-spec-trame-resize.md section 3`; `4-Prose/features/ambre-spec-prose-table-configuration.md section 3` | `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range`; `ambre_trame::ui::panel::tests::the_size_group_reads_one_size_or_mixed`; `ambre_prose::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns` | none | verified |
 
 ### 1.2 Apply a border preset
 
@@ -51,8 +51,8 @@ other documents of the DOM side.
   `ambre-spec-budgets.md section 5` holds it. One concrete component compiles once for both.
 * **Boundary.** none: the neutral look is view state on the UI thread. What each application writes is
   sealed by `ZK-001` like any other change.
-* **Verification.** 3 `verified`, 14 `unimplemented` and 14 `unimplemented`: the values and the
-  resolver are built, and the component is not. Trame holds the same controls in its own crate
+* **Verification.** 4 `verified`, 13 `unimplemented`: the values, the resolver and the Size group are
+  built, and the rest of the component is not. Trame holds the same controls in its own crate
   today, under `CHROME-321` to `CHROME-324` and `CHROME-416` to `CHROME-421`.
 
 ---

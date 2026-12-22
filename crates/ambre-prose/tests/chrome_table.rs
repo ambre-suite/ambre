@@ -128,7 +128,8 @@ async fn a_caret_in_a_cell_adds_cell_then_the_folded_table_sections() {
 
 /// `PROSE-UI-426`, `PROSE-UI-428`: over a selection of cells, Cell and Rows
 /// and columns show open, then Table, Text and Paragraph folded. The head
-/// reads `Cells` over the count of the selection.
+/// reads `Cells` over the count of the selection. `CHROME-650`: the rows
+/// and columns end on the Size group.
 #[wasm_bindgen_test]
 async fn a_selection_of_cells_opens_cell_and_rows_and_columns() {
     let signals = ProseSignals::new();
@@ -158,6 +159,22 @@ async fn a_selection_of_cells_opens_cell_and_rows_and_columns() {
     assert_eq!(
         ambre_chrome::unreached_controls(&root),
         Vec::<String>::new()
+    );
+    // `CHROME-650`: the section ends on the Size group, a column width then
+    // a row height. Distribute columns follows it, with no label.
+    let list = root
+        .query_selector_all(&format!(
+            ".ambre-ctx-section[data-section=\"{}\"] .ambre-kit-label",
+            panel::ROWS_COLS.as_str()
+        ))
+        .unwrap();
+    let labels: Vec<String> = (0..list.length())
+        .filter_map(|i| list.item(i))
+        .filter_map(|l| l.text_content())
+        .collect();
+    assert!(
+        labels.ends_with(&["Column width".to_owned(), "Row height".to_owned()]),
+        "{labels:?}"
     );
     root.remove();
 }

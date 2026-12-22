@@ -41,6 +41,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DeleteSelectedCols
             | Self::MergeSelection
             | Self::MergeSelectionLines { .. }
+            | Self::SizeSelection { .. }
             | Self::UnmergeActive
             | Self::SortSelectionAsc
             | Self::SortSelectionDesc

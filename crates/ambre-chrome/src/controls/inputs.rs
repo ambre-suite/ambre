@@ -6,7 +6,6 @@ use ambre_core::Flag as _;
 use ambre_core::index::Pos;
 use ambre_core::{Bounded, Rgba, UnitFraction};
 use leptos::prelude::*;
-use leptos_icons::Icon;
 
 use crate::debounce::{DRAG_DEBOUNCE, Debouncer};
 use crate::format::Pressed;
@@ -73,8 +72,12 @@ pub fn SegmentBar(
 }
 
 /// A number and its unit in one field, between a step down and a step up.
+/// Each step is an icon button, so it names itself in a tooltip
+/// (`CHROME-185`).
 /// `text` is the number shown, `None` for a mixed selection. A typed number
-/// leaves through `on_text` when the field commits it.
+/// leaves through `on_text` when the field commits it. `refusal` holds why
+/// the owner refused the last number: the field marks itself invalid and
+/// shows the reason as its tooltip.
 #[component]
 pub fn Stepper(
     #[prop(into)] label: String,
@@ -83,36 +86,40 @@ pub fn Stepper(
     on_step: Callback<Step>,
     on_text: Callback<String>,
     #[prop(optional)] reach: Option<Reach>,
+    #[prop(optional, into)] refusal: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
+    let refused = move || refusal.and_then(|r| r.get());
     let less = format!("{label}: less");
     let more = format!("{label}: more");
     view! {
         <span class="ambre-stepper" data-reach=reach.map(|r| r.marker())>
-            <button
+            <IconButton
+                icon=icondata::LuMinus
+                label=less
+                on_press=Callback::new(move |()| on_step.run(Step::Down))
+                size=crate::ControlSize::Small
+                look=crate::IconLook::Ghost
                 class="ambre-stepper-step"
-                aria-label=less
-                on:mousedown=move |ev| ev.prevent_default()
-                on:click=move |_| on_step.run(Step::Down)
-            >
-                <Icon icon=icondata::LuMinus />
-            </button>
+            />
             <input
                 type="text"
                 inputmode="decimal"
                 aria-label=label
+                aria-invalid=move || refused().map(|_| "true")
+                title=refused
                 placeholder=move || text.get().is_none().then_some(ambre_commands::tr!("Mixed", "Mixte"))
                 prop:value=move || text.get().unwrap_or_default()
                 on:change=move |ev| on_text.run(event_target_value(&ev))
             />
             <span class="ambre-stepper-unit">{unit}</span>
-            <button
+            <IconButton
+                icon=icondata::LuPlus
+                label=more
+                on_press=Callback::new(move |()| on_step.run(Step::Up))
+                size=crate::ControlSize::Small
+                look=crate::IconLook::Ghost
                 class="ambre-stepper-step"
-                aria-label=more
-                on:mousedown=move |ev| ev.prevent_default()
-                on:click=move |_| on_step.run(Step::Up)
-            >
-                <Icon icon=icondata::LuPlus />
-            </button>
+            />
         </span>
     }
     .into_any()
