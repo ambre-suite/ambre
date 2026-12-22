@@ -44,6 +44,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-286` | `OBS` | The page serif MUST be fetched from `/fonts/` apart from the boot faces, and a run set in it MUST shape on DejaVu Serif until it arrives, then be laid out again on it. | `chrome-audit-2026-12-01.md section 10`; `ambre-spec-budgets.md section 6`, the page serif; `PROSE-111`; `CANVAS-051` | `ambre_canvas::fonts::tests::the_page_serif_is_required_once_and_fetched_outside_the_boot` -- the three files, one fetch, no boot face; `ambre_draw::text::fallback_tests::the_serif_shapes_on_dejavu_serif_until_noto_serif_arrives` -- DejaVu Serif stands in, then Noto Serif draws Latin and Greek reaches DejaVu Serif; `ambre_prose::logic::layout::reflow::convergence::the_page_serif_is_missing_until_it_arrives_then_lays_the_page_out_again` -- the layout names the face missing, and its arrival re-shapes the page | none | verified |
 | `PROSE-UI-287` | `OBS` | A heading MUST be measured at the size of its level, the size the cascade draws it at. | `chrome-audit-2026-12-01.md section 4`; `PROSE-FEAT-311` | `ambre_prose::logic::derived::tests::a_heading_is_measured_at_the_size_of_its_level` -- a level-two heading lays out one and a half times as tall as the same words in a paragraph | none | verified |
 | `PROSE-UI-288` | `OBS` | While the ruler shows, each sheet on screen MUST show the content box its margins leave as a dashed outline in the accent. A hidden ruler and a print MUST NOT show it. | `chrome-audit-2026-12-01.md section 4`; this spec section 3, the values the owner ruled | `ambre_prose::view::paint::tests::each_sheet_shows_its_margins_as_a_dashed_box_while_the_ruler_shows` -- no dash with the ruler hidden, then dashes of 4 pixels on the content box; `ambre_prose::ui::paint::tests::every_colour_comes_from_the_palette_or_a_peer` -- the outline reads the accent | none | verified |
+| `PROSE-UI-413` | `OBS` | Each sheet on screen MUST be set off the ground by a line one canvas pixel wide at every zoom, in the `sheet_border` of the theme, never by a shadow. | this spec section 3, the values the owner ruled; `PROSE-UI-014` | `ambre_prose::ui::paint::tests::a_sheet_is_outlined_by_one_pixel_of_the_theme_and_casts_no_shadow` -- four sides around the sheet, one pixel at 100 % and half a document pixel at 200 %, and no fill past the line | none | verified |
+| `PROSE-UI-414` | `OBS` | While the page breaks are hidden, and on a flow, the sheets MUST read as one sheet: no line and no shadow MUST be drawn between two of them, and the line MUST run down their two sides, over the first and under the last. | this spec section 3; `PROSE-UI-297`; `PROSE-UI-354`; `PROSE-UI-413` | `ambre_prose::ui::paint::tests::hidden_page_breaks_draw_no_line_and_no_shadow_between_the_sheets` -- three sheets touching: no line across where two meet, the sides on each, the top on the first and the bottom on the last | none | verified |
 | `PROSE-UI-289` | `OBS` | A page MUST be drawn on the cream paper `#fffdf9` in the black ink `#000000`. | `chrome-audit-2026-12-01.md section 4`; `PROSE-UI-255`; this spec section 3, the values the owner ruled | `ambre_prose::view::walk::tests::the_page_takes_the_cream_paper_and_the_black_ink` -- the two colours and a contrast of 19 to 1 | none | verified |
 | `PROSE-UI-296` | `OBS` | At a zoom of 100 %, a page MUST be drawn at its printed size at 96 DPI. | `PROSE-UI-024`; `chrome-audit-2026-12-01.md section 4` | `ambre_prose::logic::layout::geometry::tests::an_a4_page_is_its_printed_width_at_96_dpi` -- an A4 page is 794 pixels wide where the mockup draws 500, so 100 % keeps its meaning | none | verified |
 | `PROSE-UI-302` | `OBS` | On the dark theme, the screen MUST draw each sheet in the cream `#fbf8f2` of the chrome mockup, with the ink and the rules of the paper, and a print MUST NOT read that cream. | `mockup-comparison-2026-12-02.md section 1`; `PROSE-UI-255`; `PROSE-UI-289`; this spec section 3, the values the owner ruled | `ambre_prose::ui::walk::tests::the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it` -- the dark-ground sheet, the light one and the print palette | none | verified |
@@ -98,7 +100,7 @@ status values are normative in `ambre-spec-template.md`.
   layout, as an open does (`ambre-spec-budgets.md section 1`).
 * **Boundary.** none: this thread paints view state, where `UI-THREAD-004` bans a network, crypto
   or persistence path. What it draws arrives as an event and leaves as nothing.
-* **Verification.** 50 `verified`, 1 `unimplemented`. Every verified row is a host test in
+* **Verification.** 52 `verified`, 1 `unimplemented`. Every verified row is a host test in
   `crates/ambre-prose`, painting through the recording surface of `ambre-draw`. `PROSE-UI-113` is
   also compiler-held: the run type must be `Send`, `Sync` and `'static`. `PROSE-UI-006` is held in
   `crates/ambre-logic`: the Logic thread shapes, and the view draws what the bus hands it.
@@ -162,7 +164,7 @@ pub struct RunCache { /* private */ }
 /// The colours a page is painted with: the paper, and what the theme lends it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PagePalette {
-    pub sheet: Color, pub sheet_border: Color, pub shadow: Color, pub text: Color,
+    pub sheet: Color, pub sheet_border: Color, pub rule: Color, pub text: Color,
     pub accent: Color, pub warning: Color, pub success: Color, pub error: Color,
 }
 
@@ -170,7 +172,8 @@ pub struct PagePalette {
 pub const PAPER: Paper = /* cream sheet, black ink, grey rules */;
 
 impl PagePalette {
-    /// A page on the paper. The theme lends the shadow, the accent and the statuses.
+    /// A page on the paper. The theme lends the line around the sheet, the accent
+    /// and the statuses.
     pub const fn on_paper(inks: ThemeInks) -> Self;
 }
 
@@ -188,7 +191,7 @@ impl HitTest for ProseUiState {
 
 The steps, per page built:
 
-1. paint the soft shadow and the sheet, at the page origin the viewport resolves;
+1. paint the sheet and the line around it, at the page origin the viewport resolves;
 2. walk the blocks the layout places on that page, continuations of split blocks included;
 3. for each block, clip to its fragment and take its drawing state from the cache;
 4. paint the cell fills and the highlight marks, then the selection rectangles, then the glyphs in
@@ -262,7 +265,7 @@ is on it. What is drawn, and where each colour comes from:
 |---|---|---|
 | the ground around the pages | the canvas `ground`, the chrome's sunken surface | full |
 | the page sheet | the paper | full |
-| the shadow of a sheet | the canvas `shadow`, over six one-pixel rings | three hundredths a ring |
+| the line around a sheet, one canvas pixel wide, none between two sheets that touch | the canvas `sheet_border` | full |
 | body text, headers, footers, footnotes | the paper's ink, or the block's own colour mark | full |
 | a highlight mark, under its glyphs | the colour the mark stores | full |
 | a table border or a footnote separator with no colour of its own | the paper's rule | full |
@@ -287,6 +290,12 @@ dark theme therefore shows cream paper on a dark ground, never a dark page.
 
 On the dark ground the screen shows the sheet a shade darker, `#fbf8f2`, as the mockup does. The
 ink and the rules stay, and no print reads that shade (`PROSE-UI-302`).
+
+**A line sets the sheet off the ground.** Each sheet on screen is outlined by one canvas pixel, at
+every zoom, as Word and Google Docs draw a page. The line takes the `sheet_border` of the theme,
+and the sheet casts no shadow (`PROSE-UI-413`). The line lies outside the sheet, so the paper
+keeps its printed size. Sheets that touch read as one sheet: hidden page breaks and a flow draw no
+line where two meet (`PROSE-UI-414`). A print draws no line, since its page is the sheet.
 
 **The page follows the chrome mockup, at its printed size.** While the ruler shows, the screen
 outlines the content box of each sheet in dashes of the accent, as the mockup draws its margins
@@ -342,7 +351,8 @@ The rule reads the size the view is given and no device class
 canvas narrower than 826 pixels reads the flow: a phone, a tablet held upright, a narrow window.
 
 The flow follows the phone of the chrome mockup. Its sheet is the paper, 20 pixels of ground from
-each edge of the canvas, its shadow on its two sides. Its text starts 30 pixels inside the sheet
+each edge of the canvas. The line runs down its sides, over its top and under its end. Its text
+starts 30 pixels inside the sheet
 and 34 pixels below its top. It shows no page break, no header, no footer and no outlined margin
 (`PROSE-UI-354`). The paper continues past the last line to the end of its slice.
 
@@ -377,6 +387,7 @@ it names cites the reason the table gives.
 | `PROSE-UI-302` | the dark ground shows the sheet in `#fbf8f2` | a full cream glares on a dark ground, and the print reads the paper alone |
 | `PROSE-UI-288` | the margins show while the ruler shows, and only then | a bare page reads clean, and the ruler is the tool that sets the margins |
 | `PROSE-UI-354` | the flow sheet sits on 20 px of ground, its text 30 px inside it | the values of the phone mockup, which the owner keeps |
+| `PROSE-UI-413` | a line of one canvas pixel around the sheet, and no shadow, ruled on 2026-12-22 | the owner reads a soft shadow as dated; Word and Google Docs draw a thin light line |
 
 ---
 
@@ -392,6 +403,7 @@ it names cites the reason the table gives.
 | Partial repaint is the shared contract, not a Prose one | a Prose-specific dirty-page mechanism | it is two places a repaint bug can live, and the shared contract already models what Prose needs. Prose simply never uses the scroll-band mode. It is also what the design started as |
 | One drawing implementation for screen and PDF | a separate PDF painter reading the same layout | two implementations disagree on the first thing that is hard -- a wavy underline, a struck-through run, a footnote separator. A page is the same picture on both, and parameterizing the drawing on the surface makes divergence a compile error rather than a rendering bug |
 | The paper is one set for both themes, shared with the print | a page that follows the theme, dark in the dark theme | the page is the document. A dark page shows a reader a document that prints otherwise, and the text colour of a dark page is a colour no print uses. The dark theme darkens the ground, which is chrome, and keeps the paper |
+| A sheet is outlined by a line | the soft shadow of six one-pixel rings | the owner reads it as dated, where Word and Google Docs draw a thin line. A shadow also falls on the next sheet when the page breaks are hidden, and draws a seam the reader did not ask for |
 | The ink is black | the warm ink of the mockup, `#29241e` | a print lays black on one plate; a near black lays four, and fringes on a misregistered press. On the cream paper black still reads warm enough, at more than nineteen to one |
 | Only the client that created a document writes its defaults | seeding a document that is ready for a writer and that no one wrote yet | no client can know that no one wrote a synced document. A client that opens offline, while the relay holds edits it has not fetched, sees an empty document and seeds it. Its defaults then merge with the choices of the author and can override them |
 | The creating client marks nothing: the first state carries the defaults | a mark in the session storage of the tab, which the open of a minted id reads to ask for the seed | a script of the origin can forge the mark, and the mark needs one more persistence path that `UI-THREAD-004` bans on the UI thread |

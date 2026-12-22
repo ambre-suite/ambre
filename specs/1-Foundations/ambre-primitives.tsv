@@ -924,7 +924,7 @@ ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit() | re
 ambre-canvas | src/tokens.rs | crate::tokens | <ScaleName as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::Error | assoc | String	generic	an error that echoes the refused colour text
 ambre-canvas | src/tokens.rs | crate::tokens | <TokenColour as TryFrom<String>>::try_from(text) | param | String	newtype-inner	the colour text of the source that the fallible constructor of TokenColour parses into its channels
-ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);16]	generic	the codec of a struct that is no newtype: the Palette field name of each typed colour, which the generated Rust module spells and the compiler matches back
+ambre-canvas | src/tokens.rs | crate::tokens | CanvasColors::fields() | ret | [(&'static str,OpaqueColour);17]	generic	the codec of a struct that is no newtype: the Palette field name of each typed colour, which the generated Rust module spells and the compiler matches back
 ambre-canvas | src/tokens.rs | crate::tokens | ChromeColors::vars() | ret | [(&'static str,OpaqueColour);35]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed colour, written into the generated files the stylesheets read
 ambre-canvas | src/tokens.rs | crate::tokens | Effects::vars() | ret | [(&'static str,&dyn fmt::Display);5]	generic	the codec of a struct that is no newtype: the CSS variable name of each typed effect, written into the generated stylesheet
 ambre-canvas | src/tokens.rs | crate::tokens | Generated.css | field | String	free-text	a whole generated file: the stylesheet or the Rust module
@@ -2051,6 +2051,7 @@ ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_own
 ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_registered() | ret | bool	generic	whether a command may write a mark under this key
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | Counters.0 | field | [u32;LEVELS]	newtype-inner	newtype inner field
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | LEVELS | const | usize	local	the length of the constant array of heading levels, which sizes the private counters
+ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::text() | ret | String	free-text	a display label: the words that name the page in view out of the page count, in the interface language
 ambre-prose | src/ui/probe.rs | crate::ui::probe | lays_out() | ret | bool	generic	whether an event lays the document out again, when a moved caret can first be drawn
 ambre-prose | src/logic/document/style.rs | crate::logic::document::style | heading_scale() | ret | f32	math	a scalar multiplier: the scale a heading level is drawn at, local to the cascade
 ambre-prose | src/logic/document/suggest.rs | crate::logic::document::suggest | of_key(key) | param | &str	foreign-api	a mark key as the Loro attribute map yields it, parsed with no copy

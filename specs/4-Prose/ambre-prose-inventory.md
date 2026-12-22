@@ -34,15 +34,15 @@
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 26 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 46 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
-| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 34 |  |
+| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 37 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-clipboard` | Copy, cut and paste. | partial | 32 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
-| `prose-page-rendering` | What a page looks like on the canvas. | partial | 51 |  |
+| `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 21 implemented, 7 partial, 1 design-only. 1072 contract rows, 0 loose.**
+**29 features: 21 implemented, 7 partial, 1 design-only. 1077 contract rows, 0 loose.**

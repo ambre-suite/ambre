@@ -32,7 +32,7 @@ use crate::ui::walk::{
 /// screen is drawn in. The screen reads the same paper, so a theme switch
 /// changes neither a print nor an export (`PROSE-UI-255`).
 pub(crate) const PRINT_PALETTE: PagePalette = PagePalette::on_paper(ThemeInks {
-    shadow: Color::from_rgba8(0, 0, 0, 0),
+    sheet_border: Color::from_rgba8(0, 0, 0, 0),
     accent: Color::from_rgba8(0, 90, 200, 255),
     warning: Color::from_rgba8(230, 160, 0, 255),
     success: Color::from_rgba8(0, 140, 60, 255),

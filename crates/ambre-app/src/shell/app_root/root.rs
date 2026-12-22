@@ -1133,6 +1133,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
+            <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
             <ambre_prose::chrome::ProseTextBar signals=prose_signals />
         })}
 

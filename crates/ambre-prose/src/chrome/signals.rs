@@ -4,6 +4,7 @@
 use crate::ui::annotate::{
     AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingPopover,
 };
+use crate::ui::page_label::PageLabel;
 use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
 use crate::ui::scroll_bar::{BarJump, ScrollBar};
 use crate::ui::slash::SlashMenuState;
@@ -87,6 +88,9 @@ pub struct ProseSignals {
     /// The scroll bar of the canvas, `None` while the column fits it
     /// (`PROSE-UI-399`).
     pub scroll_bar: RwSignal<Option<ScrollBar>>,
+    /// The label that names the page in view, `None` while the sheets
+    /// touch (`PROSE-UI-416`).
+    pub page_label: RwSignal<Option<PageLabel>>,
     /// A move of the column the scroll bar asked for, until the view drains
     /// it (`PROSE-UI-401`, `PROSE-UI-402`).
     pub bar_jump: RwSignal<Option<BarJump>>,
@@ -170,6 +174,7 @@ impl ProseSignals {
             page_breaks: RwSignal::new(crate::ui::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             scroll_bar: RwSignal::new(None),
+            page_label: RwSignal::new(None),
             bar_jump: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),

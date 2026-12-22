@@ -1290,6 +1290,25 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+/* The label that names the page in view, over the bottom right corner of
+   the canvas, left of the scroll bar (`PROSE-UI-416`). The component places
+   its corner; this sheet sets it off the edges and draws it from the
+   tokens. The pointer passes through it to the page. */
+.ambre-prose-page-label {
+    z-index: 57;
+    transform: translate(calc(-100% - var(--space-4)), calc(-100% - var(--space-4)));
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+}
+
 /* A phone fits the page to its width and shows no ruler, whatever the
    choice of its user (`PROSE-UI-346`). The narrow layout is the base, and a
    wider window shows the ruler, and gives the canvas the band's room above
