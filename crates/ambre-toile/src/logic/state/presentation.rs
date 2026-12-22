@@ -694,6 +694,17 @@ impl ToileState {
         &self,
         scope: &crate::message::PngScope,
     ) -> Result<crate::logic::interop::PngPage, crate::logic::interop::PngExportError> {
+        self.png_page_within(scope, ambre_convert::RASTER_EDGE)
+    }
+
+    /// The page of [`png_page`](Self::png_page), its longest edge at most
+    /// `edge` pixels: a picture of a slide asks for less than an export.
+    #[cfg(feature = "pdf")]
+    pub(super) fn png_page_within(
+        &self,
+        scope: &crate::message::PngScope,
+        edge: ambre_core::Px<ambre_core::Image>,
+    ) -> Result<crate::logic::interop::PngPage, crate::logic::interop::PngExportError> {
         use crate::logic::interop::{PngExportError, board_region, png_page};
         let (region, clip) = match scope {
             crate::message::PngScope::Board => {
@@ -712,7 +723,7 @@ impl ToileState {
             crate::message::PngScope::Board => PngExportError::Empty,
             crate::message::PngScope::Frame(_) => PngExportError::NoFrame,
         };
-        png_page(region, clip).ok_or(empty)
+        png_page(region, clip, edge).ok_or(empty)
     }
 
     /// The union AABB of every element's world bounds, or `None` if the board

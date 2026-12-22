@@ -178,6 +178,14 @@ pub enum ToileEvent {
         frame: Id<Frame>,
         notes: String,
     },
+    /// A picture of one slide, the answer to a
+    /// [`PictureSlides`](super::ToileCommand::PictureSlides) (`TOILE-UI-495`).
+    /// The bytes are a PNG file, drawn from the board as the show paints it.
+    SlidePicture {
+        frame: Id<Frame>,
+        size: super::SlidePictureSize,
+        png: ambre_core::Payload<ambre_client_core::FileBytes>,
+    },
     /// The shared answer of an import or an export (`INTEROP-001`). A
     /// finished import carries what landed and what the converter left behind,
     /// as one undo item; a running one reports each slice (`TOILE-IO-028`). A
@@ -268,6 +276,12 @@ impl fmt::Debug for ToileEvent {
                 .debug_struct("NotesChanged")
                 .field("frame", frame)
                 .field("notes", &RedactedChars::of(notes))
+                .finish(),
+            Self::SlidePicture { frame, size, png } => f
+                .debug_struct("SlidePicture")
+                .field("frame", frame)
+                .field("size", size)
+                .field("png", png)
                 .finish(),
             Self::Interop(event) => tuple!("Interop", event),
             Self::DocumentRefused(refusal) => tuple!("DocumentRefused", refusal),

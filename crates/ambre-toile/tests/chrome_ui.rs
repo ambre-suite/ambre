@@ -2338,6 +2338,7 @@ fn mount_choosers(
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     let set_link = RwSignal::new(None);
     let root = mount_in_container(move || {
@@ -2943,6 +2944,7 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     }
 }
 
@@ -4151,10 +4153,11 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
 
 // -- The Slides section and the notes of a frame (`toile-presentation`) -------
 
-/// `TOILE-UI-490`: with nothing selected, the Slides section lists what the
-/// show plays, in its order, and says every frame is in it. `Alt+Down` on a
-/// row steps that slide. A drag of a row onto another moves it there. Each
-/// leaves as one intent, which the view turns into one order.
+/// `TOILE-UI-342`, `TOILE-UI-490`: with nothing selected, the Slides
+/// section lists what the show plays, in its order, and says every frame is
+/// in it. `Alt+Down` on a row steps that slide. A drag of a row onto
+/// another moves it there. Each leaves as one intent, which the view turns
+/// into one order.
 #[wasm_bindgen_test]
 async fn the_slides_section_lists_the_show_and_moves_a_slide() {
     let deck = panel_deck();
@@ -4221,6 +4224,51 @@ async fn the_slides_section_lists_the_show_and_moves_a_slide() {
         Some(DeckIntent::MoveTo(Pos::<Slide>::ZERO, Pos::<Slide>::new(2))),
         "a drag moves the slide to the row it lands on"
     );
+    root.remove();
+}
+
+/// `TOILE-UI-342`: a row of the Slides section stays blank until the
+/// picture of its frame lands, then shows it, and a new picture replaces it.
+#[wasm_bindgen_test]
+async fn a_slide_row_shows_the_picture_of_its_frame() {
+    use ambre_toile::message::SlidePictureSize;
+    use ambre_toile::ui::deck::SlidePng;
+    let deck = panel_deck();
+    let frames = vec![deck_frame("a", "Kick-off"), deck_frame("b", "Discovery")];
+    deck.view.set(DeckView {
+        slides: Vec::new(),
+        off_deck: frames.clone(),
+        show: frames,
+    });
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
+    leptos::task::tick().await;
+    let src = |root: &web_sys::Element| {
+        root.query_selector_all(".toile-slide-thumb img")
+            .unwrap()
+            .item(0)
+            .and_then(|img| img.dyn_into::<web_sys::HtmlImageElement>().ok())
+            .map(|img| img.src())
+    };
+    assert_eq!(src(&root), None, "blank until a picture lands");
+    let a = Id::<Frame>::from_text("a".to_owned());
+    let png = |b: u8| SlidePng::new(ambre_core::Payload::new(vec![b]));
+    deck.pictures
+        .update(|held| held.insert(&a, SlidePictureSize::Thumb, png(1)));
+    leptos::task::tick().await;
+    let first = src(&root).expect("the row shows its picture");
+    assert!(first.starts_with("blob:"), "{first}");
+    assert_eq!(
+        root.query_selector_all(".toile-slide-thumb img")
+            .unwrap()
+            .length(),
+        1,
+        "the other row stays blank"
+    );
+    deck.pictures
+        .update(|held| held.insert(&a, SlidePictureSize::Thumb, png(2)));
+    leptos::task::tick().await;
+    let second = src(&root).expect("the row shows the new picture");
+    assert_ne!(first, second, "a new picture takes a new address");
     root.remove();
 }
 

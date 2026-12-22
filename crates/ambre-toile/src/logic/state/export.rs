@@ -305,7 +305,38 @@ impl ToileState {
         scope: &crate::message::PngScope,
         font_cx: &mut ambre_draw::FontContext,
     ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
-        let png = self.png_page(scope)?;
+        self.record_png_within(scope, ambre_convert::RASTER_EDGE, font_cx)
+    }
+
+    /// Record the picture of the slide `frame` at `size` (`TOILE-UI-495`):
+    /// the frame's PNG export, its longest edge at the edge of `size`.
+    ///
+    /// # Errors
+    ///
+    /// [`PngExportError::NoFrame`] for an id that names no frame.
+    ///
+    /// [`PngExportError::NoFrame`]: crate::logic::interop::PngExportError::NoFrame
+    #[cfg(feature = "pdf")]
+    pub fn record_slide_png(
+        &self,
+        frame: &Id<ambre_core::id::Frame>,
+        size: crate::message::SlidePictureSize,
+        font_cx: &mut ambre_draw::FontContext,
+    ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
+        let scope = crate::message::PngScope::Frame(frame.clone().into());
+        self.record_png_within(&scope, size.edge(), font_cx)
+    }
+
+    /// The recording of [`record_png`](Self::record_png), its longest edge
+    /// at most `edge` pixels.
+    #[cfg(feature = "pdf")]
+    fn record_png_within(
+        &self,
+        scope: &crate::message::PngScope,
+        edge: ambre_core::Px<ambre_core::Image>,
+        font_cx: &mut ambre_draw::FontContext,
+    ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
+        let png = self.png_page_within(scope, edge)?;
         let mut recording = crate::logic::interop::DeckRecording::new(
             crate::logic::interop::DeckPages::Planned(vec![png.plan]),
             self,

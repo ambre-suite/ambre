@@ -1,6 +1,6 @@
 //! The Slides section and the speaker notes of the context panel.
 
-use crate::message::Slide;
+use crate::message::{Slide, SlidePictureSize};
 use crate::ui::deck::{self, DeckIntent, DeckSignals, FrameNotes, deck_label};
 use crate::ui::presenter::{caret_through, notes_delta};
 use ambre_core::Utf16;
@@ -8,6 +8,15 @@ use ambre_core::index::Pos;
 use leptos::html;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast as _;
+
+/// The thumbnail of `frame`, blank until its picture lands (`TOILE-UI-495`).
+fn thumb(deck: DeckSignals, frame: ambre_core::id::Id<ambre_core::id::Frame>) -> impl IntoView {
+    let png = Memo::new(move |_| {
+        deck.pictures
+            .with(|held| held.get(&frame, SlidePictureSize::Thumb).cloned())
+    });
+    crate::chrome::slide_picture::slide_picture(png.into())
+}
 
 /// The Slides section: the frames the show plays, in its order, then the
 /// frames it leaves out (`TOILE-UI-342`). A row holds its grip, its rank, its
@@ -62,7 +71,9 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
                         >
                             {format!("{}", rank.number())}
                         </button>
-                        <span class="toile-slide-thumb" aria-hidden="true"></span>
+                        <span class="toile-slide-thumb" aria-hidden="true">
+                            {thumb(deck, frame.id.clone())}
+                        </span>
                         <input
                             class="toile-slide-name"
                             aria-label=ambre_commands::tr!("Frame title", "Titre du cadre")

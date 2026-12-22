@@ -159,6 +159,10 @@ impl ToileState {
             ToileCommand::BooleanOp { op, ids, sources } => self.boolean_op(op, &ids, sources),
             ToileCommand::ReadDeck => self.read_deck(),
             ToileCommand::WatchNotes(id) => self.watch_notes(id.as_ref()),
+            // The Logic thread's registry serves it: the page walk needs the
+            // base font faces it holds, and the converter thread rasterizes.
+            // A caller driving the state directly gets no picture.
+            ToileCommand::PictureSlides { .. } => ToileOutcome::display_only(Vec::new()),
             // One answer per address the document resolves. An address it does
             // not carry earns no answer, so the element keeps the placeholder it
             // already paints (`toile-media`).

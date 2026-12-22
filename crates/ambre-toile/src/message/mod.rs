@@ -77,7 +77,7 @@ pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
     Broadcast, DeckFrame, DeckView, FrameSnapshot, PlaybackState, PresentFocus, PresentMode, Slide,
-    SlideChange, SlidePosition, SnapElement,
+    SlideChange, SlidePictureSize, SlidePosition, SnapElement,
 };
 pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,

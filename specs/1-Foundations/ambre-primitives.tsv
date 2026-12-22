@@ -2562,6 +2562,9 @@ ambre-toile | src/ui/deck.rs | crate::ui::deck | DeckIntent::Rename.1 | field | 
 ambre-toile | src/ui/deck.rs | crate::ui::deck | deck_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/deck.rs | crate::ui::deck | DeckIntent::EditNotes.base | field | String	free-text	the speaker notes a splice is measured against, as the user typed them
 ambre-toile | src/ui/deck.rs | crate::ui::deck | FrameNotes.text | field | String	free-text	the speaker notes of a frame, as the user typed them
+ambre-toile | src/ui/deck.rs | crate::ui::deck | PictureClock::fire() | ret | bool	generic	predicate result: whether the pictures of the slides are due
+ambre-toile | src/ui/deck.rs | crate::ui::deck | SlidePng::bytes() | ret | &[u8]	newtype-inner	the bytes of a PNG file, borrowed for the blob the browser shows
+ambre-toile | src/ui/deck.rs | crate::ui::deck | <SlidePng as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::committed_text() | ret | Option<String>	free-text	label, message or user text
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::open(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::open_frame_title(title) | param | &str	free-text	label, message or user text
@@ -5651,6 +5654,7 @@ ambre-commands | src/interop.rs | crate::interop | imported() | ret | String	fre
 ambre-commands | src/interop.rs | crate::interop | imported(sentence) | param | Option<String>	free-text	the report sentence the import toast reads, already in the interface language
 ambre-commands | src/interop.rs | crate::interop | sentence_of() | ret | Option<String>	free-text	a conversion report as one sentence the user reads
 ambre-toile | src/chrome/style/board.rs | crate::chrome::style::board | css_of() | ret | String	foreign-api	the CSS colour a swatch hands to its style attribute
+ambre-toile | src/chrome/slide_picture.rs | crate::chrome::slide_picture | object_url() | ret | Option<String>	foreign-api	the blob URL the browser mints, as web_sys spells it
 ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_STYLE | const | usize	generic	the count of style entries of a constant bar list, before its separator
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone.text | field | String	free-text	the body of a note or a text, or the title of a frame, which a person typed
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::context() | ret | String	free-text	the line a person reads under the title of the panel

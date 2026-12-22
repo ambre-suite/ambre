@@ -252,6 +252,35 @@ fn a_frame_exports_at_twice_its_size_clipped_to_itself() {
     );
 }
 
+/// `TOILE-UI-495`: a picture of a slide is the frame's own page, its
+/// longest edge at the edge of its size. An id that names no frame draws
+/// nothing.
+#[test]
+fn a_slide_picture_is_its_frame_at_the_edge_of_its_size() {
+    use crate::logic::interop::PngExportError;
+    use crate::message::SlidePictureSize;
+    let mut st = ToileState::new();
+    let a = frame_at(&mut st, 0.0, 0.0, 1600.0, 900.0);
+    let mut fonts = ambre_draw::FontContext::default();
+    let thumb = st
+        .record_slide_png(&a, SlidePictureSize::Thumb, &mut fonts)
+        .expect("the frame is drawn");
+    assert_eq!(
+        thumb.size,
+        ambre_core::Size::new(ambre_core::Px::new(256), ambre_core::Px::new(144))
+    );
+    let stage = st
+        .record_slide_png(&a, SlidePictureSize::Stage, &mut fonts)
+        .expect("the frame is drawn");
+    assert_eq!(stage.size.width, SlidePictureSize::Stage.edge());
+    let gone = Id::<Frame>::from_text("gone".to_owned());
+    assert_eq!(
+        st.record_slide_png(&gone, SlidePictureSize::Thumb, &mut fonts)
+            .err(),
+        Some(PngExportError::NoFrame)
+    );
+}
+
 /// `TOILE-IO-189`: a board with no element has no image, and an element
 /// that is no frame is refused as a frame.
 #[test]

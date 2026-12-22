@@ -278,6 +278,7 @@ pub fn main() {
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     // Interop (`toile-import-export`): the shell reads the file, the view lands
     // it where the user dropped it.
@@ -1176,6 +1177,7 @@ pub fn main() {
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     let ch_toile_dropped_file = RwSignal::new(None::<toile_chrome::DroppedFile>);
     let ch_toile_placed_embed = RwSignal::new(None::<toile_chrome::PlacedEmbed>);

@@ -422,6 +422,13 @@ pub(crate) enum JobOwner {
     /// The PNG export of a Toile board, answered as its file
     /// (`toile-import-export`).
     ToilePng(Id<Document>),
+    /// A picture of one slide of a Toile board, answered as a
+    /// `SlidePicture` (`toile-presentation`).
+    ToileSlide {
+        document_id: Id<Document>,
+        frame: Id<ambre_core::id::Frame>,
+        size: ambre_toile::message::SlidePictureSize,
+    },
     /// The write of a Toile deck's PDF export, by the ticket this thread
     /// minted, and the report the file answers with (`ARCH-124`).
     DeckPdf {

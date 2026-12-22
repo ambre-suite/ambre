@@ -1135,6 +1135,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 deck=toile_deck.view
+                pictures=toile_deck.pictures
                 on_intent=on_present_intent
                 open=Callback::new(|()| crate::host::open_presenter_window())
                 on_blocked=Callback::new(move |()| {
@@ -1150,6 +1151,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 deck=toile_deck.view
+                pictures=toile_deck.pictures
                 on_intent=on_present_intent
             />
             <toile_chrome::FollowAgain

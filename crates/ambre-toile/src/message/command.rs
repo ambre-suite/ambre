@@ -340,6 +340,15 @@ pub enum ToileCommand {
     /// and again whenever a write this viewer did not make moves them. An id that
     /// names no frame watches nothing. Local view state: no commit, no delta.
     WatchNotes(Option<Id<Element>>),
+    /// Draw each of `frames` as a PNG picture at `size`, as the show paints
+    /// it (`TOILE-UI-495`). The Logic thread records each page and the
+    /// converter thread rasterizes it, so no thread waits for a pixel. Each
+    /// picture answers as one [`SlidePicture`](super::ToileEvent::SlidePicture);
+    /// an id that names no frame answers nothing. A pure read.
+    PictureSlides {
+        frames: Vec<Id<ambre_core::id::Frame>>,
+        size: super::SlidePictureSize,
+    },
 
     // -- Vector boolean ops (`toile-vector-paths`) --
     /// Combine the selected shape / path elements with a boolean rule
@@ -583,6 +592,11 @@ impl fmt::Debug for ToileCommand {
             Self::ReadComments { thread } => fields!("ReadComments", thread),
             Self::ReadDeck => f.write_str("ReadDeck"),
             Self::WatchNotes(id) => f.debug_tuple("WatchNotes").field(id).finish(),
+            Self::PictureSlides { frames, size } => f
+                .debug_struct("PictureSlides")
+                .field("frames", frames)
+                .field("size", size)
+                .finish(),
             Self::BooleanOp { op, ids, sources } => fields!("BooleanOp", op, ids, sources),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
@@ -691,6 +705,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::ReadComments { .. }
             | Self::ReadDeck
             | Self::WatchNotes(_)
+            | Self::PictureSlides { .. }
             | Self::BooleanOp { .. }
             | Self::Undo
             | Self::Redo
@@ -765,6 +780,7 @@ impl ToileCommand {
                 | Self::ReadComments { .. }
                 | Self::ReadDeck
                 | Self::WatchNotes(_)
+                | Self::PictureSlides { .. }
                 | Self::RequestMedia { .. }
                 // Ephemeral only: a viewer still shows a cursor
                 // (`toile-presence`).

@@ -299,6 +299,13 @@ impl LogicState {
                 return self
                     .answer_toile_png(document_id, answer.map_err(|error| failure_of(&error)));
             }
+            JobOwner::ToileSlide {
+                document_id,
+                frame,
+                size,
+            } => {
+                return self.answer_slide_picture(document_id, frame, size, answer);
+            }
             JobOwner::ProseFile(document_id) => {
                 return self.answer_prose_file(document_id, ticket, answer);
             }
@@ -373,8 +380,8 @@ impl LogicState {
                     outcome.requests,
                 );
             }
-            // Answered above, as a file.
-            JobOwner::ToilePng(_) => {}
+            // Answered above, as a file or a picture.
+            JobOwner::ToilePng(_) | JobOwner::ToileSlide { .. } => {}
         }
     }
 

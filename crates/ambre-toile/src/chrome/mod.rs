@@ -40,8 +40,10 @@ mod palette;
 /// The control bar of the show.
 mod presenter;
 mod presenter_view;
+
 /// What the chrome learns from the events, and what its panels ask of the board.
 mod relay;
+mod slide_picture;
 pub use relay::{ToileIntent, ToileRelay};
 /// The selection status bar along the bottom edge.
 mod status;

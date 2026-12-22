@@ -250,9 +250,71 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     fn clear_frame_notes(&mut self) {}
 
+    /// Keep the frames the show plays, whose pictures the chrome draws
+    /// (`TOILE-UI-495`). A changed list is drawn once the board settles, and
+    /// a show in progress draws its current and next slide at once.
+    pub(super) fn picture_deck(&mut self, view: &crate::message::DeckView) {
+        let rows: Vec<_> = view.show.iter().map(|row| row.id.clone()).collect();
+        if rows != self.pictured {
+            self.pictured = rows;
+            self.picture_clock.arm(self.frame_now);
+            self.ask_stage_pictures();
+        }
+    }
+
+    /// Ask for the pictures of every slide once the board has settled
+    /// (`TOILE-UI-495`). The converter thread draws them, one job a frame.
+    pub(super) fn draw_pictures(&mut self, now: ambre_core::Instant<ambre_core::PageLoad>) {
+        if self.picture_clock.fire(now) && !self.pictured.is_empty() {
+            self.send_edit(ToileCommand::PictureSlides {
+                frames: self.pictured.clone(),
+                size: crate::message::SlidePictureSize::Thumb,
+            });
+        }
+    }
+
+    /// Ask for the stage pictures of the current slide and the next one,
+    /// which the presenter view shows large (`TOILE-UI-495`).
+    pub(super) fn ask_stage_pictures(&mut self) {
+        if !self.present.is_presenting() {
+            return;
+        }
+        let frames = crate::ui::deck::stage_frames(&self.pictured, self.show_at.index());
+        if !frames.is_empty() {
+            self.send_edit(ToileCommand::PictureSlides {
+                frames,
+                size: crate::message::SlidePictureSize::Stage,
+            });
+        }
+    }
+
+    /// Hold a picture of a slide where the chrome reads it (`TOILE-UI-495`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_slide_picture(
+        &mut self,
+        frame: &Id<ambre_core::id::Frame>,
+        size: crate::message::SlidePictureSize,
+        png: ambre_core::Payload<ambre_client_core::FileBytes>,
+    ) {
+        let png = deck::SlidePng::new(png);
+        self.deck
+            .pictures
+            .update(|held| held.insert(frame, size, png));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_slide_picture(
+        &mut self,
+        _frame: &Id<ambre_core::id::Frame>,
+        _size: crate::message::SlidePictureSize,
+        _png: ambre_core::Payload<ambre_client_core::FileBytes>,
+    ) {
+    }
+
     /// Publish the frames the panel renders.
     #[cfg(target_arch = "wasm32")]
     pub(super) fn publish_deck(&mut self, view: crate::message::DeckView) {
+        // A frame that left the show takes its pictures with it.
+        self.deck.pictures.update(|held| held.retain(&view.show));
         self.deck.view.set(view);
     }
     #[cfg(not(target_arch = "wasm32"))]

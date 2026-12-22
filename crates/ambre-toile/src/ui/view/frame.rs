@@ -130,6 +130,7 @@ impl ToileView {
         // `toile-text-editing`).
         self.frame_now = now;
         self.landing_deadline(now);
+        self.draw_pictures(now);
         self.replay_input();
         self.sync_pipe_typing();
         // Open / close the nested documents behind the visible `doc_embed`s

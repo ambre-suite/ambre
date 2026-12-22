@@ -224,6 +224,118 @@ pub struct DeckSignals {
     /// The speaker notes of the lone selected frame, which the context panel
     /// edits (`TOILE-UI-491`). `None` while no lone frame is selected.
     pub notes: leptos::prelude::RwSignal<Option<FrameNotes>>,
+    /// The pictures of the slides, which the Slides section and the
+    /// presenter view draw (`TOILE-UI-495`).
+    pub pictures: leptos::prelude::RwSignal<SlidePictures>,
+}
+
+/// How long the board stays quiet before the pictures of the slides are
+/// drawn again (`TOILE-UI-495`). A burst of typing draws them once, after it.
+pub const PICTURE_QUIET: ambre_core::TimeSpan<ambre_core::FracMs> =
+    ambre_core::TimeSpan::<ambre_core::FracMs>::new(600.0);
+
+/// When the pictures of the slides are due again (`TOILE-UI-495`). Each
+/// change of the board pushes the moment back by [`PICTURE_QUIET`], so the
+/// pictures follow the board without drawing on every keystroke.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PictureClock {
+    changed: Option<ambre_core::Instant<ambre_core::PageLoad>>,
+}
+
+impl PictureClock {
+    /// The board changed at `now`: the pictures are due once it settles.
+    pub fn arm(&mut self, now: ambre_core::Instant<ambre_core::PageLoad>) {
+        self.changed = Some(now);
+    }
+
+    /// Whether the pictures are due at `now`. A `true` disarms the clock, so
+    /// one settled change draws them once.
+    pub fn fire(&mut self, now: ambre_core::Instant<ambre_core::PageLoad>) -> bool {
+        match self.changed {
+            Some(changed) if now - changed >= PICTURE_QUIET => {
+                self.changed = None;
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
+/// One picture of a slide: the bytes of a PNG file (`TOILE-UI-495`). Two
+/// pictures are equal when they share their bytes, so a signal that holds
+/// one compares it without reading a pixel.
+#[derive(Clone)]
+pub struct SlidePng(std::sync::Arc<ambre_core::Payload<ambre_client_core::FileBytes>>);
+
+impl SlidePng {
+    /// Wrap the bytes the Logic thread answered.
+    pub fn new(png: ambre_core::Payload<ambre_client_core::FileBytes>) -> Self {
+        Self(std::sync::Arc::new(png))
+    }
+
+    /// The bytes of the PNG file.
+    pub fn bytes(&self) -> &[u8] {
+        self.0.as_bytes()
+    }
+}
+
+impl PartialEq for SlidePng {
+    fn eq(&self, other: &Self) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl core::fmt::Debug for SlidePng {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_tuple("SlidePng").field(&self.0).finish()
+    }
+}
+
+/// The pictures of the slides this viewer holds, by frame and size
+/// (`TOILE-UI-495`). A new picture replaces the one it redraws.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SlidePictures {
+    held: std::collections::BTreeMap<(Id<Frame>, crate::message::SlidePictureSize), SlidePng>,
+}
+
+impl SlidePictures {
+    /// Hold `png` as the picture of `frame` at `size`.
+    pub fn insert(
+        &mut self,
+        frame: &Id<Frame>,
+        size: crate::message::SlidePictureSize,
+        png: SlidePng,
+    ) {
+        self.held.insert((frame.clone(), size), png);
+    }
+
+    /// The picture of `frame` at `size`, if one landed.
+    pub fn get(
+        &self,
+        frame: &Id<Frame>,
+        size: crate::message::SlidePictureSize,
+    ) -> Option<&SlidePng> {
+        self.held.get(&(frame.clone(), size))
+    }
+
+    /// The best picture of `frame`: the stage one, else the thumbnail.
+    pub fn best(&self, frame: &Id<Frame>) -> Option<&SlidePng> {
+        use crate::message::SlidePictureSize::{Stage, Thumb};
+        self.get(frame, Stage).or_else(|| self.get(frame, Thumb))
+    }
+
+    /// Drop the pictures of every frame `keep` does not name: a frame that
+    /// left the deck holds no memory.
+    pub fn retain(&mut self, keep: &[DeckFrame]) {
+        self.held
+            .retain(|(frame, _), _| keep.iter().any(|row| row.id == *frame));
+    }
+}
+
+/// The frames whose stage pictures the presenter view shows at `at`: the
+/// current slide and the next one (`TOILE-UI-495`).
+pub fn stage_frames(show: &[Id<Frame>], at: Pos<Slide>) -> Vec<Id<Frame>> {
+    show.iter().skip(at.to_usize()).take(2).cloned().collect()
 }
 
 /// The unit tests of this module.

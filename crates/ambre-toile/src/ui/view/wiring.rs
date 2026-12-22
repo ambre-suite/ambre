@@ -234,7 +234,7 @@ impl ToileView {
             #[cfg(target_arch = "wasm32")]
             comments,
             #[cfg(target_arch = "wasm32")]
-            deck,
+            deck: Box::new(deck),
             #[cfg(target_arch = "wasm32")]
             dropped_file,
             #[cfg(target_arch = "wasm32")]
@@ -253,6 +253,8 @@ impl ToileView {
             pending_fit: false,
             last_stats_sel: Vec::new(),
             watched_notes: None,
+            pictured: Vec::new(),
+            picture_clock: crate::ui::deck::PictureClock::default(),
             selection_stale: false,
             board_count_stale: false,
             announce_next_data: false,

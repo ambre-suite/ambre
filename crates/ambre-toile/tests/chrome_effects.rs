@@ -370,6 +370,7 @@ async fn the_presenter_view_shows_the_slide_the_next_and_the_notes() {
                 slide=slide
                 notes=RwSignal::new("Greet the room".to_owned())
                 deck=deck
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(move |i| fired.update(|f| f.push(i)))
             />
         }
@@ -433,6 +434,63 @@ async fn the_presenter_view_shows_the_slide_the_next_and_the_notes() {
     root.remove();
 }
 
+/// `TOILE-UI-495`: the current and next cards of the presenter view draw the
+/// pictures of their slides over their titles. The stage picture comes
+/// before the thumbnail, and the strip draws the thumbnails.
+#[wasm_bindgen_test]
+async fn the_presenter_view_draws_the_pictures_of_its_slides() {
+    use ambre_toile::message::SlidePictureSize;
+    use ambre_toile::ui::deck::{SlidePictures, SlidePng};
+    let frame = |id: &str| DeckFrame {
+        id: Id::<Frame>::from_text(id.to_owned()),
+        name: String::new(),
+        items: ambre_core::Count::new(0),
+    };
+    let deck = RwSignal::new(DeckView {
+        show: vec![frame("a"), frame("b")],
+        ..Default::default()
+    });
+    let pictures = RwSignal::new(SlidePictures::default());
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterScreen
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
+                notes=RwSignal::new(String::new())
+                deck=deck
+                pictures=pictures
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let pictured = |sel: &str| root.query_selector(sel).unwrap().is_some();
+    assert!(
+        !pictured(".ambre-pv-current .ambre-pv-card img"),
+        "blank first"
+    );
+    let png = |b: u8| SlidePng::new(ambre_core::Payload::new(vec![b]));
+    let a = Id::<Frame>::from_text("a".to_owned());
+    let b = Id::<Frame>::from_text("b".to_owned());
+    pictures.update(|held| {
+        held.insert(&a, SlidePictureSize::Stage, png(1));
+        held.insert(&b, SlidePictureSize::Thumb, png(2));
+    });
+    leptos::task::tick().await;
+    assert!(pictured(".ambre-pv-current .ambre-pv-card img"));
+    assert!(
+        pictured(".ambre-pv-next .ambre-pv-card img"),
+        "the thumbnail stands in for the stage picture"
+    );
+    assert_eq!(
+        root.query_selector_all(".ambre-pv-thumb img")
+            .unwrap()
+            .length(),
+        1,
+        "the strip draws the thumbnails it holds"
+    );
+    root.remove();
+}
+
 /// `TOILE-UI-488`, `TOILE-UI-498`: the presenter view mounts in the window
 /// the host opens, on the signals of this page. A slide change shows in both
 /// windows. Closing the view keeps the show, and ending the show closes it.
@@ -470,6 +528,7 @@ async fn the_presenter_view_fills_a_window_on_the_same_show() {
                 slide=slide
                 notes=RwSignal::new(String::new())
                 deck=RwSignal::new(DeckView::default())
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
                 open=Callback::new(move |()| Some(given.get_value()))
                 on_blocked=Callback::new(|()| {})
@@ -528,6 +587,7 @@ async fn a_blocked_presenter_view_keeps_the_show_and_says_so() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
                 notes=RwSignal::new(String::new())
                 deck=RwSignal::new(DeckView::default())
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
                 open=Callback::new(|()| None)
                 on_blocked=Callback::new(move |()| told.update(|n| *n += 1))
@@ -559,6 +619,7 @@ async fn the_show_holds_the_presenters_remote_for_a_phone() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
                 notes=RwSignal::new("Greet the room".to_owned())
                 deck=RwSignal::new(DeckView::default())
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(move |i| fired.update(|f| f.push(i)))
             />
         }

@@ -253,3 +253,25 @@ impl fmt::Debug for SlideChange {
             .finish()
     }
 }
+
+/// The size a picture of a slide is drawn at (`TOILE-UI-495`). Each names the
+/// longest edge of the raster, so a tall frame and a wide one cost alike.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SlidePictureSize {
+    /// A row of the Slides section and a cell of the presenter's strip.
+    Thumb,
+    /// The current slide and the next one of the presenter view.
+    Stage,
+}
+
+impl SlidePictureSize {
+    /// The longest edge of the raster, in pixels: twice the width the
+    /// picture takes on screen, so it stays sharp on a dense display.
+    #[must_use]
+    pub const fn edge(self) -> ambre_core::Px<ambre_core::Image> {
+        match self {
+            Self::Thumb => ambre_core::Px::new(256),
+            Self::Stage => ambre_core::Px::new(1280),
+        }
+    }
+}
