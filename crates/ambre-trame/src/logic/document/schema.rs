@@ -183,6 +183,11 @@ ambre_core::crdt_names! {
         /// anchor is the cell key, so a thread follows its cell through a
         /// sort and a move (`TRAME-FEAT-075`). Absence is no comment.
         Comments = "comments",
+        /// The link of each cell (`trame-cell-links`): `{"{row_element}:{col_element}"
+        /// -> the address, a String}`. Apart from the cell map, so the text
+        /// and the address of a cell change apart. Keyed by the cell key, so
+        /// a link follows its cell through a sort. Absence is no link.
+        Links = "links",
     }
 }
 
@@ -413,7 +418,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(13);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(14);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -528,7 +533,25 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(13),
         apply: comments_v13,
     },
+    SchemaMigration {
+        from: Version::new(13),
+        to: Version::new(14),
+        apply: links_v14,
+    },
 ];
+
+/// Version 13 to 14: each sheet may hold the links of its cells in
+/// `links_{sheet}` (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. No version-13 workbook holds a
+/// stored link, and an absent map holds none (`TRAME-374`). A peer of version
+/// 13 would drop each link on its next export: the raised version keeps such
+/// a peer from opening the workbook (`TRAME-375`).
+fn links_v14(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 12 to 13: each sheet may hold comment threads in
 /// `comments_{sheet}` (`ambre-spec-trame-schema.md section 7`).

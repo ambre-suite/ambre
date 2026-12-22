@@ -43,6 +43,8 @@ pub struct CellContent<'a> {
     pub wrap: Wrapping,
     /// Per-edge border (style + colour each); `None` edges are not drawn.
     pub borders: crate::message::Borders,
+    /// The link the cell stores, unchecked (`trame-cell-links`).
+    pub link: Option<&'a ambre_core::LinkUrl>,
 }
 
 impl<'a> CellContent<'a> {
@@ -66,6 +68,7 @@ impl<'a> CellContent<'a> {
             size: None,
             wrap: Wrapping::Overflow,
             borders: crate::message::Borders::default(),
+            link: None,
         }
     }
 }
@@ -84,10 +87,14 @@ pub use ambre_core::{Strikethrough, Underline};
 
 impl Decoration {
     /// The lines the style of `content` asks for. A cell that shows a web
-    /// address is a link and reads as one, underlined whatever its style
-    /// (`TRAME-UI-238`). The screen and the printed page both ask here.
+    /// address, or stores one as its link, is a link and reads as one,
+    /// underlined whatever its style (`TRAME-UI-238`). The screen and the
+    /// printed page both ask here.
     pub fn of(content: &CellContent<'_>) -> Self {
-        let underline = if ambre_core::link::is_web_address(content.text.trim()) {
+        let stored = content
+            .link
+            .is_some_and(|link| ambre_core::link::is_web_address(link.as_str()));
+        let underline = if stored || ambre_core::link::is_web_address(content.text.trim()) {
             Underline::Underlined
         } else {
             content.underline

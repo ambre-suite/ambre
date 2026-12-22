@@ -31,6 +31,9 @@ use ambre_bus::app::find::FindQuery;
 pub enum TrameIntent {
     /// Restyle the selection from the format bar (`trame-cell-styles`).
     Style(StylePatch),
+    /// Set the link of the active cell, or take it off with `None`
+    /// (`trame-cell-links`).
+    Link(Option<ambre_core::LinkUrl>),
     /// Filter the active column from the popover (`trame-shared-filter`).
     Filter(FilterKind),
     /// Sort the selection on the dialog's levels (`trame-sort`).
@@ -85,6 +88,7 @@ impl TrameRelay {
     pub fn command(&self, intent: TrameIntent) -> TrameCommand {
         match intent {
             TrameIntent::Style(patch) => TrameCommand::SetCellStyle { patch },
+            TrameIntent::Link(link) => TrameCommand::SetCellLink { link },
             TrameIntent::Filter(kind) => TrameCommand::ApplyFilterToActiveColumn { kind },
             // The dialog's snapshotted bounds only label its column picker, so
             // the keys are range-relative, as the Logic thread reads them.

@@ -23,6 +23,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::SetCellsBatch { .. }
             | Self::CommitEdit
             | Self::SetCellStyle { .. }
+            | Self::SetCellLink { .. }
             | Self::InsertRow { .. }
             | Self::DeleteRow { .. }
             | Self::InsertColumn { .. }

@@ -274,7 +274,7 @@ impl TrameState {
 
     /// The master of the merged block covering `cell`, or `cell` itself when no
     /// block covers it.
-    fn merge_master(&self, cell: CellPos) -> CellPos {
+    pub(super) fn merge_master(&self, cell: CellPos) -> CellPos {
         if !self.covered.contains(&cell) {
             return cell;
         }
@@ -302,6 +302,7 @@ impl TrameState {
             ),
             // The test the viewport pack hands the renderer (`TRAME-UI-094`).
             numeric: CellValueKind::from_bool(self.cell_is_numeric(shown)),
+            link: self.cell_link(shown).map(Box::new),
         }
     }
 

@@ -78,6 +78,8 @@ mod history;
 mod interop;
 /// The cells of each line, kept by a subscription to the document.
 mod line_cells;
+/// The link a cell stores, apart from its text.
+mod links;
 /// The locale of the workbook and the reader's half.
 mod locale;
 /// The merge, the unmerge and the merge rebuild.

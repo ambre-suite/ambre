@@ -20,8 +20,9 @@ use loro::{ContainerID, LoroValue, ValueOrContainer};
 use super::{Axis, SheetContainer, SheetRoot};
 use crate::logic::document::{CellKey, Element, parse_cell_key};
 
-/// The two maps a line purge reads: the cells and their styles.
-pub(super) const PURGED: [SheetRoot; 2] = [SheetRoot::Cells, SheetRoot::CellStyle];
+/// The maps a line purge reads: the cells, their styles and their links.
+pub(super) const PURGED: [SheetRoot; 3] =
+    [SheetRoot::Cells, SheetRoot::CellStyle, SheetRoot::Links];
 
 /// The keys of one map, by the element of each axis they sit under, and the
 /// value each key holds.

@@ -450,6 +450,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |patch| trame(TrameIntent::Style(patch))
     });
+    let on_link = Callback::new({
+        let trame = trame.clone();
+        move |link| trame(TrameIntent::Link(link))
+    });
     let on_filter_apply = Callback::new({
         let trame = trame.clone();
         move |kind| trame(TrameIntent::Filter(kind))
@@ -520,7 +524,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
-            trame_chrome::context_entries_for(ctx_scope.get().scope, filter_active.get())
+            let scope = ctx_scope.get();
+            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link)
         }
     });
 
@@ -625,6 +630,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             theme: theme_sig,
             on_command,
             on_style,
+            on_link,
             selection: selection_ref,
             sheet: sheet_setup,
             sheets,

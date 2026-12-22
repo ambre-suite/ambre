@@ -2581,8 +2581,10 @@ impl Wired {
 /// host test can run. `None` for an id whose run waits on one of those.
 fn route(wired: &mut Wired, id: ambre_core::StaticKey<ambre_core::Commands>) -> Option<bool> {
     use crate::message::StylePatch;
-    use crate::ui::commands::{BOLD, GROUPING, INSERT_FUNCTION, ITALIC, ZOOM_TO_SELECTION};
-    if id == ZOOM_TO_SELECTION || id == INSERT_FUNCTION {
+    use crate::ui::commands::{
+        BOLD, GROUPING, INSERT_FUNCTION, ITALIC, OPEN_LINK, ZOOM_TO_SELECTION,
+    };
+    if id == ZOOM_TO_SELECTION || id == INSERT_FUNCTION || id == OPEN_LINK {
         wired.rig.view.run_view_command(id);
         return Some(wired.pump());
     }
@@ -2944,4 +2946,53 @@ fn the_pointer_shows_the_link_cursor_over_a_link_alone() {
     }
     rig.store((1, 2), "", "");
     assert_eq!(hover(&mut rig, (1, 2)), GridCursor::Pointer);
+}
+
+/// `TRAME-UI-239`, `TRAME-UI-245`: a cell that stores a link follows it,
+/// whatever its text shows. The menu entry follows the link of the active
+/// cell, as the press with the modifier does, and the menu offers what the
+/// link allows.
+#[test]
+fn a_stored_link_follows_from_the_press_and_from_the_menu() {
+    use crate::ui::grid::MenuLink;
+    let mut rig = Rig::new();
+    rig.frame();
+    let _ = rig.followed();
+    let stored = ambre_core::LinkUrl::from("https://ambre.dev/report");
+    rig.store((2, 1), "Q3 report", "Q3 report");
+    if let Some(cell) = rig
+        .view
+        .state
+        .cell_cache
+        .get_mut(&CellPos::new(Pos::new(2), Pos::new(1)))
+    {
+        cell.link = Some(stored.clone());
+    }
+    let (x, y) = rig.cell_mid(2, 1);
+    rig.primary_click(x, y);
+    assert_eq!(rig.followed(), vec![stored.clone()]);
+    rig.view.select_cell(CellPos::new(Pos::new(2), Pos::new(1)));
+    assert_eq!(rig.view.menu_link(), MenuLink::Stored);
+    rig.view.run_view_command(crate::ui::commands::OPEN_LINK);
+    assert_eq!(rig.followed(), vec![stored]);
+    // A cell whose text alone is a web address opens and removes nothing.
+    rig.store((3, 1), "https://ambre.dev", "https://ambre.dev");
+    rig.view.select_cell(CellPos::new(Pos::new(3), Pos::new(1)));
+    assert_eq!(rig.view.menu_link(), MenuLink::Shown);
+    // A stored address the host opens not is only removed.
+    rig.store((4, 1), "mail", "mail");
+    if let Some(cell) = rig
+        .view
+        .state
+        .cell_cache
+        .get_mut(&CellPos::new(Pos::new(4), Pos::new(1)))
+    {
+        cell.link = Some(ambre_core::LinkUrl::from("mailto:a@b.c"));
+    }
+    rig.view.select_cell(CellPos::new(Pos::new(4), Pos::new(1)));
+    assert_eq!(rig.view.menu_link(), MenuLink::Unopenable);
+    rig.view.run_view_command(crate::ui::commands::OPEN_LINK);
+    assert!(rig.followed().is_empty());
+    rig.view.select_cell(CellPos::new(Pos::new(5), Pos::new(1)));
+    assert_eq!(rig.view.menu_link(), MenuLink::None);
 }

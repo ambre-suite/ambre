@@ -18,8 +18,9 @@ use leptos::prelude::*;
 
 use super::commands::{
     ADD_SHEET, BOLD, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
-    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, PALETTE, PASTE, PASTE_PLAIN, REPLACE, SAVE_SEALED_FILE,
-    SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION, command_to_app,
+    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN, REPLACE,
+    SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION,
+    command_to_app,
 };
 use super::find_replace::{FindMode, FindReplaceState};
 use super::popovers::FilterPopoverState;
@@ -113,7 +114,9 @@ impl CommandHandler for TrameHandler {
             }
             // The grid opens the editor on the active cell, seeded with the
             // sign a formula starts with (`CHROME-181`).
-            ZOOM_TO_SELECTION | INSERT_FUNCTION => {
+            // The view knows the link of the active cell, and hands it to the
+            // host opener (`TRAME-UI-245`).
+            ZOOM_TO_SELECTION | INSERT_FUNCTION | OPEN_LINK => {
                 self.view_cmd.set(Some(id));
                 return Vec::new();
             }

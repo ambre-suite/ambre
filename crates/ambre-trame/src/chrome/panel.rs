@@ -50,6 +50,9 @@ pub struct TramePanelSignals {
     pub on_command: Callback<StaticKey<Commands>>,
     /// The style patch sink.
     pub on_style: Callback<StylePatch>,
+    /// The link sink: the link of the active cell, or `None` to take it off
+    /// (`TRAME-UI-244`).
+    pub on_link: Callback<Option<ambre_core::LinkUrl>>,
     /// The reference of the selection and the cells it spans, which the
     /// header names and counts.
     pub selection: RwSignal<PanelSelection>,
@@ -227,6 +230,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         theme,
         on_command,
         on_style,
+        on_link,
         selection,
         sheet,
         sheets,
@@ -664,6 +668,38 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 <span class="ambre-kit-control" data-reach=reach(panel::WRAP)>
                     <WrapList style=style on_style=on_style />
                 </span>
+            </Field>
+            // The link of the active cell, a field as the link of Prose's
+            // format bar is (`TRAME-UI-244`). An address the host opens not
+            // keeps its reason on the field and writes nothing.
+            <Field label=title(panel::LINK)>
+                <input
+                    class="ambre-kit-text"
+                    type="url"
+                    aria-label=label(panel::LINK)
+                    data-reach=reach(panel::LINK)
+                    placeholder=ambre_commands::tr!(
+                        "Paste or type an address",
+                        "Collez ou saisissez une adresse"
+                    )
+                    prop:value=move || {
+                        style.link.with(|link| link.as_ref().map(|l| l.as_str().to_owned()).unwrap_or_default())
+                    }
+                    on:change=move |ev| {
+                        let input = event_target::<web_sys::HtmlInputElement>(&ev);
+                        match panel::link_entry(&input.value()) {
+                            Ok(link) => {
+                                let _ = input.remove_attribute("aria-invalid");
+                                input.set_title("");
+                                on_link.run(link);
+                            }
+                            Err(reason) => {
+                                input.set_title(reason);
+                                let _ = input.set_attribute("aria-invalid", "true");
+                            }
+                        }
+                    }
+                />
             </Field>
             {merge_row()}
         }

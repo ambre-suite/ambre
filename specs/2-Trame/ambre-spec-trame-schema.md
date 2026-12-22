@@ -64,12 +64,14 @@ and status values are normative in `ambre-spec-template.md`.
 | `TRAME-340` | `IO` | A workbook of schema version 11 MUST NOT open in a build of version 10, which would show the currency of the locale on a cell that keeps another. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_10_build_refuses_a_workbook_that_keeps_a_currency` -- the gate of a version-10 build, its registry of nine steps, refuses the snapshot, and the version-11 build reads it with its code | none | verified |
 | `TRAME-370` | `IO` | A document of schema version 12 MUST read under version 13 with every cell in place and no comment. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-018`) | `ambre_trame::logic::document::schema::tests::a_version_12_workbook_reads_with_no_comment` -- the cell reads and no thread lists; `ambre_trame::logic::document::schema_shape::each_migration_step_writes_what_its_version_froze` -- the step from 12 rewrites nothing | none | verified |
 | `TRAME-371` | `IO` | A workbook of schema version 13 MUST NOT open in a build of version 12, which would drop each comment on its next export. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_12_build_refuses_a_workbook_that_holds_a_comment` -- the gate of a version-12 build, its registry of eleven steps, refuses the snapshot, and the version-13 build reads it with its thread | none | verified |
+| `TRAME-374` | `IO` | A document of schema version 13 MUST read under version 14 with every cell in place and no link. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-018`) | `ambre_trame::logic::document::schema::tests::a_version_13_workbook_reads_with_no_link` -- the cell reads its text and no link; `ambre_trame::logic::document::schema_shape::each_migration_step_writes_what_its_version_froze` -- the step from 13 rewrites nothing | none | verified |
+| `TRAME-375` | `IO` | A workbook of schema version 14 MUST NOT open in a build of version 13, which would drop each link on its next export. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_13_build_refuses_a_workbook_that_holds_a_link` -- the gate of a version-13 build, its registry of twelve steps, refuses the snapshot, and the version-14 build reads it with its link | none | verified |
 
 * **Budget.** none: a format has no operation to budget. What loading one costs is legs 3 and 4 of
   `ambre-spec-budgets.md section 4`, and both are recorded there as unbudgeted.
 * **Boundary.** none: `TRAME-010` keeps computed values out of the document, and the containers
   this table declares reach the relay as ciphertext alone (`ZK-001`).
-* **Verification.** 26 `verified` on 2026-12-09, counted from the rows above. What holds is the
+* **Verification.** 28 `verified` on 2026-12-09, counted from the rows above. What holds is the
   shape a merge reads back. The identity a cell keeps, and the single register a style lives in. The
   key set a build writes, which a CI gate holds append-only. A computed value is looked for in the
   whole document, beside the raw text too.
@@ -141,6 +143,7 @@ race: the last writer takes that whole unit.
 | `page_setup_{sheet}` | Map | `paper`, `orientation`, `margin_top_mm`, `margin_right_mm`, `margin_bottom_mm`, `margin_left_mm` | a word for the first two, millimetres (`f64`) for the margins | the key | `trame-pdf-export` | built |
 | `frozen_{sheet}` | Map | `rows`, `cols` | the count of leading lines frozen (`i64`) | the key | `trame-grid-viewport` | built |
 | `comments_{sheet}` | Map | thread id | one thread map: `anchor` (the cell key, String), `resolved` (`bool`), `replies` (List of reply maps: `author`, `user_id`, `created_at`, `text` as Text) | the key of the thread map; list order for the replies | `trame-cell-comments` | built |
+| `links_{sheet}` | Map | `"{row_element}:{col_element}"` | the address of the cell's link (String) | the cell | `trame-cell-links` | built |
 
 **Absence is a value.** No key in `cellstyle_{sheet}` means the grid default style; no key in
 `col_widths_{sheet}` means `COL_WIDTH`; an empty `filters_{sheet}` means no filter. No
@@ -167,6 +170,7 @@ container carries a "cleared" marker.
       `protections_{sheet}`, `page_setup_{sheet}` -- the data tools
     * `frozen_{sheet}` -- the view the sheet carries
     * `comments_{sheet}` -- the threads anchored to its cells
+    * `links_{sheet}` -- the address of each linked cell
 
 ---
 
@@ -217,6 +221,9 @@ Only where a schema decision needs a reason. 40 words each.
 * **`comments_{sheet}`.** The anchor is the cell key, so a thread follows its cell through a sort.
   A key no line places is a thread without a cell. The reply map is Prose's, under one author rule
   (`AUTHOR-039`).
+* **`links_{sheet}`.** Kept out of `cells_{sheet}`, so the text and the address of a cell race
+  apart. Keyed by the cell key, so a link follows its cell, and a line purge takes it with the
+  cell. An address is untrusted.
 
 ---
 
@@ -252,8 +259,9 @@ sort and a reorder. A delete of a bound line leaves it without a cell, under the
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `TRAME-025` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaError::DocumentTooNew`), read in a scratch document so a refusal writes nothing | architecture section 2.D; `ambre-spec-schema-version.md section 2` |
-| Migration | the registry lives in `ambre-trame` (`logic/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 stamps the register and rewrites nothing, and so do the rows from 2 to 3, from 3 to 4, from 4 to 5, from 5 to 6, from 6 to 7, from 7 to 8, from 9 to 10, from 10 to 11 and from 12 to 13 | architecture section 2.D; `SCHEMA-010` |
+| Migration | the registry lives in `ambre-trame` (`logic/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 stamps the register and rewrites nothing, and so do the rows from 2 to 3, from 3 to 4, from 4 to 5, from 5 to 6, from 6 to 7, from 7 to 8, from 9 to 10, from 10 to 11, from 12 to 13 and from 13 to 14 | architecture section 2.D; `SCHEMA-010` |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
+| Bump to version 14 | one per-sheet family, `links_{sheet}`, the address of each cell's link apart from its text (`trame-cell-links`). An absent map holds no link, so the migration from 13 stamps the register and rewrites nothing (`TRAME-374`). A version-13 reader would drop each link on its next export, so the version rises, and a build of version 13 refuses the workbook (`TRAME-375`) | `TRAME-FEAT-094`; `SCHEMA-018` |
 | Bump to version 13 | one per-sheet family, `comments_{sheet}`, the threads anchored to the cells (`trame-cell-comments`). An absent map holds no comment, so the migration from 12 stamps the register and rewrites nothing (`TRAME-370`). A version-12 reader would drop each comment on its next export, so the version rises, and a build of version 12 refuses the workbook (`TRAME-371`). `formula_dag@v1-s12` is frozen in the commit that bumps | `TRAME-FEAT-075`; `SCHEMA-018` |
 | Bump to version 12 | the meaning of a plain text: one that opens with the quote prefix, an apostrophe, reads as the text after it, a text that never runs (`TRAME-IO-110`). A version-11 text that opened with an apostrophe showed it, so the migration from 11 writes a second one before it, and each cell shows what it showed. A formula and a verbatim Excel formula keep their bytes. A version-11 reader would show the prefix, so the version rises, and a build of version 11 refuses the workbook | `TRAME-IO-110`; `SCHEMA-017` |
 | Bump to version 11 | one field of the cell style register, the ISO 4217 code of a currency, written last (`TRAME-338`). A version-10 record is the version-11 record of the same style without its last byte, the zero of an absent code. The reader pads such a record and reads no code, which shows the currency of the workbook's locale (`TRAME-339`). No peer holds a document of version 10 before the first release (`ambre-spec-schema-version.md` section 2), so the migration from 10 stamps the register and rewrites nothing. A version-10 reader drops the byte and shows the currency of the locale, so the version rises, and a build of version 10 refuses the workbook (`TRAME-340`). `formula_dag@v1-s10` is frozen in the commit that bumps | `TRAME-338`; `SCHEMA-017` |

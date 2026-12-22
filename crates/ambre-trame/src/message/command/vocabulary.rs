@@ -163,6 +163,14 @@ pub enum TrameCommand {
     /// [`DataReset`]: super::super::TrameEvent::DataReset
     SetCellStyle { patch: StylePatch },
 
+    /// Set the link of the active cell to `link`, or take it off with `None`
+    /// (`trame-cell-links`). A merged block's master carries it. The cell
+    /// keeps its text: the link lives in its own map. A cell with no text
+    /// shows the address. One undo item. It replies with a
+    /// [`TrameEvent::StyleApplied`](super::super::TrameEvent::StyleApplied)
+    /// that carries the new link.
+    SetCellLink { link: Option<ambre_core::LinkUrl> },
+
     /// Insert a blank row at grid position `at`, shifting existing rows at
     /// `>= at` down by one. One `LoroMovableList` op; cells keyed by stable id
     /// pairs follow their row automatically (`trame-rows-and-columns`).

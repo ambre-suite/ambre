@@ -35,6 +35,37 @@ pub struct MenuScope {
     pub scope: CtxScope,
     /// Where a key opened the menu, on the canvas.
     pub keyed: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,
+    /// What the link of the active cell offers, on a cell menu
+    /// (`TRAME-UI-245`).
+    pub link: MenuLink,
+}
+
+/// What the context menu of a cell offers for its link (`TRAME-UI-245`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum MenuLink {
+    /// The cell links nowhere: the menu offers nothing.
+    #[default]
+    None,
+    /// The cell shows a web address and stores no link: the menu opens it.
+    Shown,
+    /// The cell stores a web address: the menu opens it, or removes it.
+    Stored,
+    /// The cell stores an address the host opens not: the menu removes it.
+    Unopenable,
+}
+
+impl MenuLink {
+    /// Whether the menu offers to open the link.
+    #[must_use]
+    pub fn opens(self) -> bool {
+        matches!(self, Self::Shown | Self::Stored)
+    }
+
+    /// Whether the menu offers to remove the link.
+    #[must_use]
+    pub fn removes(self) -> bool {
+        matches!(self, Self::Stored | Self::Unopenable)
+    }
 }
 
 /// A resolved pointer hit inside a header strip (`trame-headers`). The body

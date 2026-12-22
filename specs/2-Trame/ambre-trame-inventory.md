@@ -16,6 +16,7 @@
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
 | `trame-autofill` | A user types 1 and 2, grabs the small square at the corner of the selection and drags down. | implemented | 11 |  |
+| `trame-cell-links` | A user turns the name of a report into a link to it, and a teammate opens the report from the sheet. | implemented | 14 |  |
 | `trame-context-menu` | A user right-clicks. | implemented | 13 |  |
 | `trame-find-replace` | A user looks for a value in a sheet of 100 000 rows. | implemented | 6 |  |
 | `trame-named-ranges` | A user gives a range a name -- `TOTAL` for `A1:A3` -- and writes `=SUM(TOTAL)` instead of the coordinates. | implemented | 10 |  |
@@ -42,4 +43,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 15 |  |
 
-**26 features: 8 implemented, 18 partial, 0 design-only. 699 contract rows, 0 loose.**
+**27 features: 9 implemented, 18 partial, 0 design-only. 713 contract rows, 0 loose.**

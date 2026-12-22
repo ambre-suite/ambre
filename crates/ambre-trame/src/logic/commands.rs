@@ -149,6 +149,7 @@ impl TrameState {
                 self.finish_cell_writes()
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
+            TrameCommand::SetCellLink { link } => self.set_cell_link(link),
             TrameCommand::ScrollViewport {
                 version,
                 row_start,
@@ -588,6 +589,8 @@ impl TrameState {
         let lines = self.sheet_lines();
         // The forms this reader sees, read once for the window.
         let forms = self.shown_forms();
+        // The link map, reached once for the window (`trame-cell-links`).
+        let links = self.links_map(&self.active_sheet);
 
         for at in window.cells() {
             let CellPos { row, col } = at;
@@ -643,6 +646,11 @@ impl TrameState {
                 is_merged: Merge::from_bool(merge_span.is_some() || is_covered),
                 merge_span,
                 is_filtered: RowFilter::from_bool(self.hidden_rows.contains(&row)),
+                link: if is_covered {
+                    None
+                } else {
+                    Self::link_in(&links, &self.index, at)
+                },
             });
         }
         cells

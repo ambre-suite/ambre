@@ -734,8 +734,11 @@ fn item_commands(
 #[wasm_bindgen_test]
 fn cell_menu_has_clipboard_and_merge() {
     use ambre_chrome::MenuEntry;
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Cell, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Cell,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     for expected in [
         chrome::CUT,
@@ -774,8 +777,11 @@ fn cell_menu_has_clipboard_and_merge() {
 
 #[wasm_bindgen_test]
 fn column_menu_keeps_column_ops_drops_cell_and_row_ops() {
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Column, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Column,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     // Column-axis structural + sort/filter survive...
     for expected in [
@@ -803,8 +809,11 @@ fn column_menu_keeps_column_ops_drops_cell_and_row_ops() {
 
 #[wasm_bindgen_test]
 fn row_menu_keeps_row_ops_drops_column_inserts() {
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Row, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Row,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     for expected in [
         chrome::INSERT_ROW_ABOVE,
@@ -821,8 +830,11 @@ fn row_menu_keeps_row_ops_drops_column_inserts() {
 
 #[wasm_bindgen_test]
 fn corner_menu_has_sheet_sort_only() {
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Corner, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Corner,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     assert!(cmds.contains(&chrome::SORT_SHEET_ASC));
     // No per-row/column structural or clipboard ops on a whole-sheet selection.
@@ -842,6 +854,7 @@ fn filter_entry_toggles_with_filter_state() {
     let none = item_commands(&chrome::context_entries_for(
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
     ));
     assert!(none.contains(&chrome::FILTER_COLUMN));
     assert!(!none.contains(&chrome::CLEAR_FILTER));
@@ -849,6 +862,7 @@ fn filter_entry_toggles_with_filter_state() {
     let active = item_commands(&chrome::context_entries_for(
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Filtered,
+        chrome::MenuLink::None,
     ));
     assert!(active.contains(&chrome::CLEAR_FILTER));
     assert!(!active.contains(&chrome::FILTER_COLUMN));
@@ -1083,6 +1097,7 @@ async fn the_panel_announces_the_registry_labels() {
             theme: RwSignal::new(ambre_canvas::Theme::Dark),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
@@ -1280,6 +1295,7 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
             theme: RwSignal::new(ambre_canvas::Theme::Light),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
@@ -1414,6 +1430,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             theme: RwSignal::new(ambre_canvas::Theme::Dark),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet,
             sheets: RwSignal::new(vec![ambre_trame::message::SheetTab {
@@ -2557,6 +2574,7 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             theme: RwSignal::new(ambre_canvas::Theme::Light),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection: RwSignal::new(panel::PanelSelection {
                 reference: ambre_core::Validated::new("B2:D5"),
                 cells: ambre_core::Count::new(12),
@@ -2697,6 +2715,7 @@ fn mount_sheet_panel(
             theme: RwSignal::new(ambre_canvas::Theme::Light),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
@@ -3201,6 +3220,8 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
                 theme: RwSignal::new(ambre_canvas::Theme::Light),
                 on_command: Callback::new(|_| {}),
                 on_style: Callback::new(|_| {}),
+                on_link: Callback::new(|_| {}),
+                on_link: Callback::new(|_| {}),
                 selection,
                 sheet: RwSignal::new(None),
                 sheets: RwSignal::new(Vec::new()),
