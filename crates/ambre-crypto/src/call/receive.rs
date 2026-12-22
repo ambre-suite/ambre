@@ -81,9 +81,8 @@ impl ReceiveKeys {
             return;
         }
         received.keys.insert(generation, key);
-        while received.keys.len() > KEYS_PER_SENDER {
-            received.keys.pop_first();
-        }
+        // The pop ends the loop on an empty map, so no broken bound spins it.
+        while received.keys.len() > KEYS_PER_SENDER && received.keys.pop_first().is_some() {}
         if let Some((&oldest, _)) = received.keys.first_key_value() {
             received.chain.retain(|&derived, _| derived > oldest);
         }
@@ -320,7 +319,13 @@ impl Received {
             Some((&derived, derived_key)) if derived > held => (derived, derived_key.clone()),
             _ => (held, held_key.clone()),
         };
-        while at < generation {
+        // The reach bounds the walk above; the count bounds it again, so a
+        // broken check still ends after `MAX_RATCHETS` ratchets.
+        let reach = usize::try_from(MAX_RATCHETS.get()).ok()?;
+        for _ in 0..reach {
+            if at >= generation {
+                break;
+            }
             key = key.ratcheted();
             at = at.next();
             #[cfg(test)]
@@ -329,6 +334,6 @@ impl Received {
             }
             self.chain.insert(at, key.clone());
         }
-        Some(key)
+        (at == generation).then_some(key)
     }
 }

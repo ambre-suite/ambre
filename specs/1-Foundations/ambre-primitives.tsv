@@ -3199,6 +3199,7 @@ ambre-crypto | src/keys/seed.rs | crate::keys::seed | WORD_BITS | const | usize	
 ambre-crypto | src/keys/seed.rs | crate::keys::seed | WORD_LIST | const | &str	generic	the BIP39 English word list, the table of the codec between seed bits and words; a data file that recovery_words and from_recovery_words alone read
 ambre-crypto | src/keys/seed.rs | crate::keys::seed | spell_offer(draw) | param | &Secret<[u8;12]>	generic	the BIP39 codec read from random bytes: one draw of an offered passphrase, two bytes per word, in a Secret that wipes them (ZK-062)
 ambre-crypto | src/offer.rs | crate::offer | offer_from(draw) | param | impl FnMut()->Secret<[u8;12]>	generic	the source of the random bytes of each draw, two per word, in a Secret that wipes them: the CSPRNG of the device, or a fixed draw in a test (ZK-062)
+ambre-crypto | src/offer.rs | crate::offer | MAX_DRAWS | const | usize	local	the most phrases one offer draws, the bound of its own loop alone
 ambre-crypto | src/passphrase.rs | crate::passphrase | UserKey.0 | field | Secret<[u8;USER_KEY_LEN]>	newtype-inner	newtype field, constructor or accessor
 ambre-crypto | src/passphrase.rs | crate::passphrase | argon2id() | ret | Result<Secret<[u8;USER_KEY_LEN]>,CryptoError>	generic	Argon2id output in a Secret; its one caller wraps it in UserKey
 ambre-crypto | src/passphrase.rs | crate::passphrase | SealingKey.0 | field | Secret<[u8;USER_KEY_LEN]>	newtype-inner	newtype field: the sealing key a chosen passphrase derives, as UserKey holds the unlock key
