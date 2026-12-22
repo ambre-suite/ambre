@@ -19,7 +19,7 @@ mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
 pub use handler::ProseHandler;
-pub use menu::{MenuSelection, context_entries};
+pub use menu::{MenuSelection, cell_entries, context_entries};
 pub use notify::notify_event;
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;

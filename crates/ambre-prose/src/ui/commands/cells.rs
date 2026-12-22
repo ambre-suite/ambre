@@ -196,3 +196,21 @@ pub const TABLE_MENU: [StaticKey<Commands>; 16] = [
     TABLE_REPEAT_HEADER,
     TABLE_DELETE,
 ];
+
+/// The entries of a table the context menu lists after the clipboard
+/// (`PROSE-UI-431`). The inserts and the deletes come first, then merge and
+/// unmerge, the three selects and the delete of the table.
+pub const TABLE_CONTEXT_MENU: [StaticKey<Commands>; 12] = [
+    TABLE_INSERT_ABOVE,
+    TABLE_INSERT_BELOW,
+    TABLE_INSERT_LEFT,
+    TABLE_INSERT_RIGHT,
+    TABLE_DELETE_ROWS,
+    TABLE_DELETE_COLS,
+    TABLE_MERGE,
+    TABLE_UNMERGE,
+    TABLE_SELECT_ROW,
+    TABLE_SELECT_COL,
+    TABLE_SELECT_TABLE,
+    TABLE_DELETE,
+];

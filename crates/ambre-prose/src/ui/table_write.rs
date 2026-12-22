@@ -244,6 +244,23 @@ impl ProseUiState {
         }
     }
 
+    /// What Backspace or Delete does over a selection of cells: the cells
+    /// emptied, or the table deleted when it is whole (`PROSE-FEAT-424`,
+    /// `PROSE-FEAT-427`). `None` with no selection of cells.
+    #[must_use]
+    pub fn delete_over_cells(&self) -> Option<ProseCommand> {
+        let range = self.cell_range()?;
+        let edit = match range.whole {
+            crate::ui::cell_selection::Whole::Table => TableEdit::DeleteTable,
+            crate::ui::cell_selection::Whole::Part => TableEdit::Clear,
+        };
+        TableWrite {
+            scope: self.cell_scope()?,
+            edit,
+        }
+        .command()
+    }
+
     /// Run the pick of cells `id` names, and answer it. `None` for any
     /// other command.
     pub fn pick_command(&mut self, id: StaticKey<Commands>) -> Option<CellPickKind> {

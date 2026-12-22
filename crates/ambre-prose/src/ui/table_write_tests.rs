@@ -232,3 +232,33 @@ fn a_command_edits_the_scope_and_a_pick_selects() {
     );
     assert_eq!(ui.pick_command(crate::ui::commands::BOLD), None);
 }
+
+/// Backspace over a selection of cells empties them, and over a whole table
+/// deletes it.
+#[test]
+fn backspace_over_cells_empties_them_and_over_a_table_deletes_it() {
+    let (logic, mut ui, table) = page(2, 2);
+    ui.set_caret(spot(&logic, table, 0, 0));
+    assert_eq!(ui.delete_over_cells(), None, "a caret deletes text");
+    let (focus, offset) = spot(&logic, table, 0, 1);
+    ui.cursor = Some(CursorPosition {
+        block_id: focus,
+        offset,
+        anchor: Some(spot(&logic, table, 0, 0)),
+    });
+    assert_eq!(
+        ui.delete_over_cells(),
+        Some(ProseCommand::ClearTableCells {
+            table_id: block_id(table),
+            start: pos((0, 0)),
+            end: pos((0, 1)),
+        })
+    );
+    ui.pick_cells(crate::ui::cell_selection::CellPickKind::Table);
+    assert_eq!(
+        ui.delete_over_cells(),
+        Some(ProseCommand::DeleteTable {
+            table_id: block_id(table)
+        })
+    );
+}

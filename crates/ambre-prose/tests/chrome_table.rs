@@ -8,6 +8,7 @@
 #![expect(
     clippy::unwrap_used,
     clippy::expect_used,
+    clippy::indexing_slicing,
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
@@ -230,4 +231,48 @@ async fn a_table_control_writes_over_the_cells_shown_at_its_pick() {
         Some(ambre_prose::ui::commands::TABLE_DELETE)
     );
     root.remove();
+}
+
+/// `PROSE-UI-431`: the context menu over a cell lists the clipboard, then
+/// the inserts and the deletes, merge and unmerge, the three selects and
+/// Delete table.
+#[wasm_bindgen_test]
+fn the_menu_of_a_cell_lists_the_table_after_the_clipboard() {
+    use ambre_chrome::{Availability, MenuEntry};
+    use ambre_prose::ui::commands as c;
+    let entries = chrome::cell_entries(chrome::MenuSelection::Caret);
+    let items: Vec<_> = entries
+        .iter()
+        .filter_map(|e| match e {
+            MenuEntry::Item(item) => Some((item.command(), item.availability())),
+            _ => None,
+        })
+        .collect();
+    let ids: Vec<_> = items.iter().map(|(id, _)| *id).collect();
+    let mut expected = vec![c::CUT, c::COPY, c::PASTE];
+    expected.extend(c::TABLE_CONTEXT_MENU);
+    assert_eq!(ids, expected);
+    assert_eq!(items[0].1, Availability::Disabled, "no text to cut");
+    assert!(matches!(entries[3], MenuEntry::Separator));
+    let words: Vec<_> = items[3..]
+        .iter()
+        .map(|(id, _)| ambre_commands::find(c::COMMANDS, *id).unwrap().title.en)
+        .collect();
+    assert_eq!(
+        words,
+        [
+            "Insert a row above",
+            "Insert a row below",
+            "Insert a column to the left",
+            "Insert a column to the right",
+            "Delete row",
+            "Delete column",
+            "Merge cells",
+            "Unmerge",
+            "Select row",
+            "Select column",
+            "Select table",
+            "Delete table",
+        ]
+    );
 }

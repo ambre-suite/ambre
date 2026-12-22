@@ -512,11 +512,17 @@ pub(crate) fn AppRoot() -> impl IntoView {
         } else if boot_is_prose {
             // The rows and the note follow whether text is selected
             // (`CHROME-214`, `CHROME-355`).
-            ambre_prose::chrome::context_entries(if prose_signals.toolbar.with(|t| t.visible()) {
+            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
                 ambre_prose::chrome::MenuSelection::Text
             } else {
                 ambre_prose::chrome::MenuSelection::Caret
-            })
+            };
+            // In a cell, the commands of the table follow the clipboard.
+            if prose_signals.table_focus.get() == ambre_prose::ui::panel::TableFocus::Outside {
+                ambre_prose::chrome::context_entries(selection)
+            } else {
+                ambre_prose::chrome::cell_entries(selection)
+            }
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
