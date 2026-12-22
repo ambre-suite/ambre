@@ -80,7 +80,7 @@ pub use table::{CellBorder, VAlign};
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
     ActiveMarks, DefaultFont, IndentStep, MarkAction, ParagraphKind, SelectionValues, StyleChoice,
-    TriState,
+    StyleLook, TriState,
 };
 // The kinds the intermediate form names live in its own crate, so the Office
 // module can link the form (`features/ambre-spec-prose-import-export.md`).

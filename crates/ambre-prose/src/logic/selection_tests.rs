@@ -360,7 +360,10 @@ fn a_heading_inside_a_list_item_refuses_the_whole_command() {
 #[test]
 fn the_reading_reports_each_value_and_mixed_where_parts_disagree() {
     let (mut state, first, _, anchor, focus) = fresh();
-    let fresh_read = values(&mut state, anchor, focus);
+    let mut fresh_read = values(&mut state, anchor, focus);
+    // The looks of the style list hold for every reading: the test of the
+    // list reads them (`PROSE-STYLE-012`).
+    fresh_read.looks.clear();
     assert_eq!(fresh_read, SelectionValues::default());
     let head = (first, Pos::<DocChar>::new(2));
     mark(&mut state, anchor, head, MarkRoot::FontSize, Some("20"));

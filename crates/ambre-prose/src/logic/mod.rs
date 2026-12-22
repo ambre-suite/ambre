@@ -69,6 +69,8 @@ mod sliced;
 mod spelling;
 /// The engine state: the document, its history and the caches beside it.
 mod state;
+/// What the style list reads of the sheet.
+mod style_list;
 /// The style commands: create, edit, update to match, rename and delete.
 mod styles;
 /// Track changes: the intercepted edits and the accept and reject commands.

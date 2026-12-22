@@ -70,6 +70,21 @@ impl StyleRow {
     }
 }
 
+/// The look the row of `row` draws its name in (`PROSE-STYLE-012`). It is
+/// the look of the stored style the row names, else of the built-in of its
+/// kind.
+#[must_use]
+pub fn row_look<'a>(
+    row: &StyleRow,
+    looks: &'a [crate::message::StyleLook],
+) -> Option<&'a crate::message::StyleLook> {
+    let id = match &row.target {
+        StyleTarget::Named(id) => id.clone(),
+        StyleTarget::Kind(kind) => StyleId::new(built_in_of(*kind)?.name().to_owned()),
+    };
+    looks.iter().find(|look| look.style == id)
+}
+
 /// The built-in a paragraph kind reads as, or `None` for a list item.
 fn built_in_of(
     kind: crate::message::ParagraphKind,

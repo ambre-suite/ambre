@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-009` | `INV` | Each gesture of this document MUST be one step of the history: one undo takes all of its writes back. | this spec section 3; `features/ambre-spec-prose-undo.md section 1` | `ambre_prose::logic::styles::tests::a_style_made_of_a_selection_takes_its_settings_and_names_every_block`; `ambre_prose::logic::styles::tests::an_edit_writes_one_field_and_a_reset_takes_it_back` | none | verified |
 | `PROSE-STYLE-010` | `OBS` | The style list MUST NOT offer a deleted style. | this spec section 4 | `ambre_prose::logic::styles::tests::a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it` | none | verified |
 | `PROSE-STYLE-011` | `OBS` | Two live styles of one name MUST both show in the style list, the one of greater id with a number after its name. | this spec section 3, two styles of one name | `ambre_prose::ui::style_list::tests::the_list_offers_the_built_ins_then_each_kind_by_name` | none | verified |
-| `PROSE-STYLE-012` | `OBS` | The style list MUST draw each name in the face, the size, the weight and the colour of its style. | this spec section 4, the style list | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-012` | `OBS` | The style list MUST draw each name in the face, the size, the weight and the colour of its style. | this spec section 4, the style list | `ambre_prose::logic::style_list::tests::each_row_reads_the_look_of_its_style` -- host, the looks; `ambre_prose::tests::chrome_styles::the_style_list_draws_each_name_in_its_style` -- wasm tier, the drawn rows | none | verified |
 | `PROSE-STYLE-013` | `OBS` | The style list MUST offer the built-ins in their order, then the paragraph styles of the document by name, then its character styles by name. | this spec section 4, the style list; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-294`) | `ambre_prose::ui::style_list::tests::the_list_offers_the_built_ins_then_each_kind_by_name` | none | verified |
 | `PROSE-STYLE-014` | `OBS` | Each row of the style list MUST expose its name and its kind to the accessibility tree. | this spec section 4; `features/ambre-spec-prose-accessibility.md section 3` | `ambre_prose::ui::style_list::tests::each_row_names_its_kind` | none | verified |
 | `PROSE-STYLE-015` | `OBS` | Over a caret or a selection, the Style section MUST show the style list, then New style, Update to match and Edit style. | this spec section 4, the panel; `1-Foundations/ambre-spec-shell.md section 2` | `ambre_prose::tests::chrome_styles::the_style_section_shows_the_list_then_its_actions` -- wasm tier | none | verified |
@@ -142,7 +142,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 67 `verified`, 12 `unimplemented`. Every row is unbuilt and lands with its
+* **Verification.** 68 `verified`, 11 `unimplemented`. Every row is unbuilt and lands with its
   Story.
 
 ---
@@ -284,7 +284,8 @@ of a caret. With nothing in focus, a Styles section follows Default styles. Each
 style, its preview and a menu of Edit, Rename and Delete (`PROSE-STYLE-016`).
 
 **The style list.** A dropdown with a preview, rule 2 of the mockup. Each name is drawn in its own
-format, as Word's gallery and LibreOffice's sidebar draw it (`PROSE-STYLE-012`). Built-ins come
+format, as Word's gallery and LibreOffice's sidebar draw it (`PROSE-STYLE-012`). The size is held
+between 0.9 and 1.5 times the size of the list, so a large heading still fits its row. Built-ins come
 first, in the order of `PROSE-UI-294`, then the paragraph styles, then the character styles
 (`PROSE-STYLE-013`). Each row names its kind for a screen reader (`PROSE-STYLE-014`).
 

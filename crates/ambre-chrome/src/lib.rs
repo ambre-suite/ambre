@@ -111,8 +111,8 @@ pub use context_panel::{
     show_panel, show_section,
 };
 pub use controls::{
-    ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout, SegmentBar,
-    Select, Slider, Stepper,
+    ChoiceLook, ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout,
+    SegmentBar, Select, Slider, Stepper,
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};

@@ -246,7 +246,8 @@ impl ProseState {
             }
         }
         let mut marks = fold.finish();
-        marks.values.styles = super::styles::style_choices(&sheet);
+        marks.values.styles = super::style_list::style_choices(&sheet);
+        marks.values.looks = super::style_list::style_looks(&sheet, &defaults);
         marks.values.matchable = self.matchable(anchor, focus);
         marks.source = self.format_source(anchor, focus);
         (marks.values.used_inks, marks.values.used_highlights) = self.used_colours();
@@ -586,6 +587,7 @@ impl ValueFold {
             },
             named: self.named.reading(None),
             styles: Vec::new(),
+            looks: Vec::new(),
             matchable: empty.matchable,
             used_inks: Vec::new(),
             used_highlights: Vec::new(),

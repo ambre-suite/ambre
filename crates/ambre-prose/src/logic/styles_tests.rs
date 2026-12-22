@@ -15,7 +15,7 @@ use ambre_core::{Opaque, PrintLength, Pt};
 
 type Spot = (BlockId, Pos<DocChar>);
 
-pub(super) fn fresh() -> (ProseState, BlockId, BlockId, Spot, Spot) {
+pub(in crate::logic) fn fresh() -> (ProseState, BlockId, BlockId, Spot, Spot) {
     let mut state = ProseState::new().expect("a document is built");
     let (first, second, anchor, focus) = two_paragraphs(&mut state);
     (state, first, second, anchor, focus)
@@ -72,7 +72,12 @@ fn edit(state: &mut ProseState, style: &StyleId, edit: StyleEdit) -> ProseOutcom
 }
 
 /// A paragraph style made of two centred paragraphs, both named on it.
-pub(super) fn made_style(state: &mut ProseState, anchor: Spot, focus: Spot, name: &str) -> StyleId {
+pub(in crate::logic) fn made_style(
+    state: &mut ProseState,
+    anchor: Spot,
+    focus: Spot,
+    name: &str,
+) -> StyleId {
     state.handle_command(ProseCommand::SetSelectionParagraph {
         anchor,
         focus,

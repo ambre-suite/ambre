@@ -614,29 +614,6 @@ impl ProseState {
     }
 }
 
-/// The paragraph styles of `sheet`, as the paragraph style list offers
-/// them: each under its name, or its id when it has none (`PROSE-UI-397`).
-pub(super) fn style_choices(
-    sheet: &document::sheet::StyleSheet,
-) -> Vec<crate::message::StyleChoice> {
-    // A deleted style leaves the list (`PROSE-STYLE-010`), and a style that
-    // takes the place of a built-in shows as that built-in.
-    sheet
-        .live()
-        .filter(|(_, style)| style.overrides.is_none())
-        .map(|(id, style)| crate::message::StyleChoice {
-            id: id.clone(),
-            name: ambre_core::Redacted::new(
-                style
-                    .name
-                    .as_ref()
-                    .map_or_else(|| id.as_str().to_owned(), |name| name.as_str().to_owned()),
-            ),
-            kind: style.kind,
-        })
-        .collect()
-}
-
 impl ProseState {
     /// The values style `style` resolves to, folded as the panel reads a
     /// selection, so the edit view feeds them to the same controls. It
@@ -742,7 +719,7 @@ impl ProseState {
 /// The unit tests of the style commands.
 #[cfg(test)]
 #[path = "styles_tests.rs"]
-mod tests;
+pub(super) mod tests;
 
 /// The style commands over two peers.
 #[cfg(test)]

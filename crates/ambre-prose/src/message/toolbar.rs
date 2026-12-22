@@ -91,6 +91,9 @@ pub struct SelectionValues {
     /// The live styles the document holds, which the style list offers
     /// after the built-in ones (`PROSE-UI-397`, `PROSE-STYLE-013`).
     pub styles: Vec<StyleChoice>,
+    /// How each row of the style list draws its name: the built-ins, then
+    /// the styles of the document (`PROSE-STYLE-012`).
+    pub looks: Vec<StyleLook>,
     /// Whether Update to match can run: the first block sets something
     /// over its style (`PROSE-STYLE-059`).
     pub matchable: ambre_core::Availability,
@@ -119,6 +122,20 @@ pub struct StyleChoice {
     pub kind: crate::logic::document::sheet::StyleKind,
 }
 
+/// The face, the size, the weight, the slant and the ink of a style, as its
+/// row of the style list draws its name (`PROSE-STYLE-012`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct StyleLook {
+    pub style: super::block::StyleId,
+    /// `None` for the face of the document.
+    pub family: Option<ambre_core::FontFamily>,
+    pub size: ambre_core::FontSize,
+    pub weight: ambre_core::Weight,
+    pub slant: ambre_core::Slant,
+    /// `None` for the ink of the page.
+    pub ink: Option<ambre_core::Rgba>,
+}
+
 impl Default for SelectionValues {
     /// What an empty selection of a fresh paragraph reads.
     fn default() -> Self {
@@ -136,6 +153,7 @@ impl Default for SelectionValues {
             kind: Uniform(Some(ParagraphKind::Body)),
             named: Uniform(None),
             styles: Vec::new(),
+            looks: Vec::new(),
             matchable: ambre_core::Availability::Disabled,
             used_inks: Vec::new(),
             used_highlights: Vec::new(),

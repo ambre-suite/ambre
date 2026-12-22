@@ -5860,3 +5860,5 @@ ambre-prose | src/ui/style_list.rs | crate::ui::style_list | deleted_notice() | 
 ambre-chrome | src/kit.rs | crate::kit | Field(from) | param | Option<Signal<Option<String>>>	free-text	The name of what gives a field its value, shown under its label.
 ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | inherited() | ret | Signal<Option<String>>	free-text	The name of what gives a field of the edit view, as the field shows it.
 ambre-prose | src/ui/format_source.rs | crate::ui::format_source | inherited_from() | ret | Option<String>	free-text	The name of what gives a field of the edit view, as a person reads it.
+ambre-chrome | src/controls/kinds.rs | crate::controls::kinds | ChoiceLook::css_size() | ret | Option<String>	foreign-api	A CSS font-size value, which the DOM takes as a string.
+ambre-prose | src/chrome/panel_styles.rs | crate::chrome::panel_styles | face_of() | ret | Option<&'static str>	foreign-api	A CSS font-family stack, which the DOM takes as a string.

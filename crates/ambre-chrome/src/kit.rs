@@ -608,6 +608,7 @@ fn choice_views<T>(choices: &[Choice<T>]) -> Vec<crate::ChoiceView> {
             reach: None,
             face: None,
             hint: None,
+            look: None,
         })
         .collect()
 }

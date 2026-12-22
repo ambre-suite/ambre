@@ -108,6 +108,15 @@ fn pick_of(row: &StyleRow) -> TextValue {
     }
 }
 
+/// The CSS stack of `family`, as the font picker previews it.
+fn face_of(family: Option<&ambre_core::FontFamily>) -> Option<&'static str> {
+    let family = family?;
+    ambre_chrome::FONT_FAMILIES
+        .iter()
+        .find(|choice| choice.family.as_ref() == Some(family))
+        .map(|choice| choice.css)
+}
+
 /// The tag a character style shows at the end of its row.
 fn kind_tag(kind: StyleKind) -> Option<String> {
     (kind == StyleKind::Character)
@@ -121,11 +130,22 @@ pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>
     let rows = Memo::new(move |_| values.with(|v| style_rows(&v.styles)));
     let list = move || {
         let shown = rows.get();
+        let looks = values.with(|v| v.looks.clone());
         let choices = shown
             .iter()
-            .map(|row| ChoiceView {
-                hint: kind_tag(row.kind),
-                ..ChoiceView::text(row.label.clone())
+            .map(|row| {
+                let look = crate::ui::style_list::row_look(row, &looks);
+                ChoiceView {
+                    hint: kind_tag(row.kind),
+                    face: look.and_then(|l| face_of(l.family.as_ref())),
+                    look: look.map(|l| ambre_chrome::ChoiceLook {
+                        size: Some(l.size),
+                        weight: l.weight,
+                        slant: l.slant,
+                        ink: l.ink,
+                    }),
+                    ..ChoiceView::text(row.label.clone())
+                }
             })
             .collect::<Vec<_>>();
         let selected =

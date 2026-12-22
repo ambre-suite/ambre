@@ -39,7 +39,7 @@ mod select;
 
 pub use icon_button::IconButton;
 pub use inputs::{ColorSwatch, Readout, SegmentBar, Slider, Stepper};
-pub use kinds::{ChoiceRow, ChoiceView, ControlSize, IconLook};
+pub use kinds::{ChoiceLook, ChoiceRow, ChoiceView, ControlSize, IconLook};
 pub use select::Select;
 
 /// The unit tests of this module.

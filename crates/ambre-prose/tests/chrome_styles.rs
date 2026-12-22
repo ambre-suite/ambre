@@ -663,3 +663,46 @@ async fn an_inherited_field_reads_faint_with_its_source() {
     assert_eq!(from(&field("Font")).as_deref(), Some("Document default"));
     root.remove();
 }
+
+/// `PROSE-STYLE-012`: the style list draws each name in the look of its
+/// style: its weight, its slant, its size and its ink.
+#[wasm_bindgen_test]
+async fn the_style_list_draws_each_name_in_its_style() {
+    use ambre_prose::message::StyleLook;
+    let signals = ProseSignals::new();
+    signals.toolbar.set(ToolbarState {
+        anchor: None,
+        active: None,
+        values: Some(SelectionValues {
+            styles: styles(),
+            looks: vec![StyleLook {
+                style: StyleId::new("u:1".to_owned()),
+                family: None,
+                size: ambre_core::FontSize::new(14.0).unwrap(),
+                weight: ambre_core::Weight::Bold,
+                slant: ambre_core::Slant::Italic,
+                ink: Some(ambre_core::Rgba::from_bits(0xff00_00ff)),
+            }],
+            ..SelectionValues::default()
+        }),
+        held: TextSelected::Held,
+    });
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    let options = root.query_selector_all(".ambre-select-option").unwrap();
+    let lead: web_sys::HtmlElement = (0..options.length())
+        .filter_map(|i| options.item(i)?.dyn_into::<web_sys::HtmlElement>().ok())
+        .find(|o| o.text_content().is_some_and(|t| t.starts_with("Lead")))
+        .expect("the row of Lead");
+    let style = lead.style();
+    assert_eq!(style.get_property_value("font-weight").unwrap(), "700");
+    assert_eq!(style.get_property_value("font-style").unwrap(), "italic");
+    let size = style.get_property_value("font-size").unwrap();
+    // The browser reads 14 pt as 18.6667 px.
+    assert!(
+        size.starts_with("clamp(") && size.contains("18.6667px"),
+        "{size}"
+    );
+    assert_eq!(style.get_property_value("color").unwrap(), "rgb(255, 0, 0)");
+    root.remove();
+}

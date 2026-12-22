@@ -92,6 +92,33 @@ pub struct ChoiceView {
     /// picks the choice. The list of keys announces it, so a screen reader
     /// skips it here.
     pub hint: Option<String>,
+    /// The size, the weight, the slant and the ink the row draws its label
+    /// in, so a list of styles previews each one. `None` keeps the look of
+    /// the control.
+    pub look: Option<ChoiceLook>,
+}
+
+/// How a row of a list draws its label, beyond its face: a preview of what
+/// the choice formats. The size is clamped to the row, so a large heading
+/// still fits.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ChoiceLook {
+    /// `None` for the size of the control.
+    pub size: Option<ambre_core::FontSize>,
+    pub weight: ambre_core::Weight,
+    pub slant: ambre_core::Slant,
+    /// `None` for the ink of the control.
+    pub ink: Option<ambre_core::Rgba>,
+}
+
+impl ChoiceLook {
+    /// The CSS `font-size` of the row: the size, held between 0.9 and 1.5
+    /// times the size of the control.
+    #[must_use]
+    pub fn css_size(&self) -> Option<String> {
+        self.size
+            .map(|size| format!("clamp(0.9em, {}pt, 1.5em)", size.points()))
+    }
 }
 
 impl ChoiceView {
@@ -103,6 +130,7 @@ impl ChoiceView {
             reach: None,
             face: None,
             hint: None,
+            look: None,
         }
     }
 
