@@ -349,3 +349,81 @@ async fn the_bar_over_cells_reads_fill_borders_merge_then_the_lines() {
     bar.remove();
     root.remove();
 }
+
+/// `PROSE-UI-432`: on a phone, a selection of cells raises the quick sheet
+/// with the entries of the bar over them. A caret alone raises none, and
+/// the text bar gives way to the sheet.
+#[wasm_bindgen_test]
+async fn a_selection_of_cells_raises_the_quick_sheet() {
+    use ambre_chrome::{PanelContent, PhoneSheet, QuickSheet};
+    let signals = ProseSignals::new();
+    signals.caret.set(Some(Pos::new(1)));
+    let content = PanelContent {
+        title: Signal::stored("Cells".to_owned()),
+        subtitle: Signal::stored("4 cells".to_owned()),
+        sections: Signal::stored(Vec::new()),
+    };
+    let container = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&container).unwrap();
+    let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+    StoredValue::new_local(mount_to(target, move || {
+        view! {
+            <QuickSheet
+                focus=chrome::quick_focus(signals)
+                panel=signals.sheet
+                content=content
+                entries=Signal::stored(chrome::quick_entries())
+                on_command=Callback::new(|_| {})
+            />
+            <chrome::ProseTextBar signals=signals />
+        }
+    }));
+    leptos::task::tick().await;
+    let sheet: web_sys::HtmlElement = container
+        .query_selector(".ambre-quick-sheet")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    let hidden = |sheet: &web_sys::HtmlElement| {
+        sheet.style().get_property_value("display").unwrap() == "none"
+    };
+    assert!(hidden(&sheet), "a caret raises no quick sheet");
+    assert!(
+        container
+            .query_selector(".ambre-prose-text-bar")
+            .unwrap()
+            .is_some()
+    );
+    signals.cell_bar.set(Some(ambre_core::Point::new(
+        ambre_core::Px::<ambre_core::View>::new(100.0),
+        ambre_core::Px::<ambre_core::View>::new(100.0),
+    )));
+    leptos::task::tick().await;
+    assert!(!hidden(&sheet));
+    assert!(
+        container
+            .query_selector(".ambre-prose-text-bar")
+            .unwrap()
+            .is_none(),
+        "the text bar gives way"
+    );
+    let found = sheet.query_selector_all("[data-reach]").unwrap();
+    let reaches: Vec<String> = (0..found.length())
+        .filter_map(|i| {
+            found
+                .item(i)?
+                .dyn_into::<web_sys::Element>()
+                .ok()?
+                .get_attribute("data-reach")
+        })
+        .collect();
+    let expected: Vec<String> = panel::PanelKind::Cells
+        .bar()
+        .iter()
+        .map(|entry| entry.marker())
+        .collect();
+    assert_eq!(reaches, expected);
+    assert_eq!(signals.sheet.get_untracked(), PhoneSheet::Closed);
+    container.remove();
+}

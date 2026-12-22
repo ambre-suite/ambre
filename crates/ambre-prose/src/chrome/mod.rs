@@ -19,6 +19,7 @@ mod panel_markers;
 mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
+pub use cell_bar::{quick_entries, quick_focus};
 pub use handler::ProseHandler;
 pub use menu::{MenuSelection, cell_entries, context_entries};
 pub use notify::notify_event;

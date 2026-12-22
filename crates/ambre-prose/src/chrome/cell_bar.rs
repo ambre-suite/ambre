@@ -10,6 +10,7 @@
 use ambre_chrome::FormatBar;
 use ambre_chrome::cell::BorderGrid;
 use ambre_chrome::commands::Reach;
+use ambre_core::Flag as _;
 use ambre_core::{Css, Point, Px};
 use leptos::prelude::*;
 
@@ -47,4 +48,50 @@ pub(super) fn cell_bar(
         </div>
     }
     .into_any()
+}
+
+/// Whether the quick sheet of a phone shows: over a selection of cells
+/// alone (`PROSE-UI-432`). A caret keeps the text bar.
+pub fn quick_focus(signals: ProseSignals) -> Signal<ambre_chrome::Selection> {
+    Signal::derive(move || {
+        ambre_chrome::Selection::from_bool(signals.cell_bar.with(Option::is_some))
+    })
+}
+
+/// The entries of the quick sheet over a selection of cells
+/// (`PROSE-UI-432`). They are the entries of the bar over them, each with
+/// its glyph and its name.
+#[must_use]
+pub fn quick_entries() -> Vec<ambre_chrome::QuickEntry> {
+    crate::ui::panel::CELL_BAR
+        .iter()
+        .filter_map(|&reach| match reach {
+            Reach::Command(id) => {
+                ambre_chrome::commands::find(registry::COMMANDS, id).map(|command| {
+                    ambre_chrome::QuickEntry {
+                        reach,
+                        title: command.title,
+                        icon: super::icon_of(command),
+                    }
+                })
+            }
+            // A property takes the short name and the glyph the bar draws.
+            Reach::Property(id) => {
+                let fill = id == crate::ui::panel_table::CELL_FILL;
+                Some(ambre_chrome::QuickEntry {
+                    reach,
+                    title: if fill {
+                        ambre_commands::words!("Fill", "Remplissage")
+                    } else {
+                        ambre_commands::words!("Borders", "Bordures")
+                    },
+                    icon: Some(if fill {
+                        icondata::LuPaintBucket
+                    } else {
+                        icondata::LuGrid3x3
+                    }),
+                })
+            }
+        })
+        .collect()
 }

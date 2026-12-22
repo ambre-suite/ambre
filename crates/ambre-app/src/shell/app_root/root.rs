@@ -663,6 +663,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         board_zoom,
         quick: if boot_is_trame {
             Some(trame_chrome::quick_entries(style_state))
+        } else if boot_is_prose {
+            Some(Signal::stored(ambre_prose::chrome::quick_entries()))
         } else if boot_is_toile {
             Some(toile_chrome::quick_entries(
                 toile_float_bar,
