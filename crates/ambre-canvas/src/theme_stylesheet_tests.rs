@@ -494,7 +494,7 @@ fn the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state() {
             .contains(".ambre-prose-ruler-handle[data-dragging=\"true\"] .key path")),
         "a key in a drag is lit"
     );
-    assert_eq!(value_of(&lit, "fill"), Some("var(--accent-soft)"));
+    assert_eq!(value_of(&lit, "fill"), Some("var(--key-hover)"));
     assert_eq!(value_of(&lit, "stroke"), Some("var(--accent)"));
     let mark = body_of(".ambre-prose-ruler .tabmark path");
     assert_eq!(value_of(&mark, "stroke"), Some("var(--accent)"));
@@ -502,6 +502,61 @@ fn the_ruler_markers_read_the_tokens_with_a_hover_and_a_drag_state() {
     let halo = body_of(".ambre-prose-ruler-stop::after");
     assert_eq!(value_of(&halo, "background"), Some("var(--accent-soft)"));
     assert_eq!(value_of(&halo, "opacity"), Some("0"));
+}
+
+/// Over a key or a stop of the ruler the pointer stays the arrow. The key
+/// lights in the hover colour, then in the accent in a drag. Only the hit area a rule draws takes the pointer. A margin edge
+/// shows the two-headed arrow of its band and lights in the accent.
+#[test]
+fn the_ruler_keeps_the_arrow_and_lights_what_it_moves() {
+    let all = rules(SHELL_CSS);
+    let body_of = |wanted: &str| {
+        all.iter()
+            .find(|(selector, _)| selector.split(',').any(|one| one.trim() == wanted))
+            .map(|(_, body)| body.clone())
+            .unwrap_or_else(|| panic!("a `{wanted}` rule"))
+    };
+    let band = body_of(".ambre-prose-ruler");
+    assert_eq!(
+        value_of(&band, "--key-hover"),
+        Some("color-mix(in srgb, var(--accent) 35%, var(--surface))"),
+        "a hover colour of the theme, light and dark"
+    );
+    for marker in [".ambre-prose-ruler-handle", ".ambre-prose-ruler-stop"] {
+        let rule = body_of(marker);
+        assert_eq!(value_of(&rule, "cursor"), Some("default"), "{marker}");
+        assert_eq!(value_of(&rule, "pointer-events"), Some("none"), "{marker}");
+        let area = body_of(&format!("{marker}::before"));
+        assert_eq!(value_of(&area, "pointer-events"), Some("auto"), "{marker}");
+    }
+    assert!(
+        all.iter()
+            .filter(|(selector, _)| selector.contains("ruler"))
+            .all(|(_, body)| value_of(body, "cursor") != Some("grab")),
+        "no hand over the ruler"
+    );
+    let hover = body_of(".ambre-prose-ruler-handle:hover .key path");
+    assert_eq!(value_of(&hover, "fill"), Some("var(--key-hover)"));
+    let pressed = body_of(".ambre-prose-ruler-handle[data-dragging=\"true\"] .key path");
+    assert_eq!(value_of(&pressed, "fill"), Some("var(--accent)"));
+    for (edge, cursor) in [
+        ("left", "ew-resize"),
+        ("right", "ew-resize"),
+        ("top", "ns-resize"),
+        ("bottom", "ns-resize"),
+    ] {
+        let rule = body_of(&format!(".ambre-ruler-edge[data-edge=\"{edge}\"]"));
+        assert_eq!(value_of(&rule, "cursor"), Some(cursor), "{edge}");
+    }
+    let lit = body_of(".ambre-ruler-edge:hover::after");
+    assert_eq!(value_of(&lit, "opacity"), Some("1"));
+    assert_eq!(
+        value_of(&body_of(".ambre-ruler-edge::after"), "background"),
+        Some("var(--accent)")
+    );
+    // A key sits over an edge, so it wins the press.
+    let z = |rule: &str| value_of(rule, "z-index").and_then(|v| v.parse::<i32>().ok());
+    assert!(z(&body_of(".ambre-prose-ruler-handle")) > z(&body_of(".ambre-ruler-edge")));
 }
 
 /// On a desktop, the canvas starts below the ruler band. The content cell
@@ -521,6 +576,9 @@ fn the_page_starts_below_the_ruler_band() {
         .map(|(_, body)| body.clone())
         .expect("the band rule");
     assert_eq!(value_of(&room, "padding-top"), Some("var(--ruler-h)"));
+    // And right of the vertical band.
+    assert_eq!(value_of(&room, "padding-left"), Some("var(--ruler-w)"));
+    assert_eq!(value_of(&room, "--ruler-w"), Some("24px"));
     assert_eq!(value_of(&room, "--ruler-h"), value_of(&band, "--ruler-h"));
     assert_eq!(value_of(&band, "--ruler-h"), Some("42px"));
     // The room is given only from a lower bound of the width, so a phone,

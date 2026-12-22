@@ -3,7 +3,8 @@
 
 use crate::message::TabAlignment;
 use crate::ui::ruler::{
-    OnRuler, RulerDrag, RulerHandle, RulerShown, RulerState, length_text, next_alignment,
+    OnRuler, RulerAxis, RulerDrag, RulerHandle, RulerSheets, RulerShown, RulerState, length_text,
+    next_alignment,
 };
 use ambre_core::Flag as _;
 use ambre_core::{Css, Point, Px, View};
@@ -15,12 +16,29 @@ use super::signals::ProseSignals;
 /// same room above it, so the page starts below the band (`PROSE-UI-379`).
 pub const RULER_BAND: Px<Css> = Px::<Css>::new(42.0);
 
+/// The width of the vertical band at the left of the canvas. The sheet
+/// gives the canvas the same room beside it (`PROSE-UI-446`).
+pub const RULER_SIDE: Px<Css> = Px::<Css>::new(24.0);
+
 /// How far past the band a pointer pulls a stop off it (`PROSE-UI-388`).
 const PULL_OFF: Px<Css> = Px::<Css>::new(24.0);
 
 /// Where a pointer event falls on the canvas whose corner sits at `origin`.
 fn pointer_x(ev: &web_sys::PointerEvent, origin: Point<Px<Css>>) -> Px<View> {
     Px::<Css>::new(ev.client_x() as f32).in_canvas(origin.x)
+}
+
+/// Where a pointer event falls along the band of `handle`: across the
+/// canvas, or down it for an edge of the vertical ruler.
+fn pointer_along(
+    ev: &web_sys::PointerEvent,
+    origin: Point<Px<Css>>,
+    handle: RulerHandle,
+) -> Px<View> {
+    match handle.axis() {
+        RulerAxis::Across => pointer_x(ev, origin),
+        RulerAxis::Down => Px::<Css>::new(ev.client_y() as f32).in_canvas(origin.y),
+    }
 }
 
 /// Whether a pointer is over the band or pulled off it. The band sits on
@@ -51,7 +69,7 @@ fn key_svg(handle: RulerHandle) -> &'static str {
         RulerHandle::IndentRight => {
             r#"<svg class="key" width="16" height="12" viewBox="0 0 16 12"><path d="M8 .5l6.5 5.3V10a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 10V5.8z"/></svg>"#
         }
-        RulerHandle::Stop(_) | RulerHandle::NewStop => "",
+        _ => "",
     }
 }
 
@@ -95,6 +113,10 @@ fn handle_name(handle: RulerHandle) -> &'static str {
         RulerHandle::IndentRight => ambre_commands::tr!("Right indent", "Retrait droit"),
         RulerHandle::Stop(stop) => alignment_name(stop.alignment),
         RulerHandle::NewStop => ambre_commands::tr!("New tab stop", "Nouveau taquet"),
+        RulerHandle::MarginLeft => ambre_commands::tr!("Left margin", "Marge gauche"),
+        RulerHandle::MarginRight => ambre_commands::tr!("Right margin", "Marge droite"),
+        RulerHandle::MarginTop => ambre_commands::tr!("Top margin", "Marge haute"),
+        RulerHandle::MarginBottom => ambre_commands::tr!("Bottom margin", "Marge basse"),
     }
 }
 
@@ -126,8 +148,65 @@ fn handle_side(handle: RulerHandle) -> Option<&'static str> {
         RulerHandle::Hanging => Some("hanging"),
         RulerHandle::IndentLeft => Some("left"),
         RulerHandle::IndentRight => Some("right"),
-        RulerHandle::Stop(_) | RulerHandle::NewStop => None,
+        _ => None,
     }
+}
+
+/// The attribute that tells the four margin edges apart for the stylesheet.
+fn edge_side(handle: RulerHandle) -> &'static str {
+    match handle {
+        RulerHandle::MarginRight => "right",
+        RulerHandle::MarginTop => "top",
+        RulerHandle::MarginBottom => "bottom",
+        _ => "left",
+    }
+}
+
+/// The edge of a margin, where the shade meets the paper (`PROSE-UI-444`).
+/// It sits at its margin, or at the pointer while it is dragged. `own` is
+/// its place on the band, and `band` moves a pointer on the canvas onto the
+/// band.
+fn edge<G, B>(
+    ruler: &RulerState,
+    handle: RulerHandle,
+    own: Px<View>,
+    band: B,
+    drag: RwSignal<Option<RulerDrag>>,
+    grab: G,
+) -> AnyView
+where
+    G: Fn(&web_sys::PointerEvent, RulerHandle) + Copy + 'static,
+    B: Fn(Px<View>) -> Px<View> + Copy + Send + Sync + 'static,
+{
+    let value = length_text(
+        ruler.points_at(handle, ruler.handle_at(handle)),
+        ruler.measure,
+    );
+    let place = move || {
+        let at = match drag.get() {
+            Some(d) if d.handle == handle => band(d.at),
+            _ => own,
+        };
+        format!("{}px", at.get())
+    };
+    let held = move || drag.get().filter(|d| d.handle == handle).map(|_| "true");
+    let across = handle.axis() == RulerAxis::Across;
+    view! {
+        <div
+            class="ambre-ruler-edge"
+            role="slider"
+            aria-label=handle_name(handle)
+            aria-valuetext=value
+            data-edge=edge_side(handle)
+            data-dragging=held
+            style:position="absolute"
+            style:left=move || if across { place() } else { String::new() }
+            style:top=move || if across { String::new() } else { place() }
+            style:touch-action="none"
+            on:pointerdown=move |ev: web_sys::PointerEvent| grab(&ev, handle)
+        ></div>
+    }
+    .into_any()
 }
 
 /// A key or a stop of the band, at its value or at the pointer while it is
@@ -144,8 +223,8 @@ where
 {
     let sheet_left = ruler.sheet_left;
     let (own, left) = (
-        ruler.handle_x(handle),
-        ruler.handle_x(RulerHandle::IndentLeft),
+        ruler.handle_at(handle),
+        ruler.handle_at(RulerHandle::IndentLeft),
     );
     let (class, role, value, anchor, glyph) = match handle {
         RulerHandle::Stop(stop) => (
@@ -208,7 +287,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             return;
         };
         let origin = signals.canvas_origin.get_untracked();
-        held.move_to(pointer_x(&ev, origin));
+        held.move_to(pointer_along(&ev, origin, held.handle));
         held.pull(on_ruler(&ev, origin));
         drag.set(None);
         let ruler = signals.ruler.get_untracked();
@@ -222,35 +301,80 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
         let target = event_target::<web_sys::Element>(ev);
         let _ = target.set_pointer_capture(ev.pointer_id());
         let origin = signals.canvas_origin.get_untracked();
-        drag.set(Some(RulerDrag::press(handle, pointer_x(ev, origin))));
+        drag.set(Some(RulerDrag::press(
+            handle,
+            pointer_along(ev, origin, handle),
+        )));
     };
     let follow = move |ev: web_sys::PointerEvent| {
         let origin = signals.canvas_origin.get_untracked();
         drag.update(|d| {
             if let Some(d) = d.as_mut() {
-                d.move_to(pointer_x(&ev, origin));
+                d.move_to(pointer_along(&ev, origin, d.handle));
                 d.pull(on_ruler(&ev, origin));
             }
         });
     };
-    move || {
-        let ruler = signals.ruler.get();
-        if ruler.content_width <= Px::<View>::ZERO
-            || signals.ruler_shown.get() == RulerShown::Hidden
-        {
+    // Each band redraws on what it draws alone: a scroll down the column
+    // moves the vertical band by its top, and redraws neither band.
+    let across = Memo::new(move |_| signals.ruler.with(RulerState::across));
+    let down = Memo::new(move |_| signals.ruler.with(RulerState::down));
+    let sheet_top = Memo::new(move |_| signals.ruler.with(|r| r.sheet_top));
+    let shown = move || {
+        signals.ruler_shown.get() == RulerShown::Shown
+            && across.with(|r| r.content_width > Px::<View>::ZERO)
+    };
+    let side = move || {
+        shown().then(|| {
+            side_band(
+                &down.get(),
+                signals.canvas_origin.get(),
+                sheet_top,
+                drag,
+                grab,
+                follow,
+                release,
+            )
+        })
+    };
+    let top = move || {
+        if !shown() {
             return None;
         }
+        let ruler = across.get();
         let origin = signals.canvas_origin.get();
         let sheet_left = ruler.sheet_left;
         // Each position of the band counts from the sheet's left edge.
         let on_sheet = move |x: Px<View>| format!("{}px", (x - sheet_left).get());
-        let margin_left = (ruler.page_left - ruler.sheet_left).get();
-        let margin_right =
-            (ruler.sheet_left + ruler.sheet_width - ruler.page_left - ruler.content_width).get();
-        // The marks of the scale are static for one frame of the ruler, so
-        // they are one SVG string, not a view per mark. Positions are SVG
-        // attributes: the page's style policy drops an inline style attribute
-        // parsed from markup.
+        let pages = ruler.sheets == RulerSheets::Pages;
+        // A margin's shade follows its edge while the edge is dragged.
+        let dragged = move |handle: RulerHandle, own: Px<View>| match drag.get() {
+            Some(d) if d.handle == handle => d.at,
+            _ => own,
+        };
+        let (left_edge, right_edge) = (
+            ruler.handle_at(RulerHandle::MarginLeft),
+            ruler.handle_at(RulerHandle::MarginRight),
+        );
+        let sheet_right = ruler.sheet_left + ruler.sheet_width;
+        let margin_left = move || {
+            format!(
+                "{}px",
+                (dragged(RulerHandle::MarginLeft, left_edge) - sheet_left).get()
+            )
+        };
+        let margin_right = move || {
+            format!(
+                "{}px",
+                (sheet_right - dragged(RulerHandle::MarginRight, right_edge)).get()
+            )
+        };
+        let edges = pages.then(|| {
+            [RulerHandle::MarginLeft, RulerHandle::MarginRight].map(|handle| {
+                let own = ruler.handle_at(handle) - sheet_left;
+                edge(&ruler, handle, own, move |x| x - sheet_left, drag, grab)
+            })
+        });
         let marks: String = ruler
             .ticks()
             .into_iter()
@@ -279,10 +403,13 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             .map(|handle| marker(&ruler, handle, drag, grab))
             .collect::<Vec<AnyView>>()
         });
-        // The guide and its badge, while a key or a stop is dragged.
+        // The guide and its badge, while a key, a stop or a side edge is
+        // dragged (`PROSE-UI-382`, `PROSE-UI-450`).
         let guide_ruler = ruler.clone();
         let guide = move || {
-            let held = drag.get()?;
+            let held = drag
+                .get()
+                .filter(|d| d.handle.axis() == RulerAxis::Across)?;
             let x = held.at;
             let text = if held.on == OnRuler::PulledOff {
                 ambre_commands::tr!("Remove", "Retirer").to_owned()
@@ -323,9 +450,10 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
                     }
                 }
             >
-                <div class="ambre-ruler-margin" style:left="0px" style:width=format!("{margin_left}px")></div>
-                <div class="ambre-ruler-margin" style:right="0px" style:width=format!("{margin_right}px")></div>
+                <div class="ambre-ruler-margin" style:left="0px" style:width=margin_left></div>
+                <div class="ambre-ruler-margin" style:right="0px" style:width=margin_right></div>
                 <div class="ambre-ruler-ticks" inner_html=ticks></div>
+                {edges}
                 {keys}
                 {guide}
             </div>
@@ -349,5 +477,119 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
                 {paper}
             </div>
         })
+    };
+    view! {
+        {top}
+        {side}
     }
+}
+
+/// The marks of the vertical scale, as one SVG string, from the sheet's top
+/// edge.
+fn side_marks(ruler: &RulerState) -> String {
+    let marks: String = ruler
+        .ticks_down()
+        .into_iter()
+        .map(|tick| {
+            let y = tick.x.get();
+            match tick.figure {
+                Some(units) => format!(
+                    r#"<text class="num" x="50%" y="{y}" text-anchor="middle" dominant-baseline="central">{}</text>"#,
+                    units.get()
+                ),
+                None => format!(r#"<line class="tick" x1="40%" x2="60%" y1="{y}" y2="{y}"/>"#),
+            }
+        })
+        .collect();
+    format!(r#"<svg width="100%" height="100%" aria-hidden="true">{marks}</svg>"#)
+}
+
+/// The vertical ruler at the left of the canvas: the sheet in view, its top
+/// and bottom margins shaded, and their two edges (`PROSE-UI-446`,
+/// `PROSE-UI-447`). `ruler` holds the sheet at the top of the band, and
+/// `sheet_top` moves it to its place on the canvas. The band keeps its room
+/// in a flow, so the canvas keeps its width, and shows no sheet there
+/// (`PROSE-UI-448`).
+fn side_band<G, F, R>(
+    ruler: &RulerState,
+    origin: Point<Px<Css>>,
+    sheet_top: Memo<Px<View>>,
+    drag: RwSignal<Option<RulerDrag>>,
+    grab: G,
+    follow: F,
+    release: R,
+) -> AnyView
+where
+    G: Fn(&web_sys::PointerEvent, RulerHandle) + Copy + 'static,
+    F: Fn(web_sys::PointerEvent) + Copy + 'static,
+    R: Fn(web_sys::PointerEvent) + Copy + 'static,
+{
+    let sheet = (ruler.sheets == RulerSheets::Pages).then(|| {
+        // A pointer on the canvas, onto the sheet in view.
+        let band = move |y: Px<View>| y - sheet_top.get();
+        let dragged = move |handle: RulerHandle, own: Px<View>| match drag.get() {
+            Some(d) if d.handle == handle => band(d.at),
+            _ => own,
+        };
+        let (top_edge, bottom_edge) = (
+            ruler.handle_at(RulerHandle::MarginTop),
+            ruler.handle_at(RulerHandle::MarginBottom),
+        );
+        let height = ruler.sheet_height;
+        let margin_top = move || format!("{}px", dragged(RulerHandle::MarginTop, top_edge).get());
+        let margin_bottom = move || {
+            format!(
+                "{}px",
+                (height - dragged(RulerHandle::MarginBottom, bottom_edge)).get()
+            )
+        };
+        let guide_ruler = ruler.clone();
+        let guide = move || {
+            let held = drag.get().filter(|d| d.handle.axis() == RulerAxis::Down)?;
+            let at = band(held.at);
+            let text = length_text(guide_ruler.points_at(held.handle, at), guide_ruler.measure);
+            let at = format!("{}px", at.get());
+            Some(
+                view! {
+                    <div class="ambre-ruler-guide" style:top=at.clone()></div>
+                    <div class="ambre-ruler-badge" style:top=at>{text}</div>
+                }
+                .into_any(),
+            )
+        };
+        let edges = [RulerHandle::MarginTop, RulerHandle::MarginBottom]
+            .map(|handle| edge(ruler, handle, ruler.handle_at(handle), band, drag, grab));
+        view! {
+            <div
+                class="ambre-ruler-paper"
+                style:position="absolute"
+                style:top=move || format!("{}px", sheet_top.get().get())
+                style:height=format!("{}px", height.get())
+            >
+                <div class="ambre-ruler-margin" style:top="0px" style:height=margin_top></div>
+                <div class="ambre-ruler-margin" style:bottom="0px" style:height=margin_bottom></div>
+                <div class="ambre-ruler-ticks" inner_html=side_marks(ruler)></div>
+                {edges}
+                {guide}
+            </div>
+        }
+    });
+    view! {
+        <div
+            class="ambre-prose-side-ruler"
+            style:position="fixed"
+            style:left=format!("{}px", (origin.x - RULER_SIDE).get())
+            style:top=format!("{}px", origin.y.get())
+            style:width=format!("{}px", RULER_SIDE.get())
+            style:height=format!("{}px", ruler.canvas_height.get())
+            role="group"
+            aria-label=ambre_commands::tr!("Vertical ruler", "R\u{e8}gle verticale")
+            on:pointermove=follow
+            on:pointerup=release
+            on:pointercancel=move |_| drag.set(None)
+        >
+            {sheet}
+        </div>
+    }
+    .into_any()
 }
