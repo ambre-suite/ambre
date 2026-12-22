@@ -52,7 +52,6 @@ ambre-app | src/host/clipboard.rs | crate::host::clipboard | base64_encode() | r
 ambre-app | src/host/dom.rs | crate::host::dom | desktop() | ret | bool	generic	predicate result
 ambre-app | src/host/dom.rs | crate::host::dom | desktop_in() | ret | bool	generic	predicate result
 ambre-app | src/host/dom.rs | crate::host::dom | is_other_editable() | ret | bool	generic	predicate result
-ambre-app | src/host/links.rs | crate::host::links | is_web_address() | ret | bool	generic	predicate result
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | ClipboardFormat::mime() | ret | &'static str	newtype-inner	the enum's own MIME name, unwrapped at the clipboard API call
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | clipboard_item(entries) | param | &[(ClipboardFormat,Option<&str>)]	foreign-api	each value is the string the ClipboardItem record takes; its type is already a ClipboardFormat
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | publish_item(build) | param | impl Fn(&[(ClipboardFormat,Option<&str>)])->Option<T>	foreign-api	the pairs clipboard_item hands the ClipboardItem record; its type is already a ClipboardFormat
@@ -132,6 +131,9 @@ ambre-app | src/signin.rs | crate::signin | parse_return(query) | param | &str	g
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of Emoji copies into its text
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of Emoji wraps
 ambre-chrome | src/composed.rs | crate::composed | ComposedName::accessible_name(details) | param | &str	free-text	the words an accessible name reads after the name, which a screen reader speaks
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSetting<V>::channel_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a channel
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSettingKey.0 | field | String	newtype-inner	the key of one channel entry, built from a frozen prefix and a channel identifier alone
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSettingKey::as_str() | ret | &str	newtype-inner	the key of one channel entry, for the call into the Loro map
 ambre-client-core | src/docfile.rs | crate::docfile | AMBRE_MAGIC | const | [u8;4]	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOCUMENT_ID_AT | const | usize	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOC_TYPE_AT | const | usize	generic	container byte-layout constant
@@ -1207,6 +1209,8 @@ ambre-core | src/link.rs | crate::link | <LinkUrl as From<String>>::from(text) |
 ambre-core | src/link.rs | crate::link | LinkUrl.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-core | src/link.rs | crate::link | LinkUrl::as_str() | ret | &str	newtype-inner	LinkUrl newtype
 ambre-core | src/link.rs | crate::link | LinkUrl::new(text) | param | String	newtype-inner	LinkUrl newtype
+ambre-core | src/link.rs | crate::link | is_web_address() | ret | bool	generic	predicate result: whether a text is an address the host opens
+ambre-core | src/link.rs | crate::link | is_web_address(text) | param | &str	free-text	the text a peer wrote, a link target or a cell's shown text, ruled on before any LinkUrl is built, so a paint asks per cell with no copy
 ambre-core | src/media.rs | crate::media | <MediaType as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of MediaType copies into its text
 ambre-core | src/media.rs | crate::media | <MediaType as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of MediaType wraps
 ambre-core | src/media.rs | crate::media | KnownMediaType::as_str() | ret | &'static str	newtype-inner	closed-set enum word codec

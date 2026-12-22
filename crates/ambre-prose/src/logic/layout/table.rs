@@ -73,7 +73,7 @@ pub(super) fn table_metrics(
         Len::<Col>::of(cols),
         content_width,
     );
-    // The place moves the whole grid within the text column (`PROSE-UI-426`).
+    // The place moves the whole grid within the text column (`PROSE-UI-435`).
     let spare = (content_width - widths.iter().copied().sum::<Px<Doc>>()).max(Px::<Doc>::ZERO);
     let start = match document::table_place(tree, table) {
         crate::message::TablePlace::Left => Px::<Doc>::ZERO,

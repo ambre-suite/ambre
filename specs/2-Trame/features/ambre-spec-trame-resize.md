@@ -44,10 +44,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-215` | `POST` | A width typed in the column field of the sheet panel MUST be written on each column the selection spans. | this spec section 3; `CHROME-650` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TRAME-UI-216` | `POST` | A height typed in the row field of the sheet panel MUST be written on each row the selection spans. | this spec section 3; `CHROME-650` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TRAME-UI-217` | `FAIL` | Given a size outside the size range of its axis, the field MUST refuse it, keep the stored sizes and say why. | this spec section 3, the size range; `TRAME-UI-181` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TRAME-UI-218` | `FRAME` | A typed size MUST NOT change a line the selection does not span, or the content of a cell. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-221` | `POST` | A width typed in the column field of the sheet panel MUST be written on each column the selection spans. | this spec section 3; `CHROME-650` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-222` | `POST` | A height typed in the row field of the sheet panel MUST be written on each row the selection spans. | this spec section 3; `CHROME-650` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-223` | `FAIL` | Given a size outside the size range of its axis, the field MUST refuse it, keep the stored sizes and say why. | this spec section 3, the size range; `TRAME-UI-181` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-224` | `FRAME` | A typed size MUST NOT change a line the selection does not span, or the content of a cell. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 * **Budget.** none: a resize writes one entry in the size register and repaints, and
   `ambre-spec-budgets.md` budgets no resize. The repaint sits in the frame phases of

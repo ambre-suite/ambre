@@ -362,9 +362,10 @@ impl TrameState {
     ) -> Vec<TrameEvent> {
         // The whole state is read again, so what the import wrote is not.
         drop(self.take_imported());
-        // A peer may have deleted the sheet this reader is on (`TRAME-075`).
+        // A peer may have deleted or hidden the sheet this reader is on
+        // (`TRAME-075`, `TRAME-346`).
         // Leave it before any cache is rebuilt from it.
-        self.leave_a_deleted_sheet(order);
+        self.leave_an_unshown_sheet(order);
         // Rebuild the position <-> id cache first: the merged doc may carry rows
         // or columns this cache does not yet know about. Both the engine reseed
         // and the formatting reseed below resolve cell keys through it.

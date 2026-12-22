@@ -22,4 +22,6 @@ mod stats;
 mod vocabulary;
 
 pub use vocabulary::{CellValueKind, Merge, RowFilter};
-pub use vocabulary::{CondFormatPriority, DisplayCell, FrozenView, SheetTab, TabStrip, TrameEvent};
+pub use vocabulary::{
+    CondFormatPriority, DisplayCell, FrozenView, SheetTab, SheetVisibility, TabStrip, TrameEvent,
+};

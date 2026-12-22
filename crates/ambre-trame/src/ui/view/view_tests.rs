@@ -2844,3 +2844,104 @@ fn an_import_keeps_the_zoom() {
     wired.pump();
     assert_eq!(wired.rig.view.zoom(), zoom, "the import moved the zoom");
 }
+
+impl Rig {
+    /// Press and release the primary button at `(x, y)` with the primary
+    /// modifier held: `Ctrl`, or `Cmd` on a Mac.
+    fn primary_click(&mut self, x: f64, y: f64) {
+        let _ = self.view.handle_input(&InputEvent::PointerDown {
+            at: pointer(x, y),
+            button: PointerButton::Primary,
+            mods: ModifierKeys::PRIMARY,
+        });
+        let _ = self.view.handle_input(&InputEvent::PointerUp {
+            at: pointer(x, y),
+            button: PointerButton::Primary,
+            mods: ModifierKeys::PRIMARY,
+        });
+    }
+
+    /// The addresses the view handed the shell since the last call.
+    fn followed(&self) -> Vec<ambre_core::LinkUrl> {
+        super::link::FOLLOWED.with(|followed| std::mem::take(&mut *followed.borrow_mut()))
+    }
+}
+
+/// `TRAME-UI-217`, `TRAME-UI-220`: a press with the modifier on a cell that
+/// shows a web address hands that address to the shell. The selection stays
+/// as it was, and nothing reaches the Logic thread.
+#[test]
+fn a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let _ = rig.sent();
+    let _ = rig.followed();
+    rig.store((2, 1), "https://ambre.dev/a", " https://ambre.dev/a ");
+    let before = rig.view.state.selection.clone();
+    let (x, y) = rig.cell_mid(2, 1);
+    rig.primary_click(x, y);
+    assert_eq!(
+        rig.followed(),
+        vec![ambre_core::LinkUrl::from("https://ambre.dev/a")]
+    );
+    assert_eq!(rig.view.state.selection, before);
+    rig.frame();
+    assert!(!writes(&rig.sent()));
+}
+
+/// `TRAME-UI-219`: a cell that shows no web address follows nothing, so the
+/// modifier adds it as a second rectangle, as it adds any cell.
+#[test]
+fn a_press_with_the_modifier_on_a_cell_that_is_no_link_adds_it() {
+    let mut rig = Rig::new();
+    rig.frame();
+    let _ = rig.followed();
+    for (col, shown) in [
+        (1, "javascript:alert(1)"),
+        (2, "ambre.dev"),
+        (3, "https://a b"),
+    ] {
+        rig.store((2, col), shown, shown);
+        let (x, y) = rig.cell_mid(2, col);
+        rig.primary_click(x, y);
+        assert!(
+            rig.view
+                .state
+                .selection
+                .contains(CellPos::new(Pos::new(2), Pos::new(col))),
+            "{shown}"
+        );
+    }
+    assert!(rig.view.state.selection.is_multi());
+    assert!(rig.followed().is_empty());
+}
+
+/// `TRAME-UI-218`: the pointer shows the link cursor over a link cell, a
+/// covered cell of a merged link included. Any other cell shows the default
+/// cursor.
+#[test]
+fn the_pointer_shows_the_link_cursor_over_a_link_alone() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.store((1, 1), "https://ambre.dev", "https://ambre.dev");
+    rig.store((1, 3), "plain", "plain");
+    let hover = |rig: &mut Rig, (row, col): (u32, u32)| {
+        let (x, y) = rig.cell_mid(row, col);
+        let _ = rig
+            .view
+            .handle_input(&InputEvent::PointerMove { at: pointer(x, y) });
+        rig.view.hover_cursor
+    };
+    assert_eq!(hover(&mut rig, (1, 1)), GridCursor::Pointer);
+    assert_eq!(hover(&mut rig, (1, 3)), GridCursor::Unset);
+    if let Some(master) = rig
+        .view
+        .state
+        .cell_cache
+        .get_mut(&CellPos::new(Pos::new(1), Pos::new(1)))
+    {
+        master.merge_span = Some(span(1, 2));
+    }
+    rig.store((1, 2), "", "");
+    assert_eq!(hover(&mut rig, (1, 2)), GridCursor::Pointer);
+}

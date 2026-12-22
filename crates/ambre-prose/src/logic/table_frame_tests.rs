@@ -193,7 +193,7 @@ fn a_header_row_inserted_or_deleted_moves_the_count() {
 }
 
 /// A table is drawn at the left, the centre or the right of the text column,
-/// as it stores (`PROSE-UI-426`).
+/// as it stores (`PROSE-UI-435`).
 #[test]
 fn a_table_is_drawn_at_its_place() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);

@@ -145,6 +145,17 @@ pub(crate) fn sidebar_fold(
     open
 }
 
+/// Carries one change the view asks of the account to the Logic thread
+/// (`SETTINGS-012`): a mute, a hide or a show of a channel.
+pub(crate) fn setting_sender(outbox: crate::outbox::ShellOutbox) -> Callback<SettingChange> {
+    let outbox = StoredValue::new_local(outbox);
+    Callback::new(move |change| {
+        outbox.with_value(|outbox| {
+            outbox.send(ambre_logic::app::LogicCommand::ChangeSetting { change });
+        });
+    })
+}
+
 /// Whether the sidebar shows its body for the fold the account holds.
 const fn sidebar_openness(fold: SidebarFold) -> ambre_chrome::Openness {
     match fold {

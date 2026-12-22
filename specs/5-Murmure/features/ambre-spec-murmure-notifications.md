@@ -111,6 +111,9 @@ A hidden tab gets no animation frame, so a timer runs the relay instead (`CANVAS
    (`MURMURE-265`). A click opens the client, which decrypts the message.
 
 **The level has two copies.** The user settings hold the level the interface reads (`MURMURE-268`).
+It is the entry `notify.` and the channel of the `murmure` section, read as
+`ChannelPrefs::level` (`SETTINGS-068`). An unset entry takes the default of `MURMURE-267`, and a
+mute writes `mentions` (`features/ambre-spec-murmure-sidebar.md`, `MURMURE-278`).
 The relay holds a copy, since it alone decides which push to send. A large channel starts at
 mentions, so a busy room wakes nobody for every line (`MURMURE-267`).
 

@@ -48,8 +48,8 @@ pub use command::{
 };
 pub use event::{
     CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, Merge,
-    NumericStats, RowFilter, SheetTab, TabStrip, TrameConstruct, TrameEvent, TrameRefusal,
-    TrameReport,
+    NumericStats, RowFilter, SheetTab, SheetVisibility, TabStrip, TrameConstruct, TrameEvent,
+    TrameRefusal, TrameReport,
 };
 pub use features::{
     CondFormatKind, CondStyle, FillMode, HeaderRow, InvalidNumberBounds, NumberBounds, Percent,
