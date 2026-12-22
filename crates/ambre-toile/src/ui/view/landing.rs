@@ -1,0 +1,211 @@
+//! The creation in flight: its draft stays on screen, and the board input
+//! waits, until the frame that holds the new element lands (`TOILE-UI-463`,
+//! `TOILE-UI-464`).
+
+use super::*;
+use ambre_core::{FracMs, TimeSpan};
+use std::collections::VecDeque;
+
+/// The longest the view holds a creation's draft and its deferred input
+/// while the Logic thread does not answer (`ambre-spec-budgets.md`
+/// section 2). Past it the input goes to the board as it stands.
+pub(super) const LANDING_WAIT: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(250.0);
+
+/// The most input events one creation in flight defers. The next event
+/// ends the wait, so a flood never grows the queue without bound.
+const DEFERRED_MAX: ambre_core::Count<DeferredInputs> =
+    ambre_core::Count::<DeferredInputs>::new(256);
+
+/// The input events a creation in flight holds back.
+enum DeferredInputs {}
+
+impl ambre_core::NarrowCount for DeferredInputs {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("DeferredInputs");
+}
+
+/// Where an input event goes while a creation waits on its frame.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Route {
+    /// It reads the board, so it waits for the frame that holds the element.
+    Board,
+    /// It goes to the text pipe, which reads no board element.
+    Pipe,
+}
+
+/// Where the answer to a creation stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Stage {
+    /// Sent, and the Logic thread has not named the element yet.
+    Sent,
+    /// Named by `ElementCreated`. The frame that holds it comes next.
+    Created,
+}
+
+/// One `CreateElement` the view sent and the board does not show yet.
+///
+/// The Logic thread mints the element, so the view holds no element to
+/// paint or to hit-test before the answer. The release clears the gesture
+/// draft at once. Without this hold, the board shows nothing where the user
+/// drew, and a press in that window misses the new element.
+pub(super) struct Landing {
+    token: ambre_bus::Token<ElementCreation>,
+    stage: Stage,
+    /// What the gesture showed at its release, painted until the frame lands.
+    draft: Option<Preview>,
+    /// The frame clock of the first frame planned since the send.
+    since: Option<Instant<PageLoad>>,
+    /// The board input that came since the send, in order.
+    deferred: VecDeque<InputEvent>,
+}
+
+impl Landing {
+    /// The draft painted in place of the element the board does not hold yet.
+    pub(super) fn draft(&self) -> Option<&Preview> {
+        self.draft.as_ref()
+    }
+}
+
+/// The draft of a creation, from the command alone: a shape placed by a
+/// click had no drag to preview.
+fn draft_of(cmd: &ToileCommand) -> Option<Preview> {
+    match cmd {
+        ToileCommand::CreateElement {
+            kind: ElementKind::Shape(kind),
+            at,
+            size,
+            ..
+        } => Some(Preview::Shape {
+            kind: *kind,
+            rect: Rect::from_origin_size(*at, *size),
+        }),
+        _ => None,
+    }
+}
+
+/// Where an input event goes. Typed text and a composition go to the text
+/// pipe; every other event reads the board.
+fn route(ev: &InputEvent) -> Route {
+    match ev {
+        InputEvent::Text { .. }
+        | InputEvent::CompositionUpdate { .. }
+        | InputEvent::CompositionEnd { .. } => Route::Pipe,
+        _ => Route::Board,
+    }
+}
+
+impl ToileView {
+    /// Stamp a creation with a fresh token, and return the draft that stands
+    /// for it until it lands. `shown` is the preview of the gesture at its
+    /// release.
+    pub(super) fn stamp_creation(
+        &mut self,
+        cmd: &mut ToileCommand,
+        shown: Option<Preview>,
+    ) -> Option<(ambre_bus::Token<ElementCreation>, Option<Preview>)> {
+        let ToileCommand::CreateElement { correlate, .. } = cmd else {
+            return None;
+        };
+        let token = self.next_create_token;
+        self.next_create_token = token.next();
+        *correlate = Some(token);
+        let draft = draft_of(cmd).or(shown);
+        Some((token, draft))
+    }
+
+    /// Hold a sent creation until its frame lands (`TOILE-UI-463`).
+    pub(super) fn await_landing(
+        &mut self,
+        token: ambre_bus::Token<ElementCreation>,
+        draft: Option<Preview>,
+    ) {
+        // A creation sent while another waits keeps the input already
+        // deferred: it replays after both, in the order it came.
+        let deferred = self
+            .landing
+            .take()
+            .map(|landing| landing.deferred)
+            .unwrap_or_default();
+        self.landing = Some(Landing {
+            token,
+            stage: Stage::Sent,
+            draft,
+            since: None,
+            deferred,
+        });
+        self.overlay_dirty = true;
+    }
+
+    /// Defer `ev` while a creation waits on its frame (`TOILE-UI-464`).
+    /// Answers `Yes` when the queue took the event. A full queue ends the
+    /// wait, and the event then goes to the board.
+    pub(super) fn defer_input(&mut self, ev: &InputEvent) -> Consumed {
+        if route(ev) == Route::Pipe {
+            return Consumed::No;
+        }
+        let Some(landing) = self.landing.as_mut() else {
+            return Consumed::No;
+        };
+        if ambre_core::Count::<DeferredInputs>::of(landing.deferred.len()) >= DEFERRED_MAX {
+            self.land();
+            return Consumed::No;
+        }
+        landing.deferred.push_back(ev.clone());
+        Consumed::Yes
+    }
+
+    /// Read one Logic-thread event against the creation in flight.
+    pub(super) fn landing_heard(&mut self, ev: &ToileEvent) {
+        let Some(landing) = self.landing.as_mut() else {
+            return;
+        };
+        match (landing.stage, ev) {
+            (Stage::Sent, ToileEvent::ElementCreated { correlate, .. })
+                if *correlate == Some(landing.token) =>
+            {
+                landing.stage = Stage::Created;
+            }
+            // The Logic thread answers a creation it refuses with an error,
+            // and with no frame.
+            (Stage::Sent, ToileEvent::Error(_)) => self.land(),
+            (Stage::Created, ToileEvent::ViewportData(_)) => self.land(),
+            _ => {}
+        }
+    }
+
+    /// Give up on a creation the Logic thread has not answered within
+    /// [`LANDING_WAIT`]: the board takes its input as it stands.
+    pub(super) fn landing_deadline(&mut self, now: Instant<PageLoad>) {
+        let Some(landing) = self.landing.as_mut() else {
+            return;
+        };
+        let since = *landing.since.get_or_insert(now);
+        if now - since > LANDING_WAIT {
+            tracing::warn!("Toile: no answer to a creation in time, the input goes on");
+            self.land();
+        }
+    }
+
+    /// End the wait: drop the draft, and queue the deferred input for the
+    /// replay that follows the drain.
+    fn land(&mut self) {
+        if let Some(landing) = self.landing.take() {
+            self.replay.extend(landing.deferred);
+            self.overlay_dirty = true;
+        }
+    }
+
+    /// Hand the input deferred behind a creation to the board, in order. An
+    /// event that meets a new creation waits again behind it.
+    pub(super) fn replay_input(&mut self) {
+        while let Some(ev) = self.replay.pop_front() {
+            let _ = self.handle_input(&ev);
+        }
+    }
+
+    /// Drop the creation in flight and its input: the board is gone.
+    pub(super) fn forget_landing(&mut self) {
+        self.landing = None;
+        self.replay.clear();
+    }
+}

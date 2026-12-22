@@ -55,6 +55,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-253` | `FAIL` | A connector released anywhere but on a second element MUST emit nothing. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::connector_release_on_empty_emits_nothing` | none | verified |
 | `TOILE-UI-254` | `FAIL` | A pen path of fewer than two nodes MUST emit nothing. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::a_pen_finish_on_one_node_emits_nothing` -- the finishing double-click lands a duplicate node, and the count is taken after it is dropped | none | verified |
 | `TOILE-UI-407` | `POST` | Resizing a rotated element MUST hold the corner opposite the dragged handle fixed in world space. | this spec section 2 | `ambre_toile::ui::tool::machine::tests::resize_rotated_pins_the_opposite_corner_in_world_space` -- a corner drag at 30 degrees leaves the opposite corner where it was, and at no rotation matches the upright resize | none | verified |
+| `TOILE-UI-463` | `POST` | A shape drawn with a creation tool MUST stay on screen from its release until the frame that holds it lands. | this spec section 2; `ambre-spec-budgets.md` section 2 | `ambre_toile::ui::view::driver::view_tests::a_drawn_shape_stays_on_screen_until_its_frame_lands` -- the paint after the release equals the paint of the drag, and the landed shape replaces its draft | none | verified |
+| `TOILE-UI-464` | `POST` | Board input that comes before the frame of a creation MUST apply, in order, on a board that holds the created element. | this spec section 2; `ambre-spec-budgets.md` section 2 | `ambre_toile::ui::view::driver::view_tests::a_press_after_a_creation_waits_for_its_frame` -- a click sent before the answer selects the new shape once it lands; `ambre_toile::ui::view::driver::view_tests::an_unanswered_creation_gives_the_input_back` -- a refusal, and a wait past its bound, give the input back; `ambre_belt::toile::tests::a_tool_key_arms_the_press_that_follows_it` -- in the browser, a click in the task of the drag selects the rectangle | none | verified |
 
 ### 1.4 Hold `Space` to pan
 
@@ -95,7 +97,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the machine is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What it emits is a command; what it streams mid-gesture is
   presence, sealed by the Sync worker like any other frame (`ZK-005`).
-* **Verification.** 37 `verified`. What holds is the machine: the modes, the transitions and the
+* **Verification.** 39 `verified`. What holds is the machine: the modes, the transitions and the
   command each gesture ends in. A `Space` drag pans on the host view, and a placed note or text
   reverts the tool. The browser tier holds the release of `Space` and a press right after a tool
   key.
@@ -160,6 +162,12 @@ a text of 200 by 40 px (`TOILE-UI-249`).
 per-element override a presentation transition uses, so the object itself follows the drag. Nothing
 is written while the pointer is down. The gesture costs no round trip and no history entry, and the
 release still commits one undo item.
+
+**A creation lands on a later frame.** The Logic thread mints the element, so the view holds no
+element to paint or to hit-test until the answer drains. Until that frame, the view paints the draft
+of the release in its place (`TOILE-UI-463`). It also holds the board input that comes in that
+window and replays it in order once the frame lands (`TOILE-UI-464`). A refusal ends the wait, and so
+does the bound of `ambre-spec-budgets.md` section 2. The input then goes to the board as it stands.
 
 **Cancelling.** `Escape` and a tool switch both drop the draft. `Escape` also re-arms Select, so an
 abandoned creation tool stops placing elements on the next click (`TOILE-UI-009`).

@@ -144,6 +144,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` A drawn shape shows at once | MVP | the release cleared the draft of a creation, and the board showed nothing until the frame of the Logic thread's answer. A click in that window missed the new shape, the flake of `a_tool_key_arms_the_press_that_follows_it`. Done when `TOILE-UI-463` and `TOILE-UI-464` read `verified` |
 
 ### Prose
 

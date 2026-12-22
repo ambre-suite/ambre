@@ -117,6 +117,11 @@ pub(crate) async fn deselect(page: &Page) {
 /// `TOILE-UI-394`: the tool key and the drag are dispatched in one task, so
 /// no frame runs between them. The drag still draws the rectangle. Driven
 /// input cannot show this: the driver lets a frame pass between two ticks.
+///
+/// `TOILE-UI-464`: the `v` key and the click ride the same task, before the
+/// Logic thread answers the creation. The click waits for the frame that
+/// holds the rectangle, and selects it. A click sent by the driver after the
+/// script raced that frame, and missed the rectangle now and then.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
     not(feature = "browser"),
@@ -137,12 +142,14 @@ async fn a_tool_key_arms_the_press_that_follows_it() {
              c.dispatchEvent(new PointerEvent('pointermove', at(360, 250))); \
              c.dispatchEvent(new PointerEvent('pointermove', at(420, 300))); \
              c.dispatchEvent(new PointerEvent('pointerup', { ...at(420, 300), buttons: 0 })); \
+             document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', code: 'KeyV', bubbles: true })); \
+             document.activeElement.dispatchEvent(new KeyboardEvent('keyup', { key: 'v', code: 'KeyV', bubbles: true })); \
+             c.dispatchEvent(new PointerEvent('pointerdown', at(360, 250))); \
+             c.dispatchEvent(new PointerEvent('pointerup', { ...at(360, 250), buttons: 0 })); \
              done(true);",
             json!([]),
         )
         .await;
-    page.browser.perform(json!([key("v")])).await;
-    click(&page, (360.0, 250.0)).await;
     page.wait_announced("Rectangle").await;
 }
 

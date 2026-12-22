@@ -4141,3 +4141,110 @@ fn a_note_under_edit_shrinks_its_body_as_it_is_typed() {
     );
     assert_eq!(shrunk, committed, "the size the board draws");
 }
+
+/// The token of the creation the view sent since the last call.
+fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::ElementCreation>> {
+    rig.sent().iter().find_map(|c| match c {
+        ToileCommand::CreateElement { correlate, .. } => *correlate,
+        _ => None,
+    })
+}
+
+/// `TOILE-UI-463`: a shape drawn with the tool stays on screen from its
+/// release until the frame that holds it lands. The release used to clear
+/// the draft at once, and the board showed nothing for the Logic round trip.
+#[test]
+fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    let from = rig.screen(100.0, 100.0);
+    let to = rig.screen(220.0, 180.0);
+    rig.press(from);
+    rig.input(InputEvent::PointerMove {
+        at: pointer(to.0, to.1),
+    });
+    let drawing = rig.paint();
+    rig.release(to);
+    let released = rig.paint();
+    assert_eq!(
+        released.ops(),
+        drawing.ops(),
+        "the release still shows the drawn shape"
+    );
+    let token = created_token(&mut rig).expect("the drag creates a shape");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("s"),
+        correlate: Some(token),
+    });
+    assert_eq!(rig.paint().ops(), drawing.ops(), "named, not yet framed");
+    let landed = DisplayNode::Element(shape("s", Rect::new(100.0, 100.0, 220.0, 180.0)));
+    rig.show(vec![landed.clone()]);
+    let mut alone = Rig::new();
+    alone.show(vec![landed]);
+    assert_eq!(
+        rig.paint().ops(),
+        alone.paint().ops(),
+        "the landed shape replaces its draft"
+    );
+}
+
+/// `TOILE-UI-464`: a press that comes before the frame of a creation waits
+/// for it, so it selects the shape the user just drew. The belt flake of
+/// `a_tool_key_arms_the_press_that_follows_it` was this press, read
+/// against a board that did not hold the shape yet.
+#[test]
+fn a_press_after_a_creation_waits_for_its_frame() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut rig, (100.0, 100.0), (220.0, 180.0));
+    let token = created_token(&mut rig).expect("the drag creates a shape");
+    rig.view.set_tool(Tool::Select);
+    rig.click(160.0, 140.0);
+    assert!(rig.view.selection.is_empty(), "nothing to select yet");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("s"),
+        correlate: Some(token),
+    });
+    rig.show(vec![DisplayNode::Element(shape(
+        "s",
+        Rect::new(100.0, 100.0, 220.0, 180.0),
+    ))]);
+    assert_eq!(rig.view.selection, vec![eid("s")]);
+}
+
+/// `TOILE-UI-464`: a creation the Logic thread refuses, or leaves
+/// unanswered past the wait, gives the deferred input back to the board.
+#[test]
+fn an_unanswered_creation_gives_the_input_back() {
+    let mut refused = Rig::with_stickies(&[("a", A)]);
+    refused.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut refused, (400.0, 300.0), (500.0, 380.0));
+    refused.view.set_tool(Tool::Select);
+    refused.click(50.0, 50.0);
+    assert!(refused.view.selection.is_empty());
+    refused.answer(ToileEvent::Error(crate::message::ToileError::UnusableSize));
+    assert_eq!(refused.view.selection, vec![eid("a")], "a refusal");
+
+    let mut silent = Rig::with_stickies(&[("a", A)]);
+    silent.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut silent, (400.0, 300.0), (500.0, 380.0));
+    silent.view.set_tool(Tool::Select);
+    silent.click(50.0, 50.0);
+    let plan = |rig: &mut Rig, ms: f64| {
+        rig.view
+            .plan_repaint(Instant::<PageLoad>::new(ms), ambre_canvas::HudTick::Idle);
+    };
+    plan(&mut silent, 1_000.0);
+    plan(
+        &mut silent,
+        1_000.0 + super::super::landing::LANDING_WAIT.get(),
+    );
+    assert!(silent.view.selection.is_empty(), "within the wait");
+    plan(
+        &mut silent,
+        1_001.0 + super::super::landing::LANDING_WAIT.get(),
+    );
+    assert_eq!(silent.view.selection, vec![eid("a")], "past the wait");
+}

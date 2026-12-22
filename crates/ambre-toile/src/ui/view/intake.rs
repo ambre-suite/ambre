@@ -8,6 +8,7 @@ impl ToileView {
     /// Canvas-side reaction to one `ToileEvent`. Exhaustive: a new variant must
     /// fail the build here rather than be dropped silently.
     pub(super) fn dispatch(&mut self, ev: ToileEvent) {
+        self.landing_heard(&ev);
         match ev {
             // The pixels behind an address this view asked for (`toile-media`).
             // They land in the store the render walk consults, and the next

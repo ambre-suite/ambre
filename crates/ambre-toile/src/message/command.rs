@@ -66,9 +66,10 @@ pub enum ToileCommand {
         /// note in the picked palette colour atomically (one element, one undo
         /// item). `None` keeps the per-kind default. See `toile-styles`.
         fill: Option<Rgba>,
-        /// A request token the engine echoes in `ElementCreated`, so a
-        /// deferred open claims the element this command created and no other
-        /// (`TOILE-UI-194`). `None` when no deferred open is pending.
+        /// A request token the engine echoes in `ElementCreated`. The view
+        /// then claims the element this command created and no other. A
+        /// deferred open reads it (`TOILE-UI-194`), and so does the wait on
+        /// its frame (`TOILE-UI-463`). `None` when the sender awaits no reply.
         correlate: Option<ambre_bus::token::Token<ElementCreation>>,
     },
     MoveElements {

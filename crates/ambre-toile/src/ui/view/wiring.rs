@@ -262,6 +262,8 @@ impl ToileView {
             anim_overrides: HashMap::default(),
             gesture_overrides: HashMap::default(),
             gesture_commit_pending: false,
+            landing: None,
+            replay: std::collections::VecDeque::new(),
             images: HashMap::default(),
             media_requested: HashSet::default(),
             media_retry: false,

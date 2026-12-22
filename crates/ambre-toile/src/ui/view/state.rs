@@ -380,6 +380,13 @@ pub struct ToileView {
     /// next display update clears the flag and the overrides together.
     pub(super) gesture_commit_pending: bool,
 
+    /// The creation sent and not yet shown: its draft stays on screen and
+    /// the board input waits behind it (`TOILE-UI-463`, `TOILE-UI-464`).
+    pub(super) landing: Option<super::landing::Landing>,
+    /// The input a landed creation released, handed to the board in order
+    /// once the frame's drain ends (`TOILE-UI-464`).
+    pub(super) replay: std::collections::VecDeque<InputEvent>,
+
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the
     /// thumbnail first, then the full picture while the frame wants it sharp
