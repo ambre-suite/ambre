@@ -2,7 +2,9 @@
 
 use super::super::label::{LABEL_FONT_SIZE, label_rect};
 use super::ink::{SHAPE_LABEL_SIZE, shape_ink, sticky_ink};
-use super::paths::{arrow_head, ellipse_path, polyline_path, rect_path, roundrect_path};
+use super::paths::{
+    arrow_head, ellipse_path, polyline_path, rect_path, roundrect_into, roundrect_path,
+};
 use crate::logic::animate::AnimatedElement;
 use crate::message::{
     DisplayConnector, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementStyle,
@@ -557,15 +559,15 @@ fn paint_element<S: DrawSurface>(
             // by its growth, as a blur rounds it.
             let corner = f64::from(style.corner.get());
             let shade = Brush::Solid(style_color(super::note::SHADOW_LAYER, style.opacity));
+            // One path serves every layer and the card: six allocations fewer per note.
+            let mut path = BezPath::with_capacity(10);
             for layer in super::note::sticky_shadow_layers(bounds) {
                 let grown = (layer.width() - bounds.width()) / 2.0;
-                surface.fill_path(&roundrect_path(layer, (corner + grown).max(0.0)), &shade);
+                roundrect_into(&mut path, layer, (corner + grown).max(0.0));
+                surface.fill_path(&path, &shade);
             }
-            fill_and_stroke(
-                surface,
-                &roundrect_path(bounds, f64::from(style.corner.get())),
-                &style,
-            );
+            roundrect_into(&mut path, bounds, corner);
+            fill_and_stroke(surface, &path, &style);
         }
         DisplayGeom::Text(_) => {}
         DisplayGeom::Group => {} // paints nothing

@@ -45,16 +45,34 @@ async fn the_local_store_is_asked_to_persist() {
 )]
 async fn a_refused_write_evicts_what_the_relay_holds_then_retries() {
     let page = Page::new_document("trame").await;
-    let held = document_key(&page).await;
+    // A row key names a document by its tag alone (`RESID-036`). Other
+    // documents of the user land as the page settles, so the rows are read
+    // once they stop changing. The tag the three edits then write most
+    // rows under is the first document's: `held`.
+    let before = settled_keys(&page).await;
     type_cells(&page, 3).await;
     let deadline = std::time::Instant::now() + STEP;
-    while stored(&page, &held).await == 0 {
+    let held = loop {
+        let mut fresh: Vec<String> = stored_keys(&page)
+            .await
+            .into_iter()
+            .filter(|k| !before.contains(k))
+            .map(|k| document_tag(&k).to_owned())
+            .collect();
+        fresh.sort();
+        let most = fresh
+            .chunk_by(|a, b| a == b)
+            .max_by_key(|run| run.len())
+            .and_then(|run| run.first().cloned());
+        if let Some(tag) = most {
+            break tag;
+        }
         assert!(
             std::time::Instant::now() < deadline,
             "the first document was never stored"
         );
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-    }
+    };
     // A route change within the page closes the first document without a
     // reload. Its view is gone, and once Sync holds it light the relay has
     // every change: the store may then evict its copy (`RESID-019`).
@@ -73,7 +91,6 @@ async fn a_refused_write_evicts_what_the_relay_holds_then_retries() {
         stored(&page, &held).await > 0,
         "the route change evicted the first copy"
     );
-    let open = document_key(&page).await;
     page.browser.script(FULL_QUOTA, json!([])).await;
     type_cells(&page, 1).await;
     page.wait_toast("This device is out of storage.").await;
@@ -82,9 +99,10 @@ async fn a_refused_write_evicts_what_the_relay_holds_then_retries() {
         .script("return window.__beltRefused;", json!([]))
         .await;
     let refused = refused.as_array().cloned().unwrap_or_default();
+    // Every refused key is the open document's: the first is closed.
     let tries = refused
         .iter()
-        .filter(|k| k.as_str().is_some_and(|k| k.starts_with(&open)))
+        .filter(|k| k.as_str().is_some_and(|k| !k.starts_with(&held)))
         .count();
     assert!(
         tries >= 2,
@@ -116,39 +134,69 @@ const FULL_QUOTA: &str = "window.__beltRefused = []; \
       return request; \
     };";
 
-/// The key prefix the store gives the open document: its id in hex.
-async fn document_key(page: &Page) -> String {
-    let path = page
-        .browser
-        .script("return location.pathname;", json!([]))
-        .await;
-    let id = path
-        .as_str()
-        .and_then(|p| p.rsplit('/').next())
-        .expect("a document route");
-    id.replace('-', "")
+/// The tag of the document a snapshot or delta key names: its first 32 hex
+/// digits. A snapshot is keyed by the tag alone, and a delta by the tag then
+/// a colon.
+fn document_tag(key: &str) -> &str {
+    key.split(':').next().unwrap_or(key)
 }
 
-/// How many snapshots and deltas the store holds under the key `prefix`.
-async fn stored(page: &Page, prefix: &str) -> u64 {
+/// Every snapshot and delta key of the signed-in user's database, the one
+/// named `ambre-store-` and the tag of the user (`RESID-037`). None before
+/// the database exists.
+async fn stored_keys(page: &Page) -> Vec<String> {
     page.browser
         .script_async(
-            "const [prefix, done] = arguments; \
-             const open = indexedDB.open('ambre-persistence'); \
-             open.onerror = () => done(0); \
-             open.onsuccess = async () => { \
-               const db = open.result; let n = 0; \
+            "const done = arguments[arguments.length - 1]; \
+             (async () => { \
+               const dbs = await indexedDB.databases(); \
+               const mine = dbs.find(d => d.name.startsWith('ambre-store-')); \
+               if (!mine) return []; \
+               const db = await new Promise((ok, no) => { \
+                 const open = indexedDB.open(mine.name); \
+                 open.onsuccess = () => ok(open.result); open.onerror = no; }); \
+               const all = []; \
                for (const s of ['snapshots', 'deltas']) { \
+                 if (!db.objectStoreNames.contains(s)) continue; \
                  const keys = await new Promise(ok => { \
                    const q = db.transaction(s).objectStore(s).getAllKeys(); \
                    q.onsuccess = () => ok(q.result); q.onerror = () => ok([]); }); \
-                 n += keys.filter(k => String(k).startsWith(prefix)).length; } \
-               db.close(); done(n); };",
-            json!([prefix]),
+                 all.push(...keys.map(String)); } \
+               db.close(); return all; \
+             })().then(done, () => done([]));",
+            json!([]),
         )
         .await
-        .as_u64()
-        .unwrap_or(0)
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|k| k.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// The keys of the store once two reads a second apart agree: the rows the
+/// page writes as it opens have landed.
+async fn settled_keys(page: &Page) -> Vec<String> {
+    let deadline = std::time::Instant::now() + STEP;
+    let mut last = stored_keys(page).await;
+    loop {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        let now = stored_keys(page).await;
+        if now == last || std::time::Instant::now() >= deadline {
+            return now;
+        }
+        last = now;
+    }
+}
+
+/// How many snapshots and deltas the store holds of the document tagged
+/// `tag`.
+async fn stored(page: &Page, tag: &str) -> usize {
+    stored_keys(page)
+        .await
+        .iter()
+        .filter(|k| document_tag(k) == tag)
+        .count()
 }
 
 /// Clicks the first cells and types one line into each of `n` of them.

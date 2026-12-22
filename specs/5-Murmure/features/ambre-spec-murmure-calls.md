@@ -94,6 +94,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-591` | `POST` | The leave the relay counts as the last of a call MUST write the end into its call message. | this spec section 3, the end of a call; `CALL-069` | `ambre_murmure::logic::call_tests::the_last_leave_writes_an_end_every_member_reads`; `ambre_sync::call_link::tests::a_start_is_heard_once_seated_and_the_last_leave_asks_for_the_end`; `ambre_sync::call_link::tests::a_leave_with_no_answer_ends_the_call_and_writes_no_end`; `ambre_logic::channels::tests::a_start_and_a_last_leave_heard_write_the_call_message_and_its_end`; `ambre_belt::murmure::tests::a_call_message_shows_who_is_in_the_call_until_it_ended` -- browser tier, under Chrome and under Firefox | none | verified |
 | `MURMURE-593` | `FAIL` | Given a delta that writes an end under another member's key, every client MUST refuse the delta. | this spec section 3, the end of a call; `MURMURE-094` | `ambre_murmure::logic::call_tests::an_end_under_another_members_key_is_refused` | none | verified |
+| `MURMURE-910` | `FAIL` | Given an end key or an end cue of one member while the relay names a seat in the call, every reader MUST keep showing the call live, and the sidebar MUST keep its call. | this spec section 3, the end of a call; `MURMURE-592`; `MURMURE-691` | `ambre_murmure::logic::call_tests::an_end_key_ends_no_call_the_relay_names_a_seat_of`; `ambre_logic::unopened::tests::a_channel_never_opened_shows_the_live_call_its_cue_or_the_listing_names` -- a later ring adds its call beside the first, and an end cue only asks again | none | verified |
 | `MURMURE-598` | `FRAME` | Writing the end MUST NOT change the call message beyond the entry of its writer. | this spec section 3, the end of a call; `MURMURE-095` | `ambre_murmure::logic::call_tests::the_last_leave_writes_an_end_every_member_reads` -- the message reads the same but its call | none | verified |
 
 ### 1.6 The call controls
@@ -136,7 +137,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-687` | `OBS` | While the call is widened and receives a screen or holds a pin, the video region MUST lay out the scene: the screen, else the pinned tile, across the region, with the other tiles in a strip beside it. | this spec section 3, the video region; `MURMURE-629` | `ambre_murmure::ui::call_videos::layout::tests::a_screen_or_a_pin_widened_lays_out_the_scene` | none | verified |
 | `MURMURE-688` | `OBS` | While a participant on another page speaks, the arrow toward that page MUST be marked. | this spec section 3, the video region; `MURMURE-653` | `ambre_murmure::ui::call_videos::layout::tests::a_speaker_on_another_page_marks_the_arrow_toward_it` | none | verified |
 | `MURMURE-656` | `OBS` | While the camera of the member goes into the call, its own tile MUST draw its picture, mirrored. | this spec section 3, the video region; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-015`, `CALL-100`) | `ambre_murmure::ui::call_videos::layout::tests::the_own_tile_draws_the_camera_mirrored_while_it_is_on`; `ambre_canvas::video::tests::a_mirrored_picture_swaps_its_left_and_right`; `ambre_app::call_stage::tests::the_own_camera_reaches_the_render_runtime_while_it_is_on` -- wasm tier: the track of the camera reaches the render runtime and leaves it once the camera stops | none | verified |
-| `MURMURE-653` | `OBS` | The tile of a participant whose received audio carries speech MUST be outlined, until the hold of `ambre-spec-budgets.md section 1` after its last speech. | this spec section 3, the video region; `ZK-025` | `ambre_murmure::ui::call_videos::layout::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the level of speech, the hold and the outline of that tile alone; `ambre_app::call_stage::tests::the_level_of_a_slot_is_that_of_its_latest_source` -- wasm tier: the page reads the level of a receiver from the source it heard last | none | verified |
+| `MURMURE-653` | `OBS` | The tile of a participant whose received audio carries speech MUST be outlined, until the hold of `ambre-spec-budgets.md section 1` after its last speech. | this spec section 3, the video region; `ZK-025` | `ambre_murmure::ui::call_videos::layout::tests::a_member_who_speaks_is_outlined_for_the_hold` -- the level of speech, the hold and the outline of that tile alone; `ambre_app::call_stage::tests::the_level_of_a_slot_is_read_from_its_decoded_audio` -- wasm tier: a tone reads past the level of speech, a silent track under it | none | verified |
 
 ### 1.10 Turn the camera on or off
 
@@ -164,6 +165,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-644` | `POST` | On the page of the caller, a decline or the ring timeout with no answer MUST end the ring and hang up the call, and another member admitted into the call MUST end the ring with no hang-up. | this spec section 3, the ring; `MURMURE-604` | `ambre_murmure::ui::call_ring::tests::a_decline_or_the_timeout_ends_the_ring_of_the_caller`; `ambre_logic::channels::tests::a_decline_opens_the_channel_and_writes_its_end_once_open` -- the end of a decline leaves under a decline cue | none | verified |
 | `MURMURE-647` | `FRAME` | A ring MUST NOT show the relay anything beyond the call message, and, on a decline, the open of its channel and the end of the member who declines. | this spec section 3, the ring; `1-Foundations/ambre-spec-zero-knowledge.md section 2` (`ZK-001`); `1-Foundations/ambre-spec-residency.md section 3` | type-level -- the cue rides the activity summary, which the Sync worker seals inside its update, and no command of the Sync worker names a ring; `ambre_logic::channels::tests::a_decline_opens_the_channel_and_writes_its_end_once_open` -- the decline asks for the channel, then leaves as one update of its segment | none | verified |
 | `MURMURE-648` | `FAIL` | Given a ring cue older than the ring timeout, or a page in a call, the page MUST NOT ring. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout` -- a cue replayed past the timeout and a page on the line ring nothing | none | verified |
+| `MURMURE-912` | `FAIL` | Given a ring cue dated past the clock of the page, the page MUST ring no longer than the ring timeout of `ambre-spec-budgets.md section 1` from its own clock, and a cue dated past one timeout ahead MUST ring nothing. | this spec section 3, the ring; `MURMURE-643` | `ambre_murmure::ui::call_ring::tests::a_ring_cue_dated_ahead_rings_one_timeout_at_most` | none | verified |
 | `MURMURE-649` | `FRAME` | A call of a channel that is no direct message MUST ring no page. | this spec section 3, the ring | `ambre_murmure::ui::call_ring::tests::a_ring_cue_of_a_direct_message_rings_a_free_page_until_its_timeout` -- the cue of a channel rings nothing; `ambre_app::shell::murmure_regions::the_ring_alert_names_the_caller_and_offers_accept_and_decline` -- wasm tier: the cue of a public channel shows no alert | none | verified |
 | `MURMURE-650` | `POST` | A decline or an end written into the call message MUST stop its ring on each page that hears it. | this spec section 3, the ring; `MURMURE-591` | `ambre_murmure::ui::call_ring::tests::a_decline_or_an_end_of_the_call_stops_its_ring`; `ambre_logic::channels::tests::a_call_message_of_another_member_cues_a_ring_and_the_last_leave_cues_its_end` -- the last leave writes its end under an end cue | none | verified |
 
@@ -247,6 +249,13 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-836` | `OBS` | Under the phone width, the call pill MUST open on a phone before the channel, and hang up MUST take a dark tint of the ground of the pill. | this spec section 3, the call on a phone; `MURMURE-697`; `MURMURE-796` | `ambre_app::shell::murmure_regions::the_call_floats_away_from_its_channel_and_brings_it_back` -- wasm tier at 390 and 1025 pixels: the phone shows on the pill alone, and hang up keeps the error ink on the bubble alone | none | verified |
 | `MURMURE-837` | `OBS` | The chip of a tile MUST keep its name on one line, and clip it to the tile when the tile is too narrow. | this spec section 3, the call on a phone; `MURMURE-809` | `ambre_murmure::ui::call_videos::layout::tests::a_name_keeps_one_line_in_a_narrow_tile` | none | verified |
 
+### 1.20 Tell who speaks and who is who
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-911` | `FAIL` | Given an audio level that the SFU writes into the header extension of a packet, the page MUST NOT outline a tile from it: the level comes from the decrypted audio alone. | this spec section 3, the video region; `MURMURE-653` | `ambre_app::call_stage::tests::the_level_of_a_slot_is_read_from_its_decoded_audio` -- wasm tier: the level of a slot is that of its decoded track, read by an analyser of its own | none | verified |
+| `MURMURE-913` | `FAIL` | Given two participants of a call who share a display name, each tile, the chip of a shared screen and the follow banner MUST tell them apart by the handle, as the member list does. | this spec section 3, the video region; `MURMURE-816`; `MURMURE-797` | `ambre_murmure::ui::call_videos::layout::tests::the_first_word_of_a_shared_name_keeps_its_handle` | none | verified |
+
 * **Budget.** the interval between two asks of who is in a call is the call roster row of
   `ambre-spec-budgets.md section 1`. The time a call rings is the call ring row. The call rows of
   that section hold the participant cap, the videos per receiver and the time to live. The paint of
@@ -254,7 +263,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 131 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 135 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -313,8 +322,9 @@ relay for them, and verifies each against the membership log of the channel (`MU
 message shows the members that pass. Nothing of the list is written into the message
 (`MURMURE-409`).
 
-The view ticks while it shows the channel. Each tick asks for each live call of the
-held segments, once per interval at most (`MURMURE-595`).
+The view ticks while it shows the channel. Each tick asks for each call of the held segments
+that the relay has not answered gone, once per interval at most (`MURMURE-595`). A call with an
+end written is asked about too, so each ended call costs one ask.
 
 **The call card.** The list draws a call message as a card, never as text (`MURMURE-745`):
 
@@ -338,8 +348,12 @@ So a crowded call keeps every count of the sidebar in view, and the sidebar neve
 held channel at the same interval.
 
 A channel never opened shows its live call too (`MURMURE-691`). The ring cue of its call message
-names the call, and the end cue takes it away. The listing of the channels names each live call,
-so a call that started before the watch shows too (`CALL-162`). The tick then asks for that call
+names the call. Any member seals a cue, so no cue removes or replaces a call by itself
+(`MURMURE-910`). A later ring adds its call beside the first. The end cue asks the relay at the
+next tick, and its answer of no state takes the call away.
+
+The listing of the channels names each live call, so a call that started before the watch shows
+too (`CALL-162`). The tick then asks for that call
 as for a held one. The listing asks nothing more: the boot of a page and a join list already.
 
 `ZK-024` holds for each such ask: the relay learns the session, the call, the channel and the
@@ -363,6 +377,11 @@ state. The ask reads that state and writes nothing.
    relay closes a socket that answered no ping for one time to live. It drops the state of
    the call with its last seat (`CALL-073`, `SRV-251`). The next ask answers that the relay
    holds none, and the reader shows the call ended (`MURMURE-592`).
+
+Any member of the channel writes an end key, in the call or not. So the key reads ended only
+until the relay answers. A roster with a seat in it outweighs every key, and the call shows live
+(`MURMURE-910`). The trade is that a relay could show an ended call live by replaying the signed
+joins of its seats. It gains nothing it lacks: it already decides who it seats.
 
 The relay keeps no record that a call ended: the absence of its state is all it holds. So the
 relay never learns which calls of a channel ended, and holds no history and no duration
@@ -430,7 +449,9 @@ message (`MURMURE-649`).
 
 The timeout reads the instant of the cue on the clock of the reader. So a drift between the two
 clocks moves the end of the ring on the page of the member. The ring timeout is the call ring row of
-`ambre-spec-budgets.md section 1`.
+`ambre-spec-budgets.md section 1`. The caller dates the cue, so the clock of the reader bounds it.
+A cue ahead of that clock rings one timeout from now at most. A cue dated past one timeout ahead
+rings nothing, replayed or not (`MURMURE-912`).
 
 The title of the alert reads as an alert, so a screen reader reads it when it shows. Accept and
 decline are buttons with an accessible name, each in the order of the keyboard (`MURMURE-646`).
@@ -629,10 +650,12 @@ member. No other tile marks a mute: a mute sends silence, and nothing tells a re
 The tile of a participant who speaks is outlined (`MURMURE-653`). The page reads the audio level of
 each received audio slot, once per interval of the call speaker row of `ambre-spec-budgets.md
 section 1`. A level past the level of speech of that row outlines the member of the slot. The
-outline stays until the hold of that row after its last speech. The browser reads that level from
-the clear header extension of each packet, which the SFU already reads to rank speakers
-(`CALL-047`). So the outline adds nothing to what the SFU learns, and the page writes nothing of it
-(`ZK-025`).
+outline stays until the hold of that row after its last speech.
+
+The page reads that level from the decrypted audio of the slot, by an analyser of its own. Each
+packet also carries a level in a clear header extension, which the SFU reads to rank speakers
+(`CALL-047`). The SFU can rewrite that one, so the outline never reads it (`MURMURE-911`). The
+analysers touch no playout, and the page writes nothing of the level (`ZK-025`).
 
 A received screen takes a tile taller than each tile of a camera (`MURMURE-629`). The first
 picture of a screen widens the call into the scene (`MURMURE-692`). The screen spans the region and

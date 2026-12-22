@@ -1214,3 +1214,58 @@ fn a_rolled_back_joiner_opens_again_once_it_heeds_the_removal() {
         .handoffs;
     assert!(matches!(handoffs.as_slice(), [KeyHandoff::Open { .. }]));
 }
+
+/// `CALL-182`: a member's join whose X-Wing key fails the check of ML-KEM is refused before
+/// any state moves. This participant's key does not ratchet, the index stays free, and the
+/// same member's honest join under that index is admitted (audit `W730`).
+#[test]
+fn a_join_whose_key_fails_to_encapsulate_moves_nothing() {
+    let mut world = World::new();
+    person_join(&mut world, 0);
+    let generation = |world: &World| {
+        world
+            .sessions
+            .get(&0)
+            .map(|(s, _)| s.keys.current.generation)
+    };
+    let before = generation(&world);
+    let bob = &world.people[1];
+    let broken = claiming(
+        &world,
+        bob,
+        bob.id,
+        60,
+        Box::new(FixedBytes::<XWingPublicKey>::from_array([0xFF; 1216])),
+    );
+    assert!(matches!(admit_of(&mut world, 0, &broken), Some(Err(_))));
+    assert_eq!(
+        generation(&world),
+        before,
+        "a refused join ratcheted the key"
+    );
+    let honest = join_of(&world, 1, CALL, CHANNEL, 60);
+    assert_eq!(admit_of(&mut world, 0, &honest), Some(Ok(())));
+}
+
+/// `CALL-183`: after a leave, the wall clock steps back a minute. The switch still comes one
+/// switch delay after the step, not a minute later (audit `W731`).
+#[test]
+fn a_clock_stepped_back_delays_a_switch_by_one_delay_at_most() {
+    let mut world = World::new();
+    for actor in 0..3 {
+        person_join(&mut world, actor);
+    }
+    world.leave(2);
+    let back = Instant::<UnixMs>::new(world.now - 60_000);
+    let keys = world
+        .sessions
+        .get_mut(&0)
+        .map(|(s, _)| &mut s.keys)
+        .expect("a seated session");
+    assert!(keys.switch_pending());
+    assert!(keys.tick(back).is_none(), "the switch came at once");
+    assert!(
+        keys.tick(back.plus(SWITCH_DELAY)).is_some(),
+        "the switch waited for the clock to catch up"
+    );
+}

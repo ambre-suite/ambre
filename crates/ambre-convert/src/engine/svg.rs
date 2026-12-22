@@ -12,9 +12,9 @@
 //! `<text>` passed on the way lands at that point.
 
 use ambre_client_core::FileBytes;
-use ambre_core::hash::{HashMap, HashSet};
 use ambre_core::index::{IdxVec, Pos};
 use ambre_core::{Payload, Rgb, Size};
+use std::collections::{BTreeMap, BTreeSet};
 use usvg::tiny_skia_path::PathSegment;
 
 use crate::images::{
@@ -175,11 +175,21 @@ fn drawn_within(doc: &roxmltree::Document, limit: usize) -> bool {
 /// A node of the drawing, and whether a marker property is in force on it.
 type Drawn = (roxmltree::NodeId, bool);
 
+/// The key of a [`Drawn`] in an ordered table: the index of its node.
+fn key((id, marked): Drawn) -> (u32, bool) {
+    (id.get(), marked)
+}
+
 /// The count of the nodes each [`Drawn`] expands to, one walk shared.
+///
+/// The tables are ordered, not hashed. A hashed table of `ambre_core` draws
+/// its key from the platform entropy source. A converter module may not call
+/// out of its sandbox, so the first insert would stop the conversion. An
+/// ordered table also gives a file whose ids collide no chain to walk.
 struct Counts<'a, 'input> {
     doc: &'a roxmltree::Document<'input>,
-    ids: HashMap<&'a str, roxmltree::NodeId>,
-    counted: HashMap<Drawn, usize>,
+    ids: BTreeMap<&'a str, roxmltree::NodeId>,
+    counted: BTreeMap<(u32, bool), usize>,
 }
 
 impl<'a, 'input> Counts<'a, 'input> {
@@ -191,7 +201,7 @@ impl<'a, 'input> Counts<'a, 'input> {
         Self {
             doc,
             ids,
-            counted: HashMap::default(),
+            counted: BTreeMap::new(),
         }
     }
 
@@ -199,28 +209,28 @@ impl<'a, 'input> Counts<'a, 'input> {
     /// `None` past `limit` or on a cycle. The walk runs on an explicit stack
     /// and visits each state once, so a deep file costs no recursion.
     fn of(&mut self, start: Drawn, marker: usize, limit: usize) -> Option<usize> {
-        let mut open: HashSet<Drawn> = HashSet::default();
+        let mut open: BTreeSet<(u32, bool)> = BTreeSet::new();
         let mut stack = vec![(start, false)];
         while let Some((state, closing)) = stack.pop() {
             if closing {
                 let (next, own) = self.edges(state, marker);
                 let total = next.iter().fold(own, |sum, e| {
-                    sum.saturating_add(self.counted.get(e).copied().unwrap_or(0))
+                    sum.saturating_add(self.counted.get(&key(*e)).copied().unwrap_or(0))
                 });
                 if total > limit {
                     return None;
                 }
-                self.counted.insert(state, total);
-                open.remove(&state);
-            } else if !self.counted.contains_key(&state) {
-                if !open.insert(state) {
+                self.counted.insert(key(state), total);
+                open.remove(&key(state));
+            } else if !self.counted.contains_key(&key(state)) {
+                if !open.insert(key(state)) {
                     return None;
                 }
                 stack.push((state, true));
                 stack.extend(self.edges(state, marker).0.into_iter().map(|e| (e, false)));
             }
         }
-        self.counted.get(&start).copied()
+        self.counted.get(&key(start)).copied()
     }
 
     /// The states `state` expands into, and the nodes it adds itself: one,

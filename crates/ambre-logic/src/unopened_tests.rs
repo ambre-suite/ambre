@@ -357,7 +357,8 @@ fn roster_asks(
 
 /// A channel never opened shows its live call (the Murmure calls spec). A ring cue of its
 /// segment names the call, and so does the listing. The tick of the shown channel asks who
-/// is in it under its `meta`. An end cue, or an answer of no state, takes the call away.
+/// is in it under its `meta`. Any member seals a cue. So a later ring adds its call beside
+/// the first, and an end cue only asks again. The answer of no state takes the call away.
 #[test]
 fn a_channel_never_opened_shows_the_live_call_its_cue_or_the_listing_names() {
     let (mut state, ui, sync) = harness();
@@ -403,8 +404,54 @@ fn a_channel_never_opened_shows_the_live_call_its_cue_or_the_listing_names() {
     tick(&mut state, 10_000);
     assert_eq!(roster_asks(&sync), [(call, channel, meta.document_id())]);
 
+    // A ring of another call, forged or not, keeps the first call beside it.
+    let forged = Id::<ambre_core::id::Call>::mint();
+    state.handle_logic_event(LogicEvent::CallCue {
+        document_id: segment,
+        cue: ambre_bus::CallCue {
+            call: forged,
+            kind: ambre_bus::CueKind::Ring,
+            at: Instant::<Authored>::new(1),
+        },
+    });
+    tick(&mut state, 15_000);
+    assert_eq!(
+        roster_asks(&sync),
+        [
+            (call, channel, meta.document_id()),
+            (forged, channel, meta.document_id())
+        ],
+        "a ring replaces no tracked call"
+    );
+    state.handle_logic_event(LogicEvent::CallRoster {
+        call: forged,
+        channel,
+        members: ambre_bus::CallMembers::Gone,
+    });
+
     drain(&ui);
     state.handle_logic_event(cue(ambre_bus::CueKind::End));
+    let taken = drain(&ui).into_iter().any(|event| {
+        matches!(
+            event,
+            UiEvent::Channel {
+                event: ambre_murmure::message::MurmureEvent::CallMembers { .. },
+                ..
+            }
+        )
+    });
+    assert!(!taken, "an end cue takes no call away by itself");
+    tick(&mut state, 15_001);
+    assert_eq!(
+        roster_asks(&sync),
+        [(call, channel, meta.document_id())],
+        "an end cue asks again at the next tick"
+    );
+    state.handle_logic_event(LogicEvent::CallRoster {
+        call,
+        channel,
+        members: ambre_bus::CallMembers::Gone,
+    });
     let gone = drain(&ui).into_iter().any(|event| {
         matches!(
             event,
@@ -417,7 +464,7 @@ fn a_channel_never_opened_shows_the_live_call_its_cue_or_the_listing_names() {
             } if channel_id == channel
         )
     });
-    assert!(gone, "the end cue takes the mark away");
+    assert!(gone, "the answer of no state takes the mark away");
     tick(&mut state, 20_000);
     assert!(
         roster_asks(&sync).is_empty(),

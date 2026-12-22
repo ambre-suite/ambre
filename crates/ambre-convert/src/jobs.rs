@@ -37,11 +37,19 @@ pub trait FileJob {
 /// Logic thread adds a job variant and no new mechanism. `R` is the marker of
 /// the ticket, which the bus mints.
 pub struct FileJobs<R: ambre_core::SeqKind, J> {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the jobs run on the Logic thread, never inside a converter module"
+    )]
     in_flight: ambre_core::hash::HashMap<ambre_core::Seq<R>, J>,
     outbox: Vec<(ambre_core::Seq<R>, Conversion)>,
 }
 
 impl<R: ambre_core::SeqKind, J> Default for FileJobs<R, J> {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the jobs run on the Logic thread, never inside a converter module"
+    )]
     fn default() -> Self {
         Self {
             in_flight: ambre_core::hash::HashMap::default(),

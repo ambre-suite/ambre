@@ -80,3 +80,16 @@ fn eleven_bits_name_each_word_of_the_list_alike() {
         }
     }
 }
+
+/// A random source stuck on one refused phrase ends the offer after `MAX_DRAWS` draws, and
+/// the worker does not spin. The setup then refuses that phrase, as it refuses any.
+#[test]
+fn a_stuck_random_source_ends_the_offer_after_its_bound() {
+    let mut draws = 0_usize;
+    let offered = offer_from(|| {
+        draws += 1;
+        draw([0; 6])
+    });
+    assert_eq!(draws, super::MAX_DRAWS);
+    assert!(ChosenPassphrase::check(offered).is_err());
+}

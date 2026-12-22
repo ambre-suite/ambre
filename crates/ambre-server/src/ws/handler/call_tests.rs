@@ -1498,3 +1498,98 @@ async fn an_ask_of_the_live_calls_changes_nothing_of_the_store(pool: sqlx::PgPoo
         "an ask refreshed the key: {lived} ms then {lives} ms"
     );
 }
+
+/// An access token of `member`'s session that expires `secs` seconds from now.
+fn short_token(
+    state: &AppState,
+    member: &Member,
+    secs: u64,
+) -> ambre_core::Credential<ambre_core::AccessToken> {
+    let iat = crate::s3::unix_now();
+    state
+        .jwt
+        .mint(&crate::jwt::Claims {
+            sub: member.user,
+            spk: Some(member.key),
+            iat,
+            exp: iat.plus(TimeSpan::<Sec>::new(secs)),
+        })
+        .expect("a token")
+}
+
+/// Whether the call socket closes within `within`, reading every frame meanwhile.
+async fn closes_within(socket: &mut Socket, within: Duration) -> bool {
+    tokio::time::timeout(within, async {
+        loop {
+            match socket.next().await {
+                Some(Ok(WsMessage::Close(_)) | Err(_)) | None => return,
+                Some(Ok(_)) => {}
+            }
+        }
+    })
+    .await
+    .is_ok()
+}
+
+/// `SRV-449`, audit `W720`: a call seat ends when the access token that opened it expires,
+/// and no admission it signs outlives that token. A fresh token of the same member keeps
+/// the seat; a token of another member keeps nothing.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_call_seat_ends_with_its_token_unless_the_member_refreshes_it(pool: sqlx::PgPool) {
+    let state = with_call_clock(&test_app_state(pool.clone()).await, 30, 1);
+    let alice = Member::new(&pool, "alice", 1).await;
+    let bob = Member::new(&pool, "bob", 2).await;
+    let channel = channel_of(&pool, &alice, &[&bob]).await;
+    let root = served(state.clone()).await;
+
+    let opening = CallClientMsg::Start {
+        token: short_token(&state, &bob, 3),
+        channel,
+    };
+    let mut lapsed = call_socket(&root, Id::<Call>::mint(), &opening).await;
+    let deadline = crate::s3::unix_now().plus(TimeSpan::<Sec>::new(4));
+    match next_signal(&mut lapsed).await {
+        Some(CallServerMsg::Admitted { admission, .. }) => {
+            let claims = verified(&state, &admission);
+            assert!(
+                claims.expires.get() <= deadline.get(),
+                "an admission outlives its token"
+            );
+        }
+        other => panic!("no admission: {other:?}"),
+    }
+    // A token of another member moves nothing.
+    send(
+        &mut lapsed,
+        &CallClientMsg::Refresh {
+            token: alice.token(&state),
+        },
+    )
+    .await;
+    assert!(
+        closes_within(&mut lapsed, Duration::from_secs(8)).await,
+        "a seat outlived its token"
+    );
+
+    let opening = CallClientMsg::Start {
+        token: short_token(&state, &bob, 3),
+        channel,
+    };
+    let mut kept = call_socket(&root, Id::<Call>::mint(), &opening).await;
+    assert!(matches!(
+        next_signal(&mut kept).await,
+        Some(CallServerMsg::Admitted { .. })
+    ));
+    send(
+        &mut kept,
+        &CallClientMsg::Refresh {
+            token: bob.token(&state),
+        },
+    )
+    .await;
+    assert!(
+        !closes_within(&mut kept, Duration::from_secs(6)).await,
+        "a refreshed seat ended at its first token"
+    );
+}

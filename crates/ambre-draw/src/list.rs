@@ -22,7 +22,7 @@ use kurbo::{Affine, BezPath, Line, Rect, Stroke};
 use peniko::{Brush, Color};
 use serde::{Deserialize, Serialize};
 
-use crate::cluster::{GlyphCluster, run_text_of};
+use crate::cluster::{GlyphCluster, SliceText, mapped_glyphs, relative, slice_text};
 use crate::{
     DrawSurface, EncodedFormat, EncodedImage, GlyphRun, ImageKey, ImageSource, ParleyBrush,
 };
@@ -347,24 +347,37 @@ pub fn print_glyphs(
     run: &GlyphRun<'_, ParleyBrush>,
     source: crate::LayoutText<'_>,
 ) -> (Vec<PrintGlyph>, String) {
-    // One walk of the glyphs serves the mapping and the op alike. The
-    // iterator tells no length, so a collect grows the list by doubling. The
-    // clusters of the shaped run bound a slice of it, a ligature aside.
-    let mut drawn: Vec<parley::Glyph> = Vec::with_capacity(run.run().len());
-    drawn.extend(run.glyphs());
-    let mapped = run_text_of(run, &drawn, source).unwrap_or_default();
-    let mut clusters = mapped.clusters.into_iter();
-    let glyphs: Vec<PrintGlyph> = drawn
-        .iter()
-        .map(|g| PrintGlyph {
-            id: Pos::<Glyphs>::new(g.id),
-            advance: Px::new(f64::from(g.advance)),
-            x: Px::new(f64::from(g.x)),
-            y: Px::new(f64::from(g.y)),
-            cluster: clusters.next().unwrap_or_default(),
-        })
-        .collect();
-    (glyphs, mapped.text)
+    let mapped = mapped_glyphs(run);
+    let print = |g: &parley::Glyph, cluster: GlyphCluster| PrintGlyph {
+        id: Pos::<Glyphs>::new(g.id),
+        advance: Px::new(f64::from(g.advance)),
+        x: Px::new(f64::from(g.x)),
+        y: Px::new(f64::from(g.y)),
+        cluster,
+    };
+    match slice_text(&mapped, source) {
+        Some(SliceText { text, low }) => {
+            let glyphs = mapped
+                .iter()
+                .map(|(g, bytes)| print(g, relative(*bytes, low)))
+                .collect();
+            (glyphs, text)
+        }
+        // The run draws its shapes alone: `source` is not its layout's text.
+        None if mapped.is_empty() => (
+            run.glyphs()
+                .map(|g| print(&g, GlyphCluster::default()))
+                .collect(),
+            String::new(),
+        ),
+        None => (
+            mapped
+                .iter()
+                .map(|(g, _)| print(g, GlyphCluster::default()))
+                .collect(),
+            String::new(),
+        ),
+    }
 }
 
 /// The packed colour of a peniko colour, each channel rounded to a byte. The

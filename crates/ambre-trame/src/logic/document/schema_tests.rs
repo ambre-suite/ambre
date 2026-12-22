@@ -827,3 +827,31 @@ fn a_version_11_text_keeps_its_apostrophe() {
     assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
     assert_eq!(first_cell(&mut reader).text, "'quoted");
 }
+
+/// `TRAME-343`: a sheet id a peer wrote with `/`, `\0` or `%` names a root Loro takes:
+/// non-empty, with no `/` and no `\0`. The stored name reads back as that sheet, and a minted
+/// id keeps its name.
+#[test]
+fn a_sheet_id_a_peer_wrote_names_a_root_loro_takes() {
+    for id in ["a/b", "a\0b", "/", "%2F", "50%", "%"] {
+        let sheet = Id::<Sheet>::from_text(id.to_owned());
+        let name = SheetContainer::of(SheetRoot::Cells, &sheet);
+        assert!(
+            !name.as_str().is_empty() && !name.as_str().contains(['/', '\0']),
+            "{id:?} names the root {:?}",
+            name.as_str()
+        );
+        assert_eq!(
+            SheetContainer::parse(name.as_str()),
+            Some((SheetRoot::Cells, sheet)),
+            "{id:?} does not read back"
+        );
+        let doc = loro::LoroDoc::new();
+        assert!(doc.get_map(name.as_str()).insert("A1", 1).is_ok());
+    }
+    let minted = Id::<Sheet>::from_text("0000000000000007_00000001".to_owned());
+    assert_eq!(
+        SheetContainer::of(SheetRoot::Cells, &minted).as_str(),
+        "cells_0000000000000007_00000001"
+    );
+}

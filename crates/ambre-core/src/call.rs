@@ -291,6 +291,14 @@ pub const VIDEOS_PER_RECEIVER: Count<ReceivedVideos> = Count::new(FORWARDED);
 /// `ambre-spec-budgets.md section 1`.
 pub const PHONE_VIDEOS: Count<ReceivedVideos> = Count::new(9);
 
+/// The widest screen a sender captures and sends: the call screen row of
+/// `ambre-spec-budgets.md section 1`. The page asks the capture for at most this, and scales its
+/// encoding down to it when a browser delivers more. A receiver bounds the texture of a picture
+/// by the same size (`CALL-178`), so an honest presentation always draws.
+pub const SCREEN_MAX_WIDTH: u32 = 1_920;
+/// The tallest screen a sender captures and sends, from the same row.
+pub const SCREEN_MAX_HEIGHT: u32 = 1_080;
+
 /// The video slot the page gives the screen slot of the SFU. The SFU offers it after its video
 /// slots, so the page numbers it next (`ambre-spec-call-media.md section 3`, the screen).
 pub const SCREEN_SLOT: Pos<VideoSlots> = Pos::new(FORWARDED);

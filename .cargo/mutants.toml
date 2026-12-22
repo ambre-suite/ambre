@@ -33,6 +33,10 @@ additional_cargo_test_args = ["--lib", "--tests"]
 # The wasm twin of a function, compiled for wasm32 alone, carries
 # `#[cfg_attr(test, mutants::skip)]` in its source instead, beside its reason.
 exclude_re = [
+    # Equivalent: the fold shifts the accumulator left by 8 before it adds a
+    # byte, so the low 8 bits it combines with are zero, and `|` and `^` give
+    # the same value.
+    'replace \| with \^ in spell_fingerprint',
     # The clamp moves a PeerID of `u64::MAX` to the value below. It fires on a
     # BLAKE2b output of `u64::MAX` alone: no test can find that preimage.
     'peer\.rs:.*replace - with / in derive_peer_id',

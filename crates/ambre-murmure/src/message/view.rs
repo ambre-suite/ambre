@@ -88,10 +88,16 @@ pub struct CallView {
 }
 
 impl CallView {
-    /// Whether the call ended: its end is written, or the relay holds no state of it
-    /// (`MURMURE-591`, `MURMURE-592`).
+    /// Whether the call ended (`MURMURE-591`, `MURMURE-592`). The relay holds no state of it,
+    /// or its end is written and the relay names no one in it. Any member of the channel
+    /// writes an end key, in the call or not. So a roster with a seat in it outweighs every
+    /// key (`MURMURE-910`, audit `W726`).
     pub fn has_ended(&self) -> bool {
-        self.end == CallEnd::Written || self.members == Some(ambre_bus::CallMembers::Gone)
+        match &self.members {
+            Some(ambre_bus::CallMembers::Gone) => true,
+            Some(ambre_bus::CallMembers::Live(seated)) if !seated.is_empty() => false,
+            _ => self.end == CallEnd::Written,
+        }
     }
 }
 

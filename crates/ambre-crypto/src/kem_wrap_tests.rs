@@ -168,3 +168,26 @@ fn an_invalid_x_wing_key_is_refused() {
     );
     assert!(matches!(wrapped, Err(CryptoError::WeakPublicKey)));
 }
+
+/// The debug form of a wrapper names the account it wraps for and how many
+/// encapsulations it holds, and no secret of them.
+#[test]
+fn the_debug_form_of_a_wrapper_names_its_account_and_its_count() {
+    let wrapper = KemWrapper::new(signing(1));
+    let shown = format!("{wrapper:?}");
+    assert!(shown.starts_with("KemWrapper {"), "{shown}");
+    assert!(shown.contains("encapsulations: 0"), "{shown}");
+}
+
+/// Each version a wrap writes reads back from its byte, and the byte of no
+/// version reads as none. The version 1 byte reads as V1, which the reader
+/// then refuses by name, not as an unknown byte.
+#[test]
+fn each_wrap_version_reads_back_from_its_byte_alone() {
+    for version in [WrapVersion::V1, WrapVersion::V2] {
+        assert_eq!(WrapVersion::from_byte(version.byte()), Some(version));
+    }
+    assert_eq!(WrapVersion::from_byte(1), Some(WrapVersion::V1));
+    assert_eq!(WrapVersion::from_byte(0), None);
+    assert_eq!(WrapVersion::from_byte(3), None);
+}

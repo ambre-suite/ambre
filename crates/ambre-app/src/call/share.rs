@@ -112,7 +112,7 @@ pub(super) fn stop_share(next: Share) {
     wasm_bindgen_futures::spawn_local(async move {
         if let Some(sender) = sender {
             let _ = JsFuture::from(sender.replace_track(None)).await;
-            activate(&sender, Encoding::Inactive).await;
+            activate(&sender, Encoding::Inactive, None).await;
             // The last packet of the screen left before the mark: the SFU drops nothing a
             // receiver still decodes. A share the SFU already took over reads as no share.
             to_sync(&SyncCommand::ShareStopped, None);
@@ -132,7 +132,13 @@ pub(super) enum Encoding {
 
 /// Turns the encoding of the screen sender on or off through its parameters, which renegotiates
 /// nothing (`CALL-103`). An encoding off takes no share of the send bandwidth from the camera.
-pub(super) async fn activate(sender: &web_sys::RtcRtpSender, state: Encoding) {
+/// An encoding on scales down a `track` larger than the screen bound, which a browser that
+/// ignores the size the capture asks for delivers (`CALL-178`).
+pub(super) async fn activate(
+    sender: &web_sys::RtcRtpSender,
+    state: Encoding,
+    track: Option<&web_sys::MediaStreamTrack>,
+) {
     let call = |name: &str, args: &js_sys::Array| -> Option<JsValue> {
         let method: js_sys::Function = js_sys::Reflect::get(sender, &name.into())
             .ok()?
@@ -147,14 +153,40 @@ pub(super) async fn activate(sender: &web_sys::RtcRtpSender, state: Encoding) {
         return;
     };
     let active = JsValue::from_bool(matches!(state, Encoding::Active));
+    let down = track.map_or(1.0, |track| {
+        let settings = js_sys::Reflect::get(track, &"getSettings".into())
+            .ok()
+            .and_then(|read| read.dyn_into::<js_sys::Function>().ok())
+            .and_then(|read| read.call0(track).ok())
+            .unwrap_or(JsValue::UNDEFINED);
+        let side = |name: &str| {
+            js_sys::Reflect::get(&settings, &name.into())
+                .ok()
+                .and_then(|v| v.as_f64())
+                .unwrap_or_default()
+        };
+        down_by(side("width"), side("height"))
+    });
     for encoding in js_sys::Array::from(&encodings).iter() {
         let _ = js_sys::Reflect::set(&encoding, &"active".into(), &active);
+        if matches!(state, Encoding::Active) {
+            let _ = js_sys::Reflect::set(&encoding, &"scaleResolutionDownBy".into(), &down.into());
+        }
     }
     if let Some(set) = call("setParameters", &js_sys::Array::of1(&parameters))
         .and_then(|p| p.dyn_into::<js_sys::Promise>().ok())
     {
         let _ = JsFuture::from(set).await;
     }
+}
+
+/// The factor a screen of `width` by `height` scales down by to fit the screen bound,
+/// [`SCREEN_WIDTH`] by [`SCREEN_HEIGHT`]: 1 for a screen within it. So no browser sends a
+/// picture a receiver refuses to draw (`CALL-178`).
+pub(super) fn down_by(width: f64, height: f64) -> f64 {
+    (width / f64::from(SCREEN_WIDTH))
+        .max(height / f64::from(SCREEN_HEIGHT))
+        .max(1.0)
 }
 
 /// The screen or the window the member picks, at most the size and the frame rate of the call
@@ -235,3 +267,8 @@ async fn send_camera(track: web_sys::MediaStreamTrack) {
         let _ = JsFuture::from(video.replace_track(Some(&track))).await;
     }
 }
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "share_tests.rs"]
+mod tests;

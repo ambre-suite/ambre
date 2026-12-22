@@ -23,10 +23,24 @@ pub struct CallWorker {
     screen: Option<ChunkSealer>,
     /// The keys of the other participants of the call.
     receive: ReceiveKeys,
-    /// The sender index and the generation of the last `Seal` handoff the worker took. A new
-    /// sealer issues its counters from 1 again. So a `Seal` at or below this generation would
-    /// seal a chunk under a key and a nonce already used (`CALL-147`).
-    sealed: Option<(Seq<SenderIndex>, Seq<KeyGeneration>)>,
+    /// The highest generation the worker sealed under, per sender index, over the whole call.
+    /// A new sealer issues its counters from 1 again. A `Seal` at or below the generation of
+    /// its sender would then reuse a key and a nonce (`CALL-147`). That holds after a `Seal` of
+    /// another sender index too (audit `W728`).
+    sealed: Vec<(Seq<SenderIndex>, Seq<KeyGeneration>)>,
+    /// Whether the call ended. Once it did, the worker takes no key any more, so a handoff
+    /// that crossed the end leaves nothing behind (`CALL-029`, audit `W729`).
+    phase: Phase,
+}
+
+/// Whether the call of the worker still runs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Phase {
+    /// The call runs, and the worker takes keys.
+    #[default]
+    Live,
+    /// The call ended, and the worker takes no key.
+    Ended,
 }
 
 /// One chunk the worker opened: the sender its key identifier names, and the clear chunk for
@@ -68,7 +82,9 @@ impl CallWorker {
     /// Takes one handoff of the Sync worker at `now`, on the monotonic clock of the worker. A
     /// `Seal` of a higher generation replaces the sealer, so the next chunk seals under the new
     /// key. A `Seal` at or below the last one is refused, so no counter starts again under a key
-    /// identifier already sealed under (`CALL-147`). An `End` drops every key of the call. An `Open` of a fresh epoch closes the older epochs of its sender
+    /// identifier already sealed under (`CALL-147`). An `End` drops every key of the call, and
+    /// every key handed after it is refused (`CALL-029`). An `Open` of a fresh epoch closes the
+    /// older epochs of its sender
     /// once the switch delay passed after `now` (`CALL-135`). A `Close` of a removal closes the
     /// epochs it names once its delay passed after `now`, whether a fresh key arrives or not
     /// (`CALL-157`).
@@ -79,26 +95,39 @@ impl CallWorker {
                 generation,
                 key,
             } => {
-                if self
-                    .sealed
-                    .is_some_and(|(held, top)| held == sender && generation <= top)
+                if self.phase == Phase::Ended
+                    || self
+                        .sealed
+                        .iter()
+                        .any(|(held, top)| *held == sender && generation <= *top)
                 {
                     return Handled::Refused;
                 }
-                self.sealed = Some((sender, generation));
                 let sealer_of = |track| {
                     let kid = KeyIdentifier {
                         track,
                         sender,
                         generation,
                     };
-                    // A key identifier past the width of the header seals nothing: the chunks
-                    // drop until the Sync worker hands a key that fits.
                     ChunkSealer::new(&key, kid).ok()
                 };
-                self.sealer = sealer_of(Track::Audio);
-                self.camera = sealer_of(Track::Camera);
-                self.screen = sealer_of(Track::Screen);
+                // A key identifier past the width of the header is refused whole. The worker
+                // keeps sealing under the key it holds, so a handoff never mutes the session
+                // (audit `W727`).
+                let (Some(audio), Some(camera), Some(screen)) = (
+                    sealer_of(Track::Audio),
+                    sealer_of(Track::Camera),
+                    sealer_of(Track::Screen),
+                ) else {
+                    return Handled::Refused;
+                };
+                match self.sealed.iter_mut().find(|(held, _)| *held == sender) {
+                    Some(held) => held.1 = generation,
+                    None => self.sealed.push((sender, generation)),
+                }
+                self.sealer = Some(audio);
+                self.camera = Some(camera);
+                self.screen = Some(screen);
                 Handled::Kept
             }
             KeyHandoff::Open {
@@ -106,6 +135,9 @@ impl CallWorker {
                 generation,
                 key,
             } => {
+                if self.phase == Phase::Ended {
+                    return Handled::Refused;
+                }
                 self.receive.insert(sender, generation, key, now);
                 Handled::Kept
             }
@@ -123,7 +155,10 @@ impl CallWorker {
             }
             KeyHandoff::End => {
                 // Each key sits in a `Secret` that wipes it when its last owner drops it.
-                *self = Self::default();
+                *self = Self {
+                    phase: Phase::Ended,
+                    ..Self::default()
+                };
                 Handled::Erased
             }
         }
@@ -197,6 +232,7 @@ impl CallWorker {
             screen,
             receive,
             sealed: _,
+            phase: _,
         } = self;
         sealer.is_none() && camera.is_none() && screen.is_none() && receive.is_empty()
     }

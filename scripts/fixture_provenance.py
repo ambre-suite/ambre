@@ -50,12 +50,13 @@ BUDGETS = "specs/1-Foundations/ambre-spec-budgets.md"
 CAP_ROW = "Interop input fixture"
 
 # The licences whose files an AGPL-3.0 repository may carry and ship in its
-# tests. `GPL-2.0-only` is absent on purpose: it cannot combine with the AGPL.
+# tests. `NIST-Software` asks only that its notice stay with the file: the
+# ACVP vectors of NIST carry it, and a US government work holds no copyright. `GPL-2.0-only` is absent on purpose: it cannot combine with the AGPL.
 ALLOWED_LICENCES = frozenset({
     "0BSD", "AGPL-3.0-or-later", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause",
     "CC-BY-4.0", "CC0-1.0", "GPL-2.0-or-later", "GPL-3.0-or-later", "ISC",
     "LGPL-2.1-or-later", "LGPL-3.0-or-later", "MIT", "MPL-2.0", "Unlicense",
-    "Zlib",
+    "Zlib", "NIST-Software",
 })
 
 COMMIT = re.compile(r"^[0-9a-f]{40}$")

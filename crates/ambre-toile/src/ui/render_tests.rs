@@ -339,7 +339,7 @@ fn styled_elem(id: &str, kind: ElementKind, geom: DisplayGeom, fill: Option<Rgba
 }
 
 fn paint(vp: &DisplayViewport) -> RecordingSurface {
-    let mut surface = RecordingSurface::new();
+    let mut surface = RecordingSurface::keeping_paths();
     let mut font_cx = FontContext::new();
     let mut tc = TextCache::new();
     paint_content(

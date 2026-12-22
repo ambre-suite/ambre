@@ -1180,3 +1180,104 @@ fn an_ice_restart_moves_the_connection_to_its_fresh_fragment() {
         "a check of the new allocation missed its connection"
     );
 }
+
+/// `CALL-171`: a participant holds one audio track. An audio section past its first is
+/// forwarded to no one. So one participant takes one audio slot of a receiver at most, however
+/// many sections it offers.
+#[test]
+fn an_audio_section_past_the_first_takes_no_slot() {
+    use super::slots::{Role, TrackIn};
+    let track = |mid: &str, kind: MediaKind, before: &[TrackIn]| TrackIn {
+        mid: Mid::from(mid),
+        kind,
+        role: Role::of(kind, before),
+        layers: Vec::new(),
+    };
+    let mut tracks = Vec::new();
+    for (mid, kind) in [
+        ("0", MediaKind::Audio),
+        ("1", MediaKind::Audio),
+        ("2", MediaKind::Video),
+        ("3", MediaKind::Audio),
+        ("4", MediaKind::Video),
+        ("5", MediaKind::Video),
+    ] {
+        let next = track(mid, kind, &tracks);
+        tracks.push(next);
+    }
+    let roles: Vec<Role> = tracks.iter().map(|t| t.role).collect();
+    assert_eq!(
+        roles,
+        [
+            Role::Audio,
+            Role::Unused,
+            Role::Camera,
+            Role::Unused,
+            Role::Screen,
+            Role::Unused,
+        ]
+    );
+}
+
+/// `CALL-172`: the keyframe requests of receivers fold as the asks of the layer choice do.
+/// A layer is asked once per retry, whoever asks and however often, and again once the retry
+/// ends.
+#[test]
+fn a_layer_is_asked_one_keyframe_per_retry_whoever_asks() {
+    let mut sfu = Sfu::new(SocketAddr::from((Ipv4Addr::LOCALHOST, 3478)));
+    let feed = super::Feed {
+        source: ambre_core::Issuer::<Participant>::default().issue(),
+        mid: Mid::from("1"),
+        layer: crate::layer::Layer::new(None),
+    };
+    let other = super::Feed {
+        mid: Mid::from("2"),
+        ..feed
+    };
+    let start = Instant::now();
+    assert!(sfu.keyframe_due(feed, start));
+    for ms in [1, 10, 100, 299] {
+        assert!(
+            !sfu.keyframe_due(feed, start + Duration::from_millis(ms)),
+            "asked again {ms} ms after"
+        );
+    }
+    assert!(sfu.keyframe_due(other, start + Duration::from_millis(10)));
+    assert!(sfu.keyframe_due(feed, start + super::KEYFRAME_RETRY));
+}
+
+/// `CALL-176`: a share whose screen track has carried no packet takes nothing. Ada shares. Bob
+/// opens his screen section, marks a share and sends no screen. Ada keeps the screen of the
+/// room and hears nothing, and Carol still reads Ada. Once Bob's screen carries a packet, his share
+/// takes the screen, and Ada hears it.
+#[test]
+fn a_share_with_no_screen_ends_no_other_presentation() {
+    let mut net = connected(&["r", "r", "r"]);
+    start_share(&mut net, 0);
+    share(&mut net, 0, 4);
+    let heard = |net: &Net| -> Vec<usize> { net.clients.iter().map(|c| c.taken_over).collect() };
+    start_share(&mut net, 1);
+    net.run(Duration::from_millis(500));
+    assert_eq!(heard(&net), vec![0, 0, 0], "a bare mark took the screen");
+    let carol = client(&net, 2).got_screen().len();
+    let ada = share(&mut net, 0, 4);
+    let ada: Vec<Vec<u8>> = ada.into_iter().map(|g| g.payload).collect();
+    assert_eq!(
+        since(&net, 2, carol),
+        ada,
+        "Carol lost Ada's screen to a bare mark"
+    );
+    let carol = client(&net, 2).got_screen().len();
+    let bob = share(&mut net, 1, 4);
+    let bob: Vec<Vec<u8>> = bob.into_iter().map(|g| g.payload).collect();
+    assert_eq!(
+        heard(&net),
+        vec![1, 0, 0],
+        "Bob's live share told the wrong client"
+    );
+    assert_eq!(
+        since(&net, 2, carol),
+        bob,
+        "Carol does not read Bob's live share"
+    );
+}

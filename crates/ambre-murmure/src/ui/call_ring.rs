@@ -135,8 +135,12 @@ impl Ring {
     /// The ring after the cue `cue` of `channel`, heard at `now` (`MURMURE-641`).
     ///
     /// A ring cue of a direct message rings a free page. A cue older than the timeout rings
-    /// nothing: a reconnect replays old cues. A decline or an end of the
-    /// call that rings here stops it. A decline of the call this page started hangs it up.
+    /// nothing: a reconnect replays old cues. A decline or an end of the call that rings here
+    /// stops it. A decline of the call this page started hangs it up.
+    ///
+    /// Its author dates the cue, so the clock of the reader bounds it. A cue dated past one
+    /// timeout ahead rings nothing. No ring lasts past one timeout from now (`MURMURE-912`,
+    /// audit `W733`).
     #[must_use]
     pub fn heard(
         &self,
@@ -149,9 +153,11 @@ impl Ring {
     ) -> (Self, Option<RingAct>) {
         match (self, cue.kind) {
             (Self::Quiet, CueKind::Ring) => {
-                let until = cue.at.plus(RING_TIMEOUT);
+                let dated = if cue.at < now { cue.at } else { now };
+                let until = dated.plus(RING_TIMEOUT);
+                let ahead = cue.at > now.plus(RING_TIMEOUT);
                 let rings = conversation == Conversation::Direct && line == Line::Free;
-                if rings && now < until {
+                if rings && !ahead && now < until {
                     let incoming = Incoming {
                         call: cue.call,
                         channel,

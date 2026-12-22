@@ -73,6 +73,7 @@ impl Encapsulation {
     /// The encapsulation `bytes` spell, or `None` for bytes of another format or length.
     #[must_use]
     pub fn from_bytes(bytes: &Payload<SenderKeyWraps>) -> Option<Self> {
+        (bytes.as_bytes().len() == ENCAPSULATION_LEN).then_some(())?;
         let (&format, ct) = bytes.as_bytes().split_first()?;
         (CallFormat::from_byte(format)? == CallFormat::Encapsulation).then_some(())?;
         Some(Self {

@@ -173,6 +173,9 @@ jobs:
       # Each `lib.rs` and `mod.rs` a table of contents, and a line budget per
       # production file (`ARCH-135`).
       - run: just module-layout
+      # The fuzz workspace resolves each crate it shares with the client to the
+      # version the client ships, so the fuzz job tests that code.
+      - run: just fuzz-lock
       # No format converter in either instance: the converter module holds
       # them, fetched on the first conversion (`ARCH-078`).
       - run: just converter-boundary

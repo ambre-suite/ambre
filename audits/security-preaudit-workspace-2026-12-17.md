@@ -283,6 +283,11 @@ came of it; the version risk stands in writing here.
   both crates are pinned to the exact version, and a known-answer test opens a stored X-Wing
   ciphertext and verifies a stored ML-DSA-65 signature (`ZK-069`). The `ml-kem` that `x-wing`
   pulls stays a range; the known answers catch a release of it that moves the scheme.
+- **Conformance.** Official vectors sit beside the known answers (`ZK-070`). `x-wing` 0.1.1 answers
+  the first vector of the draft repository at `984c2f7a9`, a draft dated 2026-09-23, so the crate
+  matches that revision. `ml-dsa` 0.1.3 answers an ML-DSA-65 key generation vector and three
+  signature verification vectors of the NIST ACVP server at `c719d09ba`, one of them refused in
+  the empty context Ambre signs under. Their sources and licences are in `fixtures/THIRD_PARTY.md`.
 
 ## Notes with no identifier
 
@@ -300,6 +305,14 @@ came of it; the version risk stands in writing here.
 - An access token cannot be revoked within its 15 minutes, and no route signs every session out.
 - The depth of 256 the Word, OpenDocument and PowerPoint readers recurse to was not measured
   against the stack of the module.
+- A root named empty, or holding `/` or `\0`, after the fuzz failure of `peer_state` (checked
+  2026-12-17). Loro 1.13.6, which the workspace ships, writes and imports such a root without a
+  panic, and so does a snapshot under Loro 1.16. A delta under Loro 1.16 panics at `loro-common`
+  `lib.rs:1001` during the import, in the receiver. The decoder refuses nothing first, so one
+  delta from any member would end the Logic thread of every reader. Today `AUTHOR-046` holds:
+  three such deltas, signed, reach the import and end nothing. Its test fails the day the
+  workspace takes a Loro that panics there, so that upgrade needs a refusal before the import.
+  Trame also escaped its sheet roots (`TRAME-343`), which a peer names through a sheet id.
 
 ## Checked and found sound
 

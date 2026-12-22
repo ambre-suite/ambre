@@ -1,0 +1,16 @@
+# A converter module runs in a sandbox that may not call out (`ARCH-079`). A
+# hash table of `ambre_core::hash` draws its key from the platform entropy
+# source on first use, which is a call out: the conversion would stop. The
+# engine keeps ordered tables instead. The loader side, which runs on the
+# Logic thread, may hold one under an `expect`.
+disallowed-types = [
+    { path = "ambre_core::hash::HashMap", reason = "a converter module may not call out for a hash key (ARCH-079): use a BTreeMap" },
+    { path = "ambre_core::hash::HashSet", reason = "a converter module may not call out for a hash key (ARCH-079): use a BTreeSet" },
+]
+
+# The four lines of the root `clippy.toml`, which this file shadows: a test
+# asserts by panicking, so the panic lints (`ARCH-028`) stop at its boundary.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
