@@ -237,11 +237,14 @@ pub fn PresenterScreen(
                             on:click=move |_| on_intent.run(PresenterIntent::Prev)
                         >
                             "\u{2039}"
+                            <span class="ambre-pv-step">{ambre_commands::tr!("Back", "Retour")}</span>
                         </button>
                         <button
                             aria-label=ambre_commands::tr!("Next slide", "Diapositive suivante")
+                            class="ambre-pv-go"
                             on:click=move |_| on_intent.run(PresenterIntent::Next)
                         >
+                            <span class="ambre-pv-step">{ambre_commands::tr!("Next", "Suivante")}</span>
                             "\u{203a}"
                         </button>
                     </div>
@@ -309,5 +312,25 @@ pub fn PresenterScreen(
                 }}
             </nav>
         </div>
+    }
+}
+
+/// The presenter's remote on a phone held upright during the show
+/// (`TOILE-UI-496`). The same screen as the presenter view, laid out for a
+/// phone: the stylesheet shows it on a coarse pointer in portrait alone.
+#[component]
+pub fn PresenterRemote(
+    present: RwSignal<PresentMode>,
+    slide: RwSignal<SlidePosition>,
+    notes: RwSignal<String>,
+    deck: RwSignal<DeckView>,
+    on_intent: Callback<PresenterIntent>,
+) -> impl IntoView {
+    view! {
+        <Show when=move || present.get().is_presenting()>
+            <div class="ambre-pv-remote">
+                <PresenterScreen slide=slide notes=notes deck=deck on_intent=on_intent />
+            </div>
+        </Show>
     }
 }

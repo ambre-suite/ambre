@@ -2614,6 +2614,7 @@ ambre-toile | src/ui/presenter.rs | crate::ui::presenter | caret_through(before)
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | notes_delta(new) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | notes_delta(old) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | slide_counter_label() | ret | String	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterRemote(notes) | param | RwSignal<String>	free-text	label, message or user text
 ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterScreen(notes) | param | RwSignal<String>	free-text	label, message or user text
 ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterView(notes) | param | RwSignal<String>	free-text	label, message or user text
 ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | fill_window(notes) | param | RwSignal<String>	free-text	label, message or user text

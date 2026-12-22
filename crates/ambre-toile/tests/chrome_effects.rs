@@ -16,7 +16,7 @@ use ambre_core::id::{Frame, Id, User};
 use ambre_core::index::{Len, Pos};
 use ambre_toile::chrome::{
     DeckIntent, DeckPanel, FollowAgain, FollowChip, PresentSplit, PresenterIntent, PresenterPanel,
-    PresenterScreen, PresenterView,
+    PresenterRemote, PresenterScreen, PresenterView,
 };
 use ambre_toile::message::{Broadcast, DeckFrame, DeckView, PresentMode, Slide, SlidePosition};
 use leptos::mount::mount_to;
@@ -101,9 +101,10 @@ fn move_pointer_to(y: i32) {
     window().dispatch_event(&ev).unwrap();
 }
 
-/// `TOILE-UI-471`, `TOILE-UI-472`: the bar is up as the show starts, then
-/// hides with the pointer once the pointer rests 2 s. A move near the top
-/// leaves it hidden; a move in the lower third brings both back.
+/// `TOILE-UI-471`, `TOILE-UI-472`, `TOILE-UI-483`, `TOILE-UI-497`: the bar is up as the show
+/// starts, then hides with the pointer once the pointer rests 2 s. A move
+/// near the top leaves it hidden; a move in the lower third or a tap brings
+/// it back.
 #[wasm_bindgen_test]
 async fn the_bar_hides_at_rest_and_wakes_in_the_lower_third() {
     let root = mount_in_container(move || {
@@ -150,6 +151,27 @@ async fn the_bar_hides_at_rest_and_wakes_in_the_lower_third() {
         "a move in the lower third wakes it"
     );
     assert!(!idle());
+
+    // A tap anywhere shows the bar on a touch screen (`TOILE-UI-483`), and
+    // dismisses the hint of the two gestures (`TOILE-UI-497`).
+    let hint = root
+        .query_selector(".ambre-show-hint")
+        .unwrap()
+        .expect("the hint");
+    assert!(!hint.has_attribute("hidden"), "the hint waits for a touch");
+    sleep(2300).await;
+    assert!(!bar.class_list().contains("show"), "hidden again");
+    let init = web_sys::PointerEventInit::new();
+    init.set_client_y(5);
+    init.set_pointer_type("touch");
+    let tap = web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap();
+    window().dispatch_event(&tap).unwrap();
+    leptos::task::tick().await;
+    assert!(bar.class_list().contains("show"), "a tap wakes it");
+    assert!(
+        hint.has_attribute("hidden"),
+        "the first touch dismisses the hint"
+    );
     root.remove();
 }
 
@@ -439,6 +461,53 @@ async fn the_presenter_view_fills_a_window_on_the_same_show() {
     assert!(!state.get_untracked().is_open());
     root.remove();
     frame.remove();
+}
+
+/// `TOILE-UI-496`: during the show the page holds the presenter's remote,
+/// with the notes and two large steps. The stylesheet shows it on a phone
+/// held upright alone.
+#[wasm_bindgen_test]
+async fn the_show_holds_the_presenters_remote_for_a_phone() {
+    let present = RwSignal::new(PresentMode::Editing);
+    let fired = RwSignal::new(Vec::<PresenterIntent>::new());
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterRemote
+                present=present
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
+                notes=RwSignal::new("Greet the room".to_owned())
+                deck=RwSignal::new(DeckView::default())
+                on_intent=Callback::new(move |i| fired.update(|f| f.push(i)))
+            />
+        }
+    });
+    leptos::task::tick().await;
+    assert!(
+        root.query_selector(".ambre-pv-remote").unwrap().is_none(),
+        "no show"
+    );
+    present.set(PresentMode::Presenting);
+    leptos::task::tick().await;
+    let remote = root
+        .query_selector(".ambre-pv-remote")
+        .unwrap()
+        .expect("the remote");
+    let notes = remote.query_selector(".ambre-pv-notes").unwrap().unwrap();
+    assert_eq!(notes.text_content().as_deref(), Some("Greet the room"));
+    for label in ["Previous slide", "Next slide"] {
+        let button: web_sys::HtmlElement = remote
+            .query_selector(&format!("[aria-label=\"{label}\"]"))
+            .unwrap()
+            .expect("a step")
+            .dyn_into()
+            .unwrap();
+        button.click();
+    }
+    assert!(matches!(
+        fired.get_untracked().as_slice(),
+        [PresenterIntent::Prev, PresenterIntent::Next]
+    ));
+    root.remove();
 }
 
 /// `TOILE-UI-493`: Present in the header starts the show as Start

@@ -11493,8 +11493,10 @@ body.ambre-show-idle * {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 1;
+    width: 100%;
+    max-height: 100%;
     aspect-ratio: 16 / 9;
+    box-sizing: border-box;
     padding: var(--space-6);
     border-radius: var(--radius-lg);
     background: #f7f4ee;
@@ -11504,7 +11506,6 @@ body.ambre-show-idle * {
     text-align: center;
 }
 .ambre-pv-card.small {
-    flex: none;
     font-size: 18px;
 }
 .ambre-pv-nav {
@@ -11563,4 +11564,101 @@ body.ambre-show-idle * {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* The hint of a touch screen, once per show: a swipe steps, a tap brings
+   the bar (`TOILE-UI-497`). A mouse needs no hint. */
+.ambre-show-hint {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 69;
+    display: none;
+    padding: var(--space-3) var(--space-6);
+    border-radius: 999px;
+    background: #1b1916cc;
+    color: #f3efe8;
+    font-size: 14px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+@media (pointer: coarse) {
+    .ambre-show-hint:not([hidden]) {
+        display: block;
+    }
+}
+
+/* The presenter's remote: on a phone held upright the show gives way to
+   the presenter view, laid out for one hand (`TOILE-UI-496`). */
+.ambre-pv-remote {
+    display: none;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+    .ambre-pv-remote {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: block;
+    }
+    .ambre-pv-remote .ambre-pv {
+        grid-template-rows: auto 1fr;
+        padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom));
+    }
+    .ambre-pv-remote .ambre-pv-pause,
+    .ambre-pv-remote .ambre-pv-reset,
+    .ambre-pv-remote .ambre-pv-clock,
+    .ambre-pv-remote .ambre-pv-end,
+    .ambre-pv-remote .ambre-pv-strip,
+    .ambre-pv-remote .ambre-pv-sizes {
+        display: none;
+    }
+    .ambre-pv-remote .ambre-pv-main {
+        display: grid;
+        grid-template-columns: 3fr 2fr;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas: "cur next" "notes notes" "nav nav";
+        gap: var(--space-5);
+    }
+    .ambre-pv-remote .ambre-pv-current,
+    .ambre-pv-remote .ambre-pv-side {
+        display: contents;
+    }
+    .ambre-pv-remote .ambre-pv-current .ambre-pv-card {
+        grid-area: cur;
+        font-size: 16px;
+    }
+    .ambre-pv-remote .ambre-pv-next {
+        grid-area: next;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+    .ambre-pv-remote .ambre-pv-next .ambre-pv-card {
+        font-size: 12px;
+    }
+    .ambre-pv-remote .ambre-pv-notes-box {
+        grid-area: notes;
+    }
+    .ambre-pv-remote .ambre-pv-nav {
+        grid-area: nav;
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+    }
+    .ambre-pv-remote .ambre-pv-nav button {
+        min-height: 64px;
+        font-size: 20px;
+        font-weight: 600;
+    }
+    .ambre-pv-remote .ambre-pv-nav .ambre-pv-go {
+        border-color: transparent;
+        background: #ec8a3c;
+        color: #1d1206;
+    }
+}
+.ambre-pv-step {
+    display: none;
+}
+.ambre-pv-remote .ambre-pv-step {
+    display: inline;
+    margin: 0 var(--space-3);
 }

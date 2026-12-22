@@ -1138,6 +1138,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 on_intent=on_present_intent
                 open=Callback::new(|()| crate::host::open_presenter_window())
             />
+            // On a phone held upright the show is the presenter's remote.
+            <toile_chrome::PresenterRemote
+                present=present_toile
+                slide=presenter_slide
+                notes=presenter_notes
+                deck=toile_deck.view
+                on_intent=on_present_intent
+            />
             <toile_chrome::FollowAgain
                 presenter=presenter_peer_toile
                 following=following_toile

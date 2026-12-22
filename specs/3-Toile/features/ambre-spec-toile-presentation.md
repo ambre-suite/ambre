@@ -50,6 +50,8 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-486` | `OBS` | A follower who moves by hand MUST be offered to follow the presenter again. | this spec section 4 | `ambre_toile::tests::chrome_effects::a_follower_who_moved_is_offered_to_follow_again` -- wasm tier, the offer shows once the follow ends, runs Follow, and leaves a live presenter alone | none | verified |
 | `TOILE-UI-487` | `OBS` | The presenter view MUST open in a window of its own, naming the current slide and the next one, with the notes, the elapsed time, the clock and the slide strip. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes`; `ambre_toile::tests::chrome_effects::the_presenter_view_fills_a_window_on_the_same_show`; `ambre_toile::ui::presenter::tests::the_elapsed_time_pauses_and_resets`; `ambre_toile::ui::view::driver::view_tests::the_presenter_view_answers_s_and_its_start`; `ambre_toile::ui::commands::tests::the_start_with_the_presenter_view_answers_alt_f5`; `ambre_toile::logic::convergence_tests::the_deck_read_back_names_what_the_show_plays` -- wasm and host tiers: the window, its content, the clock, `S`, `Alt+F5` and the strip's list | none | verified |
 | `TOILE-UI-495` | `OBS` | The presenter view MUST draw the current slide and the next one as the show paints them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-496` | `OBS` | On a phone held upright, the show MUST give way to the presenter's remote: the notes, the next slide, the timer and two large steps. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_show_holds_the_presenters_remote_for_a_phone` -- wasm tier, the remote holds the notes and two steps during the show alone. The media query that shows it on an upright phone is held by hand | none | verified |
+| `TOILE-UI-497` | `OBS` | On a touch screen the show MUST name its two gestures until the first touch. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_bar_hides_at_rest_and_wakes_in_the_lower_third` -- wasm tier, the hint shows on entering the show and the first touch dismisses it | none | verified |
 | `TOILE-UI-491` | `OBS` | The context panel of a selected frame MUST show its speaker notes, and an edit there MUST splice them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | `ambre_toile::ui::presenter::tests::the_notes_size_steps_inside_its_bounds`; `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes` -- the step inside its bounds, and the size the notes take | none | verified |
@@ -145,7 +147,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-480` | `POST` | During the show `Escape` MUST close the grid, the blank screen or a typed number first, then end the show. | this spec section 4 | `ambre_toile::ui::show::tests::escape_closes_what_is_open_before_it_ends_the_show`; `ambre_toile::ui::view::driver::view_tests::the_keys_of_the_show_move_the_slide` -- `Escape` sends the exit | none | verified |
 | `TOILE-UI-481` | `FRAME` | During the show the wheel and a drag MUST NOT move the camera. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_show_moves_no_camera_on_the_wheel_or_a_drag` -- two wheel turns and a finger drag leave the camera | none | verified |
 | `TOILE-UI-482` | `POST` | During the show `L` MUST turn the laser on and off, and the laser MUST follow the pointer. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_laser_follows_the_pointer_and_rides_the_presence_sample` -- the board point in the sample, the dot painted, and off again | none | verified |
-| `TOILE-UI-483` | `POST` | On a touch screen a horizontal swipe MUST move one slide, and a tap MUST show the control bar. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-483` | `POST` | On a touch screen a horizontal swipe MUST move one slide, and a tap MUST show the control bar. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_swipe_on_the_show_steps_one_slide`; `ambre_toile::ui::show::tests::a_swipe_steps_and_a_short_touch_taps`; `ambre_toile::tests::chrome_effects::the_bar_hides_at_rest_and_wakes_in_the_lower_third` -- host and wasm tiers, a horizontal swipe steps one slide, a vertical drag nothing, and a tap wakes the bar | none | verified |
 
 * **Budget.** the transition frame under 4 ms at 500 elements, the slide-transition row of
   `ambre-spec-budgets.md section 1`. A transition frame is a full repaint and a fresh cull. It costs a frame
@@ -153,7 +155,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 76 `verified`, 9 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 79 `verified`, 8 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -331,6 +333,10 @@ This thread opens the window and mounts its content on the
 signals of the show. So the window that opened it plays the same show, with no transport at all
 (`TOILE-UI-488`). Two windows of one account would share one presence entry, so the follow path cannot
 link them.
+
+**The phone is a screen or a remote.** Held sideways, it shows the slide, and a hint names the swipe and
+the tap until the first touch (`TOILE-UI-497`). Held upright, it is the presenter's remote: the notes, the
+next slide, the timer and two large steps (`TOILE-UI-496`).
 
 **The notes editor sends a splice, never a body.** A text area only reports its whole value. So the
 editor trims the common head and tail, and sends what is left as one insert and one delete

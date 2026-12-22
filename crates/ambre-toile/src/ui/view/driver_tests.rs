@@ -4253,7 +4253,7 @@ fn the_show_moves_no_camera_on_the_wheel_or_a_drag() {
     assert!(rig.sent().is_empty(), "a vertical drag is no swipe");
 }
 
-/// A swipe to the left moves on, a swipe to the right back.
+/// `TOILE-UI-483`: a swipe to the left moves on, a swipe to the right back.
 #[test]
 fn a_swipe_on_the_show_steps_one_slide() {
     let mut rig = showing(1, 3);

@@ -162,9 +162,21 @@ pub fn PresenterPanel(
             wake();
         }
     });
+    // A touch screen learns its two gestures once, on entering the show:
+    // the first touch dismisses the hint (`TOILE-UI-497`). The stylesheet
+    // shows it on a coarse pointer alone.
+    let hint = RwSignal::new(PanelState::Closed);
+    Effect::new(move |_| {
+        hint.set(if open.get().is_presenting() {
+            PanelState::Open
+        } else {
+            PanelState::Closed
+        });
+    });
     // A tap shows the bar on a touch screen, which has no hover.
     let on_down = window_event_listener(leptos::ev::pointerdown, move |ev| {
         if open.get_untracked().is_presenting() && ev.pointer_type() == "touch" {
+            hint.set(PanelState::Closed);
             wake();
         }
     });
@@ -211,6 +223,12 @@ pub fn PresenterPanel(
     move || {
         open.get().is_presenting().then(|| {
             view! {
+                <div class="ambre-show-hint" prop:hidden=move || !hint.get().is_open()>
+                    {ambre_commands::tr!(
+                        "Swipe to step \u{b7} tap for the controls",
+                        "Glissez pour avancer \u{b7} touchez pour les commandes"
+                    )}
+                </div>
                 <div
                     class="ambre-presenter-panel"
                     class:show=move || shown.get().is_shown()
