@@ -322,6 +322,9 @@ pub struct ToileView {
     /// (marquee, click, nudge) without a request threaded through each
     /// mutation site.
     pub(super) last_stats_sel: Vec<Id<Element>>,
+    /// The lone selected element whose speaker notes the context panel asked
+    /// for (`TOILE-UI-491`). The board answers for a frame alone.
+    pub(super) watched_notes: Option<Id<Element>>,
     /// A board change landed while something is selected, so the selection's
     /// data may be stale: its lock, its box, its frame (`TOILE-UI-384`).
     /// `plan_repaint` asks again once, whatever number of changes landed.

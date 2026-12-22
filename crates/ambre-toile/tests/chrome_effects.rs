@@ -459,7 +459,9 @@ async fn the_presenter_view_fills_a_window_on_the_same_show() {
     let state = RwSignal::new(ambre_toile::ui::PanelState::Open);
     let present = RwSignal::new(PresentMode::Editing);
     let slide = RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(3)));
-    let given = child.clone();
+    // A window is not `Send`, and a callback must be: the local store holds
+    // it on the one thread a browser test runs.
+    let given = StoredValue::new_local(child.clone());
     let root = mount_in_container(move || {
         view! {
             <PresenterView
@@ -469,7 +471,7 @@ async fn the_presenter_view_fills_a_window_on_the_same_show() {
                 notes=RwSignal::new(String::new())
                 deck=RwSignal::new(DeckView::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
-                open=Callback::new(move |()| Some(given.clone()))
+                open=Callback::new(move |()| Some(given.get_value()))
                 on_blocked=Callback::new(|()| {})
             />
         }
@@ -643,10 +645,12 @@ async fn deck_panel_lists_the_slides_in_order() {
         name: name.to_owned(),
         items: ambre_core::Count::<ambre_core::Elements>::new(0),
     };
+    // The board answers with the show it plays: the written deck here.
+    let slides = vec![frame("a", "Agenda"), frame("b", "")];
     let view = RwSignal::new(DeckView {
-        slides: vec![frame("a", "Agenda"), frame("b", "")],
+        show: slides.clone(),
+        slides,
         off_deck: Vec::new(),
-        ..Default::default()
     });
     let root = mount_in_container(move || {
         view! {

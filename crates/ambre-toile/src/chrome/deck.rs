@@ -64,7 +64,7 @@ pub fn DeckPanel(
 
                     <ol class="ambre-deck-list">
                         {move || {
-                            let slides = view.get().slides;
+                            let slides = view.with(|v| crate::ui::deck::rows(v).to_vec());
                             let last = Pos::<Slide>::MAX.within(Len::of(slides.len()));
                             slides
                                 .into_iter()
@@ -120,7 +120,7 @@ pub fn DeckPanel(
                     </ol>
 
                     {move || {
-                        let off = view.get().off_deck;
+                        let off = view.with(|v| crate::ui::deck::pool(v).to_vec());
                         (!off.is_empty()).then(|| view! {
                             <div class="ambre-deck-add">
                                 <span class="ambre-deck-subhead">"Frames"</span>
@@ -164,7 +164,7 @@ pub fn DeckPanel(
                     }}
 
                     {move || {
-                        view.get().slides.is_empty().then(|| view! {
+                        view.with(|v| crate::ui::deck::rows(v).is_empty()).then(|| view! {
                             <p class="ambre-deck-empty">
                                 {ambre_commands::tr!("No slides yet. Add a frame to start the deck.", "Aucune diapositive pour l'instant. Ajoutez un cadre pour commencer la pr\u{e9}sentation.")}
                             </p>

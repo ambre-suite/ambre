@@ -2097,10 +2097,11 @@ fn mount_deck(
     off_deck: Vec<DeckFrame>,
 ) -> (web_sys::Element, RwSignal<Option<DeckIntent>>) {
     let state = RwSignal::new(PanelState::Open);
+    // The board answers with the show it plays: the written deck here.
     let view = RwSignal::new(DeckView {
+        show: slides.clone(),
         slides,
         off_deck,
-        ..Default::default()
     });
     let fired = RwSignal::new(None::<DeckIntent>);
     let on_intent = Callback::new(move |i: DeckIntent| fired.set(Some(i)));
@@ -2336,6 +2337,7 @@ fn mount_choosers(
         show_intent: RwSignal::new(None),
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
     };
     let set_link = RwSignal::new(None);
     let root = mount_in_container(move || {
@@ -2940,6 +2942,7 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
         show_intent: RwSignal::new(None),
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
     }
 }
 
@@ -3813,7 +3816,7 @@ async fn the_shape_sections_follow_the_mockup() {
 }
 
 /// `CHROME-332`: with nothing selected the panel reads the board of the
-/// mockup: its head, the board section, then the frames. The section holds
+/// mockup: its head, the slides, the board section, then the frames. The section holds
 /// two rows: the snap of the mockup's third row is a setting of the user
 /// (`TOILE-UI-429`).
 #[wasm_bindgen_test]
@@ -3840,7 +3843,7 @@ async fn the_board_panel_reads_the_board_of_the_mockup() {
                 .unwrap_or_default()
         })
         .collect();
-    assert_eq!(keys, ["toile.board", "toile.frames"]);
+    assert_eq!(keys, ["toile.slides", "toile.board", "toile.frames"]);
     // `CHROME-346`: the header repeats the label of the board section.
     assert_eq!(
         ambre_chrome::repeated_title(&root).as_deref(),
@@ -4144,4 +4147,122 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
         picked,
         format!("file {}", ambre_toile::ui::interop::IMPORT_ACCEPT)
     );
+}
+
+// -- The Slides section and the notes of a frame (`toile-presentation`) -------
+
+/// `TOILE-UI-490`: with nothing selected, the Slides section lists what the
+/// show plays, in its order, and says every frame is in it. `Alt+Down` on a
+/// row steps that slide. A drag of a row onto another moves it there. Each
+/// leaves as one intent, which the view turns into one order.
+#[wasm_bindgen_test]
+async fn the_slides_section_lists_the_show_and_moves_a_slide() {
+    let deck = panel_deck();
+    let frames = vec![
+        deck_frame("a", "Kick-off"),
+        deck_frame("b", "Discovery"),
+        deck_frame("c", ""),
+    ];
+    deck.view.set(DeckView {
+        slides: Vec::new(),
+        off_deck: frames.clone(),
+        show: frames,
+    });
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
+    leptos::task::tick().await;
+    let rows = root.query_selector_all(".toile-slide-row").unwrap();
+    assert_eq!(rows.length(), 3, "one row per slide of the show");
+    let row = |i| {
+        rows.item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+    };
+    let name = |i: u32| {
+        row(i)
+            .query_selector(".toile-slide-name")
+            .unwrap()
+            .unwrap()
+            .dyn_into::<web_sys::HtmlInputElement>()
+            .unwrap()
+    };
+    assert_eq!(name(0).value(), "Kick-off");
+    assert_eq!(
+        name(2).placeholder(),
+        "Frame 3",
+        "an unnamed frame reads by its rank"
+    );
+    assert!(
+        root.query_selector(".toile-slides-all").unwrap().is_some(),
+        "with no order written, every frame is in the show"
+    );
+
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("ArrowDown");
+    init.set_alt_key(true);
+    init.set_bubbles(true);
+    let down = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    row(0).dispatch_event(&down).unwrap();
+    assert_eq!(
+        deck.intent.get_untracked(),
+        Some(DeckIntent::Shift(Pos::<Slide>::ZERO, DeckMove::Down)),
+        "Alt+Down steps the slide later"
+    );
+
+    deck.intent.set(None);
+    let drag = |kind: &str, at: u32| {
+        let ev = web_sys::DragEvent::new(kind).unwrap();
+        row(at).dispatch_event(&ev).unwrap();
+    };
+    drag("dragstart", 0);
+    drag("drop", 2);
+    assert_eq!(
+        deck.intent.get_untracked(),
+        Some(DeckIntent::MoveTo(Pos::<Slide>::ZERO, Pos::<Slide>::new(2))),
+        "a drag moves the slide to the row it lands on"
+    );
+    root.remove();
+}
+
+/// `TOILE-UI-491`: a lone selected frame shows its speaker notes first. An
+/// edit leaves as the one splice that explains it, measured against the text
+/// the area held.
+#[wasm_bindgen_test]
+async fn the_notes_of_a_selected_frame_show_and_splice() {
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.lone = Some(ambre_toile::ui::panel::Lone {
+        kind: ambre_toile::message::ElementKind::Frame,
+        text: String::new(),
+    });
+    let deck = panel_deck();
+    let frame = Id::<Frame>::from_text("f".to_owned());
+    deck.notes.set(Some(ambre_toile::ui::deck::FrameNotes {
+        frame: frame.clone(),
+        text: "Say why".to_owned(),
+    }));
+    let root = mount_toile_panel_with(Some(model), CtxScope::default(), deck, RwSignal::new(None));
+    leptos::task::tick().await;
+    let area: web_sys::HtmlTextAreaElement = root
+        .query_selector(".toile-notes")
+        .unwrap()
+        .expect("a lone frame shows its notes")
+        .dyn_into()
+        .unwrap();
+    assert_eq!(area.value(), "Say why");
+    area.set_value("Say why twice");
+    area.dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    assert_eq!(
+        deck.intent.get_untracked(),
+        Some(DeckIntent::EditNotes {
+            frame,
+            base: "Say why".to_owned(),
+            delta: TextDelta {
+                at: Pos::<Char>::new(7),
+                delete: Len::<Char>::ZERO,
+                insert: " twice".to_owned(),
+            },
+        })
+    );
+    root.remove();
 }

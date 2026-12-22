@@ -11,7 +11,7 @@
 // signals declared at the bottom.
 // ============================================================================
 
-use crate::message::{DeckFrame, Slide};
+use crate::message::{DeckFrame, DeckView, Slide, TextDelta};
 use ambre_core::id::{Frame, Id};
 use ambre_core::index::Pos;
 
@@ -66,6 +66,50 @@ pub fn shift(order: &[Id<Frame>], at: Pos<Slide>, to: Move) -> Option<Vec<Id<Fra
     Some(next)
 }
 
+/// Move the slide at `from` to the rank `to`, and close up the others. `None`
+/// when either rank names no slide or the two are the same. A
+/// drag of a slide row lands as this one order, so it is one undo item
+/// (`TOILE-UI-490`).
+pub fn move_to(order: &[Id<Frame>], from: Pos<Slide>, to: Pos<Slide>) -> Option<Vec<Id<Frame>>> {
+    let len = order.len();
+    let from = from.to_index().filter(|at| *at < len)?;
+    let to = to.to_index().filter(|at| *at < len && *at != from)?;
+    let mut next = order.to_vec();
+    let moved = next.remove(from);
+    next.insert(to, moved);
+    Some(next)
+}
+
+/// The reorder a key pressed on a slide row asks for: `Alt+Up` earlier and
+/// `Alt+Down` later (`TOILE-UI-490`). Any other key, or an arrow with no
+/// `Alt`, asks for none, so the arrows alone keep moving the focus.
+pub fn row_step(chord: ambre_commands::KeyBinding) -> Option<Move> {
+    if chord.mods != ambre_commands::ModifierKeys::ALT {
+        return None;
+    }
+    match chord.key {
+        ambre_commands::Key::ArrowUp => Some(Move::Up),
+        ambre_commands::Key::ArrowDown => Some(Move::Down),
+        _ => None,
+    }
+}
+
+/// The rows of the Slides section: the frames the show plays, in its order
+/// (`TOILE-UI-342`). With no written order, every frame in reading order.
+pub fn rows(view: &DeckView) -> &[DeckFrame] {
+    &view.show
+}
+
+/// The frames the show leaves out, which the section offers to add. With no
+/// written order the show plays every frame, so it leaves none out.
+pub fn pool(view: &DeckView) -> &[DeckFrame] {
+    if view.slides.is_empty() {
+        &[]
+    } else {
+        &view.off_deck
+    }
+}
+
 /// Which way a reorder moves a slide.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Move {
@@ -94,6 +138,39 @@ pub enum DeckIntent {
     /// Select a frame, from the frames section of the context panel
     /// (`CHROME-251`).
     Select(Id<Frame>),
+    /// Move the slide at the first rank to the second, from a drag of its
+    /// row (`TOILE-UI-490`).
+    MoveTo(Pos<Slide>, Pos<Slide>),
+    /// Drop the written order, so the show plays every frame in reading
+    /// order (`TOILE-FEAT-117`).
+    ByPosition,
+    /// Splice the speaker notes of a frame, from the notes of the context
+    /// panel (`TOILE-UI-491`). `base` is the text the splice is measured
+    /// against, as the presenter's editor sends it (`TOILE-UI-088`).
+    EditNotes {
+        frame: Id<Frame>,
+        base: String,
+        delta: TextDelta,
+    },
+}
+
+/// The speaker notes of the frame the context panel shows (`TOILE-UI-491`).
+#[derive(Clone, PartialEq)]
+pub struct FrameNotes {
+    /// The frame they belong to.
+    pub frame: Id<Frame>,
+    /// Their text, as the board last told it or as the user typed it.
+    pub text: String,
+}
+
+/// The notes print as their length alone (`ZK-006`).
+impl std::fmt::Debug for FrameNotes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FrameNotes")
+            .field("frame", &self.frame)
+            .field("text", &ambre_core::RedactedChars::of(&self.text))
+            .finish()
+    }
 }
 
 /// A frame name prints as its length alone (`ZK-006`).
@@ -110,6 +187,13 @@ impl std::fmt::Debug for DeckIntent {
                 .field(&ambre_core::Redacted::new(name))
                 .finish(),
             Self::Select(frame) => f.debug_tuple("Select").field(frame).finish(),
+            Self::MoveTo(from, to) => f.debug_tuple("MoveTo").field(from).field(to).finish(),
+            Self::ByPosition => f.write_str("ByPosition"),
+            Self::EditNotes { frame, base, .. } => f
+                .debug_struct("EditNotes")
+                .field("frame", frame)
+                .field("base", &ambre_core::RedactedChars::of(base))
+                .finish_non_exhaustive(),
         }
     }
 }
@@ -137,6 +221,9 @@ pub struct DeckSignals {
     pub motion: leptos::prelude::RwSignal<super::show::Motion>,
     /// Whether the presenter view's window is open (`TOILE-UI-487`).
     pub presenter_view: leptos::prelude::RwSignal<super::PanelState>,
+    /// The speaker notes of the lone selected frame, which the context panel
+    /// edits (`TOILE-UI-491`). `None` while no lone frame is selected.
+    pub notes: leptos::prelude::RwSignal<Option<FrameNotes>>,
 }
 
 /// The unit tests of this module.

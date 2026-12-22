@@ -334,6 +334,12 @@ pub enum ToileCommand {
     /// [`DeckData`](super::ToileEvent::DeckData). A pure read: no commit, no delta, no
     /// undo item.
     ReadDeck,
+    /// Watch the speaker notes of a frame the context panel shows, or stop with
+    /// `None` (`TOILE-UI-491`). Answers
+    /// [`NotesChanged`](super::ToileEvent::NotesChanged) with the frame's notes,
+    /// and again whenever a write this viewer did not make moves them. An id that
+    /// names no frame watches nothing. Local view state: no commit, no delta.
+    WatchNotes(Option<Id<Element>>),
 
     // -- Vector boolean ops (`toile-vector-paths`) --
     /// Combine the selected shape / path elements with a boolean rule
@@ -576,6 +582,7 @@ impl fmt::Debug for ToileCommand {
             Self::ResolveThread { thread, state } => fields!("ResolveThread", thread, state),
             Self::ReadComments { thread } => fields!("ReadComments", thread),
             Self::ReadDeck => f.write_str("ReadDeck"),
+            Self::WatchNotes(id) => f.debug_tuple("WatchNotes").field(id).finish(),
             Self::BooleanOp { op, ids, sources } => fields!("BooleanOp", op, ids, sources),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
@@ -683,6 +690,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::ResolveThread { .. }
             | Self::ReadComments { .. }
             | Self::ReadDeck
+            | Self::WatchNotes(_)
             | Self::BooleanOp { .. }
             | Self::Undo
             | Self::Redo
@@ -756,6 +764,7 @@ impl ToileCommand {
                 | Self::CopyElements { .. }
                 | Self::ReadComments { .. }
                 | Self::ReadDeck
+                | Self::WatchNotes(_)
                 | Self::RequestMedia { .. }
                 // Ephemeral only: a viewer still shows a cursor
                 // (`toile-presence`).

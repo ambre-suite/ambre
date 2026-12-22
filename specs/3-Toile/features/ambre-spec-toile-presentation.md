@@ -52,7 +52,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-495` | `OBS` | The presenter view MUST draw the current slide and the next one as the show paints them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-496` | `OBS` | On a phone held upright, the show MUST give way to the presenter's remote: the notes, the next slide, the timer and two large steps. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_show_holds_the_presenters_remote_for_a_phone` -- wasm tier, the remote holds the notes and two steps during the show alone. The media query that shows it on an upright phone is held by hand | none | verified |
 | `TOILE-UI-497` | `OBS` | On a touch screen the show MUST name its two gestures until the first touch. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_bar_hides_at_rest_and_wakes_in_the_lower_third` -- wasm tier, the hint shows on entering the show and the first touch dismisses it | none | verified |
-| `TOILE-UI-491` | `OBS` | The context panel of a selected frame MUST show its speaker notes, and an edit there MUST splice them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-491` | `OBS` | The context panel of a selected frame MUST show its speaker notes, and an edit there MUST splice them. | this spec section 4 | `ambre_toile::ui::panel::tests::a_lone_frame_shows_its_notes_first`; `ambre_toile::ui::view::driver::view_tests::a_lone_selection_watches_its_notes`; `ambre_toile::logic::convergence_tests::a_watched_frame_answers_its_notes_and_a_peers_write` -- the notes asked on the selection, answered for a frame alone, and told again on a peer's write; `ambre_toile::tests::chrome_ui::the_notes_of_a_selected_frame_show_and_splice` -- wasm tier, the notes shown and the one splice an input sends | none | verified |
 | `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | `ambre_toile::logic::state::presentation::frame_tests::each_frame_of_the_show_carries_its_slide_number` -- the number in reading order, then in the written order, and none off the deck; `ambre_toile::ui::render::tests::a_frame_of_the_show_paints_its_slide_number_before_its_title` -- the accent disc, and the title moved right of it | none | verified |
 | `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | `ambre_toile::ui::presenter::tests::the_notes_size_steps_inside_its_bounds`; `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes` -- the step inside its bounds, and the size the notes take | none | verified |
 
@@ -66,7 +66,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-080` | `FRAME` | Writing the deck MUST NOT touch an element, a membership or a note. | this spec section 3 | structural -- `set_slide_order` clears and re-pushes the order list alone, and reaches no element map, no children list and no notes container | none | verified |
 | `TOILE-FEAT-026` | `POST` | A user MUST be able to add a frame to the deck, reorder it and remove it. | this spec section 4 | `ambre_toile::ui::deck::tests::adding_appends_and_a_frame_already_on_the_deck_writes_nothing`; `ambre_toile::ui::deck::tests::removing_drops_that_rank_alone`; `ambre_toile::ui::deck::tests::shifting_swaps_with_the_neighbour`; `ambre_toile::ui::deck::tests::shifting_past_either_end_writes_nothing`; `ambre_toile::tests::chrome_ui::deck_panel_edits_fire_intents` | none | verified |
 | `TOILE-UI-343` | `FRAME` | The deck panel MUST NOT hold an order of its own: every edit it shows MUST be one the board answered with. | this spec section 4 | structural -- the panel renders the `DeckView` signal alone and emits a `DeckIntent`, the view turns each intent into one `SetSlideOrder` over the order it last read back, and it writes the signal only from a `DeckData` event | none | verified |
-| `TOILE-UI-490` | `POST` | A drag of a slide row, or `Alt+Up` and `Alt+Down`, MUST move that slide as one undo item. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-490` | `POST` | A drag of a slide row, or `Alt+Up` and `Alt+Down`, MUST move that slide as one undo item. | this spec section 4 | `ambre_toile::ui::deck::tests::a_drag_moves_one_slide_to_its_new_rank`; `ambre_toile::ui::deck::tests::alt_and_an_arrow_step_a_slide_row` -- the one order each gesture writes, and one order is one undo item (`TOILE-FEAT-077`); `ambre_toile::tests::chrome_ui::the_slides_section_lists_the_show_and_moves_a_slide` -- wasm tier, `Alt+Down` and a drag each leave as one intent | none | verified |
 
 ### 1.3 Move to a slide
 
@@ -156,7 +156,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 81 `verified`, 7 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 83 `verified`, 5 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -195,6 +195,9 @@ own state and reach no peer (`TOILE-FEAT-001`).
 `SetPresentBroadcast(on)` and `FollowPresenter(who)` set the two roles; `EditNotes { frame, base, delta }`
 splices one frame's notes. `base` is the note the splice was measured against. Logic merges it into
 a note a peer moved meanwhile, and answers `NotesChanged` when the result differs from the panel's.
+
+`WatchNotes(element)` names the frame whose notes the context panel shows, or none. Logic answers
+`NotesChanged` with those notes, and again on each write this viewer did not make (`TOILE-UI-491`).
 
 **Events** (`ambre-bus`): `SlideChanged(SlideChange)`, `PresentModeChanged(bool)`,
 `PresentBroadcastChanged(bool)` and `FollowingChanged(Option<Id<User>>)`. The engine owns the board and
@@ -352,6 +355,14 @@ order: each row holds its rank, its thumbnail, its title field and its removal. 
 frames follow, each addable at the end. A frame the user never titled reads by its rank (`TOILE-UI-368`).
 One title edit leaves as one command (`TOILE-247`, `TOILE-248`). Each frame of the deck carries its
 slide number on the board (`TOILE-UI-492`).
+
+The section lists what the show plays. With no order written, that is every frame in reading order,
+and the section says every frame is in the show. The first move, drop or addition then writes the
+whole order. Order by position drops the written order, so the show plays the reading order again.
+
+**A selected frame shows its notes first.** The context panel of a lone frame opens on its speaker
+notes (`TOILE-UI-491`). The view asks Logic for them on the selection, and drops what it showed
+until the answer lands. One frame's notes never show under another.
 
 **The panel answers with an order, never with a patch.** Each edit is computed over the order the view last
 read back and sent whole, which is the only shape `SetSlideOrder` takes. An edit the model refuses -- a frame

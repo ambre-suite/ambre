@@ -2560,6 +2560,8 @@ ambre-toile | src/ui/comments.rs | crate::ui::comments | ThreadFilter::keeps() |
 ambre-toile | src/ui/comments.rs | crate::ui::comments | pin_badge() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/deck.rs | crate::ui::deck | DeckIntent::Rename.1 | field | String	free-text	label, message or user text
 ambre-toile | src/ui/deck.rs | crate::ui::deck | deck_label() | ret | String	free-text	label, message or user text
+ambre-toile | src/ui/deck.rs | crate::ui::deck | DeckIntent::EditNotes.base | field | String	free-text	the speaker notes a splice is measured against, as the user typed them
+ambre-toile | src/ui/deck.rs | crate::ui::deck | FrameNotes.text | field | String	free-text	the speaker notes of a frame, as the user typed them
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::committed_text() | ret | Option<String>	free-text	label, message or user text
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::open(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::open_frame_title(title) | param | &str	free-text	label, message or user text
@@ -5754,6 +5756,8 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | cons
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
+ambre-toile | src/ui/view/panels.rs | crate::ui::view::panels | ToileView::publish_frame_notes(_text) | param | String	free-text	the speaker notes of a frame, as the user typed them
+ambre-toile | src/ui/view/panels.rs | crate::ui::view::panels | ToileView::publish_frame_notes(text) | param | String	free-text	the speaker notes of a frame, as the user typed them
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::character(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::of_kind(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it

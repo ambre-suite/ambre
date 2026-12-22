@@ -368,7 +368,10 @@ impl ToileView {
             // The note on screen moved under this viewer (`TOILE-UI-316`). The
             // presenter panel is chrome, and the shell mirrors the body into
             // its signal; the board itself draws no note.
-            ToileEvent::NotesChanged { .. } => {}
+            // The notes of the frame the context panel shows, read when it was
+            // selected and again on a write this viewer did not make
+            // (`TOILE-UI-491`).
+            ToileEvent::NotesChanged { frame, notes } => self.publish_frame_notes(frame, notes),
             // An export produced a file (`toile-import-export`). The Logic
             // thread holds the board and serialized the bytes; the UI thread
             // owns the DOM, so this arm triggers the download (`TOILE-IO-085`).

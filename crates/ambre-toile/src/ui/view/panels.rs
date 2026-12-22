@@ -210,6 +210,46 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn reread_frames(&mut self) {}
 
+    /// Ask for the notes of a lone selected element, which the board answers
+    /// for a frame alone, and stop watching any other selection
+    /// (`TOILE-UI-491`). The panel drops the notes it showed until the answer
+    /// lands, so it never shows one frame's notes under another.
+    pub(super) fn watch_notes(&mut self) {
+        let lone = match self.selection.as_slice() {
+            [one] => Some(one.clone()),
+            _ => None,
+        };
+        if lone == self.watched_notes {
+            return;
+        }
+        self.clear_frame_notes();
+        self.watched_notes = lone.clone();
+        self.send_edit(ToileCommand::WatchNotes(lone));
+    }
+
+    /// Publish the notes of the watched frame, and drop an answer about any
+    /// other: the selection may have moved on since the ask.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_frame_notes(&mut self, frame: Id<ambre_core::id::Frame>, text: String) {
+        let watched = self.watched_notes.as_ref().map(Id::as_str);
+        if watched == Some(frame.as_str()) {
+            self.deck.notes.set(Some(deck::FrameNotes { frame, text }));
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_frame_notes(&mut self, _frame: Id<ambre_core::id::Frame>, _text: String) {
+    }
+
+    /// Drop the notes the panel shows.
+    #[cfg(target_arch = "wasm32")]
+    fn clear_frame_notes(&mut self) {
+        if self.deck.notes.get_untracked().is_some() {
+            self.deck.notes.set(None);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn clear_frame_notes(&mut self) {}
+
     /// Publish the frames the panel renders.
     #[cfg(target_arch = "wasm32")]
     pub(super) fn publish_deck(&mut self, view: crate::message::DeckView) {
@@ -228,18 +268,24 @@ impl ToileView {
             return;
         };
         self.deck.intent.set(None);
-        let order: Vec<Id<ambre_core::id::Frame>> = self
-            .deck
-            .view
-            .get_untracked()
-            .slides
-            .into_iter()
-            .map(|f| f.id)
-            .collect();
+        // Each edit is over the order the show plays. With none written, the
+        // show plays every frame in reading order, so the first edit writes
+        // that order whole (`TOILE-FEAT-117`).
+        let view = self.deck.view.get_untracked();
+        let order: Vec<Id<ambre_core::id::Frame>> =
+            deck::rows(&view).iter().map(|f| f.id.clone()).collect();
         let next = match intent {
             DeckIntent::Add(frame) => deck::add(&order, &frame),
             DeckIntent::Remove(at) => deck::remove(&order, at),
             DeckIntent::Shift(at, to) => deck::shift(&order, at, to),
+            DeckIntent::MoveTo(from, to) => deck::move_to(&order, from, to),
+            // An empty order plays every frame in reading order. A board with
+            // no order written has nothing to drop.
+            DeckIntent::ByPosition => (!view.slides.is_empty()).then(Vec::new),
+            DeckIntent::EditNotes { frame, base, delta } => {
+                self.send_edit(ToileCommand::EditNotes { frame, base, delta });
+                return;
+            }
             DeckIntent::Goto(at) => {
                 self.send_edit(ToileCommand::GotoSlide(at));
                 return;

@@ -472,12 +472,24 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         .into_any()
     };
 
+    let keys = Memo::new(move |_| model.with(|m| PanelKind::sections_for(m.as_ref())));
     let sections = Signal::derive(move || {
-        kind.get()
-            .sections()
-            .iter()
-            .filter_map(|&key| {
+        keys.get()
+            .into_iter()
+            .filter_map(|key| {
                 Some(match key {
+                    k if k == panel::SLIDES => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Slides", "Diapositives"),
+                        icondata::LuPresentation,
+                        move || super::slides::slides(deck),
+                    ),
+                    k if k == panel::NOTES => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Speaker notes", "Notes de l'orateur"),
+                        icondata::LuNotebookPen,
+                        move || super::slides::notes(deck),
+                    ),
                     k if k == panel::BOARD => PanelSection::new(
                         k,
                         ambre_commands::tr!("Board", "Tableau"),

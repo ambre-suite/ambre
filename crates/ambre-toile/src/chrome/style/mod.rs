@@ -31,5 +31,7 @@ use leptos::prelude::*;
 mod board;
 /// The sections of the context panel and the fields of each.
 mod sections;
+/// The Slides section and the speaker notes of a frame.
+mod slides;
 
 pub use sections::{ToilePanelSignals, toile_panel};

@@ -5,7 +5,7 @@ use std::cell::Cell;
 
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::hash::HashMap;
-use ambre_core::id::{Connector, Element, Id, Thread, User};
+use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
 use ambre_core::{Count, Instant, PageLoad, Rgba};
 use kurbo::Rect;
 use loro::{ExportMode, LoroDoc, VersionVector};
@@ -115,6 +115,9 @@ pub struct ToileState {
     /// [`present`](Self::present); reset on `EnterPresent`, clamped by
     /// `SetSlideOrder`.
     pub(super) playback: PlaybackState,
+    /// The frame whose speaker notes the context panel shows, outside the show
+    /// (`TOILE-UI-491`). Local view state, never in Loro.
+    pub(super) watched_notes: Option<Id<Frame>>,
     /// "Follow presenter" broadcast toggle: when set, the playback commands
     /// additionally emit a presence sample carrying the active slide index so
     /// followers glide along. Local role, never in Loro and never synced.
@@ -361,6 +364,7 @@ impl ToileState {
             now: Instant::<PageLoad>::new(0.0),
             present: PresentMode::Editing,
             playback: PlaybackState::default(),
+            watched_notes: None,
             broadcasting: Broadcast::Private,
             following: None,
             pending_imports: Vec::new(),

@@ -532,6 +532,17 @@ impl ToileState {
         self.emit_with_update(Vec::new())
     }
 
+    /// Watch the notes of the frame `id` names, and answer with them
+    /// (`TOILE-UI-491`). An id that names no frame, or `None`, watches nothing.
+    pub(super) fn watch_notes(&mut self, id: Option<&Id<Element>>) -> ToileOutcome {
+        self.watched_notes = id.and_then(|id| self.frame(id));
+        let told = self.watched_notes.clone().map(|frame| {
+            let notes = self.notes(&frame).unwrap_or_default();
+            ToileEvent::NotesChanged { frame, notes }
+        });
+        ToileOutcome::display_only(told.into_iter().collect())
+    }
+
     /// The current speaker notes of `frame` as a plain string, `None` when the
     /// frame has no notes yet or does not exist.
     pub fn notes(&self, frame: &Id<Frame>) -> Option<String> {

@@ -11006,6 +11006,144 @@ body {
     font-size: var(--font-xs);
 }
 
+/* The Slides section of the board's panel (`TOILE-UI-342`): a head with the
+   count and Order by position, then one row per slide of the show. */
+.toile-slides {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.toile-slides-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.toile-slides-by-position,
+.toile-slide-rank,
+.toile-slide-remove,
+.toile-slide-add {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    padding: 0;
+}
+
+.toile-slides-by-position {
+    color: var(--accent);
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: var(--font-small);
+}
+
+.toile-slides-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.toile-slide-row,
+.toile-slide-pool {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-md);
+}
+
+.toile-slide-row:hover,
+.toile-slide-row:focus-visible {
+    background: var(--surface-hover);
+}
+
+.toile-slide-row:focus-visible {
+    outline: var(--focus-width) solid var(--accent);
+}
+
+.toile-slide-grip {
+    display: inline-flex;
+    color: var(--text-faint);
+    cursor: grab;
+}
+
+.toile-slide-rank {
+    width: 16px;
+    text-align: center;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.toile-slide-thumb {
+    flex: 0 0 auto;
+    width: 64px;
+    height: 36px;
+    border-radius: var(--radius);
+    background: var(--surface-hover);
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    border: 1px solid var(--border);
+}
+
+.toile-slide-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    padding: var(--space-1) 0;
+}
+
+.toile-slide-remove,
+.toile-slide-add {
+    display: inline-flex;
+    color: var(--text-dim);
+}
+
+.toile-slide-remove:hover,
+.toile-slide-add:hover {
+    color: var(--text);
+}
+
+.toile-slides-all {
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-dim);
+    text-align: center;
+    font-size: var(--font-small);
+}
+
+/* The speaker notes of a selected frame (`TOILE-UI-491`). */
+.toile-notes {
+    grid-column: 1 / -1;
+    min-height: 96px;
+    resize: vertical;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    line-height: 1.4;
+}
+
 .toile-mini .ambre-stepper,
 .toile-plain .ambre-stepper {
     width: 100%;

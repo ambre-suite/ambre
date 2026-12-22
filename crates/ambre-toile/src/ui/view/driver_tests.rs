@@ -635,6 +635,37 @@ fn a_board_change_refetches_the_selection_data_and_a_camera_move_does_not() {
     assert!(!asks(&rig.sent()), "once");
 }
 
+/// `TOILE-UI-491`: selecting one element asks for its notes, which the board
+/// answers for a frame alone, and leaving it stops the watch. The same
+/// selection asks once.
+#[test]
+fn a_lone_selection_watches_its_notes() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.frame();
+    let watches = |sent: &[ToileCommand]| {
+        sent.iter()
+            .filter_map(|c| match c {
+                ToileCommand::WatchNotes(id) => Some(id.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(watches(&rig.sent()), vec![Some(eid("a"))]);
+    rig.frame();
+    assert!(
+        watches(&rig.sent()).is_empty(),
+        "the same selection asks once"
+    );
+    rig.view.selection.clear();
+    rig.frame();
+    assert_eq!(
+        watches(&rig.sent()),
+        vec![None],
+        "leaving it stops the watch"
+    );
+}
+
 #[test]
 fn the_undo_chords_reach_the_logic_thread() {
     let mut rig = Rig::new();
@@ -1553,6 +1584,7 @@ fn writes(sent: Vec<ToileCommand>) -> Vec<ToileCommand> {
                     | ToileCommand::SetViewport { .. }
                     | ToileCommand::Presence { .. }
                     | ToileCommand::ReadComments { .. }
+                    | ToileCommand::WatchNotes(_)
                     | ToileCommand::ReadDeck
             )
         })

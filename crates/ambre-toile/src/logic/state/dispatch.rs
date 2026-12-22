@@ -158,6 +158,7 @@ impl ToileState {
             ToileCommand::ReadComments { thread } => self.read_comments(thread.as_ref()),
             ToileCommand::BooleanOp { op, ids, sources } => self.boolean_op(op, &ids, sources),
             ToileCommand::ReadDeck => self.read_deck(),
+            ToileCommand::WatchNotes(id) => self.watch_notes(id.as_ref()),
             // One answer per address the document resolves. An address it does
             // not carry earns no answer, so the element keeps the placeholder it
             // already paints (`toile-media`).
@@ -407,13 +408,17 @@ impl ToileState {
             .collect()
     }
 
-    /// The speaker notes of the slide on screen, read before a write this
-    /// viewer did not make (`TOILE-UI-316`). `None` when no slide resolves.
+    /// The speaker notes on screen, read before a write this viewer did not
+    /// make. The show reads the slide's (`TOILE-UI-316`), and the board the
+    /// watched frame's (`TOILE-UI-491`). `None` when neither resolves.
     pub(super) fn active_notes(&self) -> Option<(Id<Frame>, String)> {
-        let frame = self
-            .slide_order()
-            .get(self.playback.active.to_index()?)
-            .cloned()?;
+        let frame = if self.present.is_presenting() {
+            self.slide_order()
+                .get(self.playback.active.to_index()?)
+                .cloned()?
+        } else {
+            self.watched_notes.clone()?
+        };
         // A slide with no notes yet reads as empty ones.
         let notes = self.notes(&frame).unwrap_or_default();
         Some((frame, notes))

@@ -180,6 +180,7 @@ impl ToileView {
         // selection differs.
         if self.selection != self.last_stats_sel {
             self.last_stats_sel = self.selection.clone();
+            self.watch_notes();
             if self.selection.is_empty() {
                 // Empty selection: clear the band, then ask for the count of
                 // the board, which the band shows instead (`TOILE-UI-107`,

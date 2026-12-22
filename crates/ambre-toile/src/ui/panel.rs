@@ -22,6 +22,10 @@ use super::style::{StyleModel, Styled};
 
 /// The board, with nothing selected.
 pub const BOARD: StaticKey<PanelSections> = StaticKey::new("toile.board");
+/// The slides the show plays, with nothing selected (`TOILE-UI-342`).
+pub const SLIDES: StaticKey<PanelSections> = StaticKey::new("toile.slides");
+/// The speaker notes of a lone selected frame (`TOILE-UI-491`).
+pub const NOTES: StaticKey<PanelSections> = StaticKey::new("toile.notes");
 /// The frames of the board, with nothing selected.
 pub const FRAMES: StaticKey<PanelSections> = StaticKey::new("toile.frames");
 /// The place, the size and the rotation of a lone selected shape.
@@ -363,12 +367,27 @@ impl PanelKind {
     #[must_use]
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
-            Self::Board => &[BOARD, FRAMES],
+            Self::Board => &[SLIDES, BOARD, FRAMES],
             Self::Shape => &[SHAPE, TEXT, ARRANGE],
             Self::Placed => &[SHAPE, TEXT, ARRANGE, POSITION],
             Self::Several => &[SHAPE, TEXT, ALIGN, ARRANGE],
             Self::Connector => &[CONNECTOR],
         }
+    }
+
+    /// The sections the panel shows for the selection `model` describes. A
+    /// lone frame shows its speaker notes first (`TOILE-UI-491`), then the
+    /// sections of its kind.
+    #[must_use]
+    pub fn sections_for(model: Option<&StyleModel>) -> Vec<StaticKey<PanelSections>> {
+        let lone_frame = model
+            .and_then(|m| m.lone.as_ref())
+            .is_some_and(|lone| lone.kind == ElementKind::Frame);
+        let notes = lone_frame.then_some(NOTES);
+        notes
+            .into_iter()
+            .chain(Self::of(model).sections().iter().copied())
+            .collect()
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`,

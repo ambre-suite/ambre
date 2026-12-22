@@ -252,6 +252,7 @@ impl ToileView {
             pending_comment_focus: None,
             pending_fit: false,
             last_stats_sel: Vec::new(),
+            watched_notes: None,
             selection_stale: false,
             board_count_stale: false,
             announce_next_data: false,
