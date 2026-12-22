@@ -14,7 +14,7 @@ name: Dev container
 
 on:
   push:
-    branches: ['**']
+    branches-ignore: ['claude/**']
     paths:
       - '.devcontainer/**'
       - '.github/workflows/devcontainer.yml'

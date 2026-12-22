@@ -179,9 +179,11 @@ pub(super) fn covered(
     if first == last {
         return (first == block && from < to).then_some(Span::<RunChar>::new(from, to.min(len)));
     }
-    let here = ui.flow_index(&crate::logic::outcome::tree_id(block))?;
-    let first_index = ui.flow_index(&crate::logic::outcome::tree_id(first))?;
-    let last_index = ui.flow_index(&crate::logic::outcome::tree_id(last))?;
+    // Cell blocks sort inside their table, so a selection that enters a
+    // table covers the cells it passes in reading order (`PROSE-UI-418`).
+    let here = ui.reading_rank(block)?;
+    let first_index = ui.reading_rank(first)?;
+    let last_index = ui.reading_rank(last)?;
     if here < first_index || here > last_index {
         return None;
     }
@@ -226,7 +228,7 @@ impl ProseUiState {
     /// of its item and the look of its first character. That look is its
     /// face, its size and its colour, never a line or a highlight. A shape made for the same
     /// text, style and look is kept.
-    fn shape_markers(
+    pub(super) fn shape_markers(
         &mut self,
         font_cx: &mut parley::FontContext,
         layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,

@@ -25,6 +25,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-031` | `INV` | Hit-testing MUST read the shaped runs alone: a block that was never painted MUST resolve like a painted one. | this spec section 2 | `ambre_prose::ui::input_tests::a_point_resolves_to_the_offset_drawn_there_under_zoom_and_scroll` | none | verified |
 | `PROSE-UI-039` | `INV` | A selection MUST be valid with its end before its start. | this spec section 2 | `ambre_prose::ui::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
 | `PROSE-UI-151` | `INV` | Every reader of a selection MUST order its two ends before it uses them: a backwards selection MUST NOT reach a caller as it is held. | this spec section 2 | `ambre_prose::ui::input_tests::a_backwards_selection_is_read_in_order` | none | verified |
+| `PROSE-UI-418` | `INV` | A selection with an end in a table cell MUST order its two ends in reading order, a cell sorting inside its table. | this spec section 2, moving through a table; `PROSE-UI-151` | `ambre_prose::ui::caret_table::tests::shift_down_into_a_table_extends_in_reading_order` | none | verified |
 | `PROSE-UI-034` | `INV` | A vertical move MUST keep the column the caret started from until a horizontal move, a click or an edit ends the run of vertical moves. | this spec section 2 | `ambre_prose::ui::input_tests::a_run_of_vertical_moves_keeps_its_column` | none | verified |
 | `PROSE-UI-152` | `INV` | A change from a collaborator MUST NOT move the anchor of a drag in flight: the anchor is a gesture, not a document position, for as long as the gesture lasts. | this spec section 2 | `ambre_prose::ui::input_tests::a_remote_change_does_not_move_the_anchor_of_a_drag` | none | verified |
 | `PROSE-UI-033` | `INV` | Header and footer text MUST hit-test like body text, so the caret can enter it. | this spec section 2 | `ambre_prose::ui::input_tests::a_press_in_a_header_or_a_footer_lands_in_its_text`; `ambre_prose::ui::input_tests::a_selection_does_not_cross_the_edge_of_a_band` | none | verified |
@@ -51,11 +52,24 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-036` | `POST` | A caret move without extension MUST collapse the selection to the caret. | this spec section 2 | `ambre_prose::ui::input_tests::shift_extends_from_a_fixed_anchor_and_a_plain_move_collapses` | none | verified |
 | `PROSE-UI-035` | `POST` | Every caret move MUST leave the caret on screen. | this spec section 2 | `ambre_prose::ui::input_tests::every_move_leaves_the_caret_on_screen` | none | verified |
 | `PROSE-UI-158` | `POST` | A move that takes the caret out of the window MUST scroll the least that brings it back. | this spec section 2 | `ambre_prose::ui::input_tests::every_move_leaves_the_caret_on_screen` | none | verified |
-| `PROSE-UI-159` | `POST` | A move to the start or the end of a line MUST honour the wrapped line under the caret, and the caret's affinity at a wrap point, never the paragraph. | this spec section 2 | `ambre_prose::ui::input_tests::home_and_end_honour_the_wrapped_line` | none | verified |
+| `PROSE-UI-159` | `POST` | A move to the start or the end of a line MUST honour the wrapped line under the caret, and the caret's affinity at a wrap point, never the paragraph. | this spec section 2 | `ambre_prose::ui::input_tests::home_and_end_honour_the_wrapped_line`; `ambre_prose::ui::caret_table::tests::home_and_end_stay_on_the_line_of_a_cell` | none | verified |
 | `PROSE-UI-233` | `POST` | A move that lands on the end of a block MUST land after the text drafted there, while no layout carries that text yet. | this spec section 2 | `ambre_prose::ui::input_tests::a_move_to_a_blocks_end_lands_after_its_draft` | none | verified |
 | `PROSE-UI-160` | `FRAME` | A move that extends the selection MUST NOT move its anchor. | this spec section 2 | `ambre_prose::ui::input_tests::shift_extends_from_a_fixed_anchor_and_a_plain_move_collapses` | none | verified |
 
-### 1.4 Drag to select
+### 1.4 Walk the caret through a table
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-422` | `POST` | Down on the last line above a table MUST land in its first row, in the cell under the kept column; Up below it MUST land in its last row. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_above_a_table_enters_its_first_row_under_the_column` | none | verified |
+| `PROSE-UI-423` | `POST` | Up and Down in a cell MUST walk every line of every block the cell holds, then MUST land in the cell above or below under the kept column, a merged region once. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_in_a_cell_walks_its_blocks_then_the_cell_below`; `::a_merged_region_is_one_stop_for_up_and_down` | none | verified |
+| `PROSE-UI-424` | `POST` | Down from the last row MUST land in the text after the table, and Up from the first row in the text before it. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_from_the_last_row_leaves_the_table` | none | verified |
+| `PROSE-UI-416` | `POST` | Left and Right MUST walk the text in reading order: from the end of a cell to the start of the next, an empty cell included, and from the last cell out of the table. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::left_and_right_walk_the_cells_in_reading_order` | none | verified |
+| `PROSE-UI-417` | `POST` | A table that starts or ends the document MUST hold the caret at its edge: the start or the end of the document is its first or its last cell. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::a_table_at_the_end_of_the_document_holds_the_caret` | none | verified |
+| `PROSE-UI-419` | `POST` | A move into a cell MUST reveal the caret like any move, on the page that draws its line when the table is cut across pages. | this spec section 2, moving through a table; `PROSE-UI-035` | `ambre_prose::ui::caret_table::tests::a_walk_down_a_table_cut_across_pages_keeps_the_caret_on_screen` | none | verified |
+| `PROSE-UI-420` | `POST` | Page Up and Page Down MUST walk the lines of a table as Up and Down do, never around it. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::page_down_walks_through_a_table` | none | verified |
+| `PROSE-UI-421` | `FRAME` | A walk of the caret through a table MUST NOT send a command that writes to the document. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::a_walk_through_a_table_sends_no_edit` | none | verified |
+
+### 1.5 Drag to select
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -63,14 +77,14 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-161` | `POST` | Extending a drag MUST resolve the moving end at the position under the pointer, leaving the anchor where the drag started. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
 | `PROSE-UI-162` | `FRAME` | Extending a drag MUST NOT scroll the column: only an armed autoscroll tick does. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_grows_from_the_anchor_its_press_captured` | none | verified |
 
-### 1.5 Hold the drag past the edge of the window
+### 1.6 Hold the drag past the edge of the window
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-038` | `POST` | While a drag holds past the edge of the window, each tick MUST scroll and then re-resolve the pointer, so the selection follows the text being revealed. | this spec section 2 | `ambre_prose::ui::input_tests::a_drag_past_the_edge_scrolls_and_the_selection_follows` | none | verified |
 | `PROSE-UI-163` | `FRAME` | A tick MUST NOT run once the pointer is released: releasing MUST leave nothing armed. | this spec section 2 | `ambre_prose::ui::input_tests::a_released_drag_leaves_nothing_armed` | none | verified |
 
-### 1.6 Press Escape
+### 1.7 Press Escape
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -78,14 +92,14 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-165` | `POST` | Escape MUST cancel a drag in flight: the release that follows MUST extend nothing. | this spec section 2 | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
 | `PROSE-UI-166` | `FRAME` | Escape MUST NOT move the caret and MUST NOT change the scroll offset. | this spec section 2 | `ambre_prose::ui::input_tests::escape_keeps_the_selection_hides_the_bar_and_cancels_the_drag` | none | verified |
 
-### 1.7 Select the whole document
+### 1.8 Select the whole document
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-167` | `POST` | Selecting the whole document MUST set the anchor at the start of the first block and the moving end at the end of the last. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window`; `::a_third_press_selects_the_text_drafted_at_the_blocks_end` | none | verified |
 | `PROSE-UI-168` | `FRAME` | Selecting the whole document MUST NOT change the scroll offset: the reader stays on the page they were on. | this spec section 2 | `ambre_prose::ui::input_tests::select_all_spans_the_document_and_keeps_the_window` | none | verified |
 
-### 1.8 Press inside a link
+### 1.9 Press inside a link
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -100,7 +114,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: `PROSE-UI-010` (`features/ambre-spec-prose-engine.md section 1`) keeps the
   selection out of the document, and the UI thread reaches no network, crypto or persistence path
   (`UI-THREAD-004`).
-* **Verification.** 38 `verified`. The scroll tick is driven by hand in the tests, as the host
+* **Verification.** 47 `verified`. The scroll tick is driven by hand in the tests, as the host
   drives it once a frame. `PROSE-UI-008` is a round trip: the point the layout draws an offset at
   resolves back to that offset, at any zoom and scroll. `PROSE-UI-071` holds by the shape of the
   view: it sets a field and opens nothing, and the shell is the one reader of that field.
@@ -191,6 +205,33 @@ impl ProseUiState {
 }
 ```
 
+**Moving through a table.** The arrow keys walk a table as Word does. The view reads the shape
+of each table the layout carries: where each cell sits, and the text blocks it holds. The reading
+order runs through every text block of the document. A table's cells follow one another row by
+row, and a cell's blocks follow one another down the cell. A merged region is one cell in that
+order, read at its top-left corner.
+
+| The key | Inside a cell | At the edge of a cell |
+|---|---|---|
+| Down, Up | the next line of the block, then the next block of the cell (`PROSE-UI-423`) | the cell below or above that covers the kept column, else the text past the table (`PROSE-UI-424`) |
+| Right, Left | the next grapheme | the start of the next cell, or the end of the one before; past the last cell, the text after the table (`PROSE-UI-416`) |
+| Home, End | the start and the end of the wrapped line of the cell (`PROSE-UI-159`) | the same |
+| Page Down, Page Up | one window of lines, each line a step of Down or Up (`PROSE-UI-420`) | the same |
+
+The kept column is a distance from the left of the text column, so it holds across a table
+(`PROSE-UI-034`). Down from the text above a table lands in its first row, in the cell whose box
+holds the column (`PROSE-UI-422`). With no cell under it, the move lands in the nearest one. A
+cell that holds no text still holds an empty paragraph, so it is a stop like any other. The start
+and the end of the document are the first and the last stop in reading order, a table's cell
+included (`PROSE-UI-417`).
+
+Shift with any of these keys moves the focus by the same rule, and the anchor stays. The
+selection orders its ends in reading order (`PROSE-UI-418`). It covers the text between them,
+cell by cell, and the paint shows it so; it is never a rectangle of cells. A cut across pages
+changes none of this: the caret is revealed on the page that draws its line (`PROSE-UI-419`). A
+table cannot hold a table (`ambre-spec-prose-schema.md section 4`), so the walk never nests. The
+walk writes nothing (`PROSE-UI-421`).
+
 Line start and line end honour the wrapped line under the caret and the caret's affinity at a
 wrap point, not the paragraph (`PROSE-UI-159`). Every move funnels through the tail above, so no
 path can leave the caret off screen (`PROSE-UI-035`).
@@ -241,7 +282,8 @@ press sends a block insertion and the caret lands at its start once the layout f
 (`PROSE-UI-072`). This is the local guard only: two peers emptying the document at the same moment
 converge by the format's own rule, `PROSE-094`.
 
-**Code:** `crates/ambre-prose/src/ui/caret.rs` moves the caret and resolves a point, and
+**Code:** `crates/ambre-prose/src/ui/caret.rs` moves the caret and resolves a point,
+`crates/ambre-prose/src/ui/caret_table.rs` walks the reading order through a table, and
 `crates/ambre-prose/src/ui/input/press.rs` counts the presses.
 
 ---
@@ -257,6 +299,7 @@ converge by the format's own rule, `PROSE-094`.
 | a double click, a triple click | selects the word, then the paragraph under the pointer |
 | a drag | extends the selection from the anchor; past the window edge it scrolls while it extends |
 | the arrow keys, with or without Shift | moves or extends by one grapheme or one line |
+| an arrow key at the edge of a table cell | moves into the next cell, the cell under the column, or out of the table |
 | `Ctrl` with an arrow | moves or extends by one word |
 | Home, End | the start and the end of the wrapped line under the caret |
 | `Ctrl` with Home or End | the start and the end of the document |
@@ -309,6 +352,12 @@ declared once and the command key answers it.
   the page under the pointer is no longer the page that was there.
 * **The caret is not restored between sessions.** It is view state and nothing writes it, so a
   reader reopening a document starts at the top of it.
+* **What an edit does over a selection that enters a table is not ruled.** The extent is ruled
+  (`PROSE-UI-418`). Whether typing, Delete or a format command over it writes into each cell, or
+  is refused, is not. Word selects whole cells there; Prose does not yet.
+* **A table at the start or the end of a document outside the window is passed.** The start and
+  the end are read from the window when it carries them (`PROSE-UI-417`). Otherwise they are the
+  first and the last paragraph, as the layout reports them.
 * **Right-to-left and bidirectional text are not ruled on anywhere in this area.** The caret
   affinity carries the wrap case alone, and no rule covers a caret at a direction boundary or a
   selection spanning one.

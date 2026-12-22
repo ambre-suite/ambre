@@ -493,7 +493,8 @@ holds a duration row of `ambre-spec-budgets.md section 7`.
 | **nightly** | the nightly schedule, a manual dispatch | the full lane, then `coverage` and `mutants` |
 
 `mutants-diff` runs on a pull request alone, and `commits` on a push alone. A manual dispatch runs
-the nightly lane on any branch, from the Actions tab.
+the nightly lane on any branch, from the Actions tab. An agent branch, under `claude/`, runs no lane
+on its push: its gates run in its session, and `main` runs the CI once it lands.
 
 One job runs outside the three lanes, in a workflow of its own: `devcontainer`, in
 `.github/workflows/devcontainer.yml`. A push runs it when it changes a file the dev container is

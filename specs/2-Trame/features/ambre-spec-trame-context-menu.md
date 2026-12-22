@@ -104,7 +104,7 @@ the right-click scope resolution; `ambre-chrome` -- the menu component itself.
 
 | Scope | Entries |
 |---|---|
-| a cell | cut, copy, paste; insert and delete rows and columns; sort, filter; merge and unmerge |
+| a cell | cut, copy, paste, paste as plain text; insert and delete rows and columns; sort, filter; merge and unmerge |
 | a column header | insert and delete columns; sort; filter |
 | a row header | insert and delete rows; sort; the filter entry only to clear one (`TRAME-UI-090`) |
 | the corner | sort the sheet by the active column, ascending or descending; clear the filter |
@@ -140,7 +140,7 @@ the focus back to the grid (`CHROME-027`).
 
 | Entries | Owner |
 |---|---|
-| cut, copy, paste | `features/ambre-spec-trame-clipboard.md section 4` |
+| cut, copy, paste, paste as plain text | `features/ambre-spec-trame-clipboard.md section 4` |
 | merge, unmerge | `features/ambre-spec-trame-cell-merges.md section 4` |
 | filter by column, clear filter | `features/ambre-spec-trame-shared-filter.md section 4` |
 | insert and delete rows and columns | `features/ambre-spec-trame-rows-and-columns.md section 4` |

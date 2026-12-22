@@ -55,16 +55,28 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-145` | `POST` | Outdenting a nested item MUST make it a child of its grandparent, placed after the subtree of its former parent. | this spec section 3 | `ambre_prose::logic::lists::tests::an_outdented_item_rises_after_the_subtree_it_leaves` | none | verified |
 | `PROSE-FEAT-146` | `FRAME` | Outdenting an item MUST NOT touch its text, nor the style of any item it leaves behind. | derived | `ambre_prose::logic::lists::tests::an_outdented_item_rises_after_the_subtree_it_leaves`; `ambre_prose::logic::lists::tests::outdenting_a_top_level_item_leaves_the_list` -- the item left behind keeps its marker | none | verified |
 
+### 1.6 Draw an item
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-FEAT-373` | `OBS` | A list item MUST draw its marker before its first line: a bullet that changes with its level, its number spelled in the ordered style it stores and followed by a full stop, or a box that shows its ticked state. A marker the item names MUST replace the plain one. | this spec section 3 | `ambre_prose::logic::layout::markers::tests::each_level_draws_its_bullet_and_each_style_its_number` | none | verified |
+| `PROSE-FEAT-374` | `INV` | The number an ordered item draws MUST be its ordinal: two peers whose block trees have converged MUST draw the same number on each item. | this spec section 3; `PROSE-FEAT-026`; `PROSE-FEAT-137` | `ambre_prose::logic::layout::markers::tests::the_drawn_number_is_the_ordinal_of_its_item` -- a nested run, an interruption and a resumed run; `ambre_prose::logic::convergence_tests::two_peers_appending_to_one_list_draw_the_same_ordinals` -- the layouts of the two peers draw the same numbers | none | verified |
+| `PROSE-FEAT-375` | `OBS` | A list item of no indent of its own MUST start its text one step past the level above it. | this spec section 3 | `ambre_prose::ui::paint::tests::a_list_item_hangs_one_step_per_level_with_its_marker_before_it` -- three levels under a paragraph | none | verified |
+| `PROSE-FEAT-379` | `OBS` | The marker of a list item of no indent of its own MUST stand in the step before its text. | this spec section 3 | `ambre_prose::ui::paint::tests::a_list_item_hangs_one_step_per_level_with_its_marker_before_it` -- the paragraph above draws no marker | none | verified |
+| `PROSE-FEAT-376` | `OBS` | A marker MUST take the face, the size and the colour of the first character of its item; it MUST NOT take its underline, its strike or its highlight. | this spec section 3 | `ambre_prose::ui::paint::tests::a_marker_takes_the_look_of_the_first_character` -- a later character of another size leaves the marker alone | none | verified |
+| `PROSE-FEAT-377` | `OBS` | A PDF export MUST print the marker of each list item, as the screen draws it. | this spec section 3; `PROSE-IO-037` | `ambre_prose::logic::print::tests::a_list_item_prints_its_marker` | none | verified |
+| `PROSE-FEAT-378` | `IO` | A Word list level whose text spells one number between one character at most on each side MUST land with that marker. A level of any other text MUST land with the plain marker, and the import report MUST name the list format approximated. | this spec section 3; `PROSE-IO-006`; `INTEROP-003` | `ambre_docx::fixtures::a_word_marker_is_carried_or_named_approximated` -- `%1-` and `(%1)` are carried, `%1.%2.` and `Step %1` are named | none | verified |
+
 * **Budget.** the ordinal and the heading numbering, one row of
   `ambre-spec-budgets.md section 1`. Both are read-time walks over the block tree, and
   pagination pays for them once per layout.
 * **Boundary.** none of its own: a list item is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 18 `verified`, nothing else. The two `INV` rows are held twice over: a test
-  reads the depth and the ordinal from the tree, and the schema freeze names neither. Every other
-  row is one gesture against one document. `PROSE-FEAT-137` is the row the four commands were
-  designed to earn, and it is held by two peers appending at once. It fails the moment any command
-  writes a number.
+* **Verification.** 25 `verified`, nothing else. A test reads the depth and the ordinal of the
+  two `INV` rows of the state from the tree, and the schema freeze names neither. Every other row
+  is one gesture, one drawing or one import of one document. `PROSE-FEAT-137` is the row the four
+  commands were designed to earn. Two peers appending at once hold it, and it fails the moment any
+  command writes a number.
 
 ---
 
@@ -144,9 +156,24 @@ become its parent. The command is refused and reported rather than silently igno
 ordinary paragraph and loses its style (`PROSE-FEAT-027`). That is the gesture by which a user
 leaves a list from the keyboard.
 
+**The marker and the indent.** The layout draws each item's marker in the step before its text,
+on its first line alone (`PROSE-FEAT-373`, `PROSE-FEAT-379`). An item of no indent of its own
+hangs one step of 22 pt per level, its own level included (`PROSE-FEAT-375`). An item whose own
+indents place it, as an imported Word item does, is set as Word sets it. The layout counts the
+number over the flow, so it reads the same ordinal the tree reads (`PROSE-FEAT-374`).
+
+The view shapes the marker in the look of the item's first character (`PROSE-FEAT-376`). A PDF
+export shapes and prints it the same way (`PROSE-FEAT-377`).
+
+**A Word marker.** A Word level spells its marker as a text around a placeholder, as `%1-` or
+`(%1)`. One number between one character at most on each side lands as the item's own marker. Any
+other text, as `%1.%2.`, lands with the plain marker of its level, and the report names it
+(`PROSE-FEAT-378`).
+
 **Code:** `crates/ambre-prose/src/logic/lists.rs` for the three gestures, and
 `crates/ambre-prose/src/logic/document/numbering.rs` for the ordinal and the depth, beside the
-heading numbering that reads the same tree.
+heading numbering that reads the same tree. `crates/ambre-prose/src/logic/layout/markers.rs`
+holds the marker text, the count the layout draws and the indent of each level.
 
 ---
 

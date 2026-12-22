@@ -18,7 +18,7 @@ use leptos::prelude::*;
 
 use super::commands::{
     ADD_SHEET, BOLD, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
-    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, PALETTE, PASTE, REPLACE, SAVE_SEALED_FILE,
+    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, PALETTE, PASTE, PASTE_PLAIN, REPLACE, SAVE_SEALED_FILE,
     SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION, command_to_app,
 };
 use super::find_replace::{FindMode, FindReplaceState};
@@ -135,6 +135,8 @@ impl CommandHandler for TrameHandler {
             COPY => ShellAction::Copy(ClipboardWrite::Copy),
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),
+            // The host drops the typed payload and the token (`TRAME-UI-174`).
+            PASTE_PLAIN => ShellAction::Paste(PasteForm::Plain),
             // One picker takes every format, and the bytes name theirs
             // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {

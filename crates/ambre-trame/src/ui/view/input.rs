@@ -182,6 +182,23 @@ impl TrameView {
                 }
                 Consumed::Yes
             }
+            // A press with the modifier on a link cell follows the link. The
+            // address goes to the host, and the selection stays as it was
+            // (`TRAME-UI-217`, `TRAME-UI-220`). Any other cell takes the
+            // modifier as a second rectangle (`TRAME-UI-219`).
+            InputEvent::PointerDown {
+                at,
+                button: PointerButton::Primary,
+                mods,
+            } if mods.contains(ModifierKeys::PRIMARY)
+                && !mods.contains(ModifierKeys::SHIFT)
+                && self.link_at(*at).is_some() =>
+            {
+                if let Some(url) = self.link_at(*at) {
+                    self.follow_link(url);
+                }
+                Consumed::Yes
+            }
             InputEvent::PointerDown {
                 at,
                 button: PointerButton::Primary,
@@ -215,8 +232,9 @@ impl TrameView {
             }
             // Bare hover (no button held) advertises the affordance under the cursor
             // (`trame-resize`, `trame-autofill`). A header boundary shows the
-            // col/row-resize cursor, a header body the select pointer, the fill handle
-            // the crosshair, everything else the default. Pure feedback.
+            // col/row-resize cursor, and a header body the select pointer. The fill
+            // handle shows the crosshair, and a link the link cursor (`TRAME-UI-218`).
+            // Everything else shows the default. Pure feedback.
             InputEvent::PointerMove { at } => {
                 let hit = self.state.header_hit(*at);
                 let cursor = match hit {
@@ -225,6 +243,7 @@ impl TrameView {
                     Some(_) => GridCursor::Pointer,
                     None if self.state.filter_button_at(*at).is_some() => GridCursor::Pointer,
                     None if self.state.fill_handle_at(*at) => GridCursor::Crosshair,
+                    None if self.link_at(*at).is_some() => GridCursor::Pointer,
                     None => GridCursor::Unset,
                 };
                 if cursor != self.hover_cursor {

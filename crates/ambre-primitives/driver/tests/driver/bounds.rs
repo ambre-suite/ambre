@@ -2,7 +2,7 @@
 //! scan of the text lets through: an alias, a re-export or an item a macro
 //! writes. The driver refuses it (`ARCH-001`, `ARCH-005`, `ARCH-006`,
 //! `ARCH-011`, `ARCH-018`, `ARCH-121`, `BUS-021`, `BUS-032`, `CANVAS-028`, `CANVAS-031`,
-//! `CANVAS-090`, `SYNC-054`, `SYNC-060`, `UI-THREAD-064`).
+//! `CANVAS-090`, `SYNC-054`, `SYNC-060`, `UI-THREAD-052`, `UI-THREAD-064`).
 
 use crate::harness::{Build, Workspace, of};
 
@@ -20,6 +20,13 @@ const WEB_SYS: &str = "pub struct Window;\n\
         pub fn fetch_with_str(&self, _: &str) {}\n\
         pub fn device_pixel_ratio(&self) -> f64 { 1.0 }\n\
         pub fn local_storage(&self) -> Option<Storage> { None }\n\
+        pub fn open_with_url(&self, _: &str) {}\n\
+        pub fn location(&self) -> Location { Location }\n\
+    }\n\
+    pub struct Location;\n\
+    impl Location {\n\
+        pub fn set_href(&self, _: &str) {}\n\
+        pub fn hash(&self) -> String { String::new() }\n\
     }\n\
     pub struct Storage;\n\
     pub struct IdbFactory;\n\
@@ -219,6 +226,48 @@ fn the_pdf_back_end_under_a_foreign_name_is_refused_outside_the_logic_thread() {
     assert!(
         toile[0].starts_with("crates/ambre-toile/src/lib.rs:2: the PDF back end"),
         "{toile:#?}"
+    );
+}
+
+// An application opens an address through an alias of the window. It also
+// sends the page to one through its location, and a read of the location
+// passes. In the launcher, the host's opener alone opens an address, and the
+// shell still sends the page to a document (`UI-THREAD-052`).
+#[test]
+fn an_address_opened_outside_the_host_opener_is_refused() {
+    let ws = browser("address");
+    ws.file(
+        "crates/ambre-trame/src/lib.rs",
+        "use web_sys::Window as Tab;\n\
+         pub fn open(w: &Tab) { w.open_with_url(\"https://a\"); }\n\
+         pub fn go(w: &web_sys::Window) { w.location().set_href(\"https://a\"); }\n\
+         pub fn read(w: &web_sys::Window) -> String { w.location().hash() }\n",
+    );
+    let trame = refused(&ws.compile("ambre_trame", "ambre-trame", &["web_sys"], Build::Shipped));
+    assert_eq!(trame.len(), 2, "{trame:#?}");
+    assert!(
+        trame[0].starts_with("crates/ambre-trame/src/lib.rs:2: a tab opened"),
+        "{trame:#?}"
+    );
+    assert!(
+        trame[1].starts_with("crates/ambre-trame/src/lib.rs:3: an application sends"),
+        "{trame:#?}"
+    );
+    let open = "pub fn open(w: &web_sys::Window) { w.open_with_url(\"https://a\"); }\n";
+    ws.file(
+        "crates/ambre-app/src/lib.rs",
+        &format!(
+            "pub mod host;\n{open}\
+             pub fn go(w: &web_sys::Window) {{ w.location().set_href(\"/t/1\"); }}\n"
+        ),
+    );
+    ws.file("crates/ambre-app/src/host/mod.rs", "pub mod links;\n");
+    ws.file("crates/ambre-app/src/host/links.rs", open);
+    let app = refused(&ws.compile("ambre_app", "ambre-app", &["web_sys"], Build::Shipped));
+    assert_eq!(app.len(), 1, "{app:#?}");
+    assert!(
+        app[0].starts_with("crates/ambre-app/src/lib.rs:2: a tab opened"),
+        "{app:#?}"
     );
 }
 

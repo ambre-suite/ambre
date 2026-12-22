@@ -28,11 +28,14 @@ pub enum MurmureEvent {
     },
     /// These replies of the thread of `root` are new or changed, keyed as
     /// [`MurmureEvent::Messages`] keys its own. `messages` keeps the order
-    /// of the thread document (`MURMURE-105`).
+    /// of the thread document (`MURMURE-105`). `first_unread` is the first
+    /// reply past the thread's read cursor that another member wrote, `None`
+    /// when every reply is read (`MURMURE-914`).
     ThreadMessages {
         root: Id<Message>,
         thread: Id<Document>,
         messages: Vec<MessageView>,
+        first_unread: Option<Id<Message>>,
     },
     /// The root of `thread`, which a copy names, lies in `segment`, now
     /// loaded (the Murmure threads spec). Its thread is to open.
