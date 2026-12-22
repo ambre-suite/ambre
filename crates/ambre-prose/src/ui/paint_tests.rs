@@ -2225,3 +2225,34 @@ fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
     }
     assert_eq!(checked, 2, "two plain cells");
 }
+
+/// `PROSE-UI-429`: each cell of a selection of cells is tinted over its whole
+/// box, under its text, and no text selection is drawn. A print tints none.
+#[test]
+fn a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection() {
+    use crate::logic::tables::tests::first_block_of;
+    let (mut state, first_cell, second_cell) = styled_table();
+    let head = block_id(first_block_of(&state, first_cell));
+    let second = block_id(first_block_of(&state, second_cell));
+    let mut ui = view_of(&mut state);
+    ui.cursor = Some(CursorPosition {
+        block_id: second,
+        offset: Pos::<DocChar>::new(1),
+        anchor: Some((head, Pos::<DocChar>::ZERO)),
+    });
+    let tint = palette().accent.multiply_alpha(0.2);
+    let tinted = |op: &DrawOp| matches!(op, DrawOp::FillRect { color, .. } if *color == tint);
+    let surface = paint(&mut ui);
+    assert_eq!(
+        surface.count(tinted),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "one tint per cell, and no box per selected glyph run"
+    );
+    assert!(first(&surface, tinted) < first(&surface, glyphs));
+    let mut printed = RecordingSurface::new();
+    ui.print_page(&mut printed, Pos::<crate::message::Page>::ZERO);
+    assert_eq!(
+        printed.count(tinted),
+        Count::<ambre_draw::testing::Ops>::ZERO
+    );
+}

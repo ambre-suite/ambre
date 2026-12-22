@@ -196,6 +196,18 @@ pub(crate) struct CellPaint {
     pub style: CellStyle,
     pub bounds: Rect,
     pub blocks: Vec<BlockPaint>,
+    /// Whether the cell is in the selection of cells.
+    pub tint: CellTint,
+}
+
+ambre_core::define_flag! {
+    /// Whether a cell is in the selection of cells, which the screen tints.
+    pub(crate) enum CellTint {
+        /// Out of it, or a print.
+        Plain,
+        /// In it.
+        Tinted,
+    }
 }
 
 /// One thing a page draws, in page coordinates.
@@ -300,6 +312,21 @@ pub(crate) fn fill_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint) {
             if let Some(fill) = cell.style.fill {
                 surface.fill_rect(cell.bounds, color_of(fill));
             }
+        }
+        surface.pop_clip();
+    }
+}
+
+/// Tint the whole box of each cell of `page` in the selection of cells,
+/// over its fill and under its text (`PROSE-UI-429`).
+pub(crate) fn tint_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint, tint: Color) {
+    for item in &page.items {
+        let PageItem::Table { clip, cells } = item else {
+            continue;
+        };
+        surface.push_clip(*clip);
+        for cell in cells.iter().filter(|cell| cell.tint == CellTint::Tinted) {
+            surface.fill_rect(cell.bounds, tint);
         }
         surface.pop_clip();
     }

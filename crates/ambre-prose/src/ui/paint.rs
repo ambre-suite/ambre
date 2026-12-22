@@ -8,6 +8,7 @@
 //! peer's own colour (`PROSE-UI-014`). A paint reads the layout in force and
 //! writes nothing to the document (`PROSE-UI-120`).
 
+use ambre_core::Flag as _;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Byte, Count};
 use ambre_core::{Px, Surface};
@@ -15,14 +16,14 @@ use ambre_draw::{Affine, DocumentWalk, DrawSurface, Point, Rect};
 
 use crate::logic::layout::measure::{EffectiveStyle, shape_draft};
 use crate::logic::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
-use crate::logic::outcome::block_id;
+use crate::logic::outcome::{block_id, tree_id};
 use crate::message::BlockId;
 use crate::ui::cache::RunKey;
 use crate::ui::hit::{Fragment, cell_frame};
 use crate::ui::state::ProseUiState;
 use crate::ui::walk::{
-    BlockPaint, CellPaint, Highlights, Insertion, PageItem, PagePaint, PageView, PageWalk,
-    PicturePaint, Placed, Underlays, fill_cells, fill_marks, to_rect,
+    BlockPaint, CellPaint, CellTint, Highlights, Insertion, PageItem, PagePaint, PageView,
+    PageWalk, PicturePaint, Placed, Underlays, fill_cells, fill_marks, tint_cells, to_rect,
 };
 pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
@@ -370,13 +371,15 @@ impl ProseUiState {
         for page in &frame.pages {
             surface.push_transform(Affine::translate((0.0, page.top.get())));
             fill_cells(surface, page);
+            tint_cells(surface, page, palette.accent.multiply_alpha(0.2));
             surface.pop_transform();
         }
+        let cells = self.cell_range();
         for block in &frame.blocks {
             surface.push_transform(Affine::translate((0.0, block.top.get())));
             surface.push_clip(block.placed.clip);
             fill_marks(surface, &block.run, &block.placed);
-            self.paint_selections(surface, palette, block);
+            self.paint_selections(surface, palette, block, cells.as_ref());
             surface.pop_clip();
             surface.pop_transform();
         }
@@ -506,7 +509,11 @@ impl ProseUiState {
                     clip_top + f64::from(fragment.height.get()) + 1.0,
                 );
                 let origin = Point::new(left, clip_top - f64::from(fragment.run_top.get()));
-                let cells = self.table_cells(frame, &table, origin, clip, top);
+                let range = self
+                    .cell_range()
+                    .filter(|range| tree_id(range.table) == block.block_id)
+                    .map(|range| range.rect);
+                let cells = self.table_cells(frame, (&table, range), origin, clip, top);
                 items.push(PageItem::Table { clip, cells });
                 continue;
             }
@@ -667,7 +674,7 @@ impl ProseUiState {
     fn table_cells(
         &self,
         frame: &mut Frame,
-        table: &TableShape,
+        (table, range): (&TableShape, Option<ambre_bus::app::grid::CellRect>),
         origin: Point,
         clip: Rect,
         page_top: Px<Surface>,
@@ -703,10 +710,14 @@ impl ProseUiState {
                     (LocalCaret::Shown, RemoteCarets::Hidden),
                 ));
             }
+            let at = ambre_bus::app::grid::CellPos::new(cell.rows.start, cell.cols.start);
             cells.push(CellPaint {
                 style: cell.style,
                 bounds,
                 blocks,
+                // A range holds each region it touches whole, so its first
+                // cell says whether the region is in (`PROSE-FEAT-381`).
+                tint: CellTint::from_bool(range.is_some_and(|rect| rect.contains(at))),
             });
         }
         cells
