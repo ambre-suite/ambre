@@ -25,6 +25,14 @@ impl ProseView {
         if self.annotations.cell_bar.get_untracked() != bar {
             self.annotations.cell_bar.set(bar);
         }
+        let picker = self.state.table_picker_at();
+        if self.annotations.table_picker.get_untracked() != picker {
+            self.annotations.table_picker.set(picker);
+        }
+        let room = self.state.table_room();
+        if self.annotations.table_room.get_untracked() != room {
+            self.annotations.table_room.set(room);
+        }
         let reading = self.state.cell_reading();
         if self.annotations.cell_reading.get_untracked() != reading {
             self.annotations.cell_reading.set(reading);
@@ -39,6 +47,26 @@ impl ProseView {
             return;
         }
         let Some(command) = self.annotations.take_table_write() else {
+            return;
+        };
+        send_edit(&mut self.outbox, self.document_id, command);
+        self.busy_pub
+            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+    }
+
+    /// Act on a press of the size picker: one table after the block of the
+    /// caret, or the picker closed (`PROSE-FEAT-384`). A press that waits
+    /// behind a busy outbox stays in its signal for a later frame.
+    pub(super) fn take_table_pick(&mut self) {
+        if self.fatal || self.outbox.is_busy() {
+            return;
+        }
+        let Some(pick) = self.annotations.table_pick.get_untracked() else {
+            return;
+        };
+        self.annotations.table_pick.set(None);
+        self.dirty = true;
+        let Some(command) = self.state.pick_table(pick) else {
             return;
         };
         send_edit(&mut self.outbox, self.document_id, command);

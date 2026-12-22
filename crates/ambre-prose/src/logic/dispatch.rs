@@ -229,6 +229,11 @@ impl ProseState {
                 end,
                 axis,
             } => self.delete_table_lines(&tree_id(table_id), start, end, axis),
+            ProseCommand::PickTable {
+                after_id,
+                rows,
+                cols,
+            } => self.pick_table(&tree_id(after_id), rows, cols),
             ProseCommand::DeleteTable { table_id } => self.delete_table(&tree_id(table_id)),
             ProseCommand::ClearTableCells {
                 table_id,

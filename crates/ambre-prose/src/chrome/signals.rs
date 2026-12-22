@@ -131,6 +131,13 @@ pub struct ProseSignals {
     /// The cells a table control writes over, which a pick copies into its
     /// write. `None` outside a table.
     pub cell_scope: RwSignal<Option<crate::ui::table_write::CellScope>>,
+    /// Where the size picker hangs under the caret. `None` closes it
+    /// (`PROSE-UI-438`).
+    pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
+    /// A press of the size picker, until the view drains it.
+    pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// Whether a table may land at the caret (`PROSE-UI-441`).
+    pub table_room: RwSignal<crate::ui::table_picker::TableRoom>,
     /// Where the bar over a selection of cells sits on the canvas. `None`
     /// hides it (`PROSE-UI-430`).
     pub cell_bar: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
@@ -202,6 +209,9 @@ impl ProseSignals {
             table_focus: RwSignal::new(crate::ui::panel::TableFocus::Outside),
             cell_scope: RwSignal::new(None),
             cell_bar: RwSignal::new(None),
+            table_picker: RwSignal::new(None),
+            table_pick: RwSignal::new(None),
+            table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
             cell_reading: RwSignal::new(None),
             table_write: RwSignal::new(None),
             pen_line: RwSignal::new(ambre_core::BorderLine::Solid),

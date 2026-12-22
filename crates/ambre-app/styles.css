@@ -1404,6 +1404,81 @@ body {
     }
 }
 
+/* The size picker of a Prose table (`PROSE-UI-437`). The creation entry
+   drops it under itself; the slash item and the palette hang it under the
+   caret (`PROSE-UI-438`). A grid of 10 by 8 squares shades the size under the
+   pointer. The steppers and Insert follow it (`PROSE-UI-439`). */
+.ambre-prose-table-entry {
+    position: relative;
+    display: inline-flex;
+}
+
+.ambre-prose-table-list {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    z-index: 20;
+    margin-bottom: var(--space-2);
+    transform: translateX(-50%);
+}
+
+.ambre-prose-table-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+    color: var(--text);
+}
+
+.ambre-prose-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 18px);
+    gap: 2px;
+}
+
+.ambre-prose-picker-cell {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--surface);
+}
+
+.ambre-prose-picker-cell[data-shaded="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.ambre-prose-picker-size {
+    min-height: 1.2em;
+    text-align: center;
+    font-size: var(--text-sm, 12px);
+}
+
+.ambre-prose-picker-steppers {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.ambre-prose-picker-bound:empty {
+    display: none;
+}
+
+/* On a phone the picker shows the two steppers and Insert, with no grid
+   (`PROSE-UI-440`). */
+@media (max-width: 599px) {
+    .ambre-prose-picker-grid,
+    .ambre-prose-picker-size {
+        display: none;
+    }
+}
+
 /* Toile style / property inspector (toile-ui SS5quinquies.B): a floating side
    panel docked right, shown only for a non-empty selection. Sections stack
    vertically; the z-order / lock rows reuse `.ambre-commandbar` for their icon

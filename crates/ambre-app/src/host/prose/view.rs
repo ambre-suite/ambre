@@ -250,6 +250,7 @@ impl ProseView {
         self.take_page();
         self.take_text_write();
         self.take_table_write();
+        self.take_table_pick();
         self.take_ruler();
         self.take_bar_jump();
         self.take_slash_pick();
@@ -356,6 +357,12 @@ impl ProseView {
         self.annotations.format.set(None);
         // A pick of cells: view state alone, no command (`PROSE-FEAT-394`).
         if self.state.pick_command(id).is_some() {
+            self.dirty = true;
+            return;
+        }
+        // The palette's table entry opens the size picker under the caret
+        // (`PROSE-UI-438`).
+        if self.state.picker_command(id).is_some() {
             self.dirty = true;
             return;
         }

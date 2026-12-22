@@ -199,6 +199,8 @@ pub struct ProseUiState {
     pub cursor: Option<CursorPosition>,
     /// The cells Select row, column or table picked, while the caret stays.
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
+    /// The size picker of a new table, open under the caret.
+    pub table_picker: Option<crate::ui::table_picker::TablePicker>,
     /// The caret sits at the end of the line before a wrap point rather than
     /// at the start of the line after it (`PROSE-UI-159`).
     pub caret_affinity: crate::logic::layout::run::Affinity,

@@ -140,6 +140,11 @@ impl fmt::Debug for ProseCommand {
                 end,
                 axis,
             } => fields!("DeleteTableLines", table_id, start, end, axis),
+            Self::PickTable {
+                after_id,
+                rows,
+                cols,
+            } => fields!("PickTable", after_id, rows, cols),
             Self::DeleteTable { table_id } => fields!("DeleteTable", table_id),
             Self::ClearTableCells {
                 table_id,
@@ -397,6 +402,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::FormatTableCells { .. }
             | Self::InsertTableLines { .. }
             | Self::DeleteTableLines { .. }
+            | Self::PickTable { .. }
             | Self::DeleteTable { .. }
             | Self::ClearTableCells { .. }
             | Self::SizeTableCols { .. }
@@ -556,6 +562,7 @@ impl ProseCommand {
             Self::FormatTableCells { .. } => "formatting the cells",
             Self::InsertTableLines { .. } => "inserting the lines",
             Self::DeleteTableLines { .. } => "deleting the lines",
+            Self::PickTable { .. } => "inserting the table",
             Self::DeleteTable { .. } => "deleting the table",
             Self::ClearTableCells { .. } => "clearing the cells",
             Self::SizeTableCols { .. } => "sizing the columns",

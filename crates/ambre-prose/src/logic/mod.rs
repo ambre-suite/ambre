@@ -81,6 +81,7 @@ mod table_format;
 mod table_frame;
 /// The inserts and the deletes of lines, the delete of a table, the clear of cells.
 mod table_lines;
+mod table_pick;
 /// A selection of cells, cut into the cells and the regions it holds.
 mod table_selection;
 /// The grid, its column widths and its merged regions.

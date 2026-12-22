@@ -63,6 +63,7 @@ pub mod state;
 /// The figures the status bar shows.
 pub(crate) mod status;
 /// What a control of the table sections writes, and the command it asks for.
+pub mod table_picker;
 pub mod table_write;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;

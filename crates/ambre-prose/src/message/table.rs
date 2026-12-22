@@ -5,6 +5,14 @@ use ambre_core::{BorderLine, PrintLength, Pt, Rgb};
 
 use super::paragraph::Align;
 
+/// The most rows the size picker takes (`PROSE-FEAT-387`).
+pub const MOST_TABLE_ROWS: ambre_core::index::Len<ambre_bus::app::grid::Row> =
+    ambre_core::index::Len::new(1_000);
+
+/// The most columns the size picker takes (`PROSE-FEAT-387`).
+pub const MOST_TABLE_COLS: ambre_core::index::Len<ambre_bus::app::grid::Col> =
+    ambre_core::index::Len::new(64);
+
 // =============================================================================
 // Tables, the table of contents and the word count
 // =============================================================================

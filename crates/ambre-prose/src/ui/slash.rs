@@ -318,7 +318,7 @@ impl ProseUiState {
     }
 
     /// The bottom of the line holding a place, on the canvas.
-    fn under(&self, (block, offset): Spot) -> Option<Point<Px<View>>> {
+    pub(crate) fn under(&self, (block, offset): Spot) -> Option<Point<Px<View>>> {
         let run = self.run_of(block)?;
         let caret = run.caret_box_at(self.to_laid(block, offset), Affinity::Downstream);
         let (x, y0, y1) = (caret.x0 as f32, caret.y0 as f32, caret.y1 as f32);

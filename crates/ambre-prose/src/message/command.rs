@@ -251,6 +251,13 @@ pub enum ProseCommand {
         end: CellPos,
         axis: LineAxis,
     },
+    /// A table of the size the picker hands, after a block: it fills the text
+    /// column and takes the caret (`PROSE-FEAT-384` to `PROSE-FEAT-387`).
+    PickTable {
+        after_id: BlockId,
+        rows: Len<Row>,
+        cols: Len<Col>,
+    },
     /// The table and every block under it (`PROSE-FEAT-424`).
     DeleteTable {
         table_id: BlockId,

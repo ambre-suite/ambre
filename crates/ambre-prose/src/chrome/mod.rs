@@ -47,3 +47,6 @@ pub use ruler::{ProseRuler, ProseRulerProps};
 /// The scroll bar over the right edge of the canvas.
 mod scroll_bar;
 pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};
+
+mod table_picker;
+pub use table_picker::{ProseTablePicker, ProseTablePickerProps, table_entry};

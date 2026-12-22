@@ -15,7 +15,9 @@ use super::shell_header::expiry_chip;
 use super::shell_header::shell_rows;
 use super::shell_header::{ShellHeader, gone_card, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
-use super::tables::{creation_bar, palette_command, palette_icon, palette_shell, palette_table};
+use super::tables::{
+    creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
+};
 use ambre_bus::DocType;
 use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
@@ -791,8 +793,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     }
                     .into_any()
                 } else {
+                    // The table entry of Prose opens the size picker.
+                    let slots = if boot_is_prose {
+                        vec![ambre_prose::chrome::table_entry(prose_signals)]
+                    } else {
+                        Vec::new()
+                    };
                     view! {
-                        {creation_bar(booted, toile_active_tool, on_command, shell_cover)}
+                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots)}
                         {phone_surfaces.run()}
                     }
                     .into_any()
@@ -1150,6 +1158,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseSpellingPopover signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
             <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
+            <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />

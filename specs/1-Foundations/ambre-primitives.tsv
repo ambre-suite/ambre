@@ -5851,3 +5851,4 @@ ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-
 ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::ALL | const | u64	generic	the four bits that name an edge of a cell, the mask every set of edges lies in
 ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a set of edges holds its four bits in, the inside of Flags
 ambre-core | src/cell.rs | crate::cell | BorderLine::css_word() | ret | &'static str	newtype-inner	the spelling of a fieldless enum that the stylesheet matches back, as the class of the preview of each border line
+ambre-prose | src/chrome/table_picker.rs | crate::chrome::table_picker | stepper(label) | param | &'static str	free-text	the name a stepper of the size picker reads aloud, from the words of the interface

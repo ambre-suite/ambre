@@ -41,21 +41,21 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-178` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-179` | `IO` | A border line that Prose cannot draw MUST land as a solid line of its width. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-437` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-438` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-439` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-440` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-441` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-437` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::the_entry_opens_a_grid_that_shades_and_names_the_size` | none | verified |
+| `PROSE-UI-438` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | `ambre_prose::tests::chrome_table_picker::the_picker_of_the_caret_hangs_where_the_view_puts_it`; `ambre_prose::ui::table_picker::tests::the_picker_opens_under_the_caret_and_a_pick_closes_it`; `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-439` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::two_steppers_and_insert_follow_the_grid` | none | verified |
+| `PROSE-UI-440` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | `ambre_prose::tests::chrome_table_picker::on_a_phone_the_picker_shows_the_steppers_and_no_grid` | none | verified |
+| `PROSE-UI-441` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | `ambre_prose::tests::chrome_table_picker::in_a_cell_the_entry_shows_disabled`; `ambre_prose::ui::table_picker::tests::a_caret_in_a_cell_takes_no_table` | none | verified |
 
 ### 1.2 Insert a table of a chosen size
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-384` | `POST` | A pick MUST insert a table of that many rows and columns after the block of the caret. | this spec section 3; `CHROME-254` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-385` | `POST` | A new table MUST fill the width of the text column, every column one share of it. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-386` | `POST` | The caret MUST land in the first cell of the new table. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-387` | `FAIL` | Given more than 64 columns or more than 1 000 rows, the picker MUST refuse the size, name the bound and write nothing. | this spec section 3, the bounds; `PROSE-UI-240` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-388` | `FRAME` | An insert MUST NOT change a block outside the new table. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-384` | `POST` | A pick MUST insert a table of that many rows and columns after the block of the caret. | this spec section 3; `CHROME-254` | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
+| `PROSE-FEAT-385` | `POST` | A new table MUST fill the width of the text column, every column one share of it. | this spec section 3, the width | `ambre_prose::logic::table_pick::tests::a_new_table_fills_the_text_column_in_equal_shares` | none | verified |
+| `PROSE-FEAT-386` | `POST` | The caret MUST land in the first cell of the new table. | this spec section 4, the size picker | `ambre_prose::logic::table_pick::tests::the_caret_lands_in_the_first_cell` | none | verified |
+| `PROSE-FEAT-387` | `FAIL` | Given more than 64 columns or more than 1 000 rows, the picker MUST refuse the size, name the bound and write nothing. | this spec section 3, the bounds; `PROSE-UI-240` | `ambre_prose::logic::table_pick::tests::a_size_past_the_bounds_writes_nothing`; `ambre_prose::ui::table_picker::tests::a_size_past_the_bounds_is_named_and_writes_nothing` | none | verified |
+| `PROSE-FEAT-388` | `FRAME` | An insert MUST NOT change a block outside the new table. | this spec section 3 | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
 
 ### 1.3 Select cells, a row, a column or the table
 
@@ -168,9 +168,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 54 `verified`, 23 `unimplemented`. Every gesture of section 3 is built as a
-  command. The view holds and tints the selection of cells, and the panel, the bar and the menu
-  show the table. The picker and the two file formats are not.
+* **Verification.** 64 `verified`, 13 `unimplemented`. Every gesture of section 3 is built as a
+  command. The view holds and tints the selection of cells, and the panel, the bar, the menu and
+  the size picker show the table. The two file formats are not.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.
 
 ---
@@ -224,6 +224,7 @@ table are the same shape with one corner at an edge of the grid.
 | `SetTableWidth { table_id, width }` | scales every column; `None` fills the text column |
 | `SetTablePlace { table_id, place }` | left, centre or right |
 | `RepeatHeaderRows { table_id, through }` | the rows from the first to `through`, or none when `through` is a header row |
+| `PickTable { after_id, rows, cols }` | a table of that size after the block, filling the text column, the caret in its first cell |
 | `DeleteTable { table_id }` | the table and every block under it |
 | `InsertTableLines { table_id, start, end, side }` | one row for each row the rectangle spans, above or below, or one column for each column, left or right |
 | `DeleteTableLines { table_id, start, end, axis }` | every row or every column the rectangle spans |
