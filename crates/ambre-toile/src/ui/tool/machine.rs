@@ -144,10 +144,12 @@ enum Draft {
     /// A click-placed sticky / text element, committed on release. `fill` carries
     /// the sticky's picked card colour (`None` for a text element, which keeps its
     /// per-kind default,).
+    /// `step` is the grid step the box lands on, read at the press.
     Place {
         kind: ElementKind,
         at: Point,
         fill: Option<Rgba>,
+        step: Option<Px<Board>>,
     },
     /// A click-placed comment thread, resolved to its anchor on release
     /// (`TOILE-UI-042`).
@@ -181,6 +183,17 @@ impl ToolMachine {
     /// snap needs (`TOILE-UI-025`).
     pub fn set_grid(&mut self, grid: super::super::grid::GridShown) {
         self.select.grid = grid;
+    }
+
+    /// The step a creation lands on now, `None` when it lands free: the
+    /// snap of this user and the grid they show decide (`TOILE-UI-466`).
+    fn snap_step(&self, display: &DisplayViewport, cam: &ViewportTransform) -> Option<Px<Board>> {
+        super::super::grid::snap_step(
+            self.select.grid,
+            self.select.snap,
+            cam.zoom,
+            display.grid_unit,
+        )
     }
 
     /// Tell the select gestures whether this user keeps the snap on
@@ -296,12 +309,7 @@ impl ToolMachine {
             Tool::Shape(kind) => {
                 // A drawn shape lands on the grid as a resize does
                 // (`TOILE-UI-466`).
-                let step = super::super::grid::snap_step(
-                    self.select.grid,
-                    self.select.snap,
-                    cam.zoom,
-                    display.grid_unit,
-                );
+                let step = self.snap_step(display, cam);
                 self.draft = Some(Draft::Shape {
                     kind,
                     start: world,
@@ -321,6 +329,7 @@ impl ToolMachine {
                     kind: ElementKind::Sticky,
                     at: world,
                     fill: Some(color),
+                    step: self.snap_step(display, cam),
                 });
                 ToolOutcome::None
             }
@@ -329,6 +338,7 @@ impl ToolMachine {
                     kind: ElementKind::Text,
                     at: world,
                     fill: None,
+                    step: self.snap_step(display, cam),
                 });
                 ToolOutcome::None
             }
@@ -465,12 +475,23 @@ impl ToolMachine {
                     };
                     ToolOutcome::Comment(anchor)
                 }
-                Draft::Place { kind, at, fill } => {
+                Draft::Place {
+                    kind,
+                    at,
+                    fill,
+                    step,
+                } => {
                     let size = if kind == ElementKind::Sticky {
                         STICKY_SIZE
                     } else {
                         TEXT_SIZE
                     };
+                    // A placed box lands on the grid as a drawn shape does
+                    // (`TOILE-UI-466`).
+                    let placed = Rect::from_origin_size(at, size);
+                    let placed =
+                        step.map_or(placed, |step| super::super::grid::snap_rect(placed, step));
+                    let (at, size) = (placed.origin(), placed.size());
                     ToolOutcome::Command(ToileCommand::CreateElement {
                         kind,
                         at,

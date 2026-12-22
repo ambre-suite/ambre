@@ -108,7 +108,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-426` | `POST` | While the user keeps the snap on, an arrow MUST move the selection to the next grid line on its axis, `Shift` with an arrow ten lines, and `Ctrl` with an arrow one unit. | this spec section 3; `research/ambre-toile-choices-study.md` section 1; `TOILE-UI-025` | `ambre_toile::ui::view::driver::view_tests::a_nudge_with_the_snap_on_reaches_the_next_grid_line` -- through the key handler, against a real Logic state; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- from a line and from between two lines, on both axes | none | verified |
 | `TOILE-UI-428` | `FRAME` | The grid toggle of the status bar MUST write nothing; a hidden grid MUST paint the bare ground and hold back the snap for that user alone. | this spec section 3; `CHROME-149` | `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing; `ambre_toile::ui::render::tests::a_hidden_grid_paints_the_ground_and_no_dot`; `ambre_toile::ui::view::driver::view_tests::a_nudge_with_the_snap_on_reaches_the_next_grid_line` -- a hidden grid nudges free; `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_board_section_show_their_state_and_act` -- wasm tier, the toggle shows its state and runs its command; `ambre_toile::ui::grid::tests::the_snap_of_this_user_lands_a_gesture_on_the_drawn_step` -- a hidden grid holds back the snap | none | verified |
 | `TOILE-UI-434` | `FRAME` | The snap MUST be a setting of the user, off by default: the snap toggle of the status bar MUST turn it on and off for that user alone, write nothing to the board, and keep the choice in the account. | this spec section 3; `CHROME-149`; `CHROME-277`; `SETTINGS-069`; `research/ambre-toile-choices-study.md` section 4 | `ambre_toile::ui::view::driver::view_tests::the_snap_toggle_turns_the_snap_on_for_this_user_alone` -- off at the open, on after a press that writes nothing, off after a second; `ambre_toile::ui::view::driver::view_tests::the_view_adopts_the_snap_the_account_keeps`; `ambre_toile::ui::grid::tests::the_snap_of_this_user_lands_a_gesture_on_the_drawn_step` -- the board takes no part; `ambre_app::shell::toile_snap::tests::the_snap_follows_the_account` -- wasm tier, the account moves the snap, a press reaches the account, and no value of the account is written back; `ambre_app::shell::toile_snap::tests::a_board_boots_with_the_snap_the_device_kept` -- wasm tier; `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing | none | verified |
-| `TOILE-UI-466` | `POST` | While the user keeps the snap on and shows the grid, a shape drawn by a press or a drag MUST commit its corner and its four edges on the drawn grid, at least one step wide and high. | this spec section 3; `TOILE-UI-425`; `TOILE-UI-434` | `ambre_toile::ui::tool::machine::tests::a_drawn_shape_lands_on_the_grid_while_the_snap_is_on` -- a drag in both directions, a press, a flat drag kept one step high, the preview equal to the commit, and the snap off or the grid hidden landing free | none | verified |
+| `TOILE-UI-466` | `POST` | While the user keeps the snap on and shows the grid, a shape drawn by a press or a drag, a sticky and a text box MUST commit their corner and their four edges on the drawn grid, at least one step wide and high. A stroke and a pen path MUST land where the pointer goes. | this spec section 3; `TOILE-UI-425`; `TOILE-UI-434` | `ambre_toile::ui::tool::machine::tests::a_drawn_shape_lands_on_the_grid_while_the_snap_is_on` -- a drag in both directions, a press, a flat drag kept one step high, the preview equal to the commit, and the snap off or the grid hidden landing free; `ambre_toile::ui::tool::machine::tests::a_placed_sticky_and_text_land_on_the_grid_while_the_snap_is_on` -- a sticky and a text box placed by a press, on the grid and free | none | verified |
 | `TOILE-UI-463` | `POST` | A write of the board register MUST answer the frame that carries it, so the view reads the new value with no pan or zoom. | this spec section 2; `TOILE-UI-427`; `TOILE-UI-440` | `ambre_toile::ui::view::driver::view_tests::a_board_write_reaches_the_view_without_a_recull` -- the ground sent the way the panel sends it, then read off the next frame with no re-cull; `ambre_toile::logic::state::derive::tests::a_new_board_takes_the_grid_unit_of_the_mockup` -- the seed answers the frame that carries the unit of 20 | none | verified |
 
 * **Budget.** the pan and zoom latency under 15 ms, a row of `ambre-spec-budgets.md section 2`. It
@@ -242,14 +242,14 @@ request carries a kind token the reply echoes, so a pending fit spends only its 
 | the zoom control and the View menu | zoom in, zoom out, 100 %, fit the board, fit the selection (`features/ambre-spec-toile-menus.md`) |
 | a canvas resize | keeps the centre and the zoom, and re-culls (`TOILE-UI-296`, `TOILE-UI-297`) |
 | a drag, a resize or an arrow with the snap on | lands on the grid the board draws (`TOILE-UI-025`, `TOILE-UI-425`, `TOILE-UI-426`) |
-| a shape drawn by a press or a drag with the snap on | lands its corner and its edges on the grid the board draws (`TOILE-UI-466`) |
+| a shape drawn, or a sticky or a text box placed, with the snap on | lands its corner and its edges on the grid the board draws (`TOILE-UI-466`) |
 | the grid toggle of the status bar | shows or hides the grid for this user alone (`TOILE-UI-428`) |
 | the snap toggle of the status bar | turns the snap on or off for this user alone, and the account keeps it (`TOILE-UI-434`) |
 
 **How a gesture lands.** The snap step is the step the grid draws at the current zoom. The dots a
 user sees are thus the points a gesture lands on. A drag lands the top-left corner of the moved box,
-and the boxes of a selection keep their offsets to each other. A resize and a drawn shape land their
-four edges.
+and the boxes of a selection keep their offsets to each other. A resize, a drawn shape and a placed box
+land their four edges.
 
 **How an arrow lands.** An arrow moves the corner to the next line on its axis, and `Shift` ten
 lines. `Ctrl`, or `Cmd` on a Mac, takes the fine step of one unit, off the grid. PowerPoint keeps
@@ -304,8 +304,6 @@ take a shade off it: darker on a light tint, lighter on a dark one (`TOILE-UI-43
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **A sticky, a text, a stroke and a pen path do not snap.** The ruling of 2026-12-22 names the shapes
-  and the free ends of a connector alone.
 * **A connector has no free end to snap.** Both ends of a connector of this build sit on an element.
 * **The grid toggle does not survive a reload**, as the pointer mode does not: the view holds it in
   memory.

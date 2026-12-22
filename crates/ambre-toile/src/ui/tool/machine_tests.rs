@@ -500,6 +500,48 @@ fn a_drawn_shape_lands_on_the_grid_while_the_snap_is_on() {
     }
 }
 
+/// `TOILE-UI-466`: with the snap of this user on, a placed sticky and a
+/// placed text box land their corner and their box on the grid.
+/// With the snap off they land where the pointer pressed.
+#[test]
+fn a_placed_sticky_and_text_land_on_the_grid_while_the_snap_is_on() {
+    use super::super::super::grid::{GridShown, SnapToGrid};
+    let place = |tool: Tool, snap| {
+        let disp = viewport(Vec::new());
+        let cam = cam();
+        let mut m = ToolMachine::new();
+        m.set_snap(snap);
+        m.set_grid(GridShown::Shown);
+        m.set_tool(tool);
+        let at = Point::new(13.0, 27.0);
+        let _ = m.pointer_down(at, to_screen(&cam, at), &[], &disp, &cam, None);
+        match m.pointer_up(at, &disp) {
+            ToolOutcome::Command(ToileCommand::CreateElement { at, size, .. }) => {
+                Rect::from_origin_size(at, size)
+            }
+            other => panic!("expected CreateElement, got {other:?}"),
+        }
+    };
+    let sticky = Tool::Sticky(Rgba::from_bits(0xFEF0_8AFF));
+    // A step of 40 at zoom 1.
+    assert_eq!(
+        place(sticky, SnapToGrid::On),
+        Rect::new(0.0, 40.0, 120.0, 160.0)
+    );
+    assert_eq!(
+        place(Tool::Text, SnapToGrid::On),
+        Rect::new(0.0, 40.0, 200.0, 80.0)
+    );
+    assert_eq!(
+        place(sticky, SnapToGrid::Off),
+        Rect::from_origin_size(Point::new(13.0, 27.0), STICKY_SIZE)
+    );
+    assert_eq!(
+        place(Tool::Text, SnapToGrid::Off),
+        Rect::from_origin_size(Point::new(13.0, 27.0), TEXT_SIZE)
+    );
+}
+
 #[test]
 fn edge_handle_at_picks_sides_corners_and_misses() {
     // Screen bounds 100x100 at origin (0,0)-(100,100).
