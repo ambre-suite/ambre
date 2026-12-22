@@ -383,6 +383,7 @@ impl ProseState {
                 property,
             } => self.clear_source_property(anchor, focus, &property),
             ProseCommand::DeleteStyle { style } => self.delete_style(&style),
+            ProseCommand::RestoreStyle { style } => self.restore_style(&style),
             ProseCommand::IndentSelection {
                 anchor,
                 focus,

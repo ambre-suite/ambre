@@ -15,17 +15,17 @@ use ambre_core::{Opaque, PrintLength, Pt};
 
 type Spot = (BlockId, Pos<DocChar>);
 
-fn fresh() -> (ProseState, BlockId, BlockId, Spot, Spot) {
+pub(super) fn fresh() -> (ProseState, BlockId, BlockId, Spot, Spot) {
     let mut state = ProseState::new().expect("a document is built");
     let (first, second, anchor, focus) = two_paragraphs(&mut state);
     (state, first, second, anchor, focus)
 }
 
-fn sheet(state: &ProseState) -> StyleSheet {
+pub(super) fn sheet(state: &ProseState) -> StyleSheet {
     read_sheet(&state.doc, &state.roots)
 }
 
-fn style_refusal(outcome: &ProseOutcome) -> Option<StyleRefusal> {
+pub(super) fn style_refusal(outcome: &ProseOutcome) -> Option<StyleRefusal> {
     outcome.display.iter().find_map(|event| match event {
         ProseEvent::Error(error) => match &error.reason {
             ProseRefusal::Style(refusal) => Some(*refusal),
@@ -72,7 +72,7 @@ fn edit(state: &mut ProseState, style: &StyleId, edit: StyleEdit) -> ProseOutcom
 }
 
 /// A paragraph style made of two centred paragraphs, both named on it.
-fn made_style(state: &mut ProseState, anchor: Spot, focus: Spot, name: &str) -> StyleId {
+pub(super) fn made_style(state: &mut ProseState, anchor: Spot, focus: Spot, name: &str) -> StyleId {
     state.handle_command(ProseCommand::SetSelectionParagraph {
         anchor,
         focus,

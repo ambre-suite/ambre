@@ -516,3 +516,53 @@ async fn the_clear_of_a_direct_row_asks_to_take_its_property_off() {
     );
     root.remove();
 }
+
+/// `PROSE-STYLE-066`: a deletion shows a notice that names the style and the
+/// count it restyles. Its Undo asks to restore the entry the deletion marked.
+#[wasm_bindgen_test]
+async fn a_deletion_shows_a_notice_whose_undo_restores_the_style() {
+    use ambre_prose::message::{ProseEvent, StyleGone};
+    let signals = signals_over(TextSelected::Empty);
+    let toasts = ambre_chrome::Toasts::new();
+    let gone = StyleGone {
+        style: StyleId::new("u:1".to_owned()),
+        stored: StyleId::new("u:1".to_owned()),
+        name: Some(ambre_core::Opaque::new("Lead".to_owned())),
+        restyled: ambre_core::Count::new(2),
+    };
+    chrome::offer_undo(
+        &toasts,
+        signals,
+        &ambre_bus::UiEvent::<ProseEvent>::Viewport {
+            document_id: ambre_core::id::Id::<ambre_core::id::Document>::mint(),
+            event: ProseEvent::StyleDeleted(Box::new(gone)),
+        },
+    );
+    let root = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&root).unwrap();
+    let target: web_sys::HtmlElement = root.clone().dyn_into().unwrap();
+    StoredValue::new_local(mount_to(target, move || {
+        view! { <ambre_chrome::ToastHost toasts=toasts /> }
+    }));
+    let toast = root
+        .query_selector(".ambre-toast")
+        .unwrap()
+        .expect("the notice");
+    let text = toast.text_content().unwrap_or_default();
+    assert!(
+        text.contains("\u{201c}Lead\u{201d} deleted. 2 paragraphs"),
+        "{text}"
+    );
+    toast
+        .query_selector("button.ambre-toast-action")
+        .unwrap()
+        .expect("Undo")
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::RestoreStyle(StyleId::new("u:1".to_owned())))
+    );
+    root.remove();
+}

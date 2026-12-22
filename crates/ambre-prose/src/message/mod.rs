@@ -75,7 +75,7 @@ pub use picture::{
 pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
 pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
-pub use style::{ParagraphField, StyleEdit, StyleRefusal, StyleShown};
+pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use table::{CellBorder, VAlign};
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{

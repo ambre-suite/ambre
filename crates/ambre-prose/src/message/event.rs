@@ -118,6 +118,10 @@ pub enum ProseEvent {
     /// [`ProseCommand::ReadStyle`]: super::ProseCommand::ReadStyle
     /// Boxed, as for [`Self::SelectionMarks`].
     StyleValues(Box<super::StyleShown>),
+    /// A local deletion of a style, with what it changed. The notice of the
+    /// deletion reads it (`PROSE-STYLE-066`). Boxed, as for
+    /// [`Self::SelectionMarks`].
+    StyleDeleted(Box<super::StyleGone>),
     /// The clipboard payload of the selection a [`ProseCommand::CopyRange`]
     /// named: its plain-text mirror (`PROSE-UI-108`), its HTML for another
     /// editor, and this application's own bytes.
@@ -236,6 +240,7 @@ impl fmt::Debug for ProseEvent {
                 marks,
             } => fields!("SelectionMarks", anchor, focus, marks),
             Self::StyleValues(shown) => f.debug_tuple("StyleValues").field(shown).finish(),
+            Self::StyleDeleted(gone) => f.debug_tuple("StyleDeleted").field(gone).finish(),
             Self::Clipboard {
                 text,
                 html,

@@ -584,6 +584,8 @@ pub(crate) enum EntryWrite<'a> {
     Overrides(BuiltInStyle),
     /// The deletion marker: the peer id of the session, in decimal.
     Deleted(ambre_core::PeerId),
+    /// The deletion marker, taken away.
+    Restored,
 }
 
 /// The node key a paragraph field is stored under, in a block and in a style.
@@ -662,6 +664,7 @@ pub(crate) fn write_entry(
         EntryWrite::Numbering(numbering) => write_numbering(&entry, numbering)?,
         EntryWrite::Overrides(built_in) => entry.insert(StyleKey::Overrides, built_in.name())?,
         EntryWrite::Deleted(peer) => entry.insert(StyleKey::Gone, peer.to_string())?,
+        EntryWrite::Restored => delete_key(&entry, StyleKey::Gone)?,
     }
     Ok(())
 }

@@ -108,3 +108,18 @@ pub struct StyleShown {
     pub stored: Option<StyleId>,
     pub marks: super::ActiveMarks,
 }
+
+/// What a local deletion of a style changed, for the notice that offers its
+/// Undo (`PROSE-STYLE-066`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct StyleGone {
+    /// The style as the command named it: a built-in name, or a stored id.
+    pub style: StyleId,
+    /// The stored entry the deletion marked. Undo restores this one.
+    pub stored: StyleId,
+    /// The name the entry holds. `None` for an entry with no name of its
+    /// own, such as the one in the place of a built-in.
+    pub name: Option<ambre_core::Opaque<crate::logic::document::sheet::StyleNames>>,
+    /// The paragraphs that named the style, which now read as its parent.
+    pub restyled: ambre_core::Count<super::count::Paragraphs>,
+}

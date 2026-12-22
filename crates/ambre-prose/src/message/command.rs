@@ -478,6 +478,11 @@ pub enum ProseCommand {
     DeleteStyle {
         style: StyleId,
     },
+    /// Take the deletion marker off stored entry `style`, as the Undo of the
+    /// notice of a deletion does (`PROSE-STYLE-066`, `PROSE-STYLE-067`).
+    RestoreStyle {
+        style: StyleId,
+    },
     /// Remove one property that the text or the paragraphs of a selection
     /// set themselves. The clear of a direct row of the format source sends
     /// it (`PROSE-STYLE-075`).

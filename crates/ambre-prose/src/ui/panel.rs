@@ -408,6 +408,8 @@ pub enum TextValue {
     },
     /// A style marked deleted. It needs no selection.
     DeleteStyle(crate::message::StyleId),
+    /// A deleted entry made live again. It needs no selection.
+    RestoreStyle(crate::message::StyleId),
     /// The character style the text of the selection takes, or `None` to
     /// take it off.
     CharacterStyle(Option<crate::message::StyleId>),

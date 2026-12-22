@@ -116,6 +116,47 @@ pub fn style_label(styles: &[StyleChoice], id: &StyleId) -> String {
     )
 }
 
+/// The words of the notice of a deletion: the style, then the count of
+/// paragraphs it restyles (`PROSE-STYLE-066`). Its Undo is a button of the
+/// notice.
+#[must_use]
+pub fn deleted_notice(gone: &crate::message::StyleGone) -> String {
+    use ambre_commands::tr;
+    let name = match (
+        &gone.name,
+        crate::logic::document::BuiltInStyle::of(&gone.style),
+    ) {
+        (Some(name), None) => name.as_str().to_owned(),
+        _ => style_label(&[], &gone.style),
+    };
+    let head = format!(
+        "{} \u{201c}{name}\u{201d} {}.",
+        tr!("Style", "Style"),
+        tr!("deleted", "supprim\u{e9}")
+    );
+    let count = gone.restyled.get();
+    let tail = match count {
+        0 => tr!(
+            "No paragraph used it.",
+            "Aucun paragraphe ne l\u{2019}utilisait."
+        )
+        .to_owned(),
+        1 => tr!(
+            "1 paragraph now takes its parent style.",
+            "1 paragraphe prend d\u{e9}sormais le style parent."
+        )
+        .to_owned(),
+        _ => format!(
+            "{count} {}",
+            tr!(
+                "paragraphs now take its parent style.",
+                "paragraphes prennent d\u{e9}sormais le style parent."
+            )
+        ),
+    };
+    format!("{head} {tail}")
+}
+
 /// The rows of the style list: the built-ins, then the live styles of the
 /// document (`PROSE-STYLE-013`).
 #[must_use]

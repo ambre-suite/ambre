@@ -526,11 +526,70 @@ impl ProseState {
             None if sheet.get(style).is_some_and(|named| !named.is_deleted()) => style.clone(),
             None => return refused(StyleRefusal::NoSuchStyle),
         };
+        let restyled = self.blocks_naming(style);
+        let name = sheet.get(&target).and_then(|entry| entry.name.clone());
         let peer = ambre_core::PeerId::new(self.doc.peer_id());
         if let Err(e) = write_entry(&self.doc, &target, EntryWrite::Deleted(peer)) {
             return Self::err_write(e);
         }
+        let gone = crate::message::StyleGone {
+            style: style.clone(),
+            stored: target,
+            name,
+            restyled,
+        };
+        self.commit_with(vec![crate::message::ProseEvent::StyleDeleted(Box::new(
+            gone,
+        ))])
+    }
+
+    /// Take the deletion marker off stored entry `style`, as the Undo of the
+    /// notice does (`PROSE-STYLE-066`). An entry that is live, or whose
+    /// place another live entry took since, stays as it is.
+    pub(super) fn restore_style(&mut self, style: &StyleId) -> ProseOutcome {
+        let sheet = read_sheet(&self.doc, &self.roots);
+        let Some(entry) = sheet.get(style).filter(|entry| entry.is_deleted()) else {
+            return refused(StyleRefusal::NoSuchStyle);
+        };
+        // Two live entries in the place of one built-in, or two live styles
+        // of one name, would make the cascade pick one (`PROSE-STYLE-011`).
+        let taken = match entry.overrides {
+            Some(built_in) => sheet.override_entry(built_in).is_some(),
+            None => entry
+                .name
+                .as_ref()
+                .is_some_and(|name| check_name(&sheet, &trimmed(name), Some(style)).is_err()),
+        };
+        if taken {
+            return refused(StyleRefusal::NameTaken);
+        }
+        if let Err(e) = write_entry(&self.doc, style, EntryWrite::Restored) {
+            return Self::err_write(e);
+        }
         self.commit_with(Vec::new())
+    }
+
+    /// The count of paragraphs that name `style`: as their paragraph style,
+    /// or in the character style of one of their runs.
+    fn blocks_naming(&self, style: &StyleId) -> ambre_core::Count<crate::message::Paragraphs> {
+        let tree = document::blocks(&self.doc);
+        let cs = crate::message::mark::MarkRoot::CharStyle.as_str();
+        let count = document::flow(&tree)
+            .into_iter()
+            .filter(|id| {
+                document::sheet::style_of_block(&tree, id).as_ref() == Some(style)
+                    || self.body_of(id).is_some_and(|body| {
+                        marked_runs(&body, super::text::body_span(&body))
+                            .iter()
+                            .flat_map(|run| run.marks.iter())
+                            .any(|(key, value)| {
+                                key.as_str() == cs
+                                    && matches!(value, loro::LoroValue::String(id) if id.as_str() == style.as_str())
+                            })
+                    })
+            })
+            .count();
+        ambre_core::Count::of(count)
     }
 
     /// The next style a split at the end of block `id` opens, when its style
@@ -661,6 +720,11 @@ mod tests;
 #[cfg(test)]
 #[path = "styles_peer_tests.rs"]
 mod peer_tests;
+
+/// The notice of a deletion, and its Undo.
+#[cfg(test)]
+#[path = "styles_notice_tests.rs"]
+mod notice_tests;
 
 /// What the style commands leave alone.
 #[cfg(test)]

@@ -24,7 +24,7 @@ mod panel_styles;
 mod text_bar;
 pub use handler::ProseHandler;
 pub use menu::{MenuSelection, context_entries};
-pub use notify::notify_event;
+pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;
 /// The signals the chrome and the shell share with the view.

@@ -115,7 +115,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-STYLE-065` | `POST` | After a deletion, the style MUST read as deleted. | this spec section 3, delete a style | `ambre_prose::logic::styles::tests::a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it` | none | verified |
-| `PROSE-STYLE-066` | `POST` | A deletion MUST show a notice that names the style, the count of paragraphs it restyles, and Undo. | this spec section 3, delete a style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-066` | `POST` | A deletion MUST show a notice that names the style, the count of paragraphs it restyles, and Undo. | this spec section 3, delete a style | `ambre_prose::logic::styles::notice_tests::a_deletion_names_its_style_and_count_and_its_undo_restores_it` -- host, the event and the restore; `ambre_prose::logic::styles::notice_tests::an_undo_after_the_name_was_taken_writes_nothing` -- host; `ambre_prose::ui::style_list::tests::the_notice_of_a_deletion_names_the_style_and_its_count` -- host, the words; `ambre_prose::tests::chrome_styles::a_deletion_shows_a_notice_whose_undo_restores_the_style` -- wasm tier, the notice and its Undo | none | verified |
 | `PROSE-STYLE-067` | `POST` | An undo of a deletion MUST give the style back to every block and run that named it. | this spec section 3, delete a style | `ambre_prose::logic::styles::tests::a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it` | none | verified |
 | `PROSE-STYLE-068` | `POST` | Deleting a style that takes the place of a built-in MUST give back the settings of that built-in. | this spec section 3, a built-in | `ambre_prose::logic::styles::tests::an_edit_of_a_built_in_writes_into_one_override` | none | verified |
 | `PROSE-STYLE-069` | `POST` | The Delete key on a row of the Styles section MUST delete its style. | this spec section 4, the keys | `ambre_prose::tests::chrome_styles::the_delete_key_on_a_row_deletes_its_style` -- wasm tier | none | verified |
@@ -141,7 +141,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 64 `verified`, 14 `unimplemented`. Every row is unbuilt and lands with its
+* **Verification.** 65 `verified`, 13 `unimplemented`. Every row is unbuilt and lands with its
   Story.
 
 ---
@@ -197,6 +197,12 @@ deleted style to its base.
 An application that crosses the deletion names the same deleted style
 on both peers. Both then draw the parent, with no rule on arrival order (`PROSE-STYLE-025`). An
 undo removes `gn`, and every paragraph is back in its style (`PROSE-STYLE-067`).
+
+The deletion raises a notice that names the style, counts the paragraphs that now read as its
+parent, and offers Undo (`PROSE-STYLE-066`). That Undo removes `gn` from the entry the deletion
+marked, and nothing else. So an edit made after the deletion stays, where the undo of the history
+would take it back first. A style that took the name meanwhile keeps it, and the Undo writes
+nothing.
 
 **Create from the selection.** The command reads the first block of the selection:
 

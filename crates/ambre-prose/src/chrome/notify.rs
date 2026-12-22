@@ -46,3 +46,27 @@ fn is_refused_reply(error: &ProseError) -> bool {
     matches!(error.reason, ProseRefusal::NoSuchComment(_))
         && error.refused == RefusedAction::Command(ProseCommand::REPLY_TO_COMMENT_NAME)
 }
+
+/// Raise the notice of a local deletion of a style, with its Undo
+/// (`PROSE-STYLE-066`). Undo restores the entry the deletion marked, so a
+/// later edit stays as it is. A no-op for every other event.
+pub fn offer_undo<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
+    toasts: &Toasts,
+    signals: super::ProseSignals,
+    ev: &UiEvent<S, P>,
+) {
+    let Some(ProseEvent::StyleDeleted(gone)) = ev.viewport_event::<ProseEvent>() else {
+        return;
+    };
+    let stored = gone.stored.clone();
+    toasts.raise_with_action(
+        ambre_chrome::ToastKind::Info,
+        crate::ui::style_list::deleted_notice(gone),
+        ambre_chrome::ToastAction {
+            label: ambre_commands::tr!("Undo", "Annuler").to_owned(),
+            run: leptos::prelude::Callback::new(move |()| {
+                signals.pick_text_write(crate::ui::panel::TextValue::RestoreStyle(stored.clone()));
+            }),
+        },
+    );
+}

@@ -193,3 +193,28 @@ fn the_name_field_refuses_an_empty_or_taken_name() {
     );
     assert_eq!(super::name_refusal(&styles, &name("Intro"), None), None);
 }
+
+/// `PROSE-STYLE-066`: the notice names the style and the count of paragraphs
+/// it restyles. A built-in reads its label.
+#[test]
+fn the_notice_of_a_deletion_names_the_style_and_its_count() {
+    use crate::message::{StyleGone, StyleId};
+    let gone = |style: &str, name: Option<&str>, restyled| StyleGone {
+        style: StyleId::new(style.to_owned()),
+        stored: StyleId::new(format!("o:{style}")),
+        name: name.map(|n| Opaque::new(n.to_owned())),
+        restyled: ambre_core::Count::new(restyled),
+    };
+    assert_eq!(
+        super::deleted_notice(&gone("u:1", Some("Lead"), 3)),
+        "Style \u{201c}Lead\u{201d} deleted. 3 paragraphs now take its parent style."
+    );
+    assert_eq!(
+        super::deleted_notice(&gone("body", None, 1)),
+        "Style \u{201c}Body\u{201d} deleted. 1 paragraph now takes its parent style."
+    );
+    assert_eq!(
+        super::deleted_notice(&gone("u:2", Some("Strong"), 0)),
+        "Style \u{201c}Strong\u{201d} deleted. No paragraph used it."
+    );
+}
