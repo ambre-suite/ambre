@@ -9,11 +9,14 @@ use super::*;
 use crate::logic::document::CellKey;
 use crate::message::{
     CellFloat, NumberBounds, RangeBounds, TrameRefusal, ValidationKind, ValidationOnInvalid,
-    literal_of,
 };
-use ambre_core::Char;
 use ambre_core::index::Len;
+use ambre_core::{Char, Instant, SheetDateTime};
 use serde::{Deserialize, Serialize};
+
+/// The sheet and the range a stored list reference names today, or `None`
+/// once it names no cell.
+pub(super) type ListPlace<'a> = &'a dyn Fn(&str) -> Option<(Id<Sheet>, CellRect)>;
 
 /// What the register of one validation holds, postcard-encoded whole. The map
 /// key is the key of its top-left cell, and the extent counts lines from
@@ -45,6 +48,16 @@ pub(in crate::logic) enum StoredRule {
     TextLength {
         min: Option<Len<Char>>,
         max: Option<Len<Char>>,
+    },
+    /// Dates between two serials, each end admitted, a missing one open.
+    Date {
+        min: Option<Instant<SheetDateTime>>,
+        max: Option<Instant<SheetDateTime>>,
+    },
+    /// The values of a range, named by the canonical text of its reference:
+    /// the sheet id and the lines of both corners (`TRAME-FEAT-109`).
+    ListRange {
+        source: String,
     },
 }
 
@@ -102,7 +115,7 @@ impl TrameState {
         if *sheet_id != self.active_sheet {
             return refusal(TrameRefusal::RuleOffScreen);
         }
-        let Some(rule) = StoredRule::of(&kind) else {
+        let Some(rule) = self.stored_rule(&kind) else {
             return refusal(TrameRefusal::RuleNotSupported);
         };
         let record = ValidationRecord {
@@ -129,7 +142,7 @@ impl TrameState {
     /// of every rule it overlaps (`TRAME-IO-128`). A kind the store cannot
     /// hold, or a cell past the materialize bound, writes nothing.
     pub(super) fn import_validation(&mut self, rule: Validation) {
-        let Some(stored) = StoredRule::of(&rule.kind) else {
+        let Some(stored) = self.stored_rule(&rule.kind) else {
             return;
         };
         let record = ValidationRecord {
@@ -204,7 +217,7 @@ impl TrameState {
             .into_iter()
             .take(VALIDATION_MAX_ENTRIES)
             .filter_map(|(key, value)| {
-                let read = read_validation(index, key, value);
+                let read = read_validation(index, key, value, &|s| self.list_place(s));
                 if read.is_none() && parse_cell_key(key).is_none() {
                     self.note_unreadable_key();
                 }
@@ -217,17 +230,7 @@ impl TrameState {
     /// covers the cell (`TRAME-FEAT-020`, `TRAME-FEAT-021`). A cleared cell
     /// and a formula pass: the rule reads what the user types.
     pub(super) fn validate_write(&self, at: CellPos, text: &str) -> Verdict {
-        let Some(rule) = self.validations().into_iter().find(|v| v.rect.contains(at)) else {
-            return Verdict::Pass;
-        };
-        if text.is_empty() || text.starts_with('=') || rule.admits(literal_of(text)) {
-            return Verdict::Pass;
-        }
-        match rule.on_invalid {
-            ValidationOnInvalid::Reject => Verdict::Reject(rule.message_or_rule()),
-            ValidationOnInvalid::Warn => Verdict::Warn(rule.message_or_rule()),
-            ValidationOnInvalid::Info => Verdict::Pass,
-        }
+        self.judge(&self.gate(), at, text)
     }
 
     /// Write the text a user typed at `at`, through the gate. A `Reject`
@@ -289,18 +292,19 @@ impl TrameState {
         &self,
         keys: impl IntoIterator<Item = &'a CellKey>,
     ) -> Option<TrameEvent> {
-        let rules = self.validations();
-        if rules.is_empty() {
+        let gate = self.gate();
+        if gate.is_open() {
             return None;
         }
         keys.into_iter()
             .filter_map(|key| self.index.place(key.as_str()).map(|(at, _)| at))
             .find_map(|at| {
-                let rule = rules.iter().find(|v| v.rect.contains(at))?;
                 let raw = self.cell_raw(at);
-                let text = raw.as_str();
-                let broken = !text.is_empty() && !raw.is_formula() && !rule.admits(raw.literal());
-                broken.then(|| self.warn_write(at, rule.message_or_rule()))
+                if raw.as_str().is_empty() || raw.is_formula() {
+                    return None;
+                }
+                let rule = self.broken_rule(&gate, at, raw.literal())?;
+                Some(self.warn_write(at, rule.message_or_rule()))
             })
     }
 
@@ -319,7 +323,8 @@ impl TrameState {
         let gone: Vec<String> = entries
             .iter()
             .filter(|(key, value)| {
-                read_validation(&self.index, key, value).is_some_and(|v| v.rect.overlaps(range))
+                read_validation(&self.index, key, value, &|s| self.list_place(s))
+                    .is_some_and(|v| v.rect.overlaps(range))
             })
             .map(|(key, _)| key.clone())
             .collect();
@@ -348,14 +353,19 @@ impl Validation {
                 let len = Len::<Char>::of(text.chars().count());
                 min.is_none_or(|min| len >= min) && max.is_none_or(|max| len <= max)
             }
-            // A kind the store cannot hold never reaches here; admit it.
+            // A typed date is stored as its serial (`TRAME-FEAT-107`).
+            ValidationKind::DateRange { min, max } => number.is_some_and(|n| {
+                min.is_none_or(|min| n >= min.get()) && max.is_none_or(|max| n <= max.get())
+            }),
+            // The gate reads the values of a range; a kind the store cannot
+            // hold never reaches here. Admit both.
             _ => true,
         }
     }
 
     /// The author's message, or the rule itself when the author wrote none,
     /// in a notation that reads in any language (`TRAME-FEAT-020`).
-    fn message_or_rule(&self) -> String {
+    pub(super) fn message_or_rule(&self) -> String {
         if !self.message.is_empty() {
             return self.message.clone();
         }
@@ -378,6 +388,21 @@ impl Validation {
                 (None, Some(max)) => format!("len <= {}", max.get()),
                 (None, None) => String::new(),
             },
+            ValidationKind::DateRange { min, max } => match (min, max) {
+                (Some(min), Some(max)) => format!("{} <= x <= {}", iso(*min), iso(*max)),
+                (Some(min), None) => format!("x >= {}", iso(*min)),
+                (None, Some(max)) => format!("x <= {}", iso(*max)),
+                (None, None) => String::new(),
+            },
+            ValidationKind::ListRange { range, .. } => format!(
+                "x in {}",
+                render::render(&Expr::Range(crate::logic::formula::types::RangeDep::new(
+                    range.top_left.row,
+                    range.bottom_right.row,
+                    range.top_left.col,
+                    range.bottom_right.col,
+                )))
+            ),
             _ => String::new(),
         }
     }
@@ -385,7 +410,13 @@ impl Validation {
 
 /// The validation `key` and `value` hold, placed through `index`. `None` for
 /// a top-left cell no longer placed, or a value no build writes.
-fn read_validation(index: &SheetIndex, key: &str, value: &LoroValue) -> Option<Validation> {
+/// `place` finds the range a stored list reference names today.
+fn read_validation(
+    index: &SheetIndex,
+    key: &str,
+    value: &LoroValue,
+    place: ListPlace<'_>,
+) -> Option<Validation> {
     let LoroValue::Binary(bytes) = value else {
         return None;
     };
@@ -400,10 +431,21 @@ fn read_validation(index: &SheetIndex, key: &str, value: &LoroValue) -> Option<V
     );
     Some(Validation {
         rect,
-        kind: record.rule.kind()?,
+        kind: record.rule.kind(place)?,
         on_invalid: record.on_invalid.into(),
         message: record.message,
     })
+}
+
+/// The ISO date of the day of `serial`, as a rule names it in any language.
+fn iso(serial: Instant<SheetDateTime>) -> String {
+    let parts = crate::message::DateParts::of_day(serial.day());
+    format!(
+        "{:04}-{:02}-{:02}",
+        parts.year.get(),
+        parts.month.get(),
+        parts.day.get()
+    )
 }
 
 /// Whether `n` lies within `limits`, each end admitted per `bounds`.
@@ -420,10 +462,24 @@ fn refusal(why: TrameRefusal) -> TrameOutcome {
     TrameOutcome::display_only(vec![TrameEvent::Error { refusal: why }])
 }
 
-impl StoredRule {
+impl TrameState {
     /// The stored form of `kind`, or `None` for a kind this build does not
-    /// store. A list from a range, a date range, a pattern and a formula wait
-    /// for the second pass of the data tools.
+    /// store. A pattern and a formula wait for the second pass of the data
+    /// tools. A list from a range stores the canonical text of its reference
+    /// (`TRAME-FEAT-109`), and is refused past its bound (`TRAME-FEAT-110`).
+    fn stored_rule(&self, kind: &ValidationKind) -> Option<StoredRule> {
+        Some(match kind {
+            ValidationKind::ListRange { sheet, range } => StoredRule::ListRange {
+                source: self.list_source(sheet, *range)?,
+            },
+            other => StoredRule::of(other)?,
+        })
+    }
+}
+
+impl StoredRule {
+    /// The stored form of a kind that names no cell, or `None` for one this
+    /// build does not store.
     fn of(kind: &ValidationKind) -> Option<Self> {
         Some(match kind {
             ValidationKind::List(values) => Self::List(values.clone()),
@@ -441,16 +497,27 @@ impl StoredRule {
                 min: *min,
                 max: *max,
             },
+            ValidationKind::DateRange { min, max } => {
+                if let (Some(min), Some(max)) = (min, max)
+                    && min.get() > max.get()
+                {
+                    return None;
+                }
+                Self::Date {
+                    min: *min,
+                    max: *max,
+                }
+            }
             ValidationKind::ListRange { .. }
-            | ValidationKind::DateRange { .. }
             | ValidationKind::Regex(_)
             | ValidationKind::Formula(_) => return None,
         })
     }
 
-    /// The kind the stored rule holds. `None` for limits a peer wrote
-    /// highest first.
-    fn kind(self) -> Option<ValidationKind> {
+    /// The kind the stored rule holds, a list reference placed by `place`.
+    /// `None` for limits a peer wrote highest first, or a reference whose
+    /// corner line is gone.
+    fn kind(self, place: ListPlace<'_>) -> Option<ValidationKind> {
         Some(match self {
             Self::List(values) => ValidationKind::List(values),
             Self::Decimal { min, max, ends } => ValidationKind::NumberRange {
@@ -462,6 +529,11 @@ impl StoredRule {
                 bounds: ends.into(),
             },
             Self::TextLength { min, max } => ValidationKind::TextLength { min, max },
+            Self::Date { min, max } => ValidationKind::DateRange { min, max },
+            Self::ListRange { source } => {
+                let (sheet, range) = place(&source)?;
+                ValidationKind::ListRange { sheet, range }
+            }
         })
     }
 }

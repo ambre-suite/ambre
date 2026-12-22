@@ -518,6 +518,7 @@ impl TrameState {
         };
         let mut display: Vec<TrameEvent> = self.repaint_event(repaint).into_iter().collect();
         display.extend(refusals);
+        display.extend(self.write_warning.take());
         TrameOutcome {
             display,
             update,
@@ -536,6 +537,16 @@ impl TrameState {
         let spent = refusals.contains(&WriteRefusal::IdsExhausted);
         let unwritten_lines = refusals.contains(&WriteRefusal::Unwritten);
         let past_largest = refusals.contains(&WriteRefusal::PastLargestNumber);
+        // The first cell a rule refused names that rule (`TRAME-FEAT-105`).
+        let invalid = refusals.iter().find_map(|r| match r {
+            WriteRefusal::Invalid { at, message } => Some(TrameEvent::ValidationError {
+                version: self.served_version,
+                row: at.row,
+                col: at.col,
+                message: message.clone(),
+            }),
+            _ => None,
+        });
         let mut unknown: Vec<SheetName> = refusals
             .into_iter()
             .filter_map(|r| match r {
@@ -543,7 +554,8 @@ impl TrameState {
                 WriteRefusal::BeyondCap
                 | WriteRefusal::IdsExhausted
                 | WriteRefusal::Unwritten
-                | WriteRefusal::PastLargestNumber => None,
+                | WriteRefusal::PastLargestNumber
+                | WriteRefusal::Invalid { .. } => None,
             })
             .collect();
         unknown.sort_unstable();
@@ -568,6 +580,7 @@ impl TrameState {
         events.extend(unknown.into_iter().map(|name| TrameEvent::Error {
             refusal: crate::message::TrameRefusal::UnknownSheet(name),
         }));
+        events.extend(invalid);
         events
     }
 }

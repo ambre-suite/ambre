@@ -494,17 +494,16 @@ impl TrameState {
                 .filter(|h| h.row.get() < TOTAL_ROWS.get())
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
+            let (validations, conditions) =
+                super::xlsx_rules::sheet_rules(sheet, &id, &name_to_id, &mut report);
             sheets.push(ImportSheet {
                 id,
                 cells: cells.into_iter(),
                 merges,
                 widths,
                 heights,
-                validations: super::xlsx_rules::sheet_validations(&sheet.validations, &mut report),
-                conditions: super::xlsx_conditions::sheet_conditions(
-                    &sheet.conditional_formats,
-                    &mut report,
-                ),
+                validations,
+                conditions,
             });
         }
         report.record_count(

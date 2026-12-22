@@ -45,6 +45,8 @@ impl TrameState {
             }
         }
 
+        // The rules are read once for the paste (`TRAME-FEAT-105`).
+        let gate = self.gate();
         for cell in &payload.cells {
             let at = land(cell);
             // A formula's relative refs reindex by the paste offset; a literal is
@@ -57,6 +59,10 @@ impl TrameState {
             } else {
                 raw
             };
+            // A refused cell keeps its value and its style.
+            if !self.pass_gate(&gate, at, text.as_str()) {
+                continue;
+            }
             // The value and the style both need the cell's lines. A cell short
             // of them is refused once, and the refusal is reported, as a fill
             // reports it. A cell with no line is blank and unstyled already, so

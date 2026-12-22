@@ -240,7 +240,11 @@ impl TrameState {
         let rules = self
             .validations_of(id, index)
             .iter()
-            .filter_map(super::xlsx_rules::excel_validation)
+            .filter_map(|rule| {
+                super::xlsx_rules::excel_validation(rule, &|id| {
+                    self.sheet_id_to_name.get(id).map(|n| n.as_str().to_owned())
+                })
+            })
             .map(|(rule, fidelity)| {
                 widened += usize::from(fidelity == super::xlsx_rules::Fidelity::EndsAdmitted);
                 rule
@@ -256,7 +260,7 @@ impl TrameState {
 
     /// The conditional formats of `sheet` as Excel states them, ranked in
     /// the order Trame applies them. A rule a formula of which no longer
-    /// parses is dropped and counted (`TRAME-IO-133`).
+    /// parses is dropped and counted (`TRAME-IO-137`).
     fn excel_conditions(
         &self,
         sheet: &ExportSheet<'_, '_>,

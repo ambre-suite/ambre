@@ -261,6 +261,19 @@ fn postcard_layouts() -> Vec<(String, String)> {
                 max: length(6),
             }),
         ),
+        (
+            "date",
+            rule(StoredRule::Date {
+                min: Some(ambre_core::Instant::new(46_000.0)),
+                max: None,
+            }),
+        ),
+        (
+            "list_range",
+            rule(StoredRule::ListRange {
+                source: "=#s0!A1:A2".to_owned(),
+            }),
+        ),
     ];
     let mut layouts = vec![
         (format!("cellstyle_{ANY}/{ANY}"), hex_of(&style)),

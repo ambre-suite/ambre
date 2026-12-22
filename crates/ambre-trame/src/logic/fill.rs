@@ -8,6 +8,7 @@
 // style carry. Submodule of `logic`, so it reaches the parent's private
 // fields/helpers through `use super::*`.
 
+use super::validation_gate::Gate;
 use super::*;
 use crate::logic::formula::shift::shift_formula;
 use crate::logic::formula::text::CellText;
@@ -117,16 +118,18 @@ impl TrameState {
         // A source tiled by equal merged blocks (one block or a uniform grid of
         // them) fills block by block, not cell by cell. Every tile is re-merged
         // (Excel behaviour, `trame-autofill`).
+        // The rules are read once for the fill (`TRAME-FEAT-105`).
+        let gate = self.gate();
         if let Some(block) = self.merged_source_block(src) {
-            return self.fill_merged(src, dest, mode, block);
+            return self.fill_merged(src, dest, mode, block, &gate);
         }
 
         // The fill handle locks to one axis; prefer the row axis when both look
         // extended (a diagonal drag), matching the handle's bottom-right anchor.
         if rows_extended {
-            self.fill_vertical(src, dest, mode);
+            self.fill_vertical(src, dest, mode, &gate);
         } else {
-            self.fill_horizontal(src, dest, mode);
+            self.fill_horizontal(src, dest, mode, &gate);
         }
 
         self.finish_cell_writes()
@@ -169,6 +172,7 @@ impl TrameState {
         dest: CellRect,
         mode: FillMode,
         block: MergeSpan,
+        gate: &Gate,
     ) -> TrameOutcome {
         let (bh, bw) = (block.rows.get() as usize, block.cols.get() as usize);
         if dest.rows() != src.rows() {
@@ -196,7 +200,7 @@ impl TrameState {
                     let rect = CellRect::spanning(master, extent.last_from(master));
                     let picked = (tile.term.pick(&masters), tile.term.pick(&sources));
                     if let (Some(&src_master), Some(src_raw)) = picked {
-                        self.fill_merged_tile(rect, tile.term, src_raw, src_master, series);
+                        self.fill_merged_tile(rect, tile.term, (src_raw, src_master), series, gate);
                     }
                 }
             }
@@ -225,7 +229,7 @@ impl TrameState {
                     let rect = CellRect::spanning(master, extent.last_from(master));
                     let picked = (tile.term.pick(&masters), tile.term.pick(&sources));
                     if let (Some(&src_master), Some(src_raw)) = picked {
-                        self.fill_merged_tile(rect, tile.term, src_raw, src_master, series);
+                        self.fill_merged_tile(rect, tile.term, (src_raw, src_master), series, gate);
                     }
                 }
             }
@@ -247,9 +251,9 @@ impl TrameState {
         &mut self,
         tile: CellRect,
         term: Term,
-        src_raw: &CellText<SourceForm>,
-        src_master: CellPos,
+        (src_raw, src_master): (&CellText<SourceForm>, CellPos),
         series: Option<Series>,
+        gate: &Gate,
     ) {
         let master = tile.top_left;
         let text = if let Some(series) = series {
@@ -267,6 +271,10 @@ impl TrameState {
         } else {
             src_raw.clone()
         };
+        // A tile whose value a rule refuses is left as it was.
+        if !self.pass_gate(gate, master, text.as_str()) {
+            return;
+        }
         // The whole tile needs its lines, its far corner last, once the
         // series is known to reach it. A tile short of them is left as it
         // was, and the refusal is reported once (`TRAME-243`).
@@ -292,7 +300,7 @@ impl TrameState {
 
     /// Fill the rows of `dest` outside `src` for every source column,
     /// independently per column (each column is one fill line along the row axis).
-    fn fill_vertical(&mut self, src: CellRect, dest: CellRect, mode: FillMode) {
+    fn fill_vertical(&mut self, src: CellRect, dest: CellRect, mode: FillMode, gate: &Gate) {
         let origin = src.top_left.row;
         for col in src.cols() {
             let sources: Vec<CellText<SourceForm>> = src
@@ -309,13 +317,13 @@ impl TrameState {
                 let term = Term::of_row(row - origin);
                 let k = term.0.rem_euclid(sources.len().max(1) as i64) as u32;
                 let from = CellPos::new(origin + Len::<Row>::new(k), col);
-                self.fill_one(CellPos::new(row, col), from, term, &sources, series);
+                self.fill_one(CellPos::new(row, col), from, (term, &sources), series, gate);
             }
         }
     }
 
     /// Fill the columns of `dest` outside `src` for every source row.
-    fn fill_horizontal(&mut self, src: CellRect, dest: CellRect, mode: FillMode) {
+    fn fill_horizontal(&mut self, src: CellRect, dest: CellRect, mode: FillMode, gate: &Gate) {
         let origin = src.top_left.col;
         for row in src.rows() {
             let sources: Vec<CellText<SourceForm>> = src
@@ -331,7 +339,7 @@ impl TrameState {
                 let term = Term::of_col(col - origin);
                 let k = term.0.rem_euclid(sources.len().max(1) as i64) as u32;
                 let from = CellPos::new(row, origin + Len::<Col>::new(k));
-                self.fill_one(CellPos::new(row, col), from, term, &sources, series);
+                self.fill_one(CellPos::new(row, col), from, (term, &sources), series, gate);
             }
         }
     }
@@ -346,9 +354,9 @@ impl TrameState {
         &mut self,
         at: CellPos,
         from: CellPos,
-        term: Term,
-        sources: &[CellText<SourceForm>],
+        (term, sources): (Term, &[CellText<SourceForm>]),
         series: Option<Series>,
+        gate: &Gate,
     ) {
         let text = if let Some(series) = series {
             let Some(value) = series.at(term) else {
@@ -368,6 +376,10 @@ impl TrameState {
                 None => CellText::<SourceForm>::default(),
             }
         };
+        // A cell whose value a rule refuses keeps its value and its style.
+        if !self.pass_gate(gate, at, text.as_str()) {
+            return;
+        }
         // The value and the carried style both need the cell's lines. A cell
         // short of them is refused once, and the refusal is reported. A cell
         // with no line is blank and unstyled already, so an empty value with

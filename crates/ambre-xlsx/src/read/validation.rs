@@ -83,7 +83,11 @@ impl PendingValidation {
             (first <= second).then_some(Comparison { op, first, second })
         };
         let rule = match self.kind.as_deref()? {
-            "list" => ValidationRule::List(list_values(&self.first)?),
+            "list" => match list_values(&self.first) {
+                Some(values) => ValidationRule::List(values),
+                None => ValidationRule::ListRef(reference(&self.first)?),
+            },
+            "date" => ValidationRule::Date(compare()?),
             "decimal" => ValidationRule::Decimal(compare()?),
             "whole" => ValidationRule::Whole(compare()?),
             "textLength" => ValidationRule::TextLength(compare()?),
@@ -96,6 +100,14 @@ impl PendingValidation {
             message: self.message,
         })
     }
+}
+
+/// The reference a list operand spells, without its `=`, or `None` for an
+/// empty operand.
+fn reference(text: &str) -> Option<String> {
+    let text = text.trim();
+    let text = text.strip_prefix('=').unwrap_or(text);
+    (!text.is_empty()).then(|| text.to_owned())
 }
 
 /// The finite number an operand spells, or `None` for a formula.

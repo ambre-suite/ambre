@@ -1,6 +1,6 @@
 // ambre-trame/src/logic/xlsx_conditions_tests.rs
 // The mapping of a conditional format between Excel's tests and Trame's
-// kinds, each way (`TRAME-IO-132`, `TRAME-IO-133`).
+// kinds, each way (`TRAME-IO-136`, `TRAME-IO-137`).
 
 use super::*;
 use crate::message::Weight;

@@ -150,7 +150,7 @@ impl TrameState {
     }
 
     /// Write the rule an Excel import brings to the active sheet,
-    /// uncommitted: the import commits once at its end (`TRAME-IO-132`). A
+    /// uncommitted: the import commits once at its end (`TRAME-IO-136`). A
     /// rule whose formula names nothing this workbook holds is skipped.
     pub(super) fn import_cond_format(&mut self, rule: super::xlsx_conditions::ImportedCondition) {
         let Some(stored) = self.stored_cond_rule(&rule.rule) else {

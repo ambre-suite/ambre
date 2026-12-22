@@ -43,6 +43,18 @@ fn workbook() -> Workbook {
             on_invalid: ErrorStyle::Stop,
             message: String::new(),
         },
+        DataValidation {
+            ranges: vec![range("G1:G9")],
+            rule: ValidationRule::Date(cmp(CompareOp::GreaterOrEqual, 46_023.0, 46_023.0)),
+            on_invalid: ErrorStyle::Warning,
+            message: String::new(),
+        },
+        DataValidation {
+            ranges: vec![range("H1:H9")],
+            rule: ValidationRule::ListRef("'It''s & co'!$A$1:$A$3".into()),
+            on_invalid: ErrorStyle::Stop,
+            message: String::new(),
+        },
     ];
     Workbook {
         sheets: vec![sheet],
@@ -61,13 +73,13 @@ fn a_data_validation_reads_back_as_it_was_written() {
             .count(XlsxConstruct::DataValidation, Outcome::Carried)
             .get()
     };
-    assert_eq!(carried(&written.report), 4);
+    assert_eq!(carried(&written.report), 6);
     let read = ambre_xlsx::read(&written.bytes).expect("the file reads back");
     assert_eq!(
         read.workbook.sheets[0].validations,
         book.sheets[0].validations
     );
-    assert_eq!(carried(&read.report), 4);
+    assert_eq!(carried(&read.report), 6);
 }
 
 /// `TRAME-IO-131`: an OpenDocument file holds no data validation, so its
@@ -80,6 +92,6 @@ fn an_ods_write_reports_each_data_validation_dropped() {
             .report
             .count(XlsxConstruct::DataValidation, Outcome::Dropped)
             .get(),
-        4
+        6
     );
 }

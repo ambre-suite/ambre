@@ -426,9 +426,11 @@ fn validations_xml(out: &mut String, rules: &[DataValidation], report: &mut Repo
         .filter_map(|rule| {
             let operands = match &rule.rule {
                 ValidationRule::List(values) => list_formula(values).map(|f| (f, None)),
+                ValidationRule::ListRef(reference) => Some((reference.clone(), None)),
                 ValidationRule::Decimal(c)
                 | ValidationRule::Whole(c)
-                | ValidationRule::TextLength(c) => {
+                | ValidationRule::TextLength(c)
+                | ValidationRule::Date(c) => {
                     let second = (c.op == CompareOp::Between).then(|| c.second.to_string());
                     Some((c.first.to_string(), second))
                 }
@@ -445,7 +447,8 @@ fn validations_xml(out: &mut String, rules: &[DataValidation], report: &mut Repo
     let _ = write!(out, "<dataValidations count=\"{}\">", written.len());
     for (rule, first, second) in written {
         let (kind, op) = match &rule.rule {
-            ValidationRule::List(_) => ("list", None),
+            ValidationRule::List(_) | ValidationRule::ListRef(_) => ("list", None),
+            ValidationRule::Date(c) => ("date", Some(c.op)),
             ValidationRule::Decimal(c) => ("decimal", Some(c.op)),
             ValidationRule::Whole(c) => ("whole", Some(c.op)),
             ValidationRule::TextLength(c) => ("textLength", Some(c.op)),

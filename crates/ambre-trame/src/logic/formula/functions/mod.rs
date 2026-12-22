@@ -35,10 +35,11 @@ use builtins_a::{
 };
 use builtins_b::{
     averageif, averageifs, compare_cells, countif, countifs, date, day, find_fn, iferror, index,
-    keys_ascending, log_checked, log_fn, match_fn, month, proper, push_display, range_cells, rept,
-    sign, substitute, sumif, sumifs, sumsq, text, trunc, unary_math, value_fn, values_equal_ci,
-    vlookup, year,
+    keys_ascending, log_checked, log_fn, match_fn, month, proper, push_display, rept, sign,
+    substitute, sumif, sumifs, sumsq, text, trunc, unary_math, value_fn, vlookup, year,
 };
+// A list from a range reads its values, and matches a value, as a lookup does.
+pub(crate) use builtins_b::{range_cells, values_equal_ci};
 use builtins_c::{
     TimePart, char_fn, choose, code_fn, edate, eomonth, exact, fv, hlookup, ifna, ifs, irr,
     is_error, is_even, is_na, is_odd, is_text, large_small, mode, nper, npv, pmt, pv, range_dims,

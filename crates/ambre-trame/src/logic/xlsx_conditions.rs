@@ -1,6 +1,6 @@
 // ambre-trame/src/logic/xlsx_conditions.rs
 // The conditional formats across the Excel import and export
-// (`trame-import-export`, `TRAME-IO-132` to `TRAME-IO-134`).
+// (`trame-import-export`, `TRAME-IO-136` to `TRAME-IO-138`).
 //
 // Excel tests a cell with an operator and formulas written for the top-left
 // cell of the rule's first range. Trame tests it with a kind and operands
@@ -38,7 +38,7 @@ pub(super) struct ImportedCondition {
 /// one per range of its `sqref`, clipped to the grid, its formulas moved to
 /// that range's top-left cell. A range that starts past the grid is dropped,
 /// and so is every range of a rule whose formula Trame cannot run. The
-/// report counts each one (`TRAME-IO-132`). A `$` anchor is dropped, as a
+/// report counts each one (`TRAME-IO-136`). A `$` anchor is dropped, as a
 /// cell's is, and counted once per rule.
 pub(super) fn sheet_conditions(
     rules: &[ConditionalFormat],
@@ -167,7 +167,7 @@ fn literal(text: &str) -> String {
 /// The Excel conditional format of `rule`, the `rank`-th of its sheet.
 /// `excel_formula` gives the Excel text of a stored formula, or `None` when
 /// it no longer parses. `None` for a rule Excel cannot state
-/// (`TRAME-IO-133`).
+/// (`TRAME-IO-137`).
 pub(super) fn excel_condition(
     rule: &Conditional,
     rank: u32,

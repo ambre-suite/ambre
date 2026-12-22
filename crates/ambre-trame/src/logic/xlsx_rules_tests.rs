@@ -8,6 +8,14 @@ fn cmp(op: CompareOp, first: f64, second: f64) -> Comparison {
     Comparison { op, first, second }
 }
 
+fn no_list(_: &str) -> Option<(Id<Sheet>, CellRect)> {
+    None
+}
+
+fn no_name(_: &Id<Sheet>) -> Option<String> {
+    None
+}
+
 fn placed(kind: ValidationKind) -> Validation {
     Validation {
         rect: CellRect::spanning(
@@ -34,8 +42,8 @@ fn each_operator_maps_onto_a_range_and_back() {
     ] {
         let second = if op == CompareOp::Between { 9.0 } else { 2.0 };
         let excel = ValidationRule::Decimal(cmp(op, 2.0, second));
-        let kind = kind_of(&excel).expect("a range");
-        let (back, fidelity) = excel_validation(&placed(kind)).expect("a rule");
+        let kind = kind_of(&excel, &no_list).expect("a range");
+        let (back, fidelity) = excel_validation(&placed(kind), &no_name).expect("a rule");
         assert_eq!(back.rule, excel, "{op:?}");
         assert_eq!(fidelity, Fidelity::Exact);
     }
@@ -62,10 +70,51 @@ fn an_exclusive_closed_range_leaves_with_its_ends_admitted() {
         limits,
         bounds: RangeBounds::Exclusive,
     };
-    let (rule, fidelity) = excel_validation(&placed(kind)).unwrap();
+    let (rule, fidelity) = excel_validation(&placed(kind), &no_name).unwrap();
     assert_eq!(
         rule.rule,
         ValidationRule::Decimal(cmp(CompareOp::Between, 1.0, 5.0))
     );
     assert_eq!(fidelity, Fidelity::EndsAdmitted);
+}
+
+/// `TRAME-IO-139`: a date comparison maps onto a date range, a strict
+/// operator in whole days, and the range maps back onto Excel's `date`.
+#[test]
+fn a_date_comparison_maps_onto_a_date_range_and_back() {
+    assert_eq!(
+        date_range(cmp(CompareOp::Greater, 46_000.5, 46_000.5)),
+        (Some(46_001.0), None)
+    );
+    assert_eq!(
+        date_range(cmp(CompareOp::Less, 46_000.0, 46_000.0)),
+        (None, Some(45_999.0))
+    );
+    for excel in [
+        ValidationRule::Date(cmp(CompareOp::Between, 46_000.0, 46_030.0)),
+        ValidationRule::Date(cmp(CompareOp::GreaterOrEqual, 46_000.0, 46_000.0)),
+        ValidationRule::Date(cmp(CompareOp::LessOrEqual, 46_030.0, 46_030.0)),
+    ] {
+        let kind = kind_of(&excel, &no_list).expect("a date range");
+        let (back, fidelity) = excel_validation(&placed(kind), &no_name).expect("a rule");
+        assert_eq!(back.rule, excel);
+        assert_eq!(fidelity, Fidelity::Exact);
+    }
+}
+
+/// `TRAME-IO-140`: a list reference reads its sheet name and its range,
+/// anchors dropped, and leaves anchored and quoted.
+#[test]
+fn a_list_reference_reads_its_sheet_and_leaves_anchored() {
+    let (name, range) = split_reference("'It''s'!$A$2:$B$9").expect("a reference");
+    assert_eq!(name.as_deref(), Some("It's"));
+    assert_eq!(range.to_string(), "A2:B9");
+    assert!(anchored("'It''s'!$A$2:$B$9"));
+    assert!(!anchored("Data!A2:$B$9"));
+    assert!(!anchored("A2"));
+    let rect = clipped(range).expect("in the grid");
+    assert_eq!(
+        anchored_reference("It's", rect).as_deref(),
+        Some("'It''s'!$A$2:$B$9")
+    );
 }

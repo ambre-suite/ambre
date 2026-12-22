@@ -1,6 +1,6 @@
 //! The conditional formats of a sheet through the xlsx writer and reader,
 //! and the OpenDocument writer, which has no place for them
-//! (`TRAME-IO-133`, `TRAME-IO-135`).
+//! (`TRAME-IO-137`, `TRAME-IO-135`).
 
 #![expect(
     clippy::expect_used,
@@ -82,7 +82,7 @@ fn workbook() -> Workbook {
     }
 }
 
-/// `TRAME-IO-133`: each conditional format reads back as the xlsx writer
+/// `TRAME-IO-137`: each conditional format reads back as the xlsx writer
 /// wrote it, its style shared through one `dxf`, and both halves count it
 /// as carried.
 #[test]

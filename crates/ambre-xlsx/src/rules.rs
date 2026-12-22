@@ -1,9 +1,10 @@
 //! The data rules of a sheet as Excel states them: the data validations, and
 //! their read and write (`2-Trame/features/ambre-spec-trame-import-export.md`).
 //!
-//! The model keeps the kinds Trame stores: a list of values, a decimal or a
-//! whole-number comparison, and a text length. A reader drops any other kind
-//! and counts it; nothing here knows a Trame document.
+//! The model keeps the kinds Trame stores: a list of values or from a
+//! reference, a decimal, whole-number or date comparison, and a text length.
+//! A reader drops any other kind and counts it; nothing here knows a Trame
+//! document.
 
 use serde::{Deserialize, Serialize};
 
@@ -32,6 +33,11 @@ pub enum ValidationRule {
     Whole(Comparison),
     /// A text whose length in characters meets the comparison.
     TextLength(Comparison),
+    /// A date whose serial meets the comparison.
+    Date(Comparison),
+    /// One of the values the cells of a reference hold, as the file spells
+    /// the reference: `Sheet2!$A$1:$A$9`.
+    ListRef(String),
 }
 
 /// A comparison against one operand, or two for `Between`.

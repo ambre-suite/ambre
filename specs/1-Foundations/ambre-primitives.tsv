@@ -5938,3 +5938,35 @@ ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingConditi
 ambre-xlsx | src/read/sheet.rs | crate::read::sheet | finish_condition(sqref) | param | Option<&str>	foreign-api	the sqref attribute of the conditionalFormatting element the reader stands in
 ambre-xlsx | src/styles/write.rs | crate::styles::write | dxf_xml() | ret | String	generic	the XML text of one dxf element
 ambre-xlsx | src/write.rs | crate::write | conditional_xml(out) | param | &mut String	generic	the worksheet XML being written
+ambre-trame | src/logic/state.rs | crate::logic::state | WriteRefusal::Invalid.message | field | String	free-text	the message a validation author wrote, or the rule
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | Gate::is_open() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | LIST_RANGE_MAX_CELLS | const | u64	math	a bound on the cells a list from a range reads
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::admits() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::admits(text) | param | &str	free-text	a cell text the user typed or a peer wrote
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::broken_rule(text) | param | &str	free-text	a cell text the user typed or a peer wrote
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::judge(text) | param | &str	free-text	a cell text the user typed or a peer wrote
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::list_place(source) | param | &str	free-text	the canonical formula text of a reference
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::list_source() | ret | Option<String>	free-text	the canonical formula text of a reference
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::pass_gate() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | TrameState::pass_gate(text) | param | &str	free-text	a cell text the user typed or a peer wrote
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | list_admits() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/validation_gate.rs | crate::logic::validation_gate | list_admits(text) | param | &str	free-text	a cell text the user typed or a peer wrote
+ambre-trame | src/logic/validations.rs | crate::logic::validations | ListPlace | alias | &'a dyn Fn(&str)->Option<(Id<Sheet>,CellRect)>	generic	a closure that places a list reference
+ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::ListRange.source | field | String	free-text	the canonical formula text of a reference
+ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::kind(place) | param | ListPlace<'_>	generic	a closure that places a list reference
+ambre-trame | src/logic/validations.rs | crate::logic::validations | iso() | ret | String	free-text	a date as text for a message
+ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(place) | param | ListPlace<'_>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored(reference) | param | &str	foreign-api	an Excel reference as the file spells it
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored_reference() | ret | Option<String>	foreign-api	an Excel reference as the file spells it
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | anchored_reference(name) | param | &str	foreign-api	an Excel reference as the file spells it
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | date_range() | ret | (Option<f64>,Option<f64>)	foreign-api	Excel date serials
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | excel_validation(sheet_name) | param | &dyn Fn(&Id<Sheet>)->Option<String>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | kind_of(place) | param | ListPlace<'_>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | list_place(reference) | param | &str	foreign-api	an Excel reference as the file spells it
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | sheet_validations(place) | param | ListPlace<'_>	generic	a closure that places a list reference
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | split_reference() | ret | Option<(Option<String>,CellRange)>	foreign-api	an Excel reference as the file spells it
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | split_reference(reference) | param | &str	foreign-api	an Excel reference as the file spells it
+ambre-xlsx | src/read/validation.rs | crate::read::validation | reference() | ret | Option<String>	foreign-api	an Excel reference as the file spells it
+ambre-xlsx | src/read/validation.rs | crate::read::validation | reference(text) | param | &str	foreign-api	an Excel reference as the file spells it
+ambre-xlsx | src/rules.rs | crate::rules | ValidationRule::ListRef.0 | field | String	foreign-api	an Excel reference as the file spells it

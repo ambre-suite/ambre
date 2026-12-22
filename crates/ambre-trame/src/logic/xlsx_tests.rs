@@ -534,6 +534,68 @@ fn data_validations_survive_an_import_and_an_export() {
     assert_eq!(rules, vec![list, clipped, split("D2:D5"), split("F2:F5")]);
 }
 
+/// `TRAME-IO-139`, `TRAME-IO-140`: a date rule and a list from a range
+/// survive an import and an export. The list reads its values on another
+/// sheet, and leaves anchored. An unanchored source over several cells is
+/// reported approximated.
+#[test]
+fn date_and_list_range_validations_survive_an_import_and_an_export() {
+    let january = rule(
+        "A2:A5",
+        ValidationRule::Date(compare(CompareOp::Between, 46_023.0, 46_053.0)),
+        ErrorStyle::Stop,
+    );
+    let anchored = rule(
+        "B2:B5",
+        ValidationRule::ListRef("Lists!$A$1:$A$3".to_owned()),
+        ErrorStyle::Stop,
+    );
+    let moving = rule(
+        "C2:C5",
+        ValidationRule::ListRef("Lists!A1:A3".to_owned()),
+        ErrorStyle::Warning,
+    );
+    let mut data = sheet("Data", vec![("A1", num(1.0))]);
+    data.validations = vec![january.clone(), anchored.clone(), moving.clone()];
+    let lists = sheet(
+        "Lists",
+        vec![("A1", text("x")), ("A2", text("y")), ("A3", text("z"))],
+    );
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![data, lists])));
+    let count = |outcome| {
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::DataValidation),
+                outcome,
+            )
+            .get()
+    };
+    assert_eq!(count(Outcome::Dropped), 0);
+    assert_eq!(count(Outcome::Approximated), 1, "the unanchored source");
+    assert_eq!(state.validations().len(), 3);
+    set(&mut state, 2, 1, "q");
+    assert_eq!(stored(&state, "B3"), "", "a value the list lacks");
+    set(&mut state, 2, 1, "Y");
+    assert_eq!(stored(&state, "B3"), "Y");
+    set(&mut state, 2, 0, "46060");
+    assert_eq!(stored(&state, "A3"), "", "a day past the range");
+
+    let (back, _) = export(&mut state);
+    let data = back
+        .sheets
+        .iter()
+        .find(|s| s.name.as_str() == "Data")
+        .expect("the data sheet");
+    let mut rules = data.validations.clone();
+    rules.sort_by_key(|r| r.ranges[0].first().col.get());
+    let quoted = |r: DataValidation| DataValidation {
+        rule: ValidationRule::ListRef("'Lists'!$A$1:$A$3".to_owned()),
+        ..r
+    };
+    assert_eq!(rules, vec![january, quoted(anchored), quoted(moving)]);
+}
+
 /// `TRAME-IO-130`: an exclusive range closed on both sides leaves as
 /// Excel's `between`, and the report names it approximated once.
 #[test]
@@ -1531,7 +1593,7 @@ fn fill_at(state: &TrameState, at: &str) -> Option<ambre_core::Rgb> {
     state.pack_cells(CellRect::spanning(pos, pos))[0].bg
 }
 
-/// `TRAME-IO-132`, `TRAME-IO-133`: a conditional format survives an import
+/// `TRAME-IO-136`, `TRAME-IO-137`: a conditional format survives an import
 /// and an export, and draws on the grid between them. A formula written for
 /// the first range reads from the second range's own cells. An operator
 /// Trame has no kind for lands as the formula it stands for. A ranking is
