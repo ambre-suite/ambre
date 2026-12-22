@@ -2679,6 +2679,86 @@ fn a_note_edit_with_no_frame_on_screen_is_refused() {
     ));
 }
 
+/// `TOILE-UI-319`: every control of the bar resolves to the local command it
+/// names, and none to an edit of the board.
+#[wasm_bindgen_test]
+fn every_control_of_the_bar_resolves_to_its_local_command() {
+    use ambre_toile::message::Broadcast;
+    let relay = relay();
+    let cmd = |i| relay.command(ToileIntent::Present(i)).expect("a command");
+    assert!(matches!(
+        cmd(PresenterIntent::Prev),
+        ToileCommand::PrevSlide
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Next),
+        ToileCommand::NextSlide
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Goto(Pos::new(2))),
+        ToileCommand::GotoSlide(at) if at == Pos::new(2)
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Exit),
+        ToileCommand::ExitPresent
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::ToggleBroadcast(Broadcast::Private)),
+        ToileCommand::SetPresentBroadcast(Broadcast::Private)
+    ));
+    for intent in [
+        PresenterIntent::Prev,
+        PresenterIntent::Next,
+        PresenterIntent::Goto(Pos::new(0)),
+        PresenterIntent::Exit,
+        PresenterIntent::ToggleBroadcast(Broadcast::Broadcasting),
+    ] {
+        assert!(
+            !cmd(intent).is_mutating(),
+            "a control of the show edits nothing"
+        );
+    }
+}
+
+/// `TOILE-UI-473`: the bar offers previous, the counter, next, the grid, the
+/// laser, the presenter view, the Live switch and the end, in that order.
+#[wasm_bindgen_test]
+fn the_bar_offers_its_controls_in_order() {
+    let owner = Owner::new();
+    owner.set();
+    let (root, _fired) = mount_presenter(true, 0, 3, "");
+    let bar = root
+        .query_selector(".ambre-presenter-nav")
+        .unwrap()
+        .expect("the bar");
+    let names: Vec<String> = (0..bar.children().length())
+        .filter_map(|i| bar.children().item(i))
+        .map(|el| {
+            el.get_attribute("aria-label")
+                .unwrap_or_else(|| el.class_name())
+        })
+        .collect();
+    let at = |name: &str| {
+        names
+            .iter()
+            .position(|n| n.contains(name))
+            .unwrap_or(usize::MAX)
+    };
+    let order = [
+        at("Previous slide"),
+        at("ambre-presenter-count"),
+        at("Next slide"),
+        at("Slide grid"),
+        at("Laser pointer"),
+        at("Presenter view"),
+        at("Let co-editors follow"),
+        at("End the show"),
+    ];
+    assert!(order.iter().all(|&i| i != usize::MAX), "{names:?}");
+    assert!(order.is_sorted(), "{names:?}");
+    root.remove();
+}
+
 /// Load the shell stylesheet into the page, as the app does, so the floating
 /// surfaces take their real place and size. Remove it with the returned node.
 fn with_shell_stylesheet() -> web_sys::Element {
