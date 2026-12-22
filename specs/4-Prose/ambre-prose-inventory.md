@@ -40,9 +40,9 @@
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 51 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
-| `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
+| `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 30 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 21 implemented, 7 partial, 1 design-only. 1075 contract rows, 0 loose.**
+**29 features: 21 implemented, 7 partial, 1 design-only. 1085 contract rows, 0 loose.**

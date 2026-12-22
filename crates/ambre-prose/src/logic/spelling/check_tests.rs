@@ -128,8 +128,9 @@ fn a_check_writes_nothing_to_the_document() {
     assert_eq!(state.export_snapshot(), before);
 }
 
-/// `PROSE-FEAT-105`: the suggestions of a misspelled word leave as a job of
-/// their own, and come back at most five, the right one among them.
+/// `PROSE-FEAT-105`, `PROSE-UI-456`: the suggestions of a misspelled word
+/// leave as a job of their own. They come back at most five, the right one
+/// among them, and the request writes nothing.
 #[test]
 fn a_suggestion_comes_back_at_most_five() {
     let (mut state, ids) = document(Some("en"), &["I recieve it."]);
@@ -223,4 +224,46 @@ fn the_language_follows_the_document_then_the_reader() {
         Some(vec![(0, 3), (4, 9)]),
         "checked again in English"
     );
+}
+
+/// `PROSE-FEAT-107`, `PROSE-FEAT-108`, `PROSE-FEAT-446`: a word of the
+/// personal dictionary is underlined nowhere, in either language, its
+/// capitalized form included, and nothing is written. A removal underlines
+/// it again after the next check.
+#[test]
+fn a_word_of_the_personal_dictionary_is_underlined_nowhere() {
+    let (mut state, ids) = document(Some("en"), &["zorglub is here.", "We like Zorglub."]);
+    let events = pass(&mut state);
+    assert_eq!(underlined(&events, ids[0]), Some(vec![(0, 7)]));
+    let before = state.export_snapshot();
+    assert_eq!(
+        state
+            .misspelled_word(ids[0], span(0, 7))
+            .map(|w| w.as_str().to_owned()),
+        Some("zorglub".to_owned())
+    );
+    assert_eq!(state.misspelled_word(ids[0], span(0, 4)), None);
+    let dictionary: ambre_client_core::PersonalDictionary =
+        [Validated::<SpellWord>::parse("zorglub").expect("a word")]
+            .into_iter()
+            .collect();
+    state.set_personal_dictionary(&dictionary);
+    let events = pass(&mut state);
+    assert_eq!(underlined(&events, ids[0]), Some(Vec::new()));
+    assert_eq!(underlined(&events, ids[1]), Some(Vec::new()), "Zorglub too");
+    assert_eq!(state.export_snapshot(), before, "nothing written");
+
+    // The same dictionary holds in French.
+    let (mut french, fr) = document(Some("fr"), &["Un zorglub."]);
+    french.set_personal_dictionary(&dictionary);
+    assert_eq!(
+        underlined(&pass(&mut french), fr[0]),
+        None,
+        "nothing underlined"
+    );
+
+    state.set_personal_dictionary(&ambre_client_core::PersonalDictionary::default());
+    let events = pass(&mut state);
+    assert_eq!(underlined(&events, ids[0]), Some(vec![(0, 7)]));
+    assert_eq!(underlined(&events, ids[1]), Some(vec![(8, 15)]));
 }

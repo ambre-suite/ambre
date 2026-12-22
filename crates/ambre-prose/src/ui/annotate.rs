@@ -44,7 +44,7 @@ pub struct HoveredSuggestion {
     pub rect: ScreenRect,
 }
 
-/// The corrections a spelling popover offers.
+/// The corrections the spelling group of the page menu offers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Offered {
     /// Asked of the Logic thread, not answered yet.
@@ -53,14 +53,24 @@ pub enum Offered {
     Ready(Vec<ambre_core::Validated<ambre_convert::spelling::SpellWord>>),
 }
 
-/// The spelling popover over one misspelled word (`PROSE-UI-248`).
-#[derive(Clone, Debug, PartialEq)]
-pub struct SpellingPopover {
+/// The misspelled word the page menu acts on: the one under a secondary
+/// press, under the caret, or the one `F7` reached (`PROSE-UI-449`,
+/// `PROSE-UI-452`, `PROSE-UI-453`). It holds until the menu closes or a
+/// pick ends it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpellingMenu {
     pub block_id: BlockId,
     pub range: Span<DocChar>,
-    /// The piece of the word the press landed on.
-    pub rect: ScreenRect,
     pub suggestions: Offered,
+}
+
+/// Which way `F7` looks for the next misspelled word (`PROSE-UI-453`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpellingStep {
+    /// After the caret: `F7`.
+    Next,
+    /// Before the caret: `Shift+F7`.
+    Previous,
 }
 
 /// The chip a tap on a cross reference or a contents entry shows. Its one
@@ -120,17 +130,9 @@ pub enum AnnotationIntent {
     Reject {
         suggestion_id: Id<Suggestion>,
     },
-    /// Replace a misspelled word with the correction picked.
-    Correct {
-        block_id: BlockId,
-        range: Span<DocChar>,
-        replacement: ambre_core::Validated<ambre_convert::spelling::SpellWord>,
-    },
-    /// Stop underlining a misspelled word for the session.
-    Ignore {
-        block_id: BlockId,
-        range: Span<DocChar>,
-    },
+    /// A row of the spelling group of the page menu, for the word the menu
+    /// names (`PROSE-UI-451`).
+    Spelling(crate::ui::commands::SpellingPick),
     /// Follow the target of the Go chip a tap showed (`PROSE-UI-364`,
     /// `PROSE-UI-365`).
     Go,
@@ -167,21 +169,7 @@ impl std::fmt::Debug for AnnotationIntent {
                 .debug_struct("Reject")
                 .field("suggestion_id", suggestion_id)
                 .finish(),
-            Self::Correct {
-                block_id,
-                range,
-                replacement,
-            } => f
-                .debug_struct("Correct")
-                .field("block_id", block_id)
-                .field("range", range)
-                .field("replacement", replacement)
-                .finish(),
-            Self::Ignore { block_id, range } => f
-                .debug_struct("Ignore")
-                .field("block_id", block_id)
-                .field("range", range)
-                .finish(),
+            Self::Spelling(pick) => f.debug_tuple("Spelling").field(pick).finish(),
             Self::Go => f.write_str("Go"),
             Self::ToggleSuggesting => f.write_str("ToggleSuggesting"),
             Self::Comment { text } => f
@@ -440,21 +428,113 @@ impl ProseUiState {
         })
     }
 
-    /// A press at a canvas point: on a misspelled word it opens the spelling
-    /// popover and answers the command that asks for its corrections.
-    /// Anywhere else it closes the popover (`PROSE-UI-248`).
-    pub fn press_spelling(&mut self, at: Point<Px<View>>) -> Option<ProseCommand> {
-        let Some((block_id, range, rect)) = self.misspelling_at(at) else {
+    /// A primary press places the caret alone: it opens nothing and asks
+    /// for no suggestion, and it ends the word a menu named
+    /// (`PROSE-UI-248`).
+    pub fn primary_press_spelling(&mut self) {
+        self.spelling = None;
+    }
+
+    /// A secondary press at a canvas point. On a misspelled word it names
+    /// that word for the page menu. The answer is the command that asks for
+    /// its suggestions. Anywhere else the menu names no word
+    /// (`PROSE-UI-449`).
+    pub fn secondary_press_spelling(&mut self, at: Point<Px<View>>) -> Option<ProseCommand> {
+        let Some((block_id, range, _)) = self.misspelling_at(at) else {
             self.spelling = None;
             return None;
         };
-        self.spelling = Some(SpellingPopover {
+        Some(self.name_misspelling(block_id, range))
+    }
+
+    /// The menu names the word at `range` of `block_id`, its suggestions
+    /// waiting, and the command that asks for them.
+    fn name_misspelling(&mut self, block_id: BlockId, range: Span<DocChar>) -> ProseCommand {
+        self.spelling = Some(SpellingMenu {
             block_id,
             range,
-            rect,
             suggestions: Offered::Waiting,
         });
-        Some(ProseCommand::SuggestSpelling { block_id, range })
+        ProseCommand::SuggestSpelling { block_id, range }
+    }
+
+    /// The misspelled word the caret sits in. A caret alone sits in it inside
+    /// or at one of its ends, and a selection when it holds the word whole and
+    /// nothing else.
+    #[must_use]
+    pub fn misspelling_at_caret(&self) -> Option<(BlockId, Span<DocChar>)> {
+        let cursor = self.cursor.as_ref()?;
+        let ranges = self.misspelled.get(&cursor.block_id)?;
+        let range = ranges
+            .iter()
+            .find(|range| range.start <= cursor.offset && cursor.offset <= range.end)?;
+        match cursor.anchor {
+            None => Some((cursor.block_id, *range)),
+            Some((block, anchor))
+                if block == cursor.block_id
+                    && anchor.min(cursor.offset) == range.start
+                    && anchor.max(cursor.offset) == range.end =>
+            {
+                Some((cursor.block_id, *range))
+            }
+            Some(_) => None,
+        }
+    }
+
+    /// The menu key with the caret in a misspelled word names that word for
+    /// the page menu. The answer is the command that asks for its
+    /// suggestions. Elsewhere the menu names no word (`PROSE-UI-452`).
+    pub fn spelling_at_caret(&mut self) -> Option<ProseCommand> {
+        let Some((block_id, range)) = self.misspelling_at_caret() else {
+            self.spelling = None;
+            return None;
+        };
+        Some(self.name_misspelling(block_id, range))
+    }
+
+    /// `F7` and `Shift+F7`: select the next or the previous misspelled word
+    /// of the layout in force, and open the page menu beside it. The answer
+    /// is the command that asks for its suggestions. With none that way,
+    /// nothing moves (`PROSE-UI-453`).
+    pub fn step_misspelling(&mut self, step: SpellingStep) -> Option<ProseCommand> {
+        let here = self.cursor.as_ref().and_then(|cursor| {
+            let flow = self.flow_index(&tree_id(cursor.block_id))?;
+            let other = cursor
+                .anchor
+                .filter(|(block, _)| *block == cursor.block_id)
+                .map_or(cursor.offset, |(_, anchor)| anchor);
+            Some((flow, cursor.offset.min(other), cursor.offset.max(other)))
+        });
+        let mut found: Vec<_> = self
+            .misspelled
+            .iter()
+            .filter_map(|(block, ranges)| {
+                let flow = self.flow_index(&tree_id(*block))?;
+                Some(ranges.iter().map(move |range| (flow, *block, *range)))
+            })
+            .flatten()
+            .collect();
+        found.sort_by_key(|(flow, _, range)| (*flow, range.start));
+        let (_, block_id, range) = match (step, here) {
+            (SpellingStep::Next, Some((flow, _, end))) => found
+                .into_iter()
+                .find(|(at, _, range)| (*at, range.start) >= (flow, end)),
+            (SpellingStep::Previous, Some((flow, start, _))) => found
+                .into_iter()
+                .rev()
+                .find(|(at, _, range)| (*at, range.start) < (flow, start)),
+            (SpellingStep::Next, None) => found.into_iter().next(),
+            (SpellingStep::Previous, None) => found.into_iter().last(),
+        }?;
+        self.cursor = Some(crate::message::CursorPosition {
+            block_id,
+            offset: range.end,
+            anchor: Some((block_id, range.start)),
+        });
+        self.x_goal = None;
+        self.reveal_caret();
+        self.menu_at = Some(self.keyboard_menu_anchor());
+        Some(self.name_misspelling(block_id, range))
     }
 
     /// The link drawn under a canvas point, if any: over its marked text
@@ -662,21 +742,30 @@ impl ProseUiState {
                 self.hovered = None;
                 ProseCommand::RejectSuggestion { suggestion_id }
             }
-            AnnotationIntent::Correct {
-                block_id,
-                range,
-                replacement,
-            } => {
-                self.spelling = None;
-                ProseCommand::CorrectSpelling {
+            AnnotationIntent::Spelling(pick) => {
+                let SpellingMenu {
                     block_id,
                     range,
-                    replacement,
+                    suggestions,
+                } = self.spelling.take()?;
+                match pick {
+                    crate::ui::commands::SpellingPick::Suggestion(at) => {
+                        let Offered::Ready(found) = suggestions else {
+                            return None;
+                        };
+                        ProseCommand::CorrectSpelling {
+                            block_id,
+                            range,
+                            replacement: found.get(at.to_index()?)?.clone(),
+                        }
+                    }
+                    crate::ui::commands::SpellingPick::IgnoreAll => {
+                        ProseCommand::IgnoreSpelling { block_id, range }
+                    }
+                    crate::ui::commands::SpellingPick::AddToDictionary => {
+                        ProseCommand::AddToDictionary { block_id, range }
+                    }
                 }
-            }
-            AnnotationIntent::Ignore { block_id, range } => {
-                self.spelling = None;
-                ProseCommand::IgnoreSpelling { block_id, range }
             }
             // Following writes nothing: a reference asks the Logic thread
             // where its target is, and an entry moves the view alone

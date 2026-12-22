@@ -2,7 +2,7 @@
 //! flag, and the history the undo and redo controls show.
 
 use crate::ui::annotate::{
-    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingPopover,
+    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingMenu,
 };
 use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
 use crate::ui::scroll_bar::{BarJump, ScrollBar};
@@ -47,9 +47,9 @@ pub struct ProseSignals {
     /// The suggestion at the caret, which the context panel and the palette
     /// accept or reject (`PROSE-UI-273`).
     pub at_caret: RwSignal<Option<HoveredSuggestion>>,
-    /// The spelling popover a press on a misspelled word opened
-    /// (`PROSE-UI-248`).
-    pub spelling: RwSignal<Option<SpellingPopover>>,
+    /// The misspelled word the page menu acts on, its suggestions and its
+    /// wait (`PROSE-UI-449`).
+    pub spelling: RwSignal<Option<SpellingMenu>>,
     /// The Go chip a tap on a cross reference or a contents entry showed
     /// (`PROSE-UI-364`, `PROSE-UI-365`).
     pub go_chip: RwSignal<Option<GoChip>>,

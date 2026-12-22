@@ -102,3 +102,22 @@ fn the_second_step_of_link_reaches_the_view_from_a_field() {
         assert_eq!(h.format.get_untracked(), Some(LINK), "{target:?}");
     }
 }
+
+/// `PROSE-UI-451`: a row of the spelling group hands its pick back to the
+/// view as a spelling intent, and sends no command. The view resolves it
+/// against the word the menu names.
+#[wasm_bindgen_test]
+fn a_spelling_row_hands_its_pick_to_the_view() {
+    use ambre_prose::ui::annotate::AnnotationIntent;
+    use ambre_prose::ui::commands::{SPELL_ADD, SPELL_IGNORE_ALL, SPELL_PICKS, SpellingPick};
+    for id in [SPELL_PICKS[0], SPELL_PICKS[4], SPELL_IGNORE_ALL, SPELL_ADD] {
+        let h = handler();
+        assert!(h.on_command(id).is_empty(), "{id:?} sends nothing");
+        let pick = SpellingPick::of(id);
+        assert!(pick.is_some(), "{id:?} is a spelling row");
+        assert_eq!(
+            h.intent.get_untracked(),
+            pick.map(AnnotationIntent::Spelling)
+        );
+    }
+}

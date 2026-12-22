@@ -44,6 +44,9 @@ pub enum ProseKey {
     /// The context-menu key, alone or with `Shift`, or `Shift+F10`: the page
     /// menu opens at the caret (`PROSE-UI-237`).
     Menu,
+    /// `F7` or `Shift+F7`: the next or the previous misspelled word, its
+    /// spelling menu open (`PROSE-UI-453`).
+    Spelling(crate::ui::annotate::SpellingStep),
     /// `Ctrl` with `=`, `-` or `0`: the zoom steps one preset, or returns to
     /// a hundred per cent (`PROSE-UI-250`).
     Zoom(ZoomStep),
@@ -61,6 +64,17 @@ impl ProseKey {
         | (Key::F(FunctionKey::F10), ModifierKeys::SHIFT) = (key, mods)
         {
             return Some(Self::Menu);
+        }
+        // `Ctrl+.` stays the toggle of the context panel (`CHROME-175`), so
+        // the spelling keys are the ones Word gives its spelling: `F7`.
+        match (key, mods) {
+            (Key::F(FunctionKey::F7), ModifierKeys::NONE) => {
+                return Some(Self::Spelling(crate::ui::annotate::SpellingStep::Next));
+            }
+            (Key::F(FunctionKey::F7), ModifierKeys::SHIFT) => {
+                return Some(Self::Spelling(crate::ui::annotate::SpellingStep::Previous));
+            }
+            _ => {}
         }
         // The zoom chords are the suite's, decided once (`ZOOM-004`).
         if let Some(step) = ambre_commands::shared::zoom_step(key, mods) {
@@ -267,6 +281,24 @@ impl ProseUiState {
         } = input
         {
             self.open_menu_from_keys();
+            // With the caret in a misspelled word, the menu opens on its
+            // spelling group (`PROSE-UI-452`).
+            if let Some(command) = self.spelling_at_caret() {
+                let _ = send(command);
+            }
+            return Consumed::Yes;
+        }
+        // `F7` reads the underlines the view holds and writes nothing, so it
+        // waits for no held input either (`PROSE-UI-453`).
+        if let ProseInput::Key {
+            key: ProseKey::Spelling(step),
+            ..
+        } = input
+        {
+            if let Some(command) = self.step_misspelling(*step) {
+                self.slash = None;
+                let _ = send(command);
+            }
             return Consumed::Yes;
         }
         // A zoom key reads no document and writes none either, so it waits
@@ -675,6 +707,7 @@ impl ProseUiState {
             ProseKey::Undo
             | ProseKey::Redo
             | ProseKey::Menu
+            | ProseKey::Spelling(_)
             | ProseKey::Zoom(_)
             | ProseKey::Tab => {
                 return Consumed::Yes;

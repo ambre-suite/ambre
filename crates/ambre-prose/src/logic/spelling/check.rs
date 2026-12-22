@@ -6,6 +6,7 @@ use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
 use crate::message::DocChar;
 use crate::message::{BlockId, ProseEvent};
 use ambre_bus::rest::Request;
+use ambre_client_core::PersonalDictionary;
 use ambre_convert::spelling::{
     CheckedWord, Dictionary, MAX_WORD_CHARS, SpellCheck, SpellSuggest, SpellWord, WordChars,
 };
@@ -56,6 +57,17 @@ struct InFlight {
     blocks: Vec<CheckedBlock>,
 }
 
+/// What a change of the personal dictionary owes the next pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Refilter {
+    /// Nothing changed.
+    No,
+    /// Words were added: the errors they name go.
+    Added,
+    /// A word went: the whole document is checked again (`PROSE-FEAT-446`).
+    Removed,
+}
+
 /// Whether the spelling module of the document's language answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Module {
@@ -86,6 +98,12 @@ pub(in crate::logic) struct Spelling {
     errors: HashMap<TreeID, Vec<Misspelling>>,
     /// The words this reader ignored for the session (`PROSE-FEAT-334`).
     ignored: HashSet<Validated<SpellWord>>,
+    /// The reader's personal dictionary, from their settings
+    /// (`PROSE-FEAT-107`).
+    personal: PersonalDictionary,
+    /// Whether the personal dictionary changed since the last pass: the
+    /// errors are filtered again, and checked again after a removal.
+    personal_changed: Refilter,
     /// The jobs the Logic dispatcher hands the converter thread.
     outbox: Vec<(Seq<Request>, Conversion)>,
 }
@@ -102,6 +120,8 @@ impl Default for Spelling {
             suggesting: HashMap::new(),
             errors: HashMap::new(),
             ignored: HashSet::new(),
+            personal: PersonalDictionary::default(),
+            personal_changed: Refilter::No,
             outbox: Vec::new(),
         }
     }
@@ -142,6 +162,37 @@ impl ProseState {
         self.spelling.reader = reader;
     }
 
+    /// Take the reader's personal dictionary (`PROSE-FEAT-107`). The next
+    /// pass drops the errors its words name, and checks the document again
+    /// when a word left it (`PROSE-FEAT-446`).
+    pub fn set_personal_dictionary(&mut self, dictionary: &PersonalDictionary) {
+        if self.spelling.personal == *dictionary {
+            return;
+        }
+        let removed = self
+            .spelling
+            .personal
+            .iter()
+            .any(|word| !dictionary.contains(word));
+        self.spelling.personal = dictionary.clone();
+        self.spelling.personal_changed = match (removed, self.spelling.personal_changed) {
+            (true, _) | (false, Refilter::Removed) => Refilter::Removed,
+            (false, _) => Refilter::Added,
+        };
+    }
+
+    /// The misspelled word at `range` of `block`, when the last check found
+    /// it there and the text still holds it. Add to dictionary writes that
+    /// word into the reader's settings (`PROSE-FEAT-043`).
+    #[must_use]
+    pub fn misspelled_word(
+        &self,
+        block: BlockId,
+        range: Span<DocChar>,
+    ) -> Option<Validated<SpellWord>> {
+        self.error_at(block, range).map(|error| error.word)
+    }
+
     /// The dictionary the document's language names, else the reader's
     /// (`PROSE-FEAT-111`).
     fn spelling_dictionary(&self) -> Option<Dictionary> {
@@ -155,6 +206,14 @@ impl ProseState {
     /// once a pass, sends each job and never waits for it (`PROSE-FEAT-041`).
     pub fn spell_pass(&mut self) -> (Vec<(Seq<Request>, Conversion)>, ProseOutcome) {
         let mut display = Vec::new();
+        match std::mem::replace(&mut self.spelling.personal_changed, Refilter::No) {
+            Refilter::No => {}
+            Refilter::Added => display.extend(self.refilter_errors()),
+            Refilter::Removed => {
+                self.spelling.checking = None;
+                self.spelling.rescan = Scan::Whole;
+            }
+        }
         let dictionary = self.spelling_dictionary();
         if dictionary != self.spelling.dictionary {
             self.spelling.dictionary = dictionary;
@@ -247,7 +306,10 @@ impl ProseState {
     fn set_errors(&mut self, block: TreeID, errors: Vec<Misspelling>) -> Option<ProseEvent> {
         let errors: Vec<Misspelling> = errors
             .into_iter()
-            .filter(|error| !self.spelling.ignored.contains(&error.word))
+            .filter(|error| {
+                !self.spelling.ignored.contains(&error.word)
+                    && !self.spelling.personal.accepts(&error.word)
+            })
             .collect();
         let before = self
             .spelling
@@ -397,16 +459,21 @@ impl ProseState {
             return ProseOutcome::nothing();
         };
         self.spelling.ignored.insert(error.word);
+        ProseOutcome::display_only(self.refilter_errors())
+    }
+
+    /// Filter the errors of every block again through the ignored words and
+    /// the personal dictionary, and tell the view which blocks changed.
+    fn refilter_errors(&mut self) -> Vec<ProseEvent> {
         let mut blocks: Vec<TreeID> = self.spelling.errors.keys().copied().collect();
         blocks.sort_unstable();
-        let display = blocks
+        blocks
             .into_iter()
             .filter_map(|id| {
                 let errors = self.spelling.errors.get(&id).cloned().unwrap_or_default();
                 self.set_errors(id, errors)
             })
-            .collect();
-        ProseOutcome::display_only(display)
+            .collect()
     }
 }
 

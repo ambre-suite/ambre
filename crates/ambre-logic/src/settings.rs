@@ -7,10 +7,13 @@
 
 #[cfg(test)]
 use ambre_client_core::SettingsSection;
+use ambre_client_core::dictionary::{self, DictionaryEntry};
 use ambre_client_core::settings::catalogue;
 use ambre_client_core::{
     BootHint, Setting, SettingChange, SettingValue, SettingWord, UserSettings,
 };
+use ambre_client_core::{PersonalDictionary, SpellWord};
+use ambre_core::Validated;
 use ambre_core::authorship::PeerEntry;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Document, Id, User};
@@ -274,6 +277,7 @@ impl SettingsDoc {
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
             prose_ruler: self.read(catalogue::PROSE_RULER),
             sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
+            dictionary: self.dictionary(),
         }
     }
 
@@ -297,7 +301,61 @@ impl SettingsDoc {
                 self.write(catalogue::NUMBER_CONVENTION, convention)
             }
             SettingChange::ProseRuler(ruler) => self.write(catalogue::PROSE_RULER, ruler),
+            SettingChange::DictionaryAdd(word) => {
+                // A full dictionary takes no new word (`SETTINGS-070`).
+                let dictionary = self.dictionary();
+                if !dictionary.contains(word) && !dictionary.has_room() {
+                    return Ok(());
+                }
+                self.write_word(word, DictionaryEntry::Added)
+            }
+            SettingChange::DictionaryRemove(word) => {
+                self.write_word(word, DictionaryEntry::Removed)
+            }
         }
+    }
+
+    /// Writes the entry of one word of the personal dictionary, under a key
+    /// of its own (`SETTINGS-069`).
+    fn write_word(
+        &mut self,
+        word: &Validated<SpellWord>,
+        entry: DictionaryEntry,
+    ) -> Result<(), SettingsRefusal> {
+        if self.kind() != SettingsKind::Settings {
+            return Err(SettingsRefusal::Foreign);
+        }
+        self.doc
+            .get_map(dictionary::DICTIONARY_SECTION.word())
+            .insert(&dictionary::key_of(word), entry.to_word().as_str())
+            .map_err(|_| SettingsRefusal::Foreign)?;
+        Ok(())
+    }
+
+    /// The words of the personal dictionary: each key under the prefix whose
+    /// entry reads `added` (`SETTINGS-069`).
+    #[must_use]
+    pub fn dictionary(&self) -> PersonalDictionary {
+        let mut words = Vec::new();
+        if self.kind() != SettingsKind::Settings {
+            return PersonalDictionary::default();
+        }
+        self.doc
+            .get_map(dictionary::DICTIONARY_SECTION.word())
+            .for_each(|key, value| {
+                let (Some(word), loro::ValueOrContainer::Value(LoroValue::String(stored))) =
+                    (dictionary::word_of(key), value)
+                else {
+                    return;
+                };
+                if DictionaryEntry::from_word(&SettingWord::new(stored.as_str()))
+                    == DictionaryEntry::Added
+                {
+                    words.push(word);
+                }
+            });
+        words.sort_unstable();
+        words.into_iter().collect()
     }
 
     /// Sets the PeerID this session writes under, and the registry entry its
@@ -431,6 +489,11 @@ impl HeldChanges {
 fn same_setting(a: &SettingChange, b: &SettingChange) -> bool {
     match (a, b) {
         (SettingChange::PanelFold(left, _), SettingChange::PanelFold(right, _)) => left == right,
+        // One entry per word: an add and a removal of one word change it.
+        (
+            SettingChange::DictionaryAdd(left) | SettingChange::DictionaryRemove(left),
+            SettingChange::DictionaryAdd(right) | SettingChange::DictionaryRemove(right),
+        ) => left == right,
         _ => std::mem::discriminant(a) == std::mem::discriminant(b),
     }
 }
@@ -704,6 +767,10 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
         SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
         SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
         SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
+        SettingChange::DictionaryAdd(word) => {
+            let _ = settings.dictionary.insert(word.clone());
+        }
+        SettingChange::DictionaryRemove(word) => settings.dictionary.remove(word),
     }
 }
 

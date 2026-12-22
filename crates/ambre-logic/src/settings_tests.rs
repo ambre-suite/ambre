@@ -245,3 +245,92 @@ fn an_imported_delta_is_never_sent_back() {
     let (_, mut phone) = two_devices();
     assert!(phone.flush().is_none());
 }
+
+fn spell(text: &str) -> Validated<SpellWord> {
+    Validated::<SpellWord>::parse(text).expect("a word")
+}
+
+/// `SETTINGS-069`: each word is an entry of its own, so two devices that
+/// add two words apart keep both. A word removed on one device and kept on
+/// the other converges on one state on both.
+#[test]
+fn two_devices_that_add_two_words_apart_keep_both() {
+    let (mut laptop, mut phone) = two_devices();
+    laptop
+        .apply(&SettingChange::DictionaryAdd(spell("Ambre")))
+        .expect("a write");
+    phone
+        .apply(&SettingChange::DictionaryAdd(spell("Trame")))
+        .expect("a write");
+    let from_laptop = laptop.flush().expect("a delta");
+    let from_phone = phone.flush().expect("a delta");
+    laptop.import(&from_phone).expect("imports");
+    phone.import(&from_laptop).expect("imports");
+    let both: PersonalDictionary = [spell("Ambre"), spell("Trame")].into_iter().collect();
+    assert_eq!(laptop.dictionary(), both);
+    assert_eq!(phone.dictionary(), both);
+    assert_eq!(laptop.settings().dictionary, both);
+
+    laptop
+        .apply(&SettingChange::DictionaryRemove(spell("Ambre")))
+        .expect("a write");
+    phone
+        .apply(&SettingChange::DictionaryAdd(spell("Toile")))
+        .expect("a write");
+    let from_laptop = laptop.flush().expect("a delta");
+    let from_phone = phone.flush().expect("a delta");
+    laptop.import(&from_phone).expect("imports");
+    phone.import(&from_laptop).expect("imports");
+    let after: PersonalDictionary = [spell("Toile"), spell("Trame")].into_iter().collect();
+    assert_eq!(laptop.dictionary(), after, "a removal travels as well");
+    assert_eq!(phone.dictionary(), after);
+    // The dictionary sits in the Prose section beside the ruler, and moves it not.
+    assert_eq!(
+        laptop.read(catalogue::PROSE_RULER),
+        ambre_client_core::RulerShown::Hidden
+    );
+}
+
+/// `SETTINGS-070`: a full dictionary of the longest words
+/// stays within the byte budget, and an add past the cap writes nothing.
+#[test]
+fn a_full_personal_dictionary_stays_within_the_byte_budget() {
+    const BUDGET: usize = 256 * 1024;
+    let mut settings = SettingsDoc::create();
+    let cap = ambre_client_core::MAX_DICTIONARY_WORDS.get();
+    for at in 0..cap {
+        let word = format!("{at:04}{}", "x".repeat(60));
+        settings
+            .apply(&SettingChange::DictionaryAdd(spell(&word)))
+            .expect("a write");
+    }
+    let delta = settings.flush().expect("a delta");
+    settings
+        .apply(&SettingChange::DictionaryAdd(spell("past-the-cap")))
+        .expect("a refusal writes nothing");
+    assert!(settings.flush().is_none(), "nothing past the cap");
+    assert_eq!(settings.dictionary().len().get(), cap);
+    let snapshot = settings.snapshot().expect("a snapshot");
+    assert!(
+        delta.as_bytes().len() < BUDGET && snapshot.as_bytes().len() < BUDGET,
+        "{} and {} bytes",
+        delta.as_bytes().len(),
+        snapshot.as_bytes().len()
+    );
+}
+
+/// `SETTINGS-069`: one held entry per word, whatever the gesture.
+#[test]
+fn held_changes_keep_one_entry_per_word() {
+    let mut held = HeldChanges::default();
+    held.push(SettingChange::DictionaryAdd(spell("ambre")));
+    held.push(SettingChange::DictionaryAdd(spell("trame")));
+    held.push(SettingChange::DictionaryRemove(spell("ambre")));
+    assert_eq!(
+        held.take().collect::<Vec<_>>(),
+        vec![
+            SettingChange::DictionaryAdd(spell("trame")),
+            SettingChange::DictionaryRemove(spell("ambre")),
+        ]
+    );
+}

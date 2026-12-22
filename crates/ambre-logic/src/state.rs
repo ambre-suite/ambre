@@ -97,6 +97,9 @@ pub(super) struct LogicState {
     /// The reader's own locale and convention (`LogicCommand::SetReaderLocale`),
     /// so a document opened later reads under the same convention.
     pub(super) reader_locale: ambre_client_core::ReaderLocale,
+    /// The reader's personal dictionary, as the settings last read it, so a
+    /// document opened later checks under it too (`SETTINGS-069`).
+    pub(super) personal_dictionary: ambre_client_core::PersonalDictionary,
     /// The settings document of the signed-in user, once the relay named it
     /// (`ambre-spec-user-settings.md`).
     pub(super) settings: Option<settings::SettingsSession>,
@@ -227,6 +230,7 @@ impl LogicState {
             pending_seals: HashMap::new(),
             faces: ambre_draw::FaceRegistry::new(),
             reader_locale: ambre_client_core::ReaderLocale::default(),
+            personal_dictionary: ambre_client_core::PersonalDictionary::default(),
             settings: None,
             kept_settings: settings_flow::KeptSettings::Reading,
             held_settings: settings::HeldChanges::default(),

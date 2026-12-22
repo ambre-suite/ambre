@@ -1,10 +1,10 @@
 //! The annotation chrome beside the page: the comment panel, the
-//! suggestion popover and the spelling popover
+//! suggestion popover
 //! (`features/ambre-spec-prose-comments.md section 4`,
 //! `features/ambre-spec-prose-track-changes.md section 4`).
 
 use crate::message::SuggestionKind;
-use crate::ui::annotate::{AnnotationIntent, Offered};
+use crate::ui::annotate::AnnotationIntent;
 use ambre_core::id::{Comment, Id};
 use ambre_core::{Css, Px};
 use leptos::prelude::*;
@@ -188,73 +188,6 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
                             .set(Some(AnnotationIntent::Reject { suggestion_id }))
                     >
                         {ambre_commands::tr!("Reject", "Rejeter")}
-                    </button>
-                </div>
-            }
-        })
-    }
-}
-
-/// The corrections of the misspelled word a press opened, then an Ignore
-/// button, under the word (`PROSE-UI-248`). Each button hands its pick back
-/// to the view as one intent: the DOM holds no command channel.
-#[component]
-pub fn ProseSpellingPopover(signals: ProseSignals) -> impl IntoView {
-    move || {
-        let origin = signals.canvas_origin.get();
-        signals.spelling.get().map(|open| {
-            let (block_id, range) = (open.block_id, open.range);
-            let left = format!("{}px", open.rect.x0.on_page(origin.x).get());
-            let top = format!("{}px", open.rect.y1.on_page(origin.y).get() + 4.0);
-            let choices = match open.suggestions {
-                Offered::Waiting => view! {
-                    <span class="ambre-prose-spelling-waiting">{ambre_commands::tr!("Looking up", "Recherche en cours")}</span>
-                }
-                .into_any(),
-                Offered::Ready(found) if found.is_empty() => view! {
-                    <span class="ambre-prose-spelling-none">{ambre_commands::tr!("No suggestion", "Aucune suggestion")}</span>
-                }
-                .into_any(),
-                Offered::Ready(found) => found
-                    .into_iter()
-                    .map(|word| {
-                        let label = word.as_str().to_owned();
-                        view! {
-                            <button
-                                class="ambre-prose-spelling-pick"
-                                on:click=move |_| signals.intent.set(Some(
-                                    AnnotationIntent::Correct {
-                                        block_id,
-                                        range,
-                                        replacement: word.clone(),
-                                    },
-                                ))
-                            >
-                                {label}
-                            </button>
-                        }
-                    })
-                    .collect_view()
-                    .into_any(),
-            };
-            view! {
-                <div
-                    class="ambre-prose-spelling"
-                    style:position="fixed"
-                    style:left=left
-                    style:top=top
-                    style:z-index="61"
-                    role="group"
-                    aria-label=ambre_commands::tr!("Spelling", "Orthographe")
-                >
-                    {choices}
-                    <button
-                        class="ambre-prose-spelling-ignore"
-                        on:click=move |_| signals
-                            .intent
-                            .set(Some(AnnotationIntent::Ignore { block_id, range }))
-                    >
-                        {ambre_commands::tr!("Ignore", "Ignorer")}
                     </button>
                 </div>
             }

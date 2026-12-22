@@ -103,11 +103,8 @@ fn a_hover_names_the_suggestion_under_the_pointer_and_no_other() {
     assert_eq!(ui.hovered, None);
 }
 
-/// `PROSE-UI-248`: a press on an underlined word opens the popover over
-/// it and asks for its corrections. The answer fills the popover, a pick
-/// sends the correction and closes it, and a press elsewhere closes it.
-#[test]
-fn a_press_on_a_misspelled_word_opens_its_popover() {
+/// A view whose first block underlines its characters 2 to 6.
+fn underlined_view() -> (ProseUiState, BlockId, Span<DocChar>) {
     let mut ui = view(2);
     let a = text_block(&ui, 0);
     let range = Span::<DocChar>::new(Pos::<DocChar>::new(2), Pos::<DocChar>::new(6));
@@ -115,16 +112,43 @@ fn a_press_on_a_misspelled_word_opens_its_popover() {
         block_id: a,
         ranges: vec![range],
     });
-    assert_eq!(ui.press_spelling(middle(&ui, a, 12, 16)), None);
-    assert_eq!(ui.spelling, None, "plain text opens nothing");
+    (ui, a, range)
+}
+
+/// `PROSE-UI-248`: a primary press on an underlined word opens nothing and
+/// asks for no suggestion, and ends a word a menu named.
+#[test]
+fn a_primary_press_on_a_misspelled_word_opens_nothing() {
+    let (mut ui, a, range) = underlined_view();
+    let at = middle(&ui, a, 2, 6);
+    assert!(
+        ui.misspelling_at(at).is_some(),
+        "the word is underlined there"
+    );
+    assert!(ui.secondary_press_spelling(at).is_some());
+    ui.primary_press_spelling();
+    assert_eq!(ui.spelling, None, "a primary press ends the menu's word");
+    ui.primary_press_spelling();
+    assert_eq!(ui.spelling, None, "and opens nothing");
+    assert_eq!(ui.misspelling_at(at).map(|(_, r, _)| r), Some(range));
+}
+
+/// `PROSE-UI-449`: a secondary press on an underlined word names it for the
+/// page menu and asks for its suggestions; the answer fills the group. A
+/// secondary press on plain text names none, and a check that no longer
+/// finds the word ends it.
+#[test]
+fn a_secondary_press_on_a_misspelled_word_names_it_and_asks_for_its_suggestions() {
+    let (mut ui, a, range) = underlined_view();
+    assert_eq!(ui.secondary_press_spelling(middle(&ui, a, 12, 16)), None);
+    assert_eq!(ui.spelling, None, "plain text names nothing");
     let at = middle(&ui, a, 2, 6);
     assert_eq!(
-        ui.press_spelling(at),
+        ui.secondary_press_spelling(at),
         Some(ProseCommand::SuggestSpelling { block_id: a, range })
     );
-    let open = ui.spelling.clone().expect("the popover opens");
+    let open = ui.spelling.clone().expect("the menu names the word");
     assert_eq!(open.suggestions, Offered::Waiting);
-    assert!(open.rect.x0 <= at.x && at.x < open.rect.x1);
     let word =
         ambre_core::Validated::<ambre_convert::spelling::SpellWord>::parse("word").expect("a word");
     ui.apply_event(&ProseEvent::SpellingSuggestions {
@@ -134,33 +158,73 @@ fn a_press_on_a_misspelled_word_opens_its_popover() {
     });
     assert_eq!(
         ui.spelling.as_ref().map(|open| open.suggestions.clone()),
-        Some(Offered::Ready(vec![word.clone()]))
+        Some(Offered::Ready(vec![word]))
     );
-    let picked = ui.take_intent(
-        AnnotationIntent::Correct {
-            block_id: a,
-            range,
-            replacement: word.clone(),
-        },
-        Instant::<Authored>::new(0),
-    );
-    assert_eq!(
-        picked,
-        Some(ProseCommand::CorrectSpelling {
-            block_id: a,
-            range,
-            replacement: word,
-        })
-    );
-    assert_eq!(ui.spelling, None, "a pick closes the popover");
-    // A check that no longer finds the word closes a popover over it.
-    ui.press_spelling(at);
     ui.apply_event(&ProseEvent::Misspelled {
         block_id: a,
         ranges: Vec::new(),
     });
     assert_eq!(ui.spelling, None);
     assert_eq!(ui.misspelling_at(at), None, "nothing is underlined there");
+}
+
+/// `PROSE-UI-451`: each row of the group sends its command for the word the
+/// menu names, and ends the menu's word. A pick with no word named sends
+/// nothing.
+#[test]
+fn each_row_of_the_spelling_group_sends_its_command() {
+    use crate::ui::commands::SpellingPick;
+    let (mut ui, a, range) = underlined_view();
+    let at = middle(&ui, a, 2, 6);
+    let now = Instant::<Authored>::new(0);
+    let word = |text: &str| {
+        ambre_core::Validated::<ambre_convert::spelling::SpellWord>::parse(text).expect("a word")
+    };
+    ui.secondary_press_spelling(at);
+    ui.apply_event(&ProseEvent::SpellingSuggestions {
+        block_id: a,
+        range,
+        suggestions: vec![word("one"), word("two")],
+    });
+    assert_eq!(
+        ui.take_intent(
+            AnnotationIntent::Spelling(SpellingPick::Suggestion(Pos::from_usize(1))),
+            now
+        ),
+        Some(ProseCommand::CorrectSpelling {
+            block_id: a,
+            range,
+            replacement: word("two"),
+        })
+    );
+    assert_eq!(ui.spelling, None, "a pick ends the menu's word");
+    assert_eq!(
+        ui.take_intent(AnnotationIntent::Spelling(SpellingPick::IgnoreAll), now),
+        None,
+        "no word, no command"
+    );
+    ui.secondary_press_spelling(at);
+    assert_eq!(
+        ui.take_intent(AnnotationIntent::Spelling(SpellingPick::IgnoreAll), now),
+        Some(ProseCommand::IgnoreSpelling { block_id: a, range })
+    );
+    ui.secondary_press_spelling(at);
+    assert_eq!(
+        ui.take_intent(
+            AnnotationIntent::Spelling(SpellingPick::AddToDictionary),
+            now
+        ),
+        Some(ProseCommand::AddToDictionary { block_id: a, range })
+    );
+    ui.secondary_press_spelling(at);
+    assert_eq!(
+        ui.take_intent(
+            AnnotationIntent::Spelling(SpellingPick::Suggestion(Pos::from_usize(0))),
+            now
+        ),
+        None,
+        "no suggestion answered yet"
+    );
 }
 
 #[test]

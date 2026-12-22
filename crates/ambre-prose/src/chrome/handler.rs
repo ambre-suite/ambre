@@ -112,6 +112,12 @@ impl CommandHandler for ProseHandler {
             ambre_chrome::show_panel();
             return Vec::new();
         }
+        // A row of the spelling group hands its pick to the view, which knows
+        // the word the menu names (`PROSE-UI-451`).
+        if let Some(pick) = crate::ui::commands::SpellingPick::of(id) {
+            self.intent.set(Some(AnnotationIntent::Spelling(pick)));
+            return Vec::new();
+        }
         // The palette rules on the suggestion at the caret, through the path
         // the popover and the panel take. With none, it does nothing.
         if let Some(intent) = review_intent(id, self.at_caret.get_untracked()) {

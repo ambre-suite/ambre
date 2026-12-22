@@ -64,6 +64,28 @@ impl ProseUiState {
     }
 }
 
+/// The misspelled word the caret sits in, as the misspelling announcement
+/// names it: its block and its range.
+pub type AnnouncedWord = (BlockId, ambre_core::index::Span<crate::message::DocChar>);
+
+impl ProseUiState {
+    /// The misspelled word the caret sits in, and what a screen reader hears
+    /// of it: the word, then that it is misspelled (`PROSE-UI-454`). `None`
+    /// when the caret sits in no misspelled word.
+    #[must_use]
+    pub fn misspelling_announcement(&self) -> Option<(AnnouncedWord, String)> {
+        let (block, range) = self.misspelling_at_caret()?;
+        let text = self.shown_text(block)?;
+        let word: String = text
+            .chars()
+            .skip(range.start.to_usize())
+            .take(range.len().to_usize())
+            .collect();
+        let said = ambre_commands::trf!("{word}, misspelled", "{word}, faute d'orthographe");
+        Some(((block, range), said))
+    }
+}
+
 /// The unit tests of the `a11y` module.
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

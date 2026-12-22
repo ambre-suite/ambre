@@ -431,7 +431,7 @@ async fn the_history_follows_the_reported_state() {
     assert_eq!(signals.history.get_untracked(), before);
     // The page's context menu holds no history entry.
     assert!(
-        chrome::context_entries(chrome::MenuSelection::Text)
+        chrome::context_entries(chrome::MenuSelection::Text, None)
             .iter()
             .all(|e| !matches!(e, ambre_chrome::MenuEntry::Item(i) if i.label() == "Undo" || i.label() == "Redo"))
     );
@@ -1201,7 +1201,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
             .map(|svg| paths(&svg.inner_html()))
     };
     let mut shared = 0;
-    for entry in context_entries(MenuSelection::Text) {
+    for entry in context_entries(MenuSelection::Text, None) {
         let ambre_chrome::MenuEntry::Item(item) = entry else {
             continue;
         };
@@ -1952,7 +1952,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
 fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
     use ambre_chrome::{MenuEntry, MenuNote};
     use ambre_prose::ui::commands as c;
-    let entries = chrome::context_entries(chrome::MenuSelection::Text);
+    let entries = chrome::context_entries(chrome::MenuSelection::Text, None);
     let rows: Vec<Option<ambre_core::StaticKey<ambre_core::Commands>>> = entries
         .iter()
         .filter_map(|e| match e {
@@ -1989,7 +1989,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         Some(MenuEntry::Note(MenuNote::AfterClipboard))
     ));
 
-    let caret = chrome::context_entries(chrome::MenuSelection::Caret);
+    let caret = chrome::context_entries(chrome::MenuSelection::Caret, None);
     let ids: Vec<_> = caret
         .iter()
         .filter_map(|e| match e {

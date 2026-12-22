@@ -477,6 +477,8 @@ pub struct UserSettings {
     pub prose_ruler: RulerShown,
     /// The fold of the Murmure sidebar (the Murmure layout spec).
     pub sidebar_fold: SidebarFold,
+    /// The words of the reader's personal dictionary (`SETTINGS-069`).
+    pub dictionary: crate::PersonalDictionary,
 }
 
 impl UserSettings {
@@ -520,6 +522,10 @@ pub enum SettingChange {
     NumberConvention(NumberConvention),
     /// The ruler above the Prose page.
     ProseRuler(RulerShown),
+    /// A word the reader adds to their personal dictionary (`SETTINGS-069`).
+    DictionaryAdd(ambre_core::Validated<crate::SpellWord>),
+    /// A word the reader takes out of it (`SETTINGS-071`).
+    DictionaryRemove(ambre_core::Validated<crate::SpellWord>),
 }
 
 /// The two settings a page reads before the unlock, kept in the clear on the

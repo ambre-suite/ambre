@@ -124,9 +124,9 @@ pub struct ProseUiState {
     /// The misspelled words of each block, as the last check found them, to
     /// underline (`PROSE-FEAT-333`). This reader's alone.
     pub misspelled: HashMap<BlockId, Vec<Span<DocChar>>>,
-    /// The spelling popover a press on an underlined word opened, until the
-    /// reader picks from it or presses elsewhere.
-    pub spelling: Option<crate::ui::annotate::SpellingPopover>,
+    /// The misspelled word the page menu acts on, until the menu closes or a
+    /// pick ends it (`PROSE-UI-449`).
+    pub spelling: Option<crate::ui::annotate::SpellingMenu>,
     /// The chip a tap on a cross reference or a contents entry showed,
     /// until its Go action, another input or a scroll (`PROSE-UI-364`,
     /// `PROSE-UI-365`).
@@ -547,7 +547,7 @@ impl ProseUiState {
                 } else {
                     self.misspelled.insert(*block_id, ranges.clone());
                 }
-                // A popover over a word no longer misspelled closes.
+                // A word no longer misspelled leaves the menu.
                 if self
                     .spelling
                     .as_ref()

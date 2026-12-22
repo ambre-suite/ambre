@@ -43,9 +43,11 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-334` | `POST` | After the command, the word MUST NOT be reported as an error in this document for the rest of the session. | this spec section 3 | `ambre_prose::logic::spelling::check::tests::an_ignored_word_is_underlined_nowhere_and_nothing_is_written` -- each block holding the word is cleared, and a later check of a new occurrence reports none | none | verified |
-| `PROSE-FEAT-043` | `POST` | After the command, the word MUST be in the reader's own encrypted settings. | this spec section 2 | not built | unbuilt -- lands with the `The personal dictionary` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-107` | `POST` | After the command, that word MUST NOT be reported as an error again for this reader, in this document or in another. | this spec section 3 | not built | unbuilt -- lands with the `The personal dictionary` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-108` | `FRAME` | Ignoring a word MUST NOT touch the document, so no peer receives anything. | this spec section 2; this spec section 4 | `ambre_prose::logic::spelling::check::tests::an_ignored_word_is_underlined_nowhere_and_nothing_is_written` -- no delta, no presence sample, and the snapshot reads as before | none | verified |
+| `PROSE-FEAT-043` | `POST` | After Add to dictionary, the word MUST be in the reader's own encrypted settings. | this spec section 2, the personal dictionary; `SETTINGS-069` | `ambre_logic::dispatch::tests::add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document` -- the word lands in the settings document, sealed as any setting | none | verified |
+| `PROSE-FEAT-107` | `POST` | After Add to dictionary, that word MUST NOT be reported as an error again for this reader, in this document or in another, in English or in French. | this spec section 3 | `ambre_logic::dispatch::tests::add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document` -- an English and a French document open at once; `ambre_prose::logic::spelling::check::tests::a_word_of_the_personal_dictionary_is_underlined_nowhere` -- a later check of a new occurrence reports none | none | verified |
+| `PROSE-FEAT-445` | `POST` | A word of the personal dictionary MUST accept the forms a Hunspell entry accepts: a word in lower case accepts its capitalized and its upper-case forms, and a capitalized word its upper-case form. | this spec section 2, the personal dictionary | `ambre_client_core::dictionary::tests::a_word_accepts_its_capitalized_and_upper_case_forms` | none | verified |
+| `PROSE-FEAT-446` | `POST` | After a word leaves the personal dictionary, each open document MUST be checked again, so the word is underlined again where it is misspelled. | this spec section 2, the personal dictionary | `ambre_prose::logic::spelling::check::tests::a_word_of_the_personal_dictionary_is_underlined_nowhere` -- the removal underlines it again after the next check | none | verified |
+| `PROSE-FEAT-108` | `FRAME` | Ignoring a word or adding it to the personal dictionary MUST NOT touch the document, so no peer receives anything. | this spec section 2; this spec section 4 | `ambre_prose::logic::spelling::check::tests::an_ignored_word_is_underlined_nowhere_and_nothing_is_written` -- no delta, no presence sample, and the snapshot reads as before; `ambre_prose::logic::spelling::check::tests::a_word_of_the_personal_dictionary_is_underlined_nowhere` -- the same for the personal dictionary | none | verified |
 
 ### 1.4 Choose a suggestion
 
@@ -66,7 +68,25 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-UI-247` | `OBS` | A misspelled word MUST be drawn with a wavy line in the error colour along its bottom, across its width alone, and with no tint over its text. | this spec section 3 | `ambre_prose::ui::paint::tests::a_misspelled_word_is_drawn_with_a_wave_and_no_tint` -- the recording surface | none | verified |
-| `PROSE-UI-248` | `OBS` | A press on a misspelled word MUST open, under that word, a popover that lists its suggestions and an ignore. A pick MUST send its command and close the popover, and a press elsewhere MUST close it. | this spec section 3, the press that opens the suggestions; `ambre-spec-ui.md section 2` | `ambre_prose::ui::annotate::tests::a_press_on_a_misspelled_word_opens_its_popover` -- the view; `ambre_prose::tests::chrome_ui::the_spelling_popover_lists_the_corrections_and_hands_back_a_pick` -- wasm tier: the popover under the word, its waiting state, its picks and the intent each one writes | none | verified |
+| `PROSE-UI-248` | `OBS` | A primary press on a misspelled word MUST NOT open anything, its suggestions included: it places the caret as on any word. | this spec section 3, the press that opens the suggestions | `ambre_prose::ui::annotate::tests::a_primary_press_on_a_misspelled_word_opens_nothing` | none | verified |
+| `PROSE-UI-454` | `OBS` | When the caret enters a misspelled word, a screen reader MUST hear the word, then that it is misspelled, in the interface language. | this spec section 3; `CHROME-023` | `ambre_prose::ui::a11y::tests::a_caret_in_a_misspelled_word_announces_it_as_misspelled` | none | verified |
+
+### 1.7 The spelling menu
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-449` | `OBS` | A secondary press on a misspelled word MUST open the page menu with the spelling group of that word first: its suggestions in bold, then Ignore all and Add to dictionary, then a separator before the clipboard. | this spec section 3, the spelling menu; `CHROME-651` | `ambre_prose::ui::annotate::tests::a_secondary_press_on_a_misspelled_word_names_it_and_asks_for_its_suggestions`; `ambre_prose::ui::commands::spelling::tests::the_spelling_group_heads_the_menu_over_a_misspelled_word`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier, the rows the menu renders | none | verified |
+| `PROSE-UI-450` | `OBS` | Until the suggestions answer, the group MUST show one disabled row that says they load, in the place of the first suggestion. With no suggestion, it MUST show one disabled row No suggestions. | this spec section 3, the spelling menu | `ambre_prose::ui::commands::spelling::tests::the_spelling_group_shows_its_wait_then_its_answer_in_place`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier | none | verified |
+| `PROSE-UI-455` | `OBS` | On a phone, a long press on a misspelled word MUST open the same menu, as a sheet. | this spec section 3, the spelling menu; `CHROME-359` | not built | unbuilt -- lands with the `The spelling correction reads as Word reads it` Story (`ambre-roadmap.md` MVP) | unimplemented |
+
+### 1.8 Reaching the spelling menu and picking in it
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-451` | `POST` | A pick in the spelling group MUST send the command of its row for the word the menu names: the correction, the ignore or the add. | this spec section 3, the spelling menu; `PROSE-FEAT-109` | `ambre_prose::ui::annotate::tests::each_row_of_the_spelling_group_sends_its_command`; `ambre_prose::tests::chrome_keys::a_spelling_row_hands_its_pick_to_the_view` -- wasm tier; `ambre_prose::ui::commands::spelling::tests::each_row_names_its_pick` -- each id names its row | none | verified |
+| `PROSE-UI-452` | `POST` | The menu key and `Shift+F10`, with the caret in a misspelled word, MUST open the same menu at the caret. | this spec section 3, the spelling menu; `PROSE-UI-237` | `ambre_prose::ui::input_tests::the_menu_key_in_a_misspelled_word_opens_its_spelling_menu` | none | verified |
+| `PROSE-UI-453` | `POST` | `F7` MUST select the next misspelled word after the caret and open its menu, and `Shift+F7` the previous one. With none in that direction, nothing MUST move. | this spec section 3, the spelling menu | `ambre_prose::ui::input_tests::f7_selects_the_next_misspelled_word_and_opens_its_menu` | none | verified |
+| `PROSE-UI-456` | `FRAME` | Opening the spelling menu, from a press or a key, MUST NOT write anything to the document. | derived; `PROSE-FEAT-108` | `ambre_prose::ui::input_tests::the_menu_key_in_a_misspelled_word_opens_its_spelling_menu` -- the one command sent asks the suggestions; `ambre_prose::logic::spelling::check::tests::a_suggestion_comes_back_at_most_five` -- that request writes no update | none | verified |
 
 * **Budget.** the spell check of a paragraph, the first load of a dictionary and the brotli of each
   spelling module, rows of `ambre-spec-budgets.md`. The check runs on the converter thread, so no
@@ -74,10 +94,8 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** nothing new crosses the relay. The module arrives as any converter module does,
   named by its family alone (`ARCH-083`). `PROSE-FEAT-102` bans sending the text, and
   `PROSE-FEAT-108` keeps the ignored words out of the shared document.
-* **Verification.** 18 `verified`, 2 `unimplemented` bound to the The personal dictionary Story
-  (`ambre-roadmap.md`).
-  Host tests in `ambre-convert`, `ambre-prose` and `ambre-logic`, one CI gate, and one wasm test of
-  the popover.
+* **Verification.** 29 `verified`, 1 `unimplemented`. counted by `just contracts-write`. Host tests
+  in `ambre-client-core`, `ambre-convert`, `ambre-prose` and `ambre-logic`, and one CI gate.
 
 ---
 
@@ -104,8 +122,17 @@ One check is in flight per document. A block edited meanwhile waits for the next
 for a block whose text moved is dropped (`PROSE-FEAT-103`).
 
 **A suggestion.** A suggestion costs tens of milliseconds a word, against a few microseconds for a
-lookup. So a check carries none: the press on an underlined word asks for the suggestions of that
+lookup. So a check carries none: the menu over an underlined word asks for the suggestions of that
 word alone, in a job of its own.
+
+**The personal dictionary.** The words a reader added live in the reader's sealed settings, one
+entry per word (`SETTINGS-069`). The Logic thread hands them to every open Prose document. A check
+leaves them out of its answer in English and in French alike (`PROSE-FEAT-107`). A removal checks
+every document again (`PROSE-FEAT-446`). The words never enter the document, so no peer and no
+relay reads them (`PROSE-FEAT-108`, `ZK-054`).
+
+A word matches as a Hunspell entry does (`PROSE-FEAT-445`). `ambre` accepts `Ambre` and `AMBRE`,
+and `Ambre` accepts `AMBRE` and not `ambre`.
 
 **The commands** (`ambre_prose::message`):
 
@@ -114,10 +141,11 @@ word alone, in a job of its own.
 | `SuggestSpelling { block_id, range }` | asks the module for the corrections of that word, and writes nothing |
 | `CorrectSpelling { block_id, range, replacement }` | replaces the word, as an ordinary edit |
 | `IgnoreSpelling { block_id, range }` | stops underlining that word for the session, and writes nothing |
+| `AddToDictionary { block_id, range }` | the Logic thread writes the word into the reader's settings, and the document receives nothing |
 
-The view is told `Misspelled`, one block at a time, and `SpellingSuggestions` for the word pressed.
-The page painter draws the wave (`features/ambre-spec-prose-page-rendering.md`), and the popover is
-DOM chrome beside the suggestion popover.
+The view is told `Misspelled`, one block at a time, and `SpellingSuggestions` for the word the menu
+names. The page painter draws the wave (`features/ambre-spec-prose-page-rendering.md`). The page
+menu of the shell draws the spelling group (`ambre-spec-shell.md`, `CHROME-651`).
 
 **The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
 it names cites the reason the table gives.
@@ -134,15 +162,40 @@ it names cites the reason the table gives.
 |---|---|
 | a change to a block's text | checks that block again, on the converter thread |
 | the document's or the reader's locale changes | drops every underline and checks the document again |
-| a press on an underlined word | opens a popover under it: up to five suggestions, then Ignore |
-| choosing a suggestion | replaces the word, as an ordinary edit that peers receive |
-| Ignore | stops underlining the word in this document, for this reader and this session |
-| a press anywhere else | closes the popover |
+| a primary press on an underlined word | places the caret, and opens nothing (`PROSE-UI-248`) |
+| a secondary press on an underlined word | opens the page menu, its spelling group first (`PROSE-UI-449`) |
+| the menu key or `Shift+F10`, the caret in an underlined word | opens the same menu at the caret (`PROSE-UI-452`) |
+| `F7`, `Shift+F7` | selects the next or the previous underlined word, and opens its menu (`PROSE-UI-453`) |
+| a long press on an underlined word, on a phone | opens the same menu, as a sheet (`PROSE-UI-455`) |
+| choosing a suggestion | replaces the word, as an ordinary edit that peers receive, and one undo takes it back |
+| Ignore all | stops underlining the word in this document, for this reader and this session |
+| Add to dictionary | stops underlining the word in every document, for this reader, on each device |
 
-**The press that opens the suggestions.** Word, Word for the web and Google Docs open the
-suggestions of a misspelled word on a plain click. `research/ambre-prose-choices-study.md`
-section 5 cites each help page. So a plain press opens the popover, and the press still places
-the caret (`PROSE-UI-248`).
+**The press that opens the suggestions.** The owner ruled on 2026-12-22 that a popover on a plain
+press reads badly: it covers the text the reader clicked to edit. Word and Google Docs place the
+caret on a plain click and keep the suggestions for the right click. So a primary press places the
+caret alone (`PROSE-UI-248`).
+
+**The spelling menu.** The group of the word under the pointer heads the page menu, above the
+clipboard (`CHROME-651`). Each suggestion shows in bold, at most five (`PROSE-FEAT-105`). Ignore
+all and Add to dictionary follow, then a separator and the rows the menu holds anyway.
+
+| State | What the group shows |
+|---|---|
+| the suggestions load | one disabled row, Looking for suggestions, in the place of the first suggestion |
+| the module answers suggestions | the suggestions in bold, in the place of that row |
+| the module answers none | one disabled row, No suggestions |
+
+The menu opens at once, and the wait row stands where the first suggestion lands. The row under
+the pointer at the open is always the first row of the group. So the pointer never sits on a row
+that moves. A late answer pushes the rows below the first one down once.
+
+**From the keyboard.** The menu key and `Shift+F10` open the same menu at the caret when it sits in
+an underlined word (`PROSE-UI-452`). `F7` selects the next underlined word after the caret and
+opens its menu, and `Shift+F7` the previous one (`PROSE-UI-453`). `Ctrl+.` stays the toggle of the
+context panel (`CHROME-175`), so no chord of the spelling menu takes it. A screen reader hears the
+word, then misspelled, when the caret enters it (`PROSE-UI-454`). The menu rows are menu items, so
+a screen reader reads each of them.
 
 ---
 
@@ -153,7 +206,11 @@ the caret (`PROSE-UI-248`).
 | The check runs on the reader's machine | a spelling service | it is handed the document one paragraph at a time, which is precisely the content the relay is built never to see. No version of a remote checker is compatible with the pillar, so the choice is local or nothing |
 | It runs on the converter thread | checking on the Logic thread at a low priority | a lookup of a French word costs microseconds, but parsing its dictionary costs tens of milliseconds, and a suggestion as much a word. The converter thread already runs what the Logic thread must never wait on, and the Logic thread holds no priority to rank a check below a keystroke |
 | One module per dictionary | one module holding the engine and every dictionary | a reader who writes in French would download the English dictionary too. The engine is small beside a dictionary, so each module carries its own copy |
-| Suggestions on a press | suggestions for every error in each check | a suggestion costs up to 250 ms a word on the host. A pasted page of errors would hold the converter thread for seconds, and a picture decode behind it |
+| Suggestions in the page menu | a popover under the word on a primary press | the popover covers the text the reader pressed to edit, and opens on every press that lands on a misspelled word. The owner ruled it out on 2026-12-22 |
+| The menu opens at once, with a wait row | the menu waiting for the suggestions before it opens | a suggestion costs up to 250 ms a word on the host, and the menu would answer the press late each time |
+| `Ctrl+.` stays the panel toggle | `Ctrl+.` opening the spelling menu in a misspelled word | one chord would hide the panel or open a menu by where the caret sits. The menu key and `F7` reach the menu from the keyboard |
+| One entry per word of the personal dictionary | the whole dictionary as one setting | two devices adding two words offline would keep one of the two (`SETTINGS-004`) |
+| Suggestions on a request | suggestions for every error in each check | a suggestion costs up to 250 ms a word on the host. A pasted page of errors would hold the converter thread for seconds, and a picture decode behind it |
 | `spellbook` | `zspell` | the registry states no licence for it, and `deny.toml` admits a licence only by name |
 | A pure Rust dictionary engine | a Hunspell binding | it fails the Rust-first pillar, and it would have to be built for the browser target besides |
 | The ignored words are the reader's, not the document's | storing them in the document | it shares a personal dictionary with every peer, and through the relay. A word one reader knows is not a fact about the document |
@@ -163,9 +220,10 @@ the caret (`PROSE-UI-248`).
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **The ignored words do not follow the reader.** They hold for one document and one session. A
-  dictionary of the reader's own, in the sealed settings, is the The personal dictionary Story
-  (`ambre-roadmap.md`).
+* **Ignore all holds for one document and one session.** Add to dictionary is the gesture that
+  follows the reader.
+* **`F7` and the browsers.** Chrome and Firefox toggle caret browsing on `F7`. The page takes the
+  key first and prevents its default, which no browser test proves yet.
 * **Nothing rules on what is checked.** Every body block is checked: a code block, a link's text and
   a band included. Whether a code block or a word inside a suggestion is skipped is undecided.
 * **Two dictionaries.** A language other than English and French checks nothing, and the reader is
