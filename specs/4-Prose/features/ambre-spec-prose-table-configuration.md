@@ -22,18 +22,18 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-FEAT-381` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-382` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-383` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-413` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-414` | `OBS` | Over a selection of cells, the panel MUST show Cell and Rows and columns, open, then Table, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-415` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-416` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-417` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-418` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-419` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-420` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-421` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-422` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-423` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-424` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-416` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-417` | `OBS` | Over a selection of cells, the panel MUST show Cell and Rows and columns, open, then Table, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-418` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-419` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-420` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-421` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-422` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-423` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-424` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-425` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-426` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-427` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-173` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-174` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-175` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -41,11 +41,11 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-178` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-179` | `IO` | A border line that Prose cannot draw MUST land as a solid line of its width. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-425` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-426` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-427` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-428` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-429` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-428` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-429` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-430` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-431` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-432` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Insert a table of a chosen size
 
@@ -249,7 +249,7 @@ holds one value.
 
 **The header rows.** The header rows are the first rows of the table, so the table stores a count
 alone. Word holds the same rule: `w:tblHeader` repeats only the rows at the top. The page breaker
-draws them again at the top of each page the table runs onto (`PROSE-UI-422`). A delete or an
+draws them again at the top of each page the table runs onto (`PROSE-UI-425`). A delete or an
 insert inside the header rows moves the count with it (`PROSE-FEAT-431`, `PROSE-FEAT-432`).
 
 **The place.** The place moves the table inside the text column. It never moves it past a margin.
@@ -299,9 +299,9 @@ panel.
 
 **The size picker.** The table entry of the creation bar opens a grid of 10 columns by 8 rows. The
 pointer shades the size under it and the picker names it, as `3 x 4`. Word and Google Docs open the
-same grid, of 10 by 8 (`PROSE-UI-425`). Two steppers under the grid take a larger size, and a
-keyboard user takes them in place of the grid (`PROSE-UI-427`). The slash item `/table` and the
-palette open the same picker under the caret (`PROSE-UI-426`).
+same grid, of 10 by 8 (`PROSE-UI-428`). Two steppers under the grid take a larger size, and a
+keyboard user takes them in place of the grid (`PROSE-UI-430`). The slash item `/table` and the
+palette open the same picker under the caret (`PROSE-UI-429`).
 
 The caret lands in the first cell, so typing starts there (`PROSE-FEAT-386`).
 
@@ -310,9 +310,9 @@ The caret lands in the first cell, so typing starts there (`PROSE-FEAT-386`).
 
 | State | Sections, in order | Rows |
 |---|---|---|
-| the caret in a cell | the sections of a caret, Cell, then Rows and columns and Table folded, then Page folded | `PROSE-UI-413` |
-| a selection of cells | Cell and Rows and columns, then Table, Text and Paragraph folded | `PROSE-UI-414` |
-| a selected table | Table and Cell, then Rows and columns, Text and Paragraph folded | `PROSE-UI-415` |
+| the caret in a cell | the sections of a caret, Cell, then Rows and columns and Table folded, then Page folded | `PROSE-UI-416` |
+| a selection of cells | Cell and Rows and columns, then Table, Text and Paragraph folded | `PROSE-UI-417` |
+| a selected table | Table and Cell, then Rows and columns, Text and Paragraph folded | `PROSE-UI-418` |
 
 The sections:
 
@@ -327,12 +327,12 @@ A selection of cells leads with the cell. A selected table leads with the table.
 the measure of the document locale, as an indent does (`PROSE-UI-293`).
 
 **The context bar.** A selection of cells shows Fill, Borders and Merge, then Insert a row below,
-Insert a column to the right and Delete row (`PROSE-UI-418`). Docs and Word put the same formats and
+Insert a column to the right and Delete row (`PROSE-UI-421`). Docs and Word put the same formats and
 the same three structure gestures first on a selected cell. The text bar keeps a text selection
 inside one cell.
 
 **The context menu.** The clipboard comes first. The four inserts follow, then Delete row and
-Delete column, Merge cells and Unmerge, the three selects and Delete table (`PROSE-UI-419`). Each
+Delete column, Merge cells and Unmerge, the three selects and Delete table (`PROSE-UI-422`). Each
 entry is a control of the panel (`CHROME-208`).
 
 **The selection.** A drag across two cells selects cells (`PROSE-FEAT-389`). Shift with an arrow
@@ -351,9 +351,9 @@ while the table holds the caret, never on a hover alone (`CHROME-183`).
 | Backspace or Delete over cells | the cells emptied (`PROSE-FEAT-427`) |
 | Backspace or Delete over a selected table | the table deleted (`PROSE-FEAT-424`) |
 
-**The phone.** A selection of cells raises the quick sheet of Trame (`PROSE-UI-420`). A long press
-on a cell opens the context menu as a sheet (`PROSE-UI-421`). The picker shows its two steppers
-alone, since a finger has no hover (`PROSE-UI-428`). A drag on an edge is too fine for a finger, so
+**The phone.** A selection of cells raises the quick sheet of Trame (`PROSE-UI-423`). A long press
+on a cell opens the context menu as a sheet (`PROSE-UI-424`). The picker shows its two steppers
+alone, since a finger has no hover (`PROSE-UI-431`). A drag on an edge is too fine for a finger, so
 the phone sizes through the fields of the Size group.
 
 **Collaboration and undo.** Each gesture is one commit and one undo item (`PROSE-FEAT-397`). A peer
