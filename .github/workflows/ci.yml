@@ -646,11 +646,16 @@ jobs:
   # the document applications (Prose, Toile, Trame, the settings and the
   # local store), and every other test.
   #
-  # The browser lanes of a branch never hold the runners `main` needs. A pull
-  # request whose head `main` already holds builds no browser lane: the push
-  # of `main` builds that commit (`on-main`). Each lane of a branch or a pull
-  # request runs one job at a time across every branch, in a group of its
-  # own. A job of `main` takes a group of its commit, so it waits behind none.
+  # The browser lanes of a branch never hold the runners `main` needs. Each
+  # lane is one concurrency group that the push of `main` and every pull
+  # request share, so it runs one job at a time. A job of a pull request
+  # waits there, holding no runner, while the job of `main` runs. A job of
+  # the push of `main` cancels the job of a pull request it finds running or
+  # waiting, so it waits behind none; two pushes of `main` never overlap,
+  # since the run-level group queues the second. A pull request whose head
+  # `main` holds builds nothing: `on-main` reads it before the lanes start,
+  # and the first step of a lane reads it again once the job leaves its
+  # group. The nightly and a dispatch on `main` take a group of their run.
   # ---------------------------------------------------------------------------
   on-main:
     if: github.event_name == 'pull_request'
@@ -677,8 +682,8 @@ jobs:
       always() && (github.event_name != 'push' || github.ref == 'refs/heads/main')
       && needs.on-main.outputs.held != 'true'
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && format('browser-main-{0}-{1}-{2}', github.sha, matrix.engine, matrix.part) || format('browser-branch-{0}-{1}', matrix.engine, matrix.part) }}
-      cancel-in-progress: false
+      group: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' && format('browser-run-{0}-{1}-{2}', github.run_id, matrix.engine, matrix.part) || format('browser-{0}-{1}', matrix.engine, matrix.part) }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -740,27 +745,46 @@ jobs:
       DATABASE_URL: postgres://ambre:ambre@localhost:5432/ambre_dev
       REDIS_URL: redis://localhost:6379
     steps:
+      # A job of a pull request may have waited in its group behind the job of
+      # `main` that built the same head: `on-main` read the ancestry before the
+      # push of `main`. Every later step reads this one again, and a failed
+      # read runs the lane.
+      - name: Read whether main holds the head of the pull request
+        id: main
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=$(gh api "repos/$REPO/compare/$HEAD...main" --jq .status) || status=unknown
+          case "$status" in ahead|identical) held=true ;; *) held=false ;; esac
+          echo "held=$held" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.main.outputs.held != 'true'
         with:
           persist-credentials: false
       - name: System deps
+        if: steps.main.outputs.held != 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y libfontconfig1-dev
       # The TURN test runs coturn behind a TCP front on port 443, which the runner user may
       # bind once the unprivileged range starts there.
       - name: TURN relay
+        if: steps.main.outputs.held != 'true'
         run: sudo apt-get install -y coturn && sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
       # Headless Firefox makes its WebGL2 context through an X display and the
       # Mesa EGL driver: `xvfb-run` gives it the display. A capture of the screen
       # reads that display, and `xsetroot` moves its picture for the belt.
       - name: System deps (Firefox)
-        if: matrix.engine == 'firefox'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'firefox'
         run: sudo apt-get install -y xvfb libegl1 libegl-mesa0 libgl1-mesa-dri pulseaudio x11-xserver-utils
       # Headless Firefox runs an audio context only over an audio server: the meter and the
       # gain of a call read one. A null sink plays nothing.
       - name: Audio server (Firefox)
-        if: matrix.engine == 'firefox'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'firefox'
         run: pulseaudio --start --exit-idle-time=-1 -n -L "module-null-sink sink_name=null" -L module-native-protocol-unix
       - name: Install just and trunk
+        if: steps.main.outputs.held != 'true'
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just,trunk
@@ -769,14 +793,14 @@ jobs:
       # result under the same commit (`ARCH-105`). A bump is an edit of this
       # file, reviewed as such.
       - name: Install Chrome and chromedriver
-        if: matrix.engine == 'chrome'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'chrome'
         id: chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         with:
           chrome-version: 157.0.8103.78
           install-chromedriver: true
       - name: Install Firefox
-        if: matrix.engine == 'firefox'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'firefox'
         id: firefox
         uses: browser-actions/setup-firefox@0bc507ddf224827e3b1af68e014d5e42ab93e795 # v1.7.2
         with:
@@ -785,7 +809,7 @@ jobs:
       # release tag, so the pin names the head of that branch. Dependabot
       # tracks tags only: move this SHA by hand.
       - name: Install geckodriver
-        if: matrix.engine == 'firefox'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'firefox'
         uses: browser-actions/setup-geckodriver@78df1e66d20b8af6da82099a570868d171e5ad18 # latest
         with:
           geckodriver-version: 0.37.1
@@ -797,11 +821,13 @@ jobs:
       # 23 min. With the stable Rust gone, the key reads the pinned nightly
       # alone, which `rustc` installs from `rust-toolchain.toml`.
       - name: Keep the pinned toolchain alone
+        if: steps.main.outputs.held != 'true'
         run: rm -rf "${RUSTUP_HOME:-$HOME/.rustup}"/toolchains/stable-*
       # One build for every part: the Chrome part of Murmure saves it. It
       # saves it when a test fails too, since the build is the same. A job the
       # limit cancels saves nothing, so the saving part is one of the shortest.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.main.outputs.held != 'true'
         with:
           key: test-browser
           prefix-key: v1-rust
@@ -811,26 +837,28 @@ jobs:
           cache-on-failure: true
           save-if: ${{ env.CACHE_WRITE == 'true' && matrix.engine == 'chrome' && matrix.part == 'murmure' }}
       - name: Date the std sources
+        if: steps.main.outputs.held != 'true'
         run: just ci-cache pin-std
       # The garage of docker-compose.yml, prepared by `scripts/garage_init.py`.
       # The relay stores media in the bucket, and creates none.
       - name: Start garage
+        if: steps.main.outputs.held != 'true'
         run: just garage-up
       - run: just test-browser ${{ matrix.filter }}
-        if: matrix.engine == 'chrome'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'chrome'
         env:
           CHROMEDRIVER: ${{ steps.chrome.outputs.chromedriver-path }}
           BELT_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           BELT_CHROME_ARGS: ${{ matrix.chrome_args }}
       - run: just test-browser-firefox ${{ matrix.filter }}
-        if: matrix.engine == 'firefox'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'firefox'
         env:
           BELT_FIREFOX: ${{ steps.firefox.outputs.firefox-path }}
       # The screenshots of the three context panels at a device scale of 2,
       # light and dark, for a person to look at (`ambre-spec-testing.md`
       # section 2). Nothing compares them, so this step fails no build.
       - name: Panel screenshots
-        if: matrix.engine == 'chrome' && matrix.part == 'rest'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'chrome' && matrix.part == 'rest'
         continue-on-error: true
         run: cargo test -p ambre-belt -- --ignored --exact gallery::tests::write_the_screenshots_of_the_three_panels
         env:
@@ -838,7 +866,7 @@ jobs:
           BELT_CHROME: ${{ steps.chrome.outputs.chrome-path }}
           S3_ENDPOINT: http://localhost:9000
       - name: Keep the panel screenshots
-        if: matrix.engine == 'chrome' && matrix.part == 'rest'
+        if: steps.main.outputs.held != 'true' && matrix.engine == 'chrome' && matrix.part == 'rest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: panel-screenshots
