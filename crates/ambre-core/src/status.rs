@@ -431,6 +431,11 @@ pub enum LocalFailure {
     /// log entry can name them (`SYNC-369`). Its owner's next unlock
     /// registers them (`SYNC-370`).
     NoPostQuantumKeys,
+    /// The file the user chose for their avatar does not decode as a picture.
+    PictureUnreadable,
+    /// The picture the user chose stays past the bound of an avatar once
+    /// encoded at the coarsest quality (`PROFILE-012`).
+    PictureTooLarge,
 }
 
 /// The derived output, written once: a derive is inlined into each
@@ -475,6 +480,8 @@ impl core::fmt::Debug for LocalFailure {
             Self::KeyReplaced(id) => f.debug_tuple("KeyReplaced").field(id).finish(),
             Self::ThreadsUnproven => f.write_str("ThreadsUnproven"),
             Self::NoPostQuantumKeys => f.write_str("NoPostQuantumKeys"),
+            Self::PictureUnreadable => f.write_str("PictureUnreadable"),
+            Self::PictureTooLarge => f.write_str("PictureTooLarge"),
         }
     }
 }

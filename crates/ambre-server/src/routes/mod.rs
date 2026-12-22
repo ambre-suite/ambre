@@ -2,6 +2,8 @@
 mod answers;
 /// The sign-in routes: the provider exchange, the development sign-in and the refresh.
 mod auth;
+/// The avatar picture of an account: its link, its confirmation, its removal and its read.
+mod avatar;
 /// The roster of a call.
 mod calls;
 /// The routes of a space, its channels, their segments and their threads.
@@ -37,6 +39,7 @@ mod tests;
 
 pub use answers::{DocumentRows, Done};
 pub use auth::{auth_config, dev_login, oidc_callback, oidc_login, refresh};
+pub use avatar::{avatar_upload_url, confirm_avatar, read_avatar, remove_avatar};
 #[cfg(test)]
 pub use calls::RosterQuery;
 pub use calls::call_roster;

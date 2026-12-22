@@ -366,6 +366,9 @@ pub struct MurmureView {
     /// The pictures the previews show. Both regions share it, and the
     /// content canvas takes the answers.
     pub(super) pictures: Rc<RefCell<Pictures>>,
+    /// The faces of the avatars, each drawn in place of the initials of its
+    /// user (`PROFILE-003`). Both regions share it.
+    pub(super) faces: Rc<RefCell<crate::ui::faces::Faces>>,
     /// When the next frame of a picture this region shows is due, `None`
     /// when none plays (`MURMURE-136`).
     pub(super) next_frame: Option<Instant<PageLoad>>,
@@ -489,6 +492,7 @@ impl MurmureView {
             fetching: Rc::default(),
             thread_uploads: Rc::default(),
             pictures: Rc::default(),
+            faces: Rc::default(),
             next_frame: None,
             ticked: None,
             listed: None,
@@ -514,6 +518,7 @@ impl MurmureView {
         view.fetching = Rc::clone(&self.fetching);
         view.thread_uploads = Rc::clone(&self.thread_uploads);
         view.pictures = Rc::clone(&self.pictures);
+        view.faces = Rc::clone(&self.faces);
         if let Some(composer) = view.parked.borrow_mut().take() {
             view.composer = composer;
         }

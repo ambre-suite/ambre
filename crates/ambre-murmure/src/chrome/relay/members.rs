@@ -83,12 +83,20 @@ impl MurmureRelay {
     /// the open spaces. A direct message names its members by display name alone, so a name
     /// the page cannot match takes none (`MURMURE-759`).
     pub fn colour_of_name(&self, name: &Validated<Name>) -> Option<ambre_core::Rgb> {
+        self.user_of_name(name)
+            .map(|user| ambre_draw::peer_rgb(&user))
+    }
+
+    /// The member whose display name is `name`, read in the members of the
+    /// open spaces, as [`Self::colour_of_name`] reads them. A direct message
+    /// draws their picture with it (`PROFILE-003`).
+    pub fn user_of_name(&self, name: &Validated<Name>) -> Option<Id<User>> {
         self.members.with(|spaces| {
             spaces
                 .values()
                 .flatten()
                 .find(|member| member.display_name.as_str() == name.as_str())
-                .map(|member| ambre_draw::peer_rgb(&member.user_id))
+                .map(|member| member.user_id)
         })
     }
 

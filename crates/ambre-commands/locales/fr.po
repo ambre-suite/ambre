@@ -1052,6 +1052,10 @@ msgctxt "emoji"
 msgid "cherry blossom"
 msgstr "fleur de cerisier"
 
+#: crates/ambre-app/src/shell/app_root/shell_header.rs
+msgid "Choose a picture..."
+msgstr "Choisir une photo..."
+
 #: crates/ambre-commands/src/failure.rs
 msgid "Choose a stronger passphrase: it follows the alphabet, the digits or a keyboard row. Four or more random words resist one."
 msgstr "Choisissez une phrase de passe plus solide : elle suit l'alphabet, les chiffres ou une rangée du clavier. Quatre mots aléatoires ou plus y résistent."
@@ -4605,6 +4609,10 @@ msgstr "Supprimer le lien"
 msgid "Remove sort level"
 msgstr "Retirer le niveau de tri"
 
+#: crates/ambre-app/src/shell/app_root/shell_header.rs
+msgid "Remove the picture"
+msgstr "Retirer la photo"
+
 #: crates/ambre-app/src/shell/settings_dialog.rs
 msgid "Remove {shown}"
 msgstr "Retirer {shown}"
@@ -5783,6 +5791,10 @@ msgid "The file holds the pages the screen shows, on the paper of the document."
 msgstr "Le fichier contient les pages que l'écran montre, sur le papier du document."
 
 #: crates/ambre-commands/src/failure.rs
+msgid "the file is not a picture Ambre can read"
+msgstr "Ambre ne sait pas lire ce fichier comme une image"
+
+#: crates/ambre-commands/src/failure.rs
 msgid "the file is not the one its address names"
 msgstr "le fichier n'est pas celui que désigne son adresse"
 
@@ -5893,6 +5905,10 @@ msgstr "Le propriétaire d'un espace invite votre adresse, puis vous envoie le l
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "The owner withdrew it, or sent it to another address than the one you signed in with. Ask the owner to invite you again."
 msgstr "Le propriétaire l'a retirée, ou l'a envoyée à une autre adresse que celle de votre connexion. Demandez-lui de vous inviter de nouveau."
+
+#: crates/ambre-commands/src/failure.rs
+msgid "the picture stays too large once reduced"
+msgstr "l'image reste trop lourde une fois réduite"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "the recovery phrase holds 24 words."
@@ -6126,6 +6142,10 @@ msgstr "Ce document a été supprimé"
 #: crates/ambre-commands/src/failure.rs
 msgid "this document was written by a newer client (schema {document}, this build reads {binary}); update to open it"
 msgstr "ce document a été écrit par un client plus récent (schéma {document}, cette version lit {binary}) ; mettez à jour pour l'ouvrir"
+
+#: crates/ambre-app/src/avatars_web.rs
+msgid "This file could not be read."
+msgstr "Ce fichier n'a pas pu être lu."
 
 #: crates/ambre-commands/src/failure.rs
 msgid "this file is converted elsewhere"

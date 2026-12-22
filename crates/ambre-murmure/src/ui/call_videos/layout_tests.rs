@@ -580,6 +580,15 @@ fn painted_texts(stage: &CallStage, names: &HashMapNames) -> Vec<String> {
 
 /// A pen over the fonts the app ships, so each text shapes into glyphs.
 fn paint_of(stage: &CallStage, at: Band) -> RecordingSurface {
+    paint_with(stage, at, None)
+}
+
+/// [`paint_of`], with the faces of the avatars the tiles draw.
+fn paint_with(
+    stage: &CallStage,
+    at: Band,
+    faces: Option<&crate::ui::faces::Faces>,
+) -> RecordingSurface {
     let mut surface = RecordingSurface::new();
     let mut font_cx = crate::ui::paint::tests::fonts();
     let mut cache = TextCache::new();
@@ -588,6 +597,7 @@ fn paint_of(stage: &CallStage, at: Band) -> RecordingSurface {
         cache: &mut cache,
         palette: ambre_canvas::Theme::Light.palette(),
         chrome: ambre_canvas::Theme::Light.chrome_palette(),
+        faces,
     };
     paint(&mut surface, &mut pen, Some(stage), at, &|_| None);
     paint_marks(&mut surface, &mut pen, Some(stage), at, &|_| None, None);
@@ -610,6 +620,7 @@ fn a_hovered_tile_shows_its_pin_button_alone() {
             cache: &mut cache,
             palette: ambre_canvas::Theme::Light.palette(),
             chrome: ambre_canvas::Theme::Light.chrome_palette(),
+            faces: None,
         };
         paint_marks(&mut surface, &mut pen, Some(&shown), at, &|_| None, hover);
         surface.ops().len()
@@ -1021,6 +1032,7 @@ fn the_band_places_each_slot_in_its_tile() {
         cache: &mut cache,
         palette: ambre_canvas::Theme::Light.palette(),
         chrome: ambre_canvas::Theme::Light.chrome_palette(),
+        faces: None,
     };
     paint(&mut none, &mut pen, None, at, &|_| None);
     paint_marks(&mut none, &mut pen, None, at, &|_| None, None);
@@ -1037,6 +1049,7 @@ fn layer_of(stage: &CallStage, at: Band, layer: Layer) -> RecordingSurface {
         cache: &mut cache,
         palette: ambre_canvas::Theme::Light.palette(),
         chrome: ambre_canvas::Theme::Light.chrome_palette(),
+        faces: None,
     };
     let ada = Validated::<DisplayName>::parse("Ada Lovelace").ok();
     let name_of = |_: Id<User>| ada.clone();
@@ -1397,4 +1410,49 @@ fn the_strip_of_the_scene_takes_its_tiles_down_its_height() {
     }
     assert!((tiles[0].frame.y0 - 10.0).abs() < 1e-3);
     assert!((tiles[4].frame.y1 - 496.0).abs() < 1e-3);
+}
+
+/// `PROFILE-003`: a participant who set a picture shows it in the round face of a tile without
+/// video. The tile of one who sends a video draws no face.
+#[test]
+fn a_tile_without_video_shows_the_picture_of_its_member() {
+    use ambre_core::{Image, Payload};
+    use ambre_draw::testing::DrawOp;
+    let shown = stage(3, 1);
+    let at = band(0.0, 180.0, 800.0);
+    let mut faces = crate::ui::faces::Faces::default();
+    for participant in &shown.others {
+        faces.land(
+            participant.member,
+            Some(ambre_bus::AvatarFace {
+                avatar: Id::mint(),
+                size: ambre_core::Size::new(Px::<Image>::new(2), Px::<Image>::new(2)),
+                pixels: Payload::new(vec![255; 16]),
+            }),
+        );
+    }
+    let pictures = |surface: &RecordingSurface| {
+        surface
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::DrawImage { dest, .. } => Some(*dest),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(pictures(&paint_of(&shown, at)).is_empty());
+    let drawn = pictures(&paint_with(&shown, at, Some(&faces)));
+    // Two members send no video: each face is their picture, a square inside their tile.
+    assert_eq!(drawn.len(), 2);
+    let placed = place(at, &shown);
+    for face in &drawn {
+        assert!((face.width() - face.height()).abs() < 0.01);
+        assert!(
+            placed
+                .tiles
+                .iter()
+                .any(|tile| tile.video.is_none() && tile.frame.contains(face.center()))
+        );
+    }
 }

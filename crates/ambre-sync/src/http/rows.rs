@@ -1360,6 +1360,10 @@ impl<'de, R: FixedRole> Deserialize<'de> for ServedKey<R> {
 pub(crate) struct DocumentMemberEntry {
     #[serde(with = "ambre_core::serde_id::text")]
     pub user_id: Id<User>,
+    /// The id of the member's avatar picture, absent for the initials or a
+    /// relay that predates it (`ambre-spec-profile.md section 3`).
+    #[serde(default, with = "ambre_core::serde_id::text::option")]
+    pub avatar: Option<Id<ambre_core::id::Avatar>>,
     pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
     pub email: ambre_core::Email,
     /// Ed25519 verifying key: feeds the presence directory (`presence_directory`).

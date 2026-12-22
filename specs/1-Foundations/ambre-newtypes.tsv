@@ -5,7 +5,7 @@ key	reason
 ambre-bus | src/app/murmure.rs | crate::app::murmure | Emoji | std::borrow::Cow<'static,str>	one emoji as the view picked it, borrowed from a 'static table with no allocation, or owned off the wire. Every text family of core owns a String, and the engine rules on the value
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SealedChannelKey | Vec<u8>	a sealed segment with a layout of its own: key_id, split and from_parts read and build it, and they would have to move into core. Its serde is the derived Vec<u8>, which the base64 of Encoded would change
 ambre-bus | src/clipboard.rs | crate::clipboard | ClipToken | String	a tab's clipboard token, never empty. draw mints one from a random draw infallibly, which the public door of Validated cannot do
-ambre-bus | src/rest.rs | crate::rest | DraftKey | String	a store key that orders as its text, the order the store ranges keys in, and every names the bounds of the whole store
+ambre-bus | src/rest_values.rs | crate::rest_values | DraftKey | String	a store key that orders as its text, the order the store ranges keys in, and every names the bounds of the whole store
 ambre-bus | src/conduit.rs | crate::conduit | Disconnected | T	the error of a send whose receiver is gone, which hands the unsent value of any type back, as the std channel error does. No family is a carrier of a value it does not judge
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | FontId | u64	the id peniko gives a registered font blob, a u64 that crate defines, private to the glyph atlas. Id holds a Uuid or a minted text alone
 ambre-canvas | src/render/atlas.rs | crate::render::atlas | GlyphId | u16	a glyph index as the shaper names it, a u16 the font defines

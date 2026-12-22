@@ -113,16 +113,21 @@ pub(crate) fn fill_rounded<S: DrawSurface>(
     }
 }
 
-/// Paint the face of `face` in `rect`: its initials on its peer colour
-/// (`MURMURE-748`).
+/// Paint the face of `face` in `rect`: the picture of its user, masked to a
+/// circle (`PROFILE-003`). A user with none shows their initials on their
+/// peer colour (`MURMURE-748`).
 pub(super) fn draw_face<S: DrawSurface>(
     surface: &mut S,
     font_cx: &mut FontContext,
     cache: &mut TextCache,
-    face: &Face,
+    (face, faces): (&Face, Option<&crate::ui::faces::Faces>),
     rect: Rect,
     (corner, size): (Px<Surface>, Px<View>),
 ) {
+    if let Some(image) = faces.and_then(|faces| faces.image_of(face.who)) {
+        surface.draw_image(&image, rect);
+        return;
+    }
     fill_rounded(surface, rect, corner, peer_color(&face.who), None);
     let layout = shape(
         font_cx,

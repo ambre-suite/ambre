@@ -13,6 +13,8 @@ mod command;
 mod content;
 /// The event the engine answers with, and the interop vocabulary.
 mod event;
+/// The users a Murmure event lists, which the page reads for their avatars.
+pub mod faces;
 /// The channel plane, and the envelopes of a Murmure page.
 mod plane;
 /// The commands and events of a space, and its catalogue.

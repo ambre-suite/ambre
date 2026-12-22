@@ -117,6 +117,14 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         document_id: Id<Document>,
         peers: Vec<Id<User>>,
     },
+    /// The face of a user's avatar, decoded for a canvas, or `None` to draw
+    /// their initials again (`PROFILE-003`). The Logic thread answers a
+    /// [`LogicCommand::DecodeFace`](crate::LogicCommand::DecodeFace) with
+    /// it, and the page sends `None` for a picture its user removed.
+    Face {
+        user_id: Id<User>,
+        face: Option<crate::AvatarFace>,
+    },
 
     /// A document was just shared with this user (server-initiated). The UI
     /// refreshes its document list so the new document appears without a reload,
@@ -354,6 +362,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             },
             Self::Rest { id, evt } => UiEvent::Rest { id, evt },
             Self::Peers { document_id, peers } => UiEvent::Peers { document_id, peers },
+            Self::Face { user_id, face } => UiEvent::Face { user_id, face },
             Self::ConnectionStatus {
                 document_id,
                 connected,

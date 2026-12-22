@@ -151,7 +151,7 @@ pub(in crate::shell) fn CallFloat(
                 let name = relay.member_name(member);
                 let initials = ambre_murmure::ui::call_videos::initials(name.as_ref());
                 let voice = crate::call_stage::voice_of(member);
-                (initials, ambre_draw::peer_rgb(&member), voice)
+                (member, initials, ambre_draw::peer_rgb(&member), voice)
             })
             .collect::<Vec<_>>()
     });
@@ -331,7 +331,7 @@ pub(in crate::shell) fn CallFloat(
                         faces
                             .get()
                             .into_iter()
-                            .map(|(initials, colour, voice)| view! {
+                            .map(|(member, initials, colour, voice)| view! {
                                 <span
                                     class="ambre-avatar murmure-float-face"
                                     aria-hidden="true"
@@ -339,7 +339,7 @@ pub(in crate::shell) fn CallFloat(
                                     style:color=colour.initials_ink().to_string()
                                     data-voice=(voice == Voice::Speaks).then_some("speaks")
                                 >
-                                    {initials}
+                                    {ambre_chrome::avatar_face(Signal::stored(Some(member)), move || initials.clone())}
                                 </span>
                             })
                             .collect_view()
@@ -436,7 +436,7 @@ pub(in crate::shell) fn FollowBanner(
                 presenter.get().map(|_| view! {
                     <div node_ref=node class="murmure-follow" role="status">
                         <span class="ambre-avatar murmure-follow-face" aria-hidden="true" style:background=colour>
-                            {move || ambre_chrome::avatar_initials(&name())}
+                            {ambre_chrome::avatar_face(presenter, move || ambre_chrome::avatar_initials(&name()))}
                         </span>
                         <span class="murmure-follow-text">
                             {move || ambre_chrome::commands::tr!("You are following ")}

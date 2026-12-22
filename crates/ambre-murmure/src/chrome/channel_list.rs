@@ -11,7 +11,7 @@ use crate::{
 use ambre_bus::{Authored, DirectAnswer, Instant};
 use ambre_core::StaticKey;
 use ambre_core::Validated;
-use ambre_core::id::{Channel, Id, Space};
+use ambre_core::id::{Channel, Id, Space, User};
 use ambre_core::index::Pos;
 use leptos::prelude::*;
 
@@ -129,7 +129,7 @@ fn request_view(
     view! {
         <li class="murmure-request">
             <span class="murmure-entry murmure-request-who">
-                {avatar_view(&name, move || Some(colour), StaticKey::new("murmure-entry-avatar"))}
+                {avatar_view(&name, Signal::stored(Some(row.request.from)), move || Some(colour), StaticKey::new("murmure-entry-avatar"))}
                 <span class="murmure-entry-name" title=hint>{title}</span>
             </span>
             <span class="murmure-request-answers">
@@ -347,10 +347,12 @@ fn section_view(
     }
 }
 
-/// The avatar of a member: the initials on the identity colour (`MURMURE-759`,
-/// `MURMURE-690`). A direct message reads the colour of the member of that name.
+/// The avatar of a member: the picture of `user` once the page holds one, else
+/// the initials on the identity colour (`MURMURE-759`, `MURMURE-690`,
+/// `PROFILE-003`). A direct message reads the colour of the member of that name.
 fn avatar_view<F>(
     name: &str,
+    user: Signal<Option<Id<User>>>,
     colour: F,
     class: StaticKey<ambre_core::CssClasses>,
 ) -> impl IntoView + use<F>
@@ -358,6 +360,7 @@ where
     F: Fn() -> Option<ambre_core::Rgb> + Send + Sync + 'static,
 {
     let initials = ambre_chrome::avatar_initials(name);
+    let initials = ambre_chrome::avatar_face(user, move || initials.clone());
     view! {
         <span
             class=format!("ambre-avatar {}", class.as_str())
@@ -416,8 +419,13 @@ fn entry_view(
     let start = match kind {
         EntryKind::Direct => {
             let peer = named;
+            let user = {
+                let peer = peer.clone();
+                Signal::derive(move || peer.as_ref().and_then(|peer| relay.user_of_name(peer)))
+            };
             avatar_view(
                 &name,
+                user,
                 move || peer.as_ref().and_then(|peer| relay.colour_of_name(peer)),
                 StaticKey::new("murmure-entry-avatar"),
             )
@@ -445,6 +453,7 @@ fn entry_view(
                     let colour = ambre_draw::peer_rgb(member);
                     avatar_view(
                         &text,
+                        Signal::stored(Some(*member)),
                         move || Some(colour),
                         StaticKey::new("murmure-call-face"),
                     )

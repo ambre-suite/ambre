@@ -166,6 +166,29 @@ pub(crate) fn AccountMenu(
     let toggle_theme = move |_| on_theme.run(());
     let sign_out = move |_| on_sign_out.run(());
     let limits = use_context::<crate::shell::LimitsContext>();
+    // The picture of the user: pick one, or remove the one set (`PROFILE-004`,
+    // `PROFILE-007`).
+    // A stored handle, so each closure below stays `Copy`.
+    let outbox =
+        use_context::<crate::Wiring>().map(|w| StoredValue::new_local((w.to_logic, w.toasts)));
+    let book = use_context::<ambre_chrome::AvatarBook>();
+    let pick = move |_| {
+        if let Some((to_logic, toasts)) = outbox.map(|o| o.get_value()) {
+            crate::avatars::pick_picture(to_logic, toasts);
+        }
+    };
+    let remove = move |_| {
+        if let Some((to_logic, _)) = outbox.map(|o| o.get_value()) {
+            to_logic.send(ambre_logic::app::LogicCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd: ambre_bus::RestCommand::RemoveAvatar,
+            });
+        }
+    };
+    let has_picture = move || {
+        book.zip(me.get())
+            .is_some_and(|(book, user)| book.source_of(user).is_some())
+    };
     view! {
             <ambre_chrome::HeaderMenu
                 label=ambre_chrome::commands::tr!("Account")
@@ -180,7 +203,7 @@ pub(crate) fn AccountMenu(
                             style:background=move || me.get().map(|user| ambre_draw::peer_rgb(&user).to_string())
                             style:color=move || me.get().map(|user| ambre_draw::peer_rgb(&user).initials_ink().to_string())
                         >
-                            {move || ambre_chrome::avatar_initials(username.get().as_ref().map_or("", ambre_core::Validated::as_str))}
+                            {ambre_chrome::avatar_face(me.into(), move || ambre_chrome::avatar_initials(username.get().as_ref().map_or("", ambre_core::Validated::as_str)))}
                         </span>
                     }
                 }}
@@ -195,6 +218,16 @@ pub(crate) fn AccountMenu(
                 </div>
                 <hr class="ambre-menu-sep" />
                 {move || space_line(limits.map(|l| l.limits.get()).unwrap_or_default())}
+                <button role="menuitem" class="ambre-menu-item ambre-menu-picture" on:click=pick>
+                    <Icon icon=icondata::LuImage />
+                    <span>{ambre_chrome::commands::tr!("Choose a picture...")}</span>
+                </button>
+                {move || has_picture().then(|| view! {
+                    <button role="menuitem" class="ambre-menu-item ambre-menu-remove-picture" on:click=remove>
+                        <Icon icon=icondata::LuImageOff />
+                        <span>{ambre_chrome::commands::tr!("Remove the picture")}</span>
+                    </button>
+                })}
                 <button
                     role="menuitem"
                     class="ambre-menu-item ambre-menu-settings"
@@ -607,7 +640,7 @@ fn HeaderPeers(
                 .map(|(user, name)| {
                     view! {
                         <span class="ambre-avatar" aria-hidden="true" style:background=ambre_draw::peer_rgb(user).to_string() style:color=ambre_draw::peer_rgb(user).initials_ink().to_string()>
-                            {ambre_chrome::avatar_initials(name)}
+                            {ambre_chrome::avatar_face(Signal::stored(Some(*user)), { let initials = ambre_chrome::avatar_initials(name); move || initials.clone() })}
                         </span>
                     }
                 })

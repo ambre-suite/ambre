@@ -8,6 +8,8 @@ use sqlx::{PgPool, Row};
 // Query functions are split by domain into sibling modules; each reaches the
 // shared imports and the private uuid bridges of `decode` via `use super::*`.
 // All items are re-globbed so every `db::*` path stays valid.
+/// The avatar picture of an account: the id of its current object.
+mod avatar;
 /// The one read of a call the database answers: its channel's membership.
 mod calls;
 /// The membership of a channel, its direct messages and its deletion.
@@ -47,6 +49,7 @@ mod storage;
 /// The queries of an account, its sign-in and its keys.
 mod users;
 
+pub use avatar::{avatar_of, readable_avatar, set_avatar};
 pub use calls::is_channel_member;
 pub use channel_membership::{
     CatalogueRemovalRow, DeletedChannel, DirectMessage, NewDirectMessage,

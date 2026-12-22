@@ -1698,6 +1698,7 @@ fn member(user_id: Id<User>, name: &str) -> MemberInfo {
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     }
 }
 

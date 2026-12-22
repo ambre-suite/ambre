@@ -38,7 +38,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{Authored, DocType, Instant, Role};
-use ambre_core::id::{Channel, Document, Id, Meeting, User};
+use ambre_core::id::{Avatar, Channel, Document, Id, Meeting, User};
+
+pub use crate::rest_values::{AvatarFace, DraftKey, FetchedAvatar};
 
 // -----------------------------------------------------------------------------
 // Secret-carrying IPC fields (H5)
@@ -182,6 +184,9 @@ pub struct MemberInfo {
     /// Whether the member still has to answer the request of a direct
     /// message (`SRV-445`).
     pub consent: crate::Consent,
+    /// The id of the member's avatar picture, `None` for the initials
+    /// (`ambre-spec-profile.md section 3`).
+    pub avatar: Option<Id<Avatar>>,
 }
 
 /// What the signed membership log says of one member row.
@@ -195,50 +200,6 @@ pub enum MemberStanding {
     /// The log's latest valid entry for the member removes them, whatever the
     /// relay serves (`SYNC-109`).
     Revoked,
-}
-
-/// The key of a draft row in the local store, or a bound of a range of
-/// such keys. The Murmure shelf spells it; the store and the seal only carry
-/// it. It orders as its text, which is the order the store ranges keys in.
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-#[serde(transparent)]
-pub struct DraftKey(String);
-
-/// The key spells a channel and a thread a peer named, so its Debug form is
-/// its length alone (audit `W460`).
-impl std::fmt::Debug for DraftKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "DraftKey({} bytes)", self.0.len())
-    }
-}
-
-impl DraftKey {
-    /// The key spelled as `text`.
-    pub fn new(text: String) -> Self {
-        Self(text)
-    }
-
-    /// The key of the store row a tag names: its hex digits. A draft row is
-    /// keyed by the tag of the composer's key (`RESID-036`).
-    pub fn of_tag(tag: &ambre_core::FixedBytes<ambre_core::RowTag>) -> Self {
-        Self(tag.to_hex())
-    }
-
-    /// The two bounds that hold every key of the store.
-    pub fn every() -> (Self, Self) {
-        (Self(String::new()), Self("\u{10FFFF}".to_owned()))
-    }
-
-    /// The key's text, for the store call and the seal's associated data.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl std::fmt::Display for DraftKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
 }
 
 /// Where a row sits in the local store. Its seal is bound to it, so a row
@@ -442,6 +403,19 @@ pub enum RestCommand {
     SearchUsers {
         query: ambre_core::Validated<ambre_core::UserSearch>,
     },
+
+    // -- Avatar ------------------------------------------------------------------
+    /// Make the picture of `file` the avatar of this user. -> `AvatarSet`.
+    /// The Sync worker crops, scales and encodes it first (`PROFILE-012`).
+    /// The picture is never sealed: the relay holds it in the clear
+    /// (`ZK-018`).
+    SetAvatar {
+        file: ambre_core::Payload<ambre_core::PictureFile>,
+    },
+    /// Show the initials of this user again. -> `AvatarSet` with no id.
+    RemoveAvatar,
+    /// Fetch the avatar picture of `user_id`. -> `AvatarFetched`.
+    FetchAvatar { user_id: Id<User> },
 
     // -- Media -------------------------------------------------------------------
     /// Upload a media file. -> `MediaUploaded`.
@@ -666,6 +640,20 @@ pub enum RestEvent {
     // -- Users -------------------------------------------------------------------
     UserSearchResults {
         users: Vec<UserInfo>,
+    },
+
+    // -- Avatar ------------------------------------------------------------------
+    /// The avatar of this user changed: the id of its picture, or `None` for
+    /// the initials.
+    AvatarSet {
+        avatar: Option<Id<Avatar>>,
+    },
+    /// The avatar picture of `user_id`. `None` when the relay serves none:
+    /// the user set no picture, or shares no document with this one
+    /// (`PROFILE-009`).
+    AvatarFetched {
+        user_id: Id<User>,
+        picture: Option<FetchedAvatar>,
     },
 
     // -- Media -------------------------------------------------------------------

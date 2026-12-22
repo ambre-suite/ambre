@@ -255,6 +255,8 @@ impl MurmureView {
         self.pictures.borrow_mut().begin_paint(self.region);
         let shelf = Rc::clone(&self.pictures);
         let shelf = shelf.borrow();
+        let faces = Rc::clone(&self.faces);
+        let faces = faces.borrow();
         let pen = Pen {
             surface: &mut *surface,
             font_cx: &mut *font_cx,
@@ -272,6 +274,7 @@ impl MurmureView {
                 me: (self.reads.me)(),
                 pictures: Some(Pictured {
                     shelf: &shelf,
+                    faces: &faces,
                     now: (self.reads.now)(),
                     motion: (self.reads.motion)(),
                 }),
@@ -433,11 +436,14 @@ impl MurmureView {
         _stats: &FrameStats,
     ) {
         // The video region of the call, which the list gave up (`MURMURE-620`).
+        let faces = Rc::clone(&self.faces);
+        let faces = faces.borrow();
         let mut pen = crate::ui::call_videos::Pen {
             font_cx,
             cache: text_cache,
             palette: self.theme.palette(),
             chrome: self.theme.chrome_palette(),
+            faces: Some(&faces),
         };
         crate::ui::call_videos::paint(
             surface,
@@ -462,6 +468,7 @@ impl MurmureView {
             cache: text_cache,
             palette: self.theme.palette(),
             chrome: self.theme.chrome_palette(),
+            faces: None,
         };
         crate::ui::call_videos::paint_marks(
             surface,

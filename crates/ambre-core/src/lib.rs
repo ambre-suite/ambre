@@ -232,10 +232,10 @@ pub use object_key::ObjectKey;
 pub use opaque::{Opaque, OpaqueKind, OpaqueLength, SealedAtRest, WireOpaque};
 pub use ordinal::{Ordinal, OrdinalKind};
 pub use payload::{
-    Becomes, ClipboardBytes, ConverterFamily, ConverterModule, DeltaBytes, EphemeralBytes,
-    FontBytes, FormatMagic, LoroPayload, LoroPayloadRef, MediaBytes, ModuleDigest, Payload,
-    PayloadKind, PickedContainer, PickedFile, PlaintextContainer, RgbaPixels, SealedContainer,
-    SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
+    AvatarJpeg, Becomes, ClipboardBytes, ConverterFamily, ConverterModule, DeltaBytes,
+    EphemeralBytes, FontBytes, FormatMagic, LoroPayload, LoroPayloadRef, MediaBytes, ModuleDigest,
+    Payload, PayloadKind, PickedContainer, PickedFile, PictureFile, PlaintextContainer, RgbaPixels,
+    SealedContainer, SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
 };
 pub use provider::OidcProvider;
 pub use public_key::{

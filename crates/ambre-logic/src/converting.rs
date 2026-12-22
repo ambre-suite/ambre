@@ -333,6 +333,7 @@ impl LogicState {
                 channel_id,
                 media_ref,
             } => self.previewed(channel_id, media_ref, answer),
+            JobOwner::Face { user_id, avatar } => self.faced(user_id, avatar, pixels(answer)),
             JobOwner::Prose(document_id) => {
                 let Some(DocState::Prose(state)) =
                     self.docs.get_mut(&document_id).map(|d| &mut d.state)

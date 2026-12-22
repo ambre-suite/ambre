@@ -92,6 +92,9 @@ mod account;
 /// The selection anchor, mirrored from the canvas into the chrome.
 #[cfg(target_arch = "wasm32")]
 mod anchor;
+/// The avatar pictures the page asks for and drops, decided from its events.
+#[cfg(any(target_arch = "wasm32", test))]
+mod avatars;
 /// The screens before the home: the sign-in panel, its passphrase and language.
 #[cfg(target_arch = "wasm32")]
 mod before_home;

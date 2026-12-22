@@ -46,6 +46,8 @@ mod dispatch;
 mod doc_state;
 /// The entry point of the Logic thread: [`run`].
 mod entry;
+/// The avatar picture of a user, decoded for the canvas of the page.
+mod faces;
 /// The document-fixture loader, registry and driver, behind `fixtures` (I4).
 #[cfg(feature = "fixtures")]
 pub mod fixtures;

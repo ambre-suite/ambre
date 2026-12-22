@@ -75,6 +75,9 @@ pub struct Pen<'p> {
     pub palette: &'p ambre_canvas::Palette,
     /// The colours of the chrome of the theme: the stage, the tiles, the chips and the marks.
     pub chrome: &'p ambre_canvas::theme::ChromePalette,
+    /// The faces of the avatars: a tile without video draws the picture of its member in place
+    /// of the initials (`PROFILE-003`).
+    pub faces: Option<&'p crate::ui::faces::Faces>,
 }
 
 /// The ground of a chip over a picture: the ink of the shadow, mostly opaque.
@@ -191,6 +194,7 @@ pub fn paint<S: DrawSurface>(
         );
     }
     let mut faces: Vec<(Rect, Color)> = Vec::new();
+    let mut pictured: Vec<Rect> = Vec::new();
     for tile in &placed.tiles {
         // The own tile of the fill grid takes a stronger line, so it reads apart.
         let line = match (tile.who, placed.layout) {
@@ -208,10 +212,20 @@ pub fn paint<S: DrawSurface>(
             continue;
         }
         let face = Face::of(tile, placed.layout, stage.width).in_tile(tile.picture);
-        let ground = match tile.who {
-            Who::Member(member) => peer_color(&member),
-            Who::Own => stage.own.member.map_or(chrome.accent, |m| peer_color(&m)),
+        let member = match tile.who {
+            Who::Member(member) => Some(member),
+            Who::Own => stage.own.member,
         };
+        // A member with a picture shows it, and no initials (`PROFILE-003`).
+        let image = member
+            .zip(pen.faces)
+            .and_then(|(m, faces)| faces.image_of(m));
+        if let Some(image) = image {
+            surface.draw_image(&image, face);
+            pictured.push(face);
+            continue;
+        }
+        let ground = member.map_or(chrome.accent, |m| peer_color(&m));
         faces.push((face, ground));
         fill_rounded(
             surface,
@@ -233,6 +247,7 @@ pub fn paint<S: DrawSurface>(
     for words in words(stage, &placed, name_of)
         .iter()
         .filter(|w| w.said == Said::Initials)
+        .filter(|w| !pictured.iter().any(|face| face.contains(w.inside.center())))
     {
         let ground = faces
             .iter()

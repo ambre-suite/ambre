@@ -2229,6 +2229,7 @@ fn listed(user_id: Id<User>) -> MemberInfo {
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     }
 }
 
@@ -7294,6 +7295,7 @@ fn a_role_a_walk_names_during_the_session_reaches_the_document() {
         role,
         standing,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     };
     let list = |state: &mut SyncState, members: Vec<MemberInfo>| {
         let asked = state

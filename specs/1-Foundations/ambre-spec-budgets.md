@@ -566,6 +566,25 @@
   commit adds 124 533: the Word layout of Prose, the colour picker of the text and the marker
   menus of the lists. No cut was tried first. The row is the Main ceiling has room for the Word
   layout of Prose (`ambre-roadmap-journal.md`, shipped under MVP).
+* **The ceiling of Sync is 1 575 000 by a ruling of the owner of 2026-12-22.** It makes room for
+  two MVP features of the network worker: the avatars, and the push notifications of about
+  8 000 bytes. Sync is the one worker that runs browser promises, so the picture encoder of the
+  avatars lives there too. The Logic thread parks between its passes, and the UI thread draws on
+  no canvas but its surface (`UI-THREAD-058`).
+
+  Each figure is `cargo build --profile
+  wasm-release -p ambre-sync`, then `wasm-bindgen` 0.2.122 with `--target no-modules`, on the
+  session container. That build reads the bytes of `just size`. The row is Sync's ceiling has
+  room for the avatars and the push notifications (`ambre-roadmap-journal.md`, shipped under
+  MVP).
+
+| Build | Sync raw | Change | Verdict |
+|---|---|---|---|
+| `origin/main` at `fb91774` | 1 542 519 | -- | before the avatars |
+| the avatars, by `just size` | 1 559 776 | +17 257 | the encoder 4 152, the set 5 497, the fetch 3 248, the removal 471 |
+| cut: the put and the read share the helpers of a sealed object, the confirmation reads no body, and one task serves the three requests | 1 558 445 | -1 331 | kept |
+| the encoder in the Logic thread | -- | -- | refused: the thread parks between its passes and runs no promise |
+| `wasm-opt` | -- | -- | refused before, see below: the brotli download grows |
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher

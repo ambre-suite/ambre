@@ -52,6 +52,8 @@ pub fn local(failure: &LocalFailure) -> String {
         LocalFailure::ChannelDocumentHidden => tr!("the relay hid a document of the channel").to_owned(),
         LocalFailure::PinMismatch(user) => trf!("the key of {user} is not the one you verified", user = user),
         LocalFailure::KeyReplaced(user) => trf!("the relay served another key for {user} than the members signed", user = user),
+        LocalFailure::PictureUnreadable => tr!("the file is not a picture Ambre can read").to_owned(),
+        LocalFailure::PictureTooLarge => tr!("the picture stays too large once reduced").to_owned(),
         LocalFailure::ThreadsUnproven => tr!("a thread of the channel has no proof: confirm its erasure first").to_owned(),
     }
 }

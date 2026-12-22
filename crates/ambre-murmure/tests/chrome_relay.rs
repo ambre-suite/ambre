@@ -767,6 +767,7 @@ fn the_invite_control_offers_no_member_of_the_channel() {
         role: Role::Editor,
         standing: MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     };
     relay.absorb(&Event::Channel {
         channel_id: board,

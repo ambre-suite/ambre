@@ -795,9 +795,9 @@ ambre-bus | src/clipboard.rs | crate::clipboard | HTML_TOKEN_OPEN | const | &str
 ambre-bus | src/lossy.rs | crate::lossy | LossyOutcome::sent() | ret | bool	generic	predicate
 ambre-bus | src/lossy.rs | crate::lossy | is_lossy_class() | ret | bool	generic	predicate
 ambre-bus | src/outbox.rs | crate::outbox | SendOutcome::accepted() | ret | bool	generic	predicate or internal state flag
-ambre-bus | src/rest.rs | crate::rest | DraftKey.0 | field | String	newtype-inner	DraftKey newtype
-ambre-bus | src/rest.rs | crate::rest | DraftKey::as_str() | ret | &str	newtype-inner	DraftKey newtype
-ambre-bus | src/rest.rs | crate::rest | DraftKey::new(text) | param | String	newtype-inner	DraftKey newtype
+ambre-bus | src/rest_values.rs | crate::rest_values | DraftKey.0 | field | String	newtype-inner	DraftKey newtype
+ambre-bus | src/rest_values.rs | crate::rest_values | DraftKey::as_str() | ret | &str	newtype-inner	DraftKey newtype
+ambre-bus | src/rest_values.rs | crate::rest_values | DraftKey::new(text) | param | String	newtype-inner	DraftKey newtype
 ambre-bus | src/rest.rs | crate::rest | StorageUse::is_full() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-bus | src/token.rs | crate::token | <Token<K> as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-bus | src/start.rs | crate::start | StartGate::is_open() | ret | bool	generic	gate state flag
@@ -6144,3 +6144,12 @@ ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::
 ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::has_room() | ret | bool	generic	predicate: whether one more word fits under the cap
 ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::is_empty() | ret | bool	generic	predicate
 ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::misspelling_announcement() | ret | Option<(AnnouncedWord,String)>	free-text	the misspelled word at the caret, and the text a screen reader hears of it
+ambre-chrome | src/avatar.rs | crate::avatar | <PictureSource as Rule>::admit() | ret | Result<String,NotAPictureSource>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-chrome | src/avatar.rs | crate::avatar | <PictureSource as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-chrome | src/avatar.rs | crate::avatar | avatar_face(initials) | param | impl Fn()->String+Send+Sync+'static	free-text	the initials a face shows when the page holds no picture of its user
+ambre-sync | src/avatar_picture.rs | crate::avatar_picture | JPEG_QUALITIES | const | [f64;6]	foreign-api	the qualities the browser's JPEG encoder reads, a fraction in [0, 1] its options take as a number
+ambre-sync | src/avatar_picture.rs | crate::avatar_picture | jpeg() | ret | Result<Vec<u8>,JsValue>	foreign-api	the bytes the browser's encoder wrote, and its error, before the caller types them as a picture
+ambre-sync | src/avatar_picture.rs | crate::avatar_picture | jpeg(quality) | param | f64	foreign-api	the quality the browser's JPEG encoder reads, a fraction in [0, 1] its options take as a number
+ambre-murmure | src/ui/faces.rs | crate::ui::faces | Faces::land() | ret | bool	generic	state flag/predicate
+ambre-app | src/avatars.rs | crate::avatars | AvatarLedger::current() | ret | bool	generic	predicate result: whether a face is of the picture the ledger holds
+ambre-app | src/avatars_web.rs | crate::avatars::web | AvatarPainter::current() | ret | bool	generic	predicate result: whether a face is of the picture the page holds

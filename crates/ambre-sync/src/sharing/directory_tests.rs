@@ -30,6 +30,7 @@ fn member(
         xwing_pub_key: http::ServedKey::of(crate::sharing::test_post_quantum(&exchange_pub_key).1),
         mldsa_pub_key: http::ServedKey::of(crate::sharing::test_post_quantum(&exchange_pub_key).2),
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     }
 }
 
