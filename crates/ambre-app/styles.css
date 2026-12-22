@@ -2648,6 +2648,11 @@ body {
     font-weight: 650;
 }
 
+/* A muted channel takes the faint ink, unless the user reads it (`MURMURE-914`). */
+.murmure-entry[data-muted="true"]:not([aria-current="page"]) {
+    color: var(--text-faint);
+}
+
 .murmure-entry[aria-current="page"] {
     background: var(--surface);
     color: var(--text);

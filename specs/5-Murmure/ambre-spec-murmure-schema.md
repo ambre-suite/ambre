@@ -111,7 +111,8 @@ pub enum SegmentState { Active, Closing, Final }
 pub(crate) enum DeletedBy { Author }   // `Moderator` joins with moderation
 pub(crate) enum NoticeKind { MemberAdded } // a notice has an empty body; absent on a written message
 pub enum MentionTarget { User(Id<User>), Channel }
-pub enum NotifyLevel { All, Mentions, None }  // not built
+pub enum NotifyLevel { All, Mentions, Nothing }  // the word `none` stores Nothing
+pub enum ChannelVisibility { Shown, Hidden }
 ```
 
 ---
@@ -153,9 +154,10 @@ names the unit two concurrent writers race for. Every document also carries the 
 | segment | `thread_receipts` | Map | the thread, `:`, then the `Id<User>` who wrote it | a fresh link receipt in hex, added after a rotation of the link key (`MURMURE-739`) | the entry | threads | built |
 | amendments | `receipts` | Map | an `Id<Message>` | the link receipt in hex of the thread `threads` records | the entry | threads | built |
 | amendments | `thread_receipts` | Map | the thread, `:`, then the `Id<User>` who wrote it | a fresh link receipt in hex of a thread a locked root names | the entry | threads | built |
-| settings | `murmure/layout` | Map | an `Id<Channel>` | `{group: SidebarGroup, position: u32, hidden: bool, collapsed: bool}` | the entry | sidebar | design |
+| settings | `murmure/layout` | Map | an `Id<Channel>` | `{group: SidebarGroup, position: u32, collapsed: bool}` | the entry | sidebar | design |
+| settings | `murmure` | Map | `visibility.`, then an `Id<Channel>` | the word of a `ChannelVisibility` | the entry | sidebar | built |
 | settings | `murmure/groups` | Map | a `PersonalGroupId` | `{name: String, position: u32}` | the entry | sidebar | design |
-| settings | `murmure/notify` | Map | an `Id<Channel>` | `NotifyLevel` | the entry | notifications | design |
+| settings | `murmure` | Map | `notify.`, then an `Id<Channel>` | the word of a `NotifyLevel` | the entry | notifications | built |
 | settings | `murmure/bookmarks` | Map | an `Id<Message>` | `{channel: Id<Channel>, segment: Id<Segment>, added: Instant<Authored>}` | the entry | sidebar | design |
 | settings | `murmure/followed` | Map | an `Id<Document>`, the thread | `{channel: Id<Channel>, since: Instant<Authored>}` | the entry | threads | design |
 | settings | `murmure/presence` | Map | `indicators` | bool | the key | typing-presence | design |
@@ -197,7 +199,8 @@ nothing in.
 * a thread document, one per message with a reply
   * `header`, and `messages`, the same message shape
 * the `murmure` section of the user settings (`ambre-spec-user-settings.md`), one per user
-  * `layout`, `groups`, `notify`, `bookmarks`, `followed` and `presence`
+  * `layout`, `groups`, `bookmarks`, `followed` and `presence`
+  * the `notify.` and `visibility.` entry of each channel
 
 ---
 

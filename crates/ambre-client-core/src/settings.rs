@@ -7,6 +7,7 @@
 
 use std::marker::PhantomData;
 
+use ambre_core::id::{Channel, Id};
 use ambre_core::{SettingKeys, StaticKey};
 
 use crate::locale::{DocumentLocale, NumberConvention};
@@ -477,6 +478,9 @@ pub struct UserSettings {
     pub prose_ruler: RulerShown,
     /// The fold of the Murmure sidebar (the Murmure layout spec).
     pub sidebar_fold: SidebarFold,
+    /// The level and the visibility of each channel the user set
+    /// (`SETTINGS-068`).
+    pub murmure_channels: crate::ChannelPrefs,
 }
 
 impl UserSettings {
@@ -520,6 +524,12 @@ pub enum SettingChange {
     NumberConvention(NumberConvention),
     /// The ruler above the Prose page.
     ProseRuler(RulerShown),
+    /// The notification level of one channel: a mute or its undo
+    /// (`SETTINGS-068`).
+    ChannelLevel(Id<Channel>, crate::NotifyLevel),
+    /// Whether the sidebar lists one channel: a hide or its undo
+    /// (`SETTINGS-068`).
+    ChannelVisibility(Id<Channel>, crate::ChannelVisibility),
 }
 
 /// The two settings a page reads before the unlock, kept in the clear on the

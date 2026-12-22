@@ -408,6 +408,11 @@ fn entry_view(
             .into_any(),
         ),
     };
+    // A muted channel shows dimmed (`MURMURE-914`).
+    let muted = match entry.muting {
+        ambre_client_core::Muting::Heard => "false",
+        ambre_client_core::Muting::Muted => "true",
+    };
     let start = match kind {
         EntryKind::Direct => {
             let peer = named;
@@ -477,6 +482,7 @@ fn entry_view(
             <button
                 class="murmure-entry"
                 data-activity=active
+                data-muted=muted
                 aria-current=current
                 on:click=move |_| {
                     if let Some(command) = relay.select(channel) {

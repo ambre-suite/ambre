@@ -132,6 +132,9 @@ ambre-app | src/signin.rs | crate::signin | parse_return(query) | param | &str	g
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of Emoji copies into its text
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of Emoji wraps
 ambre-chrome | src/composed.rs | crate::composed | ComposedName::accessible_name(details) | param | &str	free-text	the words an accessible name reads after the name, which a screen reader speaks
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSetting<V>::channel_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a channel
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSettingKey.0 | field | String	newtype-inner	the key of one channel entry, built from a frozen prefix and a channel identifier alone
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSettingKey::as_str() | ret | &str	newtype-inner	the key of one channel entry, for the call into the Loro map
 ambre-client-core | src/docfile.rs | crate::docfile | AMBRE_MAGIC | const | [u8;4]	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOCUMENT_ID_AT | const | usize	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOC_TYPE_AT | const | usize	generic	container byte-layout constant

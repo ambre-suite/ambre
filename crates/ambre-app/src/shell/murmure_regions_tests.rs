@@ -50,6 +50,10 @@ struct Frame {
     relay: MurmureRelay,
     /// What the channel list sent the Logic thread, in order.
     sent: RwSignal<Vec<LogicCommand>>,
+    /// Each change of the account the page asked for, in order.
+    settings: RwSignal<Vec<ambre_client_core::SettingChange>>,
+    /// The channel settings of the account, which a test answers by hand.
+    prefs: RwSignal<ambre_client_core::ChannelPrefs>,
     /// The invite link the toolbar shows, none at first.
     invite_link: RwSignal<Option<super::InviteLink>>,
     /// Unmounts the shell on drop.
@@ -99,12 +103,15 @@ impl Frame {
 
         let sent = RwSignal::new(Vec::new());
         let send = Callback::new(move |command| sent.update(|s| s.push(command)));
+        let settings = RwSignal::new(Vec::new());
+        let on_setting = Callback::new(move |change| settings.update(|s| s.push(change)));
+        let prefs = RwSignal::new(ambre_client_core::ChannelPrefs::default());
         // No invite was made, so the toolbar shows no link.
         let invite_link = RwSignal::new(None);
         let window = frame.content_window().unwrap();
         let handle = mount_to(inner.body().unwrap(), move || {
             view! {
-                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone()>
+                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone() channel_prefs=Signal::from(prefs) on_setting=on_setting>
                     <span class="title">"Ambre"</span>
                 </MurmureShell>
             }
@@ -116,6 +123,8 @@ impl Frame {
             pane: relay.pane,
             relay,
             sent,
+            settings,
+            prefs,
             invite_link,
             _handle: Box::new(handle),
         }
@@ -4949,4 +4958,157 @@ async fn an_empty_space_offers_the_plus_on_its_head() {
     );
     let viewer = empty_space(390, ambre_bus::Role::Viewer).await;
     assert!(viewer.query(add).is_none(), "a viewer reads no +");
+}
+
+/// The account takes each change the page asked for, as the Logic thread
+/// answers it, and the page redraws.
+async fn answer_settings(frame: &Frame) {
+    let changes = frame.settings.get_untracked();
+    frame.prefs.update(|prefs| {
+        for change in changes {
+            match change {
+                ambre_client_core::SettingChange::ChannelLevel(channel, level) => {
+                    prefs.set_level(channel, level);
+                }
+                ambre_client_core::SettingChange::ChannelVisibility(channel, visibility) => {
+                    prefs.set_visibility(channel, visibility);
+                }
+                _ => {}
+            }
+        }
+    });
+    leptos::task::tick().await;
+}
+
+/// A press of the mute sends the level mentions of the channel shown
+/// (`MURMURE-278`). The answer of the account dims its entry and drops its
+/// count (`MURMURE-914`). A second press sends the level all (`MURMURE-915`).
+/// Neither sends a command to the channel or the space (`MURMURE-279`).
+#[wasm_bindgen_test]
+async fn the_mute_control_dims_the_channel_and_sends_its_level() {
+    use ambre_client_core::{NotifyLevel, SettingChange};
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.relay.pane.set(MurmurePane::channel(acme.sales));
+    frame
+        .absorb(activity(
+            acme.sales,
+            ambre_bus::Activity::Active,
+            Some((4, 0)),
+        ))
+        .await;
+    assert_eq!(
+        frame.entry("sales").get_attribute("data-muted").as_deref(),
+        Some("false")
+    );
+    let before = frame.sent.get_untracked().len();
+    frame.click(".murmure-mute-toggle").await;
+    assert_eq!(
+        frame.settings.get_untracked(),
+        [SettingChange::ChannelLevel(
+            acme.sales,
+            NotifyLevel::Mentions
+        )]
+    );
+    answer_settings(&frame).await;
+    frame.relay.pane.set(MurmurePane::channel(acme.general));
+    leptos::task::tick().await;
+    let sales = frame.entry("sales");
+    assert_eq!(sales.get_attribute("data-muted").as_deref(), Some("true"));
+    assert!(
+        sales.query_selector(".murmure-count").unwrap().is_none(),
+        "a muted channel counts nothing"
+    );
+    frame.relay.pane.set(MurmurePane::channel(acme.sales));
+    leptos::task::tick().await;
+    assert_eq!(
+        attribute(&frame, ".murmure-mute-toggle", "aria-pressed").as_deref(),
+        Some("true")
+    );
+    frame.settings.set(Vec::new());
+    frame.click(".murmure-mute-toggle").await;
+    assert_eq!(
+        frame.settings.get_untracked(),
+        [SettingChange::ChannelLevel(acme.sales, NotifyLevel::All)]
+    );
+    assert_eq!(
+        frame.sent.get_untracked().len(),
+        before,
+        "a mute sends nothing to the channel or the space"
+    );
+}
+
+/// A press of the hide opens a dialog that says the user stays a member,
+/// and sends nothing yet (`MURMURE-282`). Hide sends the visibility alone,
+/// and the entry leaves the sidebar (`MURMURE-280`, `MURMURE-283`). The
+/// header of the hidden channel then offers the show, which sends at once
+/// (`MURMURE-916`). Leave instead sends the leave of the channel.
+#[wasm_bindgen_test]
+async fn the_hide_control_asks_first_and_offers_to_leave() {
+    use ambre_client_core::{ChannelVisibility, SettingChange};
+    let acme = Acme::new();
+    let frame = acme.frame().await;
+    frame.relay.pane.set(MurmurePane::channel(acme.sales));
+    leptos::task::tick().await;
+    let before = frame.sent.get_untracked().len();
+    frame.click(".murmure-hide-toggle").await;
+    assert!(
+        frame.settings.get_untracked().is_empty(),
+        "nothing before Hide"
+    );
+    let words = frame.texts(".murmure-hide p").concat();
+    assert!(words.contains("You stay a member"), "{words}");
+    assert!(frame.query(".murmure-hide-leave").is_some());
+    frame.click(".murmure-hide-confirm").await;
+    assert_eq!(
+        frame.settings.get_untracked(),
+        [SettingChange::ChannelVisibility(
+            acme.sales,
+            ChannelVisibility::Hidden
+        )]
+    );
+    assert_eq!(
+        frame.sent.get_untracked().len(),
+        before,
+        "a hide leaves no channel"
+    );
+    answer_settings(&frame).await;
+    assert!(
+        !frame
+            .texts(".murmure-entry-name")
+            .iter()
+            .any(|n| n == "sales"),
+        "the hidden channel leaves the sidebar"
+    );
+    frame.settings.set(Vec::new());
+    frame.click(".murmure-hide-toggle").await;
+    assert_eq!(
+        frame.settings.get_untracked(),
+        [SettingChange::ChannelVisibility(
+            acme.sales,
+            ChannelVisibility::Shown
+        )],
+        "the show sends at once"
+    );
+    answer_settings(&frame).await;
+    assert!(
+        frame
+            .texts(".murmure-entry-name")
+            .iter()
+            .any(|n| n == "sales")
+    );
+
+    frame.click(".murmure-hide-toggle").await;
+    frame.click(".murmure-hide-leave").await;
+    let sent = frame.sent.get_untracked();
+    assert!(
+        matches!(
+            sent.last(),
+            Some(LogicCommand::Space {
+                space_id,
+                command: SpaceCommand::LeaveChannel { channel_id },
+            }) if *space_id == acme.space && *channel_id == acme.sales
+        ),
+        "{sent:?}"
+    );
 }
