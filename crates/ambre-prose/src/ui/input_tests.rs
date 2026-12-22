@@ -4343,3 +4343,74 @@ fn the_page_reads_tab_and_leaves_ctrl_tab() {
     );
     assert_eq!(ProseKey::from_key(Key::Tab, ModifierKeys::PRIMARY), None);
 }
+
+/// `PROSE-UI-446`: each choice of the drop cap control writes its own field
+/// over every paragraph of the selection, and no other paragraph.
+#[test]
+fn a_drop_cap_choice_writes_over_the_selection() {
+    use crate::message::{DropCapPlace, DropCapPosition};
+    use crate::ui::panel::{DROP_CAP_FONTS, TextWrite, drop_cap_write};
+    let mut rig = Rig::new(&["first", "second", "third"]);
+    let (first, second, third) = (rig.blocks()[0], rig.blocks()[1], rig.blocks()[2]);
+    rig.ui.cursor = Some(CursorPosition {
+        block_id: second,
+        offset: Pos::<DocChar>::new(3),
+        anchor: Some((first, Pos::<DocChar>::new(1))),
+    });
+    let mut write = |rig: &mut Rig, value| {
+        let write = TextWrite {
+            value,
+            selection: rig.ui.picked_selection(),
+        };
+        let command = rig.ui.text_write(write).expect("one command");
+        assert!(rig.logic.handle_command(command).update.is_some());
+    };
+    write(
+        &mut rig,
+        drop_cap_write(Some(DropCapPlace::InMargin), None, None),
+    );
+    let lines = ambre_core::Bounded::<crate::message::DropCapLines>::of_u8::<4>();
+    write(&mut rig, drop_cap_write(None, Some(lines), None));
+    let (serif, _) = DROP_CAP_FONTS[1].clone();
+    write(&mut rig, drop_cap_write(None, None, Some(serif.clone())));
+    for block in [first, second] {
+        let cap = rig.logic.drop_cap_of(&block).expect("a drop cap");
+        assert_eq!(cap.position, DropCapPosition::InMargin);
+        assert_eq!(cap.lines, lines);
+        assert_eq!(cap.font, serif);
+    }
+    assert_eq!(rig.logic.drop_cap_of(&third), None);
+    // The paragraph's font takes the letter back, and None the drop cap.
+    write(&mut rig, drop_cap_write(None, None, Some(None)));
+    assert_eq!(rig.logic.drop_cap_of(&first).and_then(|cap| cap.font), None);
+    write(
+        &mut rig,
+        drop_cap_write(Some(DropCapPlace::Off), None, None),
+    );
+    assert_eq!(rig.logic.drop_cap_of(&first), None);
+}
+
+/// `PROSE-UI-448`: the palette's Drop cap gives the caret's paragraph a
+/// dropped letter of three lines, and takes it off on the next press. With
+/// no caret it sends nothing.
+#[test]
+fn the_drop_cap_command_turns_the_letter_on_and_off() {
+    use crate::message::DropCapPosition;
+    use crate::ui::commands::DROP_CAP;
+    let mut rig = Rig::new(&["first", "second"]);
+    assert_eq!(rig.format(DROP_CAP), None, "no caret, no command");
+    let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+    caret_at(&mut rig, first, 2);
+    assert!(rig.format(DROP_CAP).is_some());
+    let cap = rig.logic.drop_cap_of(&first).expect("a drop cap");
+    assert_eq!(cap.position, DropCapPosition::Dropped);
+    assert_eq!(cap.lines.get(), 3);
+    assert_eq!(rig.logic.drop_cap_of(&second), None);
+    caret_at(&mut rig, first, 2);
+    assert!(rig.format(DROP_CAP).is_some());
+    assert_eq!(
+        rig.logic.drop_cap_of(&first),
+        None,
+        "the second press takes it off"
+    );
+}

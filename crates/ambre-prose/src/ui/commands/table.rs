@@ -357,6 +357,16 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: DROP_CAP,
+        title: DROP_CAP_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
         id: SAVE_FILE,
         title: SAVE_FILE_TITLE,
         icon: Some(StaticKey::<Icons>::new("content-save")),

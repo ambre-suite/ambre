@@ -62,6 +62,13 @@ pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
+/// The place of the drop cap of the paragraphs of the selection: none, in
+/// the text or in the margin (`PROSE-UI-446`).
+pub const DROP_CAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap");
+/// How many lines the drop cap of the selection spans (`PROSE-UI-446`).
+pub const DROP_CAP_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_lines");
+/// The font of the letter of the drop cap of the selection (`PROSE-UI-446`).
+pub const DROP_CAP_FONT: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_font");
 /// One step out for the paragraphs of the selection (`PROSE-UI-267`).
 pub const INDENT_OUT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_out");
 /// One step in for the paragraphs of the selection (`PROSE-UI-267`).
@@ -114,6 +121,9 @@ properties! {
     INDENT_LEFT: INDENT_LEFT, "Left indent", "Retrait gauche";
     INDENT_FIRST: INDENT_FIRST, "First-line indent", "Retrait de premi\u{e8}re ligne";
     LONE_LINES: LONE_LINES, "Widows and orphans", "Veuves et orphelines";
+    DROP_CAP: DROP_CAP, "Drop cap", "Lettrine";
+    DROP_CAP_LINES: DROP_CAP_LINES, "Drop cap lines", "Lignes de la lettrine";
+    DROP_CAP_FONT: DROP_CAP_FONT, "Drop cap font", "Police de la lettrine";
     INDENT_OUT: INDENT_OUT, "Decrease indent", "Diminuer le retrait";
     INDENT_IN: INDENT_IN, "Increase indent", "Augmenter le retrait";
     KIND: KIND, "Paragraph style", "Style de paragraphe";
@@ -373,6 +383,84 @@ pub enum TextValue {
     Indent(crate::message::IndentStep),
     /// A default font of the document. It needs no selection.
     DefaultFont(crate::message::DefaultFont),
+    /// The fields of the drop cap every paragraph of the selection takes
+    /// (`PROSE-UI-446`).
+    DropCap(crate::message::DropCapEdit),
+}
+
+/// The three places the drop cap control offers (`PROSE-UI-446`).
+pub const DROP_CAP_PLACES: [(crate::message::DropCapPlace, ambre_commands::TitleWords); 3] = [
+    (
+        crate::message::DropCapPlace::Off,
+        ambre_commands::TitleWords {
+            en: "None",
+            fr: "Aucune",
+        },
+    ),
+    (
+        crate::message::DropCapPlace::Dropped,
+        ambre_commands::TitleWords {
+            en: "Dropped",
+            fr: "Dans le texte",
+        },
+    ),
+    (
+        crate::message::DropCapPlace::InMargin,
+        ambre_commands::TitleWords {
+            en: "In margin",
+            fr: "Dans la marge",
+        },
+    ),
+];
+
+/// The fonts the drop cap control offers for its letter, the paragraph's
+/// own first (`PROSE-UI-446`).
+pub const DROP_CAP_FONTS: [(Option<ambre_core::FontFamily>, ambre_commands::TitleWords); 4] = [
+    (
+        None,
+        ambre_commands::TitleWords {
+            en: "Paragraph font",
+            fr: "Police du paragraphe",
+        },
+    ),
+    (
+        Some(ambre_core::FontFamily::Serif),
+        ambre_commands::TitleWords {
+            en: "Serif",
+            fr: "Serif",
+        },
+    ),
+    (
+        Some(ambre_core::FontFamily::Sans),
+        ambre_commands::TitleWords {
+            en: "Sans serif",
+            fr: "Sans serif",
+        },
+    ),
+    (
+        Some(ambre_core::FontFamily::Mono),
+        ambre_commands::TitleWords {
+            en: "Monospace",
+            fr: "Chasse fixe",
+        },
+    ),
+];
+
+/// The write one choice of the drop cap control makes: the field it names,
+/// and no other (`PROSE-UI-446`).
+#[must_use]
+pub fn drop_cap_write(
+    place: Option<crate::message::DropCapPlace>,
+    lines: Option<ambre_core::Bounded<crate::message::DropCapLines>>,
+    font: Option<Option<ambre_core::FontFamily>>,
+) -> TextValue {
+    use crate::message::LetterFont;
+    TextValue::DropCap(crate::message::DropCapEdit {
+        place,
+        lines,
+        font: font.map(|font| font.map_or(LetterFont::Paragraph, LetterFont::Family)),
+        distance: None,
+    })
 }
 
 /// The line spacings the paragraph section offers. `None` is the

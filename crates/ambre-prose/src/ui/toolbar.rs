@@ -299,6 +299,9 @@ impl ProseUiState {
                 },
             });
         }
+        if id == crate::ui::commands::DROP_CAP {
+            return self.drop_cap_toggle();
+        }
         let (anchor, focus) = self.selection()?;
         if id == crate::ui::commands::CLEAR_FORMATTING {
             return Some(ProseCommand::ClearSelectionMarks { anchor, focus });
@@ -317,6 +320,39 @@ impl ProseUiState {
             } else {
                 MarkAction::Apply
             },
+        })
+    }
+
+    /// The palette's Drop cap: a dropped letter of three lines over every
+    /// paragraph of the selection, or of the caret, and none when the first
+    /// of them has one (`PROSE-UI-448`).
+    fn drop_cap_toggle(&self) -> Option<ProseCommand> {
+        use crate::message::{DropCapEdit, DropCapLines, DropCapPlace};
+        let (anchor, focus) = self.selection().or_else(|| {
+            let cursor = self.cursor.as_ref()?;
+            let spot = (cursor.block_id, cursor.offset);
+            Some((spot, spot))
+        })?;
+        let on = self
+            .run_of(anchor.0)
+            .and_then(|run| run.style())
+            .is_some_and(|style| style.drop_cap.is_some());
+        let edit = if on {
+            DropCapEdit {
+                place: Some(DropCapPlace::Off),
+                ..DropCapEdit::default()
+            }
+        } else {
+            DropCapEdit {
+                place: Some(DropCapPlace::Dropped),
+                lines: Some(ambre_core::Bounded::<DropCapLines>::of_u8::<3>()),
+                ..DropCapEdit::default()
+            }
+        };
+        Some(ProseCommand::SetSelectionDropCap {
+            anchor,
+            focus,
+            edit,
         })
     }
 
@@ -442,6 +478,11 @@ impl ProseUiState {
                 anchor,
                 focus,
                 step,
+            }),
+            TextValue::DropCap(edit) => Some(ProseCommand::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
             }),
             TextValue::DefaultFont(..) => None,
         }

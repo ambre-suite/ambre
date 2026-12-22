@@ -289,6 +289,8 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 :root[data-theme="dark"] .page{background:#fbf8f2}
 .page h2{font-family:var(--font-content);font-size:21px;margin:0 0 14px;letter-spacing:-.01em;color:#1f1b16}
 .page p{margin:0 0 9pt}
+/* A drop cap: the letter spans three lines, its top on the cap height of the first (PROSE-FEAT-439) */
+.page .dropcap{float:left;font-size:4.1em;line-height:.78;margin:.07em .06em 0 0;color:#1f1b16}
 .margins{position:absolute;inset:44px 46px;border:1px dashed #b4530b55;pointer-events:none}
 /* The ruler band (features/ambre-spec-prose-ruler.md): a row on the canvas's top edge, as wide as the
    canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded and
@@ -657,7 +659,7 @@ const APP={
   selPanel:()=>""
    +sec("Paragraph style",field("Body ▾"))
    +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",colourRow()))
-   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`))
+   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`)+row("Drop cap",`<div><div class="segi" role="group" aria-label="Drop cap"><button aria-pressed="false">None</button><button aria-pressed="true">Dropped</button><button aria-pressed="false">In margin</button></div><div class="grid2" style="margin-top:6px">${mini("Lines","3 ▾")}${mini("Font","Paragraph ▾")}</div></div>`))
    +sec("Actions",acts(["link","comment","erase"]),true),
   /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
   caretTitle:"Caret",caretCtx:"no selection · paragraph 2",
@@ -981,7 +983,7 @@ function proseCanvas(phone){
   return `${ruled?rulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px"':""}><div class="page" style="transform:scale(${phone?1:z})">
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
     <h2>Meeting of 12 December</h2>
-    <p>Dear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
+    <p><span class="dropcap">D</span>ear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
     <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
     ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee</p>`}
   </div></div>`;
