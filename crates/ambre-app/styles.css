@@ -6596,6 +6596,33 @@ body {
 .ambre-toast.warning { border-left-color: var(--warning); }
 .ambre-toast.error   { border-left-color: var(--error); }
 
+/* A toast that offers an action, such as Undo: the message, then a quiet
+   accent button at the end of the line (`CHROME-652`). */
+.ambre-toast:has(.ambre-toast-action) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+}
+.ambre-toast-message {
+    flex: 1;
+    min-width: 0;
+}
+.ambre-toast-action {
+    flex: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    cursor: pointer;
+}
+.ambre-toast-action:hover,
+.ambre-toast-action:focus-visible {
+    background: var(--surface-2);
+}
+
 @keyframes ambre-toast-in {
     from {
         opacity: 0;

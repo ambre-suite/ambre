@@ -21,6 +21,8 @@ other six documents of the DOM side.
 |---|---|---|---|---|---|---|
 | `CHROME-006` | `INV` | A toast MUST be announced to a screen reader, unless another line of the page announces its words (`CHROME-136`). | this spec section 2; `ambre-spec-launcher.md`, `CHROME-136` | `ambre_chrome::chrome_ui::toast_host_is_an_aria_live_region` -- it reads the host's role and its politeness back off a real `document`, so a host that stopped being a live region fails | none | verified |
 | `CHROME-065` | `INV` | Announcing a toast MUST NOT move focus. | this spec section 2, the pattern table; this spec section 3, row 4 | `ambre_chrome::chrome_ui::a_toast_leaves_the_focus_where_it_was` -- it focuses a control, raises a toast, and reads the focused element back once the toast is in the page | none | verified |
+| `CHROME-652` | `INV` | The action of a toast MUST be a button that the keyboard reaches, and a press MUST run it once. | this spec section 2, the pattern table | `ambre_chrome::toast_ui::a_toast_action_is_a_button_that_runs_once_and_dismisses` -- wasm tier, the button is in the tab order, one press runs it and dismisses the toast | none | verified |
+| `CHROME-653` | `INV` | A toast that offers an action MUST stay while the focus or the pointer is in it. | this spec section 2, the pattern table | `ambre_chrome::toast_ui::a_toast_action_stays_while_it_holds_the_focus` -- wasm tier, the toast outlives two dwells with the focus on its button, then leaves | none | verified |
 | `CHROME-022` | `INV` | A control carrying no text MUST carry an accessible name. | this spec section 2 | `ambre_chrome::chrome_ui::format_toggle_reflects_pressed_and_reports_clicks` -- its first assertion reads the accessible name off an icon-only toggle | none | verified |
 | `CHROME-066` | `INV` | A control with two states MUST report which one it is in. | this spec section 2 | `ambre_chrome::chrome_ui::format_toggle_reflects_pressed_and_reports_clicks` -- it reads the pressed state at false, after the signal rises, and after it falls; ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves, so an alias, a re-export and a macro name what they reach. It refuses a pressed, expanded, checked or selected state whose value turns a `false` into `None` through `then_some` or `then`, which drops the attribute (`ambre_primitives::driver::chrome::a_two_state_attribute_whose_false_state_drops_it_is_refused`) | none | verified |
 | `CHROME-069` | `INV` | A menu trigger MUST declare that it opens a menu. | this spec section 2, the pattern table | `ambre_chrome::chrome_ui::zoom_chip_renders_readout_from_signal_and_starts_collapsed` -- it reads the trigger's popup declaration off the mounted button | none | verified |
@@ -39,7 +41,7 @@ other six documents of the DOM side.
   `ambre-spec-budgets.md` budgets no chrome operation.
 * **Boundary.** none: an announcement carries what the user already sees on their own screen, into
   their own page. It reaches no relay and crosses no thread.
-* **Verification.** 14 `verified`, 1 `unimplemented`. Every row is an `INV` or an `OBS`. This
+* **Verification.** 16 `verified`, 1 `unimplemented`. Every row is an `INV` or an `OBS`. This
   document owns no gesture, the components belong to `ambre-spec-chrome.md`, and the announcement
   belongs to the view that draws.
 
@@ -70,6 +72,7 @@ toolkit and inherited by every application.
 | the modal | the platform's modal element: the focus trap, the inertness and Escape come with it |
 | the floating menu | a menu with a roving focus, arrow keys, Home and End, first-letter jump, and Escape |
 | the toasts | one polite live region for the whole application, so a message is read and focus stays put |
+| a toast that offers an action, such as Undo | a button in the tab order; the toast stays while the focus or the pointer is in it (`CHROME-652`, `CHROME-653`) |
 | a menu trigger | it declares that it opens a menu, and reports whether it is open |
 | an icon-only control | an accessible name, and a pressed state when it has two states |
 | a value menu | each entry reports whether it is the chosen one |

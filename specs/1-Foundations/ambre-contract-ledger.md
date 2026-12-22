@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6495 rows: 6056 shipped, of which 18 loose. 439 unbuilt.**
+**6497 rows: 6058 shipped, of which 18 loose. 439 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2454 | 625 | 1059 | 1153 | 747 | 6038 |
+| `verified` | 2456 | 625 | 1059 | 1153 | 747 | 6040 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 144 | 60 | 33 | 33 | 169 | 439 |
@@ -36,7 +36,7 @@
 
 | Document | Rows | Shipped | `verified` | Loose | Unbuilt |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| `ambre-spec-accessibility.md` | 15 | 14 | 14 |  | 1 |
+| `ambre-spec-accessibility.md` | 17 | 16 | 16 |  | 1 |
 | `ambre-spec-adaptive-layout.md` | 9 | 7 | 7 |  | 2 |
 | `ambre-spec-architecture.md` | 144 | 144 | 135 | 9 |  |
 | `ambre-spec-broadcast.md` | 32 | 32 | 32 |  |  |
@@ -205,7 +205,7 @@
 
 | Document | Ids |
 | :--- | :--- |
-| `ambre-spec-accessibility.md` | CHROME-006,022..029,065..070 |
+| `ambre-spec-accessibility.md` | CHROME-006,022..029,065..070,652..653 |
 | `ambre-spec-adaptive-layout.md` | CHROME-030..034,056..058,117 |
 | `ambre-spec-architecture.md` | ARCH-001..144 |
 | `ambre-spec-broadcast.md` | SRV-010,042..051,072..073,087..089,097..099,102,161..162,164,166,183,185..186,237,258,269,301,350 |

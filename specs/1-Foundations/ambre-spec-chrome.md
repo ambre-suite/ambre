@@ -193,7 +193,7 @@ from the bar over its selection, so it lays out no command bar.
 | the shell | the grid above, and the canvas cell | built |
 | the floating menu | placement, flip, roving focus, first-letter typeahead, Escape and click-outside | built |
 | the modal | the native dialog element, plus the pause and resume of the frame loop | built |
-| the toasts | four severities, a dwell per severity, dismiss on click, one live region | built |
+| the toasts | four severities, a dwell per severity, dismiss on click, one live region, one optional action button | built |
 | the status chips | the caption, the zoom read-out with its preset menu, the frame read-out with a panel the application supplies | built |
 | the formatting controls | a toggle, a size select, a family picker, a colour popover, and a debouncer for a drag | built |
 | the format bar | the bar over a selection, which Prose and Murmure hand their controls | built |
@@ -261,6 +261,7 @@ that mounts them is `crates/ambre-app/src/shell/app_root/root.rs`, and the belt 
 | Escape or a backdrop click on a modal | the modal closes and the canvas resumes |
 | an action reports something | a toast appears, and dismisses itself after four seconds, seven for an error |
 | a click on a toast | it dismisses immediately |
+| a press on the action of a toast | the action runs once and the toast leaves; the toast waits while the focus or the pointer is in it |
 | a click on the zoom chip | the preset ladder opens above it, the current factor marked, then the fit commands and a note (`CHROME-271`); each step 35 px tall (`CHROME-601`) |
 | `Ctrl+Alt+0` or `Ctrl+Shift+0`, or `Shift+1` on a board | Fit to window, as its row of the zoom menu runs it (`CHROME-387`, `CHROME-388`) |
 | `Shift+2` on a board | the zoom to the selection, as its row of the zoom menu runs it (`CHROME-279`) |

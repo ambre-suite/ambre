@@ -5853,3 +5853,6 @@ ambre-prose | src/ui/format_source.rs | crate::ui::format_source | points() | re
 ambre-prose | src/ui/format_source.rs | crate::ui::format_source | property_words() | ret | &'static str	free-text	The translated words a property of the format source reads as.
 ambre-prose | src/ui/format_source.rs | crate::ui::format_source | spoken() | ret | String	free-text	The line a screen reader hears for a row of the format source.
 ambre-prose | src/ui/format_source.rs | crate::ui::format_source | value_words() | ret | String	free-text	The words a value of the format source reads as.
+ambre-chrome | src/toast.rs | crate::toast | ToastAction.label | field | String	free-text	The translated words of the button of a toast action.
+ambre-chrome | src/toast.rs | crate::toast | Toasts::add(message) | param | String	free-text	text, label or user content
+ambre-chrome | src/toast.rs | crate::toast | Toasts::raise_with_action(message) | param | impl Into<String>	free-text	text, label or user content
