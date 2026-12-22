@@ -305,6 +305,7 @@ impl Reader {
                 if let Some(Frame::Row { cells }) = self.frames.last_mut() {
                     cells.push(IrTableCell {
                         styled: OwnStyle::Plain,
+                        fill: None,
                         border: None,
                         blocks: vec![IrBlock::Paragraph {
                             style: None,

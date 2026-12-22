@@ -154,6 +154,7 @@ impl ProseState {
                 heights,
                 whole,
                 borders,
+                fills,
                 headers,
                 place,
                 ..
@@ -250,6 +251,23 @@ impl ProseState {
                                 if let Err(e) = self.write_edges(cell, &[side], edge) {
                                     return Err(Self::err_write(e));
                                 }
+                            }
+                        }
+                    }
+                    // Each fill lands as the cell's own (`PROSE-IO-186`).
+                    let tree = document::blocks(&self.doc);
+                    for (cells, row_fills) in grid.cells.iter().zip(fills) {
+                        for (cell, fill) in cells.iter().zip(row_fills) {
+                            let Some(fill) = fill else { continue };
+                            let Some(attrs) =
+                                document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
+                            else {
+                                continue;
+                            };
+                            if let Err(e) =
+                                attrs.insert(document::AttrKey::CellBg, fill.to_string())
+                            {
+                                return Err(Self::err_write(e));
                             }
                         }
                     }

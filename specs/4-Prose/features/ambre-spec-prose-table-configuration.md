@@ -41,6 +41,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_height_a_row_keeps` | none | verified |
 | `PROSE-IO-178` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_docx::fixtures::a_word_table_style_lands_as_the_format_of_each_cell` | none | verified |
 | `PROSE-IO-179` | `IO` | A border line that Prose cannot draw MUST land as a solid line of its width. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_docx::fixtures::a_line_prose_cannot_draw_lands_as_a_solid_line_of_its_width` | none | verified |
+| `PROSE-IO-186` | `IO` | A Word or OpenDocument export then import MUST return the fill of each cell. An HTML export MUST write it, and a Markdown export MUST report it. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_fill_of_a_cell`; `ambre_convert::engine::prose::html_write::tests::a_filled_cell_leaves_html_with_its_fill`; `ambre_convert::engine::prose::md_write::tests::a_filled_cell_is_reported_in_markdown` | none | verified |
 | `PROSE-UI-437` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::the_entry_opens_a_grid_that_shades_and_names_the_size` | none | verified |
 | `PROSE-UI-438` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | `ambre_prose::tests::chrome_table_picker::the_picker_of_the_caret_hangs_where_the_view_puts_it`; `ambre_prose::ui::table_picker::tests::the_picker_opens_under_the_caret_and_a_pick_closes_it`; `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
 | `PROSE-UI-439` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::two_steppers_and_insert_follow_the_grid` | none | verified |
@@ -168,7 +169,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 72 `verified`, 5 `unimplemented`. Every gesture of section 3 is built as a
+* **Verification.** 73 `verified`, 5 `unimplemented`. Every gesture of section 3 is built as a
   command. The view holds and tints the selection of cells, and the panel, the bar, the menu and
   the size picker show the table. The two file formats are not.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.
@@ -290,7 +291,8 @@ insert inside the header rows moves the count with it (`PROSE-FEAT-431`, `PROSE-
 | a table style | read: flattened to each cell (`PROSE-IO-178`); never written | read: the automatic style; never written |
 
 A line Word draws and Prose does not, a wave or a triple line, lands as a solid line of its width
-(`PROSE-IO-179`). The import report names it (`PROSE-IO-004`).
+(`PROSE-IO-179`). The import report names it (`PROSE-IO-004`). A fill leaves HTML as the
+`background-color` of its cell. Markdown has no fill, so its export reports one (`PROSE-IO-186`).
 
 **Code:** the commands extend `crates/ambre-prose/src/logic/tables.rs`. The panel sections extend
 `crates/ambre-prose/src/chrome/panel.rs` and mount the shared component of `ambre-chrome`.

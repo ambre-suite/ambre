@@ -688,6 +688,7 @@ mod word {
                         min_height: None,
                         cant_split: ambre_prose_form::RowSplit::Splits,
                         cells: vec![IrTableCell {
+                            fill: None,
                             border: None,
                             styled: OwnStyle::Styled,
                             blocks: Vec::new(),

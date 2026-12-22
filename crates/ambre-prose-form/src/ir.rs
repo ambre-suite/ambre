@@ -519,9 +519,12 @@ pub struct IrTableRow {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableCell {
-    /// The cell carries a fill, a padding or a vertical alignment, which no
-    /// other field carries.
+    /// The cell carries a padding or a vertical alignment, which no other
+    /// field carries.
     pub styled: OwnStyle,
+    /// The colour the cell is filled with, or none (`PROSE-IO-186`).
+    #[serde(default)]
+    pub fill: Option<ambre_core::Rgb>,
     /// The four edges of the cell, each with its width, its line and its
     /// colour (`PROSE-IO-173`).
     #[serde(default)]

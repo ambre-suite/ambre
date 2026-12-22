@@ -425,6 +425,7 @@ impl Writer<'_> {
                                     blocks.push(Block::Paragraph(Paragraph::default()));
                                 }
                                 TableCell {
+                                    fill: cell.fill,
                                     border: cell.border,
                                     blocks,
                                     ..TableCell::default()

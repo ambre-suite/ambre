@@ -203,3 +203,32 @@ fn a_round_trip_returns_the_height_a_row_keeps() {
         assert_eq!(heights, vec![None, Some(36.0), None], "{package:?}");
     }
 }
+
+/// `PROSE-IO-186`: a Word or OpenDocument export then import returns the
+/// fill of a cell. A cell with no fill comes back with none.
+#[test]
+fn a_round_trip_returns_the_fill_of_a_cell() {
+    use crate::message::CellFormat;
+    let peach = Rgb::from_bits(0x00ff_cc99);
+    for package in [TextPackage::Word, TextPackage::OpenDocument] {
+        let (mut state, table) = plain_table();
+        state.handle_command(ProseCommand::FormatTableCells {
+            table_id: block_id(table),
+            start: pos((1, 0)),
+            end: pos((1, 1)),
+            format: CellFormat::Fill(Some(peach)),
+        });
+        let again = round_trip(&mut state, package);
+        let tree = document::blocks(again.document());
+        let table = the_table(&again);
+        let fill = |row, col| {
+            let cell = crate::logic::tables::tests::cell_at(&again, table, row, col);
+            crate::logic::layout::pass::cell_style(&tree, &cell)
+                .fill
+                .map(|fill| fill.rgb())
+        };
+        assert_eq!(fill(1, 0), Some(peach), "{package:?}");
+        assert_eq!(fill(1, 1), Some(peach), "{package:?}");
+        assert_eq!(fill(0, 0), None, "{package:?}");
+    }
+}

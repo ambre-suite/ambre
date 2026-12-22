@@ -28,7 +28,8 @@ impl Reader<'_> {
                         .cells
                         .iter()
                         .map(|cell| IrTableCell {
-                            styled: OwnStyle::from_bool(cell.fill.is_some()),
+                            styled: OwnStyle::Plain,
+                            fill: cell.fill,
                             border: cell.border,
                             blocks: self.blocks(&cell.blocks),
                         })

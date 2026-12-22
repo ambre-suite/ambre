@@ -69,6 +69,9 @@ pub(in crate::logic) enum ImportOp {
         whole: Vec<ambre_prose_form::RowSplit>,
         /// The border each cell of the source draws, cell for cell.
         borders: Vec<Vec<Option<ambre_prose_form::CellBorder>>>,
+        /// The fill of each cell of the source, cell for cell
+        /// (`PROSE-IO-186`).
+        fills: Vec<Vec<Option<ambre_core::Rgb>>>,
         /// The rows that lead the table as its header (`PROSE-IO-175`).
         headers: Len<Row>,
         /// Where the table sits in the text column (`PROSE-IO-176`).
@@ -310,6 +313,10 @@ impl Builder<'_, '_> {
                         .iter()
                         .map(|row| row.cells.iter().map(|cell| cell.border).collect())
                         .collect(),
+                    fills: rows
+                        .iter()
+                        .map(|row| row.cells.iter().map(|cell| cell.fill).collect())
+                        .collect(),
                     // A header row below a body row is a body row, as a
                     // count of top rows holds them.
                     headers: Len::<Row>::of(
@@ -467,18 +474,14 @@ impl Builder<'_, '_> {
     }
 }
 
-/// A cell stores a look the form carries no field for: a fill, a padding
-/// or a vertical alignment (`PROSE-IO-004`). Its edges leave in its border
-/// (`PROSE-IO-173`).
+/// A cell stores a look the form carries no field for: a padding or a
+/// vertical alignment (`PROSE-IO-004`). Its edges leave in its border
+/// (`PROSE-IO-173`), and its fill in its own field (`PROSE-IO-186`).
 pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID) -> bool {
     document::attrs_read(tree, cell).is_some_and(|attrs| {
-        [
-            document::AttrKey::CellBg,
-            document::AttrKey::Padding,
-            document::AttrKey::VAlign,
-        ]
-        .iter()
-        .any(|key| attrs.contains(*key))
+        [document::AttrKey::Padding, document::AttrKey::VAlign]
+            .iter()
+            .any(|key| attrs.contains(*key))
     })
 }
 

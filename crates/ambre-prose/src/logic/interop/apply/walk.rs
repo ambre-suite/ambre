@@ -599,6 +599,9 @@ impl ProseState {
                                 .iter()
                                 .map(|cell| IrTableCell {
                                     styled: OwnStyle::from_bool(cell_styled(tree, cell)),
+                                    fill: crate::logic::layout::pass::cell_style(tree, cell)
+                                        .fill
+                                        .map(|fill| fill.rgb()),
                                     border: cell_border(tree, cell, rules),
                                     blocks: self.walk_children(tree, Some(*cell), maps, depth),
                                 })

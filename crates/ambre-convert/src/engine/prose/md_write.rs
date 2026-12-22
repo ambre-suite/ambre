@@ -254,7 +254,7 @@ impl Writer {
     fn table(&mut self, rows: &[IrTableRow], indent: &Indent) {
         for cell in rows.iter().flat_map(|row| &row.cells) {
             // The format carries no edge either.
-            if cell.styled == OwnStyle::Styled || cell.border.is_some() {
+            if cell.styled == OwnStyle::Styled || cell.border.is_some() || cell.fill.is_some() {
                 self.report.unsupported(UnsupportedFeature::CellFormatting);
             }
         }

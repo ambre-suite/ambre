@@ -125,11 +125,13 @@ fn representable() -> ProseIr {
                     cant_split: crate::RowSplit::Splits,
                     cells: vec![
                         IrTableCell {
+                            fill: None,
                             border: Some(grid_line()),
                             styled: OwnStyle::Plain,
                             blocks: vec![para(vec![IrRun::plain("a")])],
                         },
                         IrTableCell {
+                            fill: None,
                             border: Some(grid_line()),
                             styled: OwnStyle::Plain,
                             blocks: vec![para(vec![IrRun::plain("b")])],

@@ -327,11 +327,17 @@ impl Writer<'_> {
         for row in rows {
             self.out.push_str("<tr>");
             for cell in &row.cells {
-                // The format carries no edge either.
+                // The format carries no edge either. A fill leaves as the
+                // ground of the cell (`PROSE-IO-186`).
                 if cell.styled == OwnStyle::Styled || cell.border.is_some() {
                     self.report.unsupported(UnsupportedFeature::CellFormatting);
                 }
-                self.out.push_str("<td>\n");
+                match cell.fill {
+                    Some(fill) => {
+                        let _ = writeln!(self.out, "<td style=\"background-color:{fill}\">");
+                    }
+                    None => self.out.push_str("<td>\n"),
+                }
                 self.blocks(&cell.blocks, headings);
                 self.out.push_str("</td>");
             }
