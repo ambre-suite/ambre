@@ -24,7 +24,8 @@
 // ============================================================================
 
 use ambre_commands::{
-    Command, ExportGlyph, FunctionKey, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys, shared,
+    Command, ExportGlyph, FunctionKey, Home, Key, KeyBinding, KeyChar, Locale, ModifierKeys,
+    shared, words,
 };
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
@@ -34,29 +35,27 @@ use crate::ui::menu_bar;
 use crate::ui::palette;
 
 /// Describe one command per line. A line names its constant and the identity
-/// it describes. Its label follows in English, then in French. Its icon, its
-/// chord, its category and its home region come last (`CHROME-148`). A line
-/// may end with `=> "...", "..."`, the tooltip line of its icon in English
-/// then in French (`CHROME-185`). A second label for a command cannot be
+/// it describes. Its label follows as `words!`, which the catalogue
+/// translates (`SETTINGS-074`). Its icon, its chord, its category and its
+/// home region come last (`CHROME-148`). A line may end with
+/// `=> words!("...")`, the tooltip line of its icon (`CHROME-185`). A second label for a command cannot be
 /// written without a second line here.
 macro_rules! describe {
     (@description) => { None };
-    (@description $text:literal, $text_fr:literal) => {
-        Some(ambre_commands::TitleWords { en: $text, fr: $text_fr })
-    };
-    ($($title_fn:ident: $id:expr, $label:literal, $fr:literal, $icon:expr, $chords:expr, $category:expr, $home:ident $(=> $text:literal, $text_fr:literal)?;)*) => {
+    (@description $text:expr) => { Some($text) };
+    ($($title_fn:ident: $id:expr, $title:expr, $icon:expr, $chords:expr, $category:expr, $home:ident $(=> $text:expr)?;)*) => {
         /// Every command Toile contributes, described once. Every view of a
         /// command reads its label and its icon here (`UI-THREAD-019`).
         pub const COMMANDS: &[Command] = &[
             $(Command {
                 id: $id,
-                title: ambre_commands::TitleWords { en: $label, fr: $fr },
+                title: $title,
                 icon: $icon,
                 trigger: ambre_commands::Trigger::Chords,
                 keybindings: $chords,
                 category: $category,
                 home: Home::$home,
-                description: describe!(@description $($text, $text_fr)?),
+                description: describe!(@description $($text)?),
             },)*
         ];
     };
@@ -102,78 +101,78 @@ pub const PALETTE: StaticKey<Commands> = StaticKey::<Commands>::new("toile.palet
 // cluster and the tool buttons of `chrome::palette`. Nine of them were written
 // twice, once for the menu bar and once for the right-click menu.
 describe! {
-    CUT: menu::CUT, "Cut", "Couper", Some(StaticKey::<Icons>::new("content-cut")), shared::CUT_CHORDS, CLIPBOARD, ContextMenu;
-    COPY: menu::COPY, "Copy", "Copier", Some(StaticKey::<Icons>::new("content-copy")), shared::COPY_CHORDS, CLIPBOARD, ContextMenu;
-    PASTE: menu::PASTE, "Paste", "Coller", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_CHORDS, CLIPBOARD, ContextMenu;
-    DUPLICATE: menu::DUPLICATE, "Duplicate", "Dupliquer", Some(StaticKey::<Icons>::new("content-duplicate")), &[KeyBinding::primary(KeyChar::D)], CLIPBOARD, ContextPanel;
-    GROUP: menu::GROUP, "Group", "Grouper", Some(StaticKey::<Icons>::new("group")), &[KeyBinding::primary(KeyChar::G)], OBJECT, ContextPanel;
-    LOCK: menu::LOCK, "Lock", "Verrouiller", Some(StaticKey::<Icons>::new("lock")), &[KeyBinding::primary_shift(KeyChar::L)], OBJECT, ContextPanel;
-    ZOOM_IN: menu_bar::ZOOM_IN, "Zoom in", "Zoom avant", Some(StaticKey::<Icons>::new("plus")), shared::ZOOM_IN_CHORDS, VIEW, StatusBar;
-    ZOOM_OUT: menu_bar::ZOOM_OUT, "Zoom out", "Zoom arri\u{e8}re", Some(StaticKey::<Icons>::new("minus")), shared::ZOOM_OUT_CHORDS, VIEW, StatusBar;
-    ZOOM_RESET: menu_bar::ZOOM_RESET, "Zoom to 100%", "Zoom \u{e0} 100\u{a0}%", None, shared::ZOOM_RESET_CHORDS, VIEW, StatusBar;
-    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, "Zoom to selection", "Zoomer sur la s\u{e9}lection", Some(StaticKey::<Icons>::new("selection-search")), ZOOM_TO_SELECTION_CHORDS, VIEW, StatusBar;
-    GRID: menu_bar::GRID, "Show grid", "Afficher la grille", Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
-    IMPORT_FILE: menu_bar::IMPORT_FILE, "Import a file...", "Importer un fichier...", Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
-    LINK_SET: menu_bar::LINK_SET, "Link...", "Lien...", Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
-    DELETE: menu::DELETE, "Delete", "Supprimer", Some(StaticKey::<Icons>::new("delete")), &[DEL], CLIPBOARD, ContextPanel;
-    UNGROUP: menu::UNGROUP, "Ungroup", "Dissocier", Some(StaticKey::<Icons>::new("ungroup")), &[KeyBinding::primary_shift(KeyChar::G)], OBJECT, ContextPanel;
-    BRING_FRONT: menu::BRING_FRONT, "Bring to front", "Mettre au premier plan", Some(StaticKey::<Icons>::new("arrange-bring-to-front")), &[KeyBinding::primary_shift(KeyChar::new(']'))], OBJECT, ContextPanel;
-    FORWARD: menu::FORWARD, "Bring forward", "Avancer", Some(StaticKey::<Icons>::new("arrange-bring-forward")), &[KeyBinding::primary(KeyChar::new(']'))], OBJECT, ContextPanel;
-    BACKWARD: menu::BACKWARD, "Send backward", "Reculer", Some(StaticKey::<Icons>::new("arrange-send-backward")), &[KeyBinding::primary(KeyChar::new('['))], OBJECT, ContextPanel;
-    SEND_BACK: menu::SEND_BACK, "Send to back", "Mettre \u{e0} l'arri\u{e8}re-plan", Some(StaticKey::<Icons>::new("arrange-send-to-back")), &[KeyBinding::primary_shift(KeyChar::new('['))], OBJECT, ContextPanel;
-    UNLOCK: menu::UNLOCK, "Unlock", "D\u{e9}verrouiller", Some(StaticKey::<Icons>::new("lock-open-variant")), &[], OBJECT, ContextPanel;
-    ALIGN_LEFT: menu::ALIGN_LEFT, "Align left", "Aligner \u{e0} gauche", Some(StaticKey::<Icons>::new("align-horizontal-left")), &[], OBJECT, ContextPanel;
-    ALIGN_HCENTER: menu::ALIGN_HCENTER, "Align horizontal centres", "Centrer horizontalement", Some(StaticKey::<Icons>::new("align-horizontal-center")), &[], OBJECT, ContextPanel;
-    ALIGN_RIGHT: menu::ALIGN_RIGHT, "Align right", "Aligner \u{e0} droite", Some(StaticKey::<Icons>::new("align-horizontal-right")), &[], OBJECT, ContextPanel;
-    ALIGN_TOP: menu::ALIGN_TOP, "Align top", "Aligner en haut", Some(StaticKey::<Icons>::new("align-vertical-top")), &[], OBJECT, ContextPanel;
-    ALIGN_VCENTER: menu::ALIGN_VCENTER, "Align vertical centres", "Centrer verticalement", Some(StaticKey::<Icons>::new("align-vertical-center")), &[], OBJECT, ContextPanel;
-    ALIGN_BOTTOM: menu::ALIGN_BOTTOM, "Align bottom", "Aligner en bas", Some(StaticKey::<Icons>::new("align-vertical-bottom")), &[], OBJECT, ContextPanel;
-    DISTRIBUTE_H: menu::DISTRIBUTE_H, "Distribute horizontally", "R\u{e9}partir horizontalement", Some(StaticKey::<Icons>::new("align-horizontal-distribute")), &[], OBJECT, ContextPanel;
-    DISTRIBUTE_V: menu::DISTRIBUTE_V, "Distribute vertically", "R\u{e9}partir verticalement", Some(StaticKey::<Icons>::new("align-vertical-distribute")), &[], OBJECT, ContextPanel;
-    ADD_TO_FRAME: menu::ADD_TO_FRAME, "Add to frame", "Ajouter au cadre", Some(StaticKey::<Icons>::new("image-frame")), &[], OBJECT, ContextPanel;
-    REMOVE_FROM_FRAME: menu::REMOVE_FROM_FRAME, "Remove from frame", "Retirer du cadre", Some(StaticKey::<Icons>::new("selection-drag")), &[], OBJECT, ContextPanel;
-    EXPORT_FRAME_PNG: menu::EXPORT_FRAME_PNG, "Export frame as PNG", "Exporter le cadre en PNG", Some(StaticKey::<Icons>::new("file-image-outline")), &[], OBJECT, ContextPanel;
-    EDIT_TEXT: menu::EDIT_TEXT, "Text", "Texte", Some(StaticKey::<Icons>::new("format-text")), &[KeyBinding::new(ModifierKeys::NONE, Key::Enter)], OBJECT, ContextPanel => "Edits the text of the shape", "Modifie le texte de la forme";
-    SELECT_ALL: menu::SELECT_ALL, "Select all", "Tout s\u{e9}lectionner", Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
-    REACT_THUMBSUP: menu::REACT_THUMBSUP, "React: thumbs up", "R\u{e9}agir\u{a0}: pouce lev\u{e9}", Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;
-    REACT_HEART: menu::REACT_HEART, "React: heart", "R\u{e9}agir\u{a0}: c\u{153}ur", Some(StaticKey::<Icons>::new("heart")), &[], REACTION, ContextPanel;
-    REACT_CHECK: menu::REACT_CHECK, "React: check", "R\u{e9}agir\u{a0}: coche", Some(StaticKey::<Icons>::new("check")), &[], REACTION, ContextPanel;
-    REACT_PARTY: menu::REACT_PARTY, "React: celebrate", "R\u{e9}agir\u{a0}: bravo", Some(StaticKey::<Icons>::new("party-popper")), &[], REACTION, ContextPanel;
-    REACT_CLEAR: menu::REACT_CLEAR, "Clear my reaction", "Retirer ma r\u{e9}action", Some(StaticKey::<Icons>::new("close")), &[], REACTION, ContextPanel;
-    UNDO: menu_bar::UNDO, "Undo", "Annuler", None, shared::UNDO_CHORDS, HISTORY, AmbreMenu;
-    REDO: menu_bar::REDO, "Redo", "R\u{e9}tablir", None, shared::REDO_CHORDS, HISTORY, AmbreMenu;
-    ZOOM_FIT: menu_bar::ZOOM_FIT, "Fit to window", "Ajuster \u{e0} la fen\u{ea}tre", Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;
-    POINTER_AUTO: menu_bar::POINTER_AUTO, "Pointer: automatic", "Pointeur\u{a0}: automatique", None, &[], ACCOUNT, AvatarMenu;
-    POINTER_MOUSE: menu_bar::POINTER_MOUSE, "Pointer: mouse (wheel zooms)", "Pointeur\u{a0}: souris (la molette zoome)", None, &[], ACCOUNT, AvatarMenu;
-    POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, "Pointer: trackpad (wheel pans)", "Pointeur\u{a0}: pav\u{e9} tactile (la molette d\u{e9}place)", None, &[], ACCOUNT, AvatarMenu;
-    SNAP: menu_bar::SNAP, "Snap to the grid", "Aimanter \u{e0} la grille", Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
-    PRESENT_START: menu_bar::PRESENT, "Start presentation", "Lancer la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("presentation")), &[F5], PRESENT, AmbreMenu;
-    LINK_CLEAR: menu_bar::LINK_CLEAR, "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
-    SAVE_FILE: menu_bar::SAVE_FILE, "Save to a file (.ambre, not encrypted)", "Enregistrer dans un fichier (.ambre, non chiffr\u{e9})", Some(StaticKey::<Icons>::new("content-save")), &[], FILE, AmbreMenu;
-    SAVE_SEALED_FILE: menu_bar::SAVE_SEALED_FILE, "Save to an encrypted file (.ambre)...", "Enregistrer dans un fichier chiffr\u{e9} (.ambre)...", Some(StaticKey::<Icons>::new("lock-outline")), &[], FILE, AmbreMenu;
-    EXPORT_SVG: menu_bar::EXPORT_SVG, "Export as SVG", "Exporter en SVG", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
-    EXPORT_PNG: menu_bar::EXPORT_PNG, "Export board as PNG", "Exporter le tableau en PNG", Some(StaticKey::<Icons>::new("file-image-outline")), &[], FILE, AmbreMenu;
-    EXPORT_PDF: menu_bar::EXPORT_PDF, "Export deck as PDF", "Exporter la pr\u{e9}sentation en PDF", Some(StaticKey::<Icons>::new("file-pdf-box")), &[], FILE, AmbreMenu;
-    EXPORT_PPTX: menu_bar::EXPORT_PPTX, "Export deck as PowerPoint", "Exporter la pr\u{e9}sentation en PowerPoint", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
-    EXPORT_SHOWCASE: menu_bar::EXPORT_SHOWCASE, "Export a showcase page (.html, not encrypted, readable by anyone)", "Exporter une page vitrine (.html, non chiffr\u{e9}e, lisible par tous)", Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
-    PRESENT_DECK: menu_bar::DECK, "Order the deck", "Ordonner la pr\u{e9}sentation", Some(StaticKey::<Icons>::new("view-carousel-outline")), &[], PRESENT, ContextPanel;
-    TOOL_SELECT: palette::TOOL_SELECT, "Select", "S\u{e9}lection", Some(StaticKey::<Icons>::new("cursor-default-outline")), &[letter(KeyChar::V)], TOOL, CreationBar;
-    TOOL_HAND: palette::TOOL_HAND, "Hand", "Main", Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => "Drag to move the view of the board", "Faites glisser pour d\u{e9}placer la vue du tableau";
-    TOOL_SHAPE: palette::TOOL_SHAPE, "Rectangle", "Rectangle", Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
-    TOOL_ELLIPSE: palette::TOOL_ELLIPSE, "Ellipse", "Ellipse", Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
-    TOOL_CONNECTOR: palette::TOOL_CONNECTOR, "Arrow", "Fl\u{e8}che", Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => "Draw a line that links two elements", "Tracer une ligne qui relie deux \u{e9}l\u{e9}ments";
-    TOOL_DRAW: palette::TOOL_DRAW, "Pencil", "Crayon", Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => "Draw by hand", "Dessiner \u{e0} main lev\u{e9}e";
-    TOOL_TEXT: palette::TOOL_TEXT, "Text", "Texte", Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
-    TOOL_STICKY: palette::TOOL_STICKY, "Note", "Note", Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => "A sticky note on the board", "Une note adh\u{e9}sive sur le tableau";
-    INSERT_PICTURE: menu_bar::INSERT_PICTURE, "Insert a picture", "Ins\u{e9}rer une image", Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
-    EMBED_WEB: menu_bar::EMBED_WEB, "Embed a web page...", "Int\u{e9}grer une page web...", Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
-    EMBED_DOC: menu_bar::EMBED_DOC, "Embed a document...", "Int\u{e9}grer un document...", Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
-    TOOL_PEN: palette::TOOL_PEN, "Pen", "Stylo", Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
-    TOOL_LASER: palette::TOOL_LASER, "Highlighter", "Surligneur", Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => "Point at the board for the other members; the trail fades", "Montrer un point du tableau aux autres membres\u{a0}; la trace s'efface";
-    TOOL_COMMENT: palette::TOOL_COMMENT, "Comment", "Commentaire", Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
-    FIND_OPEN: FIND, "Find", "Rechercher", None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
-    COMMENTS_OPEN: menu_bar::COMMENTS, "Comments", "Commentaires", Some(StaticKey::<Icons>::new("comment-multiple-outline")), &[], VIEW, ContextPanel;
-    PALETTE_OPEN: PALETTE, "Command palette", "Palette de commandes", None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
+    CUT: menu::CUT, words!("Cut"), Some(StaticKey::<Icons>::new("content-cut")), shared::CUT_CHORDS, CLIPBOARD, ContextMenu;
+    COPY: menu::COPY, words!("Copy"), Some(StaticKey::<Icons>::new("content-copy")), shared::COPY_CHORDS, CLIPBOARD, ContextMenu;
+    PASTE: menu::PASTE, words!("Paste"), Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_CHORDS, CLIPBOARD, ContextMenu;
+    DUPLICATE: menu::DUPLICATE, words!("Duplicate"), Some(StaticKey::<Icons>::new("content-duplicate")), &[KeyBinding::primary(KeyChar::D)], CLIPBOARD, ContextPanel;
+    GROUP: menu::GROUP, words!(ctxt = "verb", "Group"), Some(StaticKey::<Icons>::new("group")), &[KeyBinding::primary(KeyChar::G)], OBJECT, ContextPanel;
+    LOCK: menu::LOCK, words!("Lock"), Some(StaticKey::<Icons>::new("lock")), &[KeyBinding::primary_shift(KeyChar::L)], OBJECT, ContextPanel;
+    ZOOM_IN: menu_bar::ZOOM_IN, words!("Zoom in"), Some(StaticKey::<Icons>::new("plus")), shared::ZOOM_IN_CHORDS, VIEW, StatusBar;
+    ZOOM_OUT: menu_bar::ZOOM_OUT, words!("Zoom out"), Some(StaticKey::<Icons>::new("minus")), shared::ZOOM_OUT_CHORDS, VIEW, StatusBar;
+    ZOOM_RESET: menu_bar::ZOOM_RESET, words!("Zoom to 100%"), None, shared::ZOOM_RESET_CHORDS, VIEW, StatusBar;
+    ZOOM_TO_SELECTION: menu_bar::ZOOM_TO_SELECTION, words!("Zoom to selection"), Some(StaticKey::<Icons>::new("selection-search")), ZOOM_TO_SELECTION_CHORDS, VIEW, StatusBar;
+    GRID: menu_bar::GRID, words!("Show grid"), Some(StaticKey::<Icons>::new("dots-grid")), &[], VIEW, StatusBar;
+    IMPORT_FILE: menu_bar::IMPORT_FILE, words!("Import a file..."), Some(StaticKey::<Icons>::new("file-import-outline")), shared::IMPORT_CHORDS, FILE, AmbreMenu;
+    LINK_SET: menu_bar::LINK_SET, words!("Link..."), Some(StaticKey::<Icons>::new("link-variant")), &[], OBJECT, ContextPanel;
+    DELETE: menu::DELETE, words!("Delete"), Some(StaticKey::<Icons>::new("delete")), &[DEL], CLIPBOARD, ContextPanel;
+    UNGROUP: menu::UNGROUP, words!("Ungroup"), Some(StaticKey::<Icons>::new("ungroup")), &[KeyBinding::primary_shift(KeyChar::G)], OBJECT, ContextPanel;
+    BRING_FRONT: menu::BRING_FRONT, words!("Bring to front"), Some(StaticKey::<Icons>::new("arrange-bring-to-front")), &[KeyBinding::primary_shift(KeyChar::new(']'))], OBJECT, ContextPanel;
+    FORWARD: menu::FORWARD, words!("Bring forward"), Some(StaticKey::<Icons>::new("arrange-bring-forward")), &[KeyBinding::primary(KeyChar::new(']'))], OBJECT, ContextPanel;
+    BACKWARD: menu::BACKWARD, words!("Send backward"), Some(StaticKey::<Icons>::new("arrange-send-backward")), &[KeyBinding::primary(KeyChar::new('['))], OBJECT, ContextPanel;
+    SEND_BACK: menu::SEND_BACK, words!("Send to back"), Some(StaticKey::<Icons>::new("arrange-send-to-back")), &[KeyBinding::primary_shift(KeyChar::new('['))], OBJECT, ContextPanel;
+    UNLOCK: menu::UNLOCK, words!("Unlock"), Some(StaticKey::<Icons>::new("lock-open-variant")), &[], OBJECT, ContextPanel;
+    ALIGN_LEFT: menu::ALIGN_LEFT, words!("Align left"), Some(StaticKey::<Icons>::new("align-horizontal-left")), &[], OBJECT, ContextPanel;
+    ALIGN_HCENTER: menu::ALIGN_HCENTER, words!("Align horizontal centres"), Some(StaticKey::<Icons>::new("align-horizontal-center")), &[], OBJECT, ContextPanel;
+    ALIGN_RIGHT: menu::ALIGN_RIGHT, words!("Align right"), Some(StaticKey::<Icons>::new("align-horizontal-right")), &[], OBJECT, ContextPanel;
+    ALIGN_TOP: menu::ALIGN_TOP, words!("Align top"), Some(StaticKey::<Icons>::new("align-vertical-top")), &[], OBJECT, ContextPanel;
+    ALIGN_VCENTER: menu::ALIGN_VCENTER, words!("Align vertical centres"), Some(StaticKey::<Icons>::new("align-vertical-center")), &[], OBJECT, ContextPanel;
+    ALIGN_BOTTOM: menu::ALIGN_BOTTOM, words!("Align bottom"), Some(StaticKey::<Icons>::new("align-vertical-bottom")), &[], OBJECT, ContextPanel;
+    DISTRIBUTE_H: menu::DISTRIBUTE_H, words!("Distribute horizontally"), Some(StaticKey::<Icons>::new("align-horizontal-distribute")), &[], OBJECT, ContextPanel;
+    DISTRIBUTE_V: menu::DISTRIBUTE_V, words!("Distribute vertically"), Some(StaticKey::<Icons>::new("align-vertical-distribute")), &[], OBJECT, ContextPanel;
+    ADD_TO_FRAME: menu::ADD_TO_FRAME, words!("Add to frame"), Some(StaticKey::<Icons>::new("image-frame")), &[], OBJECT, ContextPanel;
+    REMOVE_FROM_FRAME: menu::REMOVE_FROM_FRAME, words!("Remove from frame"), Some(StaticKey::<Icons>::new("selection-drag")), &[], OBJECT, ContextPanel;
+    EXPORT_FRAME_PNG: menu::EXPORT_FRAME_PNG, words!("Export frame as PNG"), Some(StaticKey::<Icons>::new("file-image-outline")), &[], OBJECT, ContextPanel;
+    EDIT_TEXT: menu::EDIT_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[KeyBinding::new(ModifierKeys::NONE, Key::Enter)], OBJECT, ContextPanel => words!("Edits the text of the shape");
+    SELECT_ALL: menu::SELECT_ALL, words!("Select all"), Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
+    REACT_THUMBSUP: menu::REACT_THUMBSUP, words!("React: thumbs up"), Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;
+    REACT_HEART: menu::REACT_HEART, words!("React: heart"), Some(StaticKey::<Icons>::new("heart")), &[], REACTION, ContextPanel;
+    REACT_CHECK: menu::REACT_CHECK, words!("React: check"), Some(StaticKey::<Icons>::new("check")), &[], REACTION, ContextPanel;
+    REACT_PARTY: menu::REACT_PARTY, words!("React: celebrate"), Some(StaticKey::<Icons>::new("party-popper")), &[], REACTION, ContextPanel;
+    REACT_CLEAR: menu::REACT_CLEAR, words!("Clear my reaction"), Some(StaticKey::<Icons>::new("close")), &[], REACTION, ContextPanel;
+    UNDO: menu_bar::UNDO, words!("Undo"), None, shared::UNDO_CHORDS, HISTORY, AmbreMenu;
+    REDO: menu_bar::REDO, words!("Redo"), None, shared::REDO_CHORDS, HISTORY, AmbreMenu;
+    ZOOM_FIT: menu_bar::ZOOM_FIT, words!("Fit to window"), Some(StaticKey::<Icons>::new("fit-to-screen-outline")), FIT_CHORDS, VIEW, StatusBar;
+    POINTER_AUTO: menu_bar::POINTER_AUTO, words!("Pointer: automatic"), None, &[], ACCOUNT, AvatarMenu;
+    POINTER_MOUSE: menu_bar::POINTER_MOUSE, words!("Pointer: mouse (wheel zooms)"), None, &[], ACCOUNT, AvatarMenu;
+    POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, words!("Pointer: trackpad (wheel pans)"), None, &[], ACCOUNT, AvatarMenu;
+    SNAP: menu_bar::SNAP, words!("Snap to the grid"), Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
+    PRESENT_START: menu_bar::PRESENT, words!("Start presentation"), Some(StaticKey::<Icons>::new("presentation")), &[F5], PRESENT, AmbreMenu;
+    LINK_CLEAR: menu_bar::LINK_CLEAR, words!("Remove link"), Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
+    SAVE_FILE: menu_bar::SAVE_FILE, words!("Save to a file (.ambre, not encrypted)"), Some(StaticKey::<Icons>::new("content-save")), &[], FILE, AmbreMenu;
+    SAVE_SEALED_FILE: menu_bar::SAVE_SEALED_FILE, words!("Save to an encrypted file (.ambre)..."), Some(StaticKey::<Icons>::new("lock-outline")), &[], FILE, AmbreMenu;
+    EXPORT_SVG: menu_bar::EXPORT_SVG, words!("Export as SVG"), Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
+    EXPORT_PNG: menu_bar::EXPORT_PNG, words!("Export board as PNG"), Some(StaticKey::<Icons>::new("file-image-outline")), &[], FILE, AmbreMenu;
+    EXPORT_PDF: menu_bar::EXPORT_PDF, words!("Export deck as PDF"), Some(StaticKey::<Icons>::new("file-pdf-box")), &[], FILE, AmbreMenu;
+    EXPORT_PPTX: menu_bar::EXPORT_PPTX, words!("Export deck as PowerPoint"), Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
+    EXPORT_SHOWCASE: menu_bar::EXPORT_SHOWCASE, words!("Export a showcase page (.html, not encrypted, readable by anyone)"), Some(StaticKey::<Icons>::new("file-export-outline")), &[], FILE, AmbreMenu;
+    PRESENT_DECK: menu_bar::DECK, words!("Order the deck"), Some(StaticKey::<Icons>::new("view-carousel-outline")), &[], PRESENT, ContextPanel;
+    TOOL_SELECT: palette::TOOL_SELECT, words!("Select"), Some(StaticKey::<Icons>::new("cursor-default-outline")), &[letter(KeyChar::V)], TOOL, CreationBar;
+    TOOL_HAND: palette::TOOL_HAND, words!("Hand"), Some(StaticKey::<Icons>::new("hand-back-right-outline")), &[letter(KeyChar::H)], TOOL, CreationBar => words!("Drag to move the view of the board");
+    TOOL_SHAPE: palette::TOOL_SHAPE, words!("Rectangle"), Some(StaticKey::<Icons>::new("square-outline")), &[letter(KeyChar::R)], TOOL, CreationBar;
+    TOOL_ELLIPSE: palette::TOOL_ELLIPSE, words!("Ellipse"), Some(StaticKey::<Icons>::new("circle-outline")), &[letter(KeyChar::O)], TOOL, CreationBar;
+    TOOL_CONNECTOR: palette::TOOL_CONNECTOR, words!("Arrow"), Some(StaticKey::<Icons>::new("arrow-top-right")), &[letter(KeyChar::A)], TOOL, CreationBar => words!("Draw a line that links two elements");
+    TOOL_DRAW: palette::TOOL_DRAW, words!("Pencil"), Some(StaticKey::<Icons>::new("pencil-outline")), &[letter(KeyChar::P)], TOOL, CreationBar => words!("Draw by hand");
+    TOOL_TEXT: palette::TOOL_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[letter(KeyChar::T)], TOOL, CreationBar;
+    TOOL_STICKY: palette::TOOL_STICKY, words!("Note"), Some(StaticKey::<Icons>::new("note-outline")), &[letter(KeyChar::N)], TOOL, CreationBar => words!("A sticky note on the board");
+    INSERT_PICTURE: menu_bar::INSERT_PICTURE, words!("Insert a picture"), Some(StaticKey::<Icons>::new("image-outline")), &[], INSERT, CreationBar;
+    EMBED_WEB: menu_bar::EMBED_WEB, words!("Embed a web page..."), Some(StaticKey::<Icons>::new("web")), &[], INSERT, CreationBar;
+    EMBED_DOC: menu_bar::EMBED_DOC, words!("Embed a document..."), Some(StaticKey::<Icons>::new("file-document-outline")), &[], INSERT, CreationBar;
+    TOOL_PEN: palette::TOOL_PEN, words!("Pen"), Some(StaticKey::<Icons>::new("vector-polyline")), &[letter(KeyChar::B)], TOOL, CreationBar;
+    TOOL_LASER: palette::TOOL_LASER, words!("Highlighter"), Some(StaticKey::<Icons>::new("cursor-pointer")), &[letter(KeyChar::L)], TOOL, CreationBar => words!("Point at the board for the other members; the trail fades");
+    TOOL_COMMENT: palette::TOOL_COMMENT, words!("Comment"), Some(StaticKey::<Icons>::new("comment-outline")), &[letter(KeyChar::M)], TOOL, CreationBar;
+    FIND_OPEN: FIND, words!("Find"), None, &[KeyBinding::primary(KeyChar::F)], FIND_REPLACE, AmbreMenu;
+    COMMENTS_OPEN: menu_bar::COMMENTS, words!("Comments"), Some(StaticKey::<Icons>::new("comment-multiple-outline")), &[], VIEW, ContextPanel;
+    PALETTE_OPEN: PALETTE, words!("Command palette"), None, &[KeyBinding::primary(KeyChar::K)], GENERAL, AmbreMenu;
 }
 
 /// The label a view shows for `id`, in `locale`. `None` for a command Toile does
@@ -224,30 +223,27 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     exports: &[
         export_row(
             menu_bar::EXPORT_PNG,
-            ambre_commands::words!("PNG image (.png)...", "Image PNG (.png)..."),
+            ambre_commands::words!("PNG image (.png)..."),
             ExportGlyph::Image,
         ),
         export_row(
             menu_bar::EXPORT_SVG,
-            ambre_commands::words!("SVG image (.svg)", "Image SVG (.svg)"),
+            ambre_commands::words!("SVG image (.svg)"),
             ExportGlyph::Download,
         ),
         export_row(
             menu_bar::EXPORT_PDF,
-            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ambre_commands::words!("PDF (.pdf)..."),
             ExportGlyph::Print,
         ),
         export_row(
             menu_bar::EXPORT_PPTX,
-            ambre_commands::words!("PowerPoint (.pptx)", "PowerPoint (.pptx)"),
+            ambre_commands::words!("PowerPoint (.pptx)"),
             ExportGlyph::Download,
         ),
         export_row(
             menu_bar::EXPORT_SHOWCASE,
-            ambre_commands::words!(
-                "Showcase page, readable by anyone (.html)",
-                "Page vitrine, lisible par tous (.html)"
-            ),
+            ambre_commands::words!("Showcase page, readable by anyone (.html)"),
             ExportGlyph::Download,
         ),
     ],

@@ -11,6 +11,8 @@
 pub mod channel_settings;
 /// What the floating surfaces of the shell cover of the canvas, which a fit keeps clear of.
 pub mod cover;
+/// The word a spell check reads, and the personal dictionary of a reader.
+pub mod dictionary;
 /// The `.ambre` container in its plaintext and passphrase-sealed lineages.
 pub mod docfile;
 /// The name and the bytes of a file an import reads or an export writes.
@@ -30,6 +32,10 @@ pub use channel_settings::{
     ChannelPrefs, ChannelSetting, ChannelSettingKey, ChannelValue, ChannelVisibility, Muting,
     NotifyLevel,
 };
+pub use dictionary::{
+    DictionaryEntry, DictionaryRefusal, MAX_DICTIONARY_WORDS, MAX_WORD_CHARS, NotAWord,
+    PersonalDictionary, SpellWord, WordChars,
+};
 pub use docfile::{
     AMBRE_MAGIC, AMBRE_SEALED_VERSION, AMBRE_VERSION, AmbreHeader, ContainerFile, ContainerKind,
     DocFileError, HEADER_LEN, SEAL_NONCE_LEN, SEALED_AAD_LEN, SEALED_HEADER_LEN, SealedAmbre,
@@ -43,7 +49,7 @@ pub use locale::{
     ReaderLocale, TypedDate, currency_symbol_of, resolve,
 };
 pub use settings::{
-    BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, RulerShown, Setting,
-    SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold,
-    ThemeChoice, UserSettings,
+    BootHint, BootHintText, FormattingMarks, PanelApplication, PanelFold, PanelSide, RulerShown,
+    Setting, SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold,
+    SnapToGrid, ThemeChoice, UserSettings,
 };

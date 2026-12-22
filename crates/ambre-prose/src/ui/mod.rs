@@ -12,6 +12,8 @@
 pub mod a11y;
 /// Where the annotations sit on the canvas, for the chrome beside them.
 pub mod annotate;
+/// The misspelled word the page menu acts on, and the keys that name it.
+mod annotate_spelling;
 /// What the view builds from a shaped run to draw it, kept between frames.
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.
@@ -36,10 +38,14 @@ mod highlight;
 pub mod hit;
 /// The key, press and typed-text handlers of the view.
 pub mod input;
+/// The page in view, and the label at the bottom right of the canvas.
+pub mod page_label;
 /// The paint of the pages.
 pub mod paint;
 /// What the context panel of the page shows, and what its controls write.
 pub mod panel;
+/// The choices of the drop cap control, and the write each one makes.
+mod panel_drop_cap;
 /// The properties the context panel of the page edits, each with its title.
 pub mod panel_properties;
 /// What the context panel shows of a table: its sections and its head.
@@ -81,7 +87,9 @@ pub use highlight::{Highlight, HighlightKind};
 mod paint_caret;
 /// The dashed outline of the margins of a sheet, while the ruler shows.
 mod paint_margins;
-/// The sheets of the pages and their soft shadow.
+/// The formatting marks over the text, while their user shows them.
+pub(crate) mod paint_marks;
+/// The sheets of the pages and the line around them.
 mod paint_sheet;
 /// The layout the view holds and the scroll over its pages.
 mod scroll;

@@ -2,8 +2,9 @@
 //! flag, and the history the undo and redo controls show.
 
 use crate::ui::annotate::{
-    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingPopover,
+    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingMenu,
 };
+use crate::ui::page_label::PageLabel;
 use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
 use crate::ui::scroll_bar::{BarJump, ScrollBar};
 use crate::ui::slash::SlashMenuState;
@@ -47,9 +48,9 @@ pub struct ProseSignals {
     /// The suggestion at the caret, which the context panel and the palette
     /// accept or reject (`PROSE-UI-273`).
     pub at_caret: RwSignal<Option<HoveredSuggestion>>,
-    /// The spelling popover a press on a misspelled word opened
-    /// (`PROSE-UI-248`).
-    pub spelling: RwSignal<Option<SpellingPopover>>,
+    /// The misspelled word the page menu acts on, its suggestions and its
+    /// wait (`PROSE-UI-464`).
+    pub spelling: RwSignal<Option<SpellingMenu>>,
     /// The Go chip a tap on a cross reference or a contents entry showed
     /// (`PROSE-UI-364`, `PROSE-UI-365`).
     pub go_chip: RwSignal<Option<GoChip>>,
@@ -79,6 +80,10 @@ pub struct ProseSignals {
     /// the account keeps (`PROSE-UI-284`, `PROSE-UI-307`). Hidden until the
     /// host reads the choice.
     pub ruler_shown: RwSignal<RulerShown>,
+    /// Whether this user shows the formatting marks: view state the status
+    /// bar toggles and the account keeps (`PROSE-UI-442`, `PROSE-UI-443`).
+    /// Hidden until the account answers.
+    pub formatting_marks: RwSignal<ambre_client_core::FormattingMarks>,
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles; view state alone (`PROSE-UI-297`).
     pub page_breaks: RwSignal<crate::ui::column::PageBreaks>,
@@ -87,6 +92,9 @@ pub struct ProseSignals {
     /// The scroll bar of the canvas, `None` while the column fits it
     /// (`PROSE-UI-399`).
     pub scroll_bar: RwSignal<Option<ScrollBar>>,
+    /// The label that names the page in view, `None` while the sheets
+    /// touch (`PROSE-UI-428`).
+    pub page_label: RwSignal<Option<PageLabel>>,
     /// A move of the column the scroll bar asked for, until the view drains
     /// it (`PROSE-UI-401`, `PROSE-UI-402`).
     pub bar_jump: RwSignal<Option<BarJump>>,
@@ -126,20 +134,20 @@ pub struct ProseSignals {
     /// Whether Page setup... shows the page in the panel. A typed character
     /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
     pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
-    /// What of a table holds the focus (`PROSE-UI-425` to `PROSE-UI-427`).
+    /// What of a table holds the focus (`PROSE-UI-472` to `PROSE-UI-474`).
     pub table_focus: RwSignal<crate::ui::panel::TableFocus>,
     /// The cells a table control writes over, which a pick copies into its
     /// write. `None` outside a table.
     pub cell_scope: RwSignal<Option<crate::ui::table_write::CellScope>>,
     /// Where the size picker hangs under the caret. `None` closes it
-    /// (`PROSE-UI-438`).
+    /// (`PROSE-UI-486`).
     pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// A press of the size picker, until the view drains it.
     pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
-    /// Whether a table may land at the caret (`PROSE-UI-441`).
+    /// Whether a table may land at the caret (`PROSE-UI-489`).
     pub table_room: RwSignal<crate::ui::table_picker::TableRoom>,
     /// Where the bar over a selection of cells sits on the canvas. `None`
-    /// hides it (`PROSE-UI-430`).
+    /// hides it (`PROSE-UI-478`).
     pub cell_bar: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// What the table sections show of that scope.
     pub cell_reading: RwSignal<Option<crate::ui::table_write::CellReading>>,
@@ -191,9 +199,11 @@ impl ProseSignals {
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
             ruler_shown: RwSignal::new(RulerShown::default()),
+            formatting_marks: RwSignal::new(ambre_client_core::FormattingMarks::default()),
             page_breaks: RwSignal::new(crate::ui::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             scroll_bar: RwSignal::new(None),
+            page_label: RwSignal::new(None),
             bar_jump: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),

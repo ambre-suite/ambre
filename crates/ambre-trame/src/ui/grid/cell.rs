@@ -40,6 +40,8 @@ pub struct CellData {
     /// the row axis collapses over it. Drives
     /// [`TrameUiState::hidden_rows`](super::TrameUiState::hidden_rows).
     pub is_filtered: crate::message::RowFilter,
+    /// The link the cell stores (`DisplayCell::link`), unchecked.
+    pub link: Option<ambre_core::LinkUrl>,
 }
 
 /// A blank cell, aligned as a sheet cell with no stored style
@@ -64,6 +66,7 @@ impl Default for CellData {
             borders: Default::default(),
             merge_span: Default::default(),
             is_filtered: Default::default(),
+            link: Default::default(),
         }
     }
 }
@@ -90,6 +93,7 @@ impl From<crate::DisplayCell> for CellData {
             borders: cell.borders,
             merge_span: cell.merge_span,
             is_filtered: cell.is_filtered,
+            link: cell.link,
         }
     }
 }
@@ -114,6 +118,7 @@ impl CellData {
             size: self.size,
             wrap: self.wrap,
             borders: self.borders,
+            link: self.link.as_ref(),
         }
     }
 }

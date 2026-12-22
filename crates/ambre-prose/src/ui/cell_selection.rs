@@ -1,12 +1,12 @@
 //! The selection of cells: a rectangle of one table's grid
 //! (`features/ambre-spec-prose-table-configuration.md section 3`, the
 //! selection). The view holds it and the document never stores it
-//! (`PROSE-FEAT-380`).
+//! (`PROSE-FEAT-433`).
 //!
 //! A drag or a Shift move whose two ends sit in two cells of one table
-//! reads as the cells between them (`PROSE-FEAT-389`, `PROSE-FEAT-390`).
+//! reads as the cells between them (`PROSE-FEAT-442`, `PROSE-FEAT-443`).
 //! Select row, Select column and Select table pick a rectangle the view
-//! keeps until the caret moves (`PROSE-FEAT-391` to `PROSE-FEAT-393`).
+//! keeps until the caret moves (`PROSE-FEAT-444` to `PROSE-FEAT-446`).
 
 use ambre_bus::app::grid::{CellPos, CellRect};
 use ambre_core::Count;
@@ -21,7 +21,7 @@ use crate::ui::state::ProseUiState;
 use ambre_core::index::Pos;
 
 /// A rectangle of cells of one table, grown to hold each region it touches
-/// (`PROSE-FEAT-381`).
+/// (`PROSE-FEAT-434`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CellRange {
     pub table: BlockId,
@@ -54,11 +54,11 @@ pub struct CellPick {
 /// What Select row, Select column or Select table takes in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CellPickKind {
-    /// Every cell of the rows the selection spans (`PROSE-FEAT-391`).
+    /// Every cell of the rows the selection spans (`PROSE-FEAT-444`).
     Rows,
-    /// Every cell of the columns the selection spans (`PROSE-FEAT-392`).
+    /// Every cell of the columns the selection spans (`PROSE-FEAT-445`).
     Cols,
-    /// Every cell of the table (`PROSE-FEAT-393`).
+    /// Every cell of the table (`PROSE-FEAT-446`).
     Table,
 }
 
@@ -178,7 +178,7 @@ impl ProseUiState {
 
     /// Where the bar over the selection of cells sits on the canvas: the
     /// top-centre of its first row, on the page that shows it
-    /// (`PROSE-UI-430`). `None` with no selection of cells.
+    /// (`PROSE-UI-478`). `None` with no selection of cells.
     #[must_use]
     pub fn cell_bar(&self) -> Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>> {
         use ambre_core::{Px, View};
@@ -215,8 +215,8 @@ impl ProseUiState {
         })
     }
 
-    /// What of a table holds the focus, for the panel (`PROSE-UI-425` to
-    /// `PROSE-UI-428`).
+    /// What of a table holds the focus, for the panel (`PROSE-UI-472` to
+    /// `PROSE-UI-475`).
     #[must_use]
     pub fn table_focus(&self) -> TableFocus {
         let count = |n: u32| Count::<GridCount>::new(n);

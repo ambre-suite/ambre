@@ -261,3 +261,16 @@ fn an_older_document_opens_with_no_character_style_on_any_run() {
         }
     }
 }
+
+/// `PROSE-173`: a document of an older version opens with no drop cap on
+/// any block. Each first letter so draws as the text around it, as it did.
+#[test]
+fn an_older_document_opens_with_no_drop_cap_on_any_block() {
+    let old = opened(VERSION_1, 1);
+    assert_eq!(old.schema_version(), SCHEMA_VERSION);
+    let blocks = old.root_blocks();
+    assert!(!blocks.is_empty());
+    for id in blocks {
+        assert_eq!(old.drop_cap_of(&id), None);
+    }
+}

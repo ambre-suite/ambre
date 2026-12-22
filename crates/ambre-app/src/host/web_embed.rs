@@ -334,32 +334,24 @@ fn mount_prompt(
         FrameLoad::Refused => (
             ambre_chrome::commands::trf!(
                 "Pages from {} do not load on this device.",
-                "Les pages de {} ne se chargent pas sur cet appareil.",
                 site.as_str()
             ),
-            &[(
-                Pick::AskAgain,
-                ambre_chrome::commands::tr!("Ask again", "Redemander"),
-            )][..],
+            &[(Pick::AskAgain, ambre_chrome::commands::tr!("Ask again"))][..],
         ),
         FrameLoad::Ask | FrameLoad::Load => (
             ambre_chrome::commands::trf!(
                 "This page loads from {}. The site then learns that you view it.",
-                "Cette page se charge depuis {}. Le site apprend alors que vous la consultez.",
                 site.as_str()
             ),
             &[
-                (
-                    Pick::LoadOnce,
-                    ambre_chrome::commands::tr!("Load once", "Charger une fois"),
-                ),
+                (Pick::LoadOnce, ambre_chrome::commands::tr!("Load once")),
                 (
                     Pick::Always,
-                    ambre_chrome::commands::tr!("Always for this site", "Toujours pour ce site"),
+                    ambre_chrome::commands::tr!("Always for this site"),
                 ),
                 (
                     Pick::Never,
-                    ambre_chrome::commands::tr!("Never for this site", "Jamais pour ce site"),
+                    ambre_chrome::commands::tr!("Never for this site"),
                 ),
             ][..],
         ),

@@ -39,7 +39,7 @@ fn at_ms(ms: f64) -> Instant<PageLoad> {
     Instant::<PageLoad>::new(ms)
 }
 
-/// `PROSE-UI-433`: a finger held still on a cell asks for the page menu
+/// `PROSE-UI-481`: a finger held still on a cell asks for the page menu
 /// where it held. It still taps there, to put the caret in the cell.
 #[test]
 fn a_long_press_on_a_cell_asks_for_the_page_menu() {
@@ -53,7 +53,7 @@ fn a_long_press_on_a_cell_asks_for_the_page_menu() {
     assert_eq!(ui.menu_at, Some(in_cell));
 }
 
-/// `PROSE-UI-433`: a short tap on a cell, or a long press outside a table,
+/// `PROSE-UI-481`: a short tap on a cell, or a long press outside a table,
 /// asks for no menu.
 #[test]
 fn a_short_tap_or_a_press_outside_a_table_asks_for_no_menu() {

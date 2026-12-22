@@ -60,7 +60,7 @@ impl CellSelection {
     }
 }
 
-/// `rect` grown until it holds each region it touches (`PROSE-FEAT-381`).
+/// `rect` grown until it holds each region it touches (`PROSE-FEAT-434`).
 fn grown(rect: CellRect, regions: impl Iterator<Item = CellRect> + Clone) -> CellRect {
     let mut rect = rect;
     loop {

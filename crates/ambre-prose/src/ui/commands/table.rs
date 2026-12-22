@@ -17,51 +17,42 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     exports: &[
         export_row(
             EXPORT_PDF,
-            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ambre_commands::words!("PDF (.pdf)..."),
             ExportGlyph::Print,
         ),
         export_row(
             EXPORT_WORD,
-            ambre_commands::words!("Microsoft Word (.docx)", "Microsoft Word (.docx)"),
+            ambre_commands::words!("Microsoft Word (.docx)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_MARKDOWN,
-            ambre_commands::words!("Markdown (.md)", "Markdown (.md)"),
+            ambre_commands::words!("Markdown (.md)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_WORD_REVIEWED,
-            ambre_commands::words!(
-                "Microsoft Word with comments and suggestions (.docx)",
-                "Microsoft Word avec commentaires et suggestions (.docx)"
-            ),
+            ambre_commands::words!("Microsoft Word with comments and suggestions (.docx)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_ODT,
-            ambre_commands::words!("OpenDocument text (.odt)", "Texte OpenDocument (.odt)"),
+            ambre_commands::words!("OpenDocument text (.odt)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_ODT_REVIEWED,
-            ambre_commands::words!(
-                "OpenDocument text with comments and suggestions (.odt)",
-                "Texte OpenDocument avec commentaires et suggestions (.odt)"
-            ),
+            ambre_commands::words!("OpenDocument text with comments and suggestions (.odt)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_HTML,
-            ambre_commands::words!("Web page (.html)", "Page web (.html)"),
+            ambre_commands::words!("Web page (.html)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_HTML_REVIEWED,
-            ambre_commands::words!(
-                "Web page with comments and suggestions (.html)",
-                "Page web avec commentaires et suggestions (.html)"
-            ),
+            ambre_commands::words!("Web page with comments and suggestions (.html)"),
             ExportGlyph::Download,
         ),
     ],
@@ -144,7 +135,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: EXPORT_MENU,
-        title: ambre_commands::words!("Export...", "Exporter..."),
+        title: ambre_commands::words!("Export..."),
         icon: Some(StaticKey::<Icons>::new("file-export-outline")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -154,7 +145,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: PAGE_SETUP,
-        title: ambre_commands::words!("Page setup...", "Mise en page..."),
+        title: ambre_commands::words!("Page setup..."),
         icon: Some(StaticKey::<Icons>::new("page-setup")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -353,6 +344,16 @@ pub const COMMANDS: &[Command] = &[
         icon: Some(StaticKey::<Icons>::new("format-align-justify")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary_shift(KeyChar::J)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: DROP_CAP,
+        title: DROP_CAP_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
         category: PARAGRAPH,
         home: Home::ContextPanel,
         description: None,
@@ -573,6 +574,16 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: FORMATTING_MARKS,
+        title: FORMATTING_MARKS_TITLE,
+        icon: Some(StaticKey::<Icons>::new("pilcrow")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[FORMATTING_MARKS_CHORD],
+        category: VIEW,
+        home: Home::StatusBar,
+        description: None,
+    },
+    Command {
         id: PALETTE,
         title: PALETTE_TITLE,
         icon: None,
@@ -606,7 +617,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
         .map(|(id, _)| id)
         .into_iter()
         .chain(ALIGNMENTS.map(|(id, _)| id))
-        .chain([PALETTE, SUGGEST_CHANGES])
+        .chain([PALETTE, SUGGEST_CHANGES, FORMATTING_MARKS])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {
             keymap.bind(chord, id);
@@ -646,15 +657,15 @@ impl PdfLanguage {
 pub const PDF_LANGUAGES: &[ambre_commands::options::Choice<PdfLanguage>] = &[
     ambre_commands::options::Choice {
         value: PdfLanguage::Document,
-        words: ambre_commands::words!("The language of the document", "La langue du document"),
+        words: ambre_commands::words!("The language of the document"),
     },
     ambre_commands::options::Choice {
         value: PdfLanguage::English,
-        words: ambre_commands::words!("English", "Anglais"),
+        words: ambre_commands::words!("English"),
     },
     ambre_commands::options::Choice {
         value: PdfLanguage::French,
-        words: ambre_commands::words!("French", "Fran\u{e7}ais"),
+        words: ambre_commands::words!("French"),
     },
 ];
 
@@ -666,13 +677,12 @@ pub const PDF_LANGUAGES: &[ambre_commands::options::Choice<PdfLanguage>] = &[
 pub fn pdf_options() -> ambre_commands::options::OptionsAsk<crate::message::ProseCommand> {
     use ambre_commands::options::{Choice, OptionsAsk, Question, Questions};
     OptionsAsk {
-        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        title: ambre_commands::words!("Export as PDF"),
         notes: vec![ambre_commands::words!(
-            "The file holds the pages the screen shows, on the paper of the document.",
-            "Le fichier contient les pages que l'\u{e9}cran montre, sur le papier du document."
+            "The file holds the pages the screen shows, on the paper of the document."
         )],
         questions: [Question::of(
-            ambre_commands::words!("Language of the file", "Langue du fichier"),
+            ambre_commands::words!("Language of the file"),
             PDF_LANGUAGES,
         )]
         .into_iter()

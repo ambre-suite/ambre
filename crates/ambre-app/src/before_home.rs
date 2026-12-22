@@ -50,8 +50,7 @@ fn guarantee() -> impl IntoView {
         <div class="ambre-zk">
             <Icon icon=icondata::LuLock />
             <span>{tr!(
-                "Your documents are encrypted on your devices. The server stores them and can read none of them, and it never receives your passphrase.",
-                "Vos documents sont chiffr\u{e9}s sur vos appareils. Le serveur les stocke et ne peut en lire aucun, et il ne re\u{e7}oit jamais votre phrase de passe."
+                "Your documents are encrypted on your devices. The server stores them and can read none of them, and it never receives your passphrase."
             )}</span>
         </div>
     }
@@ -118,7 +117,7 @@ fn language_foot() -> impl IntoView {
     view! {
         <label class="ambre-lang">
             <Icon icon=icondata::LuGlobe />
-            <span>{move || { let _ = ambre_chrome::language(); tr!("Language", "Langue") }}</span>
+            <span>{move || { let _ = ambre_chrome::language(); tr!("Language") }}</span>
             <select on:change=pick>{options}</select>
         </label>
     }
@@ -248,13 +247,10 @@ pub(crate) fn passphrase_field(
     let reveal = RwSignal::new(Reveal::Hidden);
     let caps = RwSignal::new(CapsLock::Off);
     let label = match field {
-        SecretField::Unlock | SecretField::SetUp => tr!("Passphrase", "Phrase de passe"),
-        SecretField::SetUpAgain => tr!("Passphrase again", "Phrase de passe, \u{e0} nouveau"),
-        SecretField::Recover => tr!("New passphrase", "Nouvelle phrase de passe"),
-        SecretField::RecoverAgain => tr!(
-            "New passphrase again",
-            "Nouvelle phrase de passe, \u{e0} nouveau"
-        ),
+        SecretField::Unlock | SecretField::SetUp => tr!("Passphrase"),
+        SecretField::SetUpAgain => tr!("Passphrase again"),
+        SecretField::Recover => tr!("New passphrase"),
+        SecretField::RecoverAgain => tr!("New passphrase again"),
     };
     // The unlock asks for the current password; every other field sets a new
     // one (`CHROME-567`).
@@ -300,7 +296,7 @@ pub(crate) fn passphrase_field(
                     type="button"
                     class="ambre-eye"
                     aria-pressed=move || if shown() { "true" } else { "false" }
-                    aria-label=move || if shown() { tr!("Hide the passphrase", "Masquer la phrase de passe") } else { tr!("Show the passphrase", "Afficher la phrase de passe") }
+                    aria-label=move || if shown() { tr!("Hide the passphrase") } else { tr!("Show the passphrase") }
                     disabled=move || entry.get() == Entry::Locked
                     on:click=move |_| reveal.update(|r| *r = if *r == Reveal::Shown { Reveal::Hidden } else { Reveal::Shown })
                 >
@@ -308,7 +304,7 @@ pub(crate) fn passphrase_field(
                 </button>
             </div>
             <Show when=move || caps.get() == CapsLock::On>
-                <p class="ambre-caps"><Icon icon=icondata::LuArrowUpFromLine />{tr!("Caps Lock is on.", "Le verrouillage des majuscules est activ\u{e9}.")}</p>
+                <p class="ambre-caps"><Icon icon=icondata::LuArrowUpFromLine />{tr!("Caps Lock is on.")}</p>
             </Show>
         </div>
     }
@@ -340,7 +336,7 @@ pub(crate) fn sign_in_panel(
                         class="ambre-signin-link ambre-signin-recover"
                         on:click=move |_| keys.open(crate::account::KeysFace::Recover)
                     >
-                        {tr!("Recover an account with its recovery words", "R\u{e9}cup\u{e9}rer un compte avec ses mots de r\u{e9}cup\u{e9}ration")}
+                        {tr!("Recover an account with its recovery words")}
                     </button>
                 </div>
             }
@@ -369,10 +365,10 @@ pub(crate) fn sign_in_panel(
 /// The placeholder of the boot: the mark and a spinner, and no control.
 fn boot_face() -> impl IntoView {
     view! {
-        <div class="ambre-face ambre-center ambre-signin-loading" role="status" aria-label=tr!("Connecting", "Connexion")>
+        <div class="ambre-face ambre-center ambre-signin-loading" role="status" aria-label=tr!("Connecting")>
             <span class="ambre-mark ambre-mark-big" aria-hidden="true"></span>
             <span class="ambre-spin" aria-hidden="true"></span>
-            <p>{tr!("Connecting...", "Connexion...")}</p>
+            <p>{tr!("Connecting...")}</p>
         </div>
     }
 }
@@ -380,24 +376,19 @@ fn boot_face() -> impl IntoView {
 /// The face of a provider return, while the Sync worker exchanges its code.
 fn returning_face(mode: Option<SignInMode>) -> impl IntoView {
     let line = match (mode, crate::signin::offered_provider()) {
-        (Some(SignInMode::Dev), _) => tr!(
-            "The relay answers the name.",
-            "Le relais r\u{e9}pond au nom."
-        ),
-        (_, ambre_core::OidcProvider::Google) => tr!(
-            "Google confirmed who you are. Ambre now finds your account.",
-            "Google a confirm\u{e9} qui vous \u{ea}tes. Ambre retrouve maintenant votre compte."
-        ),
-        (_, ambre_core::OidcProvider::Oidc) => tr!(
-            "Your organization confirmed who you are. Ambre now finds your account.",
-            "Votre organisation a confirm\u{e9} qui vous \u{ea}tes. Ambre retrouve maintenant votre compte."
-        ),
+        (Some(SignInMode::Dev), _) => tr!("The relay answers the name."),
+        (_, ambre_core::OidcProvider::Google) => {
+            tr!("Google confirmed who you are. Ambre now finds your account.")
+        }
+        (_, ambre_core::OidcProvider::Oidc) => {
+            tr!("Your organization confirmed who you are. Ambre now finds your account.")
+        }
     };
     view! {
         <div class="ambre-face ambre-center ambre-signin-returning" role="status">
             {brand()}
             <span class="ambre-spin ambre-spin-big" aria-hidden="true"></span>
-            <h1 class="ambre-h-small">{tr!("Signing you in...", "Connexion en cours...")}</h1>
+            <h1 class="ambre-h-small">{tr!("Signing you in...")}</h1>
             <p>{line}</p>
         </div>
     }
@@ -425,18 +416,16 @@ fn offline_face(arrival: RwSignal<Arrival>, to_logic: ShellOutbox) -> impl IntoV
             {brand()}
             <div class="ambre-offline-head">
                 <Icon icon=icondata::LuCloudOff />
-                <h1>{tr!("Cannot reach the server", "Impossible de joindre le serveur")}</h1>
+                <h1>{tr!("Cannot reach the server")}</h1>
                 <p>{tr!(
-                    "Your session is still on this device. Ambre tries again on its own every minute.",
-                    "Votre session est toujours sur cet appareil. Ambre r\u{e9}essaie de lui-m\u{ea}me chaque minute."
+                    "Your session is still on this device. Ambre tries again on its own every minute."
                 )}</p>
             </div>
             <button class="ambre-btn ambre-btn-primary ambre-btn-wide ambre-try-now" on:click=move |_| retry()>
-                {tr!("Try now", "R\u{e9}essayer maintenant")}
+                {tr!("Try now")}
             </button>
             <p class="ambre-hint">{tr!(
-                "Check the connection of this device. Nothing you wrote is lost: it waits on the device.",
-                "V\u{e9}rifiez la connexion de cet appareil. Rien de ce que vous avez \u{e9}crit n'est perdu\u{a0}: tout attend sur l'appareil."
+                "Check the connection of this device. Nothing you wrote is lost: it waits on the device."
             )}</p>
         </div>
     }
@@ -455,21 +444,12 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
     // `research/mockups/signin.html`. A return did not finish (`CHROME-560`).
     // A sign-in failed for its cause, in the same look, and the control below
     // shows idle again (`CHROME-589`). A session ended (`CHROME-561`).
-    let unfinished = || {
-        tr!(
-            "Nobody is signed in on this device. Try again.",
-            "Personne n'est connect\u{e9} sur cet appareil. R\u{e9}essayez."
-        )
-    };
+    let unfinished = || tr!("Nobody is signed in on this device. Try again.");
     let notice = match arrived {
         Arrival::Unfinished => Some((
             "ambre-notice ambre-notice-bad ambre-signin-unfinished",
             "alert",
-            tr!(
-                "The sign-in did not finish.",
-                "La connexion n'a pas abouti."
-            )
-            .to_owned(),
+            tr!("The sign-in did not finish.").to_owned(),
             unfinished(),
         )),
         Arrival::Failed(cause) => {
@@ -485,15 +465,8 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
         Arrival::Ended => Some((
             "ambre-notice ambre-notice-off ambre-signin-ended",
             "status",
-            tr!(
-                "Your session on this device ended.",
-                "Votre session sur cet appareil a pris fin."
-            )
-            .to_owned(),
-            tr!(
-                "Sign in again to open your documents.",
-                "Reconnectez-vous pour ouvrir vos documents."
-            ),
+            tr!("Your session on this device ended.").to_owned(),
+            tr!("Sign in again to open your documents."),
         )),
         Arrival::Waiting | Arrival::Returning | Arrival::SignedOut | Arrival::Unreachable => None,
     }
@@ -517,9 +490,8 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
             {crate::dev_login::sign_in_field(to_logic)}
             <div class="ambre-dev-band">
                 <Icon icon=icondata::LuCode />
-                <span><b>{tr!("Development build.", "Version de d\u{e9}veloppement.")}</b>" "{tr!(
-                    "A name alone signs in, with no secret: whoever types this name opens its documents. A release holds no such field.",
-                    "Un nom seul suffit pour se connecter, sans secret\u{a0}: quiconque saisit ce nom ouvre ses documents. Une version publi\u{e9}e ne contient pas ce champ."
+                <span><b>{tr!("Development build.")}</b>" "{tr!(
+                    "A name alone signs in, with no secret: whoever types this name opens its documents. A release holds no such field."
                 )}</span>
             </div>
         }
@@ -546,17 +518,16 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
                     }
                 >
                     {move || match (leaving.get(), provider) {
-                        (Leaving::Asked, ambre_core::OidcProvider::Google) => view! { <span class="ambre-spin" aria-hidden="true"></span>{tr!("Opening Google...", "Ouverture de Google...")} }.into_any(),
-                        (Leaving::Asked, ambre_core::OidcProvider::Oidc) => view! { <span class="ambre-spin" aria-hidden="true"></span>{tr!("Opening your organization...", "Ouverture de votre organisation...")} }.into_any(),
-                        (Leaving::Idle, ambre_core::OidcProvider::Google) => view! { <Icon icon=icondata::LuLogIn />{tr!("Sign in with Google", "Se connecter avec Google")} }.into_any(),
-                        (Leaving::Idle, ambre_core::OidcProvider::Oidc) => view! { <Icon icon=icondata::LuBuilding2 />{tr!("Sign in with your organization", "Se connecter avec votre organisation")} }.into_any(),
+                        (Leaving::Asked, ambre_core::OidcProvider::Google) => view! { <span class="ambre-spin" aria-hidden="true"></span>{tr!("Opening Google...")} }.into_any(),
+                        (Leaving::Asked, ambre_core::OidcProvider::Oidc) => view! { <span class="ambre-spin" aria-hidden="true"></span>{tr!("Opening your organization...")} }.into_any(),
+                        (Leaving::Idle, ambre_core::OidcProvider::Google) => view! { <Icon icon=icondata::LuLogIn />{tr!("Sign in with Google")} }.into_any(),
+                        (Leaving::Idle, ambre_core::OidcProvider::Oidc) => view! { <Icon icon=icondata::LuBuilding2 />{tr!("Sign in with your organization")} }.into_any(),
                     }}
                 </button>
                 // No sign-up form exists: the relay creates the account a
                 // provider vouches for (`SRV-319`, `CHROME-546`).
                 <p class="ambre-hint ambre-signin-creates">{tr!(
-                    "New to Ambre? Your first sign-in creates your account. You then choose a passphrase that opens it on each new device.",
-                    "Nouveau sur Ambre\u{a0}? Votre premi\u{e8}re connexion cr\u{e9}e votre compte. Vous choisissez ensuite une phrase de passe qui l'ouvre sur chaque nouvel appareil."
+                    "New to Ambre? Your first sign-in creates your account. You then choose a passphrase that opens it on each new device."
                 )}</p>
             }
             .into_any()
@@ -565,10 +536,9 @@ fn sign_in_face(mode: SignInMode, arrived: Arrival, to_logic: ShellOutbox) -> im
     view! {
         <div class="ambre-face ambre-signin">
             {brand()}
-            <h1>{tr!("Sign in", "Connexion")}</h1>
+            <h1>{tr!(ctxt = "heading", "Sign in")}</h1>
             <p class="ambre-lede">{tr!(
-                "A private office suite for your team: documents, spreadsheets, whiteboards and channels.",
-                "Une suite bureautique priv\u{e9}e pour votre \u{e9}quipe\u{a0}: documents, tableurs, tableaux blancs et canaux."
+                "A private office suite for your team: documents, spreadsheets, whiteboards and channels."
             )}</p>
             {notice}
             {way_in}

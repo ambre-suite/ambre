@@ -8,6 +8,7 @@
 #[cfg(test)]
 use ambre_client_core::SettingsSection;
 use ambre_client_core::channel_settings::catalogue as channels;
+use ambre_client_core::dictionary::DictionaryEntry;
 use ambre_client_core::settings::catalogue;
 use ambre_client_core::{
     BootHint, ChannelPrefs, ChannelSetting, ChannelValue, Setting, SettingChange, SettingValue,
@@ -333,7 +334,10 @@ impl SettingsDoc {
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
             prose_ruler: self.read(catalogue::PROSE_RULER),
             sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
+            toile_snap: self.read(catalogue::TOILE_SNAP),
+            dictionary: self.dictionary(),
             murmure_channels: self.channel_prefs(),
+            prose_marks: self.read(catalogue::PROSE_MARKS),
         }
     }
 
@@ -357,12 +361,18 @@ impl SettingsDoc {
                 self.write(catalogue::NUMBER_CONVENTION, convention)
             }
             SettingChange::ProseRuler(ruler) => self.write(catalogue::PROSE_RULER, ruler),
+            SettingChange::ToileSnap(snap) => self.write(catalogue::TOILE_SNAP, snap),
+            SettingChange::DictionaryAdd(word) => self.add_word(word),
+            SettingChange::DictionaryRemove(word) => {
+                self.write_word(word, DictionaryEntry::Removed)
+            }
             SettingChange::ChannelLevel(channel, level) => {
                 self.write_channel(channels::CHANNEL_LEVEL, *channel, level)
             }
             SettingChange::ChannelVisibility(channel, visibility) => {
                 self.write_channel(channels::CHANNEL_VISIBILITY, *channel, visibility)
             }
+            SettingChange::ProseMarks(marks) => self.write(catalogue::PROSE_MARKS, marks),
         }
     }
 
@@ -497,6 +507,11 @@ impl HeldChanges {
 fn same_setting(a: &SettingChange, b: &SettingChange) -> bool {
     match (a, b) {
         (SettingChange::PanelFold(left, _), SettingChange::PanelFold(right, _)) => left == right,
+        // One entry per word: an add and a removal of one word change it.
+        (
+            SettingChange::DictionaryAdd(left) | SettingChange::DictionaryRemove(left),
+            SettingChange::DictionaryAdd(right) | SettingChange::DictionaryRemove(right),
+        ) => left == right,
         (SettingChange::ChannelLevel(left, _), SettingChange::ChannelLevel(right, _))
         | (SettingChange::ChannelVisibility(left, _), SettingChange::ChannelVisibility(right, _)) => {
             left == right
@@ -774,6 +789,11 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
         SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
         SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
         SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
+        SettingChange::ToileSnap(snap) => settings.toile_snap = *snap,
+        SettingChange::DictionaryAdd(word) => {
+            let _ = settings.dictionary.insert(word.clone());
+        }
+        SettingChange::DictionaryRemove(word) => settings.dictionary.remove(word),
         SettingChange::ChannelLevel(channel, level) => {
             settings.murmure_channels.set_level(*channel, *level);
         }
@@ -782,8 +802,13 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
                 .murmure_channels
                 .set_visibility(*channel, *visibility);
         }
+        SettingChange::ProseMarks(marks) => settings.prose_marks = *marks,
     }
 }
+
+/// The personal dictionary in the settings document.
+#[path = "settings_dictionary.rs"]
+mod dictionary_entries;
 
 /// The unit tests of this module.
 #[cfg(test)]

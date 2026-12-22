@@ -211,7 +211,7 @@ pub struct BlockLayout {
     /// inside a line or not, so the cut is a distance (`PROSE-UI-355`).
     pub run_cuts: Vec<Px<Doc>>,
     /// The height of the header rows a table draws again at the top of each
-    /// fragment after `page_start` that starts below them (`PROSE-UI-434`).
+    /// fragment after `page_start` that starts below them (`PROSE-UI-482`).
     /// Zero for any other block.
     pub head: Px<Doc>,
     /// The notes this block calls, each on the page its calling line took.
@@ -558,7 +558,7 @@ fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayou
     let mut continuation_heights = Vec::new();
     let first_height = height_between(block, Pos::<BlockLine>::ZERO, taken);
     // A table draws its header rows again above each fragment that starts
-    // below them, so that fragment starts under them (`PROSE-UI-434`).
+    // below them, so that fragment starts under them (`PROSE-UI-482`).
     let head = block.table.as_ref().map_or(Px::<Doc>::ZERO, |table| {
         table.repeated_head(cursor.body_height)
     });

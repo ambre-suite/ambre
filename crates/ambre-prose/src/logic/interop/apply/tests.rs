@@ -253,6 +253,7 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
             marks: Vec::new(),
         }],
         tabs: Vec::new(),
+        drop_cap: None,
         style: None,
         paragraph: crate::message::ParagraphStyle::default(),
     };
@@ -677,6 +678,7 @@ mod word {
                     }],
                     tabs: Vec::new(),
                     format: Default::default(),
+                    drop_cap: None,
                 },
                 IrBlock::Table {
                     columns: Vec::new(),

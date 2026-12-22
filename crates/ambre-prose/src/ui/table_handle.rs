@@ -4,7 +4,7 @@
 //!
 //! The handle shows while the table holds the caret, never on a hover alone
 //! (`CHROME-183`). A press on it selects the whole table, as Select table
-//! does (`PROSE-FEAT-393`). It stands outside the corner, so a press on the
+//! does (`PROSE-FEAT-446`). It stands outside the corner, so a press on the
 //! first cell still lands in its text.
 //!
 //! The geometry is the column's: document pixels from the page's left edge
@@ -43,7 +43,7 @@ impl ProseUiState {
     }
 
     /// A press on the handle selects the whole table and moves no caret
-    /// (`PROSE-FEAT-393`).
+    /// (`PROSE-FEAT-446`).
     pub(crate) fn press_table_handle(&mut self, at: Point<Px<View>>) -> Consumed {
         let Some(handle) = self.table_handle() else {
             return Consumed::No;

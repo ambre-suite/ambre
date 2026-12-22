@@ -95,7 +95,7 @@ fn in_a_table(signals: ProseSignals, focus: TableFocus) -> CellScope {
     scope
 }
 
-/// `PROSE-UI-425`: with the caret in a cell, the panel shows the sections
+/// `PROSE-UI-472`: with the caret in a cell, the panel shows the sections
 /// of a caret, then Cell. Rows and columns, Table and Page follow, folded.
 #[wasm_bindgen_test]
 async fn a_caret_in_a_cell_adds_cell_then_the_folded_table_sections() {
@@ -126,7 +126,7 @@ async fn a_caret_in_a_cell_adds_cell_then_the_folded_table_sections() {
     root.remove();
 }
 
-/// `PROSE-UI-426`, `PROSE-UI-428`: over a selection of cells, Cell and Rows
+/// `PROSE-UI-473`, `PROSE-UI-475`: over a selection of cells, Cell and Rows
 /// and columns show open, then Table, Text and Paragraph folded. The head
 /// reads `Cells` over the count of the selection. `CHROME-650`: the rows
 /// and columns end on the Size group.
@@ -179,7 +179,7 @@ async fn a_selection_of_cells_opens_cell_and_rows_and_columns() {
     root.remove();
 }
 
-/// `PROSE-UI-427`, `PROSE-UI-428`: over a selected table, Table and Cell
+/// `PROSE-UI-474`, `PROSE-UI-475`: over a selected table, Table and Cell
 /// show open, then Rows and columns, Text and Paragraph folded. The head
 /// reads `Table` over its rows and columns.
 #[wasm_bindgen_test]
@@ -250,7 +250,7 @@ async fn a_table_control_writes_over_the_cells_shown_at_its_pick() {
     root.remove();
 }
 
-/// `PROSE-UI-431`: the context menu over a cell lists the clipboard, then
+/// `PROSE-UI-479`: the context menu over a cell lists the clipboard, then
 /// the inserts and the deletes, merge and unmerge, the three selects and
 /// Delete table.
 #[wasm_bindgen_test]
@@ -305,7 +305,7 @@ fn mount_bar(signals: ProseSignals) -> web_sys::Element {
     container
 }
 
-/// `PROSE-UI-430`: over a selection of cells, the bar reads Fill, Borders,
+/// `PROSE-UI-478`: over a selection of cells, the bar reads Fill, Borders,
 /// Merge, a separator, a row below, a column to the right and Delete row.
 /// Each entry is a control the panel shows for the cells.
 #[wasm_bindgen_test]
@@ -367,7 +367,7 @@ async fn the_bar_over_cells_reads_fill_borders_merge_then_the_lines() {
     root.remove();
 }
 
-/// `PROSE-UI-432`: on a phone, a selection of cells raises the quick sheet
+/// `PROSE-UI-480`: on a phone, a selection of cells raises the quick sheet
 /// with the entries of the bar over them. A caret alone raises none, and
 /// the text bar gives way to the sheet.
 #[wasm_bindgen_test]
@@ -454,7 +454,7 @@ fn parts_of(root: &web_sys::Element, section: &str) -> Vec<String> {
     ambre_chrome::cell::cell_parts(&section)
 }
 
-/// `CHROME-634`, `CHROME-641`: the cell section draws the shared fill,
+/// `CHROME-651`, `CHROME-641`: the cell section draws the shared fill,
 /// borders, two alignments and merge split button of the toolkit, in that
 /// order. `CHROME-643`: the rows and columns section draws the shared Row
 /// and Column groups, each with two inserts that read their direction, then

@@ -233,10 +233,7 @@ impl TrameView {
             return;
         }
         if self.outbox.flush() == SendOutcome::Disconnected {
-            self.signal_fatal(ambre_commands::tr!(
-                "UI->Logic channel disconnected",
-                "Canal vers le fil logique d\u{e9}connect\u{e9}"
-            ));
+            self.signal_fatal(ambre_commands::tr!("UI->Logic channel disconnected"));
             return;
         }
         if self
@@ -353,6 +350,7 @@ impl TrameView {
                 &rows,
                 crate::ui::grid::ROW_HEIGHT,
             ),
+            active: self.state.selection.active(),
         }
     }
 
@@ -500,8 +498,9 @@ impl TrameView {
         self.edit_dirty = true;
         self.needs_full = true;
         self.text_input.clear();
-        self.text_input
-            .announce(ambre_commands::tr!("A collaborator deleted the cell you were editing. Nothing was written.", "Un collaborateur a supprim\u{e9} la cellule que vous modifiiez. Rien n'a \u{e9}t\u{e9} \u{e9}crit."));
+        self.text_input.announce(ambre_commands::tr!(
+            "A collaborator deleted the cell you were editing. Nothing was written."
+        ));
         self.show_formula_text(self.cell_seed(self.state.active_cell()));
     }
 

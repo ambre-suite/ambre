@@ -31,6 +31,9 @@ use ambre_bus::app::find::FindQuery;
 pub enum TrameIntent {
     /// Restyle the selection from the format bar (`trame-cell-styles`).
     Style(StylePatch),
+    /// Set the link of the active cell, or take it off with `None`
+    /// (`trame-cell-links`).
+    Link(Option<ambre_core::LinkUrl>),
     /// Filter the active column from the popover (`trame-shared-filter`).
     Filter(FilterKind),
     /// Sort the selection on the dialog's levels (`trame-sort`).
@@ -79,6 +82,9 @@ pub struct TrameRelay {
     /// The workbook's locale and the reader's half, which the status bar and
     /// the formula bar read (`LOCALE-021`, `LOCALE-022`).
     pub locale: RwSignal<Option<crate::ui::locale::LocaleView>>,
+    /// The comment threads of the active sheet, which the comments section
+    /// keeps those of the active cell of (`TRAME-UI-222`).
+    pub threads: RwSignal<Vec<crate::message::CellThread>>,
 }
 
 impl TrameRelay {
@@ -87,6 +93,7 @@ impl TrameRelay {
     pub fn command(&self, intent: TrameIntent) -> TrameCommand {
         match intent {
             TrameIntent::Style(patch) => TrameCommand::SetCellStyle { patch },
+            TrameIntent::Link(link) => TrameCommand::SetCellLink { link },
             TrameIntent::Filter(kind) => TrameCommand::ApplyFilterToActiveColumn { kind },
             // The dialog's snapshotted bounds only label its column picker, so
             // the keys are range-relative, as the Logic thread reads them.
@@ -127,6 +134,13 @@ impl TrameRelay {
         }
     }
 
+    /// The command a press of the comments section becomes, stamped with the
+    /// clock of the page. A blank text becomes none (`TRAME-UI-224`).
+    pub fn comment(&self, intent: crate::ui::comments::CommentIntent) -> Option<TrameCommand> {
+        let now = ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64);
+        intent.command(now)
+    }
+
     /// Fill the chrome from `ev`. Any event not Trame's is a no-op.
     pub fn absorb<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(&self, ev: &UiEvent<S, P>) {
         let Some(te) = ev.viewport_event::<TrameEvent>() else {
@@ -158,6 +172,7 @@ impl TrameRelay {
             TrameEvent::FilterApplied { .. } | TrameEvent::FilterCleared => {
                 self.filter_popover.set(None);
             }
+            TrameEvent::SheetComments(threads) => self.threads.set(threads.clone()),
             // The view publishes the active sheet it adopts.
             TrameEvent::SheetList { sheets, hidden, .. } => {
                 self.sheets.set(sheets.clone());

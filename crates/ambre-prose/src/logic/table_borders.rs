@@ -13,11 +13,11 @@ use crate::message::CellEdge;
 
 impl ProseState {
     /// Draw `preset` with `pen` over the rectangle between two cells, grown
-    /// to hold each region it touches (`PROSE-FEAT-381`). Each edge the
+    /// to hold each region it touches (`PROSE-FEAT-434`). Each edge the
     /// resolver names takes the whole pen (`PROSE-FEAT-399`), an inner edge
     /// on both of its cells (`PROSE-FEAT-400`). Clear removes the four edges
     /// (`PROSE-FEAT-401`). The older keys stay written for an older peer
-    /// (`PROSE-FEAT-383`).
+    /// (`PROSE-FEAT-436`).
     pub(super) fn draw_table_borders(
         &mut self,
         table: &TreeID,

@@ -124,9 +124,9 @@ pub struct ProseUiState {
     /// The misspelled words of each block, as the last check found them, to
     /// underline (`PROSE-FEAT-333`). This reader's alone.
     pub misspelled: HashMap<BlockId, Vec<Span<DocChar>>>,
-    /// The spelling popover a press on an underlined word opened, until the
-    /// reader picks from it or presses elsewhere.
-    pub spelling: Option<crate::ui::annotate::SpellingPopover>,
+    /// The misspelled word the page menu acts on, until the menu closes or a
+    /// pick ends it (`PROSE-UI-464`).
+    pub spelling: Option<crate::ui::annotate::SpellingMenu>,
     /// The chip a tap on a cross reference or a contents entry showed,
     /// until its Go action, another input or a scroll (`PROSE-UI-364`,
     /// `PROSE-UI-365`).
@@ -166,6 +166,13 @@ pub struct ProseUiState {
     /// Whether this user shows the ruler. The sheets outline their margins
     /// while it shows, and only then (`PROSE-UI-288`).
     pub ruler_shown: ambre_client_core::RulerShown,
+    /// Whether this user shows the formatting marks over the text
+    /// (`PROSE-UI-430` to `PROSE-UI-434`). View state alone: no command
+    /// carries it (`PROSE-UI-442`).
+    pub formatting_marks: ambre_client_core::FormattingMarks,
+    /// The label of a page break, shaped in the interface language while the
+    /// marks show (`PROSE-UI-434`).
+    pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
     /// The flow last asked of the Logic thread, `Some(None)` for the pages,
     /// so a frame does not ask twice for the same (`PROSE-UI-354`).
     pub(crate) asked_flow: Option<Option<ambre_core::Px<ambre_core::Doc>>>,
@@ -237,7 +244,7 @@ pub struct ProseUiState {
     /// (`PROSE-UI-217`).
     pub(crate) kinetic: ambre_draw::kinetic::Kinetic,
     /// When the finger that is down went down, for a long press
-    /// (`PROSE-UI-433`).
+    /// (`PROSE-UI-481`).
     pub(crate) touched_at: Option<ambre_core::Instant<ambre_core::PageLoad>>,
     /// The last press, to count a second and a third one in place.
     pub(crate) last_press: Option<crate::ui::input::Press>,
@@ -554,7 +561,7 @@ impl ProseUiState {
                 } else {
                     self.misspelled.insert(*block_id, ranges.clone());
                 }
-                // A popover over a word no longer misspelled closes.
+                // A word no longer misspelled leaves the menu.
                 if self
                     .spelling
                     .as_ref()

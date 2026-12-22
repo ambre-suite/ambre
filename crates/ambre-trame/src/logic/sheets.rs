@@ -609,9 +609,10 @@ impl TrameState {
 
 /// The per-sheet containers that hold what a user puts in a sheet. The two
 /// axes are not among them: they hold the order of rows and columns alone.
-const SHEET_DATA: [SheetRoot; 7] = [
+const SHEET_DATA: [SheetRoot; 8] = [
     SheetRoot::Cells,
     SheetRoot::CellStyle,
+    SheetRoot::Links,
     SheetRoot::Merges,
     SheetRoot::ColWidths,
     SheetRoot::RowHeights,

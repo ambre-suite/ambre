@@ -109,11 +109,7 @@ impl TrameState {
                 );
                 let at = CellPos::new(row, col);
                 let typed = self.typed_source(CellText::<SourceForm>::new(text));
-                if typed.kind == TypedKind::Date {
-                    self.format_typed_date(at);
-                }
-                self.write_cell(at, &typed.text);
-                self.finish_cell_writes()
+                self.write_typed(at, &typed)
             }
             TrameCommand::BeginCellEdit { session, row, col } => {
                 self.begin_cell_edit(session, CellPos::new(row, col))
@@ -149,6 +145,7 @@ impl TrameState {
                 self.finish_cell_writes()
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
+            TrameCommand::SetCellLink { link } => self.set_cell_link(link),
             TrameCommand::ScrollViewport {
                 version,
                 row_start,
@@ -206,6 +203,9 @@ impl TrameState {
                     self.sheet_list_sent = true;
                     display.push(self.sheet_list_event());
                 }
+                // A sort, a move, a sheet switch or a peer's change moves
+                // the threads with the window it refreshes (`TRAME-UI-223`).
+                display.extend(self.sheet_comments_if_moved());
                 TrameOutcome::display_only(display)
             }
             TrameCommand::InsertRow { at } => self.insert_axis(at),
@@ -273,6 +273,14 @@ impl TrameState {
             TrameCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
             TrameCommand::SetPageSetup { sheet_id, patch } => self.set_page_setup(sheet_id, patch),
             TrameCommand::Freeze(intent) => self.freeze(intent),
+            TrameCommand::AddComment { text, now } => self.add_comment(&text, now),
+            TrameCommand::ReplyComment { thread, text, now } => {
+                self.reply_comment(&thread, &text, now)
+            }
+            TrameCommand::SetCommentState { thread, state } => {
+                self.set_comment_state(&thread, state)
+            }
+            TrameCommand::DeleteComment { thread } => self.delete_comment(&thread),
             TrameCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
             TrameCommand::MoveSheet { sheet_id, to_index } => self.move_sheet(&sheet_id, to_index),
             TrameCommand::DeleteSheet { sheet_id } => self.delete_sheet(&sheet_id),
@@ -387,13 +395,36 @@ impl TrameState {
             // validation -> Phase 2/3, protection -> Post-MVP). Until then each
             // is an explicit no-op: no CRDT delta, no display event, so an early
             // UI build can issue them harmlessly.
+            TrameCommand::AddValidation {
+                sheet_id,
+                range,
+                kind,
+                on_invalid,
+                message,
+            } => self.add_validation(&sheet_id, range, kind, on_invalid, message),
+            TrameCommand::RemoveValidation { sheet_id, range } => {
+                self.remove_validation(&sheet_id, range)
+            }
+            TrameCommand::AddCondFormat {
+                sheet_id,
+                range,
+                rule,
+                style,
+                priority,
+            } => self.add_cond_format(&sheet_id, range, &rule, style, priority),
+            TrameCommand::UpdateCondFormat {
+                sheet_id,
+                id,
+                range,
+                rule,
+                style,
+                priority,
+            } => self.update_cond_format(&sheet_id, &id, range, &rule, style, priority),
+            TrameCommand::RemoveCondFormat { sheet_id, id } => {
+                self.remove_cond_format(&sheet_id, &id)
+            }
             TrameCommand::SaveFilterView { .. }
             | TrameCommand::ActivateFilterView { .. }
-            | TrameCommand::AddCondFormat { .. }
-            | TrameCommand::UpdateCondFormat { .. }
-            | TrameCommand::RemoveCondFormat { .. }
-            | TrameCommand::AddValidation { .. }
-            | TrameCommand::RemoveValidation { .. }
             | TrameCommand::SetProtection { .. }
             | TrameCommand::RemoveProtection { .. } => TrameOutcome::display_only(vec![]),
         }
@@ -578,6 +609,10 @@ impl TrameState {
         let lines = self.sheet_lines();
         // The forms this reader sees, read once for the window.
         let forms = self.shown_forms();
+        // The link map, reached once for the window (`trame-cell-links`).
+        let links = self.links_map(&self.active_sheet);
+        // The conditional formats that meet the window, each parsed once.
+        let conditions = self.cond_tests(window);
 
         for at in window.cells() {
             let CellPos { row, col } = at;
@@ -600,6 +635,12 @@ impl TrameState {
                 // (`trame-number-formats`): a `General` cell is verbatim.
                 self.format_display(at, self.cell_text(at), &style, &forms)
             };
+            // A matching rule overrides the stored style at display time
+            // alone (`TRAME-FEAT-018`, `TRAME-FEAT-028`).
+            let condition = (!is_covered)
+                .then(|| conditions.style_at(at, &text))
+                .flatten();
+            let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
             cells.push(DisplayCell {
                 row,
                 col,
@@ -617,7 +658,7 @@ impl TrameState {
                     ))
                     .into_string()
                 },
-                bold: Weight::from_bool(self.bold.contains(&at)),
+                bold: Weight::from_bool(bold),
                 italic: Slant::from_bool(self.italic.contains(&at)),
                 underline: style.underline,
                 strikethrough: style.strikethrough,
@@ -625,14 +666,19 @@ impl TrameState {
                 numeric: CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at)),
                 v_align: style.v_align,
                 wrap: style.wrap,
-                fg: style.fg,
-                bg: style.bg,
+                fg: condition.and_then(|c| c.fg).or(style.fg),
+                bg: condition.and_then(|c| c.bg).or(style.bg),
                 font: style.font.clone(),
                 size: style.size,
                 borders: style.borders,
                 is_merged: Merge::from_bool(merge_span.is_some() || is_covered),
                 merge_span,
                 is_filtered: RowFilter::from_bool(self.hidden_rows.contains(&row)),
+                link: if is_covered {
+                    None
+                } else {
+                    Self::link_in(&links, &self.index, at)
+                },
             });
         }
         cells

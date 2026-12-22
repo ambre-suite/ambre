@@ -109,7 +109,7 @@ pub use color::{
 };
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
-pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
+pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
     show_panel,
@@ -139,7 +139,9 @@ pub use kit::{
     LengthField, LengthUnit, PropertyToggle, Row, Segmented, SelectField, Step, native_controls,
     reach_markers, repeated_title, unreached_controls,
 };
-pub use language::{LanguageName, endonym, interface_locale, language, set_language, stored_tag};
+pub use language::{
+    LanguageChoice, LanguageName, endonym, interface_locale, language, set_language, stored_tag,
+};
 pub use menu::{
     Checked, MenuKey, MenuRow, Openness, Selected, focus_first_item, initial, menu_key,
     on_menu_keydown,

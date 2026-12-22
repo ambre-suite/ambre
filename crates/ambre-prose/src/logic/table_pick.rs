@@ -13,10 +13,10 @@ use crate::logic::outcome::{ProseOutcome, block_id};
 use crate::message::{DocChar, ProseEvent, TableValue};
 
 impl ProseState {
-    /// A table of `rows` by `cols` after `after` (`PROSE-FEAT-384`). It fills
-    /// the text column, each column one share (`PROSE-FEAT-385`). The caret
-    /// lands in its first cell (`PROSE-FEAT-386`). A size past the bounds of
-    /// the picker writes nothing (`PROSE-FEAT-387`).
+    /// A table of `rows` by `cols` after `after` (`PROSE-FEAT-437`). It fills
+    /// the text column, each column one share (`PROSE-FEAT-438`). The caret
+    /// lands in its first cell (`PROSE-FEAT-439`). A size past the bounds of
+    /// the picker writes nothing (`PROSE-FEAT-440`).
     pub(super) fn pick_table(
         &mut self,
         after: &TreeID,

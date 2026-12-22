@@ -1338,7 +1338,7 @@ fn grid_table(properties: &str, rows: usize, first: &str) -> String {
     body
 }
 
-/// `PROSE-IO-178`: a Word table style lands as the direct format of each
+/// `PROSE-IO-185`: a Word table style lands as the direct format of each
 /// cell it reaches. Its outer edges reach the outer cells and its inside
 /// edges the cells within. A style it is based on fills what it leaves.
 /// The first row takes its own fill when the table looks for it. A cell's

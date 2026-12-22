@@ -120,10 +120,15 @@ impl Writer {
                 runs,
                 tabs,
                 format: _,
+                drop_cap,
             } => {
-                // A stop and a named style have no form in the format, so
-                // they are lost.
-                if *styled == OwnStyle::Styled || style.is_some() || !tabs.is_empty() {
+                // A stop, a named style and a drop cap have no form in the
+                // format, so they are lost.
+                if *styled == OwnStyle::Styled
+                    || style.is_some()
+                    || !tabs.is_empty()
+                    || drop_cap.is_some()
+                {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }
@@ -305,10 +310,15 @@ impl Writer {
                     runs,
                     tabs,
                     format: _,
+                    drop_cap,
                 } => {
-                    // A stop and a named style have no form in the format,
-                    // so they are lost.
-                    if *styled == OwnStyle::Styled || style.is_some() || !tabs.is_empty() {
+                    // A stop, a named style and a drop cap have no form in
+                    // the format, so they are lost.
+                    if *styled == OwnStyle::Styled
+                        || style.is_some()
+                        || !tabs.is_empty()
+                        || drop_cap.is_some()
+                    {
                         self.report
                             .unsupported(UnsupportedFeature::ParagraphFormatting);
                     }

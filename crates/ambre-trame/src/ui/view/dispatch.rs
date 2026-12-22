@@ -92,8 +92,7 @@ impl TrameView {
             TrameEvent::UndecodableRecords => {
                 tracing::warn!("[UI] Trame met a register it cannot decode");
                 self.text_input.announce(ambre_commands::tr!(
-                    "Some formatting in this workbook could not be read.",
-                    "Une partie de la mise en forme de ce classeur n'a pas pu \u{ea}tre lue."
+                    "Some formatting in this workbook could not be read."
                 ));
             }
             // Shared filter (`trame-shared-filter`): track the filtered column for the funnel
@@ -204,6 +203,13 @@ impl TrameView {
                 if let Some(used) = range {
                     self.fit_to_window(used);
                 }
+            }
+            // The threads of the active sheet: the grid marks the cells that
+            // hold an open one (`TRAME-UI-221`). The relay hands the same event
+            // to the panel.
+            TrameEvent::SheetComments(threads) => {
+                self.state.on_sheet_comments(&threads);
+                self.needs_full = true;
             }
             // Chrome-only variants: surfaced as toasts / toolbar state / undo-redo
             // enablement by the switchboard (`ambre-app`). No canvas state

@@ -357,6 +357,7 @@ impl Writer<'_> {
                 runs,
                 tabs,
                 format,
+                drop_cap,
             } => {
                 if *styled == OwnStyle::Styled {
                     self.warnings
@@ -368,6 +369,8 @@ impl Writer<'_> {
                     tabs: tabs.clone(),
                     align: format.align,
                     format: *format,
+                    // The codec frames the letter in a paragraph of its own.
+                    drop_cap: drop_cap.clone(),
                     ..Paragraph::default()
                 }));
             }

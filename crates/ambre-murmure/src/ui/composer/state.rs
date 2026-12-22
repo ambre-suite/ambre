@@ -25,19 +25,15 @@ use ambre_draw::{Color, Point, Rect};
 use std::collections::{HashMap, HashSet};
 
 /// The line of who types, while the composer holds an edit.
-pub const EDITING_LINE: ambre_commands::TitleWords = ambre_commands::words!(
-    "Editing a message. Escape cancels.",
-    "Modification d'un message. \u{c9}chap annule."
-);
+pub const EDITING_LINE: ambre_commands::TitleWords =
+    ambre_commands::words!("Editing a message. Escape cancels.");
 
 /// The words an empty composer shows when the page knows no name for its
 /// channel.
-pub const COMPOSER_HINT: ambre_commands::TitleWords =
-    ambre_commands::words!("Write a message", "\u{c9}crire un message");
+pub const COMPOSER_HINT: ambre_commands::TitleWords = ambre_commands::words!("Write a message");
 
 /// The words an empty composer of a thread shows (`MURMURE-800`).
-pub const REPLY_HINT: ambre_commands::TitleWords =
-    ambre_commands::words!("Reply\u{2026}", "R\u{e9}pondre\u{2026}");
+pub const REPLY_HINT: ambre_commands::TitleWords = ambre_commands::words!("Reply\u{2026}");
 
 /// The words an empty composer of a channel shows: `Message #name`
 /// (`MURMURE-787`).
@@ -45,7 +41,7 @@ pub fn channel_hint(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> S
     match name {
         Some(name) => {
             let name = name.as_str();
-            ambre_commands::trf!("Message #{name}", "Envoyer un message dans #{name}")
+            ambre_commands::trf!("Message #{name}", name = name)
         }
         None => ambre_commands::shown(&COMPOSER_HINT).to_owned(),
     }
@@ -125,14 +121,14 @@ pub(crate) const TYPING_HEIGHT: Px<View> = Px::<View>::new(FONT_UI.get() + SPACE
 /// The words beside the box of a thread's composer when the page knows no
 /// name for its channel (`MURMURE-531`).
 pub const ALSO_IN_CHANNEL: ambre_commands::TitleWords =
-    ambre_commands::words!("Also send to the channel", "Envoyer aussi dans le canal");
+    ambre_commands::words!("Also send to the channel");
 
 /// The words beside the box of a thread's composer: `Also send to #name`
 /// (`MURMURE-801`).
 pub fn also_words(name: Option<&ambre_core::Validated<ambre_core::Name>>) -> String {
     match name {
         Some(name) => {
-            ambre_commands::trf!("Also send to #{}", "Envoyer aussi dans #{}", name.as_str())
+            ambre_commands::trf!("Also send to #{}", name.as_str())
         }
         None => ambre_commands::shown(&ALSO_IN_CHANNEL).to_owned(),
     }
@@ -149,7 +145,7 @@ pub(crate) const FILES_HEIGHT: Px<View> = Px::<View>::new(FONT_UI.get() + SPACE_
 pub(super) const REMOVE_MARK: &str = "\u{d7}";
 
 /// What a file still uploading says after its name.
-pub const UPLOADING: &str = "uploading";
+pub const UPLOADING: ambre_commands::TitleWords = ambre_commands::words!("uploading");
 
 /// The side of the box.
 pub(super) const BOX_SIZE: Px<View> = Px::<View>::new(14.0);
@@ -239,25 +235,20 @@ pub fn typing_line(
         .iter()
         .map(|name| {
             name.as_ref().map_or(
-                ambre_commands::tr!("Someone", "Quelqu'un"),
+                ambre_commands::tr!("Someone"),
                 ambre_core::Validated::as_str,
             )
         })
         .collect();
     match names.as_slice() {
         [] => None,
-        [one] => Some(ambre_commands::trf!("{one} is typing", "{one} \u{e9}crit")),
+        [one] => Some(ambre_commands::trf!("{one} is typing", one = one)),
         [one, two] => Some(ambre_commands::trf!(
             "{one} and {two} are typing",
-            "{one} et {two} \u{e9}crivent"
+            one = one,
+            two = two
         )),
-        _ => Some(
-            ambre_commands::tr!(
-                "Several people are typing",
-                "Plusieurs personnes \u{e9}crivent"
-            )
-            .to_owned(),
-        ),
+        _ => Some(ambre_commands::tr!("Several people are typing").to_owned()),
     }
 }
 

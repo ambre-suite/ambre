@@ -489,6 +489,16 @@ impl VideoChoice {
         })
     }
 
+    /// The choice of no video: no sender and a count of zero. Its receiver gets no camera, and
+    /// the audio of the most recent speakers as before (`CALL-185`).
+    pub fn none() -> Self {
+        Self {
+            senders: Vec::new(),
+            large: None,
+            count: Count::ZERO,
+        }
+    }
+
     /// The senders of the choice, the first wanted first.
     pub fn senders(&self) -> &[Seq<SenderIndex>] {
         &self.senders

@@ -44,7 +44,7 @@ impl MurmureView {
                 Some(Uploaded::Failed { name, .. }) => {
                     (self.reads.warn)(&ambre_commands::trf!(
                         "{name} could not be attached",
-                        "{name} n'a pas pu \u{ea}tre joint"
+                        name = name
                     ));
                 }
                 Some(Uploaded::Ready(_)) => {}
@@ -63,7 +63,7 @@ impl MurmureView {
                 if let Some(Uploaded::Failed { name, .. }) = &upload {
                     (self.reads.warn)(&ambre_commands::trf!(
                         "{name} could not be attached",
-                        "{name} n'a pas pu \u{ea}tre joint"
+                        name = name
                     ));
                 }
                 if upload.is_none() && !fetch {

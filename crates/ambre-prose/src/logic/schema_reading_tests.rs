@@ -484,6 +484,12 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             "its list marker is {:?}",
             document::read_paragraph_style(&tree, &id).list_marker
         ),
+        document::NodeKey::DropCap
+        | document::NodeKey::DropCapLines
+        | document::NodeKey::DropCapFont
+        | document::NodeKey::DropCapDistance => {
+            format!("its drop cap is {:?}", document::read_drop_cap(&tree, &id))
+        }
         document::NodeKey::Attrs => attribute_reading(reader, &id, stored)?,
         document::NodeKey::TabStops => {
             let key = stored.key(2)?;

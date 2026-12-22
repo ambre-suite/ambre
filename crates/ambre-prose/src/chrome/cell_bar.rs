@@ -4,7 +4,7 @@
 //!
 //! It is the shared format bar, as the text bar is. Each entry is a control
 //! of the Cell or the Rows and columns section (`CHROME-208`). The fill, the
-//! grid of borders and merge come first (`PROSE-UI-430`). A row below, a
+//! grid of borders and merge come first (`PROSE-UI-478`). A row below, a
 //! column to the right and the delete of the rows follow.
 
 use ambre_chrome::FormatBar;
@@ -51,7 +51,7 @@ pub(super) fn cell_bar(
 }
 
 /// Whether the quick sheet of a phone shows: over a selection of cells
-/// alone (`PROSE-UI-432`). A caret keeps the text bar.
+/// alone (`PROSE-UI-480`). A caret keeps the text bar.
 pub fn quick_focus(signals: ProseSignals) -> Signal<ambre_chrome::Selection> {
     Signal::derive(move || {
         ambre_chrome::Selection::from_bool(signals.cell_bar.with(Option::is_some))
@@ -59,7 +59,7 @@ pub fn quick_focus(signals: ProseSignals) -> Signal<ambre_chrome::Selection> {
 }
 
 /// The entries of the quick sheet over a selection of cells
-/// (`PROSE-UI-432`). They are the entries of the bar over them, each with
+/// (`PROSE-UI-480`). They are the entries of the bar over them, each with
 /// its glyph and its name.
 #[must_use]
 pub fn quick_entries() -> Vec<ambre_chrome::QuickEntry> {
@@ -81,9 +81,9 @@ pub fn quick_entries() -> Vec<ambre_chrome::QuickEntry> {
                 Some(ambre_chrome::QuickEntry {
                     reach,
                     title: if fill {
-                        ambre_commands::words!("Fill", "Remplissage")
+                        ambre_commands::words!("Fill")
                     } else {
-                        ambre_commands::words!("Borders", "Bordures")
+                        ambre_commands::words!("Borders")
                     },
                     icon: Some(if fill {
                         icondata::LuPaintBucket

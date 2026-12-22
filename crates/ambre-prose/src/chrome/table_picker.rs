@@ -32,7 +32,7 @@ fn stepped<A: ambre_core::index::Axis>(count: Len<A>, step: Step) -> Len<A> {
 }
 
 /// One stepper of the picker, over a count of rows or of columns
-/// (`PROSE-UI-439`).
+/// (`PROSE-UI-487`).
 fn stepper<A: ambre_core::index::Axis + Send + Sync + 'static>(
     label: &'static str,
     count: RwSignal<Len<A>>,
@@ -53,8 +53,8 @@ fn stepper<A: ambre_core::index::Axis + Send + Sync + 'static>(
 }
 
 /// The body of the picker: the grid of 10 by 8, the size it names, then
-/// the two steppers and Insert (`PROSE-UI-437`, `PROSE-UI-439`). A size
-/// past the bounds is named, and Insert writes nothing (`PROSE-FEAT-387`).
+/// the two steppers and Insert (`PROSE-UI-485`, `PROSE-UI-487`). A size
+/// past the bounds is named, and Insert writes nothing (`PROSE-FEAT-440`).
 fn picker_body(signals: ProseSignals) -> impl IntoView {
     let shaded = RwSignal::new((0_u32, 0_u32));
     let rows = RwSignal::new(Len::<Row>::new(3));
@@ -106,7 +106,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
         )));
     };
     view! {
-        <div class="ambre-prose-table-picker" role="dialog" aria-label=ambre_commands::tr!("Table size", "Taille du tableau")>
+        <div class="ambre-prose-table-picker" role="dialog" aria-label=ambre_commands::tr!("Table size")>
             <div
                 class="ambre-prose-picker-grid"
                 role="grid"
@@ -116,14 +116,14 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
             </div>
             <div class="ambre-prose-picker-size" aria-live="polite">{named}</div>
             <div class="ambre-prose-picker-steppers">
-                {stepper(ambre_commands::tr!("Rows", "Lignes"), rows)}
-                {stepper(ambre_commands::tr!("Columns", "Colonnes"), cols)}
+                {stepper(ambre_commands::tr!("Rows"), rows)}
+                {stepper(ambre_commands::tr!("Columns"), cols)}
                 <button
                     class="ambre-action ambre-action-text ambre-prose-picker-insert"
                     on:mousedown=move |ev| ev.prevent_default()
                     on:click=insert
                 >
-                    {ambre_commands::tr!("Insert", "Ins\u{e9}rer")}
+                    {ambre_commands::tr!("Insert")}
                 </button>
             </div>
             <div class="ambre-prose-picker-bound" role="status">{bound}</div>
@@ -132,8 +132,8 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
 }
 
 /// The table entry of the creation bar: an icon button that opens the
-/// picker under it (`PROSE-UI-437`). With the caret in a cell it shows
-/// disabled, its tooltip saying that a cell holds no table (`PROSE-UI-441`).
+/// picker under it (`PROSE-UI-485`). With the caret in a cell it shows
+/// disabled, its tooltip saying that a cell holds no table (`PROSE-UI-489`).
 pub fn table_entry(signals: ProseSignals) -> ambre_chrome::CreationSlot {
     ambre_chrome::CreationSlot {
         command: INSERT_TABLE,
@@ -183,7 +183,7 @@ pub fn table_entry(signals: ProseSignals) -> ambre_chrome::CreationSlot {
 }
 
 /// The picker under the caret, which the slash item and the palette open
-/// (`PROSE-UI-438`). `None` draws nothing.
+/// (`PROSE-UI-486`). `None` draws nothing.
 #[component]
 pub fn ProseTablePicker(signals: ProseSignals) -> impl IntoView {
     move || {

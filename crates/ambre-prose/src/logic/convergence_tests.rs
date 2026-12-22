@@ -1239,9 +1239,74 @@ fn two_peers_placing_at_one_position_converge_on_one_stop() {
     assert_eq!(stops, bob.tab_stops_of(&block));
 }
 
+/// `PROSE-172`: two peers setting two fields of one drop cap at once, the
+/// lines and the font, keep both.
+#[test]
+fn two_peers_setting_two_fields_of_one_drop_cap_keep_both() {
+    use crate::message::{DropCapEdit, DropCapLines, DropCapPlace, LetterFont};
+    let (mut alice, mut bob, block) = two_peers();
+    let at = (block, Pos::<DocChar>::ZERO);
+    let edit = |edit: DropCapEdit| ProseCommand::SetSelectionDropCap {
+        anchor: at,
+        focus: at,
+        edit,
+    };
+    let from_alice = alice
+        .handle_command(edit(DropCapEdit {
+            place: Some(DropCapPlace::Dropped),
+            lines: Some(ambre_core::Bounded::<DropCapLines>::of_u8::<4>()),
+            ..DropCapEdit::default()
+        }))
+        .update
+        .expect("a delta");
+    let from_bob = bob
+        .handle_command(edit(DropCapEdit {
+            place: Some(DropCapPlace::Dropped),
+            font: Some(LetterFont::Family(ambre_core::FontFamily::Serif)),
+            ..DropCapEdit::default()
+        }))
+        .update
+        .expect("a delta");
+    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    for state in [&alice, &bob] {
+        let cap = state.drop_cap_of(&block).expect("a drop cap");
+        assert_eq!(cap.lines.get(), 4);
+        assert_eq!(cap.font, Some(ambre_core::FontFamily::Serif));
+    }
+}
+
+/// `PROSE-172`: two peers placing one drop cap two ways at once converge on
+/// one place, the same on both.
+#[test]
+fn two_peers_placing_one_drop_cap_two_ways_converge() {
+    use crate::message::{DropCapEdit, DropCapPlace};
+    let (mut alice, mut bob, block) = two_peers();
+    let at = (block, Pos::<DocChar>::ZERO);
+    let place = |place| ProseCommand::SetSelectionDropCap {
+        anchor: at,
+        focus: at,
+        edit: DropCapEdit {
+            place: Some(place),
+            ..DropCapEdit::default()
+        },
+    };
+    let from_alice = alice
+        .handle_command(place(DropCapPlace::Dropped))
+        .update
+        .expect("a delta");
+    let from_bob = bob
+        .handle_command(place(DropCapPlace::InMargin))
+        .update
+        .expect("a delta");
+    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    let (on_alice, on_bob) = (alice.drop_cap_of(&block), bob.drop_cap_of(&block));
+    assert!(on_alice.is_some());
+    assert_eq!(on_alice, on_bob);
+}
+
 /// Two peers draw one edge of one cell at the same moment. Both end on the
 /// width, the line and the colour of one write, never a blend
-/// (`PROSE-FEAT-382`).
+/// (`PROSE-FEAT-435`).
 #[test]
 fn two_pens_on_one_edge_at_once_end_on_one_whole_pen() {
     use ambre_core::{BorderLine, BorderPen, BorderPreset, Rgb};

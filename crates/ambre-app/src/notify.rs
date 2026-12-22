@@ -84,7 +84,7 @@ fn has_notifications() -> bool {
     web_sys::window().is_some_and(|window| {
         js_sys::Reflect::has(
             &window,
-            &JsValue::from_str(ambre_chrome::commands::tr!("Notification", "Notification")),
+            &JsValue::from_str(ambre_chrome::commands::tr!("Notification")),
         )
         .unwrap_or(false)
     })

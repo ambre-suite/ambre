@@ -35,7 +35,7 @@ fn size(rows: u32, cols: u32) -> TablePick {
     TablePick::Size(Len::<Row>::new(rows), Len::<Col>::new(cols))
 }
 
-/// `PROSE-UI-438`: the picker opens under the caret, on its block. A pick
+/// `PROSE-UI-486`: the picker opens under the caret, on its block. A pick
 /// makes one table after that block and closes it.
 #[test]
 fn the_picker_opens_under_the_caret_and_a_pick_closes_it() {
@@ -61,7 +61,7 @@ fn the_picker_opens_under_the_caret_and_a_pick_closes_it() {
     assert_eq!(ui.table_picker, None, "Close writes nothing and closes");
 }
 
-/// `PROSE-FEAT-387`: past 64 columns or 1 000 rows the picker names the
+/// `PROSE-FEAT-440`: past 64 columns or 1 000 rows the picker names the
 /// bound, writes nothing and stays open.
 #[test]
 fn a_size_past_the_bounds_is_named_and_writes_nothing() {
@@ -86,7 +86,7 @@ fn a_size_past_the_bounds_is_named_and_writes_nothing() {
     assert!(ui.table_picker.is_some(), "the picker stays open");
 }
 
-/// `PROSE-UI-441`: with the caret in a cell, no table may land. The picker
+/// `PROSE-UI-489`: with the caret in a cell, no table may land. The picker
 /// does not open and a pick makes nothing.
 #[test]
 fn a_caret_in_a_cell_takes_no_table() {

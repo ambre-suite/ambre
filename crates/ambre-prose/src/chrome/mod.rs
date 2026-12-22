@@ -12,6 +12,8 @@ mod menu;
 mod notify;
 /// The sections of the context panel the page writes.
 mod panel;
+/// The choices of the drop cap field of the context panel.
+mod panel_drop_cap;
 /// The lengths the context panel's fields take, in centimetres or inches.
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.
@@ -28,10 +30,9 @@ pub use text_bar::ProseTextBar;
 /// The signals the chrome and the shell share with the view.
 mod signals;
 pub use signals::{History, LinkHover, ProseSignals};
-/// The comment panel and the suggestion and spelling popovers.
+/// The comment panel and the suggestion popover.
 mod annotations;
 pub use annotations::{ProseCommentsPanel, ProseCommentsPanelProps};
-pub use annotations::{ProseSpellingPopover, ProseSpellingPopoverProps};
 pub use annotations::{ProseSuggestionPopover, ProseSuggestionPopoverProps};
 /// The format bar, the mode chip, and the glyph of each command.
 mod format_bar;
@@ -48,6 +49,9 @@ pub use ruler::{ProseRuler, ProseRulerProps};
 /// The scroll bar over the right edge of the canvas.
 mod scroll_bar;
 pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};
+/// The label that names the page in view, at the bottom right of the canvas.
+mod page_label;
+pub use page_label::{ProsePageLabel, ProsePageLabelProps};
 
 mod table_picker;
 pub use table_picker::{ProseTablePicker, ProseTablePickerProps, table_entry};

@@ -10,11 +10,11 @@ enum Side {
 const SIDES: &[Choice<Side>] = &[
     Choice {
         value: Side::Left,
-        words: words!("Left", "Gauche"),
+        words: words!("Left"),
     },
     Choice {
         value: Side::Right,
-        words: words!("Right", "Droite"),
+        words: words!("Right"),
     },
 ];
 

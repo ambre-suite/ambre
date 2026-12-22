@@ -18,56 +18,56 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-380` | `INV` | A selection of cells MUST NOT be written to the document. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_writes_nothing` | none | verified |
-| `PROSE-FEAT-381` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_grows_to_hold_each_region_it_touches` | none | verified |
-| `PROSE-FEAT-382` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | `ambre_prose::logic::convergence_tests::two_pens_on_one_edge_at_once_end_on_one_whole_pen` | none | verified |
-| `PROSE-FEAT-383` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::table_borders::tests::an_older_peer_reads_the_width_and_the_colour_of_each_edge` | none | verified |
-| `PROSE-UI-425` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | `ambre_prose::tests::chrome_table::a_caret_in_a_cell_adds_cell_then_the_folded_table_sections`; `ambre_prose::ui::panel::tests::a_caret_in_a_cell_adds_the_cell_then_the_folded_table_sections` | none | verified |
-| `PROSE-UI-426` | `OBS` | Over a selection of cells, the panel MUST show Cell and Rows and columns, open, then Table, Text and Paragraph, folded. | this spec section 4, the panel | `ambre_prose::tests::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns`; `ambre_prose::ui::panel::tests::a_selection_of_cells_opens_cell_and_rows_and_columns` | none | verified |
-| `PROSE-UI-427` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | `ambre_prose::tests::chrome_table::a_selected_table_opens_table_and_cell`; `ambre_prose::ui::panel::tests::a_selected_table_opens_table_and_cell` | none | verified |
-| `PROSE-UI-428` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | `ambre_prose::tests::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns`; `ambre_prose::tests::chrome_table::a_selected_table_opens_table_and_cell`; `ambre_prose::ui::panel::tests::the_head_names_the_cells_or_the_table_and_counts_them` | none | verified |
-| `PROSE-UI-429` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | `ambre_prose::ui::paint::tests::a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection` | none | verified |
-| `PROSE-UI-430` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | `ambre_prose::tests::chrome_table::the_bar_over_cells_reads_fill_borders_merge_then_the_lines`; `ambre_prose::ui::cell_selection::tests::the_bar_of_the_cells_has_a_place_while_cells_are_held` | none | verified |
-| `PROSE-UI-431` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | `ambre_prose::tests::chrome_table::the_menu_of_a_cell_lists_the_table_after_the_clipboard` | none | verified |
-| `PROSE-UI-432` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | `ambre_prose::tests::chrome_table::a_selection_of_cells_raises_the_quick_sheet` | none | verified |
-| `PROSE-UI-433` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | `ambre_prose::ui::fling::tests::a_long_press_on_a_cell_asks_for_the_page_menu`; `ambre_prose::ui::fling::tests::a_short_tap_or_a_press_outside_a_table_asks_for_no_menu` | none | verified |
-| `PROSE-UI-434` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | `ambre_prose::ui::paint::tests::the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto` | none | verified |
-| `PROSE-UI-435` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | `ambre_prose::logic::table_frame::tests::a_table_is_drawn_at_its_place` | none | verified |
-| `PROSE-UI-436` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | `ambre_prose::ui::paint::tests::each_edge_draws_in_its_own_line_and_colour` | none | verified |
+| `PROSE-FEAT-433` | `INV` | A selection of cells MUST NOT be written to the document. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_writes_nothing` | none | verified |
+| `PROSE-FEAT-434` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_grows_to_hold_each_region_it_touches` | none | verified |
+| `PROSE-FEAT-435` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | `ambre_prose::logic::convergence_tests::two_pens_on_one_edge_at_once_end_on_one_whole_pen` | none | verified |
+| `PROSE-FEAT-436` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::table_borders::tests::an_older_peer_reads_the_width_and_the_colour_of_each_edge` | none | verified |
+| `PROSE-UI-472` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | `ambre_prose::tests::chrome_table::a_caret_in_a_cell_adds_cell_then_the_folded_table_sections`; `ambre_prose::ui::panel::tests::a_caret_in_a_cell_adds_the_cell_then_the_folded_table_sections` | none | verified |
+| `PROSE-UI-473` | `OBS` | Over a selection of cells, the panel MUST show Cell and Rows and columns, open, then Table, Text and Paragraph, folded. | this spec section 4, the panel | `ambre_prose::tests::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns`; `ambre_prose::ui::panel::tests::a_selection_of_cells_opens_cell_and_rows_and_columns` | none | verified |
+| `PROSE-UI-474` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | `ambre_prose::tests::chrome_table::a_selected_table_opens_table_and_cell`; `ambre_prose::ui::panel::tests::a_selected_table_opens_table_and_cell` | none | verified |
+| `PROSE-UI-475` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | `ambre_prose::tests::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns`; `ambre_prose::tests::chrome_table::a_selected_table_opens_table_and_cell`; `ambre_prose::ui::panel::tests::the_head_names_the_cells_or_the_table_and_counts_them` | none | verified |
+| `PROSE-UI-477` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | `ambre_prose::ui::paint::tests::a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection` | none | verified |
+| `PROSE-UI-478` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | `ambre_prose::tests::chrome_table::the_bar_over_cells_reads_fill_borders_merge_then_the_lines`; `ambre_prose::ui::cell_selection::tests::the_bar_of_the_cells_has_a_place_while_cells_are_held` | none | verified |
+| `PROSE-UI-479` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | `ambre_prose::tests::chrome_table::the_menu_of_a_cell_lists_the_table_after_the_clipboard` | none | verified |
+| `PROSE-UI-480` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | `ambre_prose::tests::chrome_table::a_selection_of_cells_raises_the_quick_sheet` | none | verified |
+| `PROSE-UI-481` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | `ambre_prose::ui::fling::tests::a_long_press_on_a_cell_asks_for_the_page_menu`; `ambre_prose::ui::fling::tests::a_short_tap_or_a_press_outside_a_table_asks_for_no_menu` | none | verified |
+| `PROSE-UI-482` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | `ambre_prose::ui::paint::tests::the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto` | none | verified |
+| `PROSE-UI-483` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | `ambre_prose::logic::table_frame::tests::a_table_is_drawn_at_its_place` | none | verified |
+| `PROSE-UI-484` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | `ambre_prose::ui::paint::tests::each_edge_draws_in_its_own_line_and_colour` | none | verified |
 | `PROSE-UI-476` | `OBS` | The text bar, the page menu, the slash menu and a comment thread MUST stand beside text in a cell as beside a paragraph. | this spec section 4, the context bar; `PROSE-UI-419` | `ambre_prose::ui::caret_table::tests::the_format_bar_stands_over_a_selection_in_a_cell`; `ambre_prose::ui::caret_table::tests::the_page_menu_stands_beside_a_selection_in_a_cell`; `ambre_prose::ui::caret_table::tests::the_slash_menu_opens_under_a_line_in_a_cell`; `ambre_prose::ui::caret_table::tests::a_thread_anchored_in_a_cell_lines_up_with_its_line` | none | verified |
-| `PROSE-IO-173` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_word_round_trip_returns_each_edge_of_a_cell` | none | verified |
-| `PROSE-IO-174` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | `ambre_prose::logic::interop::word::tests::an_opendocument_round_trip_returns_each_edge_of_a_cell` | none | verified |
-| `PROSE-IO-175` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_header_rows` | none | verified |
-| `PROSE-IO-176` | `IO` | A Word or OpenDocument export then import MUST return the place of a table on the page. | this spec section 3, Word and ODF | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_place_of_a_table` | none | verified |
-| `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_height_a_row_keeps` | none | verified |
-| `PROSE-IO-178` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_docx::fixtures::a_word_table_style_lands_as_the_format_of_each_cell` | none | verified |
+| `PROSE-IO-180` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_word_round_trip_returns_each_edge_of_a_cell` | none | verified |
+| `PROSE-IO-181` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | `ambre_prose::logic::interop::word::tests::an_opendocument_round_trip_returns_each_edge_of_a_cell` | none | verified |
+| `PROSE-IO-182` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_header_rows` | none | verified |
+| `PROSE-IO-183` | `IO` | A Word or OpenDocument export then import MUST return the place of a table on the page. | this spec section 3, Word and ODF | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_place_of_a_table` | none | verified |
+| `PROSE-IO-184` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_height_a_row_keeps` | none | verified |
+| `PROSE-IO-185` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_docx::fixtures::a_word_table_style_lands_as_the_format_of_each_cell` | none | verified |
 | `PROSE-IO-179` | `IO` | A border line that Prose cannot draw MUST land as a solid line of its width. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_docx::fixtures::a_line_prose_cannot_draw_lands_as_a_solid_line_of_its_width` | none | verified |
 | `PROSE-IO-186` | `IO` | A Word or OpenDocument export then import MUST return the fill of each cell. An HTML export MUST write it, and a Markdown export MUST report it. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_fill_of_a_cell`; `ambre_convert::engine::prose::html_write::tests::a_filled_cell_leaves_html_with_its_fill`; `ambre_convert::engine::prose::md_write::tests::a_filled_cell_is_reported_in_markdown` | none | verified |
-| `PROSE-UI-437` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::the_entry_opens_a_grid_that_shades_and_names_the_size` | none | verified |
-| `PROSE-UI-438` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | `ambre_prose::tests::chrome_table_picker::the_picker_of_the_caret_hangs_where_the_view_puts_it`; `ambre_prose::ui::table_picker::tests::the_picker_opens_under_the_caret_and_a_pick_closes_it`; `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
-| `PROSE-UI-439` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::two_steppers_and_insert_follow_the_grid` | none | verified |
-| `PROSE-UI-440` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | `ambre_prose::tests::chrome_table_picker::on_a_phone_the_picker_shows_the_steppers_and_no_grid` | none | verified |
-| `PROSE-UI-441` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | `ambre_prose::tests::chrome_table_picker::in_a_cell_the_entry_shows_disabled`; `ambre_prose::ui::table_picker::tests::a_caret_in_a_cell_takes_no_table` | none | verified |
+| `PROSE-UI-485` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::the_entry_opens_a_grid_that_shades_and_names_the_size` | none | verified |
+| `PROSE-UI-486` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | `ambre_prose::tests::chrome_table_picker::the_picker_of_the_caret_hangs_where_the_view_puts_it`; `ambre_prose::ui::table_picker::tests::the_picker_opens_under_the_caret_and_a_pick_closes_it`; `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-487` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::two_steppers_and_insert_follow_the_grid` | none | verified |
+| `PROSE-UI-488` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | `ambre_prose::tests::chrome_table_picker::on_a_phone_the_picker_shows_the_steppers_and_no_grid` | none | verified |
+| `PROSE-UI-489` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | `ambre_prose::tests::chrome_table_picker::in_a_cell_the_entry_shows_disabled`; `ambre_prose::ui::table_picker::tests::a_caret_in_a_cell_takes_no_table` | none | verified |
 
 ### 1.2 Insert a table of a chosen size
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-384` | `POST` | A pick MUST insert a table of that many rows and columns after the block of the caret. | this spec section 3; `CHROME-254` | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
-| `PROSE-FEAT-385` | `POST` | A new table MUST fill the width of the text column, every column one share of it. | this spec section 3, the width | `ambre_prose::logic::table_pick::tests::a_new_table_fills_the_text_column_in_equal_shares` | none | verified |
-| `PROSE-FEAT-386` | `POST` | The caret MUST land in the first cell of the new table. | this spec section 4, the size picker | `ambre_prose::logic::table_pick::tests::the_caret_lands_in_the_first_cell` | none | verified |
-| `PROSE-FEAT-387` | `FAIL` | Given more than 64 columns or more than 1 000 rows, the picker MUST refuse the size, name the bound and write nothing. | this spec section 3, the bounds; `PROSE-UI-240` | `ambre_prose::logic::table_pick::tests::a_size_past_the_bounds_writes_nothing`; `ambre_prose::ui::table_picker::tests::a_size_past_the_bounds_is_named_and_writes_nothing` | none | verified |
-| `PROSE-FEAT-388` | `FRAME` | An insert MUST NOT change a block outside the new table. | this spec section 3 | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
+| `PROSE-FEAT-437` | `POST` | A pick MUST insert a table of that many rows and columns after the block of the caret. | this spec section 3; `CHROME-254` | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
+| `PROSE-FEAT-438` | `POST` | A new table MUST fill the width of the text column, every column one share of it. | this spec section 3, the width | `ambre_prose::logic::table_pick::tests::a_new_table_fills_the_text_column_in_equal_shares` | none | verified |
+| `PROSE-FEAT-439` | `POST` | The caret MUST land in the first cell of the new table. | this spec section 4, the size picker | `ambre_prose::logic::table_pick::tests::the_caret_lands_in_the_first_cell` | none | verified |
+| `PROSE-FEAT-440` | `FAIL` | Given more than 64 columns or more than 1 000 rows, the picker MUST refuse the size, name the bound and write nothing. | this spec section 3, the bounds; `PROSE-UI-240` | `ambre_prose::logic::table_pick::tests::a_size_past_the_bounds_writes_nothing`; `ambre_prose::ui::table_picker::tests::a_size_past_the_bounds_is_named_and_writes_nothing` | none | verified |
+| `PROSE-FEAT-441` | `FRAME` | An insert MUST NOT change a block outside the new table. | this spec section 3 | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
 
 ### 1.3 Select cells, a row, a column or the table
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-389` | `POST` | A drag that leaves the cell it started in MUST select the rectangle of cells between the two cells. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_drag_out_of_its_cell_selects_the_rectangle_between_the_two_cells` | none | verified |
-| `PROSE-FEAT-390` | `POST` | Shift with an arrow at the edge of the text of a cell MUST grow the selection into the next cell, as a selection of cells. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::shift_with_an_arrow_past_a_cell_grows_a_selection_of_cells` | none | verified |
-| `PROSE-FEAT-391` | `POST` | Select row MUST select every cell of the rows the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
-| `PROSE-FEAT-392` | `POST` | Select column MUST select every cell of the columns the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
-| `PROSE-FEAT-393` | `POST` | Select table, or a press on the handle a table shows at its top left corner while it holds the caret, MUST select the whole table. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name`; `ambre_prose::ui::table_handle::tests::the_handle_shows_while_the_table_holds_the_caret`; `ambre_prose::ui::table_handle::tests::a_press_on_the_handle_selects_the_whole_table` | none | verified |
+| `PROSE-FEAT-442` | `POST` | A drag that leaves the cell it started in MUST select the rectangle of cells between the two cells. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_drag_out_of_its_cell_selects_the_rectangle_between_the_two_cells` | none | verified |
+| `PROSE-FEAT-443` | `POST` | Shift with an arrow at the edge of the text of a cell MUST grow the selection into the next cell, as a selection of cells. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::shift_with_an_arrow_past_a_cell_grows_a_selection_of_cells` | none | verified |
+| `PROSE-FEAT-444` | `POST` | Select row MUST select every cell of the rows the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
+| `PROSE-FEAT-445` | `POST` | Select column MUST select every cell of the columns the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
+| `PROSE-FEAT-446` | `POST` | Select table, or a press on the handle a table shows at its top left corner while it holds the caret, MUST select the whole table. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name`; `ambre_prose::ui::table_handle::tests::the_handle_shows_while_the_table_holds_the_caret`; `ambre_prose::ui::table_handle::tests::a_press_on_the_handle_selects_the_whole_table` | none | verified |
 | `PROSE-FEAT-394` | `FRAME` | A selection of cells MUST NOT change the document. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_writes_nothing` | none | verified |
 
 ### 1.4 Format the selected cells
@@ -204,14 +204,14 @@ TableCell blocks, declared in `ambre-spec-prose-schema.md section 3`. It adds fo
 | TableCell | `et`, `eb`, `el`, `er` | one edge each: its width, its line and its colour, in one string value |
 
 **The stored edge.** One value holds the width, the line and the colour of one edge. A
-concurrent write then wins whole, never in parts (`PROSE-FEAT-382`). This is the reason Trame keeps
+concurrent write then wins whole, never in parts (`PROSE-FEAT-435`). This is the reason Trame keeps
 one register per cell (`2-Trame/features/ambre-spec-trame-cell-styles.md section 5`). The older keys
 `bt`, `bb`, `bl`, `br` and `bc` stay written beside it. An older peer then draws a solid edge of the
-right width and colour, and a newer peer reads the edge key first (`PROSE-FEAT-383`).
+right width and colour, and a newer peer reads the edge key first (`PROSE-FEAT-436`).
 
-**The selection.** A selection of cells is view state, as a text selection is (`PROSE-FEAT-380`).
+**The selection.** A selection of cells is view state, as a text selection is (`PROSE-FEAT-433`).
 It holds two corner cells, the anchor and the focus. It reads as the rectangle between them, grown
-to hold each region it touches (`PROSE-FEAT-381`). A selected row, a selected column and a selected
+to hold each region it touches (`PROSE-FEAT-434`). A selected row, a selected column and a selected
 table are the same shape with one corner at an edge of the grid.
 
 **The commands** (`ambre_prose::message`). Each one is one commit, so one undo item
@@ -243,7 +243,7 @@ alignment of a cell is the alignment of each paragraph in it (`PROSE-FEAT-396`).
 as one value when every paragraph of the selection agrees, and mixed otherwise (`CHROME-210`).
 
 **The width.** A table stores its column widths and no width of its own. Its width is their sum. A
-new table fills the text column, as a Word and a Docs table do (`PROSE-FEAT-385`). A table width
+new table fills the text column, as a Word and a Docs table do (`PROSE-FEAT-438`). A table width
 scales each column and keeps its share (`PROSE-FEAT-419`).
 
 **The height.** A row stores the height it keeps at least (`rh`), which only an import writes
@@ -258,7 +258,7 @@ holds one value.
 
 **The header rows.** The header rows are the first rows of the table, so the table stores a count
 alone. Word holds the same rule: `w:tblHeader` repeats only the rows at the top. The page breaker
-draws them again at the top of each page the table runs onto (`PROSE-UI-434`). Header rows
+draws them again at the top of each page the table runs onto (`PROSE-UI-482`). Header rows
 taller than half the body are not drawn again: that page would hold little else. A page that cuts
 inside the header rows draws none either.
 
@@ -293,7 +293,7 @@ A delete or an insert inside the header rows moves the count with it (`PROSE-FEA
 | merges | `w:gridSpan`, `w:vMerge` | `table:number-columns-spanned`, `table:number-rows-spanned` |
 | header rows | `w:tblHeader` on each header row | `table:table-header-rows` |
 | place | `w:jc` on `w:tblPr` | `table:align` |
-| a table style | read: flattened to each cell (`PROSE-IO-178`); never written | read: the automatic style; never written |
+| a table style | read: flattened to each cell (`PROSE-IO-185`); never written | read: the automatic style; never written |
 
 A line Word draws and Prose does not, a wave or a triple line, lands as a solid line of its width
 (`PROSE-IO-179`). The import report names it (`PROSE-IO-004`). A fill leaves HTML as the
@@ -312,26 +312,26 @@ panel.
 
 **The size picker.** The table entry of the creation bar opens a grid of 10 columns by 8 rows. The
 pointer shades the size under it and the picker names it, as `3 x 4`. Word and Google Docs open the
-same grid, of 10 by 8 (`PROSE-UI-437`). Two steppers under the grid take a larger size, and a
-keyboard user takes them in place of the grid (`PROSE-UI-439`). The slash item `/table` and the
-palette open the same picker under the caret (`PROSE-UI-438`).
+same grid, of 10 by 8 (`PROSE-UI-485`). Two steppers under the grid take a larger size, and a
+keyboard user takes them in place of the grid (`PROSE-UI-487`). The slash item `/table` and the
+palette open the same picker under the caret (`PROSE-UI-486`).
 
-The caret lands in the first cell, so typing starts there (`PROSE-FEAT-386`).
+The caret lands in the first cell, so typing starts there (`PROSE-FEAT-439`).
 
 **The panel.** Three states add sections to the states of
 `features/ambre-spec-prose-toolbar.md section 3`:
 
 | State | Sections, in order | Rows |
 |---|---|---|
-| the caret in a cell | the sections of a caret, Cell, then Rows and columns and Table folded, then Page folded | `PROSE-UI-425` |
-| a selection of cells | Cell and Rows and columns, then Table, Text and Paragraph folded | `PROSE-UI-426` |
-| a selected table | Table and Cell, then Rows and columns, Text and Paragraph folded | `PROSE-UI-427` |
+| the caret in a cell | the sections of a caret, Cell, then Rows and columns and Table folded, then Page folded | `PROSE-UI-472` |
+| a selection of cells | Cell and Rows and columns, then Table, Text and Paragraph folded | `PROSE-UI-473` |
+| a selected table | Table and Cell, then Rows and columns, Text and Paragraph folded | `PROSE-UI-474` |
 
 The sections:
 
 | Section | Rows | Drawn by |
 |---|---|---|
-| Cell | Fill, Borders, Alignment (left, centre, right, justify), Vertical, Merge, then Padding | the shared component (`CHROME-634`); Padding is Prose's own row (`CHROME-640`) |
+| Cell | Fill, Borders, Alignment (left, centre, right, justify), Vertical, Merge, then Padding | the shared component (`CHROME-651`); Padding is Prose's own row (`CHROME-640`) |
 | Rows and columns | the Row group and the Column group (`CHROME-643`), then Size: the column width, the row height (`CHROME-650`), and Distribute columns | the shared component; Distribute columns is Prose's own |
 | Table | Width (full width, or a length), Place (three icons), Repeat header rows (a toggle), Select row, Select column, Select table, then Delete table | Prose |
 
@@ -340,17 +340,17 @@ A selection of cells leads with the cell. A selected table leads with the table.
 the measure of the document locale, as an indent does (`PROSE-UI-293`).
 
 **The context bar.** A selection of cells shows Fill, Borders and Merge, then Insert a row below,
-Insert a column to the right and Delete row (`PROSE-UI-430`). Docs and Word put the same formats and
+Insert a column to the right and Delete row (`PROSE-UI-478`). Docs and Word put the same formats and
 the same three structure gestures first on a selected cell. The text bar keeps a text selection
 inside one cell. It stands over that text, as the page menu, the slash menu and a comment thread
 stand beside it (`PROSE-UI-476`).
 
 **The context menu.** The clipboard comes first. The four inserts follow, then Delete row and
-Delete column, Merge cells and Unmerge, the three selects and Delete table (`PROSE-UI-431`). Each
+Delete column, Merge cells and Unmerge, the three selects and Delete table (`PROSE-UI-479`). Each
 entry is a control of the panel (`CHROME-208`).
 
-**The selection.** A drag across two cells selects cells (`PROSE-FEAT-389`). Shift with an arrow
-past the text of a cell does the same (`PROSE-FEAT-390`). A press on the top edge of a column or
+**The selection.** A drag across two cells selects cells (`PROSE-FEAT-442`). Shift with an arrow
+past the text of a cell does the same (`PROSE-FEAT-443`). A press on the top edge of a column or
 the left edge of a row selects it. The handle at the top left corner selects the table, and shows
 while the table holds the caret, never on a hover alone (`CHROME-183`).
 
@@ -361,13 +361,13 @@ while the table holds the caret, never on a hover alone (`CHROME-183`).
 | Tab, Shift with Tab | the next or the previous cell; a new row past the last (`features/ambre-spec-prose-tables.md section 4`) |
 | Ctrl with Tab | a tab character in the cell (`PROSE-FEAT-430`), as Word binds it |
 | an arrow past the text of a cell | the next cell in that direction (`PROSE-FEAT-429`) |
-| Shift with an arrow past the text of a cell | a selection of cells (`PROSE-FEAT-390`) |
+| Shift with an arrow past the text of a cell | a selection of cells (`PROSE-FEAT-443`) |
 | Backspace or Delete over cells | the cells emptied (`PROSE-FEAT-427`) |
 | Backspace or Delete over a selected table | the table deleted (`PROSE-FEAT-424`) |
 
-**The phone.** A selection of cells raises the quick sheet of Trame (`PROSE-UI-432`). A long press
-on a cell opens the context menu as a sheet (`PROSE-UI-433`). The picker shows its two steppers
-alone, since a finger has no hover (`PROSE-UI-440`). A drag on an edge is too fine for a finger, so
+**The phone.** A selection of cells raises the quick sheet of Trame (`PROSE-UI-480`). A long press
+on a cell opens the context menu as a sheet (`PROSE-UI-481`). The picker shows its two steppers
+alone, since a finger has no hover (`PROSE-UI-488`). A drag on an edge is too fine for a finger, so
 the phone sizes through the fields of the Size group.
 
 **Collaboration and undo.** Each gesture is one commit and one undo item (`PROSE-FEAT-397`). A peer
@@ -404,7 +404,7 @@ presence of a peer carries a text range alone (section 6).
   Word draws the heavier.
 * **Text wrapped around a table is left out.** A table is a block, as a picture is
   (`features/ambre-spec-prose-images.md`).
-* **Banded rows and table styles are left out.** An import flattens them (`PROSE-IO-178`).
+* **Banded rows and table styles are left out.** An import flattens them (`PROSE-IO-185`).
 * **An auto width that fits the content is left out.** A table is full width, or the width a user
   types.
 * **Sort and formulas in a table are left out.** Trame holds them; a Prose cell holds text.

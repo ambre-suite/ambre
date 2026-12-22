@@ -90,7 +90,7 @@ pub fn CreationBar(
         .collect_view();
     (!entries.is_empty()).then(|| {
         view! {
-            <div class="ambre-creation-bar" role="toolbar" aria-label="Creation bar" node_ref=node>
+            <div class="ambre-creation-bar" role="toolbar" aria-label=ambre_commands::tr!("Creation bar") node_ref=node>
                 {buttons}
             </div>
         }

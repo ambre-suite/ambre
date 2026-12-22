@@ -57,6 +57,8 @@ mod sync_badge;
 /// A mount for the wasm tests of the shell that cleans all it mounted.
 #[cfg(test)]
 mod test_mount;
+/// The snap of a Toile user, kept in the account.
+pub(crate) mod toile_snap;
 
 use app_root::AppRoot;
 pub(crate) use app_root::{AccountMenu, AccountWiring};

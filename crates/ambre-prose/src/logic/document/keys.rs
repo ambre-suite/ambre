@@ -156,6 +156,15 @@ ambre_core::crdt_names! {
         /// The tab stop map, a mergeable child keyed by the position of each
         /// stop in twentieths of a point (`PROSE-150`).
         TabStops = "tb",
+        /// The place of the drop cap: 1 dropped, 2 in the margin; absent
+        /// for none (`PROSE-172`).
+        DropCap = "dc",
+        /// The lines the drop cap spans, 2 to 5.
+        DropCapLines = "dcl",
+        /// The family of the letter of the drop cap.
+        DropCapFont = "dcf",
+        /// The distance of the drop cap from its text, in points.
+        DropCapDistance = "dcd",
         /// The marks of the paragraph mark of an empty paragraph, as a run
         /// stores them: the look its empty line shows and the panel names.
         MarkLook = "pm",
@@ -211,8 +220,8 @@ ambre_core::crdt_names! {
         EdgeColor = "bc",
         /// One edge of a cell each: its width in points, its line and its
         /// colour, in one string value, as `0.5 dashed #1f4e79`
-        /// (`PROSE-FEAT-382`). A peer reads it before the four widths above,
-        /// which stay written for an older peer (`PROSE-FEAT-383`).
+        /// (`PROSE-FEAT-435`). A peer reads it before the four widths above,
+        /// which stay written for an older peer (`PROSE-FEAT-436`).
         EdgePenTop = "et",
         EdgePenBottom = "eb",
         EdgePenLeft = "el",

@@ -4,7 +4,7 @@
 use ambre_core::Flag as _;
 use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::model::{
-    Alignment, BreakKind, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
+    Alignment, BreakKind, DropCap, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
     ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument,
     WordStyleKind,
 };
@@ -53,6 +53,8 @@ pub(super) struct ParagraphStyle {
     /// The paragraph's own format, its alignment included.
     pub(super) format: ParagraphFormat,
     pub(super) tabs: Vec<TabStop>,
+    /// The drop cap of the paragraph, always dropped.
+    pub(super) drop_cap: Option<DropCap>,
     pub(super) before: Option<BreakKind>,
 }
 
@@ -103,13 +105,19 @@ impl Styles {
                 Some(BreakKind::Column) => props.push(("fo:break-before", "column")),
                 Some(BreakKind::Line) | None => {}
             }
-            if style.tabs.is_empty() {
+            if style.tabs.is_empty() && style.drop_cap.is_none() {
                 if !props.is_empty() {
                     xml.empty("style:paragraph-properties", &props);
                 }
             } else {
+                // The schema orders the stops before the drop cap.
                 xml.open("style:paragraph-properties", &props);
-                tab_stops(&mut xml, &style.tabs);
+                if !style.tabs.is_empty() {
+                    tab_stops(&mut xml, &style.tabs);
+                }
+                if let Some(cap) = &style.drop_cap {
+                    drop_cap(&mut xml, cap);
+                }
                 xml.close("style:paragraph-properties");
             }
             xml.close("style:style");
@@ -467,6 +475,22 @@ fn tab_stops(xml: &mut XmlWriter, tabs: &[TabStop]) {
         xml.empty("style:tab-stop", &attrs);
     }
     xml.close("style:tab-stops");
+}
+
+/// The `style:drop-cap` of a paragraph's drop cap: one letter, over its
+/// lines, at its distance (`features/ambre-spec-prose-drop-caps.md
+/// section 3`).
+fn drop_cap(xml: &mut XmlWriter, cap: &DropCap) {
+    let lines = cap.lines.get().to_string();
+    let distance = length(cap.distance);
+    xml.empty(
+        "style:drop-cap",
+        &[
+            ("style:lines", lines.as_str()),
+            ("style:length", "1"),
+            ("style:distance", distance.as_str()),
+        ],
+    );
 }
 
 pub(super) fn length(length: PrintLength<Pt>) -> String {

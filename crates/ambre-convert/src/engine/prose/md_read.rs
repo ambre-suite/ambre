@@ -313,6 +313,7 @@ impl Reader {
                             runs,
                             tabs: Vec::new(),
                             format: Default::default(),
+                            drop_cap: None,
                         }],
                     });
                 }
@@ -409,6 +410,7 @@ impl Reader {
             runs,
             tabs: Vec::new(),
             format: Default::default(),
+            drop_cap: None,
         });
     }
 

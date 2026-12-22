@@ -47,6 +47,12 @@ pub struct EffectiveStyle {
     pub lone_lines: LoneLines,
     /// The block's own tab stops, by position (`PROSE-FEAT-343`).
     pub tab_stops: Vec<crate::message::TabStop>,
+    /// The drop cap of the block (`features/ambre-spec-prose-drop-caps.md`).
+    pub drop_cap: Option<crate::message::DropCap>,
+    /// The room a dropped letter takes from the first lines of its text. The
+    /// shaping of a paragraph with a drop cap sets it on the style it breaks
+    /// the text in, and nothing else does (`PROSE-FEAT-387`).
+    pub beside_cap: Option<super::drop_cap::CapRoom>,
 }
 
 impl EffectiveStyle {
@@ -71,6 +77,7 @@ impl EffectiveStyle {
         );
         let mut style = Self::from_parts(defaults, &paragraph, weight);
         style.tab_stops = document::read_tab_stops(tree, id);
+        style.drop_cap = document::read_drop_cap(tree, id);
         // A heading takes the heading font, and the body font while the
         // document names none: the version 1 rule (`PROSE-UI-266`).
         if let Some(family) = defaults.heading_font_family.as_ref()
@@ -212,6 +219,8 @@ impl EffectiveStyle {
             lone_lines: paragraph.lone_lines.unwrap_or_default(),
             tab_stops: Vec::new(),
             marker_at: Default::default(),
+            drop_cap: None,
+            beside_cap: None,
         }
     }
 

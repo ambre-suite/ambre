@@ -121,6 +121,12 @@ pub(super) fn open(call: Id<Call>, channel: Id<Channel>, opening: Opening, camer
     crate::call_ring::clear_notice();
     WHERE.with(|w| w.set(Some((channel, crate::host::now()))));
     let chosen = call_devices::choice(DeviceKind::Microphone).get_untracked();
+    // The audio-only switch opens no camera, even for a video call (the Murmure calls spec,
+    // audio only).
+    let camera = match call_devices::audio_only().get_untracked() {
+        AudioOnly::On => WithCamera::Off,
+        AudioOnly::Off => camera,
+    };
     wasm_bindgen_futures::spawn_local(async move {
         match microphone(&chosen).await {
             Ok(opened) => {
@@ -277,4 +283,9 @@ fn hand_ports(worker: &web_sys::Worker, call: Id<Call>, channel: Id<Channel>, op
         Opening::Start => SyncCommand::StartCall { call, channel },
     };
     to_sync(&command, Some(&channel_pair.port1()));
+    // A browser whose switch is on starts each call with no video. The choice waits in the
+    // Sync worker for the first offer (the Murmure calls spec, audio only; `CALL-132`).
+    if call_devices::audio_only().get_untracked() == AudioOnly::On {
+        to_sync(&SyncCommand::ChooseVideos(VideoChoice::none()), None);
+    }
 }

@@ -43,33 +43,15 @@ const fn table_property(id: StaticKey<Properties>, title: ambre_commands::TitleW
 
 /// Every property the table sections edit, described once.
 pub const TABLE_PROPERTIES: &[Property] = &[
-    table_property(CELL_FILL, ambre_commands::words!("Fill", "Remplissage")),
-    table_property(CELL_BORDERS, ambre_commands::words!("Borders", "Bordures")),
-    table_property(
-        CELL_H_ALIGN,
-        ambre_commands::words!("Alignment", "Alignement"),
-    ),
-    table_property(
-        CELL_V_ALIGN,
-        ambre_commands::words!("Vertical alignment", "Alignement vertical"),
-    ),
-    table_property(
-        CELL_PADDING,
-        ambre_commands::words!("Padding", "Marge int\u{e9}rieure"),
-    ),
-    table_property(
-        COL_WIDTH,
-        ambre_commands::words!("Column width", "Largeur de colonne"),
-    ),
-    table_property(
-        ROW_HEIGHT,
-        ambre_commands::words!("Row height", "Hauteur de ligne"),
-    ),
-    table_property(
-        TABLE_WIDTH,
-        ambre_commands::words!("Table width", "Largeur du tableau"),
-    ),
-    table_property(TABLE_PLACE, ambre_commands::words!("Place", "Position")),
+    table_property(CELL_FILL, ambre_commands::words!("Fill")),
+    table_property(CELL_BORDERS, ambre_commands::words!("Borders")),
+    table_property(CELL_H_ALIGN, ambre_commands::words!("Alignment")),
+    table_property(CELL_V_ALIGN, ambre_commands::words!("Vertical alignment")),
+    table_property(CELL_PADDING, ambre_commands::words!("Padding")),
+    table_property(COL_WIDTH, ambre_commands::words!("Column width")),
+    table_property(ROW_HEIGHT, ambre_commands::words!("Row height")),
+    table_property(TABLE_WIDTH, ambre_commands::words!("Table width")),
+    table_property(TABLE_PLACE, ambre_commands::words!("Place")),
 ];
 
 /// What of a table holds the focus, as the view publishes it to the panel.
@@ -102,7 +84,7 @@ impl ambre_core::NarrowCount for GridCount {
 
 /// The head of the panel over a selection of cells or a whole table. A
 /// selection of cells reads its cells, its rows and its columns, and a table
-/// its rows and its columns (`PROSE-UI-428`). `None` elsewhere.
+/// its rows and its columns (`PROSE-UI-475`). `None` elsewhere.
 #[must_use]
 pub fn table_subtitle(table: TableFocus) -> Option<String> {
     Some(match table {

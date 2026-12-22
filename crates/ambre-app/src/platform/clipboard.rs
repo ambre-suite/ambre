@@ -83,8 +83,7 @@ pub(crate) async fn paste_from_clipboard(
     if !found {
         tracing::warn!("clipboard read unavailable for the Paste button (use Ctrl+V)");
         toasts.warning(ambre_chrome::commands::tr!(
-            "Could not read the clipboard; use Ctrl+V to paste",
-            "Impossible de lire le presse-papiers\u{a0}; collez avec Ctrl+V"
+            "Could not read the clipboard; use Ctrl+V to paste"
         ));
         return;
     }

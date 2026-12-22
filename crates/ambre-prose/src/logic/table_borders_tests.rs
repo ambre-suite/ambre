@@ -117,7 +117,7 @@ fn clear_borders_removes_the_four_edges() {
 
 /// The widths an older peer reads stay written beside each edge. An edge
 /// with no edge key reads as a solid line of that width, in the colour of
-/// the cell (`PROSE-FEAT-383`).
+/// the cell (`PROSE-FEAT-436`).
 #[test]
 fn an_older_peer_reads_the_width_and_the_colour_of_each_edge() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 1);

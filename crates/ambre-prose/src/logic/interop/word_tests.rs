@@ -86,7 +86,7 @@ fn drawn_table() -> ProseState {
     state
 }
 
-/// `PROSE-IO-173`: a Word export then import returns each edge of a cell
+/// `PROSE-IO-180`: a Word export then import returns each edge of a cell
 /// with its width, its line and its colour.
 #[test]
 fn a_word_round_trip_returns_each_edge_of_a_cell() {
@@ -112,7 +112,7 @@ fn a_word_round_trip_returns_each_edge_of_a_cell() {
     );
 }
 
-/// `PROSE-IO-174`: an OpenDocument export then import returns each edge of
+/// `PROSE-IO-181`: an OpenDocument export then import returns each edge of
 /// a cell with its width, its line and its colour.
 #[test]
 fn an_opendocument_round_trip_returns_each_edge_of_a_cell() {
@@ -137,7 +137,7 @@ fn plain_table() -> (ProseState, TreeID) {
     document_with_table(ambre_core::PeerId::new(1), 3, 2)
 }
 
-/// `PROSE-IO-175`: a Word or OpenDocument export then import returns the
+/// `PROSE-IO-182`: a Word or OpenDocument export then import returns the
 /// header rows of a table.
 #[test]
 fn a_round_trip_returns_the_header_rows() {
@@ -157,7 +157,7 @@ fn a_round_trip_returns_the_header_rows() {
     }
 }
 
-/// `PROSE-IO-176`: a Word or OpenDocument export then import returns the
+/// `PROSE-IO-183`: a Word or OpenDocument export then import returns the
 /// place of a table on the page.
 #[test]
 fn a_round_trip_returns_the_place_of_a_table() {
@@ -180,7 +180,7 @@ fn a_round_trip_returns_the_place_of_a_table() {
     }
 }
 
-/// `PROSE-IO-177`: a Word or OpenDocument export writes the height a row
+/// `PROSE-IO-184`: a Word or OpenDocument export writes the height a row
 /// keeps at least, as an import reads it. A row of no height leaves none.
 #[test]
 fn a_round_trip_returns_the_height_a_row_keeps() {

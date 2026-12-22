@@ -5,11 +5,11 @@ use ambre_core::{BorderLine, PrintLength, Pt, Rgb};
 
 use super::paragraph::Align;
 
-/// The most rows the size picker takes (`PROSE-FEAT-387`).
+/// The most rows the size picker takes (`PROSE-FEAT-440`).
 pub const MOST_TABLE_ROWS: ambre_core::index::Len<ambre_bus::app::grid::Row> =
     ambre_core::index::Len::new(1_000);
 
-/// The most columns the size picker takes (`PROSE-FEAT-387`).
+/// The most columns the size picker takes (`PROSE-FEAT-440`).
 pub const MOST_TABLE_COLS: ambre_core::index::Len<ambre_bus::app::grid::Col> =
     ambre_core::index::Len::new(64);
 
@@ -66,7 +66,7 @@ pub struct CellBorder {
 }
 
 /// One edge of a table cell: its width, its line and its colour
-/// (`PROSE-FEAT-382`). The document stores the three in one value, so a
+/// (`PROSE-FEAT-435`). The document stores the three in one value, so a
 /// concurrent write wins whole.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CellEdge {

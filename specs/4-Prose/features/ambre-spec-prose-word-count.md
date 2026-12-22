@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-122` | `OBS` | An empty document MUST answer zero for the four text counts. | this spec section 2 | `ambre_prose::logic::document::count::tests::an_empty_document_counts_zero_for_the_four_counts`; `::an_empty_paragraph_between_two_is_neither_a_paragraph_nor_a_break` | none | verified |
 | `PROSE-FEAT-312` | `OBS` | Each figure the status bar shows MUST carry its label, in the order it shows them, and a count past a thousand MUST read in groups of three digits. | this spec section 3; `ambre-spec-chrome.md` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` | none | verified |
 | `PROSE-FEAT-040` | `OBS` | The word count, the character count and the page the reader is on out of the page count MUST reach the reader through the status bar slot every application shares, and no other figure. | this spec section 3; `ambre-spec-chrome.md` | `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- a count the page state holds reaches the mounted shared slot as its three figures after one frame of the page view, and nothing else | none | verified |
-| `PROSE-FEAT-339` | `OBS` | The page the reader is on MUST be the first page the canvas shows, and never past the page count. | this spec section 3; `PROSE-FEAT-038` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- a page past the count reads the last; `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- the page view at its top reads page 1 of 2 | none | verified |
+| `PROSE-FEAT-339` | `OBS` | The page the reader is on MUST be the page in view, and never past the page count. | this spec section 3; `PROSE-FEAT-038`; `PROSE-UI-427` | `ambre_prose::ui::state::tests::the_status_bar_reads_the_words_the_characters_and_the_page` -- a page past the count reads the last; `ambre_prose::ui::page_label::tests::the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas` -- the page the host hands the status bar; `ambre_app::host::prose::view::tests::the_page_count_reaches_the_shared_status_slot` -- the page view at its top reads page 1 of 2 | none | verified |
 | `PROSE-FEAT-123` | `INV` | Prose MUST NOT carry a status bar of its own. | this spec section 3; `ambre-spec-chrome.md` | crate-graph -- `ambre-prose` names neither `leptos` nor a DOM binding, so it cannot build a bar | none | verified |
 
 ### 1.2 The text changes
@@ -116,7 +116,7 @@ holds the command and the page stamp; `ui/state.rs` holds the delay.
 | Trigger | Behaviour |
 |---|---|
 | typing, and any other change to the text | recomputes the four counts, half a second after the last one |
-| a scroll | the page the reader is on follows the first page the canvas shows (`PROSE-FEAT-339`) |
+| a scroll, a caret move | the page the reader is on follows the page in view: the page of the caret on the canvas, else the page that takes the most of it (`PROSE-FEAT-339`, `PROSE-UI-427`) |
 | a new layout | restamps the page count alone |
 | a selection | nothing: the count over a selection is not built |
 | opening the document | the counts of the whole document, once the first layout has arrived |

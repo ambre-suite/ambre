@@ -43,20 +43,18 @@ pub(super) fn SyncBadge(status: Signal<ChromeStatus>, shown: SyncShown) -> impl 
                     crate::CapHold::Mine | crate::CapHold::Owner => {
                         let title = if now.held == crate::CapHold::Owner {
                             ambre_chrome::commands::tr!(
-                                "The relay refused the last change: the owner of this document has no space left. The change stays on this device.",
-                                "Le relais a refus\u{e9} la derni\u{e8}re modification\u{a0}: le propri\u{e9}taire de ce document n'a plus d'espace. La modification reste sur cet appareil."
+                                "The relay refused the last change: the owner of this document has no space left. The change stays on this device."
                             )
                         } else {
                             ambre_chrome::commands::tr!(
-                                "The relay refused the last change: your account has no space left. The change stays on this device.",
-                                "Le relais a refus\u{e9} la derni\u{e8}re modification\u{a0}: votre compte n'a plus d'espace. La modification reste sur cet appareil."
+                                "The relay refused the last change: your account has no space left. The change stays on this device."
                             )
                         };
                         view! {
                             <span class="ambre-sync ambre-sync-held" title=title>
                                 <span class="dot held"></span>
-                                <span>{ambre_chrome::commands::tr!("Not saved", "Non enregistr\u{e9}")}</span>
-                                <span class="label">{ambre_chrome::commands::tr!(": storage full", "\u{a0}: stockage plein")}</span>
+                                <span>{ambre_chrome::commands::tr!("Not saved")}</span>
+                                <span class="label">{ambre_chrome::commands::tr!(": storage full")}</span>
                             </span>
                         }
                         .into_any()

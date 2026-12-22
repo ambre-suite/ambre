@@ -1,6 +1,6 @@
 //! The four edges of a table cell, one stored value per edge
-//! (`PROSE-FEAT-382`). Each is read before the width and the colour an older
-//! peer writes (`PROSE-FEAT-383`).
+//! (`PROSE-FEAT-435`). Each is read before the width and the colour an older
+//! peer writes (`PROSE-FEAT-436`).
 
 use ambre_core::{BorderLine, PrintLength, Pt};
 use loro::{LoroTree, LoroValue, TreeID};
@@ -114,7 +114,7 @@ fn line_of(word: &str) -> BorderLine {
 
 /// The four edges a cell stores. An edge key wins over the width an older
 /// peer wrote. With no edge key, a width above zero reads as a solid line of
-/// that width in the colour of the cell (`PROSE-FEAT-383`).
+/// that width in the colour of the cell (`PROSE-FEAT-436`).
 pub(crate) fn cell_edges(tree: &LoroTree, cell: &TreeID) -> CellEdges {
     let Some(attrs) = attrs_read(tree, cell) else {
         return CellEdges::default();

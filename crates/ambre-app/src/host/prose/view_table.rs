@@ -10,7 +10,7 @@ use super::ProseView;
 
 impl ProseView {
     /// Publish what of a table holds the focus and the cells a control would
-    /// write over (`PROSE-UI-425` to `PROSE-UI-430`). Where the bar over them
+    /// write over (`PROSE-UI-472` to `PROSE-UI-478`). Where the bar over them
     /// sits and what the sections show of them follow.
     pub(super) fn publish_table(&self) {
         let focus = self.state.table_focus();
@@ -55,7 +55,7 @@ impl ProseView {
     }
 
     /// Act on a press of the size picker: one table after the block of the
-    /// caret, or the picker closed (`PROSE-FEAT-384`). A press that waits
+    /// caret, or the picker closed (`PROSE-FEAT-437`). A press that waits
     /// behind a busy outbox stays in its signal for a later frame.
     pub(super) fn take_table_pick(&mut self) {
         if self.fatal || self.outbox.is_busy() {

@@ -54,48 +54,33 @@ pub const BORDER_GRID: [BorderPreset; 8] = [
 
 /// The lines the line list offers, in its order, each with its name.
 pub const BORDER_LINES: [(BorderLine, TitleWords); 6] = [
-    (BorderLine::Solid, ambre_commands::words!("Solid", "Plein")),
-    (
-        BorderLine::Medium,
-        ambre_commands::words!("Medium", "Moyen"),
-    ),
-    (
-        BorderLine::Thick,
-        ambre_commands::words!("Thick", "\u{c9}pais"),
-    ),
-    (
-        BorderLine::Dashed,
-        ambre_commands::words!("Dashed", "Tirets"),
-    ),
-    (
-        BorderLine::Dotted,
-        ambre_commands::words!("Dotted", "Pointill\u{e9}s"),
-    ),
-    (
-        BorderLine::Double,
-        ambre_commands::words!("Double", "Double"),
-    ),
+    (BorderLine::Solid, ambre_commands::words!("Solid")),
+    (BorderLine::Medium, ambre_commands::words!("Medium")),
+    (BorderLine::Thick, ambre_commands::words!("Thick")),
+    (BorderLine::Dashed, ambre_commands::words!("Dashed")),
+    (BorderLine::Dotted, ambre_commands::words!("Dotted")),
+    (BorderLine::Double, ambre_commands::words!("Double")),
 ];
 
 /// The tooltip of a preset of the grid of borders.
 pub const fn preset_words(preset: BorderPreset) -> TitleWords {
     match preset {
-        BorderPreset::All => ambre_commands::words!("All borders", "Toutes les bordures"),
-        BorderPreset::Inner => ambre_commands::words!("Inner borders", "Bordures int\u{e9}rieures"),
+        BorderPreset::All => ambre_commands::words!("All borders"),
+        BorderPreset::Inner => ambre_commands::words!("Inner borders"),
         BorderPreset::InnerHorizontal => {
-            ambre_commands::words!("Inner horizontal", "Int\u{e9}rieures horizontales")
+            ambre_commands::words!("Inner horizontal")
         }
         BorderPreset::InnerVertical => {
-            ambre_commands::words!("Inner vertical", "Int\u{e9}rieures verticales")
+            ambre_commands::words!("Inner vertical")
         }
         BorderPreset::Outline => {
-            ambre_commands::words!("Outer borders", "Bordures ext\u{e9}rieures")
+            ambre_commands::words!("Outer borders")
         }
-        BorderPreset::Top => ambre_commands::words!("Top border", "Bordure sup\u{e9}rieure"),
-        BorderPreset::Bottom => ambre_commands::words!("Bottom border", "Bordure inf\u{e9}rieure"),
-        BorderPreset::Left => ambre_commands::words!("Left border", "Bordure gauche"),
-        BorderPreset::Right => ambre_commands::words!("Right border", "Bordure droite"),
-        BorderPreset::None => ambre_commands::words!("Clear borders", "Effacer les bordures"),
+        BorderPreset::Top => ambre_commands::words!("Top border"),
+        BorderPreset::Bottom => ambre_commands::words!("Bottom border"),
+        BorderPreset::Left => ambre_commands::words!("Left border"),
+        BorderPreset::Right => ambre_commands::words!("Right border"),
+        BorderPreset::None => ambre_commands::words!("Clear borders"),
     }
 }
 
@@ -103,22 +88,18 @@ pub const fn preset_words(preset: BorderPreset) -> TitleWords {
 /// side it draws on, so it takes no face of its own and reads as Left.
 pub fn h_align_face(align: CellHAlign) -> (icondata::Icon, TitleWords) {
     match align {
-        CellHAlign::Auto | CellHAlign::Left => (
-            icondata::LuAlignLeft,
-            ambre_commands::words!("Align left", "Aligner \u{e0} gauche"),
-        ),
+        CellHAlign::Auto | CellHAlign::Left => {
+            (icondata::LuAlignLeft, ambre_commands::words!("Align left"))
+        }
         CellHAlign::Centre => (
             icondata::LuAlignCenter,
-            ambre_commands::words!("Align center", "Centrer"),
+            ambre_commands::words!("Align center"),
         ),
         CellHAlign::Right => (
             icondata::LuAlignRight,
-            ambre_commands::words!("Align right", "Aligner \u{e0} droite"),
+            ambre_commands::words!("Align right"),
         ),
-        CellHAlign::Justify => (
-            icondata::LuAlignJustify,
-            ambre_commands::words!("Justify", "Justifier"),
-        ),
+        CellHAlign::Justify => (icondata::LuAlignJustify, ambre_commands::words!("Justify")),
     }
 }
 
@@ -127,15 +108,15 @@ pub fn v_align_face(align: CellVAlign) -> (icondata::Icon, TitleWords) {
     match align {
         CellVAlign::Top => (
             icondata::LuAlignVerticalJustifyStart,
-            ambre_commands::words!("Align top", "Aligner en haut"),
+            ambre_commands::words!("Align top"),
         ),
         CellVAlign::Middle => (
             icondata::LuAlignVerticalJustifyCenter,
-            ambre_commands::words!("Align middle", "Centrer verticalement"),
+            ambre_commands::words!("Align middle"),
         ),
         CellVAlign::Bottom => (
             icondata::LuAlignVerticalJustifyEnd,
-            ambre_commands::words!("Align bottom", "Aligner en bas"),
+            ambre_commands::words!("Align bottom"),
         ),
     }
 }

@@ -69,7 +69,7 @@ impl Page {
     }
 }
 
-/// `PROSE-FEAT-389`: a drag that leaves the cell it started in selects the
+/// `PROSE-FEAT-442`: a drag that leaves the cell it started in selects the
 /// rectangle of cells between the two cells.
 #[test]
 fn a_drag_out_of_its_cell_selects_the_rectangle_between_the_two_cells() {
@@ -80,7 +80,7 @@ fn a_drag_out_of_its_cell_selects_the_rectangle_between_the_two_cells() {
     assert_eq!(page.rect(), None, "a drag inside one cell selects its text");
 }
 
-/// `PROSE-FEAT-381`: a selection of cells grows to hold each merged region
+/// `PROSE-FEAT-434`: a selection of cells grows to hold each merged region
 /// it touches.
 #[test]
 fn a_selection_of_cells_grows_to_hold_each_region_it_touches() {
@@ -98,7 +98,7 @@ fn a_selection_of_cells_grows_to_hold_each_region_it_touches() {
     assert_eq!(page.ui.cell_range().map(|r| r.cells.get()), Some(6));
 }
 
-/// `PROSE-FEAT-390`: Shift with an arrow at the edge of a cell's text grows
+/// `PROSE-FEAT-443`: Shift with an arrow at the edge of a cell's text grows
 /// the selection. The next cell joins as a selection of cells.
 #[test]
 fn shift_with_an_arrow_past_a_cell_grows_a_selection_of_cells() {
@@ -108,7 +108,7 @@ fn shift_with_an_arrow_past_a_cell_grows_a_selection_of_cells() {
     assert_eq!(page.rect(), Some(((0, 0), (0, 1))));
 }
 
-/// `PROSE-FEAT-391`, `PROSE-FEAT-392`: Select row,
+/// `PROSE-FEAT-444`, `PROSE-FEAT-445`: Select row,
 /// Select column and Select table take in every cell of the rows, the
 /// columns or the table.
 #[test]
@@ -133,7 +133,7 @@ fn select_row_column_and_table_take_in_every_cell_they_name() {
     assert_eq!(page.rect(), None, "a caret move drops the pick");
 }
 
-/// `PROSE-FEAT-380`, `PROSE-FEAT-394`: a selection of cells writes nothing
+/// `PROSE-FEAT-433`, `PROSE-FEAT-394`: a selection of cells writes nothing
 /// to the document.
 #[test]
 fn a_selection_of_cells_writes_nothing() {
@@ -167,7 +167,7 @@ fn the_view_names_a_caret_in_a_cell_a_selection_of_cells_or_nothing() {
     );
 }
 
-/// `PROSE-UI-430`: the bar over cells has a place while they are held, a
+/// `PROSE-UI-478`: the bar over cells has a place while they are held, a
 /// pick included. A caret in a cell gives it none.
 #[test]
 fn the_bar_of_the_cells_has_a_place_while_cells_are_held() {

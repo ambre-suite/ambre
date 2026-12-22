@@ -1,7 +1,7 @@
 //! The properties the context panel of the page edits, each with its title
 //! (`ambre-spec-shell.md` section 2, `features/ambre-spec-prose-toolbar.md`).
 
-use ambre_commands::Property;
+use ambre_commands::{Property, words};
 use ambre_core::{Properties, StaticKey};
 
 use crate::ui::panel_table::TABLE_PROPERTIES;
@@ -28,6 +28,13 @@ pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
+/// The place of the drop cap of the paragraphs of the selection: none, in
+/// the text or in the margin (`PROSE-UI-449`).
+pub const DROP_CAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap");
+/// How many lines the drop cap of the selection spans (`PROSE-UI-449`).
+pub const DROP_CAP_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_lines");
+/// The font of the letter of the drop cap of the selection (`PROSE-UI-449`).
+pub const DROP_CAP_FONT: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_font");
 /// One step out for the paragraphs of the selection (`PROSE-UI-267`).
 pub const INDENT_OUT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_out");
 /// One step in for the paragraphs of the selection (`PROSE-UI-267`).
@@ -54,44 +61,44 @@ pub const MARGIN_RIGHT: StaticKey<Properties> = StaticKey::new("prose.page.margi
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
-    ($($title_fn:ident: $id:expr, $label:literal, $fr:literal;)*) => {
+    ($($title_fn:ident: $id:expr, $title:expr;)*) => {
 
         /// Every property the page's panel edits, described once.
         pub const PROPERTIES: &[Property] = &[
-            $(Property { id: $id, title: ambre_commands::TitleWords { en: $label, fr: $fr }, icon: None },)*
+            $(Property { id: $id, title: $title, icon: None },)*
         ];
     };
 }
 
 properties! {
-    PAPER: PAPER, "Paper", "Papier";
-    ORIENTATION: ORIENTATION, "Orientation", "Orientation";
-    MARGIN_TOP: MARGIN_TOP, "Top margin", "Marge haute";
-    MARGIN_BOTTOM: MARGIN_BOTTOM, "Bottom margin", "Marge basse";
-    MARGIN_LEFT: MARGIN_LEFT, "Left margin", "Marge gauche";
-    MARGIN_RIGHT: MARGIN_RIGHT, "Right margin", "Marge droite";
-    FONT: FONT, "Font", "Police";
-    SIZE: SIZE, "Font size", "Taille de police";
-    SCRIPT: SCRIPT, "Position", "Position";
-    COLOUR: COLOUR, "Text colour", "Couleur du texte";
-    HIGHLIGHT: HIGHLIGHT, "Highlight", "Surlignage";
-    ALIGN: ALIGN, "Alignment", "Alignement";
-    LINE_SPACING: LINE_SPACING, "Line spacing", "Interligne";
-    INDENT_LEFT: INDENT_LEFT, "Left indent", "Retrait gauche";
-    INDENT_FIRST: INDENT_FIRST, "First-line indent", "Retrait de premi\u{e8}re ligne";
-    LONE_LINES: LONE_LINES, "Widows and orphans", "Veuves et orphelines";
-    INDENT_OUT: INDENT_OUT, "Decrease indent", "Diminuer le retrait";
-    INDENT_IN: INDENT_IN, "Increase indent", "Augmenter le retrait";
-    KIND: KIND, "Paragraph style", "Style de paragraphe";
-    BODY_FONT: BODY_FONT, "Body font", "Police du corps";
-    HEADING_FONT: HEADING_FONT, "Heading font", "Police des titres";
+    PAPER: PAPER, words!("Paper");
+    ORIENTATION: ORIENTATION, words!("Orientation");
+    MARGIN_TOP: MARGIN_TOP, words!("Top margin");
+    MARGIN_BOTTOM: MARGIN_BOTTOM, words!("Bottom margin");
+    MARGIN_LEFT: MARGIN_LEFT, words!("Left margin");
+    MARGIN_RIGHT: MARGIN_RIGHT, words!("Right margin");
+    FONT: FONT, words!("Font");
+    SIZE: SIZE, words!("Font size");
+    SCRIPT: SCRIPT, words!("Position");
+    COLOUR: COLOUR, words!("Text colour");
+    HIGHLIGHT: HIGHLIGHT, words!("Highlight");
+    ALIGN: ALIGN, words!("Alignment");
+    LINE_SPACING: LINE_SPACING, words!("Line spacing");
+    INDENT_LEFT: INDENT_LEFT, words!("Left indent");
+    INDENT_FIRST: INDENT_FIRST, words!("First-line indent");
+    LONE_LINES: LONE_LINES, words!("Widows and orphans");
+    DROP_CAP: DROP_CAP, words!("Drop cap");
+    DROP_CAP_LINES: DROP_CAP_LINES, words!("Drop cap lines");
+    DROP_CAP_FONT: DROP_CAP_FONT, words!("Drop cap font");
+    INDENT_OUT: INDENT_OUT, words!("Decrease indent");
+    INDENT_IN: INDENT_IN, words!("Increase indent");
+    KIND: KIND, words!("Paragraph style");
+    BODY_FONT: BODY_FONT, words!("Body font");
+    HEADING_FONT: HEADING_FONT, words!("Heading font");
 }
 
 /// The title of a property no table describes.
-const UNNAMED_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Property",
-    fr: "Propri\u{e9}t\u{e9}",
-};
+const UNNAMED_TITLE: ambre_commands::TitleWords = words!("Property");
 
 /// What [`property`] answers for an id no table describes. Every id the
 /// panel names is in the table, which a wasm test holds.

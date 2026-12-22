@@ -529,6 +529,7 @@ impl ProseState {
                 runs: runs(),
                 tabs: document::read_tab_stops(tree, &id),
                 format: super::styles::format_of(&document::read_paragraph_style(tree, &id)),
+                drop_cap: document::read_drop_cap(tree, &id),
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {
@@ -570,7 +571,7 @@ impl ProseState {
                     ambre_prose_form::TableRules::Drawn
                 };
                 // The header rows and the place leave with the table
-                // (`PROSE-IO-175`, `PROSE-IO-176`).
+                // (`PROSE-IO-182`, `PROSE-IO-183`).
                 let headers = document::header_rows(tree, &id).to_usize();
                 let place = match document::table_place(tree, &id) {
                     crate::message::TablePlace::Left => ambre_prose_form::TablePlace::Left,
@@ -646,7 +647,7 @@ impl ProseState {
 }
 
 /// The edges a cell of a table that draws lines stores, each with its width,
-/// its line and its colour (`PROSE-IO-173`). A cell that stores none leaves
+/// its line and its colour (`PROSE-IO-180`). A cell that stores none leaves
 /// with none, so the table's own lines draw it.
 fn cell_border(
     tree: &loro::LoroTree,

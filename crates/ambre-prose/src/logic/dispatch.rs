@@ -396,6 +396,11 @@ impl ProseState {
                 focus,
                 style,
             } => self.set_selection_paragraph(anchor, focus, &style),
+            ProseCommand::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            } => self.set_selection_drop_cap(anchor, focus, &edit),
             ProseCommand::SetSelectionKind {
                 anchor,
                 focus,
@@ -441,6 +446,10 @@ impl ProseState {
             ProseCommand::IgnoreSpelling { block_id, range } => {
                 self.ignore_spelling(block_id, range)
             }
+            // The Logic dispatcher writes the word into the reader's
+            // settings before the document sees the command, so the document
+            // itself does nothing (`PROSE-FEAT-108`).
+            ProseCommand::AddToDictionary { .. } => ProseOutcome::nothing(),
             ProseCommand::InsertFootnote {
                 block_id,
                 pos,

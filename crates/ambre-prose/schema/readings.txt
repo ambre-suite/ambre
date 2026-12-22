@@ -1040,7 +1040,7 @@ annots/*/anchor_block = "14@13572870558523783032" => on block 1
 annots/*/anchor_end = 2 => to character 2
 annots/*/anchor_start = 1 => from character 1
 annots/*/author = "" => suggested by ""
-annots/*/block_id = "166@1" => note reads "A note."
+annots/*/block_id = "156@1" => note reads "A note."
 annots/*/kind = "comment" => a comment thread
 annots/*/kind = "footnote" => footnote None
 annots/*/kind = "suggestion" => a suggested Deletion
@@ -1059,27 +1059,17 @@ annots/*/resolved = false => resolved false
 annots/*/user_id = "07070707-0707-0707-0707-070707070707" => suggested by user 07070707-0707-0707-0707-070707070707
 blocks/*/a/align = 3 => block 16 placed Center
 blocks/*/a/alt = "A lighthouse." => block 16 described "A lighthouse."
-blocks/*/a/bb = 0.5 => block 3.2.1 bottom edge 0.6666667 px
 blocks/*/a/bb = 0.5 => block 3.2.2 bottom edge 0.6666667 px
 blocks/*/a/bc = "#000000" => block 3.2.2 edged #000000ff
-blocks/*/a/bc = "#1f4e79" => block 3.2.1 edged #1f4e79ff
 blocks/*/a/bg = "#ff8800" => block 3.2.2 filled #ff8800ff
-blocks/*/a/bl = 0.5 => block 3.2.1 left edge 0.6666667 px
 blocks/*/a/bl = 0.5 => block 3.2.2 left edge 0.6666667 px
-blocks/*/a/br = 0.5 => block 3.2.1 right edge 0.6666667 px
 blocks/*/a/br = 0.5 => block 3.2.2 right edge 0.6666667 px
-blocks/*/a/bt = 0.5 => block 3.2.1 top edge 0.6666667 px
 blocks/*/a/bt = 0.5 => block 3.2.2 top edge 0.6666667 px
 blocks/*/a/caption = "The lighthouse at dusk." => block 16 captioned "The lighthouse at dusk."
 blocks/*/a/col_widths/* = 72 => block 3 column 1 is 96 px wide
 blocks/*/a/col_widths/* = 72 => block 3 column 2 is 96 px wide
 blocks/*/a/content_hash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" => block 16 shows the picture at aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-blocks/*/a/eb = "0.5 dashed #1f4e79" => block 3.2.1 Bottom edge 0.5 pt Dashed #1f4e79ff
-blocks/*/a/el = "0.5 dashed #1f4e79" => block 3.2.1 Left edge 0.5 pt Dashed #1f4e79ff
-blocks/*/a/er = "0.5 dashed #1f4e79" => block 3.2.1 Right edge 0.5 pt Dashed #1f4e79ff
-blocks/*/a/et = "0.5 dashed #1f4e79" => block 3.2.1 Top edge 0.5 pt Dashed #1f4e79ff
 blocks/*/a/h = 240 => block 16 240 px high
-blocks/*/a/hr = 1 => block 3 repeats 1 header rows
 blocks/*/a/lang = "rust" => block 6 in "rust"
 blocks/*/a/level = 2 => block 10 at level 2
 blocks/*/a/lo = 3 => block 8 marked Ordered(LowerRoman)
@@ -1087,16 +1077,18 @@ blocks/*/a/ls = 0 => block 9 marked Bullet
 blocks/*/a/ls = 1 => block 8 marked Ordered(LowerRoman)
 blocks/*/a/ls = 2 => block 7 marked Todo(true)
 blocks/*/a/max_level = 3 => block 2 lists headings to level 3, numbered true
-blocks/*/a/merged/*/e = "94@1" => block 3 merges block 3.1.1 through block 3.1.2
-blocks/*/a/merged/*/n = 126 => block 3 merge stamped 126
+blocks/*/a/merged/*/e = "98@1" => block 3 merges block 3.1.1 through block 3.1.2
+blocks/*/a/merged/*/n = 130 => block 3 merge stamped 130
 blocks/*/a/numbered = true => block 2 lists headings to level 3, numbered true
 blocks/*/a/pad = 4 => block 3.2.2 padded 5.3333335 px
-blocks/*/a/rh = 24 => block 3.2 at least 24 pt high
-blocks/*/a/ta = 1 => block 3 placed Centre
 blocks/*/a/tc = true => block 7 marked Todo(true)
 blocks/*/a/va = 1 => block 3.2.2 set Middle
 blocks/*/a/w = 320 => block 16 320 px wide
 blocks/*/align = 1 => block 1 aligned Center
+blocks/*/dc = 2 => block 1 its drop cap is Some(DropCap { position: InMargin, lines: DropCapLines(4), font: Some(Serif), distance: PrintLength<Pt>(3.0) })
+blocks/*/dcd = 3 => block 1 its drop cap is Some(DropCap { position: InMargin, lines: DropCapLines(4), font: Some(Serif), distance: PrintLength<Pt>(3.0) })
+blocks/*/dcf = "Serif" => block 1 its drop cap is Some(DropCap { position: InMargin, lines: DropCapLines(4), font: Some(Serif), distance: PrintLength<Pt>(3.0) })
+blocks/*/dcl = 4 => block 1 its drop cap is Some(DropCap { position: InMargin, lines: DropCapLines(4), font: Some(Serif), distance: PrintLength<Pt>(3.0) })
 blocks/*/gn = "1" => block 5 hidden true
 blocks/*/hb = true => block 11 is a band true
 blocks/*/hb = true => block 12 is a band true
@@ -1149,13 +1141,13 @@ meta/defaults/font_size_pt = 11 => body set at 14.666667 px
 meta/defaults/heading_font_family = "Serif" => headings set in "Serif"
 meta/defaults/line_height = 1.100000023841858 => body lines FontSizeRelative(1.1)
 meta/different_first_page = true => first page has its own bands true
-meta/footer/block_id = "149@1" => footer drawn from block 13
+meta/footer/block_id = "139@1" => footer drawn from block 13
 meta/footer/enabled = true => footer shown true
-meta/footer_first/block_id = "154@1" => footer_first drawn from block 14
+meta/footer_first/block_id = "144@1" => footer_first drawn from block 14
 meta/header/align = "center" => header aligned Center
-meta/header/block_id = "138@1" => header drawn from block 11
+meta/header/block_id = "128@1" => header drawn from block 11
 meta/header/enabled = true => header shown true
-meta/header_first/block_id = "143@1" => header_first drawn from block 12
+meta/header_first/block_id = "133@1" => header_first drawn from block 12
 meta/locale = "fr" => in "fr"
 meta/page/height_mm = 297 => height_mm is 1122.5198 px
 meta/page/margin_bottom_mm = 20 => margin_bottom_mm is 75.590515 px

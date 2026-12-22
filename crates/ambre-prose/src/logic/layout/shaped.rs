@@ -359,7 +359,7 @@ impl TableShape {
     }
 
     /// The height the header rows take, which each page the table runs
-    /// onto draws again (`PROSE-UI-434`). Zero for a table with none. A
+    /// onto draws again (`PROSE-UI-482`). Zero for a table with none. A
     /// head taller than half the body repeats nowhere. The page would hold
     /// little else, and a head the body cannot hold would never leave it.
     pub(crate) fn repeated_head(&self, body: Px<Doc>) -> Px<Doc> {

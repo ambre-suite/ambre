@@ -109,7 +109,12 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
     SchemaMigration {
         from: Version::new(5),
         to: Version::new(6),
-        apply: table_look_v6,
+        apply: drop_cap_v6,
+    },
+    SchemaMigration {
+        from: Version::new(6),
+        to: Version::new(7),
+        apply: table_look_v7,
     },
 ];
 
@@ -162,14 +167,26 @@ fn list_marker_v5(doc: &LoroDoc) -> Result<(), String> {
     Ok(())
 }
 
-/// Version 5 to 6: a cell may carry a whole pen per edge, and a table its
-/// place and its count of header rows (`PROSE-FEAT-382`).
+/// Version 5 to 6: a paragraph may carry a drop cap, four keys of its node
+/// (`PROSE-172`).
 ///
-/// The step rewrites nothing but the register. A version 5 cell holds no
+/// The step rewrites nothing but the register. A version 5 document holds
+/// no `dc` key, and a block with none draws no drop cap, the version 5
+/// rule. So no block moves (`PROSE-173`).
+fn drop_cap_v6(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 6 to 7: a cell may carry a whole pen per edge, and a table its
+/// place and its count of header rows (`PROSE-FEAT-435`).
+///
+/// The step rewrites nothing but the register. A version 6 cell holds no
 /// pen, and an absent one reads the width and the colour as a solid line,
-/// the version 5 rule. A version 5 table holds no place and no header
+/// the version 6 rule. A version 6 table holds no place and no header
 /// count, and each absent one reads left and none. So no block moves.
-fn table_look_v6(doc: &LoroDoc) -> Result<(), String> {
+fn table_look_v7(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

@@ -252,7 +252,7 @@ pub enum ProseCommand {
         axis: LineAxis,
     },
     /// A table of the size the picker hands, after a block: it fills the text
-    /// column and takes the caret (`PROSE-FEAT-384` to `PROSE-FEAT-387`).
+    /// column and takes the caret (`PROSE-FEAT-437` to `PROSE-FEAT-440`).
     PickTable {
         after_id: BlockId,
         rows: Len<Row>,
@@ -518,6 +518,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         style: ParagraphStyle,
     },
+    /// Write the drop cap fields `edit` names on every block a selection
+    /// covers, in one commit (`PROSE-FEAT-382`).
+    SetSelectionDropCap {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        edit: crate::message::DropCapEdit,
+    },
     /// Make every block a selection covers a body paragraph, a heading, a
     /// quote or a list item, in one commit (`PROSE-UI-189`).
     SetSelectionKind {
@@ -600,6 +607,14 @@ pub enum ProseCommand {
     /// Stop underlining the word at `range` for this reader, for the session.
     /// It writes nothing (`PROSE-FEAT-108`).
     IgnoreSpelling {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
+    /// Add the misspelled word at `range` to the reader's personal
+    /// dictionary. The Logic thread writes it into the reader's settings,
+    /// and the document receives nothing (`PROSE-FEAT-043`,
+    /// `PROSE-FEAT-108`).
+    AddToDictionary {
         block_id: BlockId,
         range: Span<DocChar>,
     },

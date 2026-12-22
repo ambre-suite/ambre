@@ -37,7 +37,7 @@ fn on_canvas(ui: &ProseUiState, x: f64, y: f64) -> Point<Px<View>> {
     )
 }
 
-/// `PROSE-FEAT-393`: the handle shows while the table holds the caret, and
+/// `PROSE-FEAT-446`: the handle shows while the table holds the caret, and
 /// stands outside its top left corner. A caret outside the table shows none.
 #[test]
 fn the_handle_shows_while_the_table_holds_the_caret() {
@@ -62,7 +62,7 @@ fn the_handle_shows_while_the_table_holds_the_caret() {
     assert!(handle.y1 < f64::from(top.get()), "above the first row");
 }
 
-/// `PROSE-FEAT-393`: a press on the handle selects the whole table, sends
+/// `PROSE-FEAT-446`: a press on the handle selects the whole table, sends
 /// nothing and leaves the caret in the table. A press beside it places a
 /// caret as before.
 #[test]

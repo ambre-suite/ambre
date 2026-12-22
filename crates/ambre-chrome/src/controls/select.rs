@@ -50,7 +50,8 @@ pub fn Select(
     choices: Vec<ChoiceView>,
     #[prop(into)] selected: Signal<Option<Pos<ChoiceRow>>>,
     on_pick: Callback<Pos<ChoiceRow>>,
-    #[prop(into, default = Signal::stored("Mixed".to_owned()))] placeholder: Signal<String>,
+    #[prop(into, default = Signal::stored(ambre_commands::tr!("Mixed").to_owned()))]
+    placeholder: Signal<String>,
     #[prop(optional)] reach: Option<Reach>,
     #[prop(optional)] size: ControlSize,
     /// A trigger that names the list instead of its current choice, as a

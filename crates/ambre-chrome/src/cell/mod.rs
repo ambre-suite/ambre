@@ -1,4 +1,4 @@
-//! The cell controls Prose and Trame share (`CHROME-634`). They are the
+//! The cell controls Prose and Trame share (`CHROME-651`). They are the
 //! fill, the borders, the two alignments, the merge and the groups of the
 //! rows and columns section. Each hands its application one edit.
 //!

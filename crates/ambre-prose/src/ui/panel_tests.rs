@@ -301,7 +301,7 @@ fn n(value: u32) -> ambre_core::Count<GridCount> {
     ambre_core::Count::new(value)
 }
 
-/// `PROSE-UI-425`: with the caret in a cell, the panel shows the sections of
+/// `PROSE-UI-472`: with the caret in a cell, the panel shows the sections of
 /// a caret, then Cell open. Rows and columns, Table and the page follow, folded.
 #[test]
 fn a_caret_in_a_cell_adds_the_cell_then_the_folded_table_sections() {
@@ -335,7 +335,7 @@ fn a_caret_in_a_cell_adds_the_cell_then_the_folded_table_sections() {
     assert_eq!(folded, [ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET]);
 }
 
-/// `PROSE-UI-426`: over a selection of cells, Cell and Rows and columns
+/// `PROSE-UI-473`: over a selection of cells, Cell and Rows and columns
 /// open, then Table, Text and Paragraph folded.
 #[test]
 fn a_selection_of_cells_opens_cell_and_rows_and_columns() {
@@ -356,7 +356,7 @@ fn a_selection_of_cells_opens_cell_and_rows_and_columns() {
     assert_eq!(open, [CELL, ROWS_COLS]);
 }
 
-/// `PROSE-UI-427`: over a selected table, Table and Cell open, then Rows
+/// `PROSE-UI-474`: over a selected table, Table and Cell open, then Rows
 /// and columns, Text and Paragraph folded.
 #[test]
 fn a_selected_table_opens_table_and_cell() {
@@ -376,7 +376,7 @@ fn a_selected_table_opens_table_and_cell() {
     assert_eq!(open, [TABLE, CELL]);
 }
 
-/// `PROSE-UI-428`: the head reads `Cells` over the count of the selection,
+/// `PROSE-UI-475`: the head reads `Cells` over the count of the selection,
 /// and `Table` over its rows and columns.
 #[test]
 fn the_head_names_the_cells_or_the_table_and_counts_them() {

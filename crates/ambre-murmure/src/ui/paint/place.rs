@@ -16,9 +16,9 @@ use ambre_draw::FontContext;
 /// (`MURMURE-749`).
 fn day_label(day: &Day, today: &Day, yesterday: &Day) -> String {
     if day.start == today.start {
-        ambre_commands::tr!("Today", "Aujourd'hui").to_owned()
+        ambre_commands::tr!("Today").to_owned()
     } else if day.start == yesterday.start {
-        ambre_commands::tr!("Yesterday", "Hier").to_owned()
+        ambre_commands::tr!("Yesterday").to_owned()
     } else {
         day.written.clone()
     }

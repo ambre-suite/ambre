@@ -25,6 +25,8 @@ mod calendar;
 mod clipboard;
 /// The commands the UI sends to the Logic thread.
 mod command;
+/// The comment threads of a sheet, as the view reads them.
+mod comments;
 /// The events the Logic thread sends to the UI.
 mod event;
 /// The payloads of the deferred commands: fill, sort, conditional formats.
@@ -46,6 +48,7 @@ pub use command::{
     SheetNameKey, SheetNameRefusal, SizeRefusal, TitleRow, TrameCommand, TrameExport, TrameImport,
     TrameInterop, WorkbookImport,
 };
+pub use comments::{CellReply, CellThread};
 pub use event::{
     CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, Merge,
     NumericStats, RowFilter, SheetTab, SheetVisibility, TabStrip, TrameConstruct, TrameEvent,

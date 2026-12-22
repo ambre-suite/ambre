@@ -22,7 +22,7 @@ fn pointer_y(ev: &web_sys::PointerEvent, origin: Point<Px<Css>>) -> Px<View> {
 fn page_label(bar: &ScrollBar) -> String {
     let count = bar.page_count.get().max(1);
     let on = bar.page.number().get().min(count);
-    ambre_commands::trf!("Page {} of {}", "Page {} sur {}", on, count)
+    ambre_commands::trf!("Page {} of {}", on, count)
 }
 
 /// The scroll bar of the page (`PROSE-UI-399`, `PROSE-UI-405`).
@@ -90,7 +90,7 @@ pub fn ProseScrollBar(signals: ProseSignals) -> impl IntoView {
                     class="ambre-prose-scrollbar"
                     role="scrollbar"
                     aria-orientation="vertical"
-                    aria-label=ambre_commands::tr!("Pages", "Pages")
+                    aria-label=ambre_commands::tr!("Pages")
                     aria-valuemin="1"
                     aria-valuemax=move || signals.scroll_bar.get().map(|bar| bar.page_count.get().max(1).to_string())
                     aria-valuenow=move || signals.scroll_bar.get().map(|bar| bar.page.number().get().to_string())

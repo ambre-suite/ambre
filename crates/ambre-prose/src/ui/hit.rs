@@ -28,7 +28,7 @@ pub(crate) struct Fragment {
     /// The top of the fragment's first line, from the top of the run.
     pub run_top: Px<Doc>,
     /// The header rows a table draws again above the fragment, zero for
-    /// none (`PROSE-UI-434`). `run_top` then names the run under them.
+    /// none (`PROSE-UI-482`). `run_top` then names the run under them.
     pub head: Px<Doc>,
 }
 
@@ -150,7 +150,7 @@ pub(crate) fn fragment(
         .copied()
         .unwrap_or(Px::<Doc>::ZERO);
     // The layout kept room for the header above a fragment that starts
-    // below it, the rule `place::split` holds (`PROSE-UI-434`).
+    // below it, the rule `place::split` holds (`PROSE-UI-482`).
     let head = if cut >= block.head {
         block.head
     } else {

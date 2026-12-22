@@ -12,7 +12,7 @@ use ambre_client_core::interop::{
 };
 use ambre_core::Count;
 
-use crate::{TitleWords, shown, tr, trf};
+use crate::{TitleWords, shown, tr, trf, trn};
 
 /// The words a person reads for one construct, and for several of it. A
 /// report counts a lost construct as `label (n)`, so only a carried one reads
@@ -35,34 +35,31 @@ const NAMED_PER_OUTCOME: usize = 3;
 #[must_use]
 pub fn format(format: FileFormat) -> &'static str {
     match format {
-        FileFormat::Ambre => tr!("Ambre file", "fichier Ambre"),
-        FileFormat::Markdown => tr!("Markdown", "Markdown"),
-        FileFormat::Docx => tr!("Word document", "document Word"),
-        FileFormat::Csv => tr!("CSV", "CSV"),
-        FileFormat::Svg => tr!("SVG", "SVG"),
-        FileFormat::Image => tr!("picture", "image"),
-        FileFormat::Pdf => tr!("PDF", "PDF"),
-        FileFormat::Pptx => tr!("PowerPoint", "PowerPoint"),
-        FileFormat::Xlsx => tr!("Excel workbook", "classeur Excel"),
-        FileFormat::Ods => tr!("OpenDocument spreadsheet", "classeur OpenDocument"),
-        FileFormat::Odt => tr!("OpenDocument text", "texte OpenDocument"),
-        FileFormat::Html => tr!("HTML document", "document HTML"),
-        FileFormat::Figma => tr!("Figma file", "fichier Figma"),
-        FileFormat::Miro => tr!("Miro board", "tableau Miro"),
-        FileFormat::Odp => tr!(
-            "OpenDocument presentation",
-            "pr\u{e9}sentation OpenDocument"
-        ),
+        FileFormat::Ambre => tr!("Ambre file"),
+        FileFormat::Markdown => tr!("Markdown"),
+        FileFormat::Docx => tr!("Word document"),
+        FileFormat::Csv => tr!("CSV"),
+        FileFormat::Svg => tr!("SVG"),
+        FileFormat::Image => tr!("picture"),
+        FileFormat::Pdf => tr!("PDF"),
+        FileFormat::Pptx => tr!("PowerPoint"),
+        FileFormat::Xlsx => tr!("Excel workbook"),
+        FileFormat::Ods => tr!("OpenDocument spreadsheet"),
+        FileFormat::Odt => tr!("OpenDocument text"),
+        FileFormat::Html => tr!("HTML document"),
+        FileFormat::Figma => tr!("Figma file"),
+        FileFormat::Miro => tr!("Miro board"),
+        FileFormat::Odp => tr!("OpenDocument presentation"),
     }
 }
 
 /// The verb a clause reads for an outcome that lost something.
 fn verb(outcome: Outcome) -> &'static str {
     match outcome {
-        Outcome::Carried => tr!("carried", "import\u{e9}"),
-        Outcome::Moved => tr!("moved", "d\u{e9}plac\u{e9}"),
-        Outcome::Approximated => tr!("approximated", "approch\u{e9}"),
-        Outcome::Dropped => tr!("dropped", "abandonn\u{e9}"),
+        Outcome::Carried => tr!("carried"),
+        Outcome::Moved => tr!("moved"),
+        Outcome::Approximated => tr!("approximated"),
+        Outcome::Dropped => tr!("dropped"),
     }
 }
 
@@ -72,7 +69,7 @@ fn listed(items: &[String]) -> Option<String> {
     Some(if rest.is_empty() {
         last.clone()
     } else {
-        trf!("{} and {last}", "{} et {last}", rest.join(", "))
+        trf!("{head} and {last}", head = rest.join(", "), last = last)
     })
 }
 
@@ -120,7 +117,7 @@ fn sentence_of(direction: Direction, lines: &[Line]) -> Option<String> {
         let capital: String = initial.to_uppercase().collect();
         first.replace_range(..initial.len_utf8(), &capital);
     }
-    Some(parts.join(tr!("; ", "\u{a0}; ")))
+    Some(parts.join(tr!("; ")))
 }
 
 /// `imported 2 rows and 3 columns`, or nothing for an export or an import that
@@ -142,7 +139,7 @@ fn carried_clause(direction: Direction, lines: &[Line]) -> Option<String> {
         })
         .collect();
     let list = listed(&carried)?;
-    Some(trf!("imported {list}", "import\u{e9}\u{a0}: {list}"))
+    Some(trf!("imported {list}", list = list))
 }
 
 /// `dropped: footnote (2), HTML, and 3 more`, or nothing when no entry met
@@ -167,13 +164,14 @@ fn loss_clause(lines: &[Line], outcome: Outcome) -> Option<String> {
     let list = if rest == 0 {
         named.join(", ")
     } else {
-        trf!(
-            "{}, and {rest} more",
-            "{}, et {rest} de plus",
-            named.join(", ")
+        trn!(
+            "{named}, and {count} more",
+            "{named}, and {count} more",
+            rest,
+            named = named.join(", ")
         )
     };
-    Some(trf!("{}: {list}", "{}\u{a0}: {list}", verb(outcome)))
+    Some(trf!("{verb}: {list}", verb = verb(outcome), list = list))
 }
 
 /// The words of an error that left nothing converted (`INTEROP-004`). A
@@ -181,19 +179,16 @@ fn loss_clause(lines: &[Line], outcome: Outcome) -> Option<String> {
 #[must_use]
 pub fn error(error: &InteropError) -> String {
     match error {
-        InteropError::ParseFailed(refusal) => trf!(
-            "the file could not be read: {refusal}",
-            "le fichier n'a pas pu \u{ea}tre lu\u{a0}: {refusal}"
-        ),
+        InteropError::ParseFailed(refusal) => {
+            trf!("the file could not be read: {refusal}", refusal = refusal)
+        }
         InteropError::TooLarge(size) => trf!(
             "the file is too large to import ({size} bytes)",
-            "le fichier est trop volumineux pour \u{ea}tre import\u{e9} ({size} octets)"
+            size = size
         ),
-        InteropError::Stopped(cause) => trf!(
-            "the conversion stopped: {}",
-            "la conversion s'est arr\u{ea}t\u{e9}e\u{a0}: {}",
-            crate::failure::stop(cause)
-        ),
+        InteropError::Stopped(cause) => {
+            trf!("the conversion stopped: {}", crate::failure::stop(cause))
+        }
     }
 }
 
@@ -215,13 +210,7 @@ pub fn message<C: ConstructWords>(answer: &InteropAnswer<C>) -> Option<String> {
 
 /// The toast of a finished import.
 fn imported(format_read: FileFormat, sentence: Option<String>) -> String {
-    sentence.unwrap_or_else(|| {
-        trf!(
-            "Imported the {} file",
-            "Fichier {} import\u{e9}",
-            format(format_read)
-        )
-    })
+    sentence.unwrap_or_else(|| trf!("Imported the {} file", format(format_read)))
 }
 
 /// The toast of a finished export.
@@ -229,25 +218,18 @@ fn exported(filename: &ExportFilename, sentence: Option<String>) -> String {
     match sentence {
         Some(sentence) => trf!(
             "Exported {filename}; {sentence}",
-            "{filename} export\u{e9}\u{a0}; {sentence}"
+            filename = filename,
+            sentence = sentence
         ),
-        None => trf!("Exported {filename}", "{filename} export\u{e9}"),
+        None => trf!("Exported {filename}", filename = filename),
     }
 }
 
 /// The toast of a conversion that produced nothing.
 fn failed(direction: Direction, failure: &InteropError) -> String {
     match direction {
-        Direction::Import => trf!(
-            "Import failed: {}",
-            "\u{c9}chec de l'import\u{a0}: {}",
-            error(failure)
-        ),
-        Direction::Export => trf!(
-            "Export failed: {}",
-            "\u{c9}chec de l'export\u{a0}: {}",
-            error(failure)
-        ),
+        Direction::Import => trf!("Import failed: {}", error(failure)),
+        Direction::Export => trf!("Export failed: {}", error(failure)),
     }
 }
 
@@ -272,19 +254,19 @@ mod tests {
     impl ConstructWords for Thing {
         fn words(self) -> TitleWords {
             match self {
-                Self::Row => words!("row", "ligne"),
-                Self::Column => words!("column", "colonne"),
-                Self::Footnote => words!("footnote", "note de bas de page"),
-                Self::Html => words!("HTML", "HTML"),
-                Self::Table => words!("table", "tableau"),
-                Self::Gradient => words!("gradient", "d\u{e9}grad\u{e9}"),
+                Self::Row => words!("row"),
+                Self::Column => words!("column"),
+                Self::Footnote => words!("footnote"),
+                Self::Html => words!("HTML"),
+                Self::Table => words!("table"),
+                Self::Gradient => words!("gradient"),
             }
         }
 
         fn plural_words(self) -> TitleWords {
             match self {
-                Self::Row => words!("rows", "lignes"),
-                Self::Column => words!("columns", "colonnes"),
+                Self::Row => words!("rows"),
+                Self::Column => words!("columns"),
                 other => other.words(),
             }
         }

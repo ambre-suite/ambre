@@ -33,7 +33,7 @@ fn pick(state: &mut ProseState, after: TreeID, rows: u32, cols: u32) -> ProseOut
     })
 }
 
-/// `PROSE-FEAT-384`, `PROSE-FEAT-388`: a pick inserts a table of that size
+/// `PROSE-FEAT-437`, `PROSE-FEAT-441`: a pick inserts a table of that size
 /// right after the block of the caret. No other block changes.
 #[test]
 fn a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret() {
@@ -57,7 +57,7 @@ fn a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret() {
     );
 }
 
-/// `PROSE-FEAT-385`: a new table fills the text column, every column one
+/// `PROSE-FEAT-438`: a new table fills the text column, every column one
 /// share of it.
 #[test]
 fn a_new_table_fills_the_text_column_in_equal_shares() {
@@ -71,7 +71,7 @@ fn a_new_table_fills_the_text_column_in_equal_shares() {
     );
 }
 
-/// `PROSE-FEAT-386`: the caret lands at the start of the first cell.
+/// `PROSE-FEAT-439`: the caret lands at the start of the first cell.
 #[test]
 fn the_caret_lands_in_the_first_cell() {
     let (mut state, first) = two_paragraphs();
@@ -85,7 +85,7 @@ fn the_caret_lands_in_the_first_cell() {
     }));
 }
 
-/// `PROSE-FEAT-387`: past 64 columns or 1 000 rows, the pick writes
+/// `PROSE-FEAT-440`: past 64 columns or 1 000 rows, the pick writes
 /// nothing.
 #[test]
 fn a_size_past_the_bounds_writes_nothing() {

@@ -11,7 +11,7 @@ use crate::logic::hash::{HashMap, HashSet};
 use crate::message::{CellStyle, SelectionKind, SheetName, SheetNameKey};
 use ambre_bus::{CellPos, CellRect, Col, Row};
 use ambre_core::Validated;
-use ambre_core::id::{Id, Sheet};
+use ambre_core::id::{Id, Sheet, User};
 use ambre_core::index::Pos;
 use ambre_core::{Doc, Px};
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -44,6 +44,9 @@ pub(super) enum WriteRefusal {
     /// A fill series runs past the largest number at the cell, so the fill
     /// stops there (`TRAME-UI-180`).
     PastLargestNumber,
+    /// A `Reject` validation refused the value at the cell
+    /// (`TRAME-FEAT-081`).
+    Invalid { at: CellPos, message: String },
 }
 
 /// Per-document state for a Trame (spreadsheet) document.
@@ -177,6 +180,11 @@ pub struct TrameState {
     ///
     /// [`finish_cell_writes`]: Self::finish_cell_writes
     pub(super) write_refusals: Vec<WriteRefusal>,
+    /// The first warning a `Warn` validation raised since the last
+    /// [`finish_cell_writes`], which adds it to the reply (`TRAME-FEAT-082`).
+    ///
+    /// [`finish_cell_writes`]: Self::finish_cell_writes
+    pub(super) write_warning: Option<TrameEvent>,
     /// The Excel import being applied one slice at a time, if one runs
     /// (`TRAME-IO-013`).
     pub(super) xlsx_job: Option<Box<xlsx::XlsxJob>>,
@@ -217,6 +225,29 @@ pub struct TrameState {
     /// `None` once the session has minted its last counter: a repeated id
     /// would make two sheets one.
     pub(super) sheet_counter: Option<ambre_core::IdCounter>,
+    /// Per-session counter for minting comment thread ids, with the same
+    /// peer-scoped argument as `sheet_counter`: two peers commenting on one
+    /// cell mint two threads (`TRAME-FEAT-055`).
+    pub(super) thread_counter: Option<ambre_core::IdCounter>,
+    /// The user the session belongs to, from `SessionReady`. A comment reply
+    /// carries it (`TRAME-FEAT-053`); `None` writes no comment.
+    pub(super) my_user_id: Option<Id<User>>,
+    /// The display name of the session, from the same `SessionReady`. A reply
+    /// shows it, and nothing decides on it.
+    pub(super) my_name: Option<ambre_core::Validated<ambre_core::DisplayName>>,
+    /// The PeerIDs that wrote inside each container, which the author binding
+    /// of a reply reads (`TRAME-FEAT-054`, `AUTHOR-039`).
+    pub(super) container_writers: ambre_crdt::authored::ContainerWriters,
+    /// The document state and the sheet the last `SheetComments` described.
+    /// A window answer sends the threads again only when either moved, so a
+    /// scroll costs no read of them (`TRAME-UI-223`).
+    pub(super) comments_sent: Option<(loro::Frontiers, Id<Sheet>)>,
+    /// The notes the running Excel import could not open a thread for: a
+    /// session with no user writes none (`TRAME-IO-111`).
+    pub(super) notes_dropped: usize,
+    /// The links the running Excel import could not store: the grid refused
+    /// their cell (`TRAME-IO-114`).
+    pub(super) links_dropped: usize,
     /// Per-session monotonic counter for minting row/column [`Uid`]s. Same
     /// peer-scoped convergence argument as `sheet_counter`
     /// (`trame-rows-and-columns`): two peers that
@@ -340,12 +371,15 @@ impl TrameState {
         // The history starts after the initial commit. The implicit-sheet
         // registration is document scaffolding, not a user edit, so no undo
         // takes it back.
-        // The materialized lines are no edit of the user.
+        // The materialized lines are no edit of the user, and neither is a
+        // comment.
         let history = ambre_crdt::history::UndoHistory::watch(
             &doc,
             &[
                 ambre_core::crdt::CommitOrigin::Materialize,
                 ambre_core::crdt::CommitOrigin::Sweep,
+                // A comment is no edit of the cell (`TRAME-FEAT-057`).
+                ambre_core::crdt::CommitOrigin::Comment,
             ],
         );
         #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -356,6 +390,7 @@ impl TrameState {
                 ambre_core::crdt::CommitOrigin::Sweep,
                 ambre_core::crdt::CommitOrigin::Peers,
                 ambre_core::crdt::CommitOrigin::Recorded,
+                ambre_core::crdt::CommitOrigin::Comment,
             ] {
                 oracle.add_exclude_origin_prefix(origin.as_str());
             }
@@ -401,6 +436,7 @@ impl TrameState {
             sheet_id_to_name: HashMap::default(),
             named: HashMap::default(),
             write_refusals: Vec::new(),
+            write_warning: None,
             xlsx_job: None,
             file_jobs: interop::FileJobs::default(),
             print_job: None,
@@ -413,6 +449,13 @@ impl TrameState {
             oracle,
             history,
             sheet_counter: Some(ambre_core::IdCounter::ZERO),
+            thread_counter: Some(ambre_core::IdCounter::ZERO),
+            my_user_id: None,
+            my_name: None,
+            container_writers: ambre_crdt::authored::ContainerWriters::default(),
+            comments_sent: None,
+            notes_dropped: 0,
+            links_dropped: 0,
             uid_counter: Some(ambre_core::IdCounter::ZERO),
             sheet_list_sent: false,
             undecodable: std::cell::Cell::new(false),

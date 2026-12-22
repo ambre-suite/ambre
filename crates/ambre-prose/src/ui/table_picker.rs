@@ -10,14 +10,14 @@ use ambre_core::{Point, Px, View};
 use crate::message::{BlockId, MOST_TABLE_COLS, MOST_TABLE_ROWS, ProseCommand};
 use crate::ui::state::ProseUiState;
 
-/// The columns of the grid of the picker (`PROSE-UI-437`).
+/// The columns of the grid of the picker (`PROSE-UI-485`).
 pub const GRID_COLS: Len<Col> = Len::new(10);
 
-/// The rows of the grid of the picker (`PROSE-UI-437`).
+/// The rows of the grid of the picker (`PROSE-UI-485`).
 pub const GRID_ROWS: Len<Row> = Len::new(8);
 
 /// The picker open under the caret, after the slash item or the palette
-/// (`PROSE-UI-438`). It holds the block the table lands after.
+/// (`PROSE-UI-486`). It holds the block the table lands after.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TablePicker {
     pub origin: BlockId,
@@ -32,7 +32,7 @@ pub enum TablePick {
     Close,
 }
 
-/// The bound a size passes, which the picker names (`PROSE-FEAT-387`).
+/// The bound a size passes, which the picker names (`PROSE-FEAT-440`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableBound {
     /// No row or no column.
@@ -62,24 +62,15 @@ impl TableBound {
     #[must_use]
     pub const fn words(self) -> ambre_commands::TitleWords {
         match self {
-            Self::Empty => ambre_commands::TitleWords {
-                en: "A table needs a row and a column",
-                fr: "Un tableau demande une ligne et une colonne",
-            },
-            Self::Rows => ambre_commands::TitleWords {
-                en: "At most 1 000 rows",
-                fr: "1 000 lignes au plus",
-            },
-            Self::Cols => ambre_commands::TitleWords {
-                en: "At most 64 columns",
-                fr: "64 colonnes au plus",
-            },
+            Self::Empty => ambre_commands::words!("A table needs a row and a column"),
+            Self::Rows => ambre_commands::words!("At most 1 000 rows"),
+            Self::Cols => ambre_commands::words!("At most 64 columns"),
         }
     }
 }
 
 ambre_core::define_flag! {
-    /// Whether a table may land at the caret (`PROSE-UI-441`).
+    /// Whether a table may land at the caret (`PROSE-UI-489`).
     pub enum TableRoom {
         /// No caret, or a caret in a cell: a cell holds no table.
         Closed,
@@ -98,15 +89,13 @@ pub enum PickerCommand {
 }
 
 /// The words of the table entry with the caret in a cell, which shows
-/// disabled (`PROSE-UI-441`).
-pub const NO_TABLE_IN_A_CELL: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "A cell holds no table",
-    fr: "Une cellule ne contient pas de tableau",
-};
+/// disabled (`PROSE-UI-489`).
+pub const NO_TABLE_IN_A_CELL: ambre_commands::TitleWords =
+    ambre_commands::words!("A cell holds no table");
 
 impl ProseUiState {
     /// Whether a table may land at the caret: a caret outside any cell
-    /// (`PROSE-UI-441`).
+    /// (`PROSE-UI-489`).
     #[must_use]
     pub fn table_room(&self) -> TableRoom {
         TableRoom::from_bool(
@@ -116,7 +105,7 @@ impl ProseUiState {
     }
 
     /// Open the picker for the table entry of the palette
-    /// (`PROSE-UI-438`). `None` for any other command.
+    /// (`PROSE-UI-486`). `None` for any other command.
     pub fn picker_command(
         &mut self,
         id: ambre_core::StaticKey<ambre_core::Commands>,
@@ -132,7 +121,7 @@ impl ProseUiState {
         })
     }
 
-    /// Open the picker under the caret (`PROSE-UI-438`). Nothing opens with
+    /// Open the picker under the caret (`PROSE-UI-486`). Nothing opens with
     /// no caret, or with the caret in a cell.
     pub fn open_table_picker(&mut self) {
         let Some(cursor) = self.cursor.filter(|_| self.table_room() == TableRoom::Open) else {
@@ -144,7 +133,7 @@ impl ProseUiState {
     }
 
     /// Where the open picker hangs on the canvas: under the caret
-    /// (`PROSE-UI-438`). `None` while it is closed.
+    /// (`PROSE-UI-486`). `None` while it is closed.
     #[must_use]
     pub fn table_picker_at(&self) -> Option<Point<Px<View>>> {
         self.table_picker?;
@@ -154,7 +143,7 @@ impl ProseUiState {
 
     /// Act on a press of the picker. A size within the bounds makes one
     /// command after the block of the caret, and closes the picker. One past
-    /// them writes nothing, and the picker stays open (`PROSE-FEAT-387`).
+    /// them writes nothing, and the picker stays open (`PROSE-FEAT-440`).
     pub fn pick_table(&mut self, pick: TablePick) -> Option<ProseCommand> {
         let TablePick::Size(rows, cols) = pick else {
             self.table_picker = None;

@@ -647,6 +647,68 @@ fn the_tab_stops_of_a_paragraph_survive_a_word_and_an_opendocument_file() {
     }
 }
 
+/// `PROSE-IO-173` to `PROSE-IO-176`: a paragraph with a drop cap leaves in a
+/// Word and an OpenDocument file. The import of that file lands one paragraph
+/// whose text holds the letter, with the drop cap. Word keeps its place, its
+/// lines, its font and its distance. OpenDocument keeps a dropped letter, its
+/// lines and its distance, and names no family for it.
+#[test]
+fn a_drop_cap_survives_a_word_and_an_opendocument_file() {
+    use crate::message::{
+        DocChar, DropCap, DropCapEdit, DropCapLines, DropCapPlace, DropCapPosition, LetterFont,
+    };
+    use ambre_core::index::Pos;
+    let cap = DropCap {
+        position: DropCapPosition::InMargin,
+        lines: ambre_core::Bounded::<DropCapLines>::of_u8::<4>(),
+        font: Some(ambre_core::FontFamily::Serif),
+        distance: ambre_core::PrintLength::<ambre_core::Pt>::new(6.0),
+    };
+    for format in [Text::Word, Text::OpenDocument] {
+        let mut state = signed_in();
+        let block = *state.root_blocks().first().expect("a paragraph");
+        let _ = state.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text: "Once upon a time".to_owned(),
+        });
+        let caret = (block, Pos::<DocChar>::new(2));
+        let _ = state.handle_command(ProseCommand::SetSelectionDropCap {
+            anchor: caret,
+            focus: caret,
+            edit: DropCapEdit {
+                place: Some(DropCapPlace::InMargin),
+                lines: Some(cap.lines),
+                font: Some(LetterFont::Family(ambre_core::FontFamily::Serif)),
+                distance: Some(cap.distance),
+            },
+        });
+        assert_eq!(state.drop_cap_of(&block), Some(cap.clone()));
+        let mut store = Store::default();
+        let (bytes, _) = export(&mut store, &mut state, format, &TimeZone::UTC);
+        let (back, _) = import(&mut store, format, bytes, &TimeZone::UTC);
+        let landed: Vec<(String, Option<DropCap>)> = back
+            .root_blocks()
+            .iter()
+            .filter_map(|id| Some((back.text_of(id)?, back.drop_cap_of(id))))
+            .filter(|(text, _)| !text.is_empty())
+            .collect();
+        let expected = match format {
+            Text::Word => cap.clone(),
+            Text::OpenDocument => DropCap {
+                position: DropCapPosition::Dropped,
+                font: None,
+                ..cap.clone()
+            },
+        };
+        assert_eq!(
+            landed,
+            vec![("Once upon a time".to_owned(), Some(expected))],
+            "{format:?}"
+        );
+    }
+}
+
 /// `PROSE-IO-147`: the Word fixture of styles lands three styles. One is a
 /// paragraph style derived from the body text. One is a heading pandoc
 /// redefines in the place of the built-in. One is a character style. After

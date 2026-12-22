@@ -296,6 +296,6 @@ traversal lands on the anchor and skips the cells it covers.
   `features/ambre-spec-prose-table-configuration.md section 3` rules it.
 * **A table taller than a page is clipped.** It is a gap of
   `features/ambre-spec-prose-pagination.md section 5`. The header rows a table repeats are
-  `features/ambre-spec-prose-table-configuration.md` (`PROSE-UI-434`).
+  `features/ambre-spec-prose-table-configuration.md` (`PROSE-UI-482`).
 * **Nothing bounds a table.** No rule caps the column count, the row count or the smallest column
   width, so a paste can produce a table no page can show.

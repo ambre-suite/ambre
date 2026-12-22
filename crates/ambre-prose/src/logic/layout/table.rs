@@ -73,7 +73,7 @@ pub(super) fn table_metrics(
         Len::<Col>::of(cols),
         content_width,
     );
-    // The place moves the whole grid within the text column (`PROSE-UI-435`).
+    // The place moves the whole grid within the text column (`PROSE-UI-483`).
     let spare = (content_width - widths.iter().copied().sum::<Px<Doc>>()).max(Px::<Doc>::ZERO);
     let place = document::table_place(tree, table);
     let start = match place {
@@ -350,7 +350,7 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
     let colour = |key| {
         string_at(&attrs, key).and_then(|raw| crate::logic::document::mark::parse_color(&raw).ok())
     };
-    // The pen of an edge wins over its older width (`PROSE-FEAT-383`). A
+    // The pen of an edge wins over its older width (`PROSE-FEAT-436`). A
     // stored width of zero still marks a cell that draws no line.
     let stored = document::cell_edges(tree, cell);
     let edges = document::Side::ALL.map(|side| match side.of(&stored) {

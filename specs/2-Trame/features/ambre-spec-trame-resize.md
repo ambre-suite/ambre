@@ -44,10 +44,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-221` | `POST` | A width typed in the column field of the sheet panel MUST be written on each column the selection spans. | this spec section 3; `CHROME-650` | `ambre_trame::logic::tests::group18::a_typed_width_lands_on_each_column_the_selection_spans`; `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range` | none | verified |
-| `TRAME-UI-222` | `POST` | A height typed in the row field of the sheet panel MUST be written on each row the selection spans. | this spec section 3; `CHROME-650` | `ambre_trame::logic::tests::group18::a_typed_height_lands_on_each_row_the_selection_spans` | none | verified |
-| `TRAME-UI-223` | `FAIL` | Given a size outside the size range of its axis, the field MUST refuse it, keep the stored sizes and say why. | this spec section 3, the size range; `TRAME-UI-181` | `ambre_trame::logic::tests::group18::a_size_out_of_range_is_refused_and_keeps_the_sizes`; `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range` | none | verified |
-| `TRAME-UI-224` | `FRAME` | A typed size MUST NOT change a line the selection does not span, or the content of a cell. | this spec section 3 | `ambre_trame::logic::tests::group18::a_typed_size_leaves_the_content_of_the_cells`; `ambre_trame::logic::tests::group18::a_typed_width_lands_on_each_column_the_selection_spans`; `ambre_trame::logic::tests::group18::a_typed_height_lands_on_each_row_the_selection_spans` | none | verified |
+| `TRAME-UI-229` | `POST` | A width typed in the column field of the sheet panel MUST be written on each column the selection spans. | this spec section 3; `CHROME-650` | `ambre_trame::logic::tests::group18::a_typed_width_lands_on_each_column_the_selection_spans`; `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range` | none | verified |
+| `TRAME-UI-230` | `POST` | A height typed in the row field of the sheet panel MUST be written on each row the selection spans. | this spec section 3; `CHROME-650` | `ambre_trame::logic::tests::group18::a_typed_height_lands_on_each_row_the_selection_spans` | none | verified |
+| `TRAME-UI-231` | `FAIL` | Given a size outside the size range of its axis, the field MUST refuse it, keep the stored sizes and say why. | this spec section 3, the size range; `TRAME-UI-181` | `ambre_trame::logic::tests::group18::a_size_out_of_range_is_refused_and_keeps_the_sizes`; `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range` | none | verified |
+| `TRAME-UI-232` | `FRAME` | A typed size MUST NOT change a line the selection does not span, or the content of a cell. | this spec section 3 | `ambre_trame::logic::tests::group18::a_typed_size_leaves_the_content_of_the_cells`; `ambre_trame::logic::tests::group18::a_typed_width_lands_on_each_column_the_selection_spans`; `ambre_trame::logic::tests::group18::a_typed_height_lands_on_each_row_the_selection_spans` | none | verified |
 
 * **Budget.** none: a resize writes one entry in the size register and repaints, and
   `ambre-spec-budgets.md` budgets no resize. The repaint sits in the frame phases of
@@ -142,7 +142,7 @@ resize_preview: Option<ResizePreview>,    // Col(x) or Row(y), in physical px
 share, or `Mixed` (`CHROME-650`). A typed size outside the range is refused in the field, which says
 why and sends nothing. In range, one command goes out. The Logic thread checks the range again and
 refuses with a notice, never a clamp. It then writes the size on each line the tracked selection
-spans, in one commit (`TRAME-UI-221` to `TRAME-UI-224`).
+spans, in one commit (`TRAME-UI-229` to `TRAME-UI-232`).
 
 **What the Logic thread refuses.** A command naming a sheet other than the active one is dropped.
 So is a column more than the materialization cap past the used range

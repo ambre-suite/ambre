@@ -27,6 +27,14 @@ impl LogicState {
         {
             self.settle_trame_print(document_id);
         }
+        // A word added to the personal dictionary goes to the reader's
+        // settings, never to the document (`SETTINGS-071`).
+        if let AppCommand::Prose(ambre_prose::ProseCommand::AddToDictionary { block_id, range }) =
+            &command
+        {
+            self.add_to_dictionary(document_id, *block_id, *range);
+            return;
+        }
         let Some(doc) = self.docs.get_mut(&document_id) else {
             tracing::warn!("Logic: no live document {document_id} for app command");
             return;

@@ -86,7 +86,7 @@ theme is a setting of the account, kept in the user settings (`ambre-spec-user-s
 | the chrome colours | background, surface, second surface, hover, border, strong border, text, dimmed text, faint text, accent, soft accent, the four status colours, and the text drawn on the accent | the browser half, as custom properties |
 | the chrome effects | three shadows, low, mid and high, the scrim behind a modal and the lighter scrim behind the command palette | the browser half, as custom properties |
 | the photo colours | the text, its shadow, the lines, the control and the veil drawn over a picture | the browser half, as custom properties |
-| the content colours | content ground, pending ground, header ground, active and hovered header, grid line, header border, selection, cell text, header text, caret, error, the ground around a page and under a board, a dot of the board grid, the colour a page casts its shadow in | the drawing half, as two palettes |
+| the content colours | content ground, pending ground, header ground, active and hovered header, grid line, header border, selection, cell text, header text, caret, error, the ground around a page and under a board, a dot of the board grid, the colour a drawn surface casts its shadow in, the line around a sheet of a page | the drawing half, as two palettes |
 | the scales | a spacing ladder in steps of two pixels, five radii, nine type sizes, three control heights, four icon sizes, and the width and the gap of the focus ring | both halves |
 
 Each colour group is declared twice, light and dark, but the photo colours. Their ground is a

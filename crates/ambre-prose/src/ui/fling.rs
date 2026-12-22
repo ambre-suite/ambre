@@ -40,7 +40,7 @@ impl ProseUiState {
     ///
     /// A tap held still for a long press on a cell also asks for the page
     /// menu there. The host opens it once the tap has put the caret in the
-    /// cell, and a phone raises it as a sheet (`PROSE-UI-433`).
+    /// cell, and a phone raises it as a sheet (`PROSE-UI-481`).
     pub fn touch_end(&mut self, now: Instant<PageLoad>) -> Option<Point<Px<View>>> {
         let held = self
             .touched_at

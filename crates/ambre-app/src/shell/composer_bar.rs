@@ -75,9 +75,9 @@ pub(super) fn ComposerBar(
     };
     let send_label = Signal::derive(move || {
         if held() {
-            ambre_chrome::commands::tr!("Send again", "Renvoyer")
+            ambre_chrome::commands::tr!("Send again")
         } else {
-            ambre_chrome::commands::tr!("Send", "Envoyer")
+            ambre_chrome::commands::tr!("Send")
         }
         .to_owned()
     });
@@ -98,7 +98,7 @@ pub(super) fn ComposerBar(
                 />
                 <IconButton
                     icon=icondata::LuPlus
-                    label=label(ambre_chrome::commands::tr!("Attach a file", "Joindre un fichier"))
+                    label=label(ambre_chrome::commands::tr!("Attach a file"))
                     look=IconLook::Ghost
                     size=ControlSize::Medium
                     class="murmure-composer-attach"
@@ -106,7 +106,7 @@ pub(super) fn ComposerBar(
                 />
                 <IconButton
                     icon=icondata::LuSmile
-                    label=label(ambre_chrome::commands::tr!("Insert an emoji", "Ins\u{e9}rer un \u{e9}moji"))
+                    label=label(ambre_chrome::commands::tr!("Insert an emoji"))
                     look=IconLook::Ghost
                     size=ControlSize::Medium
                     class="murmure-composer-emoji"
@@ -114,7 +114,7 @@ pub(super) fn ComposerBar(
                 />
                 <IconButton
                     icon=icondata::LuAtSign
-                    label=label(ambre_chrome::commands::tr!("Mention someone", "Mentionner quelqu\u{2019}un"))
+                    label=label(ambre_chrome::commands::tr!("Mention someone"))
                     look=IconLook::Ghost
                     size=ControlSize::Medium
                     class="murmure-composer-mention"
@@ -128,7 +128,7 @@ pub(super) fn ComposerBar(
                     class="murmure-composer-send"
                     on_press=Callback::new(move |()| relay.press_bar(region, BarPress::Send))
                 >
-                    <span class="murmure-retry">{ambre_chrome::commands::tr!("Retry", "R\u{e9}essayer")}</span>
+                    <span class="murmure-retry">{ambre_chrome::commands::tr!("Retry")}</span>
                 </IconButton>
             </div>
         </Show>
@@ -164,20 +164,18 @@ pub(super) fn CapLine(
         let mine = whose(document) == crate::CapHold::Mine;
         let words = if mine {
             ambre_chrome::commands::tr!(
-                "Not sent: your storage is full. Delete a document you own to free space.",
-                "Non envoy\u{e9}\u{a0}: votre stockage est plein. Supprimez un document dont vous \u{ea}tes propri\u{e9}taire pour lib\u{e9}rer de l'espace."
+                "Not sent: your storage is full. Delete a document you own to free space."
             )
         } else {
             ambre_chrome::commands::tr!(
-                "Not sent: the storage of the owner of this channel is full. Ask them to free space.",
-                "Non envoy\u{e9}\u{a0}: le stockage du propri\u{e9}taire de ce canal est plein. Demandez-lui de lib\u{e9}rer de l'espace."
+                "Not sent: the storage of the owner of this channel is full. Ask them to free space."
             )
         };
         // The documents are the home, which the router opens in place.
         let free = mine.then(|| {
             view! {
                 <a class="murmure-capline-act" href="/">
-                    {ambre_chrome::commands::tr!("Free space", "Lib\u{e9}rer de l'espace")}
+                    {ambre_chrome::commands::tr!("Free space")}
                 </a>
             }
         });

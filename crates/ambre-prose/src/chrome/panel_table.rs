@@ -1,7 +1,7 @@
 //! The sections of a table in the context panel: Cell, Rows and columns,
 //! and Table (`features/ambre-spec-prose-table-configuration.md section 4`).
 //!
-//! The cell section mounts the shared cell controls (`CHROME-634`). Every
+//! The cell section mounts the shared cell controls (`CHROME-651`). Every
 //! control hands a write over the cells the view shows, and the view turns
 //! it into one command (`PROSE-FEAT-397`).
 
@@ -113,7 +113,7 @@ pub(super) fn fill_field(signals: ProseSignals) -> AnyView {
                 Reading::Uniform(signals.cell_reading.get().and_then(|r| r.fill))
             })
             default=Signal::stored(NO_FILL)
-            reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
+            reset_label=ambre_commands::tr!("No fill")
             on_edit=cell_editor(signals)
         />
     }
@@ -121,7 +121,7 @@ pub(super) fn fill_field(signals: ProseSignals) -> AnyView {
 }
 
 /// The Cell section: fill, borders, alignments, merge, then padding
-/// (`CHROME-634`, `CHROME-640`).
+/// (`CHROME-651`, `CHROME-640`).
 pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
     let on_edit = cell_editor(signals);
     let reading = move || signals.cell_reading.get();
@@ -168,17 +168,17 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
         }
     });
     view! {
-        <Field label=ambre_commands::tr!("Fill", "Remplissage")>
+        <Field label=ambre_commands::tr!("Fill")>
             {fill_field(signals)}
         </Field>
-        <Field label=ambre_commands::tr!("Borders", "Bordures")>
+        <Field label=ambre_commands::tr!("Borders")>
             <span class="ambre-kit-control" data-reach=Reach::Property(CELL_BORDERS).marker()>
                 <BorderGrid line=signals.pen_line colour=signals.pen_colour on_edit=on_edit />
                 <BorderColour colour=signals.pen_colour />
                 <BorderLineList line=signals.pen_line />
             </span>
         </Field>
-        <Field label=ambre_commands::tr!("Alignment", "Alignement")>
+        <Field label=ambre_commands::tr!("Alignment")>
             <CellHAlignBar
                 label=label(CELL_H_ALIGN)
                 offered=&H_ALIGNS
@@ -187,7 +187,7 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
                 reach=Reach::Property(CELL_H_ALIGN)
             />
         </Field>
-        <Field label=ambre_commands::tr!("Vertical", "Vertical")>
+        <Field label=ambre_commands::tr!("Vertical")>
             <CellVAlignBar
                 label=label(CELL_V_ALIGN)
                 shown=v_shown
@@ -195,10 +195,10 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
                 reach=Reach::Property(CELL_V_ALIGN)
             />
         </Field>
-        <Field label=ambre_commands::tr!("Merge", "Fusionner")>
+        <Field label=ambre_commands::tr!("Merge")>
             {merge}
         </Field>
-        <Field label=ambre_commands::tr!("Padding", "Marge int\u{e9}rieure")>
+        <Field label=ambre_commands::tr!("Padding")>
             {length_field(signals, CELL_PADDING, |r| r.padding, TableEdit::Padding)}
         </Field>
     }
@@ -228,21 +228,21 @@ pub(super) fn lines_section(signals: ProseSignals) -> AnyView {
     };
     view! {
         {group(
-            ambre_commands::words!("Row", "Ligne"),
-            (registry::TABLE_INSERT_ABOVE, ambre_commands::words!("Above", "Au-dessus")),
-            (registry::TABLE_INSERT_BELOW, ambre_commands::words!("Below", "En dessous")),
+            ambre_commands::words!("Row"),
+            (registry::TABLE_INSERT_ABOVE, ambre_commands::words!("Above")),
+            (registry::TABLE_INSERT_BELOW, ambre_commands::words!("Below")),
             registry::TABLE_DELETE_ROWS,
         )}
         {group(
-            ambre_commands::words!("Column", "Colonne"),
-            (registry::TABLE_INSERT_LEFT, ambre_commands::words!("Left", "\u{c0} gauche")),
-            (registry::TABLE_INSERT_RIGHT, ambre_commands::words!("Right", "\u{c0} droite")),
+            ambre_commands::words!("Column"),
+            (registry::TABLE_INSERT_LEFT, ambre_commands::words!(ctxt = "panel_table", "Left")),
+            (registry::TABLE_INSERT_RIGHT, ambre_commands::words!(ctxt = "panel_table", "Right")),
             registry::TABLE_DELETE_COLS,
         )}
-        <Field label=ambre_commands::tr!("Column width", "Largeur de colonne")>
+        <Field label=ambre_commands::tr!("Column width")>
             {length_field(signals, COL_WIDTH, |r| r.col_width, TableEdit::ColWidth)}
         </Field>
-        <Field label=ambre_commands::tr!("Row height", "Hauteur de ligne")>
+        <Field label=ambre_commands::tr!("Row height")>
             {length_field(signals, ROW_HEIGHT, |r| r.row_height, TableEdit::RowHeight)}
         </Field>
         <ActionFlow>{command_button(registry::TABLE_DISTRIBUTE, signals)}</ActionFlow>
@@ -263,17 +263,17 @@ pub(super) fn table_section(signals: ProseSignals) -> AnyView {
     let places = vec![
         Choice {
             value: Pick::Place(TablePlace::Left),
-            label: ambre_commands::tr!("Left", "\u{c0} gauche"),
+            label: ambre_commands::tr!(ctxt = "panel_table", "Left"),
             icon: Some(icondata::LuAlignStartVertical),
         },
         Choice {
             value: Pick::Place(TablePlace::Centre),
-            label: ambre_commands::tr!("Centre", "Centr\u{e9}"),
+            label: ambre_commands::tr!(ctxt = "panel_table", "Centre"),
             icon: Some(icondata::LuAlignCenterVertical),
         },
         Choice {
             value: Pick::Place(TablePlace::Right),
-            label: ambre_commands::tr!("Right", "\u{c0} droite"),
+            label: ambre_commands::tr!(ctxt = "panel_table", "Right"),
             icon: Some(icondata::LuAlignEndVertical),
         },
     ];
@@ -304,16 +304,16 @@ pub(super) fn table_section(signals: ProseSignals) -> AnyView {
         view! { <ActionButton command=c icon_of=super::icon_of on_command=on_command face=ActionFace::Icon /> }
     });
     view! {
-        <Field label=ambre_commands::tr!("Width", "Largeur")>
+        <Field label=ambre_commands::tr!("Width")>
             {length_field(signals, TABLE_WIDTH, |r| r.table_width, |pt| TableEdit::Width(Some(pt)))}
             <IconButton
                 icon=icondata::LuMoveHorizontal
-                label=ambre_commands::tr!("Full width", "Pleine largeur")
+                label=ambre_commands::tr!("Full width")
                 reach=Some(Reach::Property(TABLE_WIDTH))
                 on_press=Callback::new(move |()| signals.pick_table_write(TableEdit::Width(None)))
             />
         </Field>
-        <Field label=ambre_commands::tr!("Place", "Position")>
+        <Field label=ambre_commands::tr!("Place")>
             <Segmented
                 property=property(TABLE_PLACE)
                 choices=places

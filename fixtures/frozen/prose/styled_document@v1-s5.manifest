@@ -1,0 +1,18 @@
+{
+  "generator": "prose/styled_document",
+  "generator_version": 1,
+  "seed": 6840291655799537665,
+  "doc_type": "Prose",
+  "ambre_version": 1,
+  "schema_version": 5,
+  "digest": "42732810377b7dc8d173d69a25061cc28d25ac0ff1f66bc9f1857e9f83993567",
+  "shape": {
+    "peers": 1,
+    "body": {
+      "Prose": {
+        "blocks": 13,
+        "characters": 81
+      }
+    }
+  }
+}

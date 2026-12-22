@@ -32,11 +32,12 @@ fn contrast(a: Color, b: Color) -> f64 {
 #[test]
 fn the_paper_is_the_same_on_screen_in_either_theme_and_in_print() {
     let lent = |shade: u8| ThemeInks {
-        shadow: Color::from_rgba8(shade, shade, shade, 255),
+        sheet_border: Color::from_rgba8(shade, shade, shade, 255),
         accent: Color::from_rgba8(shade, 0, 0, 255),
         warning: Color::from_rgba8(0, shade, 0, 255),
         success: Color::from_rgba8(0, 0, shade, 255),
         error: Color::from_rgba8(shade, shade, 0, 255),
+        muted: Color::from_rgba8(shade, 0, 0, 255),
     };
     for page in [
         PagePalette::on_paper(lent(0)),
@@ -45,7 +46,7 @@ fn the_paper_is_the_same_on_screen_in_either_theme_and_in_print() {
     ] {
         assert_eq!(page.sheet, PAPER.sheet);
         assert_eq!(page.text, PAPER.ink);
-        assert_eq!(page.sheet_border, PAPER.rule);
+        assert_eq!(page.rule, PAPER.rule);
     }
     assert_ne!(PAPER.sheet, Color::WHITE, "the paper is cream");
     let ratio = contrast(PAPER.ink, PAPER.sheet);
@@ -60,16 +61,17 @@ fn the_paper_is_the_same_on_screen_in_either_theme_and_in_print() {
 #[test]
 fn the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it() {
     let inks = ThemeInks {
-        shadow: Color::from_rgba8(1, 2, 3, 255),
+        sheet_border: Color::from_rgba8(1, 2, 3, 255),
         accent: Color::from_rgba8(4, 5, 6, 255),
         warning: Color::from_rgba8(7, 8, 9, 255),
         success: Color::from_rgba8(10, 11, 12, 255),
         error: Color::from_rgba8(13, 14, 15, 255),
+        muted: Color::from_rgba8(16, 17, 18, 255),
     };
     let dark = PagePalette::on_screen(inks, Ground::Dark);
     assert_eq!(dark.sheet, Color::from_rgba8(0xfb, 0xf8, 0xf2, 0xff));
     assert_eq!(dark.text, PAPER.ink);
-    assert_eq!(dark.sheet_border, PAPER.rule);
+    assert_eq!(dark.rule, PAPER.rule);
     assert_eq!(dark.accent, inks.accent);
     assert_eq!(
         PagePalette::on_screen(inks, Ground::Light),

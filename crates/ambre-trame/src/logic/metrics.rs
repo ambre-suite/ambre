@@ -136,9 +136,9 @@ impl TrameState {
     }
 
     /// Write one typed size on each line the selection spans, in one commit
-    /// (`TRAME-UI-221`, `TRAME-UI-222`). A size outside its range is refused
-    /// and writes nothing (`TRAME-UI-223`). Only the size register of the
-    /// axis is written: no other line, no cell content (`TRAME-UI-224`).
+    /// (`TRAME-UI-229`, `TRAME-UI-230`). A size outside its range is refused
+    /// and writes nothing (`TRAME-UI-231`). Only the size register of the
+    /// axis is written: no other line, no cell content (`TRAME-UI-232`).
     pub(super) fn size_selection(&mut self, size: crate::message::LineSize) -> TrameOutcome {
         use crate::message::LineSize;
         let size = match size.checked() {

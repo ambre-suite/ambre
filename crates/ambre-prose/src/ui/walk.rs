@@ -23,10 +23,13 @@ use crate::ui::{Highlight, HighlightKind};
 /// of its own.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PagePalette {
-    /// The sheet, its border and its shadow: the `surfaces` group.
+    /// The sheet: the `surfaces` group.
     pub sheet: Color,
+    /// The paper's rule: a table border or a footnote separator with no
+    /// colour of its own.
+    pub rule: Color,
+    /// The line around a sheet on screen (`PROSE-UI-425`).
     pub sheet_border: Color,
-    pub shadow: Color,
     /// The surface's foreground: body text, bands and footnotes.
     pub text: Color,
     /// The caret, and the local selection at a fifth.
@@ -37,6 +40,9 @@ pub struct PagePalette {
     pub success: Color,
     /// A suggested deletion, at three tenths and struck through.
     pub error: Color,
+    /// The formatting marks: the muted ink of the light theme, which reads
+    /// on the paper in either theme (`PROSE-UI-436`).
+    pub muted: Color,
 }
 
 /// The colours of the page itself: the paper, the ink and the rules.
@@ -75,15 +81,16 @@ pub enum Ground {
     Dark,
 }
 
-/// The colours a page takes from the theme: the shadow it casts on the
-/// ground, and the accent and statuses it shares with the chrome.
+/// The colours a page takes from the theme. The line around the sheet sets
+/// it off the ground; the accent and the statuses are the chrome's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThemeInks {
-    pub shadow: Color,
+    pub sheet_border: Color,
     pub accent: Color,
     pub warning: Color,
     pub success: Color,
     pub error: Color,
+    pub muted: Color,
 }
 
 impl PagePalette {
@@ -94,13 +101,14 @@ impl PagePalette {
     pub const fn on_paper(inks: ThemeInks) -> Self {
         Self {
             sheet: PAPER.sheet,
-            sheet_border: PAPER.rule,
+            rule: PAPER.rule,
             text: PAPER.ink,
-            shadow: inks.shadow,
+            sheet_border: inks.sheet_border,
             accent: inks.accent,
             warning: inks.warning,
             success: inks.success,
             error: inks.error,
+            muted: inks.muted,
         }
     }
 
@@ -318,7 +326,7 @@ pub(crate) fn fill_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint) {
 }
 
 /// Tint the whole box of each cell of `page` in the selection of cells,
-/// over its fill and under its text (`PROSE-UI-429`).
+/// over its fill and under its text (`PROSE-UI-477`).
 pub(crate) fn tint_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint, tint: Color) {
     for item in &page.items {
         let PageItem::Table { clip, cells } = item else {
@@ -405,7 +413,7 @@ impl PageWalk<'_> {
             PageItem::Rule { x0, x1, y } => {
                 surface.stroke_line(
                     ambre_draw::Line::new((x0.get(), y.get()), (x1.get(), y.get())),
-                    palette.sheet_border,
+                    palette.rule,
                     ambre_core::Px::<ambre_core::Surface>::new(1.0),
                 );
             }
@@ -558,7 +566,7 @@ fn draw_picture<S: DrawSurface>(
         }
         Some((_, crate::message::PictureShown::Waiting)) | None => {
             surface.fill_rect(frame, palette.text.multiply_alpha(0.06));
-            surface.stroke_rect(frame, palette.sheet_border, Px::<Surface>::new(1.0));
+            surface.stroke_rect(frame, palette.rule, Px::<Surface>::new(1.0));
             draw_alt(surface, palette, picture);
         }
     }
@@ -612,12 +620,12 @@ fn paint_cell_box<S: DrawSurface>(
     let Some(border) = style.border else {
         surface.stroke_rect(
             bounds,
-            palette.sheet_border,
+            palette.rule,
             ambre_core::Px::<ambre_core::Surface>::new(1.0),
         );
         return;
     };
-    let colour = border.color.map_or(palette.sheet_border, color_of);
+    let colour = border.color.map_or(palette.rule, color_of);
     let (top, bottom) = (f64::from(border.top.get()), f64::from(border.bottom.get()));
     let (left, right) = (f64::from(border.left.get()), f64::from(border.right.get()));
 
@@ -654,7 +662,7 @@ enum Axis {
     Down,
 }
 
-/// Fill one edge in its line (`PROSE-UI-436`). A double line fills the outer
+/// Fill one edge in its line (`PROSE-UI-484`). A double line fills the outer
 /// thirds of its width; a dashed or a dotted one fills a run of pieces.
 fn paint_edge<S: DrawSurface>(
     surface: &mut S,

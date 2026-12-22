@@ -12,6 +12,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         styled: OwnStyle::Plain,
         runs,
         format: Default::default(),
+        drop_cap: None,
     }
 }
 

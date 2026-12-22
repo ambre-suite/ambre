@@ -35,9 +35,9 @@ pub(super) fn axis_group(
 
 /// The Size group that ends the rows and columns section: a column width
 /// field, then a row height field, in pixels before the zoom (`CHROME-650`).
-/// A typed size goes to each line the selection spans (`TRAME-UI-221`,
-/// `TRAME-UI-222`). A size outside the range of its axis is refused: the
-/// field says why, and nothing is sent (`TRAME-UI-223`).
+/// A typed size goes to each line the selection spans (`TRAME-UI-229`,
+/// `TRAME-UI-230`). A size outside the range of its axis is refused: the
+/// field says why, and nothing is sent (`TRAME-UI-231`).
 pub(super) fn size_group(
     selection: RwSignal<panel::PanelSelection>,
     on_size: Callback<crate::message::LineSize>,
@@ -65,10 +65,10 @@ pub(super) fn size_group(
         })
     };
     view! {
-        <Field label=ambre_commands::tr!("Column width", "Largeur de colonne")>
+        <Field label=ambre_commands::tr!("Column width")>
             {field(panel::COL_WIDTH, |s| s.width, LineSize::ColWidth)}
         </Field>
-        <Field label=ambre_commands::tr!("Row height", "Hauteur de ligne")>
+        <Field label=ambre_commands::tr!("Row height")>
             {field(panel::ROW_HEIGHT, |s| s.height, LineSize::RowHeight)}
         </Field>
     }

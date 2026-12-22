@@ -89,8 +89,8 @@ pub fn Stepper(
     #[prop(optional, into)] refusal: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
     let refused = move || refusal.and_then(|r| r.get());
-    let less = format!("{label}: less");
-    let more = format!("{label}: more");
+    let less = ambre_commands::trf!("{label}: less", label = label);
+    let more = ambre_commands::trf!("{label}: more", label = label);
     view! {
         <span class="ambre-stepper" data-reach=reach.map(|r| r.marker())>
             <IconButton
@@ -107,7 +107,7 @@ pub fn Stepper(
                 aria-label=label
                 aria-invalid=move || refused().map(|_| "true")
                 title=refused
-                placeholder=move || text.get().is_none().then_some(ambre_commands::tr!("Mixed", "Mixte"))
+                placeholder=move || text.get().is_none().then_some(ambre_commands::tr!("Mixed"))
                 prop:value=move || text.get().unwrap_or_default()
                 on:change=move |ev| on_text.run(event_target_value(&ev))
             />

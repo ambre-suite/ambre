@@ -212,6 +212,7 @@ fn paragraph() -> impl Strategy<Value = Paragraph> {
             // The writer sets no paragraph in a frame: a frame is read for
             // the height of a band alone.
             placement: ambre_docx::model::Placement::InFlow,
+            drop_cap: None,
             format: Default::default(),
             mark: Default::default(),
         })

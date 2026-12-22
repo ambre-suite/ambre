@@ -2125,7 +2125,7 @@ fn the_slash_and_the_query_reach_the_document_as_text() {
 /// `PROSE-UI-060`, `PROSE-UI-093`, `PROSE-UI-174`, `PROSE-UI-175`: Enter
 /// takes the slash and the query out of the origin block, and closes the
 /// menu. The item then sends its command once, addressed to that block.
-/// `PROSE-UI-438`: the table item opens the size picker under the caret
+/// `PROSE-UI-486`: the table item opens the size picker under the caret
 /// first, and its pick sends the table.
 #[test]
 fn enter_erases_the_query_then_sends_one_command() {
@@ -3118,13 +3118,14 @@ fn paint_caret(rig: &mut Rig) -> Option<ambre_draw::Rect> {
     let ink = ambre_draw::Color::from_rgba8(20, 20, 20, 255);
     let palette = crate::ui::paint::PagePalette {
         sheet: ink,
+        rule: ink,
         sheet_border: ink,
-        shadow: ink,
         text: ink,
         accent: ink,
         warning: ink,
         success: ink,
         error: ink,
+        muted: ink,
     };
     let mut surface = ambre_draw::testing::RecordingSurface::new();
     rig.ui.paint(&mut surface, &palette);
@@ -3412,13 +3413,14 @@ fn handle_palette() -> crate::ui::paint::PagePalette {
     let ink = ambre_draw::Color::from_rgba8(20, 20, 20, 255);
     crate::ui::paint::PagePalette {
         sheet: ink,
+        rule: ink,
         sheet_border: ink,
-        shadow: ink,
         text: ink,
         accent: ambre_draw::Color::from_rgba8(200, 0, 0, 255),
         warning: ink,
         success: ink,
         error: ink,
+        muted: ink,
     }
 }
 
@@ -4365,4 +4367,186 @@ fn the_page_reads_tab_and_leaves_ctrl_tab() {
         Some(ProseKey::Tab)
     );
     assert_eq!(ProseKey::from_key(Key::Tab, ModifierKeys::PRIMARY), None);
+}
+
+/// `PROSE-UI-449`: each choice of the drop cap control writes its own field
+/// over every paragraph of the selection, and no other paragraph.
+#[test]
+fn a_drop_cap_choice_writes_over_the_selection() {
+    use crate::message::{DropCapPlace, DropCapPosition};
+    use crate::ui::panel::{DROP_CAP_FONTS, TextWrite, drop_cap_write};
+    let mut rig = Rig::new(&["first", "second", "third"]);
+    let (first, second, third) = (rig.blocks()[0], rig.blocks()[1], rig.blocks()[2]);
+    rig.ui.cursor = Some(CursorPosition {
+        block_id: second,
+        offset: Pos::<DocChar>::new(3),
+        anchor: Some((first, Pos::<DocChar>::new(1))),
+    });
+    let write = |rig: &mut Rig, value| {
+        let write = TextWrite {
+            value,
+            selection: rig.ui.picked_selection(),
+        };
+        let command = rig.ui.text_write(write).expect("one command");
+        assert!(rig.logic.handle_command(command).update.is_some());
+    };
+    write(
+        &mut rig,
+        drop_cap_write(Some(DropCapPlace::InMargin), None, None),
+    );
+    let lines = ambre_core::Bounded::<crate::message::DropCapLines>::of_u8::<4>();
+    write(&mut rig, drop_cap_write(None, Some(lines), None));
+    let (serif, _) = DROP_CAP_FONTS[1].clone();
+    write(&mut rig, drop_cap_write(None, None, Some(serif.clone())));
+    for block in [first, second] {
+        let cap = rig.logic.drop_cap_of(&block).expect("a drop cap");
+        assert_eq!(cap.position, DropCapPosition::InMargin);
+        assert_eq!(cap.lines, lines);
+        assert_eq!(cap.font, serif);
+    }
+    assert_eq!(rig.logic.drop_cap_of(&third), None);
+    // The paragraph's font takes the letter back, and None the drop cap.
+    write(&mut rig, drop_cap_write(None, None, Some(None)));
+    assert_eq!(rig.logic.drop_cap_of(&first).and_then(|cap| cap.font), None);
+    write(
+        &mut rig,
+        drop_cap_write(Some(DropCapPlace::Off), None, None),
+    );
+    assert_eq!(rig.logic.drop_cap_of(&first), None);
+}
+
+/// `PROSE-UI-451`: the palette's Drop cap gives the caret's paragraph a
+/// dropped letter of three lines, and takes it off on the next press. With
+/// no caret it sends nothing.
+#[test]
+fn the_drop_cap_command_turns_the_letter_on_and_off() {
+    use crate::message::DropCapPosition;
+    use crate::ui::commands::DROP_CAP;
+    let mut rig = Rig::new(&["first", "second"]);
+    assert_eq!(rig.format(DROP_CAP), None, "no caret, no command");
+    let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+    caret_at(&mut rig, first, 2);
+    assert!(rig.format(DROP_CAP).is_some());
+    let cap = rig.logic.drop_cap_of(&first).expect("a drop cap");
+    assert_eq!(cap.position, DropCapPosition::Dropped);
+    assert_eq!(cap.lines.get(), 3);
+    assert_eq!(rig.logic.drop_cap_of(&second), None);
+    caret_at(&mut rig, first, 2);
+    assert!(rig.format(DROP_CAP).is_some());
+    assert_eq!(
+        rig.logic.drop_cap_of(&first),
+        None,
+        "the second press takes it off"
+    );
+}
+
+// -- The spelling menu from the keyboard ---------------------------------------
+
+/// Underline `ranges` of one block, as the Logic thread's check reports them.
+fn underline(rig: &mut Rig, block: BlockId, ranges: &[(u32, u32)]) {
+    rig.ui.apply_event(&ProseEvent::Misspelled {
+        block_id: block,
+        ranges: ranges
+            .iter()
+            .map(|(start, end)| Span::<DocChar>::new(Pos::new(*start), Pos::new(*end)))
+            .collect(),
+    });
+}
+
+/// `PROSE-UI-467`, `PROSE-UI-471`: with the caret in an underlined word, a
+/// menu key opens the page menu under the caret and names the word. It asks
+/// the word's suggestions. Outside any underlined word it names none and asks
+/// nothing.
+#[test]
+fn the_menu_key_in_a_misspelled_word_opens_its_spelling_menu() {
+    let mut rig = Rig::new(&["a zorglub here"]);
+    let block = rig.blocks()[0];
+    underline(&mut rig, block, &[(2, 9)]);
+    caret_at(&mut rig, block, 12);
+    let sent = rig.sent.len();
+    assert!(rig.input(ProseInput::Key {
+        key: ProseKey::Menu,
+        mods: ModifierKeys::NONE,
+    }));
+    assert!(rig.ui.menu_at.is_some(), "the page menu opens all the same");
+    assert_eq!(rig.ui.spelling, None, "plain text names no word");
+    assert_eq!(rig.sent.len(), sent, "and asks nothing");
+
+    rig.ui.menu_at = None;
+    caret_at(&mut rig, block, 5);
+    assert!(rig.input(ProseInput::Key {
+        key: ProseKey::Menu,
+        mods: ModifierKeys::NONE,
+    }));
+    assert!(rig.ui.menu_at.is_some());
+    let range = Span::<DocChar>::new(Pos::new(2), Pos::new(9));
+    let named = rig.ui.spelling.as_ref().expect("the menu names the word");
+    assert_eq!((named.block_id, named.range), (block, range));
+    assert_eq!(
+        rig.sent.last(),
+        Some(&ProseCommand::SuggestSpelling {
+            block_id: block,
+            range,
+        })
+    );
+}
+
+/// `PROSE-UI-468`: `F7` selects the next underlined word after the caret,
+/// opens the page menu on it and asks its suggestions; `Shift+F7` goes
+/// back. With no word left that way, the key moves nothing.
+#[test]
+fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
+    use crate::ui::annotate::SpellingStep;
+    use ambre_commands::{FunctionKey, Key, KeyState};
+    let shift = ModifierKeys::NONE.shift_if(KeyState::Held);
+    assert_eq!(
+        ProseKey::from_key(Key::F(FunctionKey::F7), ModifierKeys::NONE),
+        Some(ProseKey::Spelling(SpellingStep::Next))
+    );
+    assert_eq!(
+        ProseKey::from_key(Key::F(FunctionKey::F7), shift),
+        Some(ProseKey::Spelling(SpellingStep::Previous))
+    );
+
+    let mut rig = Rig::new(&["one zorglub", "two blurp and krak"]);
+    let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+    underline(&mut rig, first, &[(4, 11)]);
+    underline(&mut rig, second, &[(4, 9), (14, 18)]);
+    caret_at(&mut rig, first, 0);
+    let step = |rig: &mut Rig, mods| {
+        rig.ui.menu_at = None;
+        rig.input(ProseInput::Key {
+            key: ProseKey::from_key(Key::F(FunctionKey::F7), mods).expect("F7 is a key"),
+            mods,
+        })
+    };
+    let selected = |rig: &Rig| {
+        let cursor = rig.ui.cursor.expect("a caret");
+        let anchor = cursor.anchor.expect("a selection");
+        (cursor.block_id, anchor.1.get(), cursor.offset.get())
+    };
+
+    for (block, start, end) in [(first, 4, 11), (second, 4, 9), (second, 14, 18)] {
+        assert!(step(&mut rig, ModifierKeys::NONE));
+        assert_eq!(selected(&rig), (block, start, end));
+        assert!(rig.ui.menu_at.is_some(), "the menu opens on the word");
+        let range = Span::<DocChar>::new(Pos::new(start), Pos::new(end));
+        assert_eq!(
+            rig.sent.last(),
+            Some(&ProseCommand::SuggestSpelling {
+                block_id: block,
+                range,
+            })
+        );
+    }
+    let (cursor, sent) = (rig.ui.cursor, rig.sent.len());
+    step(&mut rig, ModifierKeys::NONE);
+    assert_eq!(rig.ui.cursor, cursor, "no word is left after the last");
+    assert_eq!(rig.ui.menu_at, None);
+    assert_eq!(rig.sent.len(), sent);
+
+    assert!(step(&mut rig, shift));
+    assert_eq!(selected(&rig), (second, 4, 9));
+    assert!(step(&mut rig, shift));
+    assert_eq!(selected(&rig), (first, 4, 11));
 }

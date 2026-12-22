@@ -56,7 +56,7 @@ fn pointer_enter(el: &web_sys::HtmlElement) {
     el.dispatch_event(&event).unwrap();
 }
 
-/// `PROSE-UI-437`: the table entry opens a grid of 10 columns by 8 rows.
+/// `PROSE-UI-485`: the table entry opens a grid of 10 columns by 8 rows.
 /// The pointer shades the size under it, and the picker names it.
 #[wasm_bindgen_test]
 async fn the_entry_opens_a_grid_that_shades_and_names_the_size() {
@@ -81,7 +81,7 @@ async fn the_entry_opens_a_grid_that_shades_and_names_the_size() {
     root.remove();
 }
 
-/// `PROSE-UI-439`: under the grid, two steppers take a row count and a
+/// `PROSE-UI-487`: under the grid, two steppers take a row count and a
 /// column count, then Insert hands that size.
 #[wasm_bindgen_test]
 async fn two_steppers_and_insert_follow_the_grid() {
@@ -123,7 +123,7 @@ async fn two_steppers_and_insert_follow_the_grid() {
     root.remove();
 }
 
-/// `PROSE-UI-441`: with the caret in a cell, the table entry shows
+/// `PROSE-UI-489`: with the caret in a cell, the table entry shows
 /// disabled, and its name says that a cell holds no table.
 #[wasm_bindgen_test]
 async fn in_a_cell_the_entry_shows_disabled() {
@@ -145,7 +145,7 @@ async fn in_a_cell_the_entry_shows_disabled() {
     root.remove();
 }
 
-/// `PROSE-UI-438`: the slash item and the palette open the same picker,
+/// `PROSE-UI-486`: the slash item and the palette open the same picker,
 /// under the caret, at the place the view publishes.
 #[wasm_bindgen_test]
 async fn the_picker_of_the_caret_hangs_where_the_view_puts_it() {
@@ -169,7 +169,7 @@ async fn the_picker_of_the_caret_hangs_where_the_view_puts_it() {
     root.remove();
 }
 
-/// `PROSE-UI-440`: on a phone, the picker shows the two steppers and
+/// `PROSE-UI-488`: on a phone, the picker shows the two steppers and
 /// Insert, with no grid.
 #[wasm_bindgen_test]
 async fn on_a_phone_the_picker_shows_the_steppers_and_no_grid() {

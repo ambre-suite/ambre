@@ -52,20 +52,22 @@ fn each_list_reads_the_setup_it_writes() {
     );
 }
 
-/// `CHROME-436`, `CHROME-319`, `CHROME-412`, `CHROME-413`: a lone cell
-/// and a range show one order of sections and no actions section. The
-/// number and the cell start open, the four others folded.
+/// `CHROME-436`, `CHROME-319`, `CHROME-412`, `CHROME-413`, `TRAME-UI-222`:
+/// a lone cell and a range show one order of sections and no actions
+/// section. The number, the cell and the comments start open, the four
+/// others folded.
 #[test]
 fn a_lone_cell_and_a_range_show_one_order_of_sections() {
     assert_eq!(
         SECTIONS,
-        [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT]
+        [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT, COMMENTS]
     );
     assert!(
         !SECTIONS.iter().any(|k| k.as_str() == "trame.actions"),
         "no actions section"
     );
     assert!(!FOLDED_FIRST.contains(&NUMBER) && !FOLDED_FIRST.contains(&CELL));
+    assert!(!FOLDED_FIRST.contains(&COMMENTS));
     assert_eq!(FOLDED_FIRST, [ROWS_COLS, SORT_FILTER, SHEET, PRINT]);
 }
 
@@ -249,14 +251,14 @@ fn the_head_reads_the_cell_or_the_cells_as_the_mockup_does() {
     let cell = PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
-        ..PanelSelection::default()
+        ..Default::default()
     };
     assert_eq!(cell.title(), "Cell B2");
     assert_eq!(cell.subtitle("Expenses"), "sheet \u{201c}Expenses\u{201d}");
     let range = PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
-        ..PanelSelection::default()
+        ..Default::default()
     };
     assert_eq!(range.title(), "Cells");
     assert_eq!(range.subtitle("Expenses"), "B2:D5 \u{b7} 12 cells");
@@ -296,12 +298,14 @@ fn every_command_the_panel_shows_is_homed_in_the_panel() {
 fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     use crate::ui::commands::{MenuRow, SheetFilter, context_layout};
     use crate::ui::grid::CtxScope;
+    use crate::ui::grid::MenuLink;
     let base = || {
         SHEET_COMMANDS
             .iter()
             .chain(ROW_COL_COMMANDS.iter())
             .copied()
             .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
+            .chain(COMMENT_COMMANDS)
     };
     let of_shape = |shape: SelectionShape| -> Vec<StaticKey<Commands>> {
         base()
@@ -324,7 +328,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     ];
     for (scope, shown, menu_only) in cases {
         for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
-            let menu: Vec<Reach> = context_layout(scope, filter)
+            let menu: Vec<Reach> = context_layout(scope, filter, MenuLink::None)
                 .into_iter()
                 .filter_map(|row| match row {
                     MenuRow::Command(id) => Some(Reach::Command(id)),
@@ -353,7 +357,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     // The panel of a lone cell has no control for the range sorts, nor the
     // panel of a range for the sheet sorts. The palette lists every
     // command the table declares, so it reaches them.
-    let cell_menu = context_layout(CtxScope::Cell, SheetFilter::Unfiltered);
+    let cell_menu = context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::None);
     for id in LONE_CELL_MENU_ONLY {
         assert!(
             cell_menu.contains(&MenuRow::Command(id)),
@@ -365,7 +369,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
         );
         assert!(ambre_commands::find(cmd::COMMANDS, id).is_some(), "{id:?}");
     }
-    let column_menu = context_layout(CtxScope::Column, SheetFilter::Unfiltered);
+    let column_menu = context_layout(CtxScope::Column, SheetFilter::Unfiltered, MenuLink::None);
     for id in HEADER_MENU_ONLY {
         assert!(
             column_menu.contains(&MenuRow::Command(id)),
@@ -399,6 +403,29 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     assert_eq!(
         ambre_commands::bar_defects(&BAR, cmd::COMMANDS, PROPERTIES),
         vec![]
+    );
+}
+
+/// `TRAME-UI-227`: the link field writes a web address, takes the link off
+/// when blank, and refuses any other text with a reason.
+#[test]
+fn the_link_field_writes_a_web_address_or_a_blank_alone() {
+    assert_eq!(
+        link_entry("  https://ambre.dev/report "),
+        Ok(Some(ambre_core::LinkUrl::from("https://ambre.dev/report")))
+    );
+    assert_eq!(link_entry("   "), Ok(None));
+    for refused in [
+        "ambre.dev",
+        "javascript:alert(1)",
+        "mailto:a@b.c",
+        "https://a b",
+    ] {
+        assert!(link_entry(refused).is_err(), "{refused}");
+    }
+    assert!(
+        PROPERTIES.iter().any(|p| p.id == LINK),
+        "the field is a property of the panel"
     );
 }
 

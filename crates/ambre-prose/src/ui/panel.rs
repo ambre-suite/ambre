@@ -22,10 +22,12 @@ use crate::logic::layout::run::Flow;
 use crate::message::Words;
 use crate::ui::commands;
 
+pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
 pub use crate::ui::panel_properties::{
-    ALIGN, BODY_FONT, COLOUR, FONT, HEADING_FONT, HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT,
-    INDENT_OUT, KIND, LINE_SPACING, LONE_LINES, MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT,
-    MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT, SIZE, property,
+    ALIGN, BODY_FONT, COLOUR, DROP_CAP, DROP_CAP_FONT, DROP_CAP_LINES, FONT, HEADING_FONT,
+    HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES,
+    MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT,
+    SIZE, property,
 };
 pub use crate::ui::panel_table::{
     CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
@@ -58,11 +60,11 @@ pub enum PanelKind {
     Caret,
     /// Some text is selected.
     Text,
-    /// A caret in a cell of a table (`PROSE-UI-425`).
+    /// A caret in a cell of a table (`PROSE-UI-472`).
     CaretInCell,
-    /// A selection of cells (`PROSE-UI-426`).
+    /// A selection of cells (`PROSE-UI-473`).
     Cells,
-    /// A whole table (`PROSE-UI-427`).
+    /// A whole table (`PROSE-UI-474`).
     Table,
 }
 
@@ -82,7 +84,7 @@ impl PanelKind {
     /// (`PROSE-UI-323`, `PROSE-UI-325`).
     ///
     /// A selection of cells or a whole table wins over the text. A caret in
-    /// a cell is a caret of its own (`PROSE-UI-425` to `PROSE-UI-427`).
+    /// a cell is a caret of its own (`PROSE-UI-472` to `PROSE-UI-474`).
     #[must_use]
     pub fn of(
         selected: TextSelected,
@@ -108,11 +110,11 @@ impl PanelKind {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::Page => ambre_commands::tr!("Document", "Document"),
-            Self::Caret | Self::CaretInCell => ambre_commands::tr!("Caret", "Curseur"),
-            Self::Text => ambre_commands::tr!("Selection", "S\u{e9}lection"),
-            Self::Cells => ambre_commands::tr!("Cells", "Cellules"),
-            Self::Table => ambre_commands::tr!("Table", "Tableau"),
+            Self::Page => ambre_commands::tr!("Document"),
+            Self::Caret | Self::CaretInCell => ambre_commands::tr!("Caret"),
+            Self::Text => ambre_commands::tr!("Selection"),
+            Self::Cells => ambre_commands::tr!("Cells"),
+            Self::Table => ambre_commands::tr!("Table"),
         }
     }
 
@@ -120,7 +122,7 @@ impl PanelKind {
     /// focus, the paragraph of the caret, or the words of the selected text.
     /// A count the view could not read shows nothing.
     /// A selection of cells reads its cells, its rows and its columns, and
-    /// a table its rows and its columns (`PROSE-UI-428`).
+    /// a table its rows and its columns (`PROSE-UI-475`).
     #[must_use]
     pub fn subtitle(
         self,
@@ -137,17 +139,11 @@ impl PanelKind {
     fn text_subtitle(self, words: Option<Count<Words>>, caret: Option<Pos<Flow>>) -> String {
         match self {
             Self::Page | Self::Cells | Self::Table => {
-                ambre_commands::tr!("nothing in focus", "rien n'a le focus").to_owned()
+                ambre_commands::tr!("nothing in focus").to_owned()
             }
             Self::Caret | Self::CaretInCell => caret.map_or_else(
-                || ambre_commands::tr!("no selection", "aucune s\u{e9}lection").to_owned(),
-                |at| {
-                    ambre_commands::trf!(
-                        "no selection \u{b7} paragraph {}",
-                        "aucune s\u{e9}lection \u{b7} paragraphe {}",
-                        at.to_usize() + 1
-                    )
-                },
+                || ambre_commands::tr!("no selection").to_owned(),
+                |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
             ),
             Self::Text => words.map_or_else(String::new, |n| {
                 let n = n.get();
@@ -185,7 +181,7 @@ impl PanelKind {
     #[must_use]
     ///
     /// In a table, the sections of what holds the focus open, and the others
-    /// start folded (`PROSE-UI-425` to `PROSE-UI-427`).
+    /// start folded (`PROSE-UI-472` to `PROSE-UI-474`).
     pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
         let folded: &[StaticKey<PanelSections>] = match self {
             Self::Page | Self::Caret | Self::Text => &[ACTIONS, PAGE_AT_CARET],
@@ -212,7 +208,7 @@ impl PanelKind {
                 Reach::Command(commands::COMMENT_SELECTION),
             ],
             // The bar over a selection of cells, whole table included
-            // (`PROSE-UI-430`).
+            // (`PROSE-UI-478`).
             Self::Cells | Self::Table => &CELL_BAR,
             // No bar shows without a selection (`PROSE-UI-053`).
             Self::Page | Self::Caret | Self::CaretInCell => &[],
@@ -220,7 +216,7 @@ impl PanelKind {
     }
 }
 
-/// The entries of the bar over a selection of cells (`PROSE-UI-430`). Fill,
+/// The entries of the bar over a selection of cells (`PROSE-UI-478`). Fill,
 /// borders and merge come first. A row below, a column to the right and the
 /// delete of the rows follow.
 pub const CELL_BAR: [Reach; 6] = [
@@ -360,6 +356,9 @@ pub enum TextValue {
     Indent(crate::message::IndentStep),
     /// A default font of the document. It needs no selection.
     DefaultFont(crate::message::DefaultFont),
+    /// The fields of the drop cap every paragraph of the selection takes
+    /// (`PROSE-UI-449`).
+    DropCap(crate::message::DropCapEdit),
 }
 
 /// The line spacings the paragraph section offers. `None` is the
@@ -368,17 +367,11 @@ pub enum TextValue {
 pub const LONE_CHOICES: [(crate::message::LoneLines, ambre_commands::TitleWords); 2] = [
     (
         crate::message::LoneLines::Guarded,
-        ambre_commands::TitleWords {
-            en: "Avoided",
-            fr: "\u{c9}vit\u{e9}es",
-        },
+        ambre_commands::words!("Avoided"),
     ),
     (
         crate::message::LoneLines::Allowed,
-        ambre_commands::TitleWords {
-            en: "Allowed",
-            fr: "Permises",
-        },
+        ambre_commands::words!("Allowed"),
     ),
 ];
 
@@ -388,41 +381,26 @@ pub const LINE_SPACINGS: [(
 ); 6] = {
     use crate::message::{LineHeight, LineSpacingMultiple};
     [
-        (
-            None,
-            ambre_commands::TitleWords {
-                en: "Default",
-                fr: "Par d\u{e9}faut",
-            },
-        ),
+        (None, ambre_commands::words!("Default")),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::SINGLE)),
-            ambre_commands::TitleWords { en: "1", fr: "1" },
+            ambre_commands::words!("1"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::SEEDED)),
-            ambre_commands::TitleWords {
-                en: "1.1",
-                fr: "1,1",
-            },
+            ambre_commands::words!("1.1"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_FIFTEEN)),
-            ambre_commands::TitleWords {
-                en: "1.15",
-                fr: "1,15",
-            },
+            ambre_commands::words!("1.15"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_HALF)),
-            ambre_commands::TitleWords {
-                en: "1.5",
-                fr: "1,5",
-            },
+            ambre_commands::words!("1.5"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::DOUBLE)),
-            ambre_commands::TitleWords { en: "2", fr: "2" },
+            ambre_commands::words!("2"),
         ),
     ]
 };
@@ -432,38 +410,23 @@ pub const LINE_SPACINGS: [(
 pub const KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5] = [
     (
         crate::message::ParagraphKind::Body,
-        ambre_commands::TitleWords {
-            en: "Body",
-            fr: "Corps",
-        },
+        ambre_commands::words!("Body"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H1),
-        ambre_commands::TitleWords {
-            en: "Heading 1",
-            fr: "Titre 1",
-        },
+        ambre_commands::words!("Heading 1"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H2),
-        ambre_commands::TitleWords {
-            en: "Heading 2",
-            fr: "Titre 2",
-        },
+        ambre_commands::words!("Heading 2"),
     ),
     (
         crate::message::ParagraphKind::Quote,
-        ambre_commands::TitleWords {
-            en: "Quote",
-            fr: "Citation",
-        },
+        ambre_commands::words!("Quote"),
     ),
     (
         crate::message::ParagraphKind::List(crate::message::ListStyle::Bullet),
-        ambre_commands::TitleWords {
-            en: "List",
-            fr: "Liste",
-        },
+        ambre_commands::words!("List"),
     ),
 ];
 
@@ -471,38 +434,23 @@ pub const KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5
 pub const BAR_KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5] = [
     (
         crate::message::ParagraphKind::Body,
-        ambre_commands::TitleWords {
-            en: "Body",
-            fr: "Corps",
-        },
+        ambre_commands::words!("Body"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H1),
-        ambre_commands::TitleWords {
-            en: "Heading 1",
-            fr: "Titre 1",
-        },
+        ambre_commands::words!("Heading 1"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H2),
-        ambre_commands::TitleWords {
-            en: "Heading 2",
-            fr: "Titre 2",
-        },
+        ambre_commands::words!("Heading 2"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H3),
-        ambre_commands::TitleWords {
-            en: "Heading 3",
-            fr: "Titre 3",
-        },
+        ambre_commands::words!("Heading 3"),
     ),
     (
         crate::message::ParagraphKind::Quote,
-        ambre_commands::TitleWords {
-            en: "Quote",
-            fr: "Citation",
-        },
+        ambre_commands::words!("Quote"),
     ),
 ];
 
@@ -568,24 +516,15 @@ pub fn bar_style_words(
 pub const LISTS: [(crate::message::ListStyle, ambre_commands::TitleWords); 3] = [
     (
         crate::message::ListStyle::Bullet,
-        ambre_commands::TitleWords {
-            en: "Bulleted list",
-            fr: "Liste \u{e0} puces",
-        },
+        ambre_commands::words!("Bulleted list"),
     ),
     (
         crate::message::ListStyle::Ordered(crate::message::OrderedStyle::Decimal),
-        ambre_commands::TitleWords {
-            en: "Numbered list",
-            fr: "Liste num\u{e9}rot\u{e9}e",
-        },
+        ambre_commands::words!("Numbered list"),
     ),
     (
         crate::message::ListStyle::Todo(crate::message::TodoMark::Open),
-        ambre_commands::TitleWords {
-            en: "Checklist",
-            fr: "Liste de t\u{e2}ches",
-        },
+        ambre_commands::words!("Checklist"),
     ),
 ];
 
@@ -623,9 +562,9 @@ impl Paper {
         match self {
             Self::A4 => "A4",
             Self::A5 => "A5",
-            Self::Letter => ambre_commands::tr!("Letter", "Lettre US"),
-            Self::Legal => ambre_commands::tr!("Legal", "L\u{e9}gal US"),
-            Self::Other => ambre_commands::tr!("Custom", "Personnalis\u{e9}"),
+            Self::Letter => ambre_commands::tr!("Letter"),
+            Self::Legal => ambre_commands::tr!("Legal"),
+            Self::Other => ambre_commands::tr!("Custom"),
         }
     }
 
@@ -637,14 +576,8 @@ impl Paper {
         match self {
             Self::A4 => "A4 \u{b7} 21 \u{d7} 29.7 cm",
             Self::A5 => "A5 \u{b7} 14.8 \u{d7} 21 cm",
-            Self::Letter => ambre_commands::tr!(
-                "Letter \u{b7} 21.59 \u{d7} 27.94 cm",
-                "Lettre US \u{b7} 21,59 \u{d7} 27,94 cm"
-            ),
-            Self::Legal => ambre_commands::tr!(
-                "Legal \u{b7} 21.59 \u{d7} 35.56 cm",
-                "L\u{e9}gal US \u{b7} 21,59 \u{d7} 35,56 cm"
-            ),
+            Self::Letter => ambre_commands::tr!("Letter \u{b7} 21.59 \u{d7} 27.94 cm"),
+            Self::Legal => ambre_commands::tr!("Legal \u{b7} 21.59 \u{d7} 35.56 cm"),
             Self::Other => self.label(),
         }
     }

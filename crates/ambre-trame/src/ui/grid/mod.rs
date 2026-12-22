@@ -47,7 +47,7 @@ pub use crate::{
     COL_WIDTH, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
 };
 pub use cell::{CellData, CellEditor};
-pub use hit::{CtxScope, HeaderHit, MenuScope, ResizePreview};
+pub use hit::{CtxScope, HeaderHit, MenuLink, MenuScope, ResizePreview};
 pub use look::{
     FILL_HANDLE_SIZE, FILTER_BUTTON_SIZE, GridLook, HEADER_HEIGHT, HEADER_PAD_X, HEADER_WIDTH,
     HeaderStrips, RESIZE_BAND,

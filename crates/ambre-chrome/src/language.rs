@@ -60,6 +60,68 @@ pub fn stored_tag(locale: Locale) -> DocumentLocale {
     DocumentLocale::parse(tag).unwrap_or(DocumentLocale::NONE)
 }
 
+/// A choice of the language picker: the language of the browser, or one
+/// language that ships (`SETTINGS-077`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum LanguageChoice {
+    /// Follow the language of the browser of each device: a stored tag of
+    /// none (`SETTINGS-078`).
+    Browser,
+    /// One language that ships, the same on every device.
+    Fixed(Locale),
+}
+
+impl LanguageChoice {
+    /// Every choice, in the order the picker lists them: the browser first,
+    /// then each language that ships.
+    pub const ALL: [Self; 3] = [
+        Self::Browser,
+        Self::Fixed(Locale::En),
+        Self::Fixed(Locale::Fr),
+    ];
+
+    /// The choice a stored tag reads as. A tag of none is the browser's,
+    /// never the language it resolves to (`SETTINGS-079`).
+    #[must_use]
+    pub fn of_stored(stored: &DocumentLocale) -> Self {
+        if stored.as_str().is_none() {
+            Self::Browser
+        } else {
+            Self::Fixed(interface_locale(stored, &DocumentLocale::NONE))
+        }
+    }
+
+    /// The tag the settings store for this choice (`SETTINGS-078`).
+    #[must_use]
+    pub fn stored(self) -> DocumentLocale {
+        match self {
+            Self::Browser => DocumentLocale::NONE,
+            Self::Fixed(locale) => stored_tag(locale),
+        }
+    }
+
+    /// The language the page shows for this choice, given the language of
+    /// the browser.
+    #[must_use]
+    pub fn shown(self, browser: &DocumentLocale) -> Locale {
+        interface_locale(&self.stored(), browser)
+    }
+
+    /// The words of this choice in the picker. The browser's names the
+    /// language it shows today, in the interface language; a fixed choice
+    /// names its language in that language.
+    #[must_use]
+    pub fn label(self, browser: &DocumentLocale) -> String {
+        match self {
+            Self::Browser => ambre_commands::trf!(
+                "Language of the browser ({language})",
+                language = endonym(self.shown(browser)).as_str()
+            ),
+            Self::Fixed(locale) => endonym(locale).into_string(),
+        }
+    }
+}
+
 /// The name of a language in that language, which a person reads in the
 /// picker. `Validated<LanguageName>`: no rule bounds it.
 pub enum LanguageName {}

@@ -23,6 +23,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         styled: OwnStyle::Plain,
         runs,
         format: Default::default(),
+        drop_cap: None,
     }
 }
 
@@ -292,6 +293,7 @@ fn what_word_lacks_is_reported_once_each() {
                     ..IrRun::plain("x")
                 }],
                 format: Default::default(),
+                drop_cap: None,
             },
             IrBlock::CodeBlock {
                 lang: Some(
@@ -555,6 +557,7 @@ fn the_named_styles_of_a_file_cross_the_form() {
                     ..IrRun::plain("aside")
                 }],
                 format: Default::default(),
+                drop_cap: None,
             },
         ],
         styles: crate::IrStyles {
@@ -654,4 +657,67 @@ fn the_page_of_the_document_leaves_as_itself() {
             .get(),
         0
     );
+}
+
+/// `PROSE-IO-174`: a drop cap leaves as a framed paragraph of the letter,
+/// with its place, lines and distance. The paragraph of the rest follows. A quotation mark before the letter leaves with it.
+#[test]
+fn a_drop_cap_leaves_as_a_framed_letter() {
+    use ambre_docx::model::{DropCap, DropCapLines, DropCapPosition, Placement};
+    let cap = DropCap {
+        position: DropCapPosition::Dropped,
+        lines: Bounded::<DropCapLines>::of_u8::<2>(),
+        font: Some(ambre_core::FontFamily::Other("Garamond".to_owned())),
+        distance: PrintLength::<Pt>::new(4.5),
+    };
+    let ir = ProseIr {
+        blocks: vec![IrBlock::Paragraph {
+            style: None,
+            tabs: Vec::new(),
+            styled: OwnStyle::Plain,
+            runs: vec![IrRun {
+                bold: Some(ambre_core::Weight::Bold),
+                ..IrRun::plain("\u{201C}Once upon a time")
+            }],
+            format: Default::default(),
+            drop_cap: Some(cap.clone()),
+        }],
+        ..ProseIr::default()
+    };
+    let (document, _) = write(&ir, &Zone::utc());
+    let bytes = ambre_docx::write(&document).expect("the model writes");
+    let mut package = ambre_docx::opc::Package::open(bytes.as_bytes()).expect("the package opens");
+    let name = ambre_docx::opc::PartName::new("word/document.xml").expect("a part name");
+    let part = package
+        .part(&name)
+        .expect("the part reads")
+        .expect("the part is there");
+    let xml = String::from_utf8_lossy(part.as_bytes()).into_owned();
+    assert!(
+        xml.contains(
+            "<w:framePr w:dropCap=\"drop\" w:lines=\"2\" w:hSpace=\"90\" \
+             w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/>"
+        ),
+        "{xml}"
+    );
+    let read = ambre_docx::read(bytes.as_bytes())
+        .expect("the package reads")
+        .document;
+    let [Block::Paragraph(letter), Block::Paragraph(rest)] = read.body.as_slice() else {
+        panic!("two paragraphs: {:?}", read.body);
+    };
+    assert_eq!(letter.placement, Placement::Framed);
+    assert_eq!(letter.drop_cap.as_ref(), Some(&cap));
+    let Some(Inline::Run(run)) = letter.inlines.first() else {
+        panic!("the letter is a run");
+    };
+    assert_eq!(run.text, "\u{201C}O");
+    assert_eq!(run.format.font.as_deref(), Some("Garamond"));
+    assert_eq!(run.format.bold, Some(ambre_core::Weight::Bold));
+    assert_eq!(rest.placement, Placement::InFlow);
+    assert_eq!(rest.drop_cap, None);
+    let Some(Inline::Run(run)) = rest.inlines.first() else {
+        panic!("the rest is a run");
+    };
+    assert_eq!(run.text, "nce upon a time");
 }

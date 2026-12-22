@@ -86,7 +86,7 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         // A press on the handle of a table selects the table, and moves no
-        // caret (`PROSE-FEAT-393`).
+        // caret (`PROSE-FEAT-446`).
         if self.press_table_handle(at).is_yes() {
             return Consumed::Yes;
         }

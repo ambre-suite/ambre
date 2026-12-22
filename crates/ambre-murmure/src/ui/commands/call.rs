@@ -69,100 +69,52 @@ pub const PIN: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.call.pi
 /// The command of the call icon titled "Unpin" (`MURMURE-730`).
 pub const UNPIN: StaticKey<Commands> = StaticKey::<Commands>::new("murmure.call.unpin");
 
-const CALL_START_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Start a call",
-    fr: "Lancer un appel",
-};
+const CALL_START_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Start a call");
 
-const CALL_MUTE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Mute",
-    fr: "Couper le micro",
-};
+const CALL_MUTE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Mute");
 
-const CALL_UNMUTE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Unmute",
-    fr: "R\u{e9}activer le micro",
-};
+const CALL_UNMUTE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Unmute");
 
-const CALL_CAMERA_ON_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Turn the camera on",
-    fr: "Activer la cam\u{e9}ra",
-};
+const CALL_CAMERA_ON_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Turn the camera on");
 
-const CALL_CAMERA_OFF_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Turn the camera off",
-    fr: "Couper la cam\u{e9}ra",
-};
+const CALL_CAMERA_OFF_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Turn the camera off");
 
-const CALL_SHARE_SCREEN_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Share the screen",
-    fr: "Partager l'\u{e9}cran",
-};
+const CALL_SHARE_SCREEN_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Share the screen");
 
-const CALL_STOP_SHARING_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Stop sharing the screen",
-    fr: "Arr\u{ea}ter le partage d'\u{e9}cran",
-};
+const CALL_STOP_SHARING_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Stop sharing the screen");
 
-const CALL_FILL_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Fill the channel region with the call",
-    fr: "\u{c9}tendre l'appel \u{e0} toute la zone du canal",
-};
+const CALL_FILL_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Fill the channel region with the call");
 
-const CALL_SHRINK_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Shrink the call to a band",
-    fr: "R\u{e9}duire l'appel \u{e0} un bandeau",
-};
+const CALL_SHRINK_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Shrink the call to a band");
 
-const CALL_PARTICIPANTS_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Participants",
-    fr: "Participants",
-};
+const CALL_PARTICIPANTS_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Participants");
 
-const CALL_DEVICES_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Call devices",
-    fr: "P\u{e9}riph\u{e9}riques de l'appel",
-};
+const CALL_DEVICES_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Call devices");
 
-const CALL_PREVIOUS_PAGE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Previous page of the call",
-    fr: "Page pr\u{e9}c\u{e9}dente de l'appel",
-};
+const CALL_PREVIOUS_PAGE_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Previous page of the call");
 
-const CALL_NEXT_PAGE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Next page of the call",
-    fr: "Page suivante de l'appel",
-};
+const CALL_NEXT_PAGE_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Next page of the call");
 
-const CALL_BACK_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Back to the channel of the call",
-    fr: "Revenir au canal de l'appel",
-};
+const CALL_BACK_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Back to the channel of the call");
 
-const CALL_HANG_UP_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Hang up",
-    fr: "Raccrocher",
-};
+const CALL_HANG_UP_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Hang up");
 
-const CALL_ACCEPT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Accept the call",
-    fr: "Accepter l'appel",
-};
+const CALL_ACCEPT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Accept the call");
 
-const CALL_DECLINE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Decline the call",
-    fr: "Refuser l'appel",
-};
+const CALL_DECLINE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Decline the call");
 
-const CALL_PIN_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Pin",
-    fr: "\u{c9}pingler",
-};
+const CALL_PIN_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Pin");
 
-const CALL_UNPIN_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Unpin",
-    fr: "D\u{e9}s\u{e9}pingler",
-};
+const CALL_UNPIN_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Unpin");
 
 /// The description of [`START_CALL`], which its icon reads for its tooltip.
 pub const START_CALL_COMMAND: Command = Command {

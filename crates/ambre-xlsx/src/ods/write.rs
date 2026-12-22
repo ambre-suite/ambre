@@ -53,6 +53,18 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         workbook.styles.clone()
     };
     let written = styles::write(&styles, &mut report);
+    // No OpenDocument writer of notes yet: each is counted dropped.
+    report.record_count(
+        XlsxConstruct::Comment,
+        Outcome::Dropped,
+        Count::of(workbook.sheets.iter().map(|s| s.notes.len()).sum()),
+    );
+    // No OpenDocument writer of links yet: each is counted dropped.
+    report.record_count(
+        XlsxConstruct::Hyperlink,
+        Outcome::Dropped,
+        Count::of(workbook.sheets.iter().map(|s| s.links.len()).sum()),
+    );
     report.record_count(
         XlsxConstruct::Style,
         Outcome::Carried,
@@ -80,6 +92,17 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
             Visibility::Visible
         };
         table_xml(&mut tables, sheet, shown, &styles, &mut layout, &mut report);
+        // The OpenDocument writer spells no validation yet: each is counted.
+        report.record_count(
+            XlsxConstruct::DataValidation,
+            Outcome::Dropped,
+            Count::of(sheet.validations.len()),
+        );
+        report.record_count(
+            XlsxConstruct::ConditionalFormat,
+            Outcome::Dropped,
+            Count::of(sheet.conditional_formats.len()),
+        );
     }
     report.record_count(
         XlsxConstruct::Sheet,

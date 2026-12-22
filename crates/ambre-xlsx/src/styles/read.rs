@@ -6,6 +6,10 @@ use super::*;
 /// what the read approximated or dropped on the way.
 pub(crate) struct ReadStyles {
     pub(crate) by_xf: Vec<CellStyle>,
+    /// The differential formats of the conditional formats, by `dxfId`, each
+    /// with how faithfully it read: approximated when a part Trame does not
+    /// draw was dropped.
+    pub(crate) dxfs: Vec<(Highlight, Outcome)>,
 }
 
 /// Read the styles part `root` against `palette`.
@@ -13,6 +17,7 @@ pub(crate) fn read(root: Option<&Element>, palette: &Palette, report: &mut Repor
     let Some(root) = root else {
         return ReadStyles {
             by_xf: vec![CellStyle::default()],
+            dxfs: Vec::new(),
         };
     };
     let custom_codes: BTreeMap<u32, String> = root
@@ -90,13 +95,75 @@ pub(crate) fn read(root: Option<&Element>, palette: &Palette, report: &mut Repor
             style
         })
         .collect::<Vec<_>>();
+    let dxfs = root
+        .child("dxfs")
+        .map(|d| {
+            d.children("dxf")
+                .map(|dxf| read_dxf(dxf, palette))
+                .collect()
+        })
+        .unwrap_or_default();
     ReadStyles {
+        dxfs,
         by_xf: if by_xf.is_empty() {
             vec![CellStyle::default()]
         } else {
             by_xf
         },
     }
+}
+
+/// The style a differential format draws: its text colour, its fill and its
+/// weight. It reads approximated when a part Trame does not draw was
+/// dropped: another font attribute, a border or a number format.
+fn read_dxf(dxf: &Element, palette: &Palette) -> (Highlight, Outcome) {
+    let font = dxf.child("font");
+    let fill = dxf.child("fill").and_then(|f| f.child("patternFill"));
+    // A differential fill states its colour as the background; a solid
+    // pattern may state it as the foreground instead.
+    let bg = fill.and_then(|p| {
+        p.child("bgColor")
+            .or_else(|| p.child("fgColor"))
+            .and_then(|c| palette.color(c))
+    });
+    let lossy_font = font.is_some_and(|f| {
+        [
+            "i",
+            "strike",
+            "u",
+            "sz",
+            "name",
+            "vertAlign",
+            "outline",
+            "shadow",
+        ]
+        .iter()
+        .any(|name| f.child(name).is_some())
+    });
+    let lossy = lossy_font
+        || dxf.child("border").is_some()
+        || dxf.child("numFmt").is_some()
+        || dxf
+            .child("fill")
+            .is_some_and(|f| f.child("gradientFill").is_some());
+    (
+        Highlight {
+            fg: font
+                .and_then(|f| f.child("color"))
+                .and_then(|c| palette.color(c)),
+            bg,
+            weight: if is_on(font.and_then(|f| f.child("b"))) {
+                Weight::Bold
+            } else {
+                Weight::Regular
+            },
+        },
+        if lossy {
+            Outcome::Approximated
+        } else {
+            Outcome::Carried
+        },
+    )
 }
 
 /// Whether an element that toggles a font attribute turns it on: present,

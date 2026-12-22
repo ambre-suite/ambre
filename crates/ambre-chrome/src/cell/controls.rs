@@ -44,7 +44,7 @@ pub fn BorderGrid(
         });
         open.set(Openness::Closed);
     };
-    let title = ambre_commands::tr!("Borders", "Bordures");
+    let title = ambre_commands::tr!("Borders");
     view! {
         <span class="ambre-borders" data-cell-part="borders" node_ref=root_ref>
             // The icon button names the trigger in a tooltip, and keeps the
@@ -105,11 +105,11 @@ pub fn BorderColour(
     view! {
         <ColorPopover
             attr:data-cell-part="border-colour"
-            title=ambre_commands::tr!("Border colour", "Couleur de bordure")
+            title=ambre_commands::tr!("Border colour")
             icon=icondata::LuPen
             current=colour
             default=Signal::derive(|| Rgb::from_bits(0x60_6060))
-            reset_label=ambre_commands::tr!("Automatic", "Automatique")
+            reset_label=ambre_commands::tr!("Automatic")
             on_pick=Callback::new(move |c| colour.set(c))
             face=ColourFace::Strip
         />
@@ -134,7 +134,7 @@ pub fn BorderLineList(
     let menu_ref = NodeRef::<html::Div>::new();
     close_outside(open, root_ref);
     focus_on_open(open, menu_ref);
-    let title = ambre_commands::tr!("Border style", "Style de bordure");
+    let title = ambre_commands::tr!("Border style");
     view! {
         <span class="ambre-line-style" data-cell-part="border-line" node_ref=root_ref>
             <IconButton

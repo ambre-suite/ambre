@@ -88,7 +88,7 @@ impl ProseUiState {
         let laid = |(at, offset): Spot| (at, self.to_laid(at, offset));
         let answered = |(at, offset): Spot| (at, offset.as_axis::<RunChar>());
         // A selection of cells tints each cell whole, and draws no text
-        // selection (`PROSE-UI-429`).
+        // selection (`PROSE-UI-477`).
         if block.local == LocalCaret::Shown
             && cells.is_none()
             && let Some((first, last)) = self

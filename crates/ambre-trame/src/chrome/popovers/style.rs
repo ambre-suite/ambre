@@ -12,15 +12,15 @@ fn wrap_face(wrap: ambre_core::Wrapping) -> (icondata::Icon, ambre_commands::Tit
     match wrap {
         ambre_core::Wrapping::Overflow => (
             crate::chrome::icons::WRAP_OVERFLOW,
-            ambre_commands::words!("Overflow", "D\u{e9}border"),
+            ambre_commands::words!("Overflow"),
         ),
         ambre_core::Wrapping::Wrap => (
             crate::chrome::icons::WRAP_WRAP,
-            ambre_commands::words!("Wrap", "Renvoyer \u{e0} la ligne"),
+            ambre_commands::words!("Wrap"),
         ),
         ambre_core::Wrapping::Clip => (
             crate::chrome::icons::WRAP_CLIP,
-            ambre_commands::words!("Clip", "Rogner"),
+            ambre_commands::words!("Clip"),
         ),
     }
 }
@@ -35,7 +35,7 @@ pub(crate) fn WrapList(style: StyleState, on_style: Callback<StylePatch>) -> imp
     let menu_ref = NodeRef::<html::Div>::new();
     close_outside(open, root_ref);
     focus_on_open(open, menu_ref);
-    let title = ambre_commands::tr!("Text wrapping", "Renvoi \u{e0} la ligne");
+    let title = ambre_commands::tr!("Text wrapping");
     view! {
         <span class="ambre-wrap" node_ref=root_ref>
             <ambre_chrome::IconButton
@@ -117,35 +117,17 @@ pub(crate) fn FontPopover(style: StyleState, on_style: Callback<StylePatch>) -> 
 /// The number-format families offered by the format popover, paired with their
 /// labels. Clicking an item applies its [`CellFormat`] through [`StylePatch`].
 pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &[
-    (
-        CellFormat::General,
-        ambre_commands::words!("General", "Standard"),
-    ),
-    (
-        CellFormat::Number,
-        ambre_commands::words!("Number", "Nombre"),
-    ),
+    (CellFormat::General, ambre_commands::words!("General")),
+    (CellFormat::Number, ambre_commands::words!("Number")),
     // The list adds the symbol of the workbook's currency after this name
     // (`CHROME-381`).
-    (
-        CellFormat::Currency,
-        ambre_commands::words!("Currency", "Mon\u{e9}taire"),
-    ),
-    (
-        CellFormat::Percent,
-        ambre_commands::words!("Percent", "Pourcentage"),
-    ),
-    (
-        CellFormat::Scientific,
-        ambre_commands::words!("Scientific", "Scientifique"),
-    ),
-    (
-        CellFormat::Fraction,
-        ambre_commands::words!("Fraction", "Fraction"),
-    ),
-    (CellFormat::Date, ambre_commands::words!("Date", "Date")),
-    (CellFormat::Time, ambre_commands::words!("Time", "Heure")),
-    (CellFormat::Text, ambre_commands::words!("Text", "Texte")),
+    (CellFormat::Currency, ambre_commands::words!("Currency")),
+    (CellFormat::Percent, ambre_commands::words!("Percent")),
+    (CellFormat::Scientific, ambre_commands::words!("Scientific")),
+    (CellFormat::Fraction, ambre_commands::words!("Fraction")),
+    (CellFormat::Date, ambre_commands::words!("Date")),
+    (CellFormat::Time, ambre_commands::words!("Time")),
+    (CellFormat::Text, ambre_commands::words!("Text")),
 ];
 
 // The colour popover itself now lives in `ambre-chrome` (`ambre_chrome::ColorPopover`),

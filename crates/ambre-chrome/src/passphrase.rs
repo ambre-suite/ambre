@@ -71,12 +71,9 @@ impl PassphraseRefusal {
     pub fn message(self) -> &'static str {
         match self {
             Self::Empty => {
-                ambre_commands::tr!("Type a passphrase.", "Saisissez une phrase de passe.")
+                ambre_commands::tr!("Type a passphrase.")
             }
-            Self::Mismatch => ambre_commands::tr!(
-                "The two passphrases do not match.",
-                "Les deux phrases de passe ne correspondent pas."
-            ),
+            Self::Mismatch => ambre_commands::tr!("The two passphrases do not match."),
         }
     }
 }
@@ -160,24 +157,17 @@ pub fn PassphraseDialog(
     };
 
     let heading = if sealing {
-        ambre_commands::tr!(
-            "Save to an encrypted file",
-            "Enregistrer dans un fichier chiffr\u{e9}"
-        )
+        ambre_commands::tr!("Save to an encrypted file")
     } else {
-        ambre_commands::tr!("Open an encrypted file", "Ouvrir un fichier chiffr\u{e9}")
+        ambre_commands::tr!("Open an encrypted file")
     };
     let note = if sealing {
         ambre_commands::tr!(
             "This passphrase is the only way to open the file. Ambre cannot recover it, \
-         and it is not your account passphrase.",
-            "Cette phrase de passe est le seul moyen d'ouvrir le fichier. Ambre ne peut pas la r\u{e9}cup\u{e9}rer, et ce n'est pas la phrase de passe de votre compte."
+         and it is not your account passphrase."
         )
     } else {
-        ambre_commands::tr!(
-            "Type the passphrase this file was sealed with.",
-            "Saisissez la phrase de passe qui a scell\u{e9} ce fichier."
-        )
+        ambre_commands::tr!("Type the passphrase this file was sealed with.")
     };
 
     view! {
@@ -192,7 +182,7 @@ pub fn PassphraseDialog(
                 <input
                     type="password"
                     autocomplete="new-password"
-                    placeholder=ambre_commands::tr!("Passphrase", "Phrase de passe")
+                    placeholder=ambre_commands::tr!("Passphrase")
                     node_ref=first
                     on:input=move |_| {
                         error.set(None);
@@ -204,7 +194,7 @@ pub fn PassphraseDialog(
                     <input
                         type="password"
                         autocomplete="new-password"
-                        placeholder=ambre_commands::tr!("Passphrase again", "Phrase de passe, \u{e0} nouveau")
+                        placeholder=ambre_commands::tr!("Passphrase again")
                         node_ref=second
                         on:input=move |_| {
                             error.set(None);
@@ -220,9 +210,9 @@ pub fn PassphraseDialog(
                     <button on:click=move |_| {
                         clear();
                         open.set(crate::Openness::Closed);
-                    }>{ambre_commands::tr!("Cancel", "Annuler")}</button>
+                    }>{ambre_commands::tr!("Cancel")}</button>
                     <button on:click=move |_| submit()>
-                        {if sealing { ambre_commands::tr!("Save", "Enregistrer") } else { ambre_commands::tr!("Open", "Ouverts") }}
+                        {if sealing { ambre_commands::tr!("Save") } else { ambre_commands::tr!("Open") }}
                     </button>
                 </div>
             </div>

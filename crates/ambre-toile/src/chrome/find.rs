@@ -132,8 +132,8 @@ pub fn FindPanel(
                 <div class="ambre-find-panel"
                     style:position="fixed" style:top="8px" style:right="8px" style:z-index="60">
                     <div class="ambre-find-title">
-                        <span class="ambre-find-heading">"Find on board"</span>
-                        <button class="ambre-find-close" aria-label="Close" on:click=move |_| close()>
+                        <span class="ambre-find-heading">{ambre_commands::tr!("Find on board")}</span>
+                        <button class="ambre-find-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| close()>
                             "x"
                         </button>
                     </div>
@@ -141,7 +141,7 @@ pub fn FindPanel(
                         <input
                             type="text"
                             class="ambre-find-input"
-                            placeholder=ambre_commands::tr!("Find", "Rechercher")
+                            placeholder=ambre_commands::tr!("Find")
                             node_ref=find_ref
                             on:input=move |ev| {
                                 let v = event_target_value(&ev);
@@ -180,17 +180,17 @@ pub fn FindPanel(
                         </span>
                         <button
                             class="ambre-find-prev"
-                            aria-label=ambre_commands::tr!("Previous match", "R\u{e9}sultat pr\u{e9}c\u{e9}dent")
+                            aria-label=ambre_commands::tr!("Previous match")
                             on:click=move |_| step(StepDirection::Backward)
                         >
-                            {ambre_commands::tr!("Prev", "Pr\u{e9}c.")}
+                            {ambre_commands::tr!("Prev")}
                         </button>
                         <button
                             class="ambre-find-next"
-                            aria-label=ambre_commands::tr!("Next match", "R\u{e9}sultat suivant")
+                            aria-label=ambre_commands::tr!("Next match")
                             on:click=move |_| step(StepDirection::Forward)
                         >
-                            {ambre_commands::tr!("Next", "Suivant")}
+                            {ambre_commands::tr!("Next")}
                         </button>
                     </div>
 
@@ -204,7 +204,7 @@ pub fn FindPanel(
                                     on_toggle();
                                 }
                             />
-                            <span>{ambre_commands::tr!("Match case", "Respecter la casse")}</span>
+                            <span>{ambre_commands::tr!("Match case")}</span>
                         </label>
                         <label>
                             <input
@@ -215,7 +215,7 @@ pub fn FindPanel(
                                     on_toggle();
                                 }
                             />
-                            <span>{ambre_commands::tr!("Whole word", "Mot entier")}</span>
+                            <span>{ambre_commands::tr!("Whole word")}</span>
                         </label>
                     </div>
                 </div>

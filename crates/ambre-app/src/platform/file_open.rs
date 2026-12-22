@@ -79,8 +79,7 @@ fn read_ambre_file(
     wasm_bindgen_futures::spawn_local(async move {
         let Ok(buf) = wasm_bindgen_futures::JsFuture::from(file.array_buffer()).await else {
             toasts.error(ambre_chrome::commands::tr!(
-                "Ambre could not read that file",
-                "Ambre n'a pas pu lire ce fichier"
+                "Ambre could not read that file"
             ));
             return;
         };
@@ -151,10 +150,7 @@ pub(crate) fn open_plaintext_container(
                     vault_for_tags,
                 ));
             }
-            None => toasts.error(ambre_chrome::commands::tr!(
-                "Sign in to open that file",
-                "Connectez-vous pour ouvrir ce fichier"
-            )),
+            None => toasts.error(ambre_chrome::commands::tr!("Sign in to open that file")),
         },
     );
 }
@@ -196,7 +192,7 @@ fn read_container(
         Err(e) => {
             toasts.error(ambre_chrome::commands::trf!(
                 "Ambre cannot open that file: {e}",
-                "Ambre ne peut pas ouvrir ce fichier\u{a0}: {e}"
+                e = e
             ));
             return None;
         }
@@ -207,7 +203,6 @@ fn read_container(
     if !ambre_bus::DocType::creatable().contains(&header.doc_type) {
         toasts.error(ambre_chrome::commands::trf!(
             "Ambre cannot open a {} yet",
-            "Ambre ne peut pas encore ouvrir un {}",
             header.doc_type.generic_label()
         ));
         return None;
@@ -243,8 +238,7 @@ async fn store_container(
         Some((document, Ok(Ok(store)))) => (document, store),
         _ => {
             toasts.error(ambre_chrome::commands::tr!(
-                "Ambre could not open its local store for that file",
-                "Ambre n'a pas pu ouvrir son stockage local pour ce fichier"
+                "Ambre could not open its local store for that file"
             ));
             return;
         }
@@ -254,8 +248,7 @@ async fn store_container(
     let committed = store.save_snapshot_committed(&document, sealed).await;
     if committed != Ok(ambre_logic::persistence::Commit::Landed) {
         toasts.error(ambre_chrome::commands::tr!(
-            "Ambre could not store that file locally",
-            "Ambre n'a pas pu stocker ce fichier localement"
+            "Ambre could not store that file locally"
         ));
         return;
     }
