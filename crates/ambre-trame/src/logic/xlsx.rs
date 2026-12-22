@@ -7,6 +7,8 @@
 // the workbook, one slice of cells per pass. `xlsx_export` maps the workbook
 // back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
+use super::comments::{ImportedNote, sheet_notes};
+use super::links::{ImportedLink, sheet_links};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::functions::is_builtin;
@@ -154,6 +156,10 @@ struct ImportSheet {
     merges: Vec<CellRect>,
     widths: Vec<(Pos<Col>, Px<Doc>)>,
     heights: Vec<(Pos<Row>, Px<Doc>)>,
+    /// The notes, each a thread to open on its cell (`TRAME-IO-111`).
+    notes: Vec<ImportedNote>,
+    /// The links, each an address to store on its cell (`TRAME-IO-114`).
+    links: Vec<ImportedLink>,
 }
 
 /// One cell of a running import: where it lands, the text it is written
@@ -162,7 +168,14 @@ type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>)
 
 impl ImportSheet {
     fn units(&self) -> Count<XlsxUnits> {
-        Count::of(self.cells.len() + self.merges.len() + self.widths.len() + self.heights.len())
+        Count::of(
+            self.cells.len()
+                + self.merges.len()
+                + self.widths.len()
+                + self.heights.len()
+                + self.notes.len()
+                + self.links.len(),
+        )
     }
 }
 
@@ -490,12 +503,16 @@ impl TrameState {
                 .filter(|h| h.row.get() < TOTAL_ROWS.get())
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
+            let notes = sheet_notes(&sheet.notes, &mut report);
+            let links = sheet_links(&sheet.links, &mut report);
             sheets.push(ImportSheet {
                 id,
                 cells: cells.into_iter(),
                 merges,
                 widths,
                 heights,
+                notes,
+                links,
             });
         }
         report.record_count(
@@ -612,6 +629,7 @@ impl TrameState {
         }
         let refused = self.write_refusals.len();
         self.write_refusals.clear();
+        self.report_unwritten_marks(&mut job.report);
         job.report.record_count(
             TrameConstruct::RefusedCell,
             Outcome::Dropped,
@@ -713,6 +731,11 @@ impl TrameState {
                         .insert(&uid.to_key_part(), f64::from(height.get()));
                 }
             }
+            let left = room - applied;
+            let notes: Vec<_> = sheet.notes.drain(..sheet.notes.len().min(left)).collect();
+            applied += notes.len();
+            self.import_notes(notes);
+            applied += self.import_links(&mut sheet.links, room - applied);
             if sheet.units() == Count::ZERO {
                 self.rebuild_merges();
                 self.reseed_metrics();

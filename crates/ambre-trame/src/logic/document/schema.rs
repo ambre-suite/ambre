@@ -31,6 +31,13 @@ use crate::logic::document::{AxisOrder, Uid};
 use crate::logic::formula::identity::{AxisEdit, LineEdit};
 use ambre_core::crdt::CrdtName as _;
 
+pub(crate) use super::comment_keys::{ReplyKey, ThreadKey};
+use super::schema_steps::{
+    clip_v8, comments_v13, currency_v11, document_locale_v3, frozen_v7, grouping_v10,
+    hidden_lines_v5, hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9, page_setup_v6,
+    quote_prefix_v12,
+};
+
 /// Stable id of the implicit default sheet created by [`TrameState::new`].
 ///
 /// A single constant, never a per-instance generated id. The document creator
@@ -178,6 +185,16 @@ ambre_core::crdt_names! {
         /// peers that freeze rows and columns at once keep both
         /// (`TRAME-UI-191`).
         Frozen = "frozen",
+        /// The comment threads of the sheet (`trame-cell-comments`): one
+        /// map per thread under its minted id, keyed by [`ThreadKey`]. The
+        /// anchor is the cell key, so a thread follows its cell through a
+        /// sort and a move (`TRAME-FEAT-051`). Absence is no comment.
+        Comments = "comments",
+        /// The link of each cell (`trame-cell-links`): `{"{row_element}:{col_element}"
+        /// -> the address, a String}`. Apart from the cell map, so the text
+        /// and the address of a cell change apart. Keyed by the cell key, so
+        /// a link follows its cell through a sort. Absence is no link.
+        Links = "links",
     }
 }
 
@@ -378,7 +395,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(12);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(14);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -488,186 +505,17 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(12),
         apply: quote_prefix_v12,
     },
+    SchemaMigration {
+        from: Version::new(12),
+        to: Version::new(13),
+        apply: comments_v13,
+    },
+    SchemaMigration {
+        from: Version::new(13),
+        to: Version::new(14),
+        apply: links_v14,
+    },
 ];
-
-/// Version 11 to 12: a plain text that opens with the quote prefix reads as
-/// the text after it (`TRAME-IO-110`).
-///
-/// A version-11 text that opened with an apostrophe showed it. The step writes
-/// a second one before it, so each cell shows what it showed. A formula, a
-/// verbatim Excel formula and every other text keep their bytes. A peer of
-/// version 11 would show the prefix: the raised version keeps such a peer from
-/// opening the workbook.
-fn quote_prefix_v12(doc: &LoroDoc) -> Result<(), String> {
-    let LoroValue::Map(sheets) = doc.get_map(Root::Sheets.as_str()).get_value() else {
-        return Err("the sheets root is no map".to_owned());
-    };
-    for sheet in sheets.keys() {
-        let cells = doc.get_map(
-            SheetContainer::of(SheetRoot::Cells, &Id::<Sheet>::from_text(sheet.clone())).as_str(),
-        );
-        let LoroValue::Map(held) = cells.get_value() else {
-            continue;
-        };
-        for (key, value) in held.iter() {
-            if let LoroValue::String(text) = value
-                && text.starts_with(ambre_xlsx::book::QUOTE_PREFIX)
-            {
-                cells
-                    .insert(
-                        key,
-                        format!("{}{}", ambre_xlsx::book::QUOTE_PREFIX, text.as_str()),
-                    )
-                    .map_err(|e| e.to_string())?;
-            }
-        }
-    }
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 10 to 11: a cell style may keep the code of its currency, its
-/// last field (`TRAME-338`).
-///
-/// The step rewrites nothing but the register. A version-10 record reads
-/// with no code, and shows the currency of the workbook's locale
-/// (`TRAME-339`). A peer of version 10 would show that currency on every
-/// cell. The raised version keeps such a peer from opening the workbook
-/// (`TRAME-340`).
-fn currency_v11(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 9 to 10: a cell style may hold a grouping, its last field
-/// (`TRAME-329`).
-///
-/// The step rewrites nothing but the register. A version-9 style lacks the
-/// last byte, and the reader takes it as no grouping, the family default
-/// that version 9 drew (`TRAME-334`). A peer of version 9 would draw a
-/// grouped number ungrouped. The raised version keeps such a peer from
-/// opening the workbook (`TRAME-335`).
-fn grouping_v10(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 8 to 9: a cell with no stored alignment sits at the bottom
-/// (`TRAME-326`), where a version-8 build drew it in the middle.
-///
-/// The step writes the middle into the defaults map, so every cell of an
-/// older workbook keeps the place it showed (`TRAME-328`). A cell that
-/// stores an alignment keeps its byte. A peer of version 8 would draw a
-/// stored bottom as the middle: the raised version keeps such a peer from
-/// opening the workbook.
-fn middle_base_v9(doc: &LoroDoc) -> Result<(), String> {
-    let defaults = doc.get_map(Root::Defaults.as_str());
-    if defaults.get(DefaultsKey::VAlign.as_str()).is_none() {
-        defaults
-            .insert(DefaultsKey::VAlign.as_str(), 1_i64)
-            .map_err(|e| e.to_string())?;
-    }
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 7 to 8: a cell style may hold a clip, the third wrapping
-/// (`ambre-spec-trame-schema.md section 7`).
-///
-/// The step rewrites nothing but the register. A version-7 style stores
-/// overflow or wrap in the byte the wrapping keeps for them, so every cell
-/// draws as it did (`TRAME-324`). A peer of version 7 cannot decode a clipped
-/// style: the raised version keeps such a peer from opening the workbook
-/// (`TRAME-325`).
-fn clip_v8(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 6 to 7: each sheet may store its frozen pane in `frozen_{sheet}`
-/// (`ambre-spec-trame-schema.md section 7`).
-///
-/// The step rewrites nothing but the register. No version-6 workbook stores a
-/// frozen pane, and an absent map freezes nothing, so every sheet scrolls as
-/// it did (`TRAME-311`). A peer of version 6 would scroll the frozen rows away
-/// and export them unfrozen. The raised version keeps such a
-/// peer from opening the workbook (`TRAME-312`).
-fn frozen_v7(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 5 to 6: each sheet may store its page setup in
-/// `page_setup_{sheet}` (`ambre-spec-trame-schema.md section 7`).
-///
-/// The step rewrites nothing but the register. No version-5 workbook stores a
-/// page setup, and an absent map reads as the default format, so every sheet
-/// prints as it did (`TRAME-309`). A peer of version 5 would print on A4
-/// whatever a sheet stores: the raised version keeps such a peer from
-/// opening the workbook (`TRAME-310`).
-fn page_setup_v6(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 4 to 5: a block delete hides its lines under one register of
-/// `line_hidden_{sheet}` (`ambre-spec-trame-schema.md section 7`).
-///
-/// The step rewrites nothing but the register. No version-4 workbook hides a
-/// line, so the map starts empty and every line stays shown. A peer of
-/// version 4 would show each line a register hides: the raised version keeps
-/// such a peer from opening the workbook (`TRAME-306`).
-fn hidden_lines_v5(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 3 to 4: the `hidden_sheets` map joins the roots
-/// (`ambre-spec-trame-schema.md section 7`).
-///
-/// The step rewrites nothing but the register. No version-3 workbook hides a
-/// sheet, so the map starts empty and every sheet stays shown. A peer of
-/// version 3 would show a sheet a version-4 peer hides: the raised version
-/// keeps such a peer from opening the workbook (`TRAME-IO-015`).
-fn hidden_sheets_v4(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 1 to 2: a line a write adds takes a derived uid
-/// (`ambre-spec-trame-schema.md section 7`).
-///
-/// The step rewrites nothing but the register. A version-1 element is a bare
-/// minted uid, and its element id is that uid. A version-1 reference carries
-/// no element id, so it binds to that element, which no derived uid can equal.
-/// `line_gen_{sheet}` starts empty: no line of a version-1 workbook was derived
-/// (`TRAME-272`).
-fn line_elements_v2(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
-
-/// Version 2 to 3: `meta` carries the workbook's locale
-/// (`ambre-spec-locale.md`).
-///
-/// The step rewrites nothing but the register. A version-2 workbook names no
-/// locale, and an absent key reads as none (`LOCALE-013`), so no cell, date or
-/// formula moves (`LOCALE-009`).
-fn document_locale_v3(doc: &LoroDoc) -> Result<(), String> {
-    stamp(doc);
-    doc.commit();
-    Ok(())
-}
 
 /// The full-state read rule, applied before the caller touches a single
 /// container (`SCHEMA-006`).

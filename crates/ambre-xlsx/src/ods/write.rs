@@ -53,6 +53,18 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         workbook.styles.clone()
     };
     let written = styles::write(&styles, &mut report);
+    // No OpenDocument writer of notes yet: each is counted dropped.
+    report.record_count(
+        XlsxConstruct::Comment,
+        Outcome::Dropped,
+        Count::of(workbook.sheets.iter().map(|s| s.notes.len()).sum()),
+    );
+    // No OpenDocument writer of links yet: each is counted dropped.
+    report.record_count(
+        XlsxConstruct::Hyperlink,
+        Outcome::Dropped,
+        Count::of(workbook.sheets.iter().map(|s| s.links.len()).sum()),
+    );
     report.record_count(
         XlsxConstruct::Style,
         Outcome::Carried,

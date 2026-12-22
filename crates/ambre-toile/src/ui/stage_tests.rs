@@ -18,7 +18,6 @@ fn board() -> DisplayViewport {
     DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),

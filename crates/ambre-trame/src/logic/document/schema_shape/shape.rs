@@ -108,6 +108,16 @@ pub(in crate::logic::document) fn declared_keys() -> Vec<String> {
     found.extend(FilterKey::ALL.iter().map(|key| key.as_str().to_owned()));
     found.extend(PageSetupKey::ALL.iter().map(|key| key.as_str().to_owned()));
     found.extend(FrozenKey::ALL.iter().map(|key| key.as_str().to_owned()));
+    found.extend(
+        super::super::schema::ThreadKey::ALL
+            .iter()
+            .map(|key| key.as_str().to_owned()),
+    );
+    found.extend(
+        super::super::schema::ReplyKey::ALL
+            .iter()
+            .map(|key| key.as_str().to_owned()),
+    );
     found.extend(declared_string_consts(SCHEMA_SOURCE));
     found
 }
@@ -135,6 +145,16 @@ fn walk_map(prefix: &str, value: &LoroValue, schema_words: bool, shape: &mut Sha
         let path = format!("{prefix}/{segment}");
         shape.record(&path, child);
         walk_map(&path, child, true, shape);
+        // A list below a map holds entries, as a root list does, and each map
+        // entry carries schema words: the replies of a thread
+        // (`trame-cell-comments`).
+        if let LoroValue::List(items) = child {
+            let entries = format!("{path}/{ANY}");
+            for item in items.iter() {
+                shape.record(&entries, item);
+                walk_map(&entries, item, true, shape);
+            }
+        }
     }
 }
 
@@ -458,6 +478,22 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
     state.handle_command(TrameCommand::Freeze(
         crate::message::FreezeIntent::ColsThroughActive,
     ));
+    // A thread on the active cell, with its first reply (`TRAME-FEAT-058`).
+    state.set_user_id(ambre_core::id::Id::<ambre_core::id::User>::from_bytes(
+        [1; 16],
+    ));
+    state.set_display_name(
+        ambre_core::Validated::<ambre_core::DisplayName>::try_from("Ada".to_owned())
+            .expect("a name"),
+    );
+    state.handle_command(TrameCommand::AddComment {
+        text: "why?".to_owned(),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(1_000),
+    });
+    // A link on the active cell, apart from its text (`TRAME-FEAT-076`).
+    state.handle_command(TrameCommand::SetCellLink {
+        link: Some(ambre_core::LinkUrl::from("https://example.com")),
+    });
     state
 }
 

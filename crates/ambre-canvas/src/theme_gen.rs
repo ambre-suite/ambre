@@ -21,6 +21,7 @@ pub struct Palette {
     pub ground: Color,
     pub grid_dot: Color,
     pub shadow: Color,
+    pub sheet_border: Color,
 }
 
 pub const LIGHT: Palette = Palette {
@@ -40,6 +41,7 @@ pub const LIGHT: Palette = Palette {
     ground: Color::from_rgba8(239, 236, 230, 255),
     grid_dot: Color::from_rgba8(207, 199, 186, 255),
     shadow: Color::from_rgba8(31, 27, 22, 255),
+    sheet_border: Color::from_rgba8(214, 208, 196, 255),
 };
 
 pub const DARK: Palette = Palette {
@@ -59,6 +61,7 @@ pub const DARK: Palette = Palette {
     ground: Color::from_rgba8(23, 21, 17, 255),
     grid_dot: Color::from_rgba8(69, 62, 53, 255),
     shadow: Color::from_rgba8(0, 0, 0, 255),
+    sheet_border: Color::from_rgba8(90, 83, 72, 255),
 };
 
 /// Chrome colours for one theme, readable by the canvas. Generated from

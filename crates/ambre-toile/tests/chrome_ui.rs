@@ -111,10 +111,10 @@ fn mount_bar(
 
 /// `TOILE-UI-428`, `TOILE-UI-429`: the grid toggle of the status bar shows
 /// the grid of this user and runs its command. The board section of the
-/// panel shows the snap of the board and writes the other value.
+/// panel shows the ground and the grid, and no snap.
 #[wasm_bindgen_test]
-async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
-    use ambre_toile::message::{BoardEdit, GridSnap};
+async fn the_grid_toggle_and_the_board_section_show_their_state_and_act() {
+    use ambre_toile::message::BoardEdit;
     use ambre_toile::ui::grid::{BoardLook, GridShown};
     let owner = Owner::new();
     owner.set();
@@ -184,36 +184,12 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         .unwrap()
         .click();
     assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::GRID));
-    // `CHROME-334`: the Snap row reads Off, and a pick of On writes the
-    // snap of the board.
-    let snap_marker =
-        ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::SNAP).marker();
-    let snap = panel
-        .query_selector(&format!(
-            "[data-reach=\"{snap_marker}\"] .ambre-select-trigger"
-        ))
-        .unwrap()
-        .expect("the board section shows the snap");
-    assert!(snap.text_content().unwrap_or_default().contains("Off"));
-    let options = panel
-        .query_selector(&format!("[data-reach=\"{snap_marker}\"]"))
-        .unwrap()
-        .unwrap()
-        .query_selector_all(".ambre-select-option")
-        .unwrap();
-    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&options.item(0).unwrap())
-        .unwrap()
-        .click();
-    assert_eq!(
-        board.get_untracked().asked,
-        Some(BoardEdit::Snap(GridSnap::Snapped))
+    // `TOILE-UI-429`: the snap is a setting of the user, so the board
+    // section shows no Snap row.
+    assert!(
+        !panel.text_content().unwrap_or_default().contains("Snap"),
+        "the board section shows no snap"
     );
-    board.set(BoardLook {
-        snap: GridSnap::Snapped,
-        ..BoardLook::default()
-    });
-    leptos::task::tick().await;
-    assert!(snap.text_content().unwrap_or_default().contains("On"));
     // `CHROME-334`, `TOILE-UI-430`: three swatches, the ground of the theme,
     // white and the ink. The board's own is pressed, and a press writes another.
     let ground_marker =
@@ -256,7 +232,7 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
 /// runs the snap command of the view.
 #[wasm_bindgen_test]
 async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
-    use ambre_toile::ui::grid::{BoardLook, UserSnap};
+    use ambre_toile::ui::grid::{BoardLook, SnapToGrid};
     let owner = Owner::new();
     owner.set();
     let board = RwSignal::new(BoardLook::default());
@@ -282,21 +258,20 @@ async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
         .previous_element_sibling()
         .expect("a toggle before the snap");
     assert_eq!(before.get_attribute("title").as_deref(), Some("Show grid"));
-    // `CHROME-502`: a board that asks no snap reads the toggle off.
+    // `CHROME-502`: the snap starts off, and the toggle reads off.
     assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
     leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&snap)
         .unwrap()
         .click();
     assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::SNAP));
     board.set(BoardLook {
-        snap: ambre_toile::message::GridSnap::Snapped,
+        snap: SnapToGrid::On,
         ..BoardLook::default()
     });
     leptos::task::tick().await;
     assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
     board.set(BoardLook {
-        snap: ambre_toile::message::GridSnap::Snapped,
-        user_snap: UserSnap::Off,
+        snap: SnapToGrid::Off,
         ..BoardLook::default()
     });
     leptos::task::tick().await;
@@ -3355,16 +3330,12 @@ fn is_text_list(root: &web_sys::Element, marker: &str) -> bool {
     glyphs == 1 && rows == 0 && !face.trim().is_empty()
 }
 
-/// `CHROME-444`: the snap of the board and the font of a shape name
-/// concepts with no established icon. Each is a list in text.
+/// `CHROME-444`: the font of a shape names a concept with no established
+/// icon. It is a list in text.
 #[wasm_bindgen_test]
 async fn the_named_choices_of_the_board_are_lists_in_text() {
     use ambre_chrome::commands::Reach;
     use ambre_toile::ui::panel;
-    let board = mount_toile_panel_on(None, CtxScope::default());
-    leptos::task::tick().await;
-    assert!(is_text_list(&board, &Reach::Property(panel::SNAP).marker()));
-    board.remove();
     let shape = mount_rectangle(1);
     leptos::task::tick().await;
     assert!(is_text_list(&shape, &Reach::Property(panel::FONT).marker()));
@@ -3710,7 +3681,9 @@ async fn the_shape_sections_follow_the_mockup() {
 }
 
 /// `CHROME-332`: with nothing selected the panel reads the board of the
-/// mockup: its head, the board section of three rows, then the frames.
+/// mockup: its head, the board section, then the frames. The section holds
+/// two rows: the snap of the mockup's third row is a setting of the user
+/// (`TOILE-UI-429`).
 #[wasm_bindgen_test]
 async fn the_board_panel_reads_the_board_of_the_mockup() {
     let root = mount_toile_panel_on(None, CtxScope::default());
@@ -3750,7 +3723,7 @@ async fn the_board_panel_reads_the_board_of_the_mockup() {
     let labels: Vec<String> = (0..labels.length())
         .map(|i| labels.item(i).unwrap().text_content().unwrap_or_default())
         .collect();
-    assert_eq!(labels, ["Background", "Grid", "Snap"]);
+    assert_eq!(labels, ["Background", "Grid"]);
     assert!(text(".ambre-ctx-section[data-section=\"toile.board\"]").contains("Dots \u{b7} 20 px"));
     root.remove();
 }

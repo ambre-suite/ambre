@@ -220,6 +220,8 @@ pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
                 column_widths,
                 row_heights,
                 frozen: sheet.frozen,
+                notes: sheet.notes.clone(),
+                links: sheet.links.clone(),
             }
         })
         .collect();
@@ -329,6 +331,12 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
             heights.sort_by_key(|h| h.row);
             out.row_heights = heights;
             out.frozen = sheet.frozen;
+            let mut notes = sheet.notes.clone();
+            notes.sort_by_key(|note| (note.at.row, note.at.col));
+            out.notes = notes;
+            let mut links = sheet.links.clone();
+            links.sort_by_key(|link| (link.at.row, link.at.col));
+            out.links = links;
             out
         })
         .collect();

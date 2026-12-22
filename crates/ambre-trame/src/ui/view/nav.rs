@@ -130,7 +130,12 @@ impl TrameView {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let next = crate::ui::grid::MenuScope { scope, keyed };
+            // A cell menu offers what the link of the active cell allows.
+            let link = match scope {
+                crate::ui::grid::CtxScope::Cell => self.menu_link(),
+                _ => crate::ui::grid::MenuLink::None,
+            };
+            let next = crate::ui::grid::MenuScope { scope, keyed, link };
             // A key writes on every press, so a second press opens the menu again.
             if keyed.is_some() || self.ctx_scope.get_untracked() != next {
                 self.ctx_scope.set(next);

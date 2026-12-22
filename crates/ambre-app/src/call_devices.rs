@@ -6,8 +6,11 @@
 //! a socket carries one (`ZK-026`). Murmure decides what the panel shows
 //! (`ambre_murmure::ui::call_devices`); this module reads the browser and routes the audio.
 
+use crate::platform::stored_audio_only;
 use ambre_core::Opaque;
-use ambre_murmure::ui::call_devices::{Device, DeviceChoice, DeviceKind, Fallback, Routing};
+use ambre_murmure::ui::call_devices::{
+    AudioOnly, Device, DeviceChoice, DeviceKind, Fallback, Routing,
+};
 use leptos::prelude::{ArcRwSignal, GetUntracked, Set};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
@@ -19,6 +22,8 @@ thread_local! {
     static MICROPHONE: ArcRwSignal<DeviceChoice> = ArcRwSignal::new(stored(DeviceKind::Microphone));
     /// The chosen speaker, read once from the local storage.
     static SPEAKER: ArcRwSignal<DeviceChoice> = ArcRwSignal::new(stored(DeviceKind::Speaker));
+    /// The audio-only switch, read once from the local storage.
+    static AUDIO_ONLY: ArcRwSignal<AudioOnly> = ArcRwSignal::new(stored_audio_only());
     /// The chosen device that went away during the call, which the header names.
     static FALLBACK: ArcRwSignal<Option<Fallback>> = ArcRwSignal::new(None);
 }
@@ -34,6 +39,17 @@ pub(crate) fn choice(kind: DeviceKind) -> ArcRwSignal<DeviceChoice> {
         DeviceKind::Microphone => MICROPHONE.with(ArcRwSignal::clone),
         DeviceKind::Speaker => SPEAKER.with(ArcRwSignal::clone),
     }
+}
+
+/// The audio-only switch of this browser (the Murmure calls spec, section 3, audio only).
+pub(crate) fn audio_only() -> ArcRwSignal<AudioOnly> {
+    AUDIO_ONLY.with(ArcRwSignal::clone)
+}
+
+/// Keeps `switch` in the local storage of this browser, and nowhere else.
+pub(crate) fn keep_audio_only(switch: AudioOnly) {
+    crate::platform::keep_audio_only(switch);
+    AUDIO_ONLY.with(|audio_only| audio_only.set(switch));
 }
 
 /// The chosen device that went away during the call, if any.

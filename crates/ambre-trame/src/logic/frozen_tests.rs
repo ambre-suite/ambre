@@ -119,6 +119,9 @@ fn a_freeze_writes_the_frozen_pane_alone() {
         };
         let mut roots = (*roots).clone();
         roots.remove(pane_map.as_str());
+        // A read names a root it finds empty, which writes nothing: the link
+        // map of a sheet with no link (`trame-cell-links`).
+        roots.retain(|_, value| !matches!(value, loro::LoroValue::Map(map) if map.is_empty()));
         roots
     };
     let before = rest(&state);

@@ -3095,8 +3095,8 @@ fn paint_caret(rig: &mut Rig) -> Option<ambre_draw::Rect> {
     let ink = ambre_draw::Color::from_rgba8(20, 20, 20, 255);
     let palette = crate::ui::paint::PagePalette {
         sheet: ink,
+        rule: ink,
         sheet_border: ink,
-        shadow: ink,
         text: ink,
         accent: ink,
         warning: ink,
@@ -3389,8 +3389,8 @@ fn handle_palette() -> crate::ui::paint::PagePalette {
     let ink = ambre_draw::Color::from_rgba8(20, 20, 20, 255);
     crate::ui::paint::PagePalette {
         sheet: ink,
+        rule: ink,
         sheet_border: ink,
-        shadow: ink,
         text: ink,
         accent: ambre_draw::Color::from_rgba8(200, 0, 0, 255),
         warning: ink,

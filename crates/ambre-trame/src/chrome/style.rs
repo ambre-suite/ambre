@@ -123,6 +123,9 @@ pub struct StyleState {
     /// The symbol of the workbook's currency, which the format list names
     /// beside `Currency` (`CHROME-381`).
     pub currency: RwSignal<&'static str>,
+    /// The link the active cell stores, which the link field of the panel
+    /// shows (`TRAME-UI-227`).
+    pub link: RwSignal<Option<ambre_core::LinkUrl>>,
 }
 
 impl Default for StyleState {
@@ -153,6 +156,7 @@ impl StyleState {
             size: RwSignal::new(None),
             merged: RwSignal::new(crate::message::Merge::default()),
             currency: RwSignal::new(ambre_client_core::EURO),
+            link: RwSignal::new(None),
         }
     }
 }
@@ -173,8 +177,10 @@ pub fn apply_style_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         italic,
         merged,
         numeric,
+        link,
     }) = ev.viewport_event()
     {
+        s.link.set(link.as_deref().cloned());
         s.bold.set(*bold);
         s.italic.set(*italic);
         s.merged.set(*merged);

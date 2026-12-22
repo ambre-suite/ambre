@@ -6,10 +6,11 @@ use ambre_core::{Count, Doc, Px};
 use quick_xml::events::BytesStart;
 
 use crate::XlsxError;
-use crate::cellref::{Col, LAST_COL, LAST_ROW, Row};
-use crate::model::{ColumnWidth, FrozenPane, Sheet};
-use crate::opc::{Package, PartName, RelTarget};
+use crate::cellref::{CellRef, Col, LAST_COL, LAST_ROW, Row};
+use crate::model::{ColumnWidth, FrozenPane, Link, Sheet};
+use crate::opc::{Package, PartName, RelTarget, Relationship};
 use crate::read::package::{is_kind, tree};
+use crate::read::sheet::SheetLink;
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::xml::{self, Element, XmlError};
 
@@ -78,14 +79,20 @@ pub(super) fn read_col(
     Ok(())
 }
 
-/// Report what a sheet's related parts hold: drawings, comments, tables and
-/// pivot tables, all of which Trame drops.
+/// Read the notes of a sheet's comments part, and the addresses of its
+/// `links`, into `out`. Report what the other related parts hold: drawings,
+/// tables and pivot tables, all of which Trame drops.
 pub(super) fn read_sheet_parts(
     package: &mut Package<'_>,
     sheet: &PartName,
+    links: Vec<SheetLink>,
+    out: &mut Sheet,
     report: &mut Report,
 ) -> Result<(), XlsxError> {
-    for rel in package.relationships(sheet).map_err(XlsxError::Package)? {
+    let rels = package.relationships(sheet).map_err(XlsxError::Package)?;
+    resolve_links(&rels, links, out, report);
+    let notes = &mut out.notes;
+    for rel in rels {
         let RelTarget::Part(part) = &rel.target else {
             continue;
         };
@@ -94,13 +101,16 @@ pub(super) fn read_sheet_parts(
                 count_drawing(&root, report);
             }
         } else if is_kind(&rel, "comments") {
-            let count = tree(package, part)?
-                .and_then(|root| {
-                    root.child("commentList")
-                        .map(|l| l.children("comment").count())
-                })
-                .unwrap_or(0);
-            report.record_count(XlsxConstruct::Comment, Outcome::Dropped, Count::of(count));
+            if let Some(data) = crate::read::package::part(package, part)? {
+                let read = crate::notes::read_notes(data.as_bytes())
+                    .map_err(|e| crate::read::package::malformed(part, e))?;
+                report.record_count(
+                    XlsxConstruct::Comment,
+                    Outcome::Carried,
+                    Count::of(read.len()),
+                );
+                notes.extend(read);
+            }
         } else if is_kind(&rel, "table") {
             report.record(XlsxConstruct::Table, Outcome::Dropped);
         } else if is_kind(&rel, "pivotTable") {
@@ -108,6 +118,49 @@ pub(super) fn read_sheet_parts(
         }
     }
     Ok(())
+}
+
+/// The address of each of `links`, from the relationship it names, into
+/// `sheet`. A link to a place inside the workbook names no external target,
+/// and is dropped. A link over a range lands on its top-left cell, so it is
+/// approximated. The first link of a cell wins.
+fn resolve_links(
+    rels: &[Relationship],
+    links: Vec<SheetLink>,
+    sheet: &mut Sheet,
+    report: &mut Report,
+) {
+    let mut linked: std::collections::HashSet<CellRef> =
+        sheet.links.iter().map(|link| link.at).collect();
+    for link in links {
+        let address = link.rel.as_deref().and_then(|id| {
+            rels.iter().find_map(|rel| match &rel.target {
+                RelTarget::External(address)
+                    if rel.id.as_str() == id && is_kind(rel, "hyperlink") =>
+                {
+                    Some(address.trim())
+                }
+                _ => None,
+            })
+        });
+        let at = link.range.first();
+        match address {
+            Some(address) if !address.is_empty() && linked.insert(at) => {
+                let outcome = if link.range.is_single() {
+                    Outcome::Carried
+                } else {
+                    Outcome::Approximated
+                };
+                report.record(XlsxConstruct::Hyperlink, outcome);
+                sheet.links.push(Link {
+                    at,
+                    address: address.to_owned(),
+                });
+            }
+            _ => report.record(XlsxConstruct::Hyperlink, Outcome::Dropped),
+        }
+    }
+    sheet.links.sort_by_key(|link| (link.at.row, link.at.col));
 }
 
 /// Count the charts, pictures and shapes a drawing part anchors.

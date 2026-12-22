@@ -7,7 +7,7 @@ use ambre_client_core::{PanelFold, PanelSide, ThemeChoice};
 #[test]
 fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
     use ambre_client_core::{
-        DocumentLocale, NumberConvention, PanelApplication, RulerShown, SidebarFold,
+        DocumentLocale, NumberConvention, PanelApplication, RulerShown, SidebarFold, SnapToGrid,
     };
     let mut held = HeldChanges::default();
     held.push(SettingChange::Theme(ThemeChoice::Dark));
@@ -33,6 +33,7 @@ fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
         SettingChange::ReaderLocale(french),
         SettingChange::NumberConvention(NumberConvention::default()),
         SettingChange::ProseRuler(RulerShown::Shown),
+        SettingChange::ToileSnap(SnapToGrid::On),
     ];
     for _ in 0..50 {
         for change in &every {
@@ -69,6 +70,20 @@ fn a_change_reaches_the_other_device_as_one_delta() {
         .expect("a write");
     sync(&mut laptop, &mut phone);
     assert_eq!(phone.read(catalogue::PANEL_SIDE), PanelSide::Left);
+}
+
+/// `SETTINGS-069`: the snap of Toile, turned on on one device, reads on on
+/// the other, and the settings the view reads carry it.
+#[test]
+fn the_snap_of_toile_follows_the_account_to_another_device() {
+    use ambre_client_core::SnapToGrid;
+    let (mut laptop, mut phone) = two_devices();
+    assert_eq!(phone.settings().toile_snap, SnapToGrid::Off);
+    laptop
+        .apply(&SettingChange::ToileSnap(SnapToGrid::On))
+        .expect("a write");
+    sync(&mut laptop, &mut phone);
+    assert_eq!(phone.settings().toile_snap, SnapToGrid::On);
 }
 
 /// `SETTINGS-016`, `SETTINGS-004`: two devices that change one setting
@@ -227,6 +242,7 @@ fn the_whole_catalogue_stays_within_its_byte_budget() {
         SettingChange::ReaderLocale(longest),
         SettingChange::NumberConvention(ambre_client_core::NumberConvention::TypeMine),
         SettingChange::ProseRuler(ambre_client_core::RulerShown::Hidden),
+        SettingChange::ToileSnap(ambre_client_core::SnapToGrid::Off),
         SettingChange::SidebarFold(ambre_client_core::SidebarFold::Folded),
     ] {
         settings.apply(&change).expect("a write");

@@ -38,7 +38,7 @@ pub(crate) fn page_palette(theme: Theme) -> PagePalette {
     };
     PagePalette::on_screen(
         ThemeInks {
-            shadow: canvas.shadow,
+            sheet_border: canvas.sheet_border,
             accent: chrome.accent,
             warning: chrome.warning,
             success: chrome.success,
@@ -261,12 +261,12 @@ impl ProseView {
             self.busy_pub
                 .publish(BusyLevel::from_busy(self.outbox.is_busy()));
         }
-        // The page the reader is on is the first one the canvas shows.
+        // The page the reader is on is the page in view, the one the label
+        // at the foot of the canvas names (`PROSE-FEAT-339`, `PROSE-UI-427`).
         let page = self
             .state
-            .column
-            .visible_pages(&self.state.viewport)
-            .map_or(ambre_core::index::Pos::new(0), |pages| pages.start);
+            .page_in_view()
+            .unwrap_or(ambre_core::index::Pos::new(0));
         let now = (self.state.word_count, page);
         if self.shown != Some(now) {
             self.shown = Some(now);
@@ -444,6 +444,20 @@ impl ProseView {
         }
     }
 
+    /// Publish the label that names the page in view (`PROSE-UI-428`). It
+    /// changes on a page turn alone, so a screen reader hears each page
+    /// once (`PROSE-UI-429`).
+    fn publish_page_label(&self) {
+        let label = self.state.page_label();
+        if self
+            .annotations
+            .page_label
+            .with_untracked(|shown| *shown != label)
+        {
+            self.annotations.page_label.set(label);
+        }
+    }
+
     /// Publish the ruler in pixels of the view. The release comes back in
     /// points, so the pixels it was measured in never reach the view.
     fn publish_ruler(&self) {
@@ -569,6 +583,7 @@ impl ProseView {
         self.publish_slash();
         self.publish_ruler();
         self.publish_scroll_bar();
+        self.publish_page_label();
     }
 
     /// Publish where the popover goes: the hovered suggestion, else the one

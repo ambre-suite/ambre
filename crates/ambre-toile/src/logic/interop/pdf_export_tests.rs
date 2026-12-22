@@ -63,7 +63,6 @@ fn one_page() -> PdfPage {
             nodes: vec![rect_node("a", Rect::new(10.0, 10.0, 90.0, 90.0))],
             version: ambre_core::Seq::ZERO,
             grid_unit: Px::<Board>::new(20.0),
-            snap: crate::message::GridSnap::Free,
             ground: crate::message::BoardGround::Theme,
         },
         camera,

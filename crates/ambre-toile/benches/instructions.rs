@@ -243,7 +243,6 @@ fn board_paint() {
     let viewport = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: ambre_toile::message::GridSnap::Free,
         ground: ambre_toile::message::BoardGround::Theme,
         reactions: Default::default(),
         pins: Vec::new(),

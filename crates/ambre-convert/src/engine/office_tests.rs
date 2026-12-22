@@ -106,6 +106,8 @@ fn a_book_written_by_the_module_reads_back_through_it() {
         column_widths: Vec::new(),
         row_heights: Vec::new(),
         frozen: ambre_xlsx::model::FrozenPane::NONE,
+        notes: Vec::new(),
+        links: Vec::new(),
     };
     let book = Book {
         sheets: vec![
@@ -133,6 +135,8 @@ fn a_book_written_by_the_module_reads_back_through_it() {
                 column_widths: Vec::new(),
                 row_heights: Vec::new(),
                 frozen: ambre_xlsx::model::FrozenPane::NONE,
+                notes: Vec::new(),
+                links: Vec::new(),
             },
         ],
         styles: vec![Payload::new(Vec::new())],

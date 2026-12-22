@@ -238,7 +238,6 @@ impl ToileView {
         self.display = DisplayViewport {
             version: ambre_core::Seq::ZERO,
             grid_unit: super::grid::BASE_GRID,
-            snap: crate::message::GridSnap::Free,
             ground: crate::message::BoardGround::Theme,
             reactions: Default::default(),
             pins: Vec::new(),
@@ -268,6 +267,7 @@ impl ToileView {
         self.anim_overrides.clear();
         self.gesture_overrides.clear();
         self.gesture_commit_pending = false;
+        self.forget_landing();
         self.initial_viewport_sent = false;
         self.pending_viewport = None;
         self.accepted_version = ambre_core::Seq::ZERO;

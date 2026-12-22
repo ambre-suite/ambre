@@ -70,20 +70,20 @@ impl ToileView {
                 self.overlay_dirty = true;
             }
             ToolOutcome::Command(mut cmd) => {
+                // Every creation carries a token, so its reply names it: the
+                // draft holds until that reply's frame (`TOILE-UI-464`).
+                let landing = self.stamp_creation(&mut cmd, self.preview.clone());
                 // A Sticky / Text placement opens the inline editor on the new
                 // element once its id comes back via `ElementCreated`
                 // (`toile-text-editing`). The token ties the reply to this
                 // command, so no other create can claim it (`TOILE-UI-194`).
                 if let ToileCommand::CreateElement {
                     kind: ElementKind::Sticky | ElementKind::Text,
-                    correlate,
+                    correlate: Some(token),
                     ..
-                } = &mut cmd
+                } = &cmd
                 {
-                    let token = self.next_create_token;
-                    self.next_create_token = token.next();
-                    *correlate = Some(token);
-                    self.edit_open_on_create = Some(token);
+                    self.edit_open_on_create = Some(*token);
                     // A placement is a one-shot action. Revert to Select. The
                     // just-created note then carries the selection and is ready
                     // to edit, rather than the next click dropping another note
@@ -103,7 +103,11 @@ impl ToileView {
                 ) {
                     self.gesture_commit_pending = true;
                 }
-                self.send_edit(cmd);
+                if self.send_edit(cmd)
+                    && let Some((token, draft)) = landing
+                {
+                    self.await_landing(token, draft);
+                }
             }
             // The comment tool dropped a thread (`TOILE-UI-042`): open the
             // composer where the click landed, so the user types there
@@ -197,7 +201,7 @@ impl ToileView {
         // A finger on the show pans nothing: it is a swipe or a tap, read
         // when it lifts (`TOILE-UI-481`, `TOILE-UI-483`).
         if self.present.is_presenting() {
-            self.show_touch = Some(on_screen(at));
+            self.show_geo.touch = Some(on_screen(at));
             return Consumed::Yes;
         }
         let screen = on_screen(at);
@@ -492,7 +496,7 @@ impl ToileView {
         &mut self,
         at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
     ) -> Consumed {
-        let Some(down) = self.show_touch.take() else {
+        let Some(down) = self.show_geo.touch.take() else {
             return Consumed::Yes;
         };
         match crate::ui::show::swipe(down, on_screen(at)) {

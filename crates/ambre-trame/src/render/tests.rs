@@ -185,10 +185,10 @@ fn draw_cells_on_fills_each_and_counts_nonempty_text() {
 /// A cell that shows a web address draws its text underlined, and a cell
 /// that shows anything else draws none (`TRAME-UI-216`).
 #[test]
-fn a_cell_that_shows_a_web_address_draws_underlined() {
+fn a_cell_that_shows_or_stores_a_web_address_draws_underlined() {
     let l = layout();
     let palette = Theme::Light.palette();
-    let underlines = |text: &'static str| {
+    let underlines = |text: &'static str, link: Option<&ambre_core::LinkUrl>| {
         let (mut s, mut fc, mut tc) = harness();
         draw_cells_on(
             &mut s,
@@ -199,14 +199,26 @@ fn a_cell_that_shows_a_web_address_draws_underlined() {
                 cache: &mut tc,
                 pass: TextPass::WithText,
             },
-            vec![(at(0, 0), CellContent::plain(text))],
+            vec![(
+                at(0, 0),
+                CellContent {
+                    link,
+                    ..CellContent::plain(text)
+                },
+            )],
             |_| true,
         );
         s.count(|op| matches!(op, DrawOp::StrokeLine { .. })).get()
     };
-    assert!(underlines(" https://ambre.dev ") > 0);
-    assert_eq!(underlines("ambre.dev"), 0);
-    assert_eq!(underlines("javascript:alert(1)"), 0);
+    assert!(underlines(" https://ambre.dev ", None) > 0);
+    assert_eq!(underlines("ambre.dev", None), 0);
+    assert_eq!(underlines("javascript:alert(1)", None), 0);
+    // A stored link draws its text underlined, and a stored address the
+    // host opens not draws it plain.
+    let web = ambre_core::LinkUrl::from("https://ambre.dev/report");
+    let mail = ambre_core::LinkUrl::from("mailto:a@b.c");
+    assert!(underlines("Q3 report", Some(&web)) > 0);
+    assert_eq!(underlines("Q3 report", Some(&mail)), 0);
 }
 
 #[test]

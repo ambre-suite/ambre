@@ -125,7 +125,6 @@ fn a_hidden_grid_paints_the_ground_and_no_dot() {
     let mut vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Snapped,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -185,7 +184,6 @@ fn content_walk_balances_transform_and_paints_each_node() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -252,7 +250,6 @@ fn content_walk_applies_animation_override() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -374,7 +371,6 @@ fn a_caption_plate_is_painted_over_the_element_bodies() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -435,7 +431,6 @@ fn sticky_paints_a_colored_card() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -578,7 +573,6 @@ fn text_element_paints_no_card() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -655,7 +649,6 @@ fn image_paints_pixels_when_resolved_else_placeholder() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -717,7 +710,6 @@ fn overlay_draws_box_and_handles_for_single_selection() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -818,7 +810,6 @@ fn overlay_draws_no_corner_square_for_a_selected_group() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -999,7 +990,6 @@ fn overlay_paints_no_editing_surface_while_presenting() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1040,7 +1030,6 @@ fn overlay_box_follows_gesture_override_bounds() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1114,7 +1103,6 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1181,7 +1169,6 @@ fn a_linked_element_gets_a_badge() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1219,7 +1206,6 @@ fn a_vanished_arrow_paints_nothing() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1251,7 +1237,6 @@ fn overlay_outlines_visible_find_hits() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1305,7 +1290,6 @@ fn the_current_match_is_outlined_apart_from_the_rest() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1390,7 +1374,6 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1476,7 +1459,6 @@ fn board(nodes: Vec<DisplayNode>) -> DisplayViewport {
     DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -2152,7 +2134,6 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
             let vp = DisplayViewport {
                 version: ambre_core::Seq::ZERO,
                 grid_unit: grid::BASE_GRID,
-                snap: crate::message::GridSnap::Free,
                 ground,
                 pins: Vec::new(),
                 reactions: Default::default(),
@@ -2235,7 +2216,6 @@ fn a_note_casts_a_soft_shadow_to_the_right_and_below() {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -2286,7 +2266,6 @@ fn note_body_bottom(text: &str, bounds: Rect) -> f64 {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -2359,7 +2338,6 @@ fn painted_rect_body(corner: Px<ambre_core::StoredBoard>) -> BezPath {
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -2404,7 +2382,6 @@ fn arrow_viewport(arrows: crate::message::EndCaps, w: f32) -> DisplayViewport {
     DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: grid::BASE_GRID,
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),

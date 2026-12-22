@@ -8,6 +8,7 @@ impl ToileView {
     /// Canvas-side reaction to one `ToileEvent`. Exhaustive: a new variant must
     /// fail the build here rather than be dropped silently.
     pub(super) fn dispatch(&mut self, ev: ToileEvent) {
+        self.landing_heard(&ev);
         match ev {
             // The pixels behind an address this view asked for (`toile-media`).
             // They land in the store the render walk consults, and the next
@@ -256,8 +257,8 @@ impl ToileView {
             // clock.
             ToileEvent::SlideChanged(change) => {
                 self.show_at = change.position;
-                self.show_from = self.show_frame.take();
-                self.show_frame = change.to_rect;
+                self.show_geo.from = self.show_geo.frame.take();
+                self.show_geo.frame = change.to_rect;
                 let cam_from = self.cam;
                 // The length rides the event: the deck's own `transition_ms`,
                 // read off the document by the Logic thread (`TOILE-FEAT-028`).
@@ -293,9 +294,7 @@ impl ToileView {
                 self.present_mode.set(mode);
                 self.present = mode;
                 self.show.reset();
-                self.show_touch = None;
-                self.show_frame = None;
-                self.show_from = None;
+                *self.show_geo = Default::default();
                 if mode.is_presenting() {
                     self.leave_editing();
                 } else {

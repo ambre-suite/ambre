@@ -37,6 +37,10 @@ impl ToileView {
             }
         }
 
+        // The input a landed creation held goes to the board now, which
+        // holds the new element (`TOILE-UI-465`).
+        self.replay_input();
+
         // Apply any context-menu command the shell forwarded this frame
         // (`toile-menus`).
         self.drain_menu_cmd();
@@ -123,6 +127,8 @@ impl ToileView {
         // Stash the frame clock for paint-time use (inline-edit caret blink,
         // `toile-text-editing`).
         self.frame_now = now;
+        self.landing_deadline(now);
+        self.replay_input();
         self.sync_pipe_typing();
         // Open / close the nested documents behind the visible `doc_embed`s
         // (`toile-embeds`). Driven here rather than in `update` because
@@ -286,7 +292,7 @@ impl ToileView {
                 Glide::Still
             };
             let stage = Stage {
-                window: stage_window(&self.cam, self.show_from, self.show_frame, glide),
+                window: stage_window(&self.cam, self.show_geo.from, self.show_geo.frame, glide),
                 blank: self.show.blank(),
             };
             paint_stage(surface, &self.cam, scene, walk, stage);
@@ -310,7 +316,10 @@ impl ToileView {
             self.theme.palette(),
             Marks {
                 selection: &self.selection,
-                preview: self.preview.as_ref(),
+                preview: self
+                    .preview
+                    .as_ref()
+                    .or_else(|| self.landing.as_ref().and_then(|l| l.draft())),
                 find_hits: &self.find_hits,
                 find_focus: self.find_focus.as_ref(),
                 gesture: &self.gesture_overrides,
@@ -402,17 +411,25 @@ impl ToileView {
         if self.is_busy() {
             return Consumed::Yes;
         }
+        // A presentation shows the slide and nothing to edit (`TOILE-UI-083`).
+        // It answers before the editor and the embed, which it closed on entry.
+        // It answers before the wait on a creation too: a show key never waits
+        // on a board edit.
+        if self.present.is_presenting() {
+            self.drain_menu_cmd();
+            return self.present_input(ev);
+        }
+        // A creation the board does not show yet holds the input behind it,
+        // so a press reads a board that holds the new element (`TOILE-UI-465`).
+        if self.defer_input(ev).is_yes() {
+            return Consumed::Yes;
+        }
         // The chrome arms a tool and runs a palette command at once, and the
         // board reads both at its next frame. An input that comes first must
         // still see them, so the board reads them now (`TOILE-UI-394`,
         // `TOILE-UI-395`).
         self.apply_active_tool();
         self.drain_menu_cmd();
-        // A presentation shows the slide and nothing to edit (`TOILE-UI-083`).
-        // It answers before the editor and the embed, which it closed on entry.
-        if self.present.is_presenting() {
-            return self.present_input(ev);
-        }
         // While an inline editor is open it gets first refusal on input
         // (`toile-tools`). `Some(consumed)` settles the event; `None` falls
         // through to the board handlers below (chords, wheel pan/zoom keep working

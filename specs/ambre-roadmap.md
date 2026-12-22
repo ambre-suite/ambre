@@ -144,7 +144,9 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` The snap of a board takes effect when the panel turns it on | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
+| `[ ]` A drawn shape shows at once | MVP | the release cleared the draft of a creation, and the board showed nothing until the frame of the Logic thread's answer. A click in that window missed the new shape, the flake of `a_tool_key_arms_the_press_that_follows_it`. Done when `TOILE-UI-464` and `TOILE-UI-465` read `verified` |
+| `[ ]` A board's ground and grid take effect at once | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
+| `[ ]` The snap is the user's, and a drawn shape snaps | MVP | the owner ruled on 2026-12-22 that the snap is a setting of each user, as in Figma and Miro: the toggle of the status bar turns it on and off, the account keeps it, and the board holds none. A drawn shape, a sticky and a text box land on the grid too. Done when `TOILE-UI-434`, `TOILE-UI-466`, `TOILE-UI-467` and `SETTINGS-069` read `verified` |
 | `[ ]` Presenting a board reads as a slide show | MVP | the show today keeps the board around the slide, lays a panel with the speaker notes over it, takes no key and leaves by one button. Done when the show takes the whole screen with the slide clipped to its frame, a fading control bar and the keys of `research/mockups/shared-chrome.html` drive it, a co-editor can follow from the header, and each row bound to this story reads `verified` |
 
 ### Prose

@@ -90,12 +90,20 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-403` | `POST` | While the thumb is dragged, a label beside it MUST name the page at the top of the canvas and the page count. | this spec section 3 | `ambre_prose::ui::scroll_bar::tests::the_bar_names_the_page_at_the_top_of_the_canvas` -- the page the status bar counts; `ambre_prose::chrome_ui::the_scroll_bar_sits_on_the_canvas_edge_and_hands_back_each_move` -- wasm tier, the label shows under a drag alone | none | verified |
 | `PROSE-UI-404` | `FRAME` | The scroll bar MUST NOT change the zoom or the horizontal offset, and MUST NOT write to the document. A page it reveals MUST be asked for as a scroll asks for it (`PROSE-UI-211`). | derived; `PROSE-UI-127` | `ambre_prose::ui::scroll_bar::tests::a_dragged_thumb_moves_the_column_and_the_thumb_follows` -- the zoom, the horizontal offset and the column; `ambre_prose::ui::scroll_bar::tests::a_jump_writes_nothing_and_asks_for_the_pages_it_reveals` | none | verified |
 
+### 1.9 Name the page in view
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-427` | `INV` | The page in view MUST be the page that holds the caret while the caret is on the canvas, and else the page that takes the most of the canvas, the earlier of two that take as much. | this spec section 2, the page in view | `ambre_prose::ui::page_label::tests::the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas` -- a caret on the canvas, a caret scrolled off, two pages that share the canvas, and no layout | none | verified |
+| `PROSE-UI-428` | `OBS` | While the sheets stand apart, a discreet label at the bottom right of the canvas, outside the document, MUST show the bare number of the page in view. Hidden page breaks and a flow MUST NOT show it. | this spec section 3; `PROSE-UI-297`; `PROSE-UI-354`; `PROSE-UI-427` | `ambre_prose::ui::page_label::tests::the_label_names_the_page_in_view_while_the_sheets_stand_apart` -- the bare number after a scroll and a caret move, none with the breaks hidden, on a flow or before a layout; `ambre_prose::chrome_ui::the_page_label_sits_at_the_bottom_right_of_the_canvas` -- wasm tier, the label left of the scroll bar at the foot of the canvas, and gone when the view takes it away | none | verified |
+| `PROSE-UI-429` | `OBS` | The label MUST reach a screen reader as a polite status that names the page in view out of the page count, announced when the page changes alone. | this spec section 3; `ambre-spec-accessibility.md` | `ambre_prose::chrome_ui::the_page_label_sits_at_the_bottom_right_of_the_canvas` -- wasm tier, the bare number hidden from a screen reader, and a polite atomic status that reads the page out of the count and is rewritten only when the page changes | none | verified |
+
 * **Budget.** the scroll of one page, a row of `ambre-spec-budgets.md section 1`. The culling costs
   nothing worth a row: the visible range is arithmetic over a uniform page height, not a search.
 * **Boundary.** none: the scroll offset and the zoom are view state on the UI thread, where
   `UI-THREAD-004` bans a network, crypto or persistence path. `PROSE-UI-010`
   (`features/ambre-spec-prose-engine.md section 1`) keeps both out of the document.
-* **Verification.** 34 `verified`. The state rows are property tests over the column in
+* **Verification.** 37 `verified`. The state rows are property tests over the column in
   `crates/ambre-prose`, being arithmetic over a few numbers; the others are host tests of the view.
   The zoom about the pointer and the scroll bar on the page are also held at the wasm tier. The
   flick rows drive the ticks by hand, as the host does once a frame.
@@ -236,7 +244,7 @@ The thumb travels the track less its own length, and the offset travels the scro
 thumb top and the offset sit at the same fraction of their two ranges, so the mapping inverts
 exactly. A drag hands the view the thumb top the pointer asks for, and the view sets the offset
 from it, clamped (`PROSE-UI-401`). While the thumb moves, a label names the page at the top of
-the canvas and the page count. It counts the page as the status bar does (`PROSE-UI-403`).
+the canvas and the page count (`PROSE-UI-403`).
 
 A press on the track turns to the next page toward it, its top at the top of the canvas
 (`PROSE-UI-402`). A page cut by the top of the canvas is the next page above: the reader sees its
@@ -252,6 +260,25 @@ impl ProseUiState {
     pub fn scroll_bar(&self) -> Option<ScrollBar>;
     /// Move the column to where a drag of the thumb or a press on the track asks.
     pub fn scroll_bar_jump(&mut self, jump: BarJump);
+}
+```
+
+**The page in view.** The page the reader is on is the page that holds the caret, while the caret
+is on the canvas. A reader who types reads the page they type on. Once the caret leaves the
+canvas, the page that takes the most of it wins, the earlier of two that take as much
+(`PROSE-UI-427`). The label at the foot of the canvas and the status bar read this one page, so
+they never disagree (`PROSE-FEAT-339`). The label of a drag names the page at the top of the
+canvas instead, since the thumb stands for that top (`PROSE-UI-403`).
+
+```rust
+/// What the label at the bottom right of the canvas names (`PROSE-UI-428`).
+pub struct PageLabel { pub page: Pos<Page>, pub count: Len<Page>, pub canvas: Size<Px<View>> }
+
+impl ProseUiState {
+    /// The page in view, or `None` for a layout with no page (`PROSE-UI-427`).
+    pub fn page_in_view(&self) -> Option<Pos<Page>>;
+    /// The label, or `None` while the sheets touch or the canvas reads a flow.
+    pub fn page_label(&self) -> Option<PageLabel>;
 }
 ```
 
@@ -293,6 +320,13 @@ it names cites the reason the table gives.
 | the Page breaks toggle of the status bar | closes or opens the gutter between two sheets, for this user alone (`PROSE-UI-297`) |
 | a drag of the thumb of the scroll bar | moves the column with the thumb, and names the page at the top of the canvas (`PROSE-UI-401`, `PROSE-UI-403`) |
 | a press on the track of the scroll bar | brings the top of the next page toward the press to the top of the canvas (`PROSE-UI-402`) |
+| a scroll, a caret move, a new layout | the label at the bottom right of the canvas shows the bare number of the page in view, as `3` (`PROSE-UI-428`); a screen reader hears `Page 3 of 12` when the page changes (`PROSE-UI-429`) |
+| the Page breaks toggle, hiding the breaks; a flow | the label leaves: the sheets read as one, and no page is in view (`PROSE-UI-428`) |
+
+The label is not a region of `1-Foundations/ambre-spec-shell.md`: it homes no command and takes
+no press. It sits over the canvas, as the scroll bar does, left of the bar and above the foot of
+the canvas. It publishes no cover, since the pointer passes through it to the page. Its words come
+from the strings of the interface language, as the status bar's do.
 
 The zoom control itself is chrome, not canvas, and lives with the rest of the application chrome.
 

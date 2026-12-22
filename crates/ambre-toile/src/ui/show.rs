@@ -18,6 +18,20 @@ const SWIPE_MIN: Px<View> = Px::<View>::new(40.0);
 /// The distance under which a touch is a tap, in CSS pixels.
 const TAP_SLOP: Px<View> = Px::<View>::new(8.0);
 
+/// Where the show stands on screen: the touch in flight and the frames the
+/// stage clips to. Local to this viewer, never sent.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ShowGeometry {
+    /// Where a finger went down, read back when it lifts to tell a swipe
+    /// from a tap (`TOILE-UI-483`).
+    pub touch: Option<Point>,
+    /// The world box of the slide on screen, which the stage clips the show
+    /// to (`TOILE-UI-470`).
+    pub frame: Option<kurbo::Rect>,
+    /// The world box of the slide before it, which a glide starts from.
+    pub from: Option<kurbo::Rect>,
+}
+
 /// The colour a blanked screen takes (`TOILE-UI-479`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Blank {

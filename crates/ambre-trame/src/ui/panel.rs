@@ -33,6 +33,9 @@ pub const CELL: StaticKey<PanelSections> = StaticKey::new("trame.cell");
 pub const ROWS_COLS: StaticKey<PanelSections> = StaticKey::new("trame.rows_cols");
 /// The sort and the filter of the selection.
 pub const SORT_FILTER: StaticKey<PanelSections> = StaticKey::new("trame.sort_filter");
+/// The comment threads of the active cell, and a field that comments on it
+/// (`TRAME-UI-222`).
+pub const COMMENTS: StaticKey<PanelSections> = StaticKey::new("trame.comments");
 
 /// The number format of a cell.
 pub const NUMBER_FORMAT: StaticKey<Properties> = StaticKey::new("trame.cell.number_format");
@@ -62,6 +65,8 @@ pub const WRAP: StaticKey<Properties> = StaticKey::new("trame.cell.wrap");
 pub const FROZEN_ROWS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_rows");
 /// The columns that stay in view.
 pub const FROZEN_COLS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_cols");
+/// The link of a cell (`TRAME-UI-227`).
+pub const LINK: StaticKey<Properties> = StaticKey::new("trame.cell.link");
 /// The name of the active sheet.
 pub const SHEET_NAME: StaticKey<Properties> = StaticKey::new("trame.sheet.name");
 /// The paper a sheet prints on.
@@ -70,6 +75,9 @@ pub const PAPER: StaticKey<Properties> = StaticKey::new("trame.page.paper");
 pub const ORIENTATION: StaticKey<Properties> = StaticKey::new("trame.page.orientation");
 /// The margins a sheet prints with.
 pub const MARGINS: StaticKey<Properties> = StaticKey::new("trame.page.margins");
+/// One comment thread of the active cell: its reply, its state and its
+/// deletion (`TRAME-UI-222`).
+pub const COMMENT_THREAD: StaticKey<Properties> = StaticKey::new("trame.comment.thread");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -95,19 +103,22 @@ properties! {
     V_ALIGN: V_ALIGN, "Vertical alignment", "Alignement vertical";
     BORDERS: BORDERS, "Borders", "Bordures";
     WRAP: WRAP, "Wrap text", "Renvoyer \u{e0} la ligne";
+    LINK: LINK, "Link", "Lien";
     FROZEN_ROWS: FROZEN_ROWS, "Frozen rows", "Lignes fig\u{e9}es";
     FROZEN_COLS: FROZEN_COLS, "Frozen columns", "Colonnes fig\u{e9}es";
     SHEET_NAME: SHEET_NAME, "Sheet name", "Nom de la feuille";
     PAPER: PAPER, "Paper", "Papier";
     ORIENTATION: ORIENTATION, "Orientation", "Orientation";
     MARGINS: MARGINS, "Margins", "Marges";
+    COMMENT_THREAD: COMMENT_THREAD, "Comment thread", "Fil de commentaires";
 }
 
 /// The sections the panel shows over a lone cell and over a range, in order
 /// (`CHROME-436`). The panel has no actions section: the merge is the last
-/// row of the cell section (`CHROME-413`).
-pub const SECTIONS: [StaticKey<PanelSections>; 6] =
-    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT];
+/// row of the cell section (`CHROME-413`). The comments close the list, open
+/// the first time, so the cell menu can reach their field (`TRAME-UI-222`).
+pub const SECTIONS: [StaticKey<PanelSections>; 7] =
+    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT, COMMENTS];
 
 /// The sections that start folded the first time they show. The number and
 /// the cell stay open, over a lone cell as over a range (`CHROME-225`,
@@ -174,6 +185,9 @@ pub struct PanelSelection {
     pub reference: ambre_core::Validated<RangeLabel>,
     /// The cells the selection spans, its hidden rows included.
     pub cells: ambre_core::Count<ambre_core::Cells>,
+    /// The active cell, whose threads the comments section shows
+    /// (`TRAME-UI-222`).
+    pub active: crate::message::CellPos,
 }
 
 impl Default for PanelSelection {
@@ -181,6 +195,7 @@ impl Default for PanelSelection {
         Self {
             reference: ambre_core::Validated::new(""),
             cells: ambre_core::Count::new(1),
+            active: crate::message::CellPos::default(),
         }
     }
 }
@@ -429,6 +444,10 @@ pub const RANGE_SORT_COMMANDS: [StaticKey<Commands>; 5] = [
     cmd::CLEAR_FILTER,
 ];
 
+/// The commands the comments section reaches: its field is where Comment
+/// lands (`TRAME-UI-225`).
+pub const COMMENT_COMMANDS: [StaticKey<Commands>; 1] = [cmd::COMMENT];
+
 /// The entries of the cell menu that the panel of a lone cell has no control
 /// for: the sorts of a range. The context menu and the palette reach them
 /// over a lone cell (`CHROME-209`).
@@ -570,6 +589,28 @@ pub fn shown_h_align(
         (HAlign::Auto, CellValueKind::Number) => HAlign::Right,
         (HAlign::Auto, CellValueKind::Text) => HAlign::Left,
         (set, _) => set,
+    }
+}
+
+/// What the link field of the panel writes for the text typed in it
+/// (`TRAME-UI-227`). A blank field takes the link off. A web address, the one
+/// form the host opens, sets it. Any other text is refused, and the field
+/// keeps it with the reason.
+///
+/// # Errors
+///
+/// The reason the field shows for text that is no web address.
+pub fn link_entry(text: &str) -> Result<Option<ambre_core::LinkUrl>, &'static str> {
+    let text = text.trim();
+    if text.is_empty() {
+        Ok(None)
+    } else if ambre_core::link::is_web_address(text) {
+        Ok(Some(ambre_core::LinkUrl::from(text)))
+    } else {
+        Err(ambre_commands::tr!(
+            "Enter a web address that starts with https:// or http://",
+            "Saisissez une adresse web qui commence par https:// ou http://"
+        ))
     }
 }
 

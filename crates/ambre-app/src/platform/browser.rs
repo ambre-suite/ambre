@@ -138,9 +138,7 @@ pub(crate) fn keep_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>, wor
 pub(crate) fn device_choice(
     kind: ambre_murmure::ui::call_devices::DeviceKind,
 ) -> ambre_murmure::ui::call_devices::DeviceChoice {
-    let id = web_sys::window()
-        .and_then(|window| window.local_storage().ok().flatten())
-        .and_then(|storage| storage.get_item(kind.storage_key().as_str()).ok().flatten())
+    let id = stored_word(kind.storage_key())
         .map(ambre_core::Opaque::<ambre_murmure::ui::call_devices::DeviceIds>::new);
     ambre_murmure::ui::call_devices::DeviceChoice::from_stored(id)
 }
@@ -161,34 +159,47 @@ pub(crate) fn keep_device_choice(
     }
 }
 
+/// The audio-only switch the local storage of this browser holds (the Murmure calls spec,
+/// section 3, audio only).
+pub(crate) fn stored_audio_only() -> ambre_murmure::ui::call_devices::AudioOnly {
+    let key = ambre_murmure::ui::call_devices::AudioOnly::storage_key();
+    ambre_murmure::ui::call_devices::AudioOnly::from_stored(stored_word(key).as_deref())
+}
+
+/// Keeps `switch` on this browser, and nowhere else. Off removes the entry.
+pub(crate) fn keep_audio_only(switch: ambre_murmure::ui::call_devices::AudioOnly) {
+    let key = ambre_murmure::ui::call_devices::AudioOnly::storage_key();
+    match switch.to_stored() {
+        Some(word) => keep_word(key, word),
+        None => forget_word(key),
+    }
+}
+
 /// The volumes of a call the local storage of this browser holds (the Murmure calls spec,
 /// section 3, the volumes).
 pub(crate) fn stored_volumes() -> ambre_murmure::ui::call_volumes::Volumes {
     let key = ambre_murmure::ui::call_volumes::Volumes::storage_key();
-    let text = web_sys::window()
-        .and_then(|window| window.local_storage().ok().flatten())
-        .and_then(|storage| storage.get_item(key.as_str()).ok().flatten());
-    ambre_murmure::ui::call_volumes::Volumes::from_stored(text.as_deref())
+    ambre_murmure::ui::call_volumes::Volumes::from_stored(stored_word(key).as_deref())
 }
 
 /// Keeps `volumes` on this browser, and nowhere else.
 pub(crate) fn keep_volumes(volumes: &ambre_murmure::ui::call_volumes::Volumes) {
-    if let Some(storage) =
-        web_sys::window().and_then(|window| window.local_storage().ok().flatten())
-    {
-        let key = ambre_murmure::ui::call_volumes::Volumes::storage_key();
-        let _ = storage.set_item(key.as_str(), &volumes.to_stored());
-    }
+    let key = ambre_murmure::ui::call_volumes::Volumes::storage_key();
+    keep_word(key, &volumes.to_stored());
 }
 
 /// Forgets the volumes of a call at a sign-out. Each entry names a member
 /// of a call, which the next person on the profile would read (`RESID-043`,
 /// audit `W416`).
 pub(crate) fn forget_volumes() {
+    forget_word(ambre_murmure::ui::call_volumes::Volumes::storage_key());
+}
+
+/// Remove the entry under `key` from this browser. A refused removal keeps it.
+fn forget_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>) {
     if let Some(storage) =
         web_sys::window().and_then(|window| window.local_storage().ok().flatten())
     {
-        let key = ambre_murmure::ui::call_volumes::Volumes::storage_key();
         let _ = storage.remove_item(key.as_str());
     }
 }
@@ -196,22 +207,15 @@ pub(crate) fn forget_volumes() {
 /// The gain of the microphone the local storage of this browser holds.
 pub(crate) fn stored_gain() -> ambre_murmure::ui::call_volumes::Gain {
     let key = ambre_murmure::ui::call_volumes::Gain::storage_key();
-    let text = web_sys::window()
-        .and_then(|window| window.local_storage().ok().flatten())
-        .and_then(|storage| storage.get_item(key.as_str()).ok().flatten());
-    ambre_murmure::ui::call_volumes::Gain::from_stored(text.as_deref())
+    ambre_murmure::ui::call_volumes::Gain::from_stored(stored_word(key).as_deref())
 }
 
 /// Keeps `gain` on this browser, and nowhere else. The automatic gain removes the entry.
 pub(crate) fn keep_gain(gain: ambre_murmure::ui::call_volumes::Gain) {
-    if let Some(storage) =
-        web_sys::window().and_then(|window| window.local_storage().ok().flatten())
-    {
-        let key = ambre_murmure::ui::call_volumes::Gain::storage_key();
-        let _ = match gain.to_stored() {
-            Some(text) => storage.set_item(key.as_str(), &text),
-            None => storage.remove_item(key.as_str()),
-        };
+    let key = ambre_murmure::ui::call_volumes::Gain::storage_key();
+    match gain.to_stored() {
+        Some(text) => keep_word(key, &text),
+        None => forget_word(key),
     }
 }
 
