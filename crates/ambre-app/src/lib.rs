@@ -93,6 +93,9 @@ mod account;
 #[cfg(target_arch = "wasm32")]
 mod anchor;
 /// The screens before the home: the sign-in panel, its passphrase and language.
+/// The avatar pictures the page asks for and drops, decided from its events.
+#[cfg(any(target_arch = "wasm32", test))]
+mod avatars;
 #[cfg(target_arch = "wasm32")]
 mod before_home;
 /// The client of a call on the UI thread.

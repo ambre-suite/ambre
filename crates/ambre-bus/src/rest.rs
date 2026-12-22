@@ -38,7 +38,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{Authored, DocType, Instant, Role};
-use ambre_core::id::{Channel, Document, Id, Meeting, User};
+use ambre_core::id::{Avatar, Channel, Document, Id, Meeting, User};
 
 // -----------------------------------------------------------------------------
 // Secret-carrying IPC fields (H5)
@@ -169,6 +169,13 @@ impl StorageUse {
     }
 }
 
+/// An avatar picture as the relay served it, with the id that names it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FetchedAvatar {
+    pub avatar: Id<Avatar>,
+    pub bytes: ambre_core::Payload<ambre_core::AvatarJpeg>,
+}
+
 /// Member of a document or channel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemberInfo {
@@ -182,6 +189,9 @@ pub struct MemberInfo {
     /// Whether the member still has to answer the request of a direct
     /// message (`SRV-445`).
     pub consent: crate::Consent,
+    /// The id of the member's avatar picture, `None` for the initials
+    /// (`ambre-spec-profile.md section 3`).
+    pub avatar: Option<Id<Avatar>>,
 }
 
 /// What the signed membership log says of one member row.
@@ -443,6 +453,19 @@ pub enum RestCommand {
         query: ambre_core::Validated<ambre_core::UserSearch>,
     },
 
+    // -- Avatar ------------------------------------------------------------------
+    /// Make the picture of `file` the avatar of this user. -> `AvatarSet`.
+    /// The Sync worker crops, scales and encodes it first (`PROFILE-012`).
+    /// The picture is never sealed: the relay holds it in the clear
+    /// (`ZK-018`).
+    SetAvatar {
+        file: ambre_core::Payload<ambre_core::PictureFile>,
+    },
+    /// Show the initials of this user again. -> `AvatarSet` with no id.
+    RemoveAvatar,
+    /// Fetch the avatar picture of `user_id`. -> `AvatarFetched`.
+    FetchAvatar { user_id: Id<User> },
+
     // -- Media -------------------------------------------------------------------
     /// Upload a media file. -> `MediaUploaded`.
     ///
@@ -666,6 +689,20 @@ pub enum RestEvent {
     // -- Users -------------------------------------------------------------------
     UserSearchResults {
         users: Vec<UserInfo>,
+    },
+
+    // -- Avatar ------------------------------------------------------------------
+    /// The avatar of this user changed: the id of its picture, or `None` for
+    /// the initials.
+    AvatarSet {
+        avatar: Option<Id<Avatar>>,
+    },
+    /// The avatar picture of `user_id`. `None` when the relay serves none:
+    /// the user set no picture, or shares no document with this one
+    /// (`PROFILE-009`).
+    AvatarFetched {
+        user_id: Id<User>,
+        picture: Option<FetchedAvatar>,
     },
 
     // -- Media -------------------------------------------------------------------

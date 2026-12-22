@@ -73,6 +73,14 @@ impl ambre_core::PayloadKind for HttpBody {
 /// nor opened yet: the one role an answer body becomes.
 impl ambre_core::Becomes<crate::pipeline::FetchedBlob> for HttpBody {}
 
+/// The answer of an avatar link is a picture in the clear (`ZK-018`): the
+/// one answer body no seal ever covers.
+impl ambre_core::Becomes<ambre_core::AvatarJpeg> for HttpBody {}
+
+/// An avatar picture is the body of its put, as it is: the one request body
+/// no seal covers (`ZK-018`).
+impl ambre_core::Becomes<HttpBody> for ambre_core::AvatarJpeg {}
+
 /// One request as the transport sends it. The policy below builds it, and
 /// the transport only moves it.
 #[derive(Clone)]

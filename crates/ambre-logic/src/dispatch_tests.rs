@@ -2379,6 +2379,13 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         },
         RestCommand::ResumeSession,
         RestCommand::OfferPassphrase,
+        RestCommand::SetAvatar {
+            file: ambre_core::Payload::new(vec![1]),
+        },
+        RestCommand::RemoveAvatar,
+        RestCommand::FetchAvatar {
+            user_id: Id::<User>::mint(),
+        },
     ];
     for cmd in &all {
         let removes = match cmd {
@@ -2398,6 +2405,9 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::LeaveDocument { .. }
             | RestCommand::ListDocumentMembers { .. }
             | RestCommand::UpdateDocumentMemberRole { .. }
+            | RestCommand::SetAvatar { .. }
+            | RestCommand::RemoveAvatar
+            | RestCommand::FetchAvatar { .. }
             | RestCommand::SearchUsers { .. }
             | RestCommand::UploadMedia { .. }
             | RestCommand::DownloadMedia { .. }

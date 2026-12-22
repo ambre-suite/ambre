@@ -107,6 +107,7 @@ fn owner_list(owner: Id<User>, name: &str) -> Vec<MemberInfo> {
         role: Role::Owner,
         standing: ambre_bus::MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     }]
 }
 

@@ -173,6 +173,9 @@ pub fn main() {
     let invite_role = RwSignal::new(Role::Editor);
     let invite_link = RwSignal::new(None::<shell::InviteLink>);
     let me = RwSignal::new(None::<Id<User>>);
+    // The avatar pictures of the page, which the painter fills from the
+    // events (`PROFILE-001`).
+    let avatar_book = ambre_chrome::AvatarBook::new();
     let peers = RwSignal::new(None::<shell::DocPeers>);
     let gate = keys_gate::KeysGate::new();
     let home_state = home::HomeState::new();
@@ -547,6 +550,7 @@ pub fn main() {
         invite_role,
         invite_link,
         me,
+        avatars: avatar_book,
         peers,
         gate,
         home: home_state,
@@ -679,6 +683,8 @@ pub fn main() {
     };
     // The Murmure chrome, fed from each event, and its presence refresh.
     let murmure_mirror = murmure_mirror::MurmureMirror::new(murmure_relay, shell_outbox.clone());
+    // The avatar pictures each event asks for or drops (`PROFILE-003`).
+    let mut avatar_painter = avatars::AvatarPainter::new(avatar_book, shell_outbox.clone());
     if boot_is_murmure {
         murmure_mirror.keep_presence();
         murmure_mirror.ring_here();
@@ -844,6 +850,7 @@ pub fn main() {
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);
             murmure_mirror.mirror(&ev);
+            avatar_painter.paint(&ev);
             // The relay decides what a service event calls for, and this
             // closure applies each decision in order.
             let shown = switchboard::Shown {

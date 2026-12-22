@@ -14,6 +14,7 @@ fn member(byte: u8, role: Role) -> MemberInfo {
         role,
         standing: MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     }
 }
 

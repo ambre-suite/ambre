@@ -311,6 +311,48 @@ pub(crate) async fn put_sealed_via(
     expect_ok(&request, &resp)
 }
 
+/// An avatar picture to a presigned object-storage link. The relay holds this
+/// one object in the clear (`ZK-018`). Its type takes no sealed blob and no
+/// document content, so no seal is skipped by mistake.
+pub(crate) async fn put_avatar_via(
+    transport: &impl Transport,
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+    picture: Payload<ambre_core::AvatarJpeg>,
+) -> Result<(), HttpError> {
+    let request = Outgoing {
+        body: Some((ContentType::Octets, picture.into_role())),
+        ..Outgoing::new(Method::Put, url.into())
+    };
+    let resp = exchange(transport, &request).await?;
+    expect_ok(&request, &resp)
+}
+
+/// An avatar picture from a presigned link. The body stops at the cap of a
+/// picture (`PROFILE-005`), so a store that serves more is no answer.
+pub(crate) async fn fetch_avatar_via(
+    transport: &impl Transport,
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+) -> Result<Payload<ambre_core::AvatarJpeg>, HttpError> {
+    let request = Outgoing {
+        ceiling: ambre_protocol::AVATAR_CAP,
+        ..Outgoing::new(Method::Get, url.into())
+    };
+    let resp = exchange(transport, &request).await?;
+    expect_ok(&request, &resp)?;
+    Ok(resp.body.into_role())
+}
+
+/// An authenticated `DELETE` that answers no body.
+pub(crate) async fn delete_auth_via(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    auth: &AuthContext,
+) -> Result<(), HttpError> {
+    let mut request = Outgoing::new(Method::Delete, url.into());
+    let resp = exchange_auth(transport, auth, &mut request).await?;
+    expect_ok(&request, &resp)
+}
+
 /// A sealed blob to a presigned link that signs its SHA-256 digest: the
 /// request carries the digest the link names, as the store requires
 /// (`SRV-313`).

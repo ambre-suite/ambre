@@ -52,6 +52,8 @@ pub fn local(failure: &LocalFailure) -> String {
         LocalFailure::ChannelDocumentHidden => tr!("the relay hid a document of the channel", "le relais a cach\u{e9} un document du canal").to_owned(),
         LocalFailure::PinMismatch(user) => trf!("the key of {user} is not the one you verified", "la cl\u{e9} de {user} n'est pas celle que vous avez v\u{e9}rifi\u{e9}e"),
         LocalFailure::KeyReplaced(user) => trf!("the relay served another key for {user} than the members signed", "le relais a servi pour {user} une autre cl\u{e9} que celle sign\u{e9}e par les membres"),
+        LocalFailure::PictureUnreadable => tr!("the file is not a picture Ambre can read", "Ambre ne sait pas lire ce fichier comme une image").to_owned(),
+        LocalFailure::PictureTooLarge => tr!("the picture stays too large once reduced", "l'image reste trop lourde une fois r\u{e9}duite").to_owned(),
         LocalFailure::ThreadsUnproven => tr!("a thread of the channel has no proof: confirm its erasure first", "un fil du canal n'a pas de preuve\u{a0}: confirmez d'abord son effacement").to_owned(),
     }
 }

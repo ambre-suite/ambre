@@ -68,6 +68,8 @@ pub(crate) struct ShellWiring {
     pub(crate) invite_role: RwSignal<Role>,
     pub(crate) invite_link: RwSignal<Option<InviteLink>>,
     pub(crate) me: RwSignal<Option<Id<User>>>,
+    /// The avatar pictures every face of the page reads (`PROFILE-001`).
+    pub(crate) avatars: ambre_chrome::AvatarBook,
     pub(crate) peers: RwSignal<Option<crate::shell::DocPeers>>,
     pub(crate) gate: crate::keys_gate::KeysGate,
     /// What the home keeps for the session (`ambre-spec-launcher.md`).
@@ -110,6 +112,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         invite_role,
         invite_link,
         me,
+        avatars,
         peers,
         gate,
         home,
@@ -330,6 +333,8 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         // Provide the wiring via context rather than as a prop: `<Router>`'s
         // children must be `Fn` (re-runnable), so the children closure cannot
         // consume a moved `wiring`. `AppRoot` clones it back out of context.
+        // One book of pictures for every face of the page (`PROFILE-001`).
+        provide_context(avatars);
         provide_context(crate::creating::Creator {
             to_logic: to_logic.clone(),
             toasts,

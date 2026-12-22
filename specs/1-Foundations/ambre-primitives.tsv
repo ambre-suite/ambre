@@ -5834,3 +5834,9 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-chrome | src/avatar.rs | crate::avatar | <PictureSource as Rule>::admit() | ret | Result<String,NotAPictureSource>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-chrome | src/avatar.rs | crate::avatar | <PictureSource as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-chrome | src/avatar.rs | crate::avatar | avatar_face(initials) | param | impl Fn()->String+Send+Sync+'static	free-text	the initials a face shows when the page holds no picture of its user
+ambre-sync | src/avatar_picture.rs | crate::avatar_picture | JPEG_QUALITIES | const | [f64;6]	foreign-api	the qualities the browser's JPEG encoder reads, a fraction in [0, 1] its options take as a number
+ambre-sync | src/avatar_picture.rs | crate::avatar_picture | jpeg() | ret | Result<Vec<u8>,JsValue>	foreign-api	the bytes the browser's encoder wrote, and its error, before the caller types them as a picture
+ambre-sync | src/avatar_picture.rs | crate::avatar_picture | jpeg(quality) | param | f64	foreign-api	the quality the browser's JPEG encoder reads, a fraction in [0, 1] its options take as a number

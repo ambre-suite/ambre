@@ -29,13 +29,13 @@ to this document alone.
 | `PROFILE-004` | `FRAME` | Setting a picture MUST NOT change the display name or any document. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_peer_reads_the_one_picture_the_owner_set` -- database tier: the display name and the document rows of the owner read the same before and after two pictures | none | verified |
 | `PROFILE-005` | `FAIL` | Given a picture past the bound of `ambre-spec-budgets.md section 6`, the relay MUST refuse it and keep the previous avatar. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_picture_past_the_cap_is_refused_and_the_previous_stays` -- database tier: an empty size, the cap and one byte past it draw no link; an object past the cap that the store took is deleted on its confirmation, and the account keeps its picture | none | verified |
 | `PROFILE-011` | `POST` | Setting a picture MUST remove the previous picture from object storage. | this spec section 3; `PROFILE-001` | `ambre_server::routes::tests::handler_tests::a_peer_reads_the_one_picture_the_owner_set` -- database tier: after a second picture, the branch of the account holds one object, named by the second id | none | verified |
-| `PROFILE-012` | `POST` | The client MUST upload a chosen picture cropped to a square and scaled within the bound of `ambre-spec-budgets.md section 6`. | this spec section 3; `PROFILE-005` | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PROFILE-012` | `POST` | The client MUST upload a chosen picture cropped to a square and scaled within the bound of `ambre-spec-budgets.md section 6`. | this spec section 3; `PROFILE-005` | `ambre_sync::avatar_picture::tests::a_picture_is_cropped_to_its_centred_square` -- the crop keeps the centred square of a wide, a tall and a square picture; `ambre_sync::avatar_encoding::a_wide_picture_leaves_as_a_jpeg_square_under_the_cap` -- wasm tier: a wide PNG leaves as a JPEG the browser decodes at 256 by 256, under the cap; `ambre_sync::avatar_encoding::a_file_that_is_no_picture_is_refused` -- wasm tier: bytes that are no picture send nothing; `ambre_sync::avatar::tests::setting_a_picture_asks_a_link_puts_the_bytes_and_confirms_its_id` -- the bytes go through the link as they are, unsealed | none | verified |
 
 ### 1.3 Remove the picture
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROFILE-006` | `POST` | Removing the picture MUST show the initials again. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PROFILE-006` | `POST` | Removing the picture MUST show the initials again. | this spec section 3 | `ambre_app::avatars::tests::a_removed_picture_shows_the_initials_again` -- the removal drops the picture of the user at once, and a list naming a peer with no picture drops theirs; `ambre_chrome::avatar_ui::a_face_shows_the_held_picture_and_the_initials_once_dropped` -- wasm tier: a face shows the initials again once the book drops its picture; `ambre_sync::avatar::tests::a_removal_deletes_the_picture_of_the_caller` -- the removal is one delete of the caller's picture | none | verified |
 | `PROFILE-007` | `POST` | Removing the picture MUST delete it from object storage. | this spec section 3; `ambre-spec-object-store.md` | `ambre_server::routes::tests::handler_tests::removing_the_picture_deletes_its_object_and_keeps_the_name` -- database tier: the branch of the account in a real object store is empty after the removal | none | verified |
 | `PROFILE-008` | `FRAME` | Removing the picture MUST NOT change the display name. | this spec section 3 | `ambre_server::routes::tests::handler_tests::removing_the_picture_deletes_its_object_and_keeps_the_name` -- database tier: the display name and the document rows read the same before and after | none | verified |
 
@@ -43,12 +43,12 @@ to this document alone.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROFILE-009` | `FAIL` | Given a caller who shares no document with the owner, the relay MUST refuse the picture with the answer it gives for an unknown user. | this spec section 3; `SRV-005` | `ambre_server::routes::tests::handler_tests::a_stranger_reads_no_picture_as_if_the_user_did_not_exist` -- database tier: a stranger's answer equals, status and body, the answer for an invented user; the owner reads their own, and the stranger reads it once a document is shared | none | verified |
+| `PROFILE-009` | `FAIL` | Given a caller who shares no document with the owner, the relay MUST refuse the picture with the answer it gives for an unknown user. | this spec section 3; `SRV-005` | `ambre_server::routes::tests::handler_tests::a_stranger_reads_no_picture_as_if_the_user_did_not_exist` -- database tier: a stranger's answer equals, status and body, the answer for an invented user, while the owner reads their own and the stranger reads it once a document is shared | none | verified |
 
 * **Budget.** the avatar row of `ambre-spec-budgets.md section 6`, for each picture a view draws.
 * **Boundary.** the relay holds the picture in the clear, an accepted leak `ZK-018` names. Only the
   users who share a document with the owner read it (`PROFILE-009`).
-* **Verification.** 8 `verified`, 4 `unimplemented`. The initials are built, the picture is not.
+* **Verification.** 10 `verified`, 2 `unimplemented`. The initials are built, the picture is not.
 
 ---
 
@@ -74,9 +74,10 @@ to this document alone.
 | initials | the user set no picture | the first letter of the first two words of the display name, or the first two letters of a single word, on the colour of `PRESENCE-006` |
 | picture | the user set one | the picture, cropped to a square and masked to a circle |
 
-**The picture.** The client crops the chosen file to its centred square and scales it to the
-square of `ambre-spec-budgets.md section 6`. It encodes a JPEG, lowering the quality until the
-bytes fit the bound (`PROFILE-012`). The picture is no CRDT payload and is never sealed (`ZK-018`).
+**The picture.** The Sync worker crops the chosen file to its centred square and scales it to the
+square of `ambre-spec-budgets.md section 6`, off the UI thread. It encodes a JPEG, lowering the
+quality until the bytes fit the bound (`PROFILE-012`). The picture is no CRDT payload and is never
+sealed (`ZK-018`).
 
 **The relay record.** The account row holds the id of its current picture, or nothing. Each link
 mints a fresh id, which names the object under the branch of the account. A client caches each
@@ -98,9 +99,11 @@ picture by that id. The member list of a document and the account of the caller 
 | the sender of a direct message the owner has not accepted | no: a pending membership shows nothing |
 | anyone else, or anyone when the owner set no picture | the not-found of an unknown user |
 
-**Code.** The relay holds the record and the four routes in `ambre-server`. The client picks,
-crops and draws the picture in `ambre-app`. The chrome draws an avatar through one component of
-`ambre-chrome`, the one each application shares.
+**Code.** The relay holds the record and the four routes in `ambre-server`. The client picks
+and draws the picture in `ambre-app`, where one book of pictures serves the whole page. The Sync
+worker crops and encodes it in `ambre-sync` with the browser's own codecs, so no image codec
+ships. The chrome draws an avatar through one component of `ambre-chrome`, the one each
+application shares.
 
 ---
 

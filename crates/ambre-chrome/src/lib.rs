@@ -98,7 +98,9 @@ pub use app_shell::{
     AppShell, CanvasCell, CanvasOverlay, ContextRegion, FormulaBar, Header, Panel, RowShown,
     ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
 };
-pub use avatar::{Avatar, avatar_initials};
+pub use avatar::{
+    Avatar, AvatarBook, HeldPicture, NotAPictureSource, PictureSource, avatar_face, avatar_initials,
+};
 pub use color::{
     AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour, SwatchSet, place_popover,
     popover_behaviour,

@@ -457,6 +457,11 @@ impl SyncState {
             // -- Users ---------------------------------------------------------
             RestCommand::SearchUsers { query } => self.handle_search_users(id, query),
 
+            // -- Avatar --------------------------------------------------------
+            RestCommand::SetAvatar { file } => self.handle_set_avatar(id, file),
+            RestCommand::RemoveAvatar => self.handle_remove_avatar(id),
+            RestCommand::FetchAvatar { user_id } => self.handle_fetch_avatar(id, user_id),
+
             // -- Media ---------------------------------------------------------
             RestCommand::UploadMedia { document_id, data } => {
                 self.handle_upload_media(id, document_id, data);

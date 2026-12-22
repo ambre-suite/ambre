@@ -296,6 +296,10 @@ impl Becomes<FileBytes> for MediaBytes {}
 /// a board stores, when the samples are those of a thumbnail.
 impl Becomes<ThumbnailPng> for FileBytes {}
 
+/// A file the user chose for their avatar is the picture the Sync worker
+/// crops, scales and encodes (`ambre-spec-profile.md section 3`).
+impl Becomes<ambre_core::PictureFile> for FileBytes {}
+
 #[cfg(test)]
 mod tests {
     use super::*;
