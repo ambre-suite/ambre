@@ -202,8 +202,8 @@ pub fn FindReplace(
                 <div class="ambre-find-panel"
                     style:position="fixed" style:top="8px" style:right="8px" style:z-index="60">
                     <div class="ambre-find-title">
-                        <span class="ambre-find-heading">"Find & Replace"</span>
-                        <button class="ambre-find-close" aria-label="Close" on:click=move |_| close()>
+                        <span class="ambre-find-heading">{ambre_commands::tr!("Find & Replace")}</span>
+                        <button class="ambre-find-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| close()>
                             <Icon icon=icondata::LuX />
                         </button>
                     </div>
@@ -213,8 +213,8 @@ pub fn FindReplace(
                         <button
                             class="ambre-find-toggle"
                             aria-label=move || match replace_row {
-                                ambre_chrome::Openness::Open => ambre_commands::tr!("Hide replace", "Masquer le remplacement"),
-                                ambre_chrome::Openness::Closed => ambre_commands::tr!("Show replace", "Afficher le remplacement"),
+                                ambre_chrome::Openness::Open => ambre_commands::tr!("Hide replace"),
+                                ambre_chrome::Openness::Closed => ambre_commands::tr!("Show replace"),
                             }
                             aria-expanded=move || replace_row.aria()
                             on:click=move |_| toggle_mode()
@@ -227,7 +227,7 @@ pub fn FindReplace(
                         <input
                             type="text"
                             class="ambre-find-input"
-                            placeholder=ambre_commands::tr!("Find", "Rechercher")
+                            placeholder=ambre_commands::tr!("Find")
                             node_ref=find_ref
                             on:input=move |ev| {
                                 let v = event_target_value(&ev);
@@ -250,7 +250,7 @@ pub fn FindReplace(
                         <span class="ambre-find-count">
                             {move || result.get().map(FindPosition::label).unwrap_or_default()}
                         </span>
-                        <button class="ambre-find-next" aria-label="Find next" on:click=move |_| run_find()>
+                        <button class="ambre-find-next" aria-label=ambre_commands::tr!("Find next") on:click=move |_| run_find()>
                             <Icon icon=icondata::LuArrowDown />
                         </button>
                     </div>
@@ -260,17 +260,17 @@ pub fn FindReplace(
                             <input
                                 type="text"
                                 class="ambre-find-input"
-                                placeholder=ambre_commands::tr!("Replace with", "Remplacer par")
+                                placeholder=ambre_commands::tr!("Replace with")
                                 on:input=move |ev| replacement.set(event_target_value(&ev))
                                 on:keydown=move |ev: web_sys::KeyboardEvent| {
                                     if ev.key() == "Escape" { ev.prevent_default(); close(); }
                                 }
                             />
                             <button class="ambre-find-replace" on:click=move |_| run_replace()>
-                                {ambre_commands::tr!("Replace", "Remplacer")}
+                                {ambre_commands::tr!("Replace")}
                             </button>
                             <button class="ambre-find-replace-all" on:click=move |_| run_replace_all()>
-                                {ambre_commands::tr!("Replace all", "Tout remplacer")}
+                                {ambre_commands::tr!("Replace all")}
                             </button>
                         </div>
                     </Show>
@@ -282,7 +282,7 @@ pub fn FindReplace(
                                 prop:checked=move || match_case.get()
                                 on:change=move |ev| match_case.set(event_target_checked(&ev))
                             />
-                            <span>{ambre_commands::tr!("Match case", "Respecter la casse")}</span>
+                            <span>{ambre_commands::tr!("Match case")}</span>
                         </label>
                         <label>
                             <input
@@ -290,7 +290,7 @@ pub fn FindReplace(
                                 prop:checked=move || whole_cell.get()
                                 on:change=move |ev| whole_cell.set(event_target_checked(&ev))
                             />
-                            <span>{ambre_commands::tr!("Whole cell", "Cellule enti\u{e8}re")}</span>
+                            <span>{ambre_commands::tr!("Whole cell")}</span>
                         </label>
                         <Show when=move || replace_row == ambre_chrome::Openness::Open fallback=|| ()>
                             <label>
@@ -299,7 +299,7 @@ pub fn FindReplace(
                                     prop:checked=move || in_formulas.get()
                                     on:change=move |ev| in_formulas.set(event_target_checked(&ev))
                                 />
-                                <span>{ambre_commands::tr!("In formulas", "Dans les formules")}</span>
+                                <span>{ambre_commands::tr!("In formulas")}</span>
                             </label>
                             <label>
                                 <input
@@ -307,7 +307,7 @@ pub fn FindReplace(
                                     prop:checked=move || all_sheets.get()
                                     on:change=move |ev| all_sheets.set(event_target_checked(&ev))
                                 />
-                                <span>{ambre_commands::tr!("All sheets", "Toutes les feuilles")}</span>
+                                <span>{ambre_commands::tr!("All sheets")}</span>
                             </label>
                         </Show>
                     </div>

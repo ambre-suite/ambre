@@ -410,11 +410,12 @@ impl Composer {
             let size = crate::ui::uploads::size_label(file.size);
             (format!("{} ({size}) {REMOVE_MARK}", file.name), true)
         });
-        let uploading = self
-            .uploads
-            .uploading(shown)
-            .into_iter()
-            .map(|name| (format!("{name}, {UPLOADING}"), false));
+        let uploading = self.uploads.uploading(shown).into_iter().map(|name| {
+            (
+                format!("{name}, {}", ambre_commands::shown(&UPLOADING)),
+                false,
+            )
+        });
         let chips: Vec<(String, bool)> = ready.chain(uploading).collect();
         let mut x = SPACE_8;
         for (index, (label, removable)) in chips.into_iter().enumerate() {

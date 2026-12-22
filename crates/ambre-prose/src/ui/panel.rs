@@ -13,7 +13,7 @@
 // (`PROSE-UI-252`).
 // ============================================================================
 
-use ambre_commands::{Property, Reach};
+use ambre_commands::{Property, Reach, words};
 use ambre_core::index::Pos;
 use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, Properties, StaticKey};
 
@@ -88,44 +88,41 @@ pub const MARGIN_RIGHT: StaticKey<Properties> = StaticKey::new("prose.page.margi
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
-    ($($title_fn:ident: $id:expr, $label:literal, $fr:literal;)*) => {
+    ($($title_fn:ident: $id:expr, $title:expr;)*) => {
 
         /// Every property the page's panel edits, described once.
         pub const PROPERTIES: &[Property] = &[
-            $(Property { id: $id, title: ambre_commands::TitleWords { en: $label, fr: $fr }, icon: None },)*
+            $(Property { id: $id, title: $title, icon: None },)*
         ];
     };
 }
 
 properties! {
-    PAPER: PAPER, "Paper", "Papier";
-    ORIENTATION: ORIENTATION, "Orientation", "Orientation";
-    MARGIN_TOP: MARGIN_TOP, "Top margin", "Marge haute";
-    MARGIN_BOTTOM: MARGIN_BOTTOM, "Bottom margin", "Marge basse";
-    MARGIN_LEFT: MARGIN_LEFT, "Left margin", "Marge gauche";
-    MARGIN_RIGHT: MARGIN_RIGHT, "Right margin", "Marge droite";
-    FONT: FONT, "Font", "Police";
-    SIZE: SIZE, "Font size", "Taille de police";
-    SCRIPT: SCRIPT, "Position", "Position";
-    COLOUR: COLOUR, "Text colour", "Couleur du texte";
-    HIGHLIGHT: HIGHLIGHT, "Highlight", "Surlignage";
-    ALIGN: ALIGN, "Alignment", "Alignement";
-    LINE_SPACING: LINE_SPACING, "Line spacing", "Interligne";
-    INDENT_LEFT: INDENT_LEFT, "Left indent", "Retrait gauche";
-    INDENT_FIRST: INDENT_FIRST, "First-line indent", "Retrait de premi\u{e8}re ligne";
-    LONE_LINES: LONE_LINES, "Widows and orphans", "Veuves et orphelines";
-    INDENT_OUT: INDENT_OUT, "Decrease indent", "Diminuer le retrait";
-    INDENT_IN: INDENT_IN, "Increase indent", "Augmenter le retrait";
-    KIND: KIND, "Paragraph style", "Style de paragraphe";
-    BODY_FONT: BODY_FONT, "Body font", "Police du corps";
-    HEADING_FONT: HEADING_FONT, "Heading font", "Police des titres";
+    PAPER: PAPER, words!("Paper");
+    ORIENTATION: ORIENTATION, words!("Orientation");
+    MARGIN_TOP: MARGIN_TOP, words!("Top margin");
+    MARGIN_BOTTOM: MARGIN_BOTTOM, words!("Bottom margin");
+    MARGIN_LEFT: MARGIN_LEFT, words!("Left margin");
+    MARGIN_RIGHT: MARGIN_RIGHT, words!("Right margin");
+    FONT: FONT, words!("Font");
+    SIZE: SIZE, words!("Font size");
+    SCRIPT: SCRIPT, words!("Position");
+    COLOUR: COLOUR, words!("Text colour");
+    HIGHLIGHT: HIGHLIGHT, words!("Highlight");
+    ALIGN: ALIGN, words!("Alignment");
+    LINE_SPACING: LINE_SPACING, words!("Line spacing");
+    INDENT_LEFT: INDENT_LEFT, words!("Left indent");
+    INDENT_FIRST: INDENT_FIRST, words!("First-line indent");
+    LONE_LINES: LONE_LINES, words!("Widows and orphans");
+    INDENT_OUT: INDENT_OUT, words!("Decrease indent");
+    INDENT_IN: INDENT_IN, words!("Increase indent");
+    KIND: KIND, words!("Paragraph style");
+    BODY_FONT: BODY_FONT, words!("Body font");
+    HEADING_FONT: HEADING_FONT, words!("Heading font");
 }
 
 /// The title of a property no table describes.
-const UNNAMED_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Property",
-    fr: "Propri\u{e9}t\u{e9}",
-};
+const UNNAMED_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Property");
 
 /// What [`property`] answers for an id no table describes. Every id the
 /// panel names is in the table, which a wasm test holds.
@@ -175,9 +172,9 @@ impl PanelKind {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Self::Page => ambre_commands::tr!("Document", "Document"),
-            Self::Caret => ambre_commands::tr!("Caret", "Curseur"),
-            Self::Text => ambre_commands::tr!("Selection", "S\u{e9}lection"),
+            Self::Page => ambre_commands::tr!("Document"),
+            Self::Caret => ambre_commands::tr!("Caret"),
+            Self::Text => ambre_commands::tr!("Selection"),
         }
     }
 
@@ -187,16 +184,10 @@ impl PanelKind {
     #[must_use]
     pub fn subtitle(self, words: Option<Count<Words>>, caret: Option<Pos<Flow>>) -> String {
         match self {
-            Self::Page => ambre_commands::tr!("nothing in focus", "rien n'a le focus").to_owned(),
+            Self::Page => ambre_commands::tr!("nothing in focus").to_owned(),
             Self::Caret => caret.map_or_else(
-                || ambre_commands::tr!("no selection", "aucune s\u{e9}lection").to_owned(),
-                |at| {
-                    ambre_commands::trf!(
-                        "no selection \u{b7} paragraph {}",
-                        "aucune s\u{e9}lection \u{b7} paragraphe {}",
-                        at.to_usize() + 1
-                    )
-                },
+                || ambre_commands::tr!("no selection").to_owned(),
+                |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
             ),
             Self::Text => words.map_or_else(String::new, |n| {
                 let n = n.get();
@@ -381,17 +372,11 @@ pub enum TextValue {
 pub const LONE_CHOICES: [(crate::message::LoneLines, ambre_commands::TitleWords); 2] = [
     (
         crate::message::LoneLines::Guarded,
-        ambre_commands::TitleWords {
-            en: "Avoided",
-            fr: "\u{c9}vit\u{e9}es",
-        },
+        ambre_commands::words!("Avoided"),
     ),
     (
         crate::message::LoneLines::Allowed,
-        ambre_commands::TitleWords {
-            en: "Allowed",
-            fr: "Permises",
-        },
+        ambre_commands::words!("Allowed"),
     ),
 ];
 
@@ -401,41 +386,26 @@ pub const LINE_SPACINGS: [(
 ); 6] = {
     use crate::message::{LineHeight, LineSpacingMultiple};
     [
-        (
-            None,
-            ambre_commands::TitleWords {
-                en: "Default",
-                fr: "Par d\u{e9}faut",
-            },
-        ),
+        (None, ambre_commands::words!("Default")),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::SINGLE)),
-            ambre_commands::TitleWords { en: "1", fr: "1" },
+            ambre_commands::words!("1"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::SEEDED)),
-            ambre_commands::TitleWords {
-                en: "1.1",
-                fr: "1,1",
-            },
+            ambre_commands::words!("1.1"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_FIFTEEN)),
-            ambre_commands::TitleWords {
-                en: "1.15",
-                fr: "1,15",
-            },
+            ambre_commands::words!("1.15"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::ONE_AND_HALF)),
-            ambre_commands::TitleWords {
-                en: "1.5",
-                fr: "1,5",
-            },
+            ambre_commands::words!("1.5"),
         ),
         (
             Some(LineHeight::Multiple(LineSpacingMultiple::DOUBLE)),
-            ambre_commands::TitleWords { en: "2", fr: "2" },
+            ambre_commands::words!("2"),
         ),
     ]
 };
@@ -445,38 +415,23 @@ pub const LINE_SPACINGS: [(
 pub const KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5] = [
     (
         crate::message::ParagraphKind::Body,
-        ambre_commands::TitleWords {
-            en: "Body",
-            fr: "Corps",
-        },
+        ambre_commands::words!("Body"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H1),
-        ambre_commands::TitleWords {
-            en: "Heading 1",
-            fr: "Titre 1",
-        },
+        ambre_commands::words!("Heading 1"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H2),
-        ambre_commands::TitleWords {
-            en: "Heading 2",
-            fr: "Titre 2",
-        },
+        ambre_commands::words!("Heading 2"),
     ),
     (
         crate::message::ParagraphKind::Quote,
-        ambre_commands::TitleWords {
-            en: "Quote",
-            fr: "Citation",
-        },
+        ambre_commands::words!("Quote"),
     ),
     (
         crate::message::ParagraphKind::List(crate::message::ListStyle::Bullet),
-        ambre_commands::TitleWords {
-            en: "List",
-            fr: "Liste",
-        },
+        ambre_commands::words!("List"),
     ),
 ];
 
@@ -484,38 +439,23 @@ pub const KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5
 pub const BAR_KINDS: [(crate::message::ParagraphKind, ambre_commands::TitleWords); 5] = [
     (
         crate::message::ParagraphKind::Body,
-        ambre_commands::TitleWords {
-            en: "Body",
-            fr: "Corps",
-        },
+        ambre_commands::words!("Body"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H1),
-        ambre_commands::TitleWords {
-            en: "Heading 1",
-            fr: "Titre 1",
-        },
+        ambre_commands::words!("Heading 1"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H2),
-        ambre_commands::TitleWords {
-            en: "Heading 2",
-            fr: "Titre 2",
-        },
+        ambre_commands::words!("Heading 2"),
     ),
     (
         crate::message::ParagraphKind::Heading(crate::message::HeadingLevel::H3),
-        ambre_commands::TitleWords {
-            en: "Heading 3",
-            fr: "Titre 3",
-        },
+        ambre_commands::words!("Heading 3"),
     ),
     (
         crate::message::ParagraphKind::Quote,
-        ambre_commands::TitleWords {
-            en: "Quote",
-            fr: "Citation",
-        },
+        ambre_commands::words!("Quote"),
     ),
 ];
 
@@ -581,24 +521,15 @@ pub fn bar_style_words(
 pub const LISTS: [(crate::message::ListStyle, ambre_commands::TitleWords); 3] = [
     (
         crate::message::ListStyle::Bullet,
-        ambre_commands::TitleWords {
-            en: "Bulleted list",
-            fr: "Liste \u{e0} puces",
-        },
+        ambre_commands::words!("Bulleted list"),
     ),
     (
         crate::message::ListStyle::Ordered(crate::message::OrderedStyle::Decimal),
-        ambre_commands::TitleWords {
-            en: "Numbered list",
-            fr: "Liste num\u{e9}rot\u{e9}e",
-        },
+        ambre_commands::words!("Numbered list"),
     ),
     (
         crate::message::ListStyle::Todo(crate::message::TodoMark::Open),
-        ambre_commands::TitleWords {
-            en: "Checklist",
-            fr: "Liste de t\u{e2}ches",
-        },
+        ambre_commands::words!("Checklist"),
     ),
 ];
 
@@ -636,9 +567,9 @@ impl Paper {
         match self {
             Self::A4 => "A4",
             Self::A5 => "A5",
-            Self::Letter => ambre_commands::tr!("Letter", "Lettre US"),
-            Self::Legal => ambre_commands::tr!("Legal", "L\u{e9}gal US"),
-            Self::Other => ambre_commands::tr!("Custom", "Personnalis\u{e9}"),
+            Self::Letter => ambre_commands::tr!("Letter"),
+            Self::Legal => ambre_commands::tr!("Legal"),
+            Self::Other => ambre_commands::tr!("Custom"),
         }
     }
 
@@ -650,14 +581,8 @@ impl Paper {
         match self {
             Self::A4 => "A4 \u{b7} 21 \u{d7} 29.7 cm",
             Self::A5 => "A5 \u{b7} 14.8 \u{d7} 21 cm",
-            Self::Letter => ambre_commands::tr!(
-                "Letter \u{b7} 21.59 \u{d7} 27.94 cm",
-                "Lettre US \u{b7} 21,59 \u{d7} 27,94 cm"
-            ),
-            Self::Legal => ambre_commands::tr!(
-                "Legal \u{b7} 21.59 \u{d7} 35.56 cm",
-                "L\u{e9}gal US \u{b7} 21,59 \u{d7} 35,56 cm"
-            ),
+            Self::Letter => ambre_commands::tr!("Letter \u{b7} 21.59 \u{d7} 27.94 cm"),
+            Self::Legal => ambre_commands::tr!("Legal \u{b7} 21.59 \u{d7} 35.56 cm"),
             Self::Other => self.label(),
         }
     }

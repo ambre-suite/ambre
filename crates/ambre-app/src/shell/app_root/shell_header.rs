@@ -57,10 +57,7 @@ pub(super) fn ShellHeader(
     let (app_name, search_label) = match booted {
         Some(DocType::Murmure) => (
             Some("Murmure"),
-            Some(ambre_chrome::commands::tr!(
-                "Search or go to\u{2026}",
-                "Rechercher ou aller \u{e0}\u{2026}"
-            )),
+            Some(ambre_chrome::commands::tr!("Search or go to\u{2026}")),
         ),
         _ => (None, None),
     };
@@ -114,7 +111,7 @@ pub(super) fn ShellHeader(
             <Show when=move || current_doc.get().is_some()>
                 <ambre_chrome::PrimaryButton
                     icon=icondata::LuShare
-                    label=ambre_chrome::commands::tr!("Share", "Partager")
+                    label=ambre_chrome::commands::tr!("Share")
                     expanded=share_open
                     on_press=Callback::new(move |()| share_open.set(ambre_chrome::Openness::Open))
                 />
@@ -171,7 +168,7 @@ pub(crate) fn AccountMenu(
     let limits = use_context::<crate::shell::LimitsContext>();
     view! {
             <ambre_chrome::HeaderMenu
-                label=ambre_chrome::commands::tr!("Account", "Compte")
+                label=ambre_chrome::commands::tr!("Account")
                 class={StaticKey::<ambre_core::CssClasses>::new("ambre-account-menu")}
                 trigger={move || {
                     // The user's initials on their identity colour, the
@@ -179,7 +176,7 @@ pub(crate) fn AccountMenu(
                     view! {
                         <span
                             class="ambre-avatar"
-                            title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())
+                            title=move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out").to_owned())
                             style:background=move || me.get().map(|user| ambre_draw::peer_rgb(&user).to_string())
                             style:color=move || me.get().map(|user| ambre_draw::peer_rgb(&user).initials_ink().to_string())
                         >
@@ -193,7 +190,7 @@ pub(crate) fn AccountMenu(
                 // the member list of the open document holds for this user
                 // (`CHROME-310`).
                 <div class="ambre-menu-who">
-                    <b>{move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out", "D\u{e9}connect\u{e9}").to_owned())}</b>
+                    <b>{move || username.get().map(ambre_core::Validated::into_string).unwrap_or_else(|| ambre_chrome::commands::tr!("Signed out").to_owned())}</b>
                     {move || members.with(|list| own_address(list, me.get())).map(|address| view! { <small class="ambre-menu-address">{address.as_str().to_owned()}</small> })}
                 </div>
                 <hr class="ambre-menu-sep" />
@@ -206,30 +203,30 @@ pub(crate) fn AccountMenu(
                     on:click=move |_| settings_open.set(ambre_chrome::Openness::Open)
                 >
                     <Icon icon=icondata::LuSlidersVertical />
-                    <span>{ambre_chrome::commands::tr!("Settings", "Param\u{e8}tres")}</span>
+                    <span>{ambre_chrome::commands::tr!("Settings")}</span>
                     <ambre_chrome::Kbd binding=super::super::header::SETTINGS_CHORD />
                 </button>
                 <button role="menuitem" class="ambre-menu-item ambre-menu-theme" on:click=toggle_theme>
                     <Icon icon=icondata::LuMoon />
-                    <span>{ambre_chrome::commands::tr!("Theme", "Th\u{e8}me")}</span>
+                    <span>{ambre_chrome::commands::tr!("Theme")}</span>
                     <span class="ambre-menu-value">
                         {move || if theme_sig.get() == ambre_canvas::Theme::Dark {
-                            ambre_chrome::commands::tr!("dark", "sombre")
+                            ambre_chrome::commands::tr!("dark")
                         } else {
-                            ambre_chrome::commands::tr!("light", "clair")
+                            ambre_chrome::commands::tr!("light")
                         }}
                     </span>
                 </button>
                 {passphrase.map(|open| view! {
                     <button role="menuitem" class="ambre-menu-item ambre-change-passphrase" aria-haspopup="dialog" on:click=move |_| open.run(())>
                         <Icon icon=icondata::LuKeyRound />
-                        <span>{ambre_chrome::commands::tr!("Change passphrase...", "Changer la phrase de passe...")}</span>
+                        <span>{ambre_chrome::commands::tr!("Change passphrase...")}</span>
                     </button>
                 })}
                 <hr class="ambre-menu-sep" />
                 <button role="menuitem" class="ambre-menu-item ambre-menu-sign-out" on:click=sign_out>
                     <Icon icon=icondata::LuLogOut />
-                    <span>{ambre_chrome::commands::tr!("Sign out", "Se d\u{e9}connecter")}</span>
+                    <span>{ambre_chrome::commands::tr!("Sign out")}</span>
                 </button>
             </ambre_chrome::HeaderMenu>
     }
@@ -311,16 +308,13 @@ pub(super) fn gone_card(
         });
         let (head, body) = match listed {
             Some((name, at)) => (
-                ambre_chrome::commands::tr!(
-                    "This document was deleted",
-                    "Ce document a \u{e9}t\u{e9} supprim\u{e9}"
-                ),
+                ambre_chrome::commands::tr!("This document was deleted"),
                 view! {
                     {crate::limits::rule_sentence(retention)}
                     " "
                     <b>{ambre_chrome::ComposedName::or_placeholder(name.as_ref()).into_view()}</b>
                     {[
-                        ambre_chrome::commands::tr!(" expired on ", " a expir\u{e9} le "),
+                        ambre_chrome::commands::tr!(" expired on "),
                         &at.map(|at| crate::limits::Date::of(at).long()).unwrap_or_default(),
                         ".",
                     ]
@@ -329,14 +323,10 @@ pub(super) fn gone_card(
                 .into_any(),
             ),
             None => (
-                ambre_chrome::commands::tr!(
-                    "This document cannot be opened",
-                    "Ce document ne peut pas s'ouvrir"
-                ),
+                ambre_chrome::commands::tr!("This document cannot be opened"),
                 [
                     ambre_chrome::commands::tr!(
-                        "It does not exist, you have no access to it, or it expired: ",
-                        "Il n'existe pas, vous n'y avez pas acc\u{e8}s, ou il a expir\u{e9}\u{a0}: "
+                        "It does not exist, you have no access to it, or it expired: "
                     ),
                     &crate::limits::rule_clause(retention),
                 ]
@@ -351,7 +341,7 @@ pub(super) fn gone_card(
                     <p>{body}</p>
                     <a class="ambre-gone-home" href="/" rel="external">
                         <Icon icon=icondata::LuHouse />
-                        {ambre_chrome::commands::tr!("Ambre home", "Accueil Ambre")}
+                        {ambre_chrome::commands::tr!("Ambre home")}
                     </a>
                 </div>
             </div>
@@ -497,7 +487,7 @@ pub(crate) fn HeaderTitle(
     });
     view! {
         <ambre_chrome::HeaderMenu
-            label=ambre_chrome::commands::tr!("Ambre menu", "Menu Ambre")
+            label=ambre_chrome::commands::tr!("Ambre menu")
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-brand")}
             request=if file_menu.is_some() { ambre_chrome::MenuRequest::Export } else { ambre_chrome::MenuRequest::None }
             trigger={move || view! {
@@ -525,7 +515,7 @@ pub(crate) fn HeaderTitle(
                 None => view! {
                         <a role="menuitem" class="ambre-menu-item ambre-menu-home" href="/" on:click=move |ev| go_home.run(ev)>
                             <Icon icon=icondata::LuLayoutGrid />
-                            <span>{ambre_chrome::commands::tr!("All documents", "Tous les documents")}</span>
+                            <span>{ambre_chrome::commands::tr!("All documents")}</span>
                         </a>
                         {palette.map(|command| {
                             let id = command.id;
@@ -555,7 +545,7 @@ pub(crate) fn HeaderTitle(
                             on:click=move |_| about_open.set(ambre_chrome::Openness::Open)
                         >
                             <Icon icon=icondata::LuCircleHelp />
-                            <span>{ambre_chrome::commands::tr!("About Ambre", "\u{c0} propos d'Ambre")}</span>
+                            <span>{ambre_chrome::commands::tr!("About Ambre")}</span>
                         </button>
                 }
                 .into_any(),
@@ -609,7 +599,7 @@ fn HeaderPeers(
             let names: Vec<&str> = shown.iter().map(|(_, name)| name.as_str()).collect();
             let title = format!(
                 "{} {}",
-                ambre_chrome::commands::tr!("Also in the document:", "\u{c9}galement dans le document\u{a0}:"),
+                ambre_chrome::commands::tr!("Also in the document:"),
                 names.join(", ")
             );
             let avatars = shown
@@ -646,7 +636,7 @@ fn DocProperties(
             view! {
                 <ambre_chrome::IconButton
                     icon=icondata::LuSlidersVertical
-                    label=Signal::stored(ambre_chrome::commands::tr!("Document properties", "Propri\u{e9}t\u{e9}s du document").to_owned())
+                    label=Signal::stored(ambre_chrome::commands::tr!("Document properties").to_owned())
                     class="ambre-doc-props"
                     look=ambre_chrome::IconLook::Ghost
                     on_press=Callback::new(move |()| {
@@ -716,7 +706,7 @@ fn DocNameField(
             spellcheck="false"
             autocomplete="off"
             node_ref=field
-            aria-label=ambre_chrome::commands::tr!("Document name", "Nom du document")
+            aria-label=ambre_chrome::commands::tr!("Document name")
             readonly=on_rename.is_none()
             placeholder=ambre_chrome::ComposedName::untitled_hint()
             prop:value=stored_text

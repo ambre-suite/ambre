@@ -19,7 +19,7 @@ pub struct LocaleView {
 fn spelled(locale: &DocumentLocale) -> &str {
     locale
         .as_str()
-        .unwrap_or(ambre_commands::tr!("no language", "aucune langue"))
+        .unwrap_or(ambre_commands::tr!("no language"))
 }
 
 /// The notice a view shows when it formats in a locale other than the
@@ -30,7 +30,6 @@ pub fn locale_notice(view: &LocaleView) -> Option<String> {
     view.reader.shows_another(&view.document).then(|| {
         ambre_commands::trf!(
             "Numbers shown in {}; the document is in {}",
-            "Nombres affich\u{e9}s en {}\u{a0}; le document est en {}",
             spelled(view.reader.shown(&view.document)),
             spelled(&view.document)
         )

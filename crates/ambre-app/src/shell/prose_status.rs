@@ -41,8 +41,8 @@ pub(crate) fn ProseFigures(
         // ruler glyph of the mockup.
         <ambre_chrome::ViewToggle
             icon=icondata::LuRulerDimensionLine
-            label=ambre_chrome::commands::tr!("Ruler", "R\u{e8}gle")
-            title=ambre_chrome::commands::tr!("Show the ruler", "Afficher la r\u{e8}gle")
+            label=ambre_chrome::commands::tr!("Ruler")
+            title=ambre_chrome::commands::tr!("Show the ruler")
             pressed=Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(signals.ruler_shown.get() == RulerShown::Shown)
             })
@@ -52,8 +52,8 @@ pub(crate) fn ProseFigures(
         // `PROSE-UI-297`).
         <ambre_chrome::ViewToggle
             icon=icondata::LuSquareSplitVertical
-            label=ambre_chrome::commands::tr!("Page breaks", "Sauts de page")
-            title=ambre_chrome::commands::tr!("Show the page breaks", "Afficher les sauts de page")
+            label=ambre_chrome::commands::tr!("Page breaks")
+            title=ambre_chrome::commands::tr!("Show the page breaks")
             pressed=Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(signals.page_breaks.get() == PageBreaks::Shown)
             })
@@ -65,7 +65,7 @@ pub(crate) fn ProseFigures(
         <ambre_chrome::ZoomChip
             zoom=zoom
             range=ambre_prose::ui::zoom::ZOOM_RANGE
-            title=ambre_chrome::commands::tr!("Page zoom", "Zoom de la page")
+            title=ambre_chrome::commands::tr!("Page zoom")
             app="Prose"
             foot=ambre_prose::chrome::zoom_foot(signals)
             on_command=Callback::new(move |id| signals.format.set(Some(id)))

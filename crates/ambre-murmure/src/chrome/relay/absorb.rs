@@ -69,26 +69,14 @@ impl MurmureRelay {
             let direct = s.is_direct(channel_id);
             let name = s.name_of(channel_id);
             let title = match (direct, mention, name) {
-                (true, _, Some(name)) => ambre_commands::trf!(
-                    "New message from {}",
-                    "Nouveau message de {}",
-                    name.as_str()
-                ),
-                (true, _, None) => {
-                    ambre_commands::tr!("New direct message", "Nouveau message direct").to_owned()
-                }
+                (true, _, Some(name)) => ambre_commands::trf!("New message from {}", name.as_str()),
+                (true, _, None) => ambre_commands::tr!("New direct message").to_owned(),
                 (false, MentionState::Mentioned, Some(name)) => {
-                    ambre_commands::trf!(
-                        "You were mentioned in {}",
-                        "Vous avez \u{e9}t\u{e9} mentionn\u{e9} dans {}",
-                        name.as_str()
-                    )
+                    ambre_commands::trf!("You were mentioned in {}", name.as_str())
                 }
-                (false, MentionState::Mentioned, None) => ambre_commands::tr!(
-                    "You were mentioned",
-                    "Vous avez \u{e9}t\u{e9} mentionn\u{e9}"
-                )
-                .to_owned(),
+                (false, MentionState::Mentioned, None) => {
+                    ambre_commands::tr!("You were mentioned").to_owned()
+                }
                 (false, MentionState::Unmentioned, _) => return None,
             };
             Some(Notice {

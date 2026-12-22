@@ -56,14 +56,12 @@ impl MenuNote {
     /// The words a person reads at the foot of the menu.
     fn words(self) -> &'static str {
         match self {
-            Self::AfterClipboard => ambre_commands::tr!(
-                "After the clipboard, each row is also in the context panel.",
-                "Apr\u{e8}s le presse-papiers, chaque ligne est aussi dans le panneau contextuel."
-            ),
-            Self::ClipboardOnly => ambre_commands::tr!(
-                "Nothing selected: only the clipboard applies.",
-                "Rien de s\u{e9}lectionn\u{e9}\u{a0}: seul le presse-papiers s'applique."
-            ),
+            Self::AfterClipboard => {
+                ambre_commands::tr!("After the clipboard, each row is also in the context panel.")
+            }
+            Self::ClipboardOnly => {
+                ambre_commands::tr!("Nothing selected: only the clipboard applies.")
+            }
         }
     }
 }
@@ -450,7 +448,7 @@ pub fn ContextMenu(
         // the count of the selection, and a close button. The stylesheet
         // hides it on a desktop, where the menu floats (`CHROME-359`).
         let head = title.map(|title| {
-            let close = ambre_commands::tr!("Close", "Fermer");
+            let close = ambre_commands::tr!("Close");
             view! {
                 <li class="ambre-ctx-sheet-head" role="presentation">
                     <span class="ambre-ctx-sheet-grab" aria-hidden="true"></span>
@@ -478,7 +476,7 @@ pub fn ContextMenu(
                 class="ambre-ctx-menu"
                 role="menu"
                 aria-orientation="vertical"
-                aria-label=ambre_commands::tr!("Context menu", "Menu contextuel")
+                aria-label=ambre_commands::tr!("Context menu")
                 tabindex="-1"
                 style:left=move || format!("{}px", menu_at.get().x.get())
                 style:top=move || format!("{}px", menu_at.get().y.get())

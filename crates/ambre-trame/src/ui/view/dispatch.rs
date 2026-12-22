@@ -92,8 +92,7 @@ impl TrameView {
             TrameEvent::UndecodableRecords => {
                 tracing::warn!("[UI] Trame met a register it cannot decode");
                 self.text_input.announce(ambre_commands::tr!(
-                    "Some formatting in this workbook could not be read.",
-                    "Une partie de la mise en forme de ce classeur n'a pas pu \u{ea}tre lue."
+                    "Some formatting in this workbook could not be read."
                 ));
             }
             // Shared filter (`trame-shared-filter`): track the filtered column for the funnel

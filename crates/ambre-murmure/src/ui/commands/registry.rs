@@ -84,107 +84,47 @@ pub const SHOW_SPACE: [StaticKey<Commands>; 9] = [
     StaticKey::<Commands>::new("murmure.navigate.space_9"),
 ];
 
-const SHOW_SPACE_1_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 1",
-    fr: "Afficher l'espace 1",
-};
-const SHOW_SPACE_2_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 2",
-    fr: "Afficher l'espace 2",
-};
-const SHOW_SPACE_3_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 3",
-    fr: "Afficher l'espace 3",
-};
-const SHOW_SPACE_4_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 4",
-    fr: "Afficher l'espace 4",
-};
-const SHOW_SPACE_5_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 5",
-    fr: "Afficher l'espace 5",
-};
-const SHOW_SPACE_6_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 6",
-    fr: "Afficher l'espace 6",
-};
-const SHOW_SPACE_7_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 7",
-    fr: "Afficher l'espace 7",
-};
-const SHOW_SPACE_8_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 8",
-    fr: "Afficher l'espace 8",
-};
-const SHOW_SPACE_9_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Show space 9",
-    fr: "Afficher l'espace 9",
-};
+const SHOW_SPACE_1_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 1");
+const SHOW_SPACE_2_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 2");
+const SHOW_SPACE_3_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 3");
+const SHOW_SPACE_4_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 4");
+const SHOW_SPACE_5_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 5");
+const SHOW_SPACE_6_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 6");
+const SHOW_SPACE_7_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 7");
+const SHOW_SPACE_8_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 8");
+const SHOW_SPACE_9_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Show space 9");
 
-const PALETTE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Command palette",
-    fr: "Palette de commandes",
-};
+const PALETTE_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Command palette");
 
-const NEXT_ACTIVITY_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Next channel with activity",
-    fr: "Canal actif suivant",
-};
+const NEXT_ACTIVITY_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Next channel with activity");
 
-const PREVIOUS_ACTIVITY_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Previous channel with activity",
-    fr: "Canal actif pr\u{e9}c\u{e9}dent",
-};
+const PREVIOUS_ACTIVITY_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Previous channel with activity");
 
-const MARK_ALL_READ_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Mark everything read",
-    fr: "Tout marquer comme lu",
-};
+const MARK_ALL_READ_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Mark everything read");
 
-pub(crate) const SEARCH_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Search messages",
-    fr: "Rechercher dans les messages",
-};
+pub(crate) const SEARCH_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Search messages");
 
-const REPLY_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Reply in thread",
-    fr: "R\u{e9}pondre dans le fil",
-};
+const REPLY_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Reply in thread");
 
-const MARK_UNREAD_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Mark unread",
-    fr: "Marquer comme non lu",
-};
+const MARK_UNREAD_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Mark unread");
 
-const REACT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Add reaction",
-    fr: "Ajouter une r\u{e9}action",
-};
+const REACT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Add reaction");
 
-const COPY_TEXT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Copy text",
-    fr: "Copier le texte",
-};
+const COPY_TEXT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Copy text");
 
-const EDIT_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Edit message",
-    fr: "Modifier le message",
-};
+const EDIT_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Edit message");
 
-pub(crate) const DELETE_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Delete message",
-    fr: "Supprimer le message",
-};
+pub(crate) const DELETE_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Delete message");
 
-const JOIN_CALL_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Join call",
-    fr: "Rejoindre l'appel",
-};
+const JOIN_CALL_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Join call");
 
-pub(crate) const KEYS_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Keyboard shortcuts",
-    fr: "Raccourcis clavier",
-};
+pub(crate) const KEYS_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Keyboard shortcuts");
 
 /// Every command Murmure contributes, described once.
 pub const COMMANDS: &[Command] = &[
@@ -493,12 +433,12 @@ impl KeyPlace {
     /// The words the list shows for the place.
     pub fn words(self) -> &'static str {
         match self {
-            Self::Anywhere => ambre_commands::tr!("Anywhere", "Partout"),
-            Self::List => ambre_commands::tr!("The message list", "La liste des messages"),
-            Self::ThreadList => ambre_commands::tr!("The list of a thread", "La liste d'un fil"),
-            Self::Composer => ambre_commands::tr!("The composer", "La zone de saisie"),
+            Self::Anywhere => ambre_commands::tr!("Anywhere"),
+            Self::List => ambre_commands::tr!("The message list"),
+            Self::ThreadList => ambre_commands::tr!("The list of a thread"),
+            Self::Composer => ambre_commands::tr!("The composer"),
             Self::ThreadComposer => {
-                ambre_commands::tr!("The composer of a thread", "La zone de saisie d'un fil")
+                ambre_commands::tr!("The composer of a thread")
             }
         }
     }
@@ -535,66 +475,54 @@ pub const EMOJI_KEY: KeyBinding = KeyBinding::primary(KeyChar::new(';'));
 pub const REGION_KEYS: &[RegionKey] = &[
     region_key(
         KeyBinding::shift(Key::PageUp),
-        ambre_commands::words!(
-            "Jump to the first unread message",
-            "Aller au premier message non lu"
-        ),
+        ambre_commands::words!("Jump to the first unread message"),
         KeyPlace::List,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Escape),
-        ambre_commands::words!("Mark the channel read", "Marquer le canal comme lu"),
+        ambre_commands::words!("Mark the channel read"),
         KeyPlace::List,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Escape),
-        ambre_commands::words!("Close the thread", "Fermer le fil"),
+        ambre_commands::words!("Close the thread"),
         KeyPlace::ThreadList,
     ),
     region_key(
         KeyBinding::shift(Key::F(FunctionKey::F10)),
-        ambre_commands::words!(
-            "Open the actions of the focused message",
-            "Ouvrir les actions du message s\u{e9}lectionn\u{e9}"
-        ),
+        ambre_commands::words!("Open the actions of the focused message"),
         KeyPlace::List,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Enter),
-        ambre_commands::words!("Send", "Envoyer"),
+        ambre_commands::words!("Send"),
         KeyPlace::Composer,
     ),
     region_key(
         KeyBinding::shift(Key::Enter),
-        ambre_commands::words!("Break the line", "Aller \u{e0} la ligne"),
+        ambre_commands::words!("Break the line"),
         KeyPlace::Composer,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::ArrowUp),
-        ambre_commands::words!(
-            "Edit your last message, from an empty composer",
-            "Modifier votre dernier message, depuis une zone de saisie vide"
-        ),
+        ambre_commands::words!("Edit your last message, from an empty composer"),
         KeyPlace::Composer,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::NONE, Key::Escape),
-        ambre_commands::words!("Cancel the edit", "Annuler la modification"),
+        ambre_commands::words!("Cancel the edit"),
         KeyPlace::Composer,
     ),
     // Unshifted on a QWERTY and on a French keyboard alike, and a chord no
     // browser services.
     region_key(
         EMOJI_KEY,
-        ambre_commands::words!("Insert an emoji", "Ins\u{e9}rer un emoji"),
+        ambre_commands::words!("Insert an emoji"),
         KeyPlace::Composer,
     ),
     region_key(
         KeyBinding::new(ModifierKeys::ALT, Key::Enter),
-        ambre_commands::words!(
-            "Also send the reply to the channel",
-            "Envoyer aussi la r\u{e9}ponse dans le canal"
-        ),
+        ambre_commands::words!("Also send the reply to the channel"),
         KeyPlace::ThreadComposer,
     ),
 ];

@@ -314,15 +314,18 @@ fn the_edit_marker_is_a_span_no_body_takes() {
     let span = row.edited.expect("a marker");
     assert_eq!(
         row.body.get(span.start.to_usize()..span.end.to_usize()),
-        Some(EDITED)
+        Some(ambre_commands::shown(&EDITED))
     );
     let faked = message(
         Id::<User>::mint(),
         Instant::<Authored>::new(0),
-        &format!("fixed {EDITED}"),
+        &format!("fixed {}", ambre_commands::shown(&EDITED)),
     );
     let row = words(&faked, false);
-    assert_eq!(row.body, format!("fixed {EDITED}"));
+    assert_eq!(
+        row.body,
+        format!("fixed {}", ambre_commands::shown(&EDITED))
+    );
     assert_eq!(row.edited, None);
 }
 
@@ -332,7 +335,10 @@ fn the_edit_marker_is_a_span_no_body_takes() {
 fn an_edited_message_carries_the_marker() {
     let mut edited = message(Id::<User>::mint(), Instant::<Authored>::new(0), "fixed");
     edited.edited = crate::message::Revision::Edited;
-    assert_eq!(words(&edited, false).body, format!("fixed {EDITED}"));
+    assert_eq!(
+        words(&edited, false).body,
+        format!("fixed {}", ambre_commands::shown(&EDITED))
+    );
     let plain = words(
         &message(Id::<User>::mint(), Instant::<Authored>::new(0), "plain"),
         false,

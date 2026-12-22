@@ -193,16 +193,12 @@ pub fn menu_bar_edit(id: StaticKey<Commands>) -> Option<ToileCommand> {
 #[must_use]
 pub fn pdf_options() -> ambre_commands::options::OptionsAsk<ToileCommand> {
     ambre_commands::options::OptionsAsk {
-        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        title: ambre_commands::words!("Export as PDF"),
         notes: vec![
             ambre_commands::words!(
-                "The file holds one page per slide, in the order of the presentation.",
-                "Le fichier contient une page par diapositive, dans l'ordre de la pr\u{e9}sentation."
+                "The file holds one page per slide, in the order of the presentation."
             ),
-            ambre_commands::words!(
-                "A board with no slide prints on one page.",
-                "Un tableau sans diapositive tient sur une page."
-            ),
+            ambre_commands::words!("A board with no slide prints on one page."),
         ],
         questions: ambre_core::index::IdxVec::new(),
         build: Box::new(|_| Some(ToileCommand::export(ToileExport::Pdf))),
@@ -223,7 +219,7 @@ pub enum PngChoice {
 /// always offers first.
 const PNG_BOARD: ambre_commands::options::Choice<PngChoice> = ambre_commands::options::Choice {
     value: PngChoice::Board,
-    words: ambre_commands::words!("The whole board", "Tout le tableau"),
+    words: ambre_commands::words!("The whole board"),
 };
 
 /// The scopes the options dialog of the PNG export offers over one lone
@@ -232,7 +228,7 @@ pub const PNG_SCOPES: &[ambre_commands::options::Choice<PngChoice>] = &[
     PNG_BOARD,
     ambre_commands::options::Choice {
         value: PngChoice::Frame,
-        words: ambre_commands::words!("The selected frame", "Le cadre s\u{e9}lectionn\u{e9}"),
+        words: ambre_commands::words!("The selected frame"),
     },
 ];
 
@@ -258,17 +254,13 @@ pub fn png_options(
         PNG_BOARD_ALONE
     };
     OptionsAsk {
-        title: ambre_commands::words!("Export as a PNG image", "Exporter en image PNG"),
+        title: ambre_commands::words!("Export as a PNG image"),
         notes: vec![ambre_commands::words!(
-            "The image draws two pixels per unit of the board.",
-            "L'image dessine deux pixels par unit\u{e9} du tableau."
+            "The image draws two pixels per unit of the board."
         )],
-        questions: [Question::of(
-            ambre_commands::words!("Image of", "Image de"),
-            scopes,
-        )]
-        .into_iter()
-        .collect(),
+        questions: [Question::of(ambre_commands::words!("Image of"), scopes)]
+            .into_iter()
+            .collect(),
         build: Box::new(move |answers| {
             match Choice::chosen(
                 scopes,

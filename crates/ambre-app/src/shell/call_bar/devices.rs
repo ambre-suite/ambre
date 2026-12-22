@@ -15,7 +15,7 @@ pub(super) fn DevicePanel(
 ) -> impl IntoView {
     let in_call = move || matches!(phase.get(), CallPhase::InCall(_));
     view! {
-        <div class="murmure-call-panel" role="group" aria-label="Call devices">
+        <div class="murmure-call-panel" role="group" aria-label=ambre_chrome::commands::tr!("Call devices")>
             <DeviceChoices />
             {move || in_call().then(|| view! { <CallVolumes relay=relay /> })}
         </div>
@@ -33,13 +33,13 @@ pub(in crate::shell) fn DeviceChoices() -> impl IntoView {
     view! {
             <DeviceSelect
                 kind=DeviceKind::Microphone
-                label=ambre_chrome::commands::tr!("Microphone", "Micro")
+                label=ambre_chrome::commands::tr!("Microphone")
                 entries=Signal::derive(move || panel.get().microphones)
             />
             {move || panel.get().speakers.map(|speakers| view! {
                 <DeviceSelect
                     kind=DeviceKind::Speaker
-                    label=ambre_chrome::commands::tr!("Speaker", "Haut-parleur")
+                    label=ambre_chrome::commands::tr!("Speaker")
                     entries=Signal::derive(move || speakers.clone())
                 />
             })}
@@ -108,9 +108,10 @@ fn CallVolumes(
             .into_iter()
             .map(|member| {
                 let volumes = volumes.clone();
-                let name = relay
-                    .member_name(member)
-                    .map_or_else(|| "a participant".to_owned(), |n| n.as_str().to_owned());
+                let name = relay.member_name(member).map_or_else(
+                    || ambre_chrome::commands::tr!("a participant").to_owned(),
+                    |n| n.as_str().to_owned(),
+                );
                 let drag = ambre_chrome::Debouncer::new();
                 let on_volume = Callback::new(move |text: String| {
                     if let Some(volume) = volume_from_slider(&text) {
@@ -121,7 +122,7 @@ fn CallVolumes(
                     <Slider
                         text=name.clone()
                         of=SliderOf::Volume
-                        name=ambre_chrome::commands::trf!("Volume of {name}", "Volume de {name}")
+                        name=ambre_chrome::commands::trf!("Volume of {name}", name = name)
                         value=Signal::derive(move || slider_of_volume(volumes.get().of(member)))
                         drag=drag
                         on_input=on_volume
@@ -131,12 +132,12 @@ fn CallVolumes(
             .collect_view()
     };
     view! {
-        <div class="murmure-call-volumes" role="group" aria-label="Call volumes">
+        <div class="murmure-call-volumes" role="group" aria-label=ambre_chrome::commands::tr!("Call volumes")>
             {move || offers.then(&volume_rows)}
             <Slider
-                text=ambre_chrome::commands::tr!("Microphone gain", "Gain du micro").to_owned()
+                text=ambre_chrome::commands::tr!("Microphone gain").to_owned()
                 of=SliderOf::Gain
-                name=ambre_chrome::commands::tr!("Microphone gain", "Gain du micro").to_owned()
+                name=ambre_chrome::commands::tr!("Microphone gain").to_owned()
                 value=Signal::derive(move || slider_of_gain(gain_shown.get().factor()))
                 drag=gain_drag
                 on_input=on_gain
@@ -148,11 +149,11 @@ fn CallVolumes(
                     prop:checked=move || gain_checked.get() == Gain::Automatic
                     on:change=on_automatic
                 />
-                {ambre_chrome::commands::tr!("Automatic gain", "Gain automatique")}
+                {ambre_chrome::commands::tr!("Automatic gain")}
             </label>
             <meter
                 class="murmure-call-meter"
-                aria-label=ambre_chrome::commands::tr!("Microphone level", "Niveau du micro")
+                aria-label=ambre_chrome::commands::tr!("Microphone level")
                 min="0"
                 max="1"
                 prop:value=move || f64::from(level.get().get())

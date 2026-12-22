@@ -19,7 +19,7 @@ pub(super) fn name_typed(text: &str) -> Option<Validated<Name>> {
 
 /// The heading of a space whose catalogue names none yet.
 pub(super) const UNNAMED_SPACE: ambre_commands::TitleWords =
-    ambre_commands::words!("Unnamed space", "Espace sans nom");
+    ambre_commands::words!("Unnamed space");
 
 /// The words and the class of one control that asks for a line of text.
 #[derive(Clone, Copy)]
@@ -37,9 +37,9 @@ pub(super) struct PromptWords {
 
 pub(super) const NEW_CHANNEL: PromptWords = PromptWords {
     class: StaticKey::new("murmure-new-channel"),
-    toggle: ambre_commands::words!("Create a channel", "Cr\u{e9}er un canal"),
-    label: ambre_commands::words!("Name of the new channel", "Nom du nouveau canal"),
-    submit: ambre_commands::words!("Create", "Cr\u{e9}er"),
+    toggle: ambre_commands::words!("Create a channel"),
+    label: ambre_commands::words!("Name of the new channel"),
+    submit: ambre_commands::words!("Create"),
 };
 
 /// The form the `+` of a category head opens (`MURMURE-847`).
@@ -56,12 +56,9 @@ pub(super) const SWITCHER_INVITE: PromptWords = PromptWords {
 
 pub(super) const INVITE_TO_SPACE: PromptWords = PromptWords {
     class: StaticKey::new("murmure-space-invite"),
-    toggle: ambre_commands::words!("Invite people", "Inviter des personnes"),
-    label: ambre_commands::words!(
-        "Email of the user to invite",
-        "Adresse e-mail de la personne \u{e0} inviter"
-    ),
-    submit: ambre_commands::words!("Invite", "Inviter"),
+    toggle: ambre_commands::words!("Invite people"),
+    label: ambre_commands::words!("Email of the user to invite"),
+    submit: ambre_commands::words!("Invite"),
 };
 
 /// A toggle that opens a form of one field. A submit hands the words typed

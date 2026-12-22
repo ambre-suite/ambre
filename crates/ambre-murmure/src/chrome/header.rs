@@ -77,7 +77,7 @@ pub fn ChannelHeader(
             <Show when=backs>
                 <ambre_chrome::IconButton
                     icon=icondata::LuChevronLeft
-                    label=Signal::stored(ambre_commands::tr!("Back", "Retour").to_owned())
+                    label=Signal::stored(ambre_commands::tr!("Back").to_owned())
                     look=ambre_chrome::IconLook::Ghost
                     size=ambre_chrome::ControlSize::Large
                     class="murmure-back"
@@ -95,7 +95,7 @@ pub fn ChannelHeader(
             </h2>
             {move || {
                 let topic = if ready.with(Option::is_some) {
-                    Some(ambre_commands::tr!("Only you, for now", "Vous seul, pour l'instant").to_owned())
+                    Some(ambre_commands::tr!("Only you, for now").to_owned())
                 } else {
                     topic.get().map(Validated::into_string).or_else(|| awaiting.get())
                 };
@@ -107,7 +107,7 @@ pub fn ChannelHeader(
                 <Show when=move || has_members.get()>
                     <ambre_chrome::IconButton
                         icon=icondata::LuUsers
-                        label=Signal::stored(ambre_commands::tr!("Members", "Membres").to_owned())
+                        label=Signal::stored(ambre_commands::tr!("Members").to_owned())
                         look=ambre_chrome::IconLook::Ghost
                         size=ambre_chrome::ControlSize::Large
                         class="murmure-members-toggle"
@@ -147,7 +147,7 @@ pub fn ThreadHeader(
     view! {
         <div class="murmure-thread-header">
             <h2 class="murmure-thread-title">
-                {ambre_commands::tr!("Thread", "Fil")}
+                {ambre_commands::tr!("Thread")}
                 <span class="murmure-thread-channel">
                     {move || {
                         name.get()
@@ -158,7 +158,7 @@ pub fn ThreadHeader(
             </h2>
             <ambre_chrome::IconButton
                 icon=icondata::LuX
-                label=Signal::stored(ambre_commands::tr!("Close the thread", "Fermer le fil").to_owned())
+                label=Signal::stored(ambre_commands::tr!("Close the thread").to_owned())
                 look=ambre_chrome::IconLook::Ghost
                 size=ambre_chrome::ControlSize::Large
                 class="murmure-thread-close"
@@ -195,12 +195,12 @@ pub fn MemberList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Int
             <input
                 class="murmure-members-filter"
                 type="search"
-                aria-label=ambre_commands::tr!("Find a member", "Trouver un membre")
-                placeholder=ambre_commands::tr!("Find a member", "Trouver un membre")
+                aria-label=ambre_commands::tr!("Find a member")
+                placeholder=ambre_commands::tr!("Find a member")
                 prop:value=move || query.get()
                 on:input=move |ev| query.set(event_target_value(&ev))
             />
-            <ul aria-label=ambre_commands::tr!("Members", "Membres")>
+            <ul aria-label=ambre_commands::tr!("Members")>
                 {move || {
                     let me = relay.me.get();
                     let here = watchers.get();
@@ -221,7 +221,7 @@ pub fn MemberList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl Int
                                         }
                                     })
                                 });
-                            member_view(member, watching, choose.map(|choose| (choose, ambre_commands::tr!("Message", "\u{c9}crire"))))
+                            member_view(member, watching, choose.map(|choose| (choose, ambre_commands::tr!("Message"))))
                         })
                         .collect_view()
                 }}
@@ -263,19 +263,19 @@ pub fn InviteControl(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl 
                     aria-expanded=move || open.get().aria()
                     on:click=move |_| open.update(|o| *o = o.toggled())
                 >
-                    {ambre_commands::tr!("Invite", "Inviter")}
+                    {ambre_commands::tr!("Invite")}
                 </button>
                 <Show when=move || open.get() == ambre_chrome::Openness::Open>
                     <div class="murmure-invite-picker">
                         <input
                             class="murmure-invite-filter"
                             type="search"
-                            aria-label=ambre_commands::tr!("Find a member to invite", "Trouver un membre \u{e0} inviter")
-                            placeholder=ambre_commands::tr!("Find a member", "Trouver un membre")
+                            aria-label=ambre_commands::tr!("Find a member to invite")
+                            placeholder=ambre_commands::tr!("Find a member")
                             prop:value=move || query.get()
                             on:input=move |ev| query.set(event_target_value(&ev))
                         />
-                        <ul aria-label=ambre_commands::tr!("Invite a member", "Inviter un membre")>
+                        <ul aria-label=ambre_commands::tr!("Invite a member")>
                             {move || {
                                 found()
                                     .into_iter()
@@ -288,7 +288,7 @@ pub fn InviteControl(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl 
                                             open.set(ambre_chrome::Openness::Closed);
                                             query.set(String::new());
                                         });
-                                        member_view(member, Watching::Elsewhere, Some((choose, ambre_commands::tr!("Invite", "Inviter"))))
+                                        member_view(member, Watching::Elsewhere, Some((choose, ambre_commands::tr!("Invite"))))
                                     })
                                     .collect_view()
                             }}
@@ -318,9 +318,9 @@ fn member_view(
     choose: Option<(Callback<()>, &'static str)>,
 ) -> impl IntoView {
     let (state, word) = match member.presence {
-        _ if watching == Watching::Here => ("here", "In this channel"),
-        Presence::Online => ("online", ambre_commands::tr!("Online", "En ligne")),
-        Presence::Offline => ("offline", ambre_commands::tr!("Offline", "Hors ligne")),
+        _ if watching == Watching::Here => ("here", ambre_commands::tr!("In this channel")),
+        Presence::Online => ("online", ambre_commands::tr!("Online")),
+        Presence::Offline => ("offline", ambre_commands::tr!("Offline")),
     };
     let color = ambre_draw::peer_rgb(&member.user_id);
     let display_name = member.display_name;

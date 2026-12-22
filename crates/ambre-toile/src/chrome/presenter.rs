@@ -75,34 +75,34 @@ pub fn PresenterPanel(
                     <div class="ambre-presenter-nav">
                         <button
                             class="ambre-presenter-prev"
-                            aria-label=ambre_commands::tr!("Previous slide", "Diapositive pr\u{e9}c\u{e9}dente")
+                            aria-label=ambre_commands::tr!("Previous slide")
                             on:click=move |_| on_intent.run(PresenterIntent::Prev)
                         >
-                            {ambre_commands::tr!("Prev", "Pr\u{e9}c.")}
+                            {ambre_commands::tr!("Prev")}
                         </button>
                         <span class="ambre-presenter-count">
                             {move || slide_counter_label(slide.get())}
                         </span>
                         <button
                             class="ambre-presenter-next"
-                            aria-label=ambre_commands::tr!("Next slide", "Diapositive suivante")
+                            aria-label=ambre_commands::tr!("Next slide")
                             on:click=move |_| on_intent.run(PresenterIntent::Next)
                         >
-                            {ambre_commands::tr!("Next", "Suivant")}
+                            {ambre_commands::tr!("Next")}
                         </button>
                         <button
                             class="ambre-presenter-exit"
-                            aria-label=ambre_commands::tr!("Exit presentation", "Quitter la pr\u{e9}sentation")
+                            aria-label=ambre_commands::tr!("Exit presentation")
                             on:click=move |_| on_intent.run(PresenterIntent::Exit)
                         >
-                            {ambre_commands::tr!("Exit", "Quitter")}
+                            {ambre_commands::tr!("Exit")}
                         </button>
                         // Broadcast my playback position to peers. Active
                         // styling reflects the current toggle.
                         <button
                             class="ambre-presenter-broadcast"
                             class:active=move || broadcasting.get().is_on()
-                            aria-label=ambre_commands::tr!("Broadcast position", "Diffuser la position")
+                            aria-label=ambre_commands::tr!("Broadcast position")
                             on:click=move |_| {
                                 let next = if broadcasting.get().is_on() {
                                     Broadcast::Private
@@ -112,7 +112,7 @@ pub fn PresenterPanel(
                                 on_intent.run(PresenterIntent::ToggleBroadcast(next))
                             }
                         >
-                            {ambre_commands::tr!("Broadcast", "Diffuser")}
+                            {ambre_commands::tr!("Broadcast")}
                         </button>
                         // Follow the current broadcaster. Shown only when a
                         // peer is actively broadcasting; toggles follow on / off.
@@ -122,7 +122,7 @@ pub fn PresenterPanel(
                                     <button
                                         class="ambre-presenter-follow"
                                         class:active=move || following.get().is_some()
-                                        aria-label=ambre_commands::tr!("Follow presenter", "Suivre le pr\u{e9}sentateur")
+                                        aria-label=ambre_commands::tr!("Follow presenter")
                                         on:click=move |_| {
                                             let next = if following.get().is_some() {
                                                 None
@@ -132,7 +132,7 @@ pub fn PresenterPanel(
                                             on_intent.run(PresenterIntent::Follow(next));
                                         }
                                     >
-                                        {ambre_commands::tr!("Follow", "Suivre")}
+                                        {ambre_commands::tr!("Follow")}
                                     </button>
                                 }
                             })
@@ -140,8 +140,8 @@ pub fn PresenterPanel(
                     </div>
                     <textarea
                         class="ambre-presenter-notes"
-                        aria-label=ambre_commands::tr!("Speaker notes", "Notes de l'orateur")
-                        placeholder=ambre_commands::tr!("Speaker notes", "Notes de l'orateur")
+                        aria-label=ambre_commands::tr!("Speaker notes")
+                        placeholder=ambre_commands::tr!("Speaker notes")
                         node_ref=notes_ref
                         on:input=move |ev| {
                             let new = event_target_value(&ev);

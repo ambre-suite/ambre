@@ -128,19 +128,13 @@ impl CommandHandler for ProseHandler {
             IMPORT_MARKDOWN => pick(
                 ImportFormat::Markdown,
                 FileAccept::Markdown,
-                ambre_commands::tr!(
-                    "Could not read the Markdown file",
-                    "Impossible de lire le fichier Markdown"
-                ),
+                ambre_commands::tr!("Could not read the Markdown file"),
             ),
             // One picker takes every format, and the bytes name theirs
             // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {
                 accept: FileAccept::TextDocument,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the file",
-                    "Impossible de lire le fichier"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the file"),
                 read: Box::new(move |data| {
                     ProseCommand::Interop(InteropRequest::Import(ProseImport {
                         format: ImportFormat::of(ambre_client_core::interop::sniff(&data)),
@@ -156,20 +150,14 @@ impl CommandHandler for ProseHandler {
             IMPORT_WORD => pick(
                 ImportFormat::Word,
                 FileAccept::Word,
-                ambre_commands::tr!(
-                    "Could not read the Word file",
-                    "Impossible de lire le fichier Word"
-                ),
+                ambre_commands::tr!("Could not read the Word file"),
             ),
             EXPORT_ODT => ShellAction::Send(odt(ReviewExport::Omitted)),
             EXPORT_ODT_REVIEWED => ShellAction::Send(odt(ReviewExport::Included)),
             IMPORT_ODT => pick(
                 ImportFormat::OpenDocument,
                 FileAccept::OpenDocumentText,
-                ambre_commands::tr!(
-                    "Could not read the OpenDocument file",
-                    "Impossible de lire le fichier OpenDocument"
-                ),
+                ambre_commands::tr!("Could not read the OpenDocument file"),
             ),
             EXPORT_HTML => ShellAction::Send(export(ExportFormat::Html(ReviewExport::Omitted))),
             EXPORT_HTML_REVIEWED => {
@@ -181,20 +169,14 @@ impl CommandHandler for ProseHandler {
             IMPORT_HTML => pick(
                 ImportFormat::Html,
                 FileAccept::Html,
-                ambre_commands::tr!(
-                    "Could not read the HTML document",
-                    "Impossible de lire le document HTML"
-                ),
+                ambre_commands::tr!("Could not read the HTML document"),
             ),
             // The picture lands after the block the caret sits in, which
             // the Logic thread knows from the caret samples
             // (`PROSE-FEAT-316`).
             INSERT_PICTURE => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Picture,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the picture",
-                    "Impossible de lire l'image"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the picture"),
                 read: Box::new(|data| ProseCommand::InsertImageFile {
                     parent_id: None,
                     after_id: None,

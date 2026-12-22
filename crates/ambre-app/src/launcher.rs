@@ -1087,8 +1087,7 @@ pub fn main() {
         // since the user meets a click that did nothing (`BUS-018`).
         if relay_tx.take_refusal() {
             toasts.error(ambre_chrome::commands::tr!(
-                "The document is busy, and an action did not go through. Try it again.",
-                "Le document est occup\u{e9}, et une action n'a pas abouti. R\u{e9}essayez."
+                "The document is busy, and an action did not go through. Try it again."
             ));
         }
 

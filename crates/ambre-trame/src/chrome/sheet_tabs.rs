@@ -244,7 +244,7 @@ pub fn SheetTabs(
                             tabindex="-1"
                             on:click=move |_| start_rename(id_rename.clone())
                         >
-                            {ambre_commands::tr!("Rename", "Renommer")}
+                            {ambre_commands::tr!("Rename")}
                         </button>
                     </li>
                     <li role="none">
@@ -256,7 +256,7 @@ pub fn SheetTabs(
                                 on_delete.run(id_delete.clone());
                             }
                         >
-                            "Delete"
+                            {ambre_commands::tr!("Delete")}
                         </button>
                     </li>
                 </ul>
@@ -268,8 +268,8 @@ pub fn SheetTabs(
         {tabs}
         <button
             class="tab-add"
-            title=ambre_commands::tr!("Add sheet", "Ajouter une feuille")
-            aria-label=ambre_commands::tr!("Add sheet", "Ajouter une feuille")
+            title=ambre_commands::tr!("Add sheet")
+            aria-label=ambre_commands::tr!("Add sheet")
             on:click=move |_| on_create.run(())
         >
             <leptos_icons::Icon icon=icondata::LuPlus />

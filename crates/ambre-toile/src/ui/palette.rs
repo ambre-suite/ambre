@@ -143,8 +143,8 @@ impl CreationMenu {
     #[must_use]
     pub const fn words(self) -> ambre_commands::TitleWords {
         match self {
-            Self::Draw => ambre_commands::words!("Draw", "Dessiner"),
-            Self::Insert => ambre_commands::words!("Insert", "Ins\u{e9}rer"),
+            Self::Draw => ambre_commands::words!("Draw"),
+            Self::Insert => ambre_commands::words!("Insert"),
         }
     }
 

@@ -13,6 +13,9 @@
 // renderer, or Leptos -- it is the leaf of the UI-thread crate graph.
 // ============================================================================
 
+/// The reader of the catalogue of words, which the build script includes.
+#[cfg(test)]
+mod catalogue;
 /// A command of the registry, its runtime state and the checks of a table.
 mod command;
 /// The words of a failure, in the interface language.
@@ -47,7 +50,10 @@ pub use keybinding::{
     FunctionKey, Key, KeyBinding, KeyChar, KeyState, ModifierFold, ModifierKeys, TwoStepChord,
 };
 pub use keymap::{Armed, Bindings, KeyPress, Keymap, Runs};
-pub use locale::{Locale, TitleWords, show_locale, shown, shown_locale};
+pub use locale::{
+    Found, Locale, PluralForm, PluralWords, Quantity, TitleWords, fill, french, french_plural,
+    show_locale, shown, shown_locale,
+};
 pub use mode::{ClipboardWrite, PasteForm, SelectionMode};
 pub use reach::{
     MENU_CLIPBOARD, NOTHING_SELECTED, Property, Reach, ReachDefect, Reading, bar_defects,

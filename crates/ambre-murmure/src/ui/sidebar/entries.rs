@@ -746,9 +746,9 @@ impl PhoneTab {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Channels => ambre_commands::tr!("Channels", "Canaux"),
-            Self::Direct => ambre_commands::tr!("Direct messages", "Messages directs"),
-            Self::Search => ambre_commands::tr!("Search", "Rechercher"),
+            Self::Channels => ambre_commands::tr!("Channels"),
+            Self::Direct => ambre_commands::tr!("Direct messages"),
+            Self::Search => ambre_commands::tr!("Search"),
         }
     }
 

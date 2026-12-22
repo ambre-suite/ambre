@@ -170,17 +170,17 @@ impl Default for BoardLook {
 /// ink. Each swatch shows the colour the light theme draws.
 pub const GROUNDS: [Ground; 3] = [
     Ground {
-        name: ambre_commands::words!("Default", "Par d\u{e9}faut"),
+        name: ambre_commands::words!("Default"),
         ground: crate::message::BoardGround::Theme,
         swatch: ambre_core::Rgba::from_bits(0xEFEC_E6FF),
     },
     Ground {
-        name: ambre_commands::words!("White", "Blanc"),
+        name: ambre_commands::words!("White"),
         ground: crate::message::BoardGround::Tint(WHITE),
         swatch: WHITE,
     },
     Ground {
-        name: ambre_commands::words!("Ink", "Encre"),
+        name: ambre_commands::words!("Ink"),
         ground: crate::message::BoardGround::Tint(INK),
         swatch: INK,
     },

@@ -66,8 +66,8 @@ pub(super) fn grid_select(
     // none. A unit is a whole number of pixels in practice; `f32` prints it
     // with no decimal, and Main already formats `f32`.
     let unit = crate::ui::grid::GridUnit::of_register(unit).get().get() as f32;
-    let dots = format!("{} \u{b7} {unit} px", ambre_commands::tr!("Dots", "Points"));
-    let none = ambre_commands::tr!("None", "Aucune").to_owned();
+    let dots = format!("{} \u{b7} {unit} px", ambre_commands::tr!("Dots"));
+    let none = ambre_commands::tr!(ctxt = "feminine", "None").to_owned();
     let caption = match shown {
         GridShown::Shown => (GRID_DOTS, dots.clone()),
         GridShown::Hidden => (GRID_NONE, none.clone()),
@@ -82,7 +82,7 @@ pub(super) fn grid_select(
     };
     view! {
         <Select
-            label=ambre_commands::tr!("Grid", "Grille").to_owned()
+            label=ambre_commands::tr!("Grid").to_owned()
             choices=choices
             selected=Signal::derive(move || Some(Pos::<ChoiceRow>::from_usize(place(look.with(|l| l.grid)))))
             on_pick=Callback::new(move |p: Pos<ChoiceRow>| {
@@ -111,8 +111,8 @@ pub(super) fn snap_select(look: RwSignal<crate::ui::grid::BoardLook>) -> AnyView
     use ambre_core::index::Pos;
     let values = [GridSnap::Snapped, GridSnap::Free];
     let choices = vec![
-        ChoiceView::text(ambre_commands::tr!("On", "Oui")),
-        ChoiceView::text(ambre_commands::tr!("Off", "Non")),
+        ChoiceView::text(ambre_commands::tr!("On")),
+        ChoiceView::text(ambre_commands::tr!("Off")),
     ];
     view! {
         <Select

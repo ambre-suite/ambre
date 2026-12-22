@@ -46,7 +46,7 @@ pub fn StatusBar(
         view_toggle(
             crate::ui::menu_bar::GRID,
             icondata::LuGrid3x3,
-            ambre_commands::words!("Grid", "Grille"),
+            ambre_commands::words!("Grid"),
             Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(
                     board.with(|b| b.grid == crate::ui::grid::GridShown::Shown),
@@ -59,7 +59,7 @@ pub fn StatusBar(
         view_toggle(
             crate::ui::menu_bar::SNAP,
             icondata::LuRuler,
-            ambre_commands::words!("Snap", "Aimanter"),
+            ambre_commands::words!("Snap"),
             // Pressed while the snap applies: the board asks it, and this
             // user lets it. The toggle then never reads on beside a board
             // whose snap the panel shows off (`CHROME-502`).
@@ -144,7 +144,7 @@ pub fn StatusBar(
         <ZoomChip
             zoom=zoom
             range=crate::message::ZOOM_RANGE
-            title=ambre_commands::tr!("Board zoom", "Zoom du tableau")
+            title=ambre_commands::tr!("Board zoom")
             app="Toile"
             foot=foot
             on_command=on_command.unwrap_or_else(|| Callback::new(|_| {}))

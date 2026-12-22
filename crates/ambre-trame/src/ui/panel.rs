@@ -14,7 +14,7 @@
 // chord and the palette reach it.
 // ============================================================================
 
-use ambre_commands::{Property, Reach};
+use ambre_commands::{Property, Reach, words};
 use ambre_core::Flag as _;
 use ambre_core::{Commands, PanelSections, Properties, StaticKey};
 
@@ -73,34 +73,34 @@ pub const MARGINS: StaticKey<Properties> = StaticKey::new("trame.page.margins");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
-    ($($title_fn:ident: $id:expr, $label:literal, $fr:literal;)*) => {
+    ($($title_fn:ident: $id:expr, $title:expr;)*) => {
 
         /// Every property the sheet's panel edits, described once.
         pub const PROPERTIES: &[Property] = &[
-            $(Property { id: $id, title: ambre_commands::TitleWords { en: $label, fr: $fr }, icon: None },)*
+            $(Property { id: $id, title: $title, icon: None },)*
         ];
     };
 }
 
 properties! {
-    NUMBER_FORMAT: NUMBER_FORMAT, "Number format", "Format de nombre";
-    DECIMALS: DECIMALS, "Decimals", "D\u{e9}cimales";
-    FONT: FONT, "Font", "Police";
-    SIZE: SIZE, "Font size", "Taille de police";
-    TEXT_COLOUR: TEXT_COLOUR, "Text colour", "Couleur du texte";
-    FILL: FILL, "Fill colour", "Couleur de remplissage";
-    UNDERLINE: UNDERLINE, "Underline", "Soulign\u{e9}";
-    STRIKETHROUGH: STRIKETHROUGH, "Strikethrough", "Barr\u{e9}";
-    H_ALIGN: H_ALIGN, "Horizontal alignment", "Alignement horizontal";
-    V_ALIGN: V_ALIGN, "Vertical alignment", "Alignement vertical";
-    BORDERS: BORDERS, "Borders", "Bordures";
-    WRAP: WRAP, "Wrap text", "Renvoyer \u{e0} la ligne";
-    FROZEN_ROWS: FROZEN_ROWS, "Frozen rows", "Lignes fig\u{e9}es";
-    FROZEN_COLS: FROZEN_COLS, "Frozen columns", "Colonnes fig\u{e9}es";
-    SHEET_NAME: SHEET_NAME, "Sheet name", "Nom de la feuille";
-    PAPER: PAPER, "Paper", "Papier";
-    ORIENTATION: ORIENTATION, "Orientation", "Orientation";
-    MARGINS: MARGINS, "Margins", "Marges";
+    NUMBER_FORMAT: NUMBER_FORMAT, words!("Number format");
+    DECIMALS: DECIMALS, words!("Decimals");
+    FONT: FONT, words!("Font");
+    SIZE: SIZE, words!("Font size");
+    TEXT_COLOUR: TEXT_COLOUR, words!("Text colour");
+    FILL: FILL, words!("Fill colour");
+    UNDERLINE: UNDERLINE, words!("Underline");
+    STRIKETHROUGH: STRIKETHROUGH, words!("Strikethrough");
+    H_ALIGN: H_ALIGN, words!("Horizontal alignment");
+    V_ALIGN: V_ALIGN, words!("Vertical alignment");
+    BORDERS: BORDERS, words!("Borders");
+    WRAP: WRAP, words!("Wrap text");
+    FROZEN_ROWS: FROZEN_ROWS, words!("Frozen rows");
+    FROZEN_COLS: FROZEN_COLS, words!("Frozen columns");
+    SHEET_NAME: SHEET_NAME, words!("Sheet name");
+    PAPER: PAPER, words!("Paper");
+    ORIENTATION: ORIENTATION, words!("Orientation");
+    MARGINS: MARGINS, words!("Margins");
 }
 
 /// The sections the panel shows over a lone cell and over a range, in order
@@ -193,9 +193,9 @@ impl PanelSelection {
     pub fn title(&self) -> String {
         match SelectionShape::of(&self.reference) {
             SelectionShape::Cell => {
-                ambre_commands::trf!("Cell {}", "Cellule {}", self.reference.as_str())
+                ambre_commands::trf!("Cell {}", self.reference.as_str())
             }
-            SelectionShape::Range => ambre_commands::tr!("Cells", "Cellules").to_owned(),
+            SelectionShape::Range => ambre_commands::tr!("Cells").to_owned(),
         }
     }
 
@@ -206,11 +206,7 @@ impl PanelSelection {
     #[must_use]
     pub fn subtitle(&self, sheet: &str) -> String {
         match SelectionShape::of(&self.reference) {
-            SelectionShape::Cell => ambre_commands::trf!(
-                "sheet \u{201c}{}\u{201d}",
-                "feuille \u{ab}\u{a0}{}\u{a0}\u{bb}",
-                sheet
-            ),
+            SelectionShape::Cell => ambre_commands::trf!("sheet \u{201c}{}\u{201d}", sheet),
             SelectionShape::Range => {
                 let n = self.cells.get();
                 format!(
@@ -361,8 +357,8 @@ impl AxisGroup {
     #[must_use]
     pub fn caption(self) -> ambre_commands::TitleWords {
         match self.axis {
-            Axis::Row => ambre_commands::words!("Row", "Ligne"),
-            Axis::Column => ambre_commands::words!("Column", "Colonne"),
+            Axis::Row => ambre_commands::words!("Row"),
+            Axis::Column => ambre_commands::words!("Column"),
         }
     }
 }
@@ -373,14 +369,8 @@ pub const AXIS_GROUPS: [AxisGroup; 2] = [
     AxisGroup {
         axis: Axis::Row,
         inserts: [
-            (
-                cmd::INSERT_ROW_ABOVE,
-                ambre_commands::words!("Above", "Au-dessus"),
-            ),
-            (
-                cmd::INSERT_ROW_BELOW,
-                ambre_commands::words!("Below", "En dessous"),
-            ),
+            (cmd::INSERT_ROW_ABOVE, ambre_commands::words!("Above")),
+            (cmd::INSERT_ROW_BELOW, ambre_commands::words!("Below")),
         ],
         delete: cmd::DELETE_ROWS,
     },
@@ -389,11 +379,11 @@ pub const AXIS_GROUPS: [AxisGroup; 2] = [
         inserts: [
             (
                 cmd::INSERT_COL_LEFT,
-                ambre_commands::words!("Left", "\u{c0} gauche"),
+                ambre_commands::words!(ctxt = "side", "Left"),
             ),
             (
                 cmd::INSERT_COL_RIGHT,
-                ambre_commands::words!("Right", "\u{c0} droite"),
+                ambre_commands::words!(ctxt = "side", "Right"),
             ),
         ],
         delete: cmd::DELETE_COLS,

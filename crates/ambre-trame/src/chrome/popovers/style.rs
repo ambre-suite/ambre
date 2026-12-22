@@ -14,43 +14,43 @@ fn border_button(preset: BorderPreset) -> (icondata::Icon, ambre_commands::Title
     match preset {
         BorderPreset::All => (
             crate::chrome::icons::BORDER_ALL,
-            ambre_commands::words!("All borders", "Toutes les bordures"),
+            ambre_commands::words!("All borders"),
         ),
         BorderPreset::Inner => (
             crate::chrome::icons::BORDER_INNER,
-            ambre_commands::words!("Inner borders", "Bordures int\u{e9}rieures"),
+            ambre_commands::words!("Inner borders"),
         ),
         BorderPreset::InnerHorizontal => (
             crate::chrome::icons::BORDER_INNER_HORIZONTAL,
-            ambre_commands::words!("Inner horizontal", "Int\u{e9}rieures horizontales"),
+            ambre_commands::words!("Inner horizontal"),
         ),
         BorderPreset::InnerVertical => (
             crate::chrome::icons::BORDER_INNER_VERTICAL,
-            ambre_commands::words!("Inner vertical", "Int\u{e9}rieures verticales"),
+            ambre_commands::words!("Inner vertical"),
         ),
         BorderPreset::Outline => (
             crate::chrome::icons::BORDER_OUTER,
-            ambre_commands::words!("Outer borders", "Bordures ext\u{e9}rieures"),
+            ambre_commands::words!("Outer borders"),
         ),
         BorderPreset::Top => (
             crate::chrome::icons::BORDER_TOP,
-            ambre_commands::words!("Top border", "Bordure sup\u{e9}rieure"),
+            ambre_commands::words!("Top border"),
         ),
         BorderPreset::Bottom => (
             crate::chrome::icons::BORDER_BOTTOM,
-            ambre_commands::words!("Bottom border", "Bordure inf\u{e9}rieure"),
+            ambre_commands::words!("Bottom border"),
         ),
         BorderPreset::Left => (
             crate::chrome::icons::BORDER_LEFT,
-            ambre_commands::words!("Left border", "Bordure gauche"),
+            ambre_commands::words!("Left border"),
         ),
         BorderPreset::Right => (
             crate::chrome::icons::BORDER_RIGHT,
-            ambre_commands::words!("Right border", "Bordure droite"),
+            ambre_commands::words!("Right border"),
         ),
         BorderPreset::None => (
             crate::chrome::icons::BORDER_NONE,
-            ambre_commands::words!("Clear borders", "Effacer les bordures"),
+            ambre_commands::words!("Clear borders"),
         ),
     }
 }
@@ -60,27 +60,12 @@ fn border_button(preset: BorderPreset) -> (icondata::Icon, ambre_commands::Title
 /// CSS modifier class that renders a visual preview of the stroke (see
 /// `.line-preview.*` in `styles.css`).
 const BORDER_STYLES: &[(BorderStyle, ambre_commands::TitleWords)] = &[
-    (BorderStyle::Solid, ambre_commands::words!("Solid", "Plein")),
-    (
-        BorderStyle::Medium,
-        ambre_commands::words!("Medium", "Moyen"),
-    ),
-    (
-        BorderStyle::Thick,
-        ambre_commands::words!("Thick", "\u{c9}pais"),
-    ),
-    (
-        BorderStyle::Dashed,
-        ambre_commands::words!("Dashed", "Tirets"),
-    ),
-    (
-        BorderStyle::Dotted,
-        ambre_commands::words!("Dotted", "Pointill\u{e9}s"),
-    ),
-    (
-        BorderStyle::Double,
-        ambre_commands::words!("Double", "Double"),
-    ),
+    (BorderStyle::Solid, ambre_commands::words!("Solid")),
+    (BorderStyle::Medium, ambre_commands::words!("Medium")),
+    (BorderStyle::Thick, ambre_commands::words!("Thick")),
+    (BorderStyle::Dashed, ambre_commands::words!("Dashed")),
+    (BorderStyle::Dotted, ambre_commands::words!("Dotted")),
+    (BorderStyle::Double, ambre_commands::words!("Double")),
 ];
 
 /// Close `open` on any pointer-down outside `root`: selecting a cell hits
@@ -165,7 +150,7 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
             // grid's focus on mousedown, so the active cell survives the press.
             <ambre_chrome::IconButton
                 icon=crate::chrome::icons::BORDER_ALL
-                label=ambre_commands::tr!("Borders", "Bordures")
+                label=ambre_commands::tr!("Borders")
                 expanded=Some(Signal::from(open))
                 class=PREVIEW_LIST_CLASS.as_str()
                 on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
@@ -176,7 +161,7 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
                 <div
                     class="ambre-borders-popover"
                     role="menu"
-                    aria-label=ambre_commands::tr!("Borders", "Bordures")
+                    aria-label=ambre_commands::tr!("Borders")
                     node_ref=menu_ref
                     on:keydown=move |ev| {
                         if let Some(menu) = menu_ref.get_untracked() {
@@ -216,11 +201,11 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
 pub(crate) fn BorderColour(style: StyleState) -> impl IntoView {
     view! {
         <ColorPopover
-            title=ambre_commands::tr!("Border colour", "Couleur de bordure")
+            title=ambre_commands::tr!("Border colour")
             icon=icondata::LuPaintBucket
             current=style.border_color
             default=Signal::derive(|| Rgb::from_bits(0x60_6060))
-            reset_label=ambre_commands::tr!("Automatic", "Automatique")
+            reset_label=ambre_commands::tr!("Automatic")
             on_pick=Callback::new(move |c| style.border_color.set(c))
             face=ambre_chrome::ColourFace::Dot
         />
@@ -288,7 +273,7 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
     let menu_ref = NodeRef::<html::Div>::new();
     close_outside(open, root_ref);
     focus_on_open(open, menu_ref);
-    let title = ambre_commands::tr!("Border style", "Style de bordure");
+    let title = ambre_commands::tr!("Border style");
     view! {
         <span class="ambre-line-style" node_ref=root_ref>
             <ambre_chrome::IconButton
@@ -304,7 +289,7 @@ pub(crate) fn BorderStyleList(style: StyleState) -> impl IntoView {
                 <div
                     class="ambre-line-style-popover"
                     role="menu"
-                    aria-label=ambre_commands::tr!("Border style", "Style de bordure")
+                    aria-label=ambre_commands::tr!("Border style")
                     node_ref=menu_ref
                     on:keydown=move |ev| {
                         if let Some(menu) = menu_ref.get_untracked() {
@@ -351,15 +336,15 @@ fn wrap_face(wrap: ambre_core::Wrapping) -> (icondata::Icon, ambre_commands::Tit
     match wrap {
         ambre_core::Wrapping::Overflow => (
             crate::chrome::icons::WRAP_OVERFLOW,
-            ambre_commands::words!("Overflow", "D\u{e9}border"),
+            ambre_commands::words!("Overflow"),
         ),
         ambre_core::Wrapping::Wrap => (
             crate::chrome::icons::WRAP_WRAP,
-            ambre_commands::words!("Wrap", "Renvoyer \u{e0} la ligne"),
+            ambre_commands::words!("Wrap"),
         ),
         ambre_core::Wrapping::Clip => (
             crate::chrome::icons::WRAP_CLIP,
-            ambre_commands::words!("Clip", "Rogner"),
+            ambre_commands::words!("Clip"),
         ),
     }
 }
@@ -374,7 +359,7 @@ pub(crate) fn WrapList(style: StyleState, on_style: Callback<StylePatch>) -> imp
     let menu_ref = NodeRef::<html::Div>::new();
     close_outside(open, root_ref);
     focus_on_open(open, menu_ref);
-    let title = ambre_commands::tr!("Text wrapping", "Renvoi \u{e0} la ligne");
+    let title = ambre_commands::tr!("Text wrapping");
     view! {
         <span class="ambre-wrap" node_ref=root_ref>
             <ambre_chrome::IconButton
@@ -456,35 +441,17 @@ pub(crate) fn FontPopover(style: StyleState, on_style: Callback<StylePatch>) -> 
 /// The number-format families offered by the format popover, paired with their
 /// labels. Clicking an item applies its [`CellFormat`] through [`StylePatch`].
 pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &[
-    (
-        CellFormat::General,
-        ambre_commands::words!("General", "Standard"),
-    ),
-    (
-        CellFormat::Number,
-        ambre_commands::words!("Number", "Nombre"),
-    ),
+    (CellFormat::General, ambre_commands::words!("General")),
+    (CellFormat::Number, ambre_commands::words!("Number")),
     // The list adds the symbol of the workbook's currency after this name
     // (`CHROME-381`).
-    (
-        CellFormat::Currency,
-        ambre_commands::words!("Currency", "Mon\u{e9}taire"),
-    ),
-    (
-        CellFormat::Percent,
-        ambre_commands::words!("Percent", "Pourcentage"),
-    ),
-    (
-        CellFormat::Scientific,
-        ambre_commands::words!("Scientific", "Scientifique"),
-    ),
-    (
-        CellFormat::Fraction,
-        ambre_commands::words!("Fraction", "Fraction"),
-    ),
-    (CellFormat::Date, ambre_commands::words!("Date", "Date")),
-    (CellFormat::Time, ambre_commands::words!("Time", "Heure")),
-    (CellFormat::Text, ambre_commands::words!("Text", "Texte")),
+    (CellFormat::Currency, ambre_commands::words!("Currency")),
+    (CellFormat::Percent, ambre_commands::words!("Percent")),
+    (CellFormat::Scientific, ambre_commands::words!("Scientific")),
+    (CellFormat::Fraction, ambre_commands::words!("Fraction")),
+    (CellFormat::Date, ambre_commands::words!("Date")),
+    (CellFormat::Time, ambre_commands::words!("Time")),
+    (CellFormat::Text, ambre_commands::words!("Text")),
 ];
 
 /// The horizontal alignments offered by the popover, each with its icon and
@@ -493,17 +460,17 @@ pub(crate) const H_ALIGNS: &[(HAlign, icondata::Icon, ambre_commands::TitleWords
     (
         HAlign::Left,
         icondata::LuAlignLeft,
-        ambre_commands::words!("Align left", "Aligner \u{e0} gauche"),
+        ambre_commands::words!("Align left"),
     ),
     (
         HAlign::Center,
         icondata::LuAlignCenter,
-        ambre_commands::words!("Align center", "Centrer"),
+        ambre_commands::words!("Align center"),
     ),
     (
         HAlign::Right,
         icondata::LuAlignRight,
-        ambre_commands::words!("Align right", "Aligner \u{e0} droite"),
+        ambre_commands::words!("Align right"),
     ),
 ];
 
@@ -513,17 +480,17 @@ pub(crate) const V_ALIGNS: &[(VAlign, icondata::Icon, ambre_commands::TitleWords
     (
         VAlign::Top,
         icondata::LuAlignVerticalJustifyStart,
-        ambre_commands::words!("Align top", "Aligner en haut"),
+        ambre_commands::words!("Align top"),
     ),
     (
         VAlign::Middle,
         icondata::LuAlignVerticalJustifyCenter,
-        ambre_commands::words!("Align middle", "Centrer verticalement"),
+        ambre_commands::words!("Align middle"),
     ),
     (
         VAlign::Bottom,
         icondata::LuAlignVerticalJustifyEnd,
-        ambre_commands::words!("Align bottom", "Aligner en bas"),
+        ambre_commands::words!("Align bottom"),
     ),
 ];
 

@@ -154,7 +154,7 @@ pub fn PhoneInsert(
             }
         })
         .collect_view();
-    let title = ambre_commands::tr!("Insert", "Ins\u{e9}rer");
+    let title = ambre_commands::tr!("Insert");
     view! {
         <crate::IconButton
             icon=icondata::LuPlus
@@ -177,7 +177,7 @@ pub fn PhoneInsert(
                 <h2 class="ambre-phone-sheet-title">{title}</h2>
                 <crate::IconButton
                     icon=icondata::LuX
-                    label=ambre_commands::tr!("Close", "Fermer")
+                    label=ambre_commands::tr!("Close")
                     class="ambre-phone-sheet-close"
                     look=crate::IconLook::Ghost
                     on_press=close
@@ -194,11 +194,7 @@ pub fn PhoneInsert(
 pub fn PinchZoom<S: ScalesTo<View>>(zoom: RwSignal<Scale<S, View>>) -> impl IntoView {
     move || {
         let whole = format!("{:.0}", zoom.get().get() * 100.0);
-        ambre_commands::trf!(
-            "{}% \u{b7} pinch to zoom",
-            "{}\u{a0}% \u{b7} pincer pour zoomer",
-            whole
-        )
+        ambre_commands::trf!("{}% \u{b7} pinch to zoom", whole)
     }
 }
 
@@ -229,7 +225,7 @@ pub fn QuickSheet(
     view! {
         <section
             class="ambre-phone-sheet ambre-quick-sheet"
-            aria-label=ambre_commands::tr!("Selection", "S\u{e9}lection")
+            aria-label=ambre_commands::tr!("Selection")
             style:display=hidden
         >
             {grab(Some(show_all))}
@@ -240,7 +236,7 @@ pub fn QuickSheet(
                 </h2>
                 <crate::IconButton
                     icon=icondata::LuChevronDown
-                    label=ambre_commands::tr!("Show all", "Tout afficher")
+                    label=ambre_commands::tr!("Show all")
                     class="ambre-quick-all"
                     look=crate::IconLook::Ghost
                     on_press=show_all

@@ -41,7 +41,7 @@ fn property_label(property: &Property) -> String {
 
 /// The hint a control shows beside a mixed value.
 fn mixed_hint(mixed: bool) -> impl IntoView {
-    mixed.then(|| view! { <span class="ambre-kit-mixed">"Mixed"</span> })
+    mixed.then(|| view! { <span class="ambre-kit-mixed">{ambre_commands::tr!("Mixed")}</span> })
 }
 
 /// A label before a control, on one line of a section.

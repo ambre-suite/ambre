@@ -27,8 +27,7 @@ ambre_core::define_flag! {
 }
 
 /// The words the search field shows, and its accessible name.
-pub const SEARCH_LABEL: ambre_commands::TitleWords =
-    ambre_commands::words!("Search for a command", "Rechercher une commande");
+pub const SEARCH_LABEL: ambre_commands::TitleWords = ambre_commands::words!("Search for a command");
 
 /// The field in the centre of the header that opens the command palette
 /// (`CHROME-239`). It is no search engine of its own. A press runs

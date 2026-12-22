@@ -206,7 +206,7 @@ fn the_chip_of_a_command_is_its_chord_its_two_steps_or_its_slash_word() {
         id: StaticKey::<Commands>::new("prose.insert.table"),
         title: BOLD_TITLE,
         icon: None,
-        trigger: Trigger::Slash(words!("Table", "Tableau")),
+        trigger: Trigger::Slash(words!("Table")),
         keybindings: &[],
         category: FORMAT,
         home: Home::ContextPanel,

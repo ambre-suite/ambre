@@ -48,50 +48,55 @@ impl std::fmt::Display for TrameRefusal {
     /// The words the chrome shows for the refusal.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NameUnreadable => {
-                f.write_str(ambre_commands::tr!("that name cannot be used: a formula would not read it", "ce nom ne peut pas servir\u{a0}: une formule ne le lirait pas"))
-            }
-            Self::NotAReference => f.write_str(ambre_commands::tr!("the definition is not a cell or range reference", "la d\u{e9}finition n'est pas une r\u{e9}f\u{e9}rence de cellule ou de plage")),
-            Self::SheetNameTaken(name) => f.write_str(&ambre_commands::trf!("a sheet named \"{name}\" already exists", "une feuille nomm\u{e9}e \u{ab}\u{a0}{name}\u{a0}\u{bb} existe d\u{e9}j\u{e0}")),
-            Self::LastSheet => f.write_str(ambre_commands::tr!("a workbook must keep at least one sheet", "un classeur doit garder au moins une feuille")),
+            Self::NameUnreadable => f.write_str(ambre_commands::tr!(
+                "that name cannot be used: a formula would not read it"
+            )),
+            Self::NotAReference => f.write_str(ambre_commands::tr!(
+                "the definition is not a cell or range reference"
+            )),
+            Self::SheetNameTaken(name) => f.write_str(&ambre_commands::trf!(
+                "a sheet named \"{name}\" already exists",
+                name = name
+            )),
+            Self::LastSheet => f.write_str(ambre_commands::tr!(
+                "a workbook must keep at least one sheet"
+            )),
             Self::SheetIdsExhausted => f.write_str(ambre_commands::tr!(
-                "this session has no fresh sheet id; reopen the document to add a sheet",
-                "cette session n'a plus d'identifiant de feuille libre\u{a0}; rouvrez le document pour ajouter une feuille"
+                "this session has no fresh sheet id; reopen the document to add a sheet"
             )),
             Self::LineIdsExhausted => f.write_str(ambre_commands::tr!(
-                "this session has no fresh row or column id; reopen the sheet to add more",
-                "cette session n'a plus d'identifiant de ligne ou de colonne libre\u{a0}; rouvrez la feuille pour en ajouter"
+                "this session has no fresh row or column id; reopen the sheet to add more"
             )),
             Self::BeyondCap(cells) => f.write_str(&ambre_commands::trf!(
                 "{} cell(s) lie beyond the sheet's line limit and were not written",
-                "{} cellule(s) d\u{e9}passent la limite de lignes de la feuille et n'ont pas \u{e9}t\u{e9} \u{e9}crites",
                 cells.get()
             )),
             Self::NotFormattedBeyondCap(cells) => f.write_str(&ambre_commands::trf!(
                 "{} cell(s) lie beyond the sheet's line limit and were not formatted",
-                "{} cellule(s) d\u{e9}passent la limite de lignes de la feuille et n'ont pas \u{e9}t\u{e9} mises en forme",
                 cells.get()
             )),
-            Self::LineRefused => {
-                f.write_str(ambre_commands::tr!("the sheet refused a new row or column; the write was dropped", "la feuille a refus\u{e9} une nouvelle ligne ou colonne\u{a0}; l'\u{e9}criture a \u{e9}t\u{e9} abandonn\u{e9}e"))
+            Self::LineRefused => f.write_str(ambre_commands::tr!(
+                "the sheet refused a new row or column; the write was dropped"
+            )),
+            Self::PastLargestNumber => f.write_str(ambre_commands::tr!(
+                "the series runs past the largest number; the fill stops there"
+            )),
+            Self::UnknownSheet(name) => f.write_str(&ambre_commands::trf!(
+                "no sheet is named \"{name}\": the formula was not written",
+                name = name
+            )),
+            Self::FontSizeOutOfRange => f.write_str(ambre_commands::tr!(
+                "a cell font size lies between 1 and 409 points"
+            )),
+            Self::FilterOffScreen => f.write_str(ambre_commands::tr!(
+                "the filter applies to the sheet on screen only"
+            )),
+            Self::NothingToFilter => {
+                f.write_str(ambre_commands::tr!("this column holds no data to filter"))
             }
-            Self::PastLargestNumber => {
-                f.write_str(ambre_commands::tr!("the series runs past the largest number; the fill stops there", "la s\u{e9}rie d\u{e9}passe le plus grand nombre\u{a0}; le remplissage s'arr\u{ea}te l\u{e0}"))
-            }
-            Self::UnknownSheet(name) => {
-                f.write_str(&ambre_commands::trf!(
-                    "no sheet is named \"{name}\": the formula was not written",
-                    "aucune feuille ne s'appelle \u{ab}\u{a0}{name}\u{a0}\u{bb}\u{a0}: la formule n'a pas \u{e9}t\u{e9} \u{e9}crite"
-                ))
-            }
-            Self::FontSizeOutOfRange => {
-                f.write_str(ambre_commands::tr!("a cell font size lies between 1 and 409 points", "la taille de police d'une cellule va de 1 \u{e0} 409 points"))
-            }
-            Self::FilterOffScreen => f.write_str(ambre_commands::tr!("the filter applies to the sheet on screen only", "le filtre ne s'applique qu'\u{e0} la feuille affich\u{e9}e")),
-            Self::NothingToFilter => f.write_str(ambre_commands::tr!("this column holds no data to filter", "cette colonne ne contient aucune donn\u{e9}e \u{e0} filtrer")),
-            Self::NoPrintableArea => {
-                f.write_str(ambre_commands::tr!("the margins leave too little of the page to print on", "les marges laissent trop peu de la page pour imprimer"))
-            }
+            Self::NoPrintableArea => f.write_str(ambre_commands::tr!(
+                "the margins leave too little of the page to print on"
+            )),
         }
     }
 }

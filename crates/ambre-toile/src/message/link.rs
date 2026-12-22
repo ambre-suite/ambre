@@ -150,15 +150,9 @@ impl AddressError {
     /// What the dialog shows. Says what to do, not what went wrong.
     pub fn message(self) -> &'static str {
         match self {
-            Self::Empty => ambre_commands::tr!("Type a web address", "Saisissez une adresse web"),
-            Self::NotHttps => ambre_commands::tr!(
-                "Only https addresses can be embedded",
-                "Seules les adresses https peuvent \u{ea}tre int\u{e9}gr\u{e9}es"
-            ),
-            Self::NoHost => ambre_commands::tr!(
-                "That address has no site in it",
-                "Cette adresse ne contient aucun site"
-            ),
+            Self::Empty => ambre_commands::tr!("Type a web address"),
+            Self::NotHttps => ambre_commands::tr!("Only https addresses can be embedded"),
+            Self::NoHost => ambre_commands::tr!("That address has no site in it"),
         }
     }
 }

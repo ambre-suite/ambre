@@ -64,7 +64,7 @@ impl FontSpec {
 /// knows which face is drawn (`TOILE-UI-397`).
 #[must_use]
 pub fn default_face_label() -> &'static str {
-    ambre_commands::tr!("Noto Sans (default)", "Noto Sans (par d\u{e9}faut)")
+    ambre_commands::tr!("Noto Sans (default)")
 }
 
 /// The name of the base face the canvas draws an element that names no

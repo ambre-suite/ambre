@@ -88,23 +88,23 @@ fn stop_anchor(alignment: TabAlignment) -> &'static str {
 fn handle_name(handle: RulerHandle) -> &'static str {
     match handle {
         RulerHandle::IndentFirst => {
-            ambre_commands::tr!("First-line indent", "Retrait de premi\u{e8}re ligne")
+            ambre_commands::tr!("First-line indent")
         }
-        RulerHandle::Hanging => ambre_commands::tr!("Hanging indent", "Retrait suspendu"),
-        RulerHandle::IndentLeft => ambre_commands::tr!("Left indent", "Retrait gauche"),
-        RulerHandle::IndentRight => ambre_commands::tr!("Right indent", "Retrait droit"),
+        RulerHandle::Hanging => ambre_commands::tr!("Hanging indent"),
+        RulerHandle::IndentLeft => ambre_commands::tr!("Left indent"),
+        RulerHandle::IndentRight => ambre_commands::tr!("Right indent"),
         RulerHandle::Stop(stop) => alignment_name(stop.alignment),
-        RulerHandle::NewStop => ambre_commands::tr!("New tab stop", "Nouveau taquet"),
+        RulerHandle::NewStop => ambre_commands::tr!("New tab stop"),
     }
 }
 
 /// The name of an alignment of a stop.
 fn alignment_name(alignment: TabAlignment) -> &'static str {
     match alignment {
-        TabAlignment::Left => ambre_commands::tr!("Left tab stop", "Taquet gauche"),
-        TabAlignment::Center => ambre_commands::tr!("Centred tab stop", "Taquet centr\u{e9}"),
-        TabAlignment::Right => ambre_commands::tr!("Right tab stop", "Taquet droit"),
-        TabAlignment::Decimal => ambre_commands::tr!("Decimal tab stop", "Taquet d\u{e9}cimal"),
+        TabAlignment::Left => ambre_commands::tr!("Left tab stop"),
+        TabAlignment::Center => ambre_commands::tr!("Centred tab stop"),
+        TabAlignment::Right => ambre_commands::tr!("Right tab stop"),
+        TabAlignment::Decimal => ambre_commands::tr!("Decimal tab stop"),
     }
 }
 
@@ -285,7 +285,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             let held = drag.get()?;
             let x = held.at;
             let text = if held.on == OnRuler::PulledOff {
-                ambre_commands::tr!("Remove", "Retirer").to_owned()
+                ambre_commands::tr!("Remove").to_owned()
             } else {
                 handle_value(&guide_ruler, held.handle, x)
             };
@@ -302,7 +302,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             view! {
                 <button
                     class="ambre-ruler-select"
-                    title=ambre_commands::tr!("Type of the next tab stop", "Type du prochain taquet")
+                    title=ambre_commands::tr!("Type of the next tab stop")
                     aria-label=alignment_name(picked)
                     on:click=move |_| alignment.update(|a| *a = next_alignment(*a))
                     inner_html=stop_svg(picked)
@@ -340,7 +340,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
                 style:top=format!("{}px", (origin.y - RULER_BAND).get())
                 style:width=format!("{}px", ruler.canvas_width.get())
                 role="group"
-                aria-label=ambre_commands::tr!("Ruler", "R\u{e8}gle")
+                aria-label=ambre_commands::tr!("Ruler")
                 on:pointermove=follow
                 on:pointerup=release
                 on:pointercancel=move |_| drag.set(None)

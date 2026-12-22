@@ -139,10 +139,7 @@ impl CommandHandler for TrameHandler {
             // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Spreadsheet,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the file",
-                    "Impossible de lire le fichier"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the file"),
                 read: Box::new(|data| {
                     let sniffed = ambre_client_core::interop::sniff(&data);
                     TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(
@@ -154,10 +151,7 @@ impl CommandHandler for TrameHandler {
             // (`trame-import-export`).
             IMPORT_CSV => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Csv,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the CSV file",
-                    "Impossible de lire le fichier CSV"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the CSV file"),
                 read: Box::new(|data| {
                     TrameCommand::import_csv(crate::message::CsvImport {
                         data,
@@ -173,10 +167,7 @@ impl CommandHandler for TrameHandler {
             // the client (`trame-import-export`).
             IMPORT_XLSX => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Excel,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the Excel file",
-                    "Impossible de lire le fichier Excel"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the Excel file"),
                 read: Box::new(|data| {
                     TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(
                         crate::message::TrameImport::Xlsx(crate::message::WorkbookImport { data }),
@@ -187,10 +178,7 @@ impl CommandHandler for TrameHandler {
             // (`TRAME-IO-029`).
             IMPORT_ODS => ShellAction::PickFile(FilePick {
                 accept: FileAccept::OpenDocumentSpreadsheet,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the OpenDocument spreadsheet",
-                    "Impossible de lire le classeur OpenDocument"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the OpenDocument spreadsheet"),
                 read: Box::new(|data| {
                     TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(
                         crate::message::TrameImport::Ods(crate::message::WorkbookImport { data }),

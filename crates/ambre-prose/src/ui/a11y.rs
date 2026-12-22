@@ -32,30 +32,30 @@ impl ProseUiState {
             return None;
         }
         let kind = match laid {
-            Some(BlockType::Heading) => ambre_commands::tr!("Heading", "Titre"),
+            Some(BlockType::Heading) => ambre_commands::tr!("Heading"),
             Some(BlockType::ListItem) => {
-                ambre_commands::tr!("List item", "\u{c9}l\u{e9}ment de liste")
+                ambre_commands::tr!("List item")
             }
-            Some(BlockType::CodeBlock) => ambre_commands::tr!("Code", "Code"),
-            Some(BlockType::Image) => ambre_commands::tr!("Image", "Image"),
+            Some(BlockType::CodeBlock) => ambre_commands::tr!("Code"),
+            Some(BlockType::Image) => ambre_commands::tr!("Image"),
             Some(BlockType::Toc) => {
-                ambre_commands::tr!("Table of contents", "Table des mati\u{e8}res")
+                ambre_commands::tr!("Table of contents")
             }
             Some(BlockType::Table | BlockType::TableRow | BlockType::TableCell) => {
-                ambre_commands::tr!("Table cell", "Cellule de tableau")
+                ambre_commands::tr!("Table cell")
             }
             Some(BlockType::PageBreak | BlockType::HRule) => {
-                ambre_commands::tr!("Separator", "S\u{e9}parateur")
+                ambre_commands::tr!("Separator")
             }
             Some(BlockType::Paragraph) | None if in_cell => {
-                ambre_commands::tr!("Table cell", "Cellule de tableau")
+                ambre_commands::tr!("Table cell")
             }
-            Some(BlockType::Paragraph) | None => ambre_commands::tr!("Paragraph", "Paragraphe"),
+            Some(BlockType::Paragraph) | None => ambre_commands::tr!("Paragraph"),
         };
         let text = text.unwrap_or_default();
         let text = text.trim();
         let said = if text.is_empty() {
-            format!("{kind}, empty")
+            ambre_commands::trf!("{kind}, empty", kind = kind)
         } else {
             let start: String = text.chars().take(TEXT_LIMIT).collect();
             format!("{kind}, {start}")

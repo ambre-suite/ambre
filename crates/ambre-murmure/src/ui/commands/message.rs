@@ -292,11 +292,7 @@ impl AskedAll {
 
 /// The question an `@channel` past the member threshold asks.
 pub fn asked_all_title(members: ambre_core::Count<ambre_core::Members>) -> String {
-    ambre_commands::trf!(
-        "Notify all {} members of this channel?",
-        "Notifier les {} membres de ce canal\u{a0}?",
-        members.get()
-    )
+    ambre_commands::trf!("Notify all {} members of this channel?", members.get())
 }
 
 /// The actions offered on `target` to the member `me`, in menu order. A

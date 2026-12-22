@@ -100,7 +100,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                 <input
                     type="text"
                     class="ambre-prose-thread-input"
-                    placeholder=ambre_commands::tr!("Reply", "R\u{e9}pondre")
+                    placeholder=ambre_commands::tr!("Reply")
                     prop:value=move || signals.drafts.with(|drafts| {
                         drafts.get(&comment_id).cloned().unwrap_or_default()
                     })
@@ -121,7 +121,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                         }
                     }
                 />
-                <button class="ambre-prose-thread-send" on:click=move |_| post()>{ambre_commands::tr!("Send", "Envoyer")}</button>
+                <button class="ambre-prose-thread-send" on:click=move |_| post()>{ambre_commands::tr!("Send")}</button>
                 <button
                     class="ambre-prose-thread-resolve"
                     on:click=move |_| {
@@ -130,7 +130,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                         send(AnnotationIntent::Resolve { comment_id });
                     }
                 >
-                    {ambre_commands::tr!("Resolve", "R\u{e9}soudre")}
+                    {ambre_commands::tr!("Resolve")}
                 </button>
             </div>
         </div>
@@ -147,12 +147,12 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
             let suggestion_id = hovered.suggestion_id;
             let (accept, reject) = match hovered.kind {
                 SuggestionKind::Insertion => (
-                    ambre_commands::tr!("Accept the insertion", "Accepter l'insertion"),
-                    ambre_commands::tr!("Reject the insertion", "Rejeter l'insertion"),
+                    ambre_commands::tr!("Accept the insertion"),
+                    ambre_commands::tr!("Reject the insertion"),
                 ),
                 SuggestionKind::Deletion => (
-                    ambre_commands::tr!("Accept the deletion", "Accepter la suppression"),
-                    ambre_commands::tr!("Reject the deletion", "Rejeter la suppression"),
+                    ambre_commands::tr!("Accept the deletion"),
+                    ambre_commands::tr!("Reject the deletion"),
                 ),
             };
             let left = format!("{}px", hovered.rect.x0.on_page(origin.x).get());
@@ -178,7 +178,7 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
                             .intent
                             .set(Some(AnnotationIntent::Accept { suggestion_id }))
                     >
-                        {ambre_commands::tr!("Accept", "Accepter")}
+                        {ambre_commands::tr!("Accept")}
                     </button>
                     <button
                         class="ambre-prose-suggestion-reject"
@@ -187,7 +187,7 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
                             .intent
                             .set(Some(AnnotationIntent::Reject { suggestion_id }))
                     >
-                        {ambre_commands::tr!("Reject", "Rejeter")}
+                        {ambre_commands::tr!("Reject")}
                     </button>
                 </div>
             }
@@ -208,11 +208,11 @@ pub fn ProseSpellingPopover(signals: ProseSignals) -> impl IntoView {
             let top = format!("{}px", open.rect.y1.on_page(origin.y).get() + 4.0);
             let choices = match open.suggestions {
                 Offered::Waiting => view! {
-                    <span class="ambre-prose-spelling-waiting">{ambre_commands::tr!("Looking up", "Recherche en cours")}</span>
+                    <span class="ambre-prose-spelling-waiting">{ambre_commands::tr!("Looking up")}</span>
                 }
                 .into_any(),
                 Offered::Ready(found) if found.is_empty() => view! {
-                    <span class="ambre-prose-spelling-none">{ambre_commands::tr!("No suggestion", "Aucune suggestion")}</span>
+                    <span class="ambre-prose-spelling-none">{ambre_commands::tr!("No suggestion")}</span>
                 }
                 .into_any(),
                 Offered::Ready(found) => found
@@ -245,7 +245,7 @@ pub fn ProseSpellingPopover(signals: ProseSignals) -> impl IntoView {
                     style:top=top
                     style:z-index="61"
                     role="group"
-                    aria-label=ambre_commands::tr!("Spelling", "Orthographe")
+                    aria-label=ambre_commands::tr!("Spelling")
                 >
                     {choices}
                     <button
@@ -254,7 +254,7 @@ pub fn ProseSpellingPopover(signals: ProseSignals) -> impl IntoView {
                             .intent
                             .set(Some(AnnotationIntent::Ignore { block_id, range }))
                     >
-                        {ambre_commands::tr!("Ignore", "Ignorer")}
+                        {ambre_commands::tr!("Ignore")}
                     </button>
                 </div>
             }
