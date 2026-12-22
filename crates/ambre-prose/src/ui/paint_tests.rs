@@ -2256,3 +2256,54 @@ fn a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection() {
         Count::<ambre_draw::testing::Ops>::ZERO
     );
 }
+
+/// `PROSE-UI-436`: each edge is drawn in its own line and colour, on screen
+/// and in a print. A dashed edge fills pieces, and a double one two bands.
+#[test]
+fn each_edge_draws_in_its_own_line_and_colour() {
+    use crate::logic::tables::tests::{document_with_table, pos};
+    use ambre_core::{BorderLine, BorderPen, BorderPreset, Rgb};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let mut draw = |at, preset, line, colour| {
+        let command = ProseCommand::DrawTableBorders {
+            table_id: block_id(table),
+            start: pos(at),
+            end: pos(at),
+            preset,
+            pen: BorderPen {
+                line,
+                colour: Some(Rgb::from_bits(colour)),
+            },
+        };
+        assert!(state.handle_command(command).update.is_some());
+    };
+    draw((0, 0), BorderPreset::Top, BorderLine::Dashed, 0x00ff_0000);
+    draw(
+        (0, 1),
+        BorderPreset::Bottom,
+        BorderLine::Double,
+        0x0000_00ff,
+    );
+    let mut ui = view_of(&mut state);
+    let surface = paint(&mut ui);
+    let red = Color::from_rgba8(0xff, 0, 0, 0xff);
+    let blue = Color::from_rgba8(0, 0, 0xff, 0xff);
+    let of = |ink: Color| move |op: &DrawOp| matches!(op, DrawOp::FillRect { color, .. } if *color == ink);
+    assert!(
+        surface.count(of(red)) > Count::<ambre_draw::testing::Ops>::of(4),
+        "a dashed top edge draws many pieces"
+    );
+    assert_eq!(
+        surface.count(of(blue)),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "a double bottom edge draws two bands"
+    );
+    let mut printed = RecordingSurface::new();
+    ui.print_page(&mut printed, Pos::<crate::message::Page>::ZERO);
+    assert_eq!(
+        printed.count(of(blue)),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "the PDF draws the same walk"
+    );
+}

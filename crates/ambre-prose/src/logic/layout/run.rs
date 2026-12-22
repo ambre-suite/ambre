@@ -688,7 +688,7 @@ impl Default for CellStyle {
     }
 }
 
-/// The four border widths of a cell, and their colour.
+/// The four border widths of a cell, their colour, and the pen of each.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct CellBorderPx {
     pub top: Px<Doc>,
@@ -698,6 +698,17 @@ pub struct CellBorderPx {
 
     /// None takes the theme's border colour.
     pub color: Option<Rgba>,
+    /// The line and the colour of the top, bottom, left and right edges
+    /// (`PROSE-UI-436`).
+    pub pens: [EdgePen; 4],
+}
+
+/// The line one edge draws, and its own colour.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct EdgePen {
+    pub line: ambre_core::BorderLine,
+    /// None takes the colour of the cell, then the theme's.
+    pub colour: Option<Rgba>,
 }
 
 impl CellBorderPx {

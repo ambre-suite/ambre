@@ -6,7 +6,7 @@ use super::pass::{Place, Walk, walk};
 use crate::logic::document;
 use crate::logic::layout::measure::{BlockLine, Measurer, TextMetrics};
 use crate::logic::layout::place::{MeasuredBlock, NoteCall};
-use crate::logic::layout::run::{CellBorderPx, CellShape, CellStyle, TableShape};
+use crate::logic::layout::run::{CellBorderPx, CellShape, CellStyle, EdgePen, TableShape};
 use crate::logic::tables::{Grid, surviving_regions};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::{IdxVec, Len, Pos, Span};
@@ -364,6 +364,13 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
         left: left.unwrap_or(Px::<Doc>::ZERO),
         right: right.unwrap_or(Px::<Doc>::ZERO),
         color: colour(document::AttrKey::EdgeColor),
+        // An edge an older peer wrote draws solid in the colour of the cell.
+        pens: document::Side::ALL.map(|side| {
+            side.of(&stored).map_or(EdgePen::default(), |edge| EdgePen {
+                line: edge.line,
+                colour: Some(edge.colour.to_rgba(ambre_core::Alpha::new(u8::MAX))),
+            })
+        }),
     });
     let valign = number_at(&attrs, document::AttrKey::VAlign)
         .and_then(|code| u8::try_from(code as i64).ok())
