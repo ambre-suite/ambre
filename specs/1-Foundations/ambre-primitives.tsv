@@ -5835,3 +5835,30 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-docx | src/model.rs | crate::model | <DropCapLines as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model.rs | crate::model | <DropCapLines as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
+ambre-docx | src/model.rs | crate::model | <DropCapLines as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
+ambre-docx | src/model.rs | crate::model | DropCap::admits() | ret | bool	generic	predicate result: whether a distance is one a drop cap may store
+ambre-prose | src/chrome/panel.rs | crate::chrome::panel | Pick::CapFont.0 | field | usize	local	an index into the const table of letter fonts the panel offers; the control alone reads it, and it crosses no thread, store or wire
+ambre-prose | src/chrome/panel.rs | crate::chrome::panel | Pick::CapLines.0 | field | u8	local	the lines a choice of the panel names, made a Bounded<DropCapLines> before it is written
+ambre-prose | src/logic/document/drop_cap.rs | crate::logic::document::drop_cap | code_of() | ret | i64	foreign-api	the integer a Loro value stores for the place of a drop cap
+ambre-prose | src/logic/document/drop_cap.rs | crate::logic::document::drop_cap | position_of(code) | param | i64	foreign-api	the integer a Loro value stores for the place of a drop cap
+ambre-prose | src/logic/document/drop_cap.rs | crate::logic::document::drop_cap | write_drop_cap() | ret | Result<bool,WriteError>	generic	whether the write changed a key, so the caller commits once
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | drop_cap_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CAP_RATIO | const | f32	math	a cap height over a font size, a ratio of two lengths
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapRoom.lines | field | usize	local	how many lines of the shaper a letter spans, compared with the index of the line the breaker commits
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapRoom::inset_of(line) | param | usize	foreign-api	the index of a line the parley breaker commits
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapSpan.baseline | field | f32	foreign-api	a coordinate of parley's line metrics, in the layout's units
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapSpan.bottom | field | f32	foreign-api	a coordinate of parley's line metrics, in the layout's units
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | CapSpan.height | field | f32	foreign-api	a length of parley's line metrics, in the layout's units
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | Letter.text | field | &'a str	free-text	the document text of the letter, which the glyph painter takes as it is
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | PROBE_SIZE | const | f32	foreign-api	a font size parley shapes in, its own unit
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | cap_height() | ret | Option<f32>	foreign-api	the cap height parley's run metrics report
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | is_quote() | ret | bool	generic	predicate result
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | is_quote(c) | param | char	free-text	a character of the document text
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | letter_end(text) | param | &str	free-text	the document text of a paragraph, walked by grapheme
+ambre-prose | src/logic/layout/drop_cap.rs | crate::logic::layout::drop_cap | shape_with_cap((text,marks)) | param | (&str,&[MarkedSpan])	free-text	the document text of a paragraph and its marks, as shape_paragraph takes them
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | Measurer::shape_capped(text) | param | &str	free-text	the document text of a paragraph, as Measurer::shape takes it
+ambre-prose | src/logic/layout/measure.rs | crate::logic::layout::measure | shape_block((text,marks)) | param | (&str,&[MarkedSpan])	free-text	the document text of a paragraph and its marks, as shape_paragraph takes them
+ambre-prose | src/logic/layout/run_shaping.rs | crate::logic::layout::run_shaping | ParleyRunData::with_rest(text) | param | &str	free-text	the document text a run holds, as ParleyRunData::new takes it
+ambre-prose | src/message/paragraph.rs | crate::message::paragraph | DropCapEdit::is_empty() | ret | bool	generic	predicate result
