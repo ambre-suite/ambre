@@ -15,6 +15,7 @@
   --ok:#2f8f5b; --danger:#c23a2b;
   --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
   --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --sheet-border:#d6d0c4;
+  --cf-red-bg:#fde2df; --cf-red-fg:#9c1c12; --cf-yel-bg:#fff3a8; --cf-yel-fg:#7a5d00; --cf-grn-bg:#dff0e3; --cf-grn-fg:#1f6b35; --cf-redtext:#b42318;
   --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-content:"Noto Sans", system-ui, sans-serif;
   --font-page:"Noto Serif", Georgia, serif;
@@ -27,6 +28,7 @@
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
+  --cf-red-bg:#4d211d; --cf-red-fg:#ffb4a8; --cf-yel-bg:#463a0c; --cf-yel-fg:#f3d66b; --cf-grn-bg:#1c3d28; --cf-grn-fg:#94dbab; --cf-redtext:#ff8a7a;
 }}
 :root[data-theme="dark"]{
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
@@ -35,6 +37,7 @@
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
   --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
+  --cf-red-bg:#4d211d; --cf-red-fg:#ffb4a8; --cf-yel-bg:#463a0c; --cf-yel-fg:#f3d66b; --cf-grn-bg:#1c3d28; --cf-grn-fg:#94dbab; --cf-redtext:#ff8a7a;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
@@ -344,12 +347,14 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .selbox::after{content:"";position:absolute;right:-4px;bottom:-4px;width:7px;height:7px;background:var(--accent);border:1px solid var(--surface)}
 .cellcur{position:absolute;border:2px solid var(--accent);z-index:3}
 /* data tools: a conditional format, the list of a validated cell, the badge of a personal filter view */
-.sheet td.cf{background:#fde2df;color:#9c1c12}
-.sheet td.cf2{color:#b42318;font-weight:600}
+.sheet td.cf{background:var(--cf-red-bg);color:var(--cf-red-fg)}
+.sheet td.cf2{color:var(--cf-redtext);font-weight:600}
+/* the five presets, one per row of C:E, in the state that draws them */
+.sheet td.cfp0{background:var(--cf-red-bg);color:var(--cf-red-fg)}.sheet td.cfp1{background:var(--cf-yel-bg);color:var(--cf-yel-fg)}.sheet td.cfp2{background:var(--cf-grn-bg);color:var(--cf-grn-fg)}.sheet td.cfp3{color:var(--cf-redtext)}.sheet td.cfp4{font-weight:700}
 .sheet th.gap{box-shadow:inset 0 2px 0 var(--muted)}
 .sheet th.fv{color:var(--ink);font-weight:600}
 .vdrop{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:var(--sunken);color:var(--muted)}
-.vlist{position:absolute;z-index:6;min-width:180px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0002;padding:4px;font-family:var(--font-ui,inherit);font-size:13px}
+.vlist{position:absolute;z-index:6;min-width:180px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px;font-family:var(--font-ui,inherit);font-size:13px}
 .vlist .it{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:6px;text-align:left}
 .vlist .it.on{background:var(--accent-soft);color:var(--accent)}
 .vlist .src{border-top:1px solid var(--line);margin-top:4px;padding:6px 8px 2px;color:var(--faint);font-size:11.5px}
@@ -504,7 +509,7 @@ select.field{appearance:auto;width:100%;font:inherit}
     <div class="ctl"><span class="ctl-label">Selection</span>
       <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="caret">Caret, no selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
     <div class="ctl" id="ctl-data"><span class="ctl-label">Data tools</span>
-      <div class="seg" id="seg-data"><button data-v="none">Plain sheet</button><button data-v="list">List on a cell</button><button data-v="view">In a filter view</button><button data-v="reader">A reader's views</button></div></div>
+      <div class="seg" id="seg-data"><button data-v="none">Plain sheet</button><button data-v="list">List on a cell</button><button data-v="view">In a filter view</button><button data-v="reader">A reader's views</button><button data-v="presets">Five styles</button></div></div>
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <div class="ctl"><span class="ctl-label">Limits</span>
@@ -512,7 +517,7 @@ select.field{appearance:auto;width:100%;font:inherit}
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
-  <div class="banner" role="note"><b>Data tools (Trame).</b> Three sections of the context panel, folded by default, after Sort and filter: <b>Data validation</b>, <b>Conditional formatting</b> and <b>Filter views</b>. The context menu and the palette reach the first two; the palette also saves and leaves a view. The control <code>Data tools</code> draws the two states of the canvas. <code>List on a cell</code> puts the active cell on G2, which a list rule covers: the cell shows its arrow, and the list opens under it. <code>In a filter view</code> shows a saved view opened by this user, as Sheets draws one: the headers and the frame of the sheet take a tint, and a slim bar names the view, opens its menu (rename, duplicate, delete) and closes it with ✕. The rows it hides are gone for this user alone, and a total still counts what the shared filter counts. For a selection, the views sit under the filter controls in Sort and filter. Data validation, Conditional formatting and Comments show only when the selection holds a rule or a thread; a last row before Sheet, <code>+ Validation · + Conditional formatting · + Comment</code>, opens the empty section. Sheet and Print stay last and folded; a click on the sheet tab opens them. The panel carries labels only: each explanation sits in the tooltip of an ⓘ, and the 10,000-cell cap of a list range shows as the error of a range above it. The behaviour on an invalid entry folds under Advanced options. A conditional format picks a preset style, or Custom… for the controls, and lists the rules of the selection or of the whole sheet. Saved views are part of the workbook: every member sees the list, and an editor saves, renames and deletes them, each an undoable change. Which view is open stays with each user and changes nothing for others. <code>A reader's views</code> draws a member who cannot write: the list without its edit buttons, and <code>Open a temporary view</code>, which filters for this user until they leave and saves nothing. A rule of validation offers the six kinds the engine stores: a list, a list from a range, a number range, a whole-number range, a text length and a date range. The pattern and the custom formula wait for the second pass. A conditional format offers the kinds the engine stores; colour scales, data bars and top-N wait.</div>
+  <div class="banner" role="note"><b>Data tools (Trame).</b> Three sections of the context panel, folded by default, after Sort and filter: <b>Data validation</b>, <b>Conditional formatting</b> and <b>Filter views</b>. The context menu and the palette reach the first two; the palette also saves and leaves a view. The control <code>Data tools</code> draws the two states of the canvas. <code>List on a cell</code> puts the active cell on G2, which a list rule covers: the cell shows its arrow, and the list opens under it. <code>In a filter view</code> shows a saved view opened by this user, as Sheets draws one: the headers and the frame of the sheet take a tint, and a slim bar names the view, opens its menu (rename, duplicate, delete) and closes it with ✕. The rows it hides are gone for this user alone, and a total still counts what the shared filter counts. For a selection, the views sit under the filter controls in Sort and filter. Data validation, Conditional formatting and Comments show only when the selection holds a rule or a thread; a last row before Sheet, <code>+ Validation · + Conditional formatting · + Comment</code>, opens the empty section. Sheet and Print stay last and folded; a click on the sheet tab opens them. The panel carries labels only: each explanation sits in the tooltip of an ⓘ, and the 10,000-cell cap of a list range shows as the error of a range above it. The behaviour on an invalid entry folds under Advanced options. A conditional format picks a preset style, or Custom… for the controls, and lists the rules of the selection or of the whole sheet. Saved views are part of the workbook: every member sees the list, and an editor saves, renames and deletes them, each an undoable change. Which view is open stays with each user and changes nothing for others. <code>A reader's views</code> draws a member who cannot write: the list without its edit buttons, and <code>Open a temporary view</code>, which filters for this user until they leave and saves nothing. A rule of validation offers the six kinds the engine stores: a list, a list from a range, a number range, a whole-number range, a text length and a date range. The pattern and the custom formula wait for the second pass. A conditional format offers the kinds the engine stores; colour scales, data bars and top-N wait. <code>Five styles</code> paints one preset per row of C:E, in both themes: each preset is a pair of tokens, and the dark pair keeps the text legible on its fill.</div>
   <div class="banner" role="note"><b>Version history.</b> The Ambre menu draws the target state: the entry opens the history. The app shows the entry disabled until its Story ships (<code>specs/ambre-roadmap.md</code>).</div>
   <div class="banner" role="note" id="lim-note" hidden></div>
   <div class="stage" id="stage"></div>
@@ -768,7 +773,7 @@ const sw=c=>`<span class="sw" style="background:${c}"></span>`;
 const info=(t,inHead)=>`<span class="info"${inHead?"":` tabindex="0"`} role="img" aria-label="${t}" title="${t}">ⓘ</span>`;
 /* a section of data shows only when the selection holds one; the "+" row opens it empty. Here a list rule covers G2:G6, a format C2:E6 */
 const hasRule=range=>S.data==="list"||!!S.add.validation;
-const hasCf=range=>range||!!S.add.cf;
+const hasCf=range=>range||S.data==="presets"||!!S.add.cf;
 function addRow(range){
   const it=[[!hasRule(range),"validation","Validation"],[!hasCf(range),"cf","Conditional formatting"],[!S.add.comment,"comment","Comment"]].filter(x=>x[0]);
   return it.length?`<div class="addrow">${it.map(([,k,t])=>`<button data-act="addsec" data-k="${k}">+ ${t}</button>`).join("")}</div>`:"";
@@ -796,8 +801,8 @@ function validationSec(range){
     +acts(["vremove"]),false,"Data validation");
 }
 /* Excel's presets, then Custom… which shows the controls */
-const CFSTYLES=[["red","Light red fill, dark red text","background:#fde2df;color:#9c1c12"],["yellow","Yellow fill, dark yellow text","background:#fff3a8;color:#7a5d00"],
-  ["green","Green fill, dark green text","background:#dff0e3;color:#1f6b35"],["redtext","Red text","color:#b42318"],["bold","Bold","font-weight:700"],["custom","Custom…",""]];
+const CFSTYLES=[["red","Light red fill, dark red text","background:var(--cf-red-bg);color:var(--cf-red-fg)"],["yellow","Yellow fill, dark yellow text","background:var(--cf-yel-bg);color:var(--cf-yel-fg)"],
+  ["green","Green fill, dark green text","background:var(--cf-grn-bg);color:var(--cf-grn-fg)"],["redtext","Red text","color:var(--cf-redtext)"],["bold","Bold","font-weight:700"],["custom","Custom…",""]];
 /* a rule is one line: its style chip and its condition; the range is in the tooltip, the delete shows on hover or focus */
 const lrow=(lead,name,tip,ops,on)=>`<div class="lrow${on?" on":""}" tabindex="0" title="${tip}">${lead}<span class="nm">${name}</span><span class="ops">${ops}</span></div>`;
 /* Excel's Manage Rules: the rules of the selection by default, or of the whole sheet */
@@ -808,14 +813,14 @@ function condFmtSec(range){
   return sec("Conditional formatting",
     row("Rules for",`<select class="field" data-cfscope aria-label="Rules for"><option value="sel"${all?"":" selected"}>Selection</option><option value="sheet"${all?" selected":""}>This sheet</option></select>`)
     +`<div style="margin-top:6px">`
-    +lrow(chip(st[2]||"background:#fde2df;color:#9c1c12"),"Value greater than 1,000","Applies to C2:E6",iconBtn("cfremove",""),true)
-    +(all?lrow(chip("color:#b42318"),"Formula =F2&gt;AVERAGE(F2:F6)","Applies to F2:F6",iconBtn("cfremove",""),false):"")
+    +(S.data==="presets"?CFSTYLES.slice(0,5).map((x,i)=>lrow(chip(x[2]),x[1],`Applies to C${i+2}:E${i+2}`,iconBtn("cfremove",""),i===0)).join(""):lrow(chip(st[2]||"background:var(--cf-red-bg);color:var(--cf-red-fg)"),"Value greater than 1,000","Applies to C2:E6",iconBtn("cfremove",""),true))
+    +(all?lrow(chip("color:var(--cf-redtext)"),"Formula =F2&gt;AVERAGE(F2:F6)","Applies to F2:F6",iconBtn("cfremove",""),false):"")
     +`</div>`
     +row("Applies to",field(range?"B2:D5":"C2:E6"))
     +row("Condition",`<select class="field" aria-label="Condition">${["Greater than","Less than","Between","Equal to","Text contains","Text starts with","Is empty","Is not empty","Is an error","Formula is"].map((t,i)=>`<option${i===0?" selected":""}>${t}</option>`).join("")}</select>`)
     +row("Value",field("1000"))
     +row("Style",`<select class="field" data-cfstyle aria-label="Style">${CFSTYLES.map(([v,t])=>`<option value="${v}"${v===S.cfstyle?" selected":""}>${t}</option>`).join("")}</select>`)
-    +(S.cfstyle==="custom"?row("Fill",`<div class="chips">${sw("#fde2df")}${sw("#dff0e3")}${sw("#dbe9f7")}${sw("#fff3a8")}${sw("transparent")}</div>`)+row("Text",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("tcolor")}</div>`):"")
+    +(S.cfstyle==="custom"?row("Fill",`<div class="chips">${sw("var(--cf-red-bg)")}${sw("var(--cf-grn-bg)")}${sw("#dbe9f7")}${sw("var(--cf-yel-bg)")}${sw("transparent")}</div>`)+row("Text",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("tcolor")}</div>`):"")
     +acts(["cfadd"]),false,"Conditional formatting");
 }
 /* the views sit under the filter controls: saved views belong to the workbook, the open one to each user; a reader opens them and may filter for themselves */
@@ -1126,7 +1131,7 @@ function trameCanvas(phone){
     const gap=fvHidden.includes(r-1), on=r===2;
     h+=`<tr class="${r===1||r===7?"h":""}" style="height:${rh}px">${S.view.heads?`<th class="${on?"hd-on":""}${gap?" gap":""}">${r}</th>`:""}`;
     cols.forEach((c,ci)=>{let v=(data[r-1]||[])[ci]||"";if(c===(phone&&S.data==="list"?"C":"G")&&r<=6)v=status[r-1];
-      const cf=r>1&&r<7&&ci>=2&&ci<=4&&num(v)>1000?" cf":r>1&&r<7&&ci===5&&num(v)>3780?" cf2":"";
+      const cf=S.data==="presets"?(r>1&&r<7&&ci>=2&&ci<=4?` cfp${r-2}`:""):r>1&&r<7&&ci>=2&&ci<=4&&num(v)>1000?" cf":r>1&&r<7&&ci===5&&num(v)>3780?" cf2":"";
       h+=`<td class="${ci>0&&c!=="G"&&!(phone&&S.data==="list"&&c==="C")?"n":""}${cf}" style="position:relative;${S.view.grid?"":"border-color:transparent"}">${v}${list&&c===lc&&r===2?`<span class="vdrop" aria-hidden="true">${ic("chev")}</span>`:""}</td>`;});
     h+=`</tr>`;
   }
