@@ -184,8 +184,8 @@ impl TrameView {
             }
             // A press with the modifier on a link cell follows the link. The
             // address goes to the host, and the selection stays as it was
-            // (`TRAME-UI-239`, `TRAME-UI-242`). Any other cell takes the
-            // modifier as a second rectangle (`TRAME-UI-241`).
+            // (`TRAME-UI-217`, `TRAME-UI-220`). Any other cell takes the
+            // modifier as a second rectangle (`TRAME-UI-219`).
             InputEvent::PointerDown {
                 at,
                 button: PointerButton::Primary,
@@ -233,7 +233,7 @@ impl TrameView {
             // Bare hover (no button held) advertises the affordance under the cursor
             // (`trame-resize`, `trame-autofill`). A header boundary shows the
             // col/row-resize cursor, and a header body the select pointer. The fill
-            // handle shows the crosshair, and a link the link cursor (`TRAME-UI-240`).
+            // handle shows the crosshair, and a link the link cursor (`TRAME-UI-218`).
             // Everything else shows the default. Pure feedback.
             InputEvent::PointerMove { at } => {
                 let hit = self.state.header_hit(*at);

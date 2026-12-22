@@ -179,7 +179,7 @@ pub struct TrameView {
     pub(super) filter_active: RwSignal<crate::chrome::SheetFilter>,
     #[cfg(target_arch = "wasm32")]
     pub(super) find_result: RwSignal<Option<crate::chrome::FindPosition>>,
-    /// The address of a followed link, for the shell to open (`TRAME-UI-239`).
+    /// The address of a followed link, for the shell to open (`TRAME-UI-217`).
     /// The view writes it and never reads it back. Browser-only.
     #[cfg(target_arch = "wasm32")]
     pub(super) followed: RwSignal<Option<ambre_core::LinkUrl>>,
