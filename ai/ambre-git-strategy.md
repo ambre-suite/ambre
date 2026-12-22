@@ -88,12 +88,12 @@ Read this section at session start. Each line points to the section below that d
   `chore: bring main into the branch` when it resolved nothing.
 * **A parent session's branch lands on `main` with `git merge --no-ff`, when every commit on it
   stands alone.** Such a branch carries many unrelated changes, which a reader of `main` bisects
-  and reverts one by one. Every commit on it follows
-  Conventional Commits, its merges included, which read `chore: bring main into the branch` or say
-  what they resolved. Land it once CI is green on its tip after `git merge origin/main`. The merge
-  commit takes a Conventional subject that states what the branch brings, so
-  `git log --first-parent main` reads as it would after a squash. A branch with a commit that does
-  not stand alone is squashed instead.
+  and reverts one by one. Every commit on it follows Conventional Commits, its merges included,
+  which read `chore: bring main into the branch` or say what they resolved. Land it after
+  `git merge origin/main` and the full belt of `ai/ambre-story-workflow.md`: an agent branch runs
+  no CI, and `main` runs it. The merge commit takes a Conventional subject that states what the
+  branch brings, so `git log --first-parent main` reads as it would after a squash. A branch with a
+  commit that does not stand alone is squashed instead.
 
 ## The commit hook
 

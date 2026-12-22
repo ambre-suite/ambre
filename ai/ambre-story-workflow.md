@@ -8,6 +8,7 @@
 Read this section at session start. Each line points to the section below that details it.
 
 * Before launching sessions, list the active ones and tell the other coordinators which stories you take ([Running stories in parallel](#running-stories-in-parallel)).
+* Run at most six child sessions, assign their schema steps at launch, and land them on `main` in batches ([Coordinating child sessions](#coordinating-child-sessions)).
 * Start a story with `just story "<NAME>"`, then `just spec-context-story "<NAME>"`, and read what they print alone ([Before the first line](#before-the-first-line)).
 * On an empty output, write the rows first, `unimplemented`, bound to the story ([A story that lands no row](#a-story-that-lands-no-row)).
 * Take each new id from `just next-id PREFIX [COUNT]`, never from a grep ([A story that lands no row](#a-story-that-lands-no-row)).
@@ -102,3 +103,36 @@ Read this section at session start. Each line points to the section below that d
 * **The second batch to land on `main` renumbers.** When two batches took the same new id, the
   first to land keeps it, and the second takes fresh ids from `just next-id PREFIX` before it
   lands.
+
+## Coordinating child sessions
+
+A coordinator launches child sessions, each building one story on its own branch. It merges them
+into its integration branch and lands that branch on `main`.
+
+* **Run at most six child sessions at once.** Twelve spent the usage window in two hours, and their
+  merges queued faster than one coordinator could land them.
+* **Give one hot area to one child session at a time.** Two sessions on the Prose page paint, or on
+  one context panel, conflict at every merge.
+* **Cut a large story into slices that land alone.** A child branch merges into the integration
+  branch at least every two hours; a branch that waits longer gathers conflicts and renumberings.
+* **Assign each schema step at launch.** The coordinator tells each child which version it bumps
+  to, since three children bumping the same version renumber twice.
+* **Let a child take provisional ids.** It takes `just next-id`, pushes with the numbering gap the
+  contracts gate reports, and the coordinator renumbers at the merge.
+* **A child runs the tests of the crates it touched and the spec gates.** An agent branch runs no
+  CI; `main` runs it once the branch lands.
+* **A child pushes each green step and reports in one shape.** The report gives the tip, the ids
+  taken, the schema step, the wasm size when a wasm crate changed, and the open questions.
+* **An interface story draws the mockup first.** The owner reviews it before any interface code.
+* **Merge each child branch with the fast gates.** `cargo fmt --check`, the spec gates,
+  `just contracts`, `just primitives` and `cargo check` of the touched crates, native and wasm,
+  then push.
+* **Run the full belt once per batch.** Before landing, run the tests of every touched crate,
+  `just lint`, `just lint-wasm` and `just size`, and fix what fails.
+* **Land a batch every two to three hours, or every six child branches,** with
+  `git merge --no-ff`.
+* **Compare the jobs of `main` against the last run after each landing.** Name the child branch
+  behind each new failure, and fix it in the next batch.
+* **Raise a size ceiling only on the owner's word.** The commit writes the reason and the
+  measures in `specs/1-Foundations/ambre-spec-budgets.md`.
+* **Archive a child session as soon as it reports done.**
