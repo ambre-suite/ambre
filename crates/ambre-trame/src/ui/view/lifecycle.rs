@@ -45,6 +45,7 @@ impl TrameView {
             find_result,
             view_cmd,
             cover,
+            followed,
         } = signals;
         let (canvas_width, canvas_height) = (canvas.width, canvas.height);
         let theme = theme_ctl.get();
@@ -103,6 +104,8 @@ impl TrameView {
             filter_active,
             #[cfg(target_arch = "wasm32")]
             find_result,
+            #[cfg(target_arch = "wasm32")]
+            followed,
             editor: None,
             next_edit_session: ambre_bus::Token::FIRST,
             pending_commit: None,

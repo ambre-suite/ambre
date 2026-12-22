@@ -155,6 +155,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         find_result,
         view_cmd: trame_view_cmd,
         cover: _,
+        followed: trame_followed,
     } = trame;
     let ambre_toile::ui::ToileSignals {
         ctx_scope: toile_ctx_scope,
@@ -193,6 +194,16 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         toile_chrome::init_command_states(&toile_store);
         let toile_toggles = toile_chrome::Toggles::from_store(&toile_store);
         *toile_store_slot.borrow_mut() = Some(toile_store);
+        // A cell link a sheet followed leaves through the host's one opener
+        // (`UI-THREAD-017`): the sheet hands the address over
+        // and never opens it.
+        Effect::new(move |_| {
+            let Some(url) = trame_followed.get() else {
+                return;
+            };
+            trame_followed.set(None);
+            crate::host::open_address(&url);
+        });
         let anchor_pos = RwSignal::new(None::<ambre_core::Point<ambre_core::Px<ambre_core::View>>>);
         *anchor_slot.borrow_mut() = Some(anchor_pos);
         let toasts = Toasts::new();
