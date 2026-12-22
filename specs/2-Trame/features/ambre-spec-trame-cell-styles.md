@@ -69,6 +69,8 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-252` | `OBS` | Each condition the panel offers MUST build the rule it names from as many values as it reads, and refuse a missing value. | this spec section 3; `TRAME-358` | `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows` | none | verified |
 | `TRAME-UI-253` | `OBS` | The panel MUST offer Excel's five style presets with Excel's colours, then Custom, and show a stored style as the preset it matches. | this spec section 3 | `ambre_trame::ui::data_tools::tests::a_preset_is_found_again_from_its_style` | none | verified |
+| `TRAME-UI-258` | `OBS` | The style list MUST end with Custom, which shows a fill, a text colour and a bold control and writes the style they hold. | this spec section 3; `TRAME-UI-253` | `ambre_trame::ui::data_tools::tests::custom_writes_the_style_its_controls_hold` | none | verified |
+| `TRAME-UI-259` | `FAIL` | A Custom style with no fill, no text colour and no bold MUST write no rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::an_empty_custom_style_writes_no_rule` | none | verified |
 | `TRAME-UI-256` | `OBS` | Each conditional format MUST show on one line its condition, its values and its range, after a swatch of its fill. | this spec section 3 | `ambre_trame::ui::data_forms::tests::a_format_reads_on_one_line` | none | verified |
 
 * **Budget.** none: a restyle is one LWW register write, and `ambre-spec-budgets.md`
@@ -76,7 +78,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 34 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 36 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
@@ -222,6 +224,12 @@ rule whose result can move with another cell: a `Formula`, or an operand that is
 added, updated or removed rule answers `CondFormatsUpdated`, a peer's rule re-fetches the window, and
 the UI holds no rule (`TRAME-UI-001`).
 
+**The style a new rule takes.** The panel lists Excel's five presets, then Custom (`TRAME-UI-253`).
+Custom shows the fill and the text colour pickers of the cell section, then a bold toggle
+(`TRAME-UI-258`). A picker reset leaves the field absent, so the cell keeps its own value. A Custom
+style that sets no field draws every cell as it is, so the form writes no rule (`TRAME-UI-259`).
+`ui/data_tools.rs` holds `StyleChoice`; `chrome/data_panel.rs` draws the controls.
+
 **Code.** `logic/cond_formats.rs` -- the store, `cond_tests` and `style_at`;
 `logic/formula/engine.rs` -- `evaluate_detached`; `logic/commands.rs` -- `pack_cells`.
 
@@ -285,7 +293,6 @@ segments, because the shared surface carries no dash parameter.
   they wait on "Data tools, second pass".
 * **A rule's cost grows with the rules over the window.** A pack tests each cell against each rule
   that covers it, and a formula operand compiles once per cell. No budget row holds it yet.
-* **A conditional format has no authoring surface.** The commands exist; no menu sends them.
 * **A user fill colour is not a palette colour, and `TRAME-UI-012` says every fill must be.** That
   row is `verified`, by a test whose fixture holds one unstyled cell. The rule needs the exception
   written into it: a colour the *user* chose is not a hardcoded product colour.

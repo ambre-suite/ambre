@@ -393,6 +393,51 @@ pub fn preset_of(style: CondStyle) -> Option<usize> {
     STYLE_PRESETS.iter().position(|p| p.style == style)
 }
 
+/// A row of the style list of a new format: a preset, or Custom, whose
+/// fill, text colour and weight the user picks (`TRAME-UI-258`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StyleChoice {
+    /// One of Excel's presets.
+    Preset(StylePreset),
+    /// The style the custom controls hold.
+    Custom,
+}
+
+impl StyleChoice {
+    /// The rows of the style list: the presets, then Custom.
+    pub fn all() -> impl Iterator<Item = Self> {
+        STYLE_PRESETS
+            .iter()
+            .copied()
+            .map(Self::Preset)
+            .chain(std::iter::once(Self::Custom))
+    }
+
+    /// What the list shows for this row.
+    pub fn label(self) -> TitleWords {
+        match self {
+            Self::Preset(p) => p.label,
+            Self::Custom => TitleWords {
+                en: "Custom",
+                fr: "Personnalisé",
+            },
+        }
+    }
+
+    /// The style a new format takes from this row. A custom style that sets
+    /// no field draws the cell as it is. So it gives no style, and the form
+    /// writes no rule (`TRAME-UI-259`).
+    pub fn style(self, custom: CondStyle) -> Option<CondStyle> {
+        match self {
+            Self::Preset(p) => Some(p.style),
+            Self::Custom => {
+                (custom.fg.is_some() || custom.bg.is_some() || custom.bold == Weight::Bold)
+                    .then_some(custom)
+            }
+        }
+    }
+}
+
 /// The commands of the filter views under the filter controls
 /// (`TRAME-UI-254`). A sheet filtered for everyone offers to save its
 /// filter as a view; an open view offers to close it.

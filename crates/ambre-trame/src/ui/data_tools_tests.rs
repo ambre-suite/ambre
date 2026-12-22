@@ -199,6 +199,63 @@ fn a_preset_is_found_again_from_its_style() {
     assert_eq!(preset_of(custom), None);
 }
 
+/// `TRAME-UI-258`: the style list ends with Custom, which writes the fill,
+/// the text colour and the weight its controls hold.
+#[test]
+fn custom_writes_the_style_its_controls_hold() {
+    let rows = StyleChoice::all().collect::<Vec<_>>();
+    assert_eq!(rows.len(), STYLE_PRESETS.len() + 1);
+    assert_eq!(rows.last(), Some(&StyleChoice::Custom));
+    for (row, preset) in rows.iter().zip(STYLE_PRESETS.iter()) {
+        assert_eq!(*row, StyleChoice::Preset(*preset));
+        assert_eq!(
+            row.style(CondStyle {
+                fg: None,
+                bg: None,
+                bold: Weight::Bold
+            }),
+            Some(preset.style)
+        );
+    }
+    let picked = [
+        CondStyle {
+            fg: None,
+            bg: Some(Rgb::from_bits(0xDB_E9_F7)),
+            bold: Weight::Regular,
+        },
+        CondStyle {
+            fg: Some(Rgb::from_bits(0x1F_6B_35)),
+            bg: None,
+            bold: Weight::Regular,
+        },
+        CondStyle {
+            fg: None,
+            bg: None,
+            bold: Weight::Bold,
+        },
+        CondStyle {
+            fg: Some(Rgb::from_bits(0x1F_6B_35)),
+            bg: Some(Rgb::from_bits(0xDB_E9_F7)),
+            bold: Weight::Bold,
+        },
+    ];
+    for style in picked {
+        assert_eq!(StyleChoice::Custom.style(style), Some(style));
+    }
+}
+
+/// `TRAME-UI-259`: a custom style that sets nothing gives no style, so the
+/// form writes no rule.
+#[test]
+fn an_empty_custom_style_writes_no_rule() {
+    let nothing = CondStyle {
+        fg: None,
+        bg: None,
+        bold: Weight::Regular,
+    };
+    assert_eq!(StyleChoice::Custom.style(nothing), None);
+}
+
 /// `TRAME-UI-254`: a shared filter offers to be saved as a view, and an
 /// open view offers to be closed.
 #[test]
