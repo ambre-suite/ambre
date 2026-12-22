@@ -40,6 +40,8 @@ pub struct DataSignals {
     /// The sections the "+" row or the cell menu opened since the selection
     /// last changed (`TRAME-UI-249`).
     pub opened: RwSignal<Vec<StaticKey<PanelSections>>>,
+    /// The dropdown of a list cell (`TRAME-UI-264`).
+    pub list: RwSignal<crate::ui::cell_list::CellList>,
 }
 
 impl DataSignals {
@@ -49,6 +51,7 @@ impl DataSignals {
             rules: RwSignal::new(SelectionRules::default()),
             views: RwSignal::new(ViewList::default()),
             opened: RwSignal::new(Vec::new()),
+            list: RwSignal::new(crate::ui::cell_list::CellList::Closed),
         }
     }
 

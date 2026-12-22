@@ -6087,3 +6087,10 @@ ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | a1() | ret | String
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | form_texts() | ret | [String;2]	free-text	the texts the form shows for a stored rule
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | format_line() | ret | String	free-text	the line a conditional format shows
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | next_view_name() | ret | String	free-text	the name a view saved from the palette takes
+ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::CellList.current | field | String	free-text	what the cell shows now, which the dropdown marks
+ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | CellList::absorb() | ret | bool	generic	whether the event was the answer
+ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | CellList::pick(index) | param | usize	generic	the row of the value picked, an index into the values
+ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | ListValues.current | field | String	free-text	what the cell shows now, which the dropdown marks
+ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | ListValues.values | field | Vec<String>	free-text	the values a list rule offers, as a person typed them
+ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | ListValues::cell_name() | ret | String	free-text	a cell as a person reads it
+ambre-trame | src/ui/grid/geometry.rs | crate::ui::grid::geometry | TrameUiState::list_button_at() | ret | bool	generic	whether a point falls on the arrow

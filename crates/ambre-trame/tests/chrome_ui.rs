@@ -70,6 +70,7 @@ fn style_applied(
             merged,
             numeric,
             link: None,
+            list: ambre_trame::message::ListArrow::Hidden,
         },
     }
 }
@@ -3638,6 +3639,119 @@ async fn the_view_bar_names_the_open_view_and_leaves_it() {
             .query_selector(".ambre-trame-view-bar")
             .unwrap()
             .is_none()
+    );
+    container.remove();
+}
+
+/// `TRAME-UI-264`, `TRAME-UI-266`: the dropdown opens on the answer with the
+/// focus on the value the cell holds. Down moves it, Enter writes the value
+/// to the cell and closes, Escape and a press outside close with no write.
+#[wasm_bindgen_test]
+async fn the_dropdown_of_a_list_cell_picks_with_the_keyboard() {
+    use ambre_core::index::Pos;
+    use ambre_trame::message::{TrameCommand, TrameEvent};
+    use ambre_trame::ui::cell_list::CellList;
+    let list = RwSignal::new(CellList::Closed);
+    let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let container = mount_in_container(move || {
+        view! {
+            <chrome::CellListPopover
+                list=list
+                on_data=Callback::new(move |c| sent.update(|all| all.push(c)))
+            />
+        }
+    });
+    let open = || async {
+        list.update(|l| {
+            let _ = l.ask(ambre_core::Point::new(
+                ambre_core::Px::<ambre_core::Css>::new(40.0),
+                ambre_core::Px::<ambre_core::Css>::new(60.0),
+            ));
+            l.absorb(&TrameEvent::CellList {
+                row: Pos::new(1),
+                col: Pos::new(2),
+                values: vec!["Paid".to_owned(), "Due".to_owned(), "Late".to_owned()],
+                current: "Due".to_owned(),
+            });
+        });
+        leptos::task::tick().await;
+        leptos::task::tick().await;
+    };
+    let focused = || {
+        web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.active_element())
+            .and_then(|el| el.text_content())
+            .unwrap_or_default()
+    };
+    let key = |name: &str| {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key(name);
+        init.set_bubbles(true);
+        init.set_cancelable(true);
+        let ev =
+            web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+        web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.active_element())
+            .expect("an item holds the focus")
+            .dispatch_event(&ev)
+            .unwrap();
+    };
+    let shown = || {
+        container
+            .query_selector(".ambre-trame-list-menu")
+            .unwrap()
+            .is_some()
+    };
+    leptos::task::tick().await;
+    assert!(!shown(), "nothing before the answer");
+
+    open().await;
+    assert!(shown());
+    let menu = container
+        .query_selector(".ambre-trame-list-menu")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        menu.get_attribute("aria-label").as_deref(),
+        Some("Values of C2")
+    );
+    assert_eq!(focused(), "Due", "the focus starts on the value held");
+    key("ArrowDown");
+    assert_eq!(focused(), "Late");
+    key("Enter");
+    leptos::task::tick().await;
+    assert!(sent.with_untracked(|all| matches!(
+        all.as_slice(),
+        [TrameCommand::SetCellsBatch { cells }]
+            if cells.len() == 1 && cells[0].1 == "Late"
+                && cells[0].0.row == Pos::new(1) && cells[0].0.col == Pos::new(2)
+    )));
+    assert!(!shown(), "a pick closes the dropdown");
+
+    sent.set(Vec::new());
+    open().await;
+    key("Escape");
+    leptos::task::tick().await;
+    assert!(!shown(), "Escape closes");
+    open().await;
+    let backdrop = container
+        .query_selector(".ambre-trame-list-backdrop")
+        .unwrap()
+        .expect("a backdrop under the dropdown");
+    let init = web_sys::PointerEventInit::new();
+    init.set_bubbles(true);
+    backdrop
+        .dispatch_event(
+            &web_sys::PointerEvent::new_with_event_init_dict("pointerdown", &init).unwrap(),
+        )
+        .unwrap();
+    leptos::task::tick().await;
+    assert!(!shown(), "a press outside closes");
+    assert!(
+        sent.with_untracked(Vec::is_empty),
+        "no write without a pick"
     );
     container.remove();
 }

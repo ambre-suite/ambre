@@ -853,3 +853,69 @@ async fn a_phone_lays_the_context_bar_on_the_bottom_edge() {
         );
     }
 }
+
+/// `trame-cell-editing`: on a phone the dropdown of a list cell is a sheet along
+/// the foot of the window. It shows a grab bar, the name of the cell, and
+/// rows a finger hits (44 px). A wider window opens it under the cell, at the point
+/// the view gave, with no grab bar.
+#[wasm_bindgen_test]
+async fn the_list_of_a_cell_is_a_sheet_on_a_phone() {
+    use ambre_core::index::Pos;
+    use ambre_trame::message::TrameEvent;
+    use ambre_trame::ui::cell_list::CellList;
+    for width in [370, 900] {
+        let (frame, inner) = styled_frame(width);
+        let mut shown = CellList::Closed;
+        let _ = shown.ask(ambre_core::Point::new(
+            ambre_core::Px::<ambre_core::Css>::new(120.0),
+            ambre_core::Px::<ambre_core::Css>::new(90.0),
+        ));
+        let _ = shown.absorb(&TrameEvent::CellList {
+            row: Pos::new(1),
+            col: Pos::new(2),
+            values: vec!["Paid".to_owned(), "Due".to_owned()],
+            current: String::new(),
+        });
+        let list = RwSignal::new(shown);
+        let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+            view! {
+                <ambre_trame::chrome::CellListPopover
+                    list=list
+                    on_data=Callback::new(|_| {})
+                />
+            }
+        });
+        leptos::task::tick().await;
+        let el = |selector: &str| -> web_sys::Element {
+            inner.query_selector(selector).unwrap().unwrap_or_else(|| {
+                panic!("no {selector} in {}", inner.body().unwrap().inner_html())
+            })
+        };
+        let sheet = el(".ambre-trame-list").get_bounding_client_rect();
+        let row = el(".ambre-trame-list-item").get_bounding_client_rect();
+        let grab = laid_out(&frame, &inner, ".ambre-trame-list .ambre-sheet-grab");
+        let head = laid_out(&frame, &inner, ".ambre-trame-list-head");
+        if width == 370 {
+            let foot = inner.document_element().unwrap().client_height();
+            assert!(
+                (sheet.bottom() - f64::from(foot)).abs() < 1.0,
+                "on the foot"
+            );
+            assert!(sheet.left().abs() < 1.0 && (sheet.width() - 370.0).abs() < 1.0);
+            assert!(grab && head, "a grab bar and the name of the cell");
+            assert!(row.height() >= 44.0, "a row a finger hits");
+            assert!(
+                el(".ambre-trame-list-title")
+                    .text_content()
+                    .unwrap()
+                    .starts_with("C2")
+            );
+        } else {
+            assert!((sheet.left() - 120.0).abs() < 1.0, "under the cell");
+            assert!(sheet.top() >= 90.0 && sheet.top() < 96.0);
+            assert!(!grab && !head, "no sheet chrome on a desktop");
+        }
+        drop(handle);
+        frame.remove();
+    }
+}

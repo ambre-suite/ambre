@@ -178,6 +178,7 @@ pub fn apply_style_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         merged,
         numeric,
         link,
+        ..
     }) = ev.viewport_event()
     {
         s.link.set(link.as_deref().cloned());

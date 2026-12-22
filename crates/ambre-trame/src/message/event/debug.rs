@@ -50,7 +50,17 @@ impl std::fmt::Debug for TrameEvent {
                 merged,
                 numeric,
                 link,
-            } => fields!("StyleApplied", style, bold, italic, merged, numeric, link),
+                list,
+            } => fields!(
+                "StyleApplied",
+                style,
+                bold,
+                italic,
+                merged,
+                numeric,
+                link,
+                list
+            ),
             Self::DataReset => f.write_str("DataReset"),
             Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
             Self::SelectRange { rect } => fields!("SelectRange", rect),
@@ -125,7 +135,9 @@ impl std::fmt::Debug for TrameEvent {
                 list_arrow
             ),
             // A value of the list is cell content: its count alone prints.
-            Self::CellList { row, col, values } => f
+            Self::CellList {
+                row, col, values, ..
+            } => f
                 .debug_struct("CellList")
                 .field("row", row)
                 .field("col", col)

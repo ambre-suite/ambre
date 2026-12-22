@@ -239,8 +239,18 @@ impl TrameView {
             // enablement by the switchboard (`ambre-app`). No canvas state
             // changes -- the cache is refreshed by the DataReset that accompanies
             // any of these that mutate content.
-            TrameEvent::StyleApplied { .. }
-            | TrameEvent::MergeRejected { .. }
+            // Whether the active cell draws the arrow of a list (`TRAME-UI-262`).
+            // The relay hands the same events to the toolbar and the panel.
+            TrameEvent::StyleApplied { list, .. }
+            | TrameEvent::DataRules {
+                list_arrow: list, ..
+            } => {
+                if self.state.list_arrow != list {
+                    self.state.list_arrow = list;
+                    self.needs_full = true;
+                }
+            }
+            TrameEvent::MergeRejected { .. }
             | TrameEvent::MergeConflictDetected { .. }
             | TrameEvent::UndoState { .. }
             | TrameEvent::LocaleState { .. }
@@ -251,7 +261,6 @@ impl TrameView {
             | TrameEvent::ReplaceDone { .. }
             | TrameEvent::PasteRejected
             | TrameEvent::FilterViewSaved { .. }
-            | TrameEvent::DataRules { .. }
             | TrameEvent::CellList { .. }
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }

@@ -12,11 +12,12 @@
 // the grid dimensions live in the crate root (`crate::TOTAL_ROWS` / `TOTAL_COLS`).
 // ============================================================================
 
+/// What the context panel shows of the data rules and the filter views.
+pub mod cell_list;
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
 /// What the comments section of the context panel shows and asks.
 pub mod comments;
-/// What the context panel shows of the data rules and the filter views.
 pub mod data_forms;
 pub mod data_tools;
 /// The grid state of the UI thread: selection, scroll and viewport cache.

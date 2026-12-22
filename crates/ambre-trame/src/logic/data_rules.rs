@@ -37,12 +37,7 @@ impl TrameState {
                 on_invalid: v.on_invalid,
                 message: v.message.clone(),
             });
-        let list_arrow = ListArrow::from_bool(
-            validations
-                .iter()
-                .find(|v| v.rect.contains(self.active))
-                .is_some_and(|v| is_list(&v.kind)),
-        );
+        let list_arrow = self.list_arrow_at(self.active);
         let cond_formats = self
             .cond_formats()
             .into_iter()
@@ -61,6 +56,17 @@ impl TrameState {
             cond_formats,
             list_arrow,
         }
+    }
+
+    /// Whether the first rule over `at`, in the order of the gate, is a list:
+    /// its cell then draws an arrow (`TRAME-UI-262`).
+    pub(super) fn list_arrow_at(&self, at: CellPos) -> ListArrow {
+        ListArrow::from_bool(
+            self.validations()
+                .iter()
+                .find(|v| v.rect.contains(at))
+                .is_some_and(|v| is_list(&v.kind)),
+        )
     }
 
     /// The values the list rule over the active cell offers, in its order,
@@ -82,10 +88,16 @@ impl TrameState {
                 .collect(),
             _ => Vec::new(),
         };
+        let current = self
+            .engine
+            .evaluated_value(self.active_cell_id(at))
+            .map(|v| v.to_display())
+            .unwrap_or_default();
         TrameOutcome::display_only(vec![TrameEvent::CellList {
             row: at.row,
             col: at.col,
             values,
+            current,
         }])
     }
 }

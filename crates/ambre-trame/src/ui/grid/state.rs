@@ -88,6 +88,11 @@ pub struct TrameUiState {
     /// from `TrameEvent::FilterViews`; UI-only, and no peer sees it.
     pub view_open: crate::ui::data_tools::ViewOpen,
 
+    /// Whether a list rule covers the active cell, which then draws the arrow
+    /// that opens its values (`TRAME-UI-262`). Tracked from
+    /// `TrameEvent::StyleApplied` and `TrameEvent::DataRules`.
+    pub list_arrow: crate::message::ListArrow,
+
     /// Absolute grid rows hidden by the active shared filter, sorted ascending
     /// (`trame-shared-filter`). Derived from the `is_filtered` flag of cached cells and
     /// rebuilt whenever the cache changes. The row axis collapses over these (see
@@ -191,6 +196,7 @@ impl TrameUiState {
             frozen: crate::message::FrozenPane::NONE,
             filtered_col: None,
             view_open: crate::ui::data_tools::ViewOpen::Closed,
+            list_arrow: crate::message::ListArrow::Hidden,
             hidden_rows: Vec::new(),
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),

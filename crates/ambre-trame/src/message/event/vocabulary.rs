@@ -86,6 +86,9 @@ pub enum TrameEvent {
         /// panel shows (`trame-cell-links`). Boxed: the event crosses the
         /// bus by move, and most cells store none.
         link: Option<Box<ambre_core::LinkUrl>>,
+        /// Whether a list rule covers the active cell, so the grid draws its
+        /// arrow (`TRAME-UI-262`).
+        list: ListArrow,
     },
 
     /// The document's content was replaced wholesale (local snapshot restore at
@@ -342,6 +345,8 @@ pub enum TrameEvent {
         row: Pos<Row>,
         col: Pos<Col>,
         values: Vec<String>,
+        /// What the cell shows now, so the dropdown marks the value it holds.
+        current: String,
     },
 
     /// The saved filter views of `sheet_id`, in the order of their ids, and

@@ -67,6 +67,17 @@ impl TrameHandler {
         TrameCommand::RequestActiveColumnValues
     }
 
+    /// Ask the values of the active list cell, whose dropdown opens at `at`
+    /// on the canvas when they come (`TRAME-UI-263`). The arrow of the cell
+    /// and Alt+Down both come here.
+    pub fn open_cell_list(&self, at: Point<Px<View>>) -> TrameCommand {
+        let at = client_anchor(Some(at));
+        self.data
+            .list
+            .try_update(|list| list.ask(at))
+            .unwrap_or(TrameCommand::RequestCellList)
+    }
+
     /// Open find and replace in `mode`, the panel that emits the search itself.
     fn open_find(&self, mode: FindMode) {
         self.find.set(Some(FindReplaceState { mode }));

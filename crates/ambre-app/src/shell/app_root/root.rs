@@ -458,6 +458,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |kind| trame(TrameIntent::Filter(kind))
     });
+    // A pick in the dropdown of a list cell writes its value on the shared
+    // command path (`trame-cell-editing`).
+    let on_cell_pick = Callback::new({
+        let commands = commands.clone();
+        move |command| commands.send(command)
+    });
     let on_sort_apply = Callback::new({
         let trame = trame.clone();
         move |req| trame(TrameIntent::Sort(req))
@@ -1065,6 +1071,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
             on_apply=on_filter_apply
             on_command=on_command
         />
+
+        // The dropdown of a list cell (`trame-cell-editing`), under the cell
+        // on a desktop and a sheet on a phone. A pick writes its value.
+        <trame_chrome::CellListPopover list=trame_relay.data.list on_data=on_cell_pick />
 
         // The command palette (`CHROME-008`): every command the booted
         // application declares, searchable, whether or not a menu shows it. One

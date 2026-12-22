@@ -368,6 +368,28 @@ pub fn draw_overlay<S: DrawSurface>(
         }
     }
 
+    // -- 1b''. The arrow of a list cell (`TRAME-UI-262`): while a list rule
+    //          covers the active cell, a chevron button at its right edge opens
+    //          the values. The press, or Alt+Down, raises the dropdown.
+    if let Some(r) = state.list_button_rect() {
+        surface.fill_rect(r, palette.header_bg);
+        surface.stroke_rect(
+            r,
+            palette.grid_line,
+            ambre_core::Px::<ambre_core::Surface>::new(1.0),
+        );
+        let pad = 3.0 * state.zoom.get();
+        let gw = (r.width() - 2.0 * pad).max(0.0);
+        let gh = (r.height() - 2.0 * pad).max(0.0);
+        let chevron = Rect::new(
+            r.x0 + pad,
+            r.y0 + pad,
+            r.x0 + pad + gw,
+            r.y0 + pad + gh * 0.7,
+        );
+        draw_chevron(surface, chevron, palette.header_text);
+    }
+
     // -- 1c. Find matches (`trame-find-replace`): a translucent highlight behind each matched
     //        cell so every hit is visible at a glance; the focused match is the
     //        active cell, so it also carries the active border drawn below.

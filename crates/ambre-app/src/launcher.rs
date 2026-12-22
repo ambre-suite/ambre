@@ -143,6 +143,9 @@ pub fn main() {
     // FilterPopover through the same path as the context-menu "Filter by column"
     // entry. So there is one filter code path with two entry points.
     let filter_open_pub = ambre_canvas::FilterOpenPublisher::new();
+    // The arrow of a list cell, or Alt+Down, raises the same kind of one-shot
+    // intent: it carries where the dropdown of values opens.
+    let list_open_pub = ambre_canvas::ListOpenPublisher::new();
 
     // Canvas->DOM busy signal (`BUS-016`): the active view raises this level
     // while its lossless outbox holds a command the Logic thread has not taken.
@@ -652,6 +655,7 @@ pub fn main() {
     let mut anchor_mirror = anchor::AnchorMirror::new(anchor_pub.clone(), anchor_pos);
     let perf_pub_pump = perf_pub.clone();
     let filter_open_pump = filter_open_pub.clone();
+    let list_open_pump = list_open_pub.clone();
     let busy_pump = busy_pub.clone();
     let notice_pump = notice_pub.clone();
     let persist_store_frame = persist.store();
@@ -1114,6 +1118,14 @@ pub fn main() {
             commands.send(trame.open_filter());
         }
 
+        // Open the values of a list cell when the canvas raised the intent: a
+        // press of its arrow, or Alt+Down (`trame-cell-editing`).
+        if let Some(at) = list_open_pump.take()
+            && let Some(trame) = commands.handler.trame()
+        {
+            commands.send(trame.open_cell_list(at));
+        }
+
         // Mirror the view's perf snapshot into the status-bar signal, at the
         // cadence the switchboard decides on the page clock.
         let now = web_sys::window()
@@ -1251,6 +1263,7 @@ pub fn main() {
                     perf_pub: ambre_canvas::PerfPublisher::new(),
                     busy_pub: child_busy_pub.clone(),
                     filter_open: ambre_canvas::FilterOpenPublisher::new(),
+                    list_open: ambre_canvas::ListOpenPublisher::new(),
                     theme_ctl: child_theme_ctl.clone(),
                     clock: Box::new(host::PageClock),
                     signals: ambre_trame::ui::TrameSignals {
@@ -1345,6 +1358,7 @@ pub fn main() {
                         perf_pub,
                         busy_pub,
                         filter_open: filter_open_pub,
+                        list_open: list_open_pub,
                         theme_ctl,
                         clock: Box::new(host::PageClock),
                         signals: trame_signals,

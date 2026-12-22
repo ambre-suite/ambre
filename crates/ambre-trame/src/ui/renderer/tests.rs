@@ -757,6 +757,47 @@ fn an_open_view_greys_the_headers_and_keeps_the_active_tint() {
     assert!(plain == 0 && grey >= 2 && active >= 2);
 }
 
+/// `TRAME-UI-262`: a list rule over the active cell draws a chevron button at
+/// the right edge of the cell. A cell no list rule covers draws none.
+#[test]
+fn a_list_cell_draws_its_arrow() {
+    let palette = Theme::Light.palette();
+    let ops = |list: crate::message::ListArrow| {
+        let mut state = fixture(&[]);
+        state.select(CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)));
+        state.list_arrow = list;
+        let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+        draw_overlay(
+            &mut surface,
+            &state,
+            palette,
+            TextPen {
+                font_cx: &mut font_cx,
+                cache: &mut cache,
+                pass: TextPass::WithText,
+            },
+            &clock,
+            &mut stats,
+        );
+        (state.list_button_rect(), surface)
+    };
+    let (none, _) = ops(crate::message::ListArrow::Hidden);
+    assert!(none.is_none());
+    let (arrow, surface) = ops(crate::message::ListArrow::Shown);
+    let arrow = arrow.expect("the arrow of the active cell");
+    let button = surface.count(|op| {
+        matches!(op, DrawOp::FillRect { rect, color } if *rect == arrow && *color == palette.header_bg)
+    });
+    let strokes = surface.count(|op| {
+        matches!(op, DrawOp::StrokeLine { line, color, .. }
+            if *color == palette.header_text
+                && line.p0.x >= arrow.x0 && line.p0.x <= arrow.x1
+                && line.p0.y >= arrow.y0 && line.p0.y <= arrow.y1)
+    });
+    assert_eq!(button.get(), 1, "one button");
+    assert_eq!(strokes.get(), 2, "the two strokes of the chevron");
+}
+
 /// A lone selected cell shows its border and no range fill
 /// (`TRAME-UI-131`). The tint is the one a range takes.
 #[test]

@@ -75,7 +75,7 @@ pub use frame::{
 };
 #[cfg(target_arch = "wasm32")]
 pub use host::{GpuSettled, GpuState, bootstrap_gpu, start_raf_loop};
-pub use intent::{FilterOpenPublisher, NoticePublisher};
+pub use intent::{FilterOpenPublisher, ListOpenPublisher, NoticePublisher};
 pub use perf::PerfPublisher;
 pub use render::{ContentRepaint, Layer, LayerRepaint, QuadRenderer, VideosDrawn, WgpuSurface};
 pub use space::{Parley, WholeParley};

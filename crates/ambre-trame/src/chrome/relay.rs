@@ -156,6 +156,7 @@ impl TrameRelay {
                 .views
                 .try_update(|v| v.absorb(te))
                 .unwrap_or(false)
+            || self.data.list.try_update(|l| l.absorb(te)).unwrap_or(false)
         {
             return;
         }

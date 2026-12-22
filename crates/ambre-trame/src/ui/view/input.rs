@@ -42,6 +42,18 @@ impl TrameView {
                 }
                 Consumed::Yes
             }
+            // A press on the arrow of a list cell opens its values
+            // (`TRAME-UI-263`). The arrow sits on the active cell, so the
+            // selection stays.
+            InputEvent::PointerDown {
+                at,
+                button: PointerButton::Primary,
+                ..
+            } if self.fill_drag.is_none() && self.state.list_button_at(*at) => {
+                self.text_input.focus();
+                let _ = self.open_cell_list();
+                Consumed::Yes
+            }
             InputEvent::PointerDown {
                 at,
                 button: PointerButton::Primary,
@@ -378,6 +390,12 @@ impl TrameView {
                     SelectionMode::Move
                 };
                 match *key {
+                    // Alt+Down on a list cell opens its values (`TRAME-UI-263`).
+                    Key::ArrowDown
+                        if mods.contains(ModifierKeys::ALT) && self.open_cell_list().is_yes() =>
+                    {
+                        Consumed::Yes
+                    }
                     Key::ArrowUp => {
                         self.nav_move(Delta::<Row>::new(-1), Delta::<Col>::ZERO, ext);
                         Consumed::Yes
@@ -630,5 +648,24 @@ impl TrameView {
     /// (`KINETIC-010`).
     pub fn touch_cancel(&mut self) {
         self.scroll.cancel();
+    }
+
+    /// Raise the intent that opens the values of the active list cell, at the
+    /// bottom-left corner of the cell, where the dropdown opens. `No` when no
+    /// arrow shows: the key then does what it does on any cell.
+    pub(crate) fn open_cell_list(&self) -> Consumed {
+        if self.state.list_button_rect().is_none() {
+            return Consumed::No;
+        }
+        let cell = self
+            .state
+            .active_merge_rect()
+            .or_else(|| self.state.cell_pixel_rect(self.state.active_cell()));
+        let Some(cell) = cell else {
+            return Consumed::No;
+        };
+        self.list_open
+            .publish(view_point(ambre_draw::Point::new(cell.x0, cell.y1)));
+        Consumed::Yes
     }
 }
