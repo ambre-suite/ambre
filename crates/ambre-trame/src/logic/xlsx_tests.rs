@@ -1389,3 +1389,122 @@ fn a_text_that_opens_with_an_equals_sign_stays_text_through_an_import() {
         }
     }
 }
+
+/// A note on `at` written under `author`.
+fn note(at: &str, author: &str, text: &str) -> xl::Note {
+    xl::Note {
+        at: cell_ref(at),
+        author: author.to_owned(),
+        text: text.to_owned(),
+    }
+}
+
+/// A workbook signed in as a user named `name`.
+fn signed_in(name: &str) -> TrameState {
+    let mut state = TrameState::new();
+    state.set_user_id(ambre_core::id::Id::<ambre_core::id::User>::mint());
+    state.set_display_name(ambre_core::Validated::try_from(name.to_owned()).expect("a name"));
+    state
+}
+
+/// `TRAME-IO-125`: each note of the file lands as one thread on its cell,
+/// its text the note's and its name the file's. The reply binds to the user
+/// who imports it. A session with no user opens no thread, and the report
+/// counts the note dropped.
+#[test]
+fn a_note_imports_as_a_thread_under_the_name_the_file_gives() {
+    let mut data = sheet("Data", vec![("B2", num(1.0))]);
+    data.notes = vec![note("B2", "Ada", "check\nthis"), note("D4", "", "bare")];
+    let bytes = file(&workbook(vec![data]));
+    let mut state = signed_in("Importer");
+    import(&mut state, bytes.clone());
+    let threads = state.threads_of(&state.active_sheet.clone(), &state.index);
+    let read: Vec<_> = threads
+        .iter()
+        .map(|t| {
+            let reply = &t.replies[0];
+            (
+                t.at,
+                reply.author.as_ref().map(|n| n.as_str().to_owned()),
+                reply.text.clone(),
+                reply.user,
+            )
+        })
+        .collect();
+    let me = state.my_user_id.expect("a user");
+    let at = |row, col| Some(CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)));
+    assert_eq!(read.len(), 2);
+    assert!(read.contains(&(
+        at(1, 1),
+        Some("Ada".to_owned()),
+        "check\nthis".to_owned(),
+        me
+    )));
+    assert!(read.contains(&(at(3, 3), None, "bare".to_owned(), me)));
+    let mut anonymous = TrameState::new();
+    let report = import(&mut anonymous, bytes);
+    assert!(
+        anonymous
+            .threads_of(&anonymous.active_sheet.clone(), &anonymous.index)
+            .is_empty()
+    );
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::Comment),
+                Outcome::Dropped
+            )
+            .get(),
+        2
+    );
+}
+
+/// `TRAME-IO-126`: the threads of a cell leave as one note on that cell,
+/// each reply a line under its author, in thread order. The note names the
+/// author of its first reply, and the reader strips the line Excel opens a
+/// note with.
+#[test]
+fn the_threads_of_a_cell_leave_as_one_note() {
+    let mut state = signed_in("Ada");
+    select(&mut state, 1, 1);
+    let now = ambre_core::Instant::<ambre_core::Authored>::new(1);
+    state.handle_command(TrameCommand::AddComment {
+        text: "why?".to_owned(),
+        now,
+    });
+    let thread = state.threads_of(&state.active_sheet.clone(), &state.index)[0]
+        .id
+        .clone();
+    state.handle_command(TrameCommand::ReplyComment {
+        thread,
+        text: "because".to_owned(),
+        now,
+    });
+    let (back, _) = export(&mut state);
+    let notes = &back.sheets[0].notes;
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].at, cell_ref("B2"));
+    assert_eq!(notes[0].author, "Ada");
+    assert_eq!(notes[0].text, "why?\nAda:\nbecause");
+}
+
+/// `TRAME-IO-127`: a thread whose row was deleted leaves no note.
+#[test]
+fn a_thread_without_a_cell_leaves_no_note() {
+    let mut state = signed_in("Ada");
+    set(&mut state, 5, 0, "kept");
+    select(&mut state, 2, 1);
+    state.handle_command(TrameCommand::AddComment {
+        text: "orphan".to_owned(),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(1),
+    });
+    state.handle_command(TrameCommand::DeleteRow {
+        at: Pos::<Row>::new(2),
+    });
+    assert_eq!(
+        state.threads_of(&state.active_sheet.clone(), &state.index)[0].at,
+        None
+    );
+    let (back, _) = export(&mut state);
+    assert!(back.sheets[0].notes.is_empty());
+}

@@ -148,7 +148,17 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         )?;
         cells_read = cells_read.plus(Count::of(sheet.cells.len()));
         text_read = text_read.plus(sheet.cells.iter().map(Cell::text_bytes).sum());
-        read_sheet_parts(&mut package, sheet_part, &mut report)?;
+        read_sheet_parts(&mut package, sheet_part, &mut sheet.notes, &mut report)?;
+        text_read = text_read.plus(
+            sheet
+                .notes
+                .iter()
+                .map(|note| Count::of(note.author.len() + note.text.len()))
+                .sum(),
+        );
+        if text_read > MAX_TEXT_BYTES {
+            return Err(XlsxError::TooMuchText(MAX_TEXT_BYTES));
+        }
         sheets.push(sheet);
     }
     if sheets.is_empty() {
@@ -178,12 +188,12 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
     })
 }
 
-fn malformed(part: &PartName, e: XmlError) -> XlsxError {
+pub(super) fn malformed(part: &PartName, e: XmlError) -> XlsxError {
     XlsxError::Malformed(part.clone(), e)
 }
 
 /// The bytes of the part `name`, or `None` when the package lacks it.
-fn part(
+pub(super) fn part(
     package: &mut Package<'_>,
     name: &PartName,
 ) -> Result<Option<ambre_core::Payload<PartBytes>>, XlsxError> {

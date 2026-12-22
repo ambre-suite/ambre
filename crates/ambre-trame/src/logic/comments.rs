@@ -35,6 +35,7 @@ use super::document::SheetIndex;
 use super::document::schema::{Fields, ReplyKey, SheetContainer, SheetRoot, ThreadKey};
 use super::outcome::TrameOutcome;
 use crate::message::{CellReply, CellThread, TrameEvent};
+use ambre_bus::CellPos;
 
 impl TrameState {
     /// Seed the user the session belongs to, from `SessionReady`. A comment
@@ -47,6 +48,49 @@ impl TrameState {
     /// A reply shows it beside the user, and nothing decides on it.
     pub fn set_display_name(&mut self, name: Validated<DisplayName>) {
         self.my_name = Some(name);
+    }
+
+    /// Write again, under this session, each reply that binds to no user,
+    /// for a workbook that lands from a `.ambre` file alone (`TRAME-FEAT-092`,
+    /// `DOCFILE-024`). A file lands under a new document, so no reply of it
+    /// resolves to its writer. Each copy keeps the name and the stamp the file
+    /// gives. In a shared workbook such a reply is a forgery and stays hidden.
+    ///
+    /// The writes are no gesture: no undo takes them back, and no delta
+    /// carries them, as none carries the rest of the file.
+    pub fn claim_landed_review(&mut self) {
+        let Some(user) = self.my_user_id else {
+            return;
+        };
+        for sheet in self.sheet_order_ids() {
+            let root = self.comments_root(&sheet);
+            let threads: Vec<String> = root.keys().map(|key| key.to_string()).collect();
+            for id in threads {
+                let Some(ValueOrContainer::Container(Container::Map(map))) = root.get(&id) else {
+                    continue;
+                };
+                let Some(list) = replies_of(&Fields::<ThreadKey>::new(map)) else {
+                    continue;
+                };
+                for at in 0..list.len() {
+                    let Some(ValueOrContainer::Container(Container::Map(map))) = list.get(at)
+                    else {
+                        continue;
+                    };
+                    let reply = Fields::<ReplyKey>::new(map);
+                    if self.binder().author(&reply, ReplyKey::ALL).is_some() {
+                        continue;
+                    }
+                    if claim_reply(&list, at, &reply, user).is_none() {
+                        tracing::warn!("[Logic] a reply of an opened file was not claimed");
+                    }
+                }
+            }
+        }
+        self.doc
+            .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Comment.as_str());
+        self.doc.commit();
+        self.last_exported_vv = self.doc.oplog_vv();
     }
 
     /// The author binding of this document (`AUTHOR-039`).
@@ -85,30 +129,76 @@ impl TrameState {
         let Some(anchor) = self.index.key_at(self.active) else {
             return TrameOutcome::display_only(Vec::new());
         };
-        let Some(counter) = self.thread_counter else {
-            tracing::warn!("[Logic] the session has no fresh thread id; comment not added");
+        let Some(user) = self.my_user_id else {
             return TrameOutcome::display_only(Vec::new());
+        };
+        let name = self
+            .my_name
+            .clone()
+            .map(Validated::into_string)
+            .unwrap_or_default();
+        if !self.open_thread(anchor.as_str(), &name, user, now, text) {
+            tracing::warn!("[Logic] a comment thread was not written whole");
+        }
+        self.commit_comments()
+    }
+
+    /// Open a thread on `at` of the active sheet for a note an Excel import
+    /// brought, its reply under the name the file gives (`TRAME-IO-125`).
+    /// The reply binds to the user who imports it, as a Word import does in
+    /// Prose. The file holds no date for a note, so the reply
+    /// carries none. The caller commits, inside the import's step. `false`
+    /// when nothing was written.
+    pub(super) fn import_note(&mut self, at: CellPos, author: &str, text: &str) -> bool {
+        let Some(user) = self.my_user_id else {
+            return false;
+        };
+        if self.materialize(at).is_err() {
+            return false;
+        }
+        let Some(anchor) = self.index.key_at(at) else {
+            return false;
+        };
+        self.open_thread(
+            anchor.as_str(),
+            author,
+            user,
+            Instant::<Authored>::default(),
+            text,
+        )
+    }
+
+    /// Write a thread on the cell keyed `anchor`, open, its first reply
+    /// `text` under `name` and `user`. One pass writes the whole thread, so
+    /// no reply mints a rival list. `false` when no fresh id is left or Loro
+    /// refused a write. The caller commits.
+    fn open_thread(
+        &mut self,
+        anchor: &str,
+        name: &str,
+        user: Id<User>,
+        now: Instant<Authored>,
+        text: &str,
+    ) -> bool {
+        let Some(counter) = self.thread_counter else {
+            tracing::warn!("[Logic] the session has no fresh thread id");
+            return false;
         };
         self.thread_counter = counter.next();
         let thread = Id::<Thread>::mint_from(ambre_core::PeerId::new(self.doc.peer_id()), counter);
-        let root = self.comments_root(&self.active_sheet.clone());
-        // One pass writes the whole thread, so no reply mints a rival list.
-        let written = root
+        self.comments_root(&self.active_sheet.clone())
             .insert_container(thread.as_str(), LoroMap::new())
             .ok()
             .map(Fields::<ThreadKey>::new)
             .and_then(|entry| {
-                entry.insert(ThreadKey::Anchor, anchor.as_str()).ok()?;
+                entry.insert(ThreadKey::Anchor, anchor).ok()?;
                 entry.insert(ThreadKey::Resolved, false).ok()?;
                 let replies = entry
                     .insert_container(ThreadKey::Replies, LoroList::new())
                     .ok()?;
-                self.push_reply(&replies, text, now)
-            });
-        if written.is_none() {
-            tracing::warn!("[Logic] a comment thread was not written whole");
-        }
-        self.commit_comments()
+                write_reply(&replies, name, user, now, text)
+            })
+            .is_some()
     }
 
     /// Append a reply holding `text` to `thread`, and reopen it
@@ -290,6 +380,41 @@ pub(super) fn write_reply(
         .insert_container(ReplyKey::Text, LoroText::new())
         .ok()?;
     body.insert(0, text).ok()
+}
+
+/// Put a copy of `reply`, written under `user`, at its place `at` of
+/// `replies`. The copy pushes the original one place down, where it goes.
+fn claim_reply(
+    replies: &LoroList,
+    at: usize,
+    reply: &Fields<ReplyKey>,
+    user: Id<User>,
+) -> Option<()> {
+    let name = match reply.value(ReplyKey::Author) {
+        Some(LoroValue::String(name)) => name.to_string(),
+        _ => String::new(),
+    };
+    let created = match reply.value(ReplyKey::Created) {
+        Some(LoroValue::I64(at)) => Instant::<Authored>::from_i64(at),
+        _ => Instant::<Authored>::default(),
+    };
+    let text = match reply.get(ReplyKey::Text) {
+        Some(ValueOrContainer::Container(Container::Text(body))) => body.to_string(),
+        _ => String::new(),
+    };
+    let copy = replies
+        .insert_container(at, LoroMap::new())
+        .ok()
+        .map(Fields::<ReplyKey>::new)?;
+    copy.insert(ReplyKey::Author, name).ok()?;
+    copy.insert(ReplyKey::User, user.to_string()).ok()?;
+    copy.insert(ReplyKey::Created, created.to_i64_saturating())
+        .ok()?;
+    copy.insert_container(ReplyKey::Text, LoroText::new())
+        .ok()?
+        .insert(0, &text)
+        .ok()?;
+    replies.delete(at.saturating_add(1), 1).ok()
 }
 
 /// The reply list of a thread map.

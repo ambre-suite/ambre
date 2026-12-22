@@ -380,11 +380,12 @@ impl DocState {
     }
 
     /// Claim the review a file brought, whose authors nothing proves
-    /// (`DOCFILE-024`). Prose alone keeps a name beside the user.
+    /// (`DOCFILE-024`). Prose and Trame keep a name beside the user.
     pub(super) fn claim_landed_review(&mut self) {
         match self {
             DocState::Prose(state) => state.claim_landed_review(),
-            DocState::Trame(_) | DocState::Toile(_) => {}
+            DocState::Trame(state) => state.claim_landed_review(),
+            DocState::Toile(_) => {}
         }
     }
 

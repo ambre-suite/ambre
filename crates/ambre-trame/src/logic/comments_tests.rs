@@ -461,3 +461,35 @@ fn settling_a_thread_leaves_its_cell_alone() {
         assert_eq!((state.cell_text(cell(1, 1)), state.bold.clone()), before);
     }
 }
+
+/// `TRAME-FEAT-092`: a workbook that lands from a file shows each reply under
+/// the name the file gives, written by the user who opens it. Nothing leaves
+/// for the relay, no undo takes the claim back, and a second claim writes
+/// nothing.
+#[test]
+fn the_replies_of_an_opened_file_show_under_their_names_as_the_openers() {
+    let mut writer = workbook(Id::<User>::mint(), "Ada");
+    comment(&mut writer, 1, 1, "from the file");
+    let mut opener = workbook(Id::<User>::mint(), "Bob");
+    opener
+        .import_snapshot(&writer.export_snapshot())
+        .expect("a workbook this build wrote");
+    assert!(threads(&opener)[0].replies.is_empty(), "no reply binds yet");
+    opener.claim_landed_review();
+    let shown = &threads(&opener)[0];
+    assert_eq!(bodies(shown), ["from the file"]);
+    let reply = &shown.replies[0];
+    assert_eq!(reply.author.as_ref().map(|n| n.as_str()), Some("Ada"));
+    assert_eq!(reply.user, opener.my_user_id.expect("a user"));
+    assert_eq!(reply.created_at, Instant::<Authored>::from_i64(1_000));
+    assert!(opener.flush_delta().is_none(), "the claim owes nothing");
+    let after = opener.doc.oplog_vv();
+    opener.claim_landed_review();
+    assert_eq!(
+        opener.doc.oplog_vv(),
+        after,
+        "a claimed reply is not claimed again"
+    );
+    opener.handle_command(TrameCommand::Undo);
+    assert_eq!(bodies(&threads(&opener)[0]), ["from the file"]);
+}

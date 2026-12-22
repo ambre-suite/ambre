@@ -25,7 +25,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-078` | `INV` | A reply MUST read only when every write to it resolves to the user it names. | this spec section 3; `AUTHOR-039` | `ambre_trame::logic::comments::tests::a_reply_another_user_rewrote_is_not_shown` -- a reply whose name a second user rewrote reads on neither peer, and that user's own reply reads | none | verified |
 | `TRAME-FEAT-079` | `CONC` | Two users commenting on one cell at the same moment MUST each end with a thread of their own. | this spec section 2; section 5 | `ambre_trame::logic::comments::tests::two_peers_commenting_on_one_cell_keep_two_threads` -- two peers converge on the same two threads on the cell | none | verified |
 | `TRAME-FEAT-080` | `CONC` | Two users replying to one thread at the same moment MUST both keep their reply, in one order on every screen. | this spec section 2 | `ambre_trame::logic::comments::tests::two_replies_at_once_converge_in_one_order` -- both replies stay, in one order on both peers | none | verified |
-| `TRAME-FEAT-081` | `INV` | The undo history MUST hold no comment. | this spec section 3; `3-Toile/features/ambre-spec-toile-comments.md section 5` | `ambre_trame::logic::comments::tests::undo_takes_back_the_edit_and_never_the_comment` -- one undo reverts the cell and keeps the thread, and the redo restores the cell | none | verified |
+| `TRAME-FEAT-081` | `INV` | The undo history MUST hold no write of a comment command. | this spec section 3; `3-Toile/features/ambre-spec-toile-comments.md section 5` | `ambre_trame::logic::comments::tests::undo_takes_back_the_edit_and_never_the_comment` -- one undo reverts the cell and keeps the thread, and the redo restores the cell | none | verified |
 
 ### 1.2 Comment on a cell
 
@@ -52,7 +52,14 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-088` | `POST` | Deleting a thread MUST remove it with its replies, and leave its cell as it was. | this spec section 3 | `ambre_trame::logic::comments::tests::a_comment_whose_row_is_deleted_stays_without_a_cell` -- the delete removes the thread whole | none | verified |
 | `TRAME-FEAT-089` | `FRAME` | Resolving, reopening or deleting a thread MUST NOT change the value or the style of its cell. | this spec section 3 | `ambre_trame::logic::comments::tests::settling_a_thread_leaves_its_cell_alone` -- the cell reads the same text and weight after each of the three | none | verified |
 
-### 1.5 See the comments
+### 1.5 Open a workbook from a file
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-FEAT-092` | `POST` | Opening a Trame file MUST show each reply it holds under the name the file gives, written by the user who opens it. | this spec section 3; `DOCFILE-024`; `AUTHOR-039` | `ambre_trame::logic::comments::tests::the_replies_of_an_opened_file_show_under_their_names_as_the_openers` -- the reply hidden after the load shows under the file's name and the opener's user | none | verified |
+| `TRAME-FEAT-093` | `FRAME` | Opening a Trame file MUST NOT send the claim of its replies to the relay, nor leave it to an undo. | this spec section 3; `DOCFILE-024` | `ambre_trame::logic::comments::tests::the_replies_of_an_opened_file_show_under_their_names_as_the_openers` -- no delta flushes, an undo keeps the reply, and a second claim writes nothing | none | verified |
+
+### 1.6 See the comments
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
@@ -64,7 +71,7 @@ status values are normative in `ambre-spec-template.md`.
   changed since the last send, so a scroll sends none.
 * **Boundary.** none of its own: a comment is document content, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 19 `verified`, 1 `unimplemented`.
+* **Verification.** 21 `verified`, 1 `unimplemented`.
 
 ---
 
@@ -97,7 +104,12 @@ never with the command's payload (`TRAME-FEAT-077`). A reader shows a reply only
 it resolves to that user (`TRAME-FEAT-078`, `AUTHOR-039`).
 
 **Out of the undo history.** Every comment command commits under the comment origin, which the
-history skips, as in Prose and Toile (`TRAME-FEAT-081`).
+history skips, as in Prose and Toile (`TRAME-FEAT-081`). The notes an Excel import brings belong to
+its one undo step (`TRAME-IO-125`).
+
+**A file that lands.** A `.ambre` file lands under a new document, so no reply resolves to its
+writer. The opener writes each again under the file's name, outside the history and owing no delta
+(`TRAME-FEAT-092`, `DOCFILE-024`).
 
 **Commands** (`ambre_trame::message`): `AddComment { text, now }` on the active cell,
 `ReplyComment { thread, text, now }`, `SetCommentState { thread, state }` and

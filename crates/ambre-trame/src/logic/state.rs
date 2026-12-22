@@ -234,6 +234,9 @@ pub struct TrameState {
     /// A window answer sends the threads again only when either moved, so a
     /// scroll costs no read of them (`TRAME-UI-237`).
     pub(super) comments_sent: Option<(loro::Frontiers, Id<Sheet>)>,
+    /// The notes the running Excel import could not open a thread for: a
+    /// session with no user writes none (`TRAME-IO-125`).
+    pub(super) notes_dropped: usize,
     /// Per-session monotonic counter for minting row/column [`Uid`]s. Same
     /// peer-scoped convergence argument as `sheet_counter`
     /// (`trame-rows-and-columns`): two peers that
@@ -439,6 +442,7 @@ impl TrameState {
             my_name: None,
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             comments_sent: None,
+            notes_dropped: 0,
             uid_counter: Some(ambre_core::IdCounter::ZERO),
             sheet_list_sent: false,
             undecodable: std::cell::Cell::new(false),
