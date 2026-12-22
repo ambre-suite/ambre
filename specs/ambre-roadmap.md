@@ -144,6 +144,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The snap of a board takes effect when the panel turns it on | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
 | `[ ]` Presenting a board reads as a slide show | MVP | the show today keeps the board around the slide, lays a panel with the speaker notes over it, takes no key and leaves by one button. Done when the show takes the whole screen with the slide clipped to its frame, a fading control bar and the keys of `research/mockups/shared-chrome.html` drive it, a co-editor can follow from the header, and each row bound to this story reads `verified` |
 
 ### Prose
@@ -158,6 +159,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | `[ ]` A reader shows the formatting marks | MVP | Prose draws no mark for what the text holds and does not show: a paragraph end, a tab, a space, a no-break space, a line break, a page break. A file brought in from Word can hold empty paragraphs where its author meant a page break, and no view tells them apart. A toggle homed in the status bar, which the palette also reaches, draws a mark for each, over the laid-out text, and moves no line. The toggle is a setting of the user, never a write to the document. A section break waits for sections, which Prose does not hold. Done when a row states each mark and the toggle, and reads `verified` |
 | `[ ]` Drop caps | MVP | Prose draws no drop cap, and a Word file loses its own: the large first letter lands as a frame paragraph of its own (`w:framePr` with `w:dropCap`). A paragraph sets a drop cap of two to five lines, dropped into the text or in the margin, in its own face, and the lines beside it wrap around the letter. Word and OpenDocument keep it through import and export, and the PDF prints it. Done when a row states each point and reads `verified` |
 | `[ ]` The ruler shows what it moves | MVP | the ruler shows a hand over its keys, which hides the exact point a drag takes, and changes no colour on hover. The edges of the margins on the ruler do not drag. Word and Google Docs keep the arrow over a key and colour it on hover, drag a margin from its edge under a two-headed arrow, and draw a vertical ruler for the top and bottom margins. Done when each reads `verified` |
+| `[ ]` The arrow keys walk through a table | MVP | Down above a table skips it, and Down in a cell leaves the caret at the end of its block. Up and Down walk every line of a cell, then the cell under the kept column, then the text past the table; Left and Right walk the cells in reading order; the start and the end of the document, Page Up and Page Down, Shift and a table cut across pages follow. Done when rows of `ambre-spec-prose-selection.md` section 1.4 state the walk, and each reads `verified` |
 
 ### Murmure
 

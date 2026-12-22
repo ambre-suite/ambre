@@ -888,6 +888,7 @@ fn the_unread_view_keeps_the_channels_it_counts_and_the_one_shown() {
         channel: Id::<Channel>::mint(),
         name: None,
         activity,
+        muting: ambre_client_core::Muting::Heard,
     };
     let counted = Activity::Count {
         messages: ambre_core::Count::<Unread>::new(3),
