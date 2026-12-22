@@ -39,9 +39,32 @@ impl ParleyRunData {
             style: None,
             marks: Vec::new(),
             width: None,
+            cap: None,
         };
         data.index_lines();
         data
+    }
+
+    /// The run of `text` whose letter, the bytes before `end`, stands apart
+    /// as a drop cap, and whose text after it `layout` shaped
+    /// (`PROSE-FEAT-439`).
+    pub(super) fn with_rest(
+        text: &str,
+        end: Pos<Byte>,
+        layout: Layout<ParleyBrush>,
+        indent: Px<Doc>,
+    ) -> Self {
+        let mut data = Self::new(text, layout, indent);
+        if let Some(segment) = data.segments.get_mut(Pos::<RunSegment>::ZERO) {
+            segment.start = end;
+        }
+        data
+    }
+
+    /// Make the run at least `height` tall: the lines a drop cap spans when
+    /// the text is shorter than they are (`PROSE-FEAT-442`).
+    pub(super) fn stretch_to(&mut self, height: Px<Doc>) {
+        self.height = self.height.max(height);
     }
 
     /// The run `previous` holds with its lines from `cut` on replaced by
@@ -114,6 +137,12 @@ impl ParleyRunData {
         data.width = previous.width;
         data.index_lines();
         Some(data)
+    }
+
+    /// Record the style and the marks the text was shaped in.
+    pub(crate) fn shaped_as(&mut self, style: &EffectiveStyle, marks: &[MarkedSpan]) {
+        self.style = Some(style.clone());
+        self.marks = marks.to_vec();
     }
 
     /// Record the style, the marks and the width the text was shaped in.

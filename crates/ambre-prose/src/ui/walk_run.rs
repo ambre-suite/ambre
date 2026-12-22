@@ -30,6 +30,7 @@ pub(super) fn draw_run<S: DrawSurface>(
 ) {
     let data: &ParleyRunData = run.data();
     draw_leaders(surface, data, placed.origin, color);
+    draw_letter(surface, data, placed, color);
     // The glyph runs of a line follow each other in the order of its items,
     // so one walk of the items reaches them all. Parley walks a line from
     // its start to reach any item. A reach per glyph run then costs the
@@ -89,6 +90,36 @@ pub(super) fn draw_run<S: DrawSurface>(
                 shift += cut.width.get();
             }
             slice(surface, from, band, shift);
+        }
+    }
+}
+
+/// Draw the letter of a drop cap with the first line of its paragraph
+/// (`PROSE-FEAT-438`): a page that shows that line shows the letter.
+fn draw_letter<S: DrawSurface>(
+    surface: &mut S,
+    data: &ParleyRunData,
+    placed: &Placed,
+    color: Color,
+) {
+    let Some(letter) = data.letter() else {
+        return;
+    };
+    let tops = data.line_tops();
+    let (Some(top), Some(bottom)) = (tops.first(), tops.get(1)) else {
+        return;
+    };
+    if !placed.shows_line(*top, *bottom) {
+        return;
+    }
+    let origin = placed.origin + (f64::from(letter.x.get()), f64::from(letter.y.get()));
+    let text = LayoutText::from_byte(letter.text, ambre_core::index::Pos::ZERO);
+    for line in letter.layout.lines() {
+        for item in line.items() {
+            if let PositionedLayoutItem::GlyphRun(glyphs) = item {
+                let (brush, _) = ink(&glyphs, color);
+                surface.draw_glyphs(&glyphs, text, &brush, run_at(&glyphs, origin));
+            }
         }
     }
 }
@@ -219,6 +250,7 @@ pub(super) fn draw_once<S: DrawSurface>(
 ) {
     let data = run.data();
     draw_leaders(surface, data, placed.origin, color);
+    draw_letter(surface, data, placed, color);
     let tops = data.line_tops();
     let edges = tops.iter().zip(tops.iter().skip(1));
     for (index, (top, bottom)) in edges.enumerate() {

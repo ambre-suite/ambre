@@ -2224,3 +2224,107 @@ fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
     }
     assert_eq!(checked, 2, "two plain cells");
 }
+
+/// A paragraph that opens on "Once upon a time" and runs on for many
+/// lines, its letter dropped over three.
+fn dropped_paragraph() -> ProseState {
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let words = "upon a time there was a quick brown fox that jumped over the lazy dog. ";
+    let text = format!("Once {}", words.repeat(4));
+    let block = append(&mut state, BlockInit::Paragraph, &text);
+    let caret = (block, Pos::<DocChar>::new(1));
+    state.handle_command(ProseCommand::SetSelectionDropCap {
+        anchor: caret,
+        focus: caret,
+        edit: crate::message::DropCapEdit {
+            place: Some(crate::message::DropCapPlace::Dropped),
+            ..crate::message::DropCapEdit::default()
+        },
+    });
+    state
+}
+
+/// `PROSE-FEAT-444`: the letter is one glyph run of its own, drawn in the
+/// ink of the text, its baseline on the third line's and left of the text
+/// of the first line.
+#[test]
+fn a_drop_cap_paints_its_letter_beside_its_lines() {
+    let mut state = dropped_paragraph();
+    let mut ui = view_of(&mut state);
+    let surface = paint(&mut ui);
+    let runs: Vec<(u32, Option<Color>, f64, f64)> = surface
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs {
+                glyph_count,
+                color,
+                transform,
+            } => {
+                let at = transform.translation();
+                Some((glyph_count.get(), *color, at.x, at.y))
+            }
+            _ => None,
+        })
+        .collect();
+    let (_, color, x, y) = *runs
+        .iter()
+        .find(|(count, ..)| *count == 1)
+        .expect("the letter is drawn alone");
+    assert_eq!(color, Some(palette().text));
+    let mut baselines: Vec<f64> = runs
+        .iter()
+        .filter(|(count, ..)| *count > 1)
+        .map(|(.., y)| *y)
+        .collect();
+    baselines.sort_by(f64::total_cmp);
+    baselines.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+    assert!(baselines.len() > 3, "{baselines:?}");
+    assert!((y - baselines[2]).abs() < 1.0, "{y} against {baselines:?}");
+    let text_x = runs
+        .iter()
+        .filter(|(count, .., at)| *count > 1 && (*at - baselines[0]).abs() < 0.5)
+        .map(|(_, _, x, _)| *x)
+        .fold(f64::INFINITY, f64::min);
+    let under_x = runs
+        .iter()
+        .filter(|(count, .., at)| *count > 1 && (*at - baselines[3]).abs() < 0.5)
+        .map(|(_, _, x, _)| *x)
+        .fold(f64::INFINITY, f64::min);
+    assert!(x < text_x, "the letter at {x}, the text at {text_x}");
+    assert!((x - under_x).abs() < 1.0, "the letter stands on the indent");
+}
+
+/// `PROSE-IO-185`: the print walks the page as the screen does, so the PDF
+/// holds the letter before the rest of its word.
+#[test]
+fn a_drop_cap_prints_its_letter_into_the_pdf() {
+    use ambre_draw::list::{ListRecorder, PrintDocument, PrintPage, RecorderTables};
+    let compact = |t: &str| t.split_whitespace().collect::<String>();
+    let mut state = dropped_paragraph();
+    let mut ui = view_of(&mut state);
+    let mut document = PrintDocument::new(PrintPage {
+        width: PrintLength::<Pt>::new(1200.0),
+        height: PrintLength::<Pt>::new(4000.0),
+    });
+    let mut tables = RecorderTables::default();
+    let mut recorder = ListRecorder::new(&mut document, &mut tables);
+    ui.paint(&mut recorder, &palette());
+    recorder.finish();
+    let converter = ambre_convert::Converter::load(
+        ambre_core::ConverterFamily::Pdf,
+        &ambre_core::Payload::new(Vec::new()),
+    )
+    .expect("the host links the engine");
+    let Ok(ambre_convert::Converted::File(bytes)) =
+        converter.convert(&ambre_convert::Conversion::WritePdf { document })
+    else {
+        panic!("the page writes");
+    };
+    let read = pdf_extract::extract_text_from_mem(bytes.as_bytes()).expect("the file reads");
+    assert!(
+        compact(&read).contains("Onceuponatime"),
+        "read back: {read:?}"
+    );
+}

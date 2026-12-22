@@ -162,3 +162,46 @@ fn the_panel_reads_the_drop_cap_of_the_selection() {
         Reading::Uniform(None)
     );
 }
+
+/// The letter the next layout draws for `block`, when it draws one.
+fn laid_letter(state: &mut ProseState, block: BlockId) -> Option<String> {
+    let Some(ProseEvent::LayoutShaped { layout }) = state.layout_event() else {
+        panic!("the edit is laid out");
+    };
+    let shaped = layout
+        .get::<crate::logic::layout::run::ShapedLayout>()
+        .expect("a shaped layout");
+    let run = shaped
+        .blocks
+        .get(&crate::logic::outcome::tree_id(block))
+        .expect("the run");
+    run.data().letter().map(|letter| letter.text.to_owned())
+}
+
+/// `PROSE-UI-445`: the drop cap is a property of the paragraph, so deleting
+/// its letter makes the next grapheme cluster the letter.
+#[test]
+fn deleting_the_letter_drops_the_next_one() {
+    let mut state = ProseState::new().expect("a document");
+    let block = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertText {
+        block_id: block,
+        pos: Pos::<DocChar>::ZERO,
+        text: "Once upon a time".to_owned(),
+    });
+    let caret = (block, Pos::<DocChar>::new(2));
+    set(&mut state, caret, caret, place(DropCapPlace::Dropped));
+    assert_eq!(laid_letter(&mut state, block).as_deref(), Some("O"));
+    state.handle_command(ProseCommand::DeleteText {
+        block_id: block,
+        range: ambre_core::index::Span::<DocChar>::new(
+            Pos::<DocChar>::ZERO,
+            Pos::<DocChar>::new(1),
+        ),
+    });
+    assert_eq!(laid_letter(&mut state, block).as_deref(), Some("n"));
+    assert!(
+        state.drop_cap_of(&block).is_some(),
+        "the paragraph keeps it"
+    );
+}
