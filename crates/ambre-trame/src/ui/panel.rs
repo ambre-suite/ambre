@@ -65,6 +65,8 @@ pub const WRAP: StaticKey<Properties> = StaticKey::new("trame.cell.wrap");
 pub const FROZEN_ROWS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_rows");
 /// The columns that stay in view.
 pub const FROZEN_COLS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_cols");
+/// The link of a cell (`TRAME-UI-227`).
+pub const LINK: StaticKey<Properties> = StaticKey::new("trame.cell.link");
 /// The name of the active sheet.
 pub const SHEET_NAME: StaticKey<Properties> = StaticKey::new("trame.sheet.name");
 /// The paper a sheet prints on.
@@ -101,6 +103,7 @@ properties! {
     V_ALIGN: V_ALIGN, "Vertical alignment", "Alignement vertical";
     BORDERS: BORDERS, "Borders", "Bordures";
     WRAP: WRAP, "Wrap text", "Renvoyer \u{e0} la ligne";
+    LINK: LINK, "Link", "Lien";
     FROZEN_ROWS: FROZEN_ROWS, "Frozen rows", "Lignes fig\u{e9}es";
     FROZEN_COLS: FROZEN_COLS, "Frozen columns", "Colonnes fig\u{e9}es";
     SHEET_NAME: SHEET_NAME, "Sheet name", "Nom de la feuille";
@@ -586,6 +589,28 @@ pub fn shown_h_align(
         (HAlign::Auto, CellValueKind::Number) => HAlign::Right,
         (HAlign::Auto, CellValueKind::Text) => HAlign::Left,
         (set, _) => set,
+    }
+}
+
+/// What the link field of the panel writes for the text typed in it
+/// (`TRAME-UI-227`). A blank field takes the link off. A web address, the one
+/// form the host opens, sets it. Any other text is refused, and the field
+/// keeps it with the reason.
+///
+/// # Errors
+///
+/// The reason the field shows for text that is no web address.
+pub fn link_entry(text: &str) -> Result<Option<ambre_core::LinkUrl>, &'static str> {
+    let text = text.trim();
+    if text.is_empty() {
+        Ok(None)
+    } else if ambre_core::link::is_web_address(text) {
+        Ok(Some(ambre_core::LinkUrl::from(text)))
+    } else {
+        Err(ambre_commands::tr!(
+            "Enter a web address that starts with https:// or http://",
+            "Saisissez une adresse web qui commence par https:// ou http://"
+        ))
     }
 }
 

@@ -22,7 +22,7 @@ use ambre_commands::{
 };
 use ambre_core::{Categories, Commands, Icons, StaticKey};
 
-use crate::ui::grid::CtxScope;
+use crate::ui::grid::{CtxScope, MenuLink};
 
 /// Declare one command per line: the constant, its identity, its label, its
 /// icon, its default chord, its category and its home region (`CHROME-148`).
@@ -59,6 +59,8 @@ const SORT: StaticKey<Categories> = StaticKey::<Categories>::new("sort");
 const FILTER: StaticKey<Categories> = StaticKey::<Categories>::new("filter");
 const FIND_REPLACE: StaticKey<Categories> = StaticKey::<Categories>::new("find");
 const CLIPBOARD: StaticKey<Categories> = StaticKey::<Categories>::new("clipboard");
+/// The link a cell stores or shows (`trame-cell-links`).
+const LINK: StaticKey<Categories> = StaticKey::<Categories>::new("link");
 const INTEROP: StaticKey<Categories> = shared::FILE;
 /// The page setup the sheet stores for its PDF export (`TRAME-IO-022`).
 const PAGE: StaticKey<Categories> = StaticKey::<Categories>::new("page");
@@ -150,6 +152,10 @@ commands! {
     // The field of the comments section, which the cell menu opens
     // (`TRAME-UI-225`).
     COMMENT = StaticKey::<Commands>::new("trame.comment.add"), "Comment", "Commenter", Some(StaticKey::<Icons>::new("comment-outline")), &[], COMMENTS, ContextPanel;
+    // The link of the active cell, from its context menu: a touch screen
+    // has no modifier to follow it with (`TRAME-UI-228`).
+    OPEN_LINK = StaticKey::<Commands>::new("trame.link.open"), "Open link", "Ouvrir le lien", Some(StaticKey::<Icons>::new("open-in-new")), &[], LINK, ContextMenu;
+    REMOVE_LINK = StaticKey::<Commands>::new("trame.link.remove"), "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-off")), &[], LINK, ContextMenu;
     // Last, so the palette keeps the rows of the mockup on top. The chord
     // rides the browser `paste` event, as a paste does (`TRAME-UI-174`).
     PASTE_PLAIN = shared::PASTE_PLAIN, "Paste as plain text", "Coller en texte brut", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
@@ -358,7 +364,9 @@ pub fn filter_command(filter: SheetFilter) -> StaticKey<Commands> {
 /// clipboard or merge. The corner menu carries whole-sheet sort + filter.
 /// `filter` drives the dynamic [`filter_command`] (Filter by column XOR
 /// Remove filter).
-pub fn context_layout(scope: CtxScope, filter: SheetFilter) -> Vec<MenuRow> {
+///
+/// `link` adds the link entries of a cell that has one.
+pub fn context_layout(scope: CtxScope, filter: SheetFilter, link: MenuLink) -> Vec<MenuRow> {
     /// Append one group of commands to a layout under construction.
     fn group(rows: &mut Vec<MenuRow>, ids: &[StaticKey<Commands>]) {
         rows.extend(ids.iter().map(|&id| MenuRow::Command(id)));
@@ -371,6 +379,16 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter) -> Vec<MenuRow> {
         CtxScope::Cell => {
             group(&mut rows, CLIPBOARD_GROUP);
             rows.push(MenuRow::Separator);
+            // The link of the cell, when it has one (`TRAME-UI-228`).
+            if link.opens() {
+                group(&mut rows, &[OPEN_LINK]);
+            }
+            if link.removes() {
+                group(&mut rows, &[REMOVE_LINK]);
+            }
+            if link != MenuLink::None {
+                rows.push(MenuRow::Separator);
+            }
             group(&mut rows, CELL_STRUCTURAL_GROUP);
             rows.push(MenuRow::Separator);
             group(&mut rows, CELL_SORT_GROUP);
@@ -460,6 +478,9 @@ pub fn command_to_app(id: StaticKey<Commands>) -> Option<TrameCommand> {
         FREEZE_ROWS => TrameCommand::Freeze(FreezeIntent::RowsThroughActive),
         FREEZE_COLS => TrameCommand::Freeze(FreezeIntent::ColsThroughActive),
         UNFREEZE => TrameCommand::Freeze(FreezeIntent::Clear),
+        // The link of the active cell comes off; its text stays
+        // (`TRAME-FEAT-078`).
+        REMOVE_LINK => TrameCommand::SetCellLink { link: None },
         // Only the Logic thread knows the used range, and the grid frames
         // its reply (`CHROME-278`).
         FIT_WINDOW => TrameCommand::RequestUsedRange,

@@ -159,15 +159,25 @@ impl From<quick_xml::Error> for SheetError {
     }
 }
 
+/// A hyperlink of a worksheet part, before the relationship it names is
+/// read: the cells it covers, and the id of its relationship. A link to a
+/// place inside the workbook names none.
+pub(super) struct SheetLink {
+    pub(super) range: CellRange,
+    pub(super) rel: Option<String>,
+}
+
 /// Read the worksheet part `data` into `sheet`, refusing it past the cells
-/// or the text of `room` before the next cell is read.
+/// or the text of `room` before the next cell is read. Answers the
+/// hyperlinks of the part, which its relationships resolve.
 pub(super) fn read_sheet(
     data: &[u8],
     context: &SheetContext<'_>,
     room: Room,
     sheet: &mut Sheet,
     report: &mut Report,
-) -> Result<(), SheetError> {
+) -> Result<Vec<SheetLink>, SheetError> {
+    let mut links: Vec<SheetLink> = Vec::new();
     let mut reader = Reader::from_str(xml::utf8(data)?);
     let mut cursor = SheetCursor::default();
     let mut cell = PendingCell::default();
@@ -227,7 +237,15 @@ pub(super) fn read_sheet(
                     "dataValidation" => {
                         report.record(XlsxConstruct::DataValidation, Outcome::Dropped)
                     }
-                    "hyperlink" => report.record(XlsxConstruct::Hyperlink, Outcome::Dropped),
+                    "hyperlink" => {
+                        match xml::attr(e, "ref")?.as_deref().and_then(CellRange::parse) {
+                            Some(range) => links.push(SheetLink {
+                                range,
+                                rel: xml::attr(e, "id")?,
+                            }),
+                            None => report.record(XlsxConstruct::Hyperlink, Outcome::Dropped),
+                        }
+                    }
                     "sheetProtection"
                         if xml::attr(e, "sheet")?.is_some_and(|v| v == "1" || v == "true") =>
                     {
@@ -301,7 +319,7 @@ pub(super) fn read_sheet(
     sheet.merges.sort();
     sheet.column_widths.sort_by_key(|c| c.first);
     sheet.row_heights.sort_by_key(|r| r.row);
-    Ok(())
+    Ok(links)
 }
 
 fn push_cell_text(cursor: &SheetCursor, cell: &mut PendingCell, text: &str) {

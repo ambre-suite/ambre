@@ -2929,7 +2929,7 @@ ambre-trame | src/logic/sync.rs | crate::logic::sync | TrameState::merge_payload
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | line_element() | ret | nom::IResult<&str,Element>	generic	the nom parser of a line reference: the rest of the input it hands back, and the element it read
 ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | line_element(input) | param | &str	generic	the stored formula text a nom parser reads
 ambre-trame | src/logic/formula/render.rs | crate::logic::formula::render | render_element() | ret | String	generic	the stored text of a line reference: the codec of a struct of two fields
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | line_elements_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | line_elements_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | <Col as AxisOrder>::ROOT_KEY | const | &'static str	generic	the key half that names the column root in the generation record: the codec of a closed set
 ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | <Col as AxisOrder>::TAG | const | u8	generic	the byte the derivation hashes to name the column axis: hash input, a codec of a closed set
 ambre-trame | src/logic/document/axis/generation.rs | crate::logic::document::axis::generation | <LineGeneration as VersionKind>::Repr | assoc | u32	newtype-inner	the number a generation of a line holds
@@ -3709,7 +3709,7 @@ ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockH
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | <ClockSixtieth as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | document_locale_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | document_locale_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | document_locale_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-toile | src/logic/document/schema.rs | crate::logic::document::schema | shape_labels_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | heading_font_v2() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
@@ -4687,7 +4687,7 @@ ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey.text | field | St
 ambre-server | src/redis_keys.rs | crate::redis_keys | CallKey<S>::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
 ambre-logic | src/data/pending.rs | crate::data::pending | state_has_pending_work() | ret | bool	generic	a predicate: whether a document's engine holds an import still to apply
 ambre-trame | src/logic/formula/functions/dispatch.rs | crate::logic::formula::functions::dispatch | is_builtin() | ret | bool	generic	a predicate: whether the engine carries a built-in of that name
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_sheets_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | hidden_sheets_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | TrameState::has_pending_work() | ret | bool	generic	a predicate: whether an Excel import is still being applied
 ambre-prose | src/logic/sliced/jobs.rs | crate::logic::sliced::jobs | ProseState::has_pending_work() | ret | bool	generic	a predicate: whether a conversion is still being applied
 ambre-toile | src/logic/interop/pdf_export.rs | crate::logic::interop::pdf_export | DeckRecording::is_recorded() | ret | bool	generic	a predicate: whether every page of a deck export is recorded
@@ -5010,7 +5010,7 @@ ambre-prose-form | src/word_format.rs | crate::word_format | word_leading(face) 
 ambre-crdt | src/session.rs | crate::session | session_runs() | ret | bool	generic	predicate: whether the session behind a PeerID runs, a fact that selects no mode
 ambre-crdt | src/session.rs | crate::session | session_runs(live) | param | impl Fn(&Id<User>)->bool	generic	a predicate the caller passes: whether a user has a session open on the document
 ambre-crdt | src/session.rs | crate::session | peer_unclaimed() | ret | bool	generic	predicate result
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | hidden_lines_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | hidden_lines_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::drop_filter_of() | ret | bool	generic	did-it-change return: whether the active filter went with a removed or hidden column
 ambre-trame | src/logic/sweep.rs | crate::logic::sweep | TrameState::sweeping() | ret | bool	generic	predicate: whether a sweep runs
 ambre-trame | src/logic/document/axis/axes.rs | crate::logic::document::axis::axes | Axes<'a>::hides_any() | ret | bool	generic	predicate: whether a hiding register of either axis remains
@@ -5114,7 +5114,7 @@ ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signe
 ambre-sync | src/membership_log/log.rs | crate::membership_log::log | Log::signed_by() | ret | bool	generic	predicate: did this key sign a valid entry of the anchored log
 ambre-trame | src/logic/page_setup.rs | crate::logic::page_setup | PageSetup::is_printable() | ret | bool	generic	predicate result: whether the margins leave the smallest printable area on the paper
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <PageSetupKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | page_setup_v6() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PageOrientation::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its orientation key
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | PaperSize::word() | ret | &'static str	newtype-inner	the enum's own word, which the page setup map stores under its paper key
 ambre-pptx | src/pml/package.rs | crate::pml::package | JPEG_SIGNATURE | const | [u8;3]	generic	the byte signature a JPEG file opens on, which the JPEG specification fixes
@@ -5241,11 +5241,11 @@ ambre-prose | src/logic/spelling/check.rs | crate::logic::spelling::check | word
 ambre-prose | src/logic/roots.rs | crate::logic::roots | Roots::holds() | ret | bool	generic	predicate result
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <FrozenKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <DefaultsKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | frozen_v7() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | frozen_v7() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/message/command/interop.rs | crate::message::command::interop | FrozenPane::is_none() | ret | bool	generic	predicate or did-it-change return
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | clip_v8() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | middle_base_v9() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | grouping_v10() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | clip_v8() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | middle_base_v9() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | grouping_v10() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/render/layout.rs | crate::render::layout | GridLayout<'_>::shows_col() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/render/layout.rs | crate::render::layout | GridLayout<'_>::shows_row() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::in_frozen_band() | ret | bool	generic	predicate or did-it-change return
@@ -5702,8 +5702,8 @@ ambre-client-core | src/locale/currency.rs | crate::locale::currency | EURO_CODE
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | currency_symbol_of() | ret | &str	free-text	the currency sign a reader reads beside an amount, as CLDR spells it, or the code itself
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at() | ret | Option<&'static str>	free-text	the currency sign a reader reads beside an amount, as CLDR spells it, or the code itself
 ambre-client-core | src/locale/table.rs | crate::locale::table | CURRENCY_CODES | static | &str	foreign-api	the ISO 4217 codes of CLDR's currencyData, three letters each, packed for size, read by the currency module alone
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | currency_v11() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | quote_prefix_v12() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | unescape() | ret | String	foreign-api	the sheet id text Id::from_text takes, read back from a Loro root name
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | unescape(sheet) | param | &str	foreign-api	the sheet part of a Loro root name, from str::strip_prefix
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
@@ -5729,6 +5729,8 @@ ambre-xlsx | src/notes.rs | crate::notes | without_author_line(text) | param | &
 ambre-xlsx | src/write.rs | crate::write | COMMENTS_TYPE | const | &str	generic	the content type of a comments part, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | VML_TYPE | const | &str	generic	the content type of a VML drawing part, which the format fixes
 ambre-xlsx | src/write.rs | crate::write | notes_parts(number) | param | usize	local	the number of a sheet in the package, which the names of its comments and drawing parts carry
+ambre-xlsx | src/model.rs | crate::model | Link.address | field | String	foreign-api	the address of a hyperlink as the file spells it, which Trame stores unread and the writer puts back
+ambre-xlsx | src/read/sheet.rs | crate::read::sheet | SheetLink.rel | field | Option<String>	foreign-api	the relationship id a hyperlink element names, as the worksheet part spells it
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in() | ret | Option<usize>	local	the place of a key in a packed CLDR table, read by the lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table
@@ -5801,7 +5803,7 @@ ambre-trame | src/logic/comments.rs | crate::logic::comments | write_reply(name)
 ambre-trame | src/logic/comments.rs | crate::logic::comments | write_reply(text) | param | &str	free-text	the text of a reply, which a person typed
 ambre-trame | src/logic/document/comment_keys.rs | crate::logic::document::comment_keys | <ReplyKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
 ambre-trame | src/logic/document/comment_keys.rs | crate::logic::document::comment_keys | <ThreadKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | comments_v13() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | comments_v13() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::moves_threads() | ret | bool	generic	predicate result: whether a remote batch may move a thread of the active sheet
 ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.notes_dropped | field | usize	local	the count of the notes the running import could not open, which the import report takes once as a Count
 ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | ImportSheet.notes | field | Vec<ImportedNote>	local	the notes of one sheet of the running import, private to it; each item is the ImportedNote alias
@@ -5814,6 +5816,20 @@ ambre-trame | src/message/comments.rs | crate::message::comments | CellReply.tex
 ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Add.text | field | String	free-text	user content
 ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Reply.text | field | String	free-text	user content
 ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | fill_corner_mark(side) | param | f64	math	the side of the triangle the mark fills, in the pixels of the surface the draw takes as f64
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | links_v14() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/links.rs | crate::logic::links | ImportedLink | alias | (CellPos,String)	foreign-api	the address of a hyperlink as the file spells it, which the import stores unread and an export writes back
+ambre-trame | src/logic/links.rs | crate::logic::links | TrameState::import_link() | ret | bool	generic	whether the grid took the link, which the import counts when it did not
+ambre-trame | src/logic/links.rs | crate::logic::links | TrameState::import_link(address) | param | &str	foreign-api	the address of a hyperlink as the file spells it, which the Loro map of the links stores as text
+ambre-trame | src/logic/links.rs | crate::logic::links | TrameState::import_links() | ret | usize	generic	how many links of the running import one slice took, which the slice adds to the units it applied
+ambre-trame | src/logic/links.rs | crate::logic::links | TrameState::import_links(links) | param | &mut Vec<ImportedLink>	foreign-api	the links of one sheet of the running import, each the ImportedLink alias of a cell and an address the file spells
+ambre-trame | src/logic/links.rs | crate::logic::links | TrameState::import_links(room) | param | usize	generic	the units the slice has left, the bound of the links it takes
+ambre-trame | src/logic/links.rs | crate::logic::links | sheet_links() | ret | Vec<ImportedLink>	foreign-api	the links of one sheet of the running import, each the ImportedLink alias of a cell and an address the file spells
+ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.links_dropped | field | usize	local	the count of the links the running import could not store, which the import report takes once as a Count
+ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | ImportSheet.links | field | Vec<ImportedLink>	local	the links of one sheet of the running import, private to it; each item is the ImportedLink alias
+ambre-trame | src/ui/grid/hit.rs | crate::ui::grid::hit | MenuLink::opens() | ret | bool	generic	predicate result: whether the cell menu offers to open the link
+ambre-trame | src/ui/grid/hit.rs | crate::ui::grid::hit | MenuLink::removes() | ret | bool	generic	predicate result: whether the cell menu offers to remove the link
+ambre-trame | src/ui/panel.rs | crate::ui::panel | link_entry() | ret | Result<Option<ambre_core::LinkUrl>,&'static str>	free-text	the typed link of the field, or the words the field shows a person for text that is no web address
+ambre-trame | src/ui/panel.rs | crate::ui::panel | link_entry(text) | param | &str	generic	the text of the link field as a person typed it: the parse into a LinkUrl
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | Context::echo() | ret | bool	generic	predicate: whether the document holds an operation already
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | MERGEABLE | const | &str	foreign-api	the prefix Loro writes in the name of a map it merges by its key
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | has_active() | ret | bool	generic	predicate: whether a meta document lists an active segment

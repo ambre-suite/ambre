@@ -29,6 +29,8 @@ mod schema_reading;
 /// The schema shape belt (`SCHEMA-018`).
 #[cfg(test)]
 mod schema_shape;
+/// The step functions of the schema migration registry (`SCHEMA-010`).
+mod schema_steps;
 /// The uid of a line, the key of a cell, and the parse of both.
 mod sheet_index;
 

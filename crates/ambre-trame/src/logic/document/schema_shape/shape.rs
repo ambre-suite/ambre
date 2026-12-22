@@ -490,6 +490,10 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
         text: "why?".to_owned(),
         now: ambre_core::Instant::<ambre_core::Authored>::new(1_000),
     });
+    // A link on the active cell, apart from its text (`TRAME-FEAT-076`).
+    state.handle_command(TrameCommand::SetCellLink {
+        link: Some(ambre_core::LinkUrl::from("https://example.com")),
+    });
     state
 }
 

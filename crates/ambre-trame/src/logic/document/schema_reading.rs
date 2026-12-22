@@ -412,6 +412,11 @@ fn sheet_reading(
             ))
         }
         SheetRoot::LineGen => crate::logic::document::generation_owner(index, key),
+        SheetRoot::Links => {
+            let place = at()?;
+            let link = reader.cell_link(place)?;
+            Some(format!("{} links to {:?}", cell(place), link.as_str()))
+        }
         SheetRoot::Merges => {
             let master = at()?;
             let end = reader.merges.get(&master)?;

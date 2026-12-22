@@ -55,6 +55,9 @@ pub(in crate::logic) struct Imported {
     styles: HashSet<Id<Sheet>>,
     /// The cell keys each sheet's style map gained, changed or lost.
     styled: HashMap<Id<Sheet>, HashSet<CellKey>>,
+    /// The cell keys each sheet's link map gained, changed or lost
+    /// (`trame-cell-links`). No cache holds a link: each such cell repaints.
+    linked: HashMap<Id<Sheet>, HashSet<CellKey>>,
     /// The sheets whose width or height map changed.
     sizes: HashSet<Id<Sheet>>,
     /// The sheets whose filter or hidden-row map changed.
@@ -81,6 +84,7 @@ impl Default for Imported {
             merges: HashSet::default(),
             styles: HashSet::default(),
             styled: HashMap::default(),
+            linked: HashMap::default(),
             sizes: HashSet::default(),
             filters: HashSet::default(),
             keys: LineRead::Clean,
@@ -168,6 +172,12 @@ fn note_purged(root: SheetRoot, sheet: Id<Sheet>, keys: &[KeyChange<'_>], import
                 }
             }
         }
+        SheetRoot::Links => {
+            imported.linked.entry(sheet).or_default().extend(
+                keys.iter()
+                    .filter_map(|change| Some(CellKey::of_read(change.key, change.pair?))),
+            );
+        }
         _ => {
             let styled = imported.styled.entry(sheet.clone()).or_default();
             styled.extend(
@@ -238,6 +248,13 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         SheetRoot::PageSetup => {}
         SheetRoot::Comments => {
             imported.comments.insert(sheet);
+        }
+        // A link map's change is a map diff, which the purged path notes.
+        SheetRoot::Links => {
+            if let Diff::Map(map) = &change.diff {
+                let keys = imported.linked.entry(sheet).or_default();
+                keys.extend(map.updated.keys().filter_map(|key| CellKey::read(key)));
+            }
         }
         // A frozen pane moves where every cell is drawn: the window
         // re-fetches, and its answer carries the new pane (`TRAME-UI-029`).
@@ -497,7 +514,11 @@ impl TrameState {
             )
             .map(|(master, end)| CellRect::spanning(*master, *end))
             .fold(repaint, Repaint::with_rect);
-        if let Some(keys) = imported.styled.get(&active) {
+        // A cell whose style or link changed repaints.
+        for keys in [imported.styled.get(&active), imported.linked.get(&active)]
+            .into_iter()
+            .flatten()
+        {
             repaint = keys
                 .iter()
                 .filter_map(|key| key.place_in(&self.index))

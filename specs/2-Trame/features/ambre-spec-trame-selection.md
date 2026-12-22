@@ -55,7 +55,7 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-217` | `POST` | A press with the primary modifier on a link cell MUST hand its address to the host's one opener. | this spec section 4, following a link; `UI-THREAD-017`; `UI-THREAD-052` | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the address reaches the shell; type-level -- the view writes the address into the `followed` signal alone, and the one reader of it opens it through `ambre_app::host::open_address` | none | verified |
+| `TRAME-UI-217` | `POST` | A press with the primary modifier on a link cell MUST hand its address to the host's one opener. | this spec section 4, following a link; `UI-THREAD-017`; `UI-THREAD-052` | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the address reaches the shell; type-level -- the view writes the address into the `followed` signal alone, and the one reader of it opens it through `ambre_app::host::open_address`; `ambre_trame::ui::view::view_tests::a_stored_link_follows_from_the_press_and_from_the_menu` -- a stored link is followed, whatever the text shows | none | verified |
 | `TRAME-UI-220` | `FRAME` | Following a link MUST leave the selection and the document as they were. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the selection is unchanged, and no command leaves for the Logic thread | none | verified |
 | `TRAME-UI-219` | `FAIL` | Given a cell whose shown text is no web address, a press with the primary modifier MUST add the cell to the selection, as on any cell. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_cell_that_is_no_link_adds_it` -- another scheme, a bare host and an address with a blank each join the selection, and nothing reaches the shell | none | verified |
 
@@ -229,8 +229,11 @@ modifier.
 | the covered rows and columns | a tinted header; a whole-axis band tints its whole strip |
 | the active cell | announced to the accessibility tree on every move |
 
-**Following a link.** A link cell is a cell that shows a web address
-(`features/ambre-spec-trame-cell-rendering.md section 3`, `TRAME-UI-216`). A press with `Ctrl` or
+**Following a link.** A link cell is a cell that shows a web address, or stores one as its link
+(`features/ambre-spec-trame-cell-rendering.md section 3`, `TRAME-UI-216`;
+`features/ambre-spec-trame-cell-links.md`). A stored link wins over the text.
+
+A press with `Ctrl` or
 `Cmd` on it hands the address to the shell (`TRAME-UI-217`). The shell opens it in a fresh tab
 through the host's one opener (`UI-THREAD-017`). The selection stays as it was, and nothing is
 written (`TRAME-UI-220`). The pointer shows the link cursor over a link cell (`TRAME-UI-218`).
@@ -278,10 +281,6 @@ enumeration is read (`TRAME-UI-031`).
 * **A link cell cannot join a disjoint selection by a press.** The modifier follows the link
   instead (`TRAME-UI-217`). No rule says whether a press on the text alone should follow, and a
   press on the rest of the cell add it.
-* **A touch screen cannot follow a link.** A touch carries no modifier, and no menu entry opens the
-  link of the active cell. Its address is still readable in the formula bar.
-* **A link is the shown text alone.** A cell cannot carry an address apart from its text. An Excel
-  hyperlink is dropped at import (`features/ambre-spec-trame-import-export.md section 3`).
 * **A modifier drag adds nothing.** Only a modifier click commits a rectangle, so a user cannot
   sweep a second range.
 * **The sort dialog reads one rectangle and the sort another.** The dialog opens over a snapshot of

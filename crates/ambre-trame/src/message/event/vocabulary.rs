@@ -82,6 +82,10 @@ pub enum TrameEvent {
         /// numbers right and text left. The alignment control then reflects the de-facto
         /// alignment of an `Auto` cell.
         numeric: CellValueKind,
+        /// The link the active cell stores, which the link field of the
+        /// panel shows (`trame-cell-links`). Boxed: the event crosses the
+        /// bus by move, and most cells store none.
+        link: Option<Box<ambre_core::LinkUrl>>,
     },
 
     /// The document's content was replaced wholesale (local snapshot restore at
@@ -477,6 +481,10 @@ pub struct DisplayCell {
     /// rows; the value is still present, and the aggregates such as `=SUM` still
     /// count it.
     pub is_filtered: RowFilter,
+    /// The link the cell stores, apart from its text (`trame-cell-links`).
+    /// `None` on a covered cell and on a cell with no stored link. A peer
+    /// wrote it, so the view checks it before the host opens it.
+    pub link: Option<ambre_core::LinkUrl>,
 }
 
 impl std::fmt::Debug for DisplayCell {
@@ -502,6 +510,8 @@ impl std::fmt::Debug for DisplayCell {
             .field("is_merged", &self.is_merged)
             .field("merge_span", &self.merge_span)
             .field("is_filtered", &self.is_filtered)
+            // A `LinkUrl` prints its length alone.
+            .field("link", &self.link)
             .finish()
     }
 }

@@ -237,6 +237,9 @@ pub struct TrameState {
     /// The notes the running Excel import could not open a thread for: a
     /// session with no user writes none (`TRAME-IO-111`).
     pub(super) notes_dropped: usize,
+    /// The links the running Excel import could not store: the grid refused
+    /// their cell (`TRAME-IO-114`).
+    pub(super) links_dropped: usize,
     /// Per-session monotonic counter for minting row/column [`Uid`]s. Same
     /// peer-scoped convergence argument as `sheet_counter`
     /// (`trame-rows-and-columns`): two peers that
@@ -443,6 +446,7 @@ impl TrameState {
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             comments_sent: None,
             notes_dropped: 0,
+            links_dropped: 0,
             uid_counter: Some(ambre_core::IdCounter::ZERO),
             sheet_list_sent: false,
             undecodable: std::cell::Cell::new(false),

@@ -508,13 +508,19 @@ impl TrameView {
 
     /// Perform a command the grid view owns. A zoom to the selection frames
     /// it (`ZOOM-007`). The function of the creation bar opens the editor of
-    /// the active cell on the sign of a formula (`CHROME-255`). Any other id
-    /// does nothing.
+    /// the active cell on the sign of a formula (`CHROME-255`). Open link
+    /// follows the link of the active cell. Any other id does nothing.
     pub fn run_view_command(&mut self, id: ambre_core::StaticKey<ambre_core::Commands>) {
         if id == crate::ui::commands::ZOOM_TO_SELECTION {
             self.zoom_to_selection();
         } else if id == crate::ui::commands::INSERT_FUNCTION {
             self.begin_edit(String::from("="));
+        } else if id == crate::ui::commands::OPEN_LINK
+            && let Some(url) = self.link_of(self.state.selection.anchor)
+        {
+            // The menu entry follows the link a press with the modifier
+            // follows, which a touch screen cannot press (`TRAME-UI-228`).
+            self.follow_link(url);
         }
     }
 

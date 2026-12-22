@@ -71,6 +71,8 @@ impl std::fmt::Debug for TrameCommand {
                 .finish(),
             Self::CommitEdit => f.write_str("CommitEdit"),
             Self::SetCellStyle { patch } => fields!("SetCellStyle", patch),
+            // A `LinkUrl` prints its length alone.
+            Self::SetCellLink { link } => fields!("SetCellLink", link),
             Self::InsertRow { at } => fields!("InsertRow", at),
             Self::DeleteRow { at } => fields!("DeleteRow", at),
             Self::InsertColumn { at } => fields!("InsertColumn", at),

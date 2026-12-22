@@ -318,6 +318,7 @@ fn every_command_the_panel_shows_is_homed_in_the_panel() {
 fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     use crate::ui::commands::{MenuRow, SheetFilter, context_layout};
     use crate::ui::grid::CtxScope;
+    use crate::ui::grid::MenuLink;
     let base = || {
         SHEET_COMMANDS
             .iter()
@@ -347,7 +348,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     ];
     for (scope, shown, menu_only) in cases {
         for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
-            let menu: Vec<Reach> = context_layout(scope, filter)
+            let menu: Vec<Reach> = context_layout(scope, filter, MenuLink::None)
                 .into_iter()
                 .filter_map(|row| match row {
                     MenuRow::Command(id) => Some(Reach::Command(id)),
@@ -376,7 +377,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
     // The panel of a lone cell has no control for the range sorts, nor the
     // panel of a range for the sheet sorts. The palette lists every
     // command the table declares, so it reaches them.
-    let cell_menu = context_layout(CtxScope::Cell, SheetFilter::Unfiltered);
+    let cell_menu = context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::None);
     for id in LONE_CELL_MENU_ONLY {
         assert!(
             cell_menu.contains(&MenuRow::Command(id)),
@@ -388,7 +389,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
         );
         assert!(ambre_commands::find(cmd::COMMANDS, id).is_some(), "{id:?}");
     }
-    let column_menu = context_layout(CtxScope::Column, SheetFilter::Unfiltered);
+    let column_menu = context_layout(CtxScope::Column, SheetFilter::Unfiltered, MenuLink::None);
     for id in HEADER_MENU_ONLY {
         assert!(
             column_menu.contains(&MenuRow::Command(id)),
@@ -422,5 +423,28 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     assert_eq!(
         ambre_commands::bar_defects(&BAR, cmd::COMMANDS, PROPERTIES),
         vec![]
+    );
+}
+
+/// `TRAME-UI-227`: the link field writes a web address, takes the link off
+/// when blank, and refuses any other text with a reason.
+#[test]
+fn the_link_field_writes_a_web_address_or_a_blank_alone() {
+    assert_eq!(
+        link_entry("  https://ambre.dev/report "),
+        Ok(Some(ambre_core::LinkUrl::from("https://ambre.dev/report")))
+    );
+    assert_eq!(link_entry("   "), Ok(None));
+    for refused in [
+        "ambre.dev",
+        "javascript:alert(1)",
+        "mailto:a@b.c",
+        "https://a b",
+    ] {
+        assert!(link_entry(refused).is_err(), "{refused}");
+    }
+    assert!(
+        PROPERTIES.iter().any(|p| p.id == LINK),
+        "the field is a property of the panel"
     );
 }
