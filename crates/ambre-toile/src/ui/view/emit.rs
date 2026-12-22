@@ -195,7 +195,7 @@ impl ToileView {
                     .cloned()
                     .collect()
             }),
-            laser: self.machine.laser(),
+            laser: self.machine.laser().or_else(|| self.show_laser()),
             // The presentation broadcast rides its own sample, emitted by the
             // Logic thread on a slide change (`toile-presentation`).
             present_slide: None,

@@ -62,6 +62,8 @@ impl ToileView {
         self.drain_placed_embed();
         self.drain_set_link();
         self.drain_deck_intent();
+        self.drain_show_intent();
+        self.publish_show_bar();
 
         // Apply the tool the DOM palette / keyboard selected this frame
         // (`toile-tools`).
@@ -285,6 +287,37 @@ impl ToileView {
             font_cx,
             text_cache,
         };
+        if self.present.is_presenting()
+            && let Some(cursor) = self.show.grid()
+        {
+            let BoardWalk {
+                font_cx,
+                text_cache,
+            } = walk;
+            let size = self.cam.size;
+            paint_grid(
+                surface,
+                size,
+                &self.show_geo.deck,
+                self.show_at.index(),
+                cursor,
+                |s, cam| {
+                    let scene = Scene {
+                        grid: self.grid,
+                        viewport: &self.display,
+                        palette: self.theme.palette(),
+                        images: &self.images,
+                        anim: &self.anim_overrides,
+                    };
+                    let walk = BoardWalk {
+                        font_cx: &mut *font_cx,
+                        text_cache: &mut *text_cache,
+                    };
+                    render::paint_content(s, cam, scene, walk, None, PresentMode::Presenting);
+                },
+            );
+            return;
+        }
         if self.present.is_presenting() {
             let glide = if self.transition.is_some() {
                 Glide::Moving
@@ -341,6 +374,16 @@ impl ToileView {
                 text_cache,
                 self.frame_now,
             );
+        }
+
+        // The show draws the lasers alone: this presenter's, and the one a
+        // followed presenter shares (`TOILE-UI-482`, `TOILE-UI-485`).
+        if self.present.is_presenting() {
+            if let Some(at) = self.show_laser() {
+                paint_laser_dot(surface, self.cam.world_to_screen() * at);
+            }
+            self.presence
+                .paint_lasers(surface, &self.cam, self.frame_now);
         }
 
         // Reaction badges (`toile-reactions`): a chip row under each

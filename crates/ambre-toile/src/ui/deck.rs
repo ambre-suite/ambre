@@ -127,6 +127,11 @@ pub struct DeckSignals {
     pub view: leptos::prelude::RwSignal<crate::message::DeckView>,
     /// The panel's next intent, drained by the view each frame.
     pub intent: leptos::prelude::RwSignal<Option<DeckIntent>>,
+    /// What the control bar of the show draws pressed: the grid and the
+    /// laser. The view writes it on each change (`TOILE-UI-473`).
+    pub show_bar: leptos::prelude::RwSignal<super::show::ShowBar>,
+    /// The bar's next grid or laser press, drained by the view each frame.
+    pub show_intent: leptos::prelude::RwSignal<Option<super::show::ShowIntent>>,
 }
 
 /// The unit tests of this module.

@@ -20,7 +20,7 @@ const TAP_SLOP: Px<View> = Px::<View>::new(8.0);
 
 /// Where the show stands on screen: the touch in flight and the frames the
 /// stage clips to. Local to this viewer, never sent.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShowGeometry {
     /// Where a finger went down, read back when it lifts to tell a swipe
     /// from a tap (`TOILE-UI-483`).
@@ -30,6 +30,27 @@ pub struct ShowGeometry {
     pub frame: Option<kurbo::Rect>,
     /// The world box of the slide before it, which a glide starts from.
     pub from: Option<kurbo::Rect>,
+    /// The world box of every slide, in show order, which the slide grid
+    /// lays out (`TOILE-UI-478`).
+    pub deck: Vec<Option<kurbo::Rect>>,
+}
+
+/// What the control bar draws pressed (`TOILE-UI-473`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ShowBar {
+    /// Whether the slide grid is open.
+    pub grid: super::PanelState,
+    /// Whether the laser is on.
+    pub laser: Laser,
+}
+
+/// A press on the control bar that the view answers, not the Logic thread.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShowIntent {
+    /// The grid button: `G`.
+    Grid,
+    /// The laser button: `L`.
+    Laser,
 }
 
 /// The colour a blanked screen takes (`TOILE-UI-479`).
@@ -106,6 +127,18 @@ impl ShowState {
     /// Whether the laser is on.
     pub fn laser(&self) -> Laser {
         self.laser
+    }
+
+    /// What the control bar draws pressed.
+    pub fn bar(&self) -> ShowBar {
+        ShowBar {
+            grid: if self.grid.is_some() {
+                super::PanelState::Open
+            } else {
+                super::PanelState::Closed
+            },
+            laser: self.laser,
+        }
     }
 
     /// Forget every open state, for a show that ends or starts.

@@ -366,11 +366,18 @@ impl ToileView {
                 let screen = on_screen(*at);
                 self.last_pointer = screen;
                 if *button == PointerButton::Primary {
-                    self.follow_link_under(screen, *mods);
+                    return self.show_press(screen, *mods);
                 }
                 Consumed::Yes
             }
-            InputEvent::PointerMove { at } => self.handle_pointer_move(on_screen(*at)),
+            InputEvent::PointerMove { at } => {
+                // The laser follows the pointer, here and on each follower
+                // (`TOILE-UI-482`, `TOILE-UI-485`).
+                if self.show.laser() == Laser::On {
+                    self.overlay_dirty = true;
+                }
+                self.handle_pointer_move(on_screen(*at))
+            }
             InputEvent::PointerUp { at, .. } => self.handle_pointer_up(on_screen(*at)),
             InputEvent::KeyUp { key } => self.handle_key_up(*key),
             InputEvent::DoubleClick { .. } => Consumed::Yes,
@@ -461,8 +468,51 @@ impl ToileView {
     /// A key on the show (`TOILE-UI-475` to `TOILE-UI-482`). A key the show
     /// takes never reaches the board; a key it leaves goes to the keymap.
     pub(super) fn show_key(&mut self, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
+        let had_grid = self.show.bar().grid;
         let action = self.show.key(key, mods, self.show_at);
-        self.run_show_action(action)
+        let consumed = self.run_show_action(action);
+        self.sync_grid_viewport(had_grid);
+        consumed
+    }
+
+    /// Ask the Logic thread for every slide while the grid is open, since it
+    /// paints them all, and for the screen again once it closes.
+    fn sync_grid_viewport(&mut self, had_grid: crate::ui::PanelState) {
+        let has_grid = self.show.bar().grid;
+        if had_grid == has_grid {
+            return;
+        }
+        let deck = self.show_geo.deck.iter().flatten().copied();
+        match deck.reduce(|a, b| a.union(b)) {
+            Some(all) if has_grid.is_open() => {
+                self.pending_viewport = Some(self.cam.covering(all));
+                self.viewport_changed = true;
+            }
+            _ => self.queue_viewport(),
+        }
+    }
+
+    /// A primary press on the show. With the grid open it picks the slide
+    /// under it (`TOILE-UI-478`); otherwise a link under it follows.
+    fn show_press(&mut self, screen: Point, mods: Flags<ModifierKeys>) -> Consumed {
+        if let Some(cursor) = self.show.grid() {
+            let cells = grid_cells(self.cam.size, self.show_at.count(), cursor);
+            let action = match grid_hit(&cells, screen) {
+                Some(slide) => self.show.pick(slide, self.show_at.count()),
+                None => ShowAction::Ignored,
+            };
+            let _ = self.run_show_action(action);
+            self.sync_grid_viewport(crate::ui::PanelState::Open);
+            return Consumed::Yes;
+        }
+        let _ = self.follow_link_under(screen, mods);
+        Consumed::Yes
+    }
+
+    /// The laser's point on the board, while the show has it on.
+    pub(super) fn show_laser(&self) -> Option<Point> {
+        (self.present.is_presenting() && self.show.laser() == Laser::On)
+            .then(|| self.cam.screen_to_world() * self.last_pointer)
     }
 
     /// Turn one [`ShowAction`] into the command it names. The slide moves

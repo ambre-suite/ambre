@@ -229,6 +229,10 @@ pub struct SlideChange {
     /// off the document (`TOILE-FEAT-028`). The render thread holds no board
     /// data, so the length rides the event like the snapshots beside it.
     pub transition: std::time::Duration,
+    /// The world box of every slide, in show order, `None` for a slide with
+    /// no frame to resolve. The slide grid of the show lays them out
+    /// (`TOILE-UI-478`).
+    pub deck: Vec<Option<Rect>>,
 }
 
 // The speaker notes are the author's: a log carries their length alone.
@@ -242,6 +246,7 @@ impl fmt::Debug for SlideChange {
             .field("frame", &self.frame)
             .field("notes", &ambre_core::RedactedChars::of(&self.notes))
             .field("transition", &self.transition)
+            .field("deck", &self.deck.len())
             .finish()
     }
 }

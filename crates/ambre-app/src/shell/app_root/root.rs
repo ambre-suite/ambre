@@ -1120,6 +1120,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 broadcasting=broadcasting_toile
+                show_bar=toile_deck.show_bar
+                show_intent=toile_deck.show_intent
                 on_intent=on_present_intent
             />
         })}

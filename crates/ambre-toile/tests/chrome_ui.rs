@@ -1900,6 +1900,8 @@ fn mount_presenter_live(
     });
     let fired = RwSignal::new(None::<PresenterIntent>);
     let on_intent = Callback::new(move |i: PresenterIntent| fired.set(Some(i)));
+    let show_bar = RwSignal::new(ambre_toile::chrome::ShowBar::default());
+    let show_intent = RwSignal::new(None::<ambre_toile::chrome::ShowIntent>);
     let root = mount_in_container(move || {
         view! {
             <PresenterPanel
@@ -1907,6 +1909,8 @@ fn mount_presenter_live(
                 slide=slide
                 notes=notes
                 broadcasting=broadcasting
+                show_bar=show_bar
+                show_intent=show_intent
                 on_intent=on_intent
             />
         }
@@ -2020,6 +2024,34 @@ fn presenter_live_switch_fires_toggle() {
         fired.get_untracked(),
         Some(PresenterIntent::ToggleBroadcast(Broadcast::Private))
     );
+    root.remove();
+}
+
+/// The grid and laser buttons of the bar hand their press to the view, which
+/// owns both.
+#[wasm_bindgen_test]
+fn presenter_grid_and_laser_buttons_reach_the_view() {
+    use ambre_toile::chrome::{ShowBar, ShowIntent};
+    let owner = Owner::new();
+    owner.set();
+    let show_intent = RwSignal::new(None::<ShowIntent>);
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterPanel
+                open=RwSignal::new(PresentMode::Presenting)
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::of(3)))
+                notes=RwSignal::new(String::new())
+                broadcasting=RwSignal::new(Broadcast::Private)
+                show_bar=RwSignal::new(ShowBar::default())
+                show_intent=show_intent
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    assert!(click_by_aria(&root, "Slide grid"));
+    assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Grid));
+    assert!(click_by_aria(&root, "Laser pointer"));
+    assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Laser));
     root.remove();
 }
 
@@ -2289,6 +2321,8 @@ fn mount_choosers(
         panel: RwSignal::new(PanelState::Closed),
         view: RwSignal::new(DeckView::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
     };
     let set_link = RwSignal::new(None);
     let root = mount_in_container(move || {
@@ -2809,6 +2843,8 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
         panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         view: RwSignal::new(DeckView::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
     }
 }
 

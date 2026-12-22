@@ -259,6 +259,7 @@ impl ToileView {
                 self.show_at = change.position;
                 self.show_geo.from = self.show_geo.frame.take();
                 self.show_geo.frame = change.to_rect;
+                self.show_geo.deck.clone_from(&change.deck);
                 let cam_from = self.cam;
                 // The length rides the event: the deck's own `transition_ms`,
                 // read off the document by the Logic thread (`TOILE-FEAT-028`).

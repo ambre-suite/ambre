@@ -134,3 +134,52 @@ fn the_window_follows_the_frame_on_screen() {
         Rect::new(0.0, 0.0, 1000.0, 800.0)
     ));
 }
+
+/// `TOILE-UI-478`: the grid lays one 16:9 cell per slide, left to right and
+/// top to bottom, and a point picks the slide of its cell.
+#[test]
+fn the_grid_lays_one_cell_per_slide() {
+    let size = Size::new(1000.0, 800.0);
+    let cells = grid_cells(size, Len::<Slide>::of(5), Pos::<Slide>::ZERO);
+    assert_eq!(cells.len(), 5);
+    let cols = cells.iter().filter(|c| c.y0 == cells[0].y0).count();
+    assert!(cols >= 2, "{cells:?}");
+    for c in &cells {
+        assert!((c.width() / c.height() - 16.0 / 9.0).abs() < 1e-9);
+        assert!(c.x0 >= 0.0 && c.x1 <= size.width, "{c:?}");
+    }
+    assert!(cells[1].x0 > cells[0].x1, "a gap between two cells");
+    assert!(cells[cols].y0 > cells[0].y1, "the next row below");
+    assert_eq!(
+        grid_hit(&cells, cells[3].center()),
+        Some(Pos::<Slide>::new(3))
+    );
+    assert_eq!(grid_hit(&cells, Point::new(1.0, 1.0)), None);
+    assert!(grid_cells(size, Len::<Slide>::ZERO, Pos::<Slide>::ZERO).is_empty());
+}
+
+/// The grid scrolls so the row of the cursor shows.
+#[test]
+fn the_grid_scrolls_to_the_cursor() {
+    let size = Size::new(1000.0, 600.0);
+    let cursor = Pos::<Slide>::new(39);
+    let cells = grid_cells(size, Len::<Slide>::of(40), cursor);
+    let at = cells[39];
+    assert!(at.y0 >= 0.0 && at.y1 <= size.height, "{at:?}");
+    assert!(cells[0].y1 < 0.0, "the first row scrolled away");
+}
+
+/// A cell's camera paints the slide fitted and centred inside the cell.
+#[test]
+fn a_cell_camera_fits_the_slide_in_its_cell() {
+    let size = Size::new(1000.0, 800.0);
+    let slide = Rect::new(100.0, 100.0, 500.0, 400.0);
+    let cell = Rect::new(20.0, 30.0, 340.0, 210.0);
+    let cam = cell_camera(size, slide, cell).expect("a camera");
+    let on = crate::ui::tool::world_rect_to_screen(slide, &cam);
+    assert!((on.center().x - cell.center().x).abs() < 1e-6);
+    assert!((on.center().y - cell.center().y).abs() < 1e-6);
+    assert!(on.x0 >= cell.x0 - 1e-6 && on.x1 <= cell.x1 + 1e-6);
+    assert!(on.y0 >= cell.y0 - 1e-6 && on.y1 <= cell.y1 + 1e-6);
+    assert!(cell_camera(size, Rect::new(0.0, 0.0, 0.0, 10.0), cell).is_none());
+}

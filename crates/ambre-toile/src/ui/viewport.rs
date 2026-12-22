@@ -310,6 +310,19 @@ impl ViewportTransform {
         }
     }
 
+    /// The Logic-side viewport whose culled set holds the whole of `world`,
+    /// at this camera's size. The slide grid asks for it, since it paints
+    /// every slide at once (`TOILE-UI-478`).
+    pub fn covering(&self, world: Rect) -> Viewport {
+        let zoom_x = self.size.width / world.width().max(f64::EPSILON);
+        let zoom_y = self.size.height / world.height().max(f64::EPSILON);
+        Viewport {
+            center: world.center(),
+            zoom: Self::clamp_zoom(zoom_x.min(zoom_y)),
+            size: self.size,
+        }
+    }
+
     /// Project to the Logic-side `Viewport` for a `SetViewport` forward (the
     /// culling input). Identical fields, a distinct type by design.
     pub fn to_bus_viewport(&self) -> Viewport {

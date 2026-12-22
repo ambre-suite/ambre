@@ -4422,3 +4422,132 @@ fn an_unanswered_creation_gives_the_input_back() {
     );
     assert_eq!(silent.view.selection, vec![eid("a")], "past the wait");
 }
+
+/// A show of three slides side by side, standing on the first.
+fn showing_a_deck() -> Rig {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+    rig.answer(ToileEvent::SlideChanged(crate::message::SlideChange {
+        position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(3)),
+        to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+        deck: vec![
+            Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+            Some(Rect::new(500.0, 0.0, 900.0, 300.0)),
+            Some(Rect::new(1000.0, 0.0, 1400.0, 300.0)),
+        ],
+        ..Default::default()
+    }));
+    rig.frame();
+    let _ = rig.sent();
+    rig
+}
+
+/// `TOILE-UI-478`: `G` opens the grid, which asks for every slide and paints
+/// one cell each. A press on a cell goes to that slide and closes the grid.
+#[test]
+fn the_grid_opens_on_g_and_a_press_picks_a_slide() {
+    use ambre_core::index::Pos;
+    let mut rig = showing_a_deck();
+    rig.key(Key::Char(KeyChar::G), ModifierKeys::NONE);
+    assert!(rig.view.show.grid().is_some());
+    rig.view.update();
+    let all = rig.sent();
+    let asked = all.into_iter().find_map(|c| match c {
+        ToileCommand::SetViewport(v) => Some(v),
+        _ => None,
+    });
+    let asked = asked.expect("the grid asks for the whole deck");
+    let cover = ViewportTransform {
+        center: asked.center,
+        zoom: asked.zoom,
+        size: asked.size,
+    };
+    assert!(cover.visible_world().contains(Point::new(1399.0, 299.0)));
+
+    let surface = rig.paint();
+    let cells = crate::ui::stage::grid_cells(rig.view.cam.size, Len::of(3), Pos::ZERO);
+    assert_eq!(cells.len(), 3);
+    let rings = surface.count(|o| matches!(o, ambre_draw::testing::DrawOp::StrokeRect { .. }));
+    assert!(rings.get() >= 1, "the cursor's ring");
+
+    let at = cells[2].center();
+    rig.input(InputEvent::PointerDown {
+        at: pointer(at.x, at.y),
+        button: PointerButton::Primary,
+        mods: ModifierKeys::NONE,
+    });
+    let sent = rig.sent();
+    assert!(
+        sent.iter()
+            .any(|c| matches!(c, ToileCommand::GotoSlide(s) if s.get() == 2)),
+        "the picked slide"
+    );
+    assert!(rig.view.show.grid().is_none(), "the pick closes the grid");
+}
+
+/// `TOILE-UI-482`: `L` turns the laser on, and the presence sample carries
+/// the board point under the pointer; `L` again turns it off.
+#[test]
+fn the_laser_follows_the_pointer_and_rides_the_presence_sample() {
+    let mut rig = showing_a_deck();
+    rig.key(Key::Char(KeyChar::L), ModifierKeys::NONE);
+    rig.input(InputEvent::PointerMove {
+        at: pointer(120.0, 80.0),
+    });
+    rig.frame();
+    let want = rig.view.cam.screen_to_world() * Point::new(120.0, 80.0);
+    let lasers: Vec<_> = rig
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::Presence { payload, .. } => Some(payload.laser),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lasers.last().copied().flatten(), Some(want));
+    let surface = rig.paint();
+    assert!(
+        surface
+            .count(|o| matches!(o, ambre_draw::testing::DrawOp::FillPath { .. }))
+            .get()
+            >= 2,
+        "the dot and its glow"
+    );
+
+    rig.key(Key::Char(KeyChar::L), ModifierKeys::NONE);
+    assert_eq!(rig.view.show_laser(), None);
+}
+
+/// `TOILE-UI-485`: on the show a follower sees the presenter's laser.
+#[test]
+fn a_follower_sees_the_presenters_laser_over_the_slide() {
+    let mut rig = showing_a_deck();
+    let alice = Id::<User>::mint();
+    for x in [10.0, 20.0, 30.0] {
+        rig.answer(ToileEvent::PeerPresence(vec![PresenceUpdate {
+            user_id: alice,
+            presence: PresencePayload {
+                cursor: Some(kurbo::Point::new(x, 50.0)),
+                laser: Some(kurbo::Point::new(x, 50.0)),
+                ..Default::default()
+            },
+        }]));
+    }
+    rig.frame();
+    let surface = rig.paint();
+    use ambre_draw::testing::DrawOp;
+    assert!(
+        surface
+            .count(|o| matches!(o, DrawOp::StrokeLine { .. }))
+            .get()
+            >= 2,
+        "the trail"
+    );
+    assert!(
+        surface
+            .count(|o| matches!(o, DrawOp::FillPath { .. }))
+            .get()
+            >= 2,
+        "the dot"
+    );
+}

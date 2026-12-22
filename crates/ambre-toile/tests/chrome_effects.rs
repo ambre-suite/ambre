@@ -50,6 +50,8 @@ async fn a_peer_note_write_keeps_the_caret() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::ONE))
                 notes=notes
                 broadcasting=RwSignal::new(Broadcast::Private)
+                show_bar=RwSignal::new(Default::default())
+                show_intent=RwSignal::new(None)
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -106,6 +108,8 @@ async fn the_bar_hides_at_rest_and_wakes_in_the_lower_third() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::ONE))
                 notes=RwSignal::new(String::new())
                 broadcasting=RwSignal::new(Broadcast::Private)
+                show_bar=RwSignal::new(Default::default())
+                show_intent=RwSignal::new(None)
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -153,6 +157,8 @@ async fn the_notes_hide_behind_their_toggle() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::ONE))
                 notes=RwSignal::new("secret".to_owned())
                 broadcasting=RwSignal::new(Broadcast::Private)
+                show_bar=RwSignal::new(Default::default())
+                show_intent=RwSignal::new(None)
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }

@@ -26,6 +26,7 @@ use crate::ui::presenter::{
     BAR_LINGER, BarShown, PresenterIntent, bar_after_move, caret_through, notes_delta,
     slide_counter_label,
 };
+use crate::ui::show::{Laser, ShowBar, ShowIntent};
 
 /// The class the body takes while the show is at rest: it hides the pointer
 /// (`TOILE-UI-471`).
@@ -34,13 +35,16 @@ const IDLE_CLASS: &str = "ambre-show-idle";
 /// The control bar of the show. `open` is driven by `PresentModeChanged`;
 /// `slide` drives the counter; `notes` is re-seeded on every slide change.
 /// `broadcasting` is the Live switch. `on_intent` emits navigation, note edits
-/// and the switch.
+/// and the switch. The grid and the laser are the view's: `show_bar` says
+/// which is on, and `show_intent` carries a press to the view.
 #[component]
 pub fn PresenterPanel(
     open: RwSignal<PresentMode>,
     slide: RwSignal<SlidePosition>,
     notes: RwSignal<String>,
     broadcasting: RwSignal<Broadcast>,
+    show_bar: RwSignal<ShowBar>,
+    show_intent: RwSignal<Option<ShowIntent>>,
     on_intent: Callback<PresenterIntent>,
 ) -> impl IntoView {
     let notes_ref = NodeRef::<html::Textarea>::new();
@@ -212,6 +216,24 @@ pub fn PresenterPanel(
                             "\u{203a}"
                         </button>
                         <span class="ambre-presenter-sep"></span>
+                        <button
+                            class="ambre-presenter-grid"
+                            aria-label=ambre_commands::tr!("Slide grid", "Grille des diapositives")
+                            title=ambre_commands::tr!("Slide grid (G)", "Grille des diapositives (G)")
+                            aria-pressed=move || if show_bar.get().grid.is_open() { "true" } else { "false" }
+                            on:click=move |_| show_intent.set(Some(ShowIntent::Grid))
+                        >
+                            "\u{25a6}"
+                        </button>
+                        <button
+                            class="ambre-presenter-laser"
+                            aria-label=ambre_commands::tr!("Laser pointer", "Pointeur laser")
+                            title=ambre_commands::tr!("Laser pointer (L)", "Pointeur laser (L)")
+                            aria-pressed=move || if show_bar.get().laser == Laser::On { "true" } else { "false" }
+                            on:click=move |_| show_intent.set(Some(ShowIntent::Laser))
+                        >
+                            "\u{25cf}"
+                        </button>
                         <button
                             class="ambre-presenter-notes-toggle"
                             aria-label=ambre_commands::tr!("Show speaker notes", "Afficher les notes")

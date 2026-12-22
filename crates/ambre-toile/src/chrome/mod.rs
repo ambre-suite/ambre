@@ -55,6 +55,7 @@ pub use deck::DeckPanel;
 // The deck panel's pure model (the label and the three order edits) is
 // host-tested in `ui::deck`; the launcher names it through `toile_chrome`.
 pub use crate::ui::deck::{DeckIntent, DeckSignals, Move as DeckMove};
+pub use crate::ui::show::{Laser, ShowBar, ShowIntent};
 
 // What the board reads from the file system is pure and host-tested in
 // `ui::interop`. The shell asks the board rather than holding a format list of

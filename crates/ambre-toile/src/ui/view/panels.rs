@@ -251,6 +251,40 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn drain_deck_intent(&mut self) {}
 
+    /// Run the grid or laser press the control bar of the show emitted this
+    /// frame, as its key would (`TOILE-UI-473`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_show_intent(&mut self) {
+        let Some(intent) = self.deck.show_intent.get_untracked() else {
+            return;
+        };
+        self.deck.show_intent.set(None);
+        if !self.present.is_presenting() {
+            return;
+        }
+        let key = match intent {
+            crate::ui::show::ShowIntent::Grid => ambre_commands::KeyChar::G,
+            crate::ui::show::ShowIntent::Laser => ambre_commands::KeyChar::L,
+        };
+        let _ = self.show_key(
+            ambre_commands::Key::Char(key),
+            ambre_commands::ModifierKeys::NONE,
+        );
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_show_intent(&mut self) {}
+
+    /// Publish what the control bar of the show draws pressed.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_show_bar(&self) {
+        let bar = self.show.bar();
+        if self.deck.show_bar.get_untracked() != bar {
+            self.deck.show_bar.set(bar);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_show_bar(&self) {}
+
     /// Bring the camera to a thread's anchor (`TOILE-UI-309`). A point anchor is
     /// its own target. An element anchor may sit outside the culled set. The
     /// view asks Logic for its bounds and recentres when the answer lands, the

@@ -334,6 +334,10 @@ impl ToileState {
                 .unwrap_or_default(),
             frame,
             transition: self.transition(),
+            deck: order
+                .iter()
+                .map(|f| self.element_rect(&f.clone().into()))
+                .collect(),
         }
     }
 
