@@ -26,27 +26,29 @@ to this document alone.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROFILE-003` | `POST` | Setting a picture MUST make it the avatar of the user wherever an avatar is drawn. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `PROFILE-004` | `FRAME` | Setting a picture MUST NOT change the display name or any document. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `PROFILE-005` | `FAIL` | Given a picture past the bound of `ambre-spec-budgets.md section 6`, the relay MUST refuse it and keep the previous avatar. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PROFILE-004` | `FRAME` | Setting a picture MUST NOT change the display name or any document. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_peer_reads_the_one_picture_the_owner_set` -- database tier: the display name and the document rows of the owner read the same before and after two pictures | none | verified |
+| `PROFILE-005` | `FAIL` | Given a picture past the bound of `ambre-spec-budgets.md section 6`, the relay MUST refuse it and keep the previous avatar. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_picture_past_the_cap_is_refused_and_the_previous_stays` -- database tier: an empty size, the cap and one byte past it draw no link; an object past the cap that the store took is deleted on its confirmation, and the account keeps its picture | none | verified |
+| `PROFILE-011` | `POST` | Setting a picture MUST remove the previous picture from object storage. | this spec section 3; `PROFILE-001` | `ambre_server::routes::tests::handler_tests::a_peer_reads_the_one_picture_the_owner_set` -- database tier: after a second picture, the branch of the account holds one object, named by the second id | none | verified |
+| `PROFILE-012` | `POST` | The client MUST upload a chosen picture cropped to a square and scaled within the bound of `ambre-spec-budgets.md section 6`. | this spec section 3; `PROFILE-005` | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
 
 ### 1.3 Remove the picture
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROFILE-006` | `POST` | Removing the picture MUST show the initials again. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `PROFILE-007` | `POST` | Removing the picture MUST delete it from object storage. | this spec section 3; `ambre-spec-object-store.md` | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `PROFILE-008` | `FRAME` | Removing the picture MUST NOT change the display name. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PROFILE-007` | `POST` | Removing the picture MUST delete it from object storage. | this spec section 3; `ambre-spec-object-store.md` | `ambre_server::routes::tests::handler_tests::removing_the_picture_deletes_its_object_and_keeps_the_name` -- database tier: the branch of the account in a real object store is empty after the removal | none | verified |
+| `PROFILE-008` | `FRAME` | Removing the picture MUST NOT change the display name. | this spec section 3 | `ambre_server::routes::tests::handler_tests::removing_the_picture_deletes_its_object_and_keeps_the_name` -- database tier: the display name and the document rows read the same before and after | none | verified |
 
 ### 1.4 Read an avatar
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROFILE-009` | `FAIL` | Given a caller who shares no document with the owner, the relay MUST refuse the picture with the answer it gives for an unknown user. | this spec section 3; `SRV-005` | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PROFILE-009` | `FAIL` | Given a caller who shares no document with the owner, the relay MUST refuse the picture with the answer it gives for an unknown user. | this spec section 3; `SRV-005` | `ambre_server::routes::tests::handler_tests::a_stranger_reads_no_picture_as_if_the_user_did_not_exist` -- database tier: a stranger's answer equals, status and body, the answer for an invented user; the owner reads their own, and the stranger reads it once a document is shared | none | verified |
 
 * **Budget.** the avatar row of `ambre-spec-budgets.md section 6`, for each picture a view draws.
 * **Boundary.** the relay holds the picture in the clear, an accepted leak `ZK-018` names. Only the
   users who share a document with the owner read it (`PROFILE-009`).
-* **Verification.** 2 `verified`, 8 `unimplemented`. The initials are built, the picture is not.
+* **Verification.** 8 `verified`, 4 `unimplemented`. The initials are built, the picture is not.
 
 ---
 
@@ -72,15 +74,33 @@ to this document alone.
 | initials | the user set no picture | the first letter of the first two words of the display name, or the first two letters of a single word, on the colour of `PRESENCE-006` |
 | picture | the user set one | the picture, cropped to a square and masked to a circle |
 
-**The picture.** The client crops and scales it to the square of `ambre-spec-budgets.md section 6`,
-then uploads it through a presigned link (`ambre-spec-object-store.md`). The relay keeps one object
-per user and replaces it on the next upload. A client caches each picture by the address the relay
-serves, which changes with each upload.
+**The picture.** The client crops the chosen file to its centred square and scales it to the
+square of `ambre-spec-budgets.md section 6`. It encodes a JPEG, lowering the quality until the
+bytes fit the bound (`PROFILE-012`). The picture is no CRDT payload and is never sealed (`ZK-018`).
 
-**Who reads it.** The relay serves a picture to a caller who shares at least one document with its
-owner. A space is a document (`MURMURE-031`), so every member of a space reads every avatar of it.
+**The relay record.** The account row holds the id of its current picture, or nothing. Each link
+mints a fresh id, which names the object under the branch of the account. A client caches each
+picture by that id. The member list of a document and the account of the caller carry each id.
 
-**Code.** not built.
+| Step | Route | The relay |
+|---|---|---|
+| ask a link | `POST /api/profile/avatar/upload-url` | refuses an empty size or one past the bound (`PROFILE-005`), mints the id, signs the link |
+| confirm | `POST /api/profile/avatar` | reads the size the store holds. Past the bound, it deletes the object and keeps the previous picture (`PROFILE-005`). Otherwise it points the account at the id and deletes every other object of the branch (`PROFILE-011`) |
+| remove | `DELETE /api/profile/avatar` | clears the pointer, then deletes the branch (`PROFILE-007`) |
+| read | `GET /api/users/{id}/avatar` | answers the id and a download link, or the not-found of an unknown user (`PROFILE-009`) |
+
+**Who reads it.**
+
+| Caller | Reads the picture |
+|---|---|
+| its owner | yes |
+| a member of a document where the owner holds an accepted membership | yes; a space is a document (`MURMURE-031`) |
+| the sender of a direct message the owner has not accepted | no: a pending membership shows nothing |
+| anyone else, or anyone when the owner set no picture | the not-found of an unknown user |
+
+**Code.** The relay holds the record and the four routes in `ambre-server`. The client picks,
+crops and draws the picture in `ambre-app`. The chrome draws an avatar through one component of
+`ambre-chrome`, the one each application shares.
 
 ---
 
@@ -107,7 +127,6 @@ owner. A space is a document (`MURMURE-031`), so every member of a space reads e
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No picture is built.** The account holds none, so every avatar shows initials.
 * **A sealed profile is not ruled.** The display name and the picture in the clear are the accepted
   leak of `ZK-018`. Sealing both is the `Sealed profiles` Story (`ambre-roadmap.md` post-V1).
 

@@ -169,6 +169,26 @@ pub fn format_s3_media_key(
     ))
 }
 
+/// The prefix every avatar picture of one account lives under. The relay
+/// builds it from the session alone, so no caller names another account
+/// (`SRV-451`).
+pub fn format_s3_avatar_prefix(
+    env_prefix: &StoreText<EnvPrefix>,
+    user_id: &Id<User>,
+) -> StoreText<S3Prefix> {
+    StoreText::<S3Prefix>::new(format!("{env_prefix}/avatars/{user_id}/"))
+}
+
+/// S3 object key of one avatar picture of `user_id`, named by the id the relay
+/// minted with its link (`ambre-spec-profile.md section 3`).
+pub fn format_s3_avatar_key(
+    env_prefix: &StoreText<EnvPrefix>,
+    user_id: &Id<User>,
+    avatar: &Id<Avatar>,
+) -> ambre_core::ObjectKey {
+    ambre_core::ObjectKey::new(format!("{env_prefix}/avatars/{user_id}/{avatar}"))
+}
+
 /// The base a client reaches object storage through, read from
 /// `S3_PUBLIC_ENDPOINT`: a scheme, a host, and an optional path prefix.
 ///
@@ -499,6 +519,19 @@ pub async fn delete_prefix(
     bucket: &StoreText<BucketName>,
     prefix: &StoreText<S3Prefix>,
 ) -> Result<ambre_core::Count<DeletedObjects>, AppError> {
+    delete_prefix_except(s3, bucket, prefix, None).await
+}
+
+/// Deletes every object under `prefix` but `keep`, as [`delete_prefix`]
+/// does. A confirmed avatar keeps its own object and drops every other one of
+/// its branch: the previous picture, and any upload never confirmed
+/// (`PROFILE-011`).
+pub async fn delete_prefix_except(
+    s3: &S3Client,
+    bucket: &StoreText<BucketName>,
+    prefix: &StoreText<S3Prefix>,
+    keep: Option<&ambre_core::ObjectKey>,
+) -> Result<ambre_core::Count<DeletedObjects>, AppError> {
     use aws_sdk_s3::types::{Delete, ObjectIdentifier};
     let mut deleted = ambre_core::Count::<DeletedObjects>::ZERO;
     let mut token: Option<String> = None;
@@ -515,6 +548,7 @@ pub async fn delete_prefix(
             .contents()
             .iter()
             .filter_map(|o| o.key())
+            .filter(|key| keep.is_none_or(|kept| kept.as_str() != *key))
             .map(|key| ObjectIdentifier::builder().key(key).build())
             .collect::<Result<Vec<_>, _>>()
             .map_err(|e| AppError::S3(crate::error::FaultText::of("object identifier", e)))?;

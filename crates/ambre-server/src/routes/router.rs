@@ -38,6 +38,15 @@ pub fn api_router(
         )
         .route("/users/search", axum::routing::get(search_users))
         .route("/users/{id}/pubkeys", axum::routing::get(get_pubkeys))
+        .route("/users/{id}/avatar", axum::routing::get(read_avatar))
+        .route(
+            "/profile/avatar",
+            axum::routing::post(confirm_avatar).delete(remove_avatar),
+        )
+        .route(
+            "/profile/avatar/upload-url",
+            axum::routing::post(avatar_upload_url),
+        )
         .route(
             "/settings",
             axum::routing::get(get_settings_document).post(claim_settings_document),

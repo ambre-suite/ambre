@@ -446,6 +446,15 @@ impl UuidEntity for Snapshot {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("SnapshotId");
 }
 
+/// One picture a user set as their avatar. The relay mints a fresh id with
+/// each upload link. A client caches a picture by its id, so no cache serves
+/// an old picture (`ambre-spec-profile.md section 3`).
+pub enum Avatar {}
+impl sealed::Sealed for Avatar {}
+impl UuidEntity for Avatar {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("AvatarId");
+}
+
 /// An organization, minted by the relay when one is created.
 pub enum Org {}
 impl sealed::Sealed for Org {}

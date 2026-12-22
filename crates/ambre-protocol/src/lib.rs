@@ -15,6 +15,8 @@
 // `clippy.toml` do (`ARCH-028`).
 #![cfg_attr(not(test), deny(clippy::arithmetic_side_effects))]
 
+/// The bounds of an avatar picture.
+pub mod avatar;
 /// The payload a removal of a catalogue entry signs.
 pub mod catalogue_removal;
 /// The errors a decode or a version check returns.
@@ -47,6 +49,7 @@ pub mod version;
 pub mod ws;
 
 // Re-exports for convenient consumption.
+pub use avatar::{AVATAR_CAP, AVATAR_EDGE, AvatarSizeRefused, check_avatar_size};
 pub use error::Error;
 pub use key_link::{KeyLink, WrapCommit};
 pub use membership::{
