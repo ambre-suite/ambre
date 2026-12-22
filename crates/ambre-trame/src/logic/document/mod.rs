@@ -15,6 +15,8 @@
 mod axis;
 /// The column-label conversions, shared by the formula engine, the logic and the UI.
 pub mod columns;
+/// The keys of a comment thread and of its replies (`trame-cell-comments`).
+mod comment_keys;
 /// The grid sizes the Logic thread and the UI share.
 pub(crate) mod dimensions;
 /// The `Line` trait that reads rows and columns the same way.

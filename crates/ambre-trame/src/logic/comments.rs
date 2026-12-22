@@ -34,8 +34,13 @@ use super::TrameState;
 use super::document::SheetIndex;
 use super::document::schema::{Fields, ReplyKey, SheetContainer, SheetRoot, ThreadKey};
 use super::outcome::TrameOutcome;
-use crate::message::{CellReply, CellThread, TrameEvent};
+use crate::message::{CellReply, CellThread, TrameConstruct, TrameEvent, TrameReport};
+use crate::{TOTAL_COLS, TOTAL_ROWS};
 use ambre_bus::CellPos;
+use ambre_bus::interop::{Occurrences, Outcome};
+use ambre_core::Count;
+use ambre_core::index::Pos;
+use ambre_xlsx::report::XlsxConstruct;
 
 impl TrameState {
     /// Seed the user the session belongs to, from `SessionReady`. A comment
@@ -166,6 +171,17 @@ impl TrameState {
             Instant::<Authored>::default(),
             text,
         )
+    }
+
+    /// Open a thread for each of `notes`, and count each note no thread
+    /// takes, which the import report reads (`TRAME-IO-111`). The caller
+    /// commits, inside the import's step.
+    pub(super) fn import_notes(&mut self, notes: Vec<ImportedNote>) {
+        for (at, author, text) in notes {
+            if !self.import_note(at, &author, &text) {
+                self.notes_dropped = self.notes_dropped.saturating_add(1);
+            }
+        }
     }
 
     /// Write a thread on the cell keyed `anchor`, open, its first reply
@@ -356,6 +372,35 @@ impl TrameState {
             })
             .collect()
     }
+}
+
+/// One note of a running import: its cell, the author the file names and
+/// its text.
+pub(super) type ImportedNote = (CellPos, String, String);
+
+/// The notes of one sheet of an Excel import whose cell lies in the grid,
+/// each a thread to open (`TRAME-IO-111`). `report` counts each note past
+/// the grid as dropped, as the import drops its cell.
+pub(super) fn sheet_notes(
+    notes: &[ambre_xlsx::model::Note],
+    report: &mut TrameReport,
+) -> Vec<ImportedNote> {
+    let kept: Vec<ImportedNote> = notes
+        .iter()
+        .filter_map(|note| {
+            let (row, col) = (note.at.row.get(), note.at.col.get());
+            (row < TOTAL_ROWS.get() && col < TOTAL_COLS.get()).then(|| {
+                let at = CellPos::new(Pos::new(row), Pos::new(col));
+                (at, note.author.clone(), note.text.clone())
+            })
+        })
+        .collect();
+    report.record_count(
+        TrameConstruct::Excel(XlsxConstruct::Comment),
+        Outcome::Dropped,
+        Count::<Occurrences>::of(notes.len() - kept.len()),
+    );
+    kept
 }
 
 /// Write one reply at the end of `replies`: the name, the user, the clock and

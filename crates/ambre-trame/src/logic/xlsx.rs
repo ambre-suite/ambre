@@ -7,6 +7,7 @@
 // the workbook, one slice of cells per pass. `xlsx_export` maps the workbook
 // back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
+use super::comments::{ImportedNote, sheet_notes};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::functions::is_builtin;
@@ -157,10 +158,6 @@ struct ImportSheet {
     /// The notes, each a thread to open on its cell (`TRAME-IO-111`).
     notes: Vec<ImportedNote>,
 }
-
-/// One note of a running import: its cell, the author the file names and
-/// its text.
-type ImportedNote = (CellPos, String, String);
 
 /// One cell of a running import: where it lands, the text it is written
 /// with, and the bytes of its style. The text is empty for a style alone.
@@ -502,19 +499,7 @@ impl TrameState {
                 .filter(|h| h.row.get() < TOTAL_ROWS.get())
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
-            let notes: Vec<ImportedNote> = sheet
-                .notes
-                .iter()
-                .filter_map(|note| {
-                    let at = in_grid(note.at.row.get(), note.at.col.get())?;
-                    Some((at, note.author.clone(), note.text.clone()))
-                })
-                .collect();
-            report.record_count(
-                TrameConstruct::Excel(XlsxConstruct::Comment),
-                Outcome::Dropped,
-                Count::<Occurrences>::of(sheet.notes.len() - notes.len()),
-            );
+            let notes = sheet_notes(&sheet.notes, &mut report);
             sheets.push(ImportSheet {
                 id,
                 cells: cells.into_iter(),
@@ -747,11 +732,7 @@ impl TrameState {
             let left = room - applied;
             let notes: Vec<_> = sheet.notes.drain(..sheet.notes.len().min(left)).collect();
             applied += notes.len();
-            for (at, author, text) in notes {
-                if !self.import_note(at, &author, &text) {
-                    self.notes_dropped = self.notes_dropped.saturating_add(1);
-                }
-            }
+            self.import_notes(notes);
             if sheet.units() == Count::ZERO {
                 self.rebuild_merges();
                 self.reseed_metrics();
