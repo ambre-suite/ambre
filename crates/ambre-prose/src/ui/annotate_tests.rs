@@ -44,7 +44,6 @@ fn suggestion(block: BlockId, kind: SuggestionKind, start: u32, end: u32) -> Sug
         kind,
         author: ambre_core::Validated::<ambre_core::DisplayName>::parse("Ann").ok(),
         user_id: Id::<User>::from_bytes([3; 16]),
-        standing: crate::message::AuthorStanding::Verified,
         spans: vec![SuggestionSpan {
             block_id: block,
             start: Pos::<DocChar>::new(start),

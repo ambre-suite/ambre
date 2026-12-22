@@ -288,10 +288,6 @@ impl LogicState {
                 // The sessions that wrote the restored operations, so what they
                 // left unsent travels (`AUTHOR-028`).
                 self.note_earlier_sessions(document_id, sessions);
-                if let Some(doc) = self.docs.get_mut(&document_id) {
-                    doc.local = crate::live_doc::LocalCopy::Landed;
-                }
-                self.keep_landed_history(document_id);
             }
 
             // -- P3 -- Service plane: forward verbatim, with state hooks --------
@@ -462,7 +458,6 @@ impl LogicState {
             LogicCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
             LogicCommand::ChangeSetting { change } => self.change_setting(change),
             LogicCommand::KeptSettings { document_id } => self.settings_kept(document_id),
-            LogicCommand::LandedFromFile { document_id } => self.landed_from_file(document_id),
             LogicCommand::LoadFonts { faces } => {
                 // The Logic thread cannot fetch, so this is the only way a face
                 // reaches it (`CANVAS-067`). Local-only: nothing is sent to

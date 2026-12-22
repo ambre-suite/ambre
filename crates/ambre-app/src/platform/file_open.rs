@@ -255,14 +255,7 @@ async fn store_container(
         return;
     }
 
-    // The fragment tells the page it opens a file it landed. The page keeps
-    // the history of the file, so the authors of the file show, marked as
-    // not verified (`AUTHOR-045`).
-    let path = format!(
-        "{}{}",
-        crate::route::doc_path(doc_type, document_id),
-        crate::route::FROM_FILE
-    );
+    let path = crate::route::doc_path(doc_type, document_id);
     if let Some(window) = web_sys::window() {
         let _ = window.location().set_href(&path);
     }

@@ -264,7 +264,6 @@ fn an_authored_text_prints_its_length_alone() {
                 reply_id,
                 author: None,
                 user_id: Id::<User>::mint(),
-                standing: crate::message::AuthorStanding::Verified,
                 created_at: now,
                 text: secret.clone(),
             }

@@ -65,11 +65,6 @@ ambre_core::crdt_names! {
         /// The last-modified stamp, Unix milliseconds by the clock of the peer
         /// that wrote last (`PROSE-FEAT-066`).
         UpdatedAt = "updated_at",
-        /// The history of the file its writer opened the document from
-        /// (`AUTHOR-045`). It maps each PeerID of the file, as the registry
-        /// spells it, to the count of its operations the file held. It
-        /// counts only while its writer alone wrote it.
-        FileHistory = "file_history",
     }
 }
 

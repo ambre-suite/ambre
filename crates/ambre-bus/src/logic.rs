@@ -186,11 +186,6 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
         inviter: ambre_core::FixedBytes<ambre_core::InviterPin>,
     },
 
-    /// The page landed `document_id` from a file and showed it: the document
-    /// keeps the history of that file for this reader (`AUTHOR-045`). The
-    /// Logic thread hands it to the application, which may keep nothing.
-    LandedFromFile { document_id: Id<Document> },
-
     /// The settings document this device kept for the signed-in user, or
     /// `None` when it kept none (`SETTINGS-031`). The Main thread sends it
     /// once the store answers. A relay answer waits on it.
@@ -388,7 +383,6 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
             },
             Self::KeepLog { document_id, kept } => LogicCommand::KeepLog { document_id, kept },
             Self::KeptSettings { document_id } => LogicCommand::KeptSettings { document_id },
-            Self::LandedFromFile { document_id } => LogicCommand::LandedFromFile { document_id },
             Self::PinMurmureInviter { inviter } => LogicCommand::PinMurmureInviter { inviter },
             Self::CloseDocument { document_id } => LogicCommand::CloseDocument { document_id },
             Self::ResendState { document_id } => LogicCommand::ResendState { document_id },

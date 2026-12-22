@@ -360,7 +360,6 @@ row reads `V1`.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` A group cycle a peer writes is broken | V1 | a peer can store a group among its own members, or two groups in each other's. Every walk now ends on such a cycle, but a group on it keeps a stale box on the incremental path that a rebuild gives none, the one exception `TOILE-186` names. Every reader of the group tree treats a group on a cycle the same way, and the exception goes (`TOILE-276`, `TOILE-UI-398`) |
-| `[ ]` The authors of a board opened from a file show, marked as not verified | V1 | a board opened from a `.ambre` file holds comments and reactions of sessions no member vouches for, and Toile shows them under no one. Prose keeps the history of the file for its opener and shows those authors marked as not verified (`AUTHOR-045`); Toile keeps the history the same way, and its comments and reactions read it (`TOILE-FEAT-115`, `TOILE-FEAT-116`) |
 | `[ ]` Paste as plain text in Toile | V1 | the plain-paste chord and a context-menu entry land the plain text as one text element at the pointer, where a paste of text today lands nothing |
 | `[ ]` Rich text on the board | V1 | a note body carries per-run formatting, on the shared text substrate Prose unblocks. Today it carries one style per element |
 | `[ ]` Auto-layout reaches a frame | V1 | the solver has no caller outside its own tests and the command has no menu entry, no inspector row and no chord: a layout rule is stored, converges, and moves nothing on screen |

@@ -11,10 +11,9 @@ use ambre_core::crdt::CrdtName;
 use ambre_core::index::{self, Axis, Len, Pos};
 use std::collections::HashMap;
 
-use crate::message::AuthorStanding;
 use crate::message::DocChar;
 use ambre_core::id::{Comment, Id, Reply, User};
-use ambre_crdt::authored::{Binder, Bound};
+use ambre_crdt::authored::Binder;
 use loro::{Container, LoroDoc, LoroList, TreeID, ValueOrContainer};
 
 use crate::logic::Roots;
@@ -110,37 +109,20 @@ pub(crate) fn reply_at(list: &LoroList, slot: Pos<ReplySlot>) -> Option<Fields<R
 #[must_use]
 pub(crate) fn reply_author(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<Id<User>> {
     let stored = Id::<User>::parse_str(&document::read_string(map, ReplyKey::User)?).ok()?;
-    binder
-        .author(map, &REPLY_KEYS)
-        .filter(|user| *user == stored)
-}
-
-/// The authored keys of a reply (`PROSE-FEAT-358`).
-const REPLY_KEYS: [ReplyKey; 5] = [
-    ReplyKey::Id,
-    ReplyKey::Author,
-    ReplyKey::User,
-    ReplyKey::Created,
-    ReplyKey::Text,
-];
-
-/// The user a reply shows under, and whether a signer vouches for it. A
-/// reply of the file this reader opened shows under the user it names,
-/// marked as not verified (`AUTHOR-045`). Any other reply shows only bound
-/// to that user ([`reply_author`]).
-fn reply_shown(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<(Id<User>, AuthorStanding)> {
-    let stored = Id::<User>::parse_str(&document::read_string(map, ReplyKey::User)?).ok()?;
-    match binder.bound(map, &REPLY_KEYS) {
-        Bound::Verified(user) if user == stored => Some((user, AuthorStanding::Verified)),
-        Bound::Unverified => Some((stored, AuthorStanding::Unverified)),
-        Bound::Verified(_) | Bound::Nobody => None,
-    }
+    let keys = [
+        ReplyKey::Id,
+        ReplyKey::Author,
+        ReplyKey::User,
+        ReplyKey::Created,
+        ReplyKey::Text,
+    ];
+    binder.author(map, &keys).filter(|user| *user == stored)
 }
 
 /// One reply as the view reads it, or `None` for a map missing a field or
 /// bound to no author.
 fn read_reply(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<CommentReply> {
-    let (user_id, standing) = reply_shown(map, binder)?;
+    let user_id = reply_author(map, binder)?;
     let text = match map.get(ReplyKey::Text) {
         Some(ValueOrContainer::Container(Container::Text(text))) => text.to_string(),
         _ => String::new(),
@@ -150,7 +132,6 @@ fn read_reply(map: &Fields<ReplyKey>, binder: &Binder<'_>) -> Option<CommentRepl
         author: document::read_string(map, ReplyKey::Author)
             .and_then(|name| ambre_core::Validated::<ambre_core::DisplayName>::parse(&name).ok()),
         user_id,
-        standing,
         created_at: Instant::<Authored>::from_i64(
             document::read_i64(map, ReplyKey::Created).unwrap_or(0),
         ),

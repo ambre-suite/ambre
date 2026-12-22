@@ -1048,17 +1048,6 @@ body {
    (`PROSE-UI-257`). A key has the pale accent edge of the panel's keys and
    points at its value. A stop is a bare accent glyph with a transparent
    target; a soft halo shows under the pointer and while it is dragged. */
-/* An author of a file this reader opened, whom no member vouches for: shown,
-   never as verified (`AUTHOR-045`). */
-.ambre-prose-reply-unverified {
-    margin-left: var(--space-3);
-    padding: 0 var(--space-2);
-    border: 1px solid var(--warning);
-    border-radius: var(--radius-sm);
-    color: var(--warning);
-    font-size: var(--font-xs);
-}
-
 .ambre-prose-ruler {
     --ruler-h: 42px;
     z-index: 59;

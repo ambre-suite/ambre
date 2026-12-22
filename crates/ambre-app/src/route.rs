@@ -173,33 +173,6 @@ pub fn current_inviter() -> Option<FixedBytes<InviterPin>> {
     inviter_in(&web_sys::window()?.location().hash().ok()?)
 }
 
-/// The fragment of the route a landed file opens on, so the page keeps the
-/// history of that file for its own reading (`AUTHOR-045`).
-pub const FROM_FILE: &str = "#from-file";
-
-/// Whether the page opened on a file it just landed: the fragment is
-/// [`FROM_FILE`]. A reload or a link without it reads `false`, and the
-/// document then keeps the authors of the file hidden.
-pub fn landed_from_file() -> bool {
-    web_sys::window()
-        .and_then(|window| window.location().hash().ok())
-        .is_some_and(|hash| hash == FROM_FILE)
-}
-
-/// Drop [`FROM_FILE`] from the address, so a reload or a copied link does
-/// not carry it.
-pub fn forget_landing() {
-    let Some(window) = web_sys::window() else {
-        return;
-    };
-    let Ok(path) = window.location().pathname() else {
-        return;
-    };
-    if let Ok(history) = window.history() {
-        let _ = history.replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(&path));
-    }
-}
-
 /// The canonical path for a document route (for example `/trame/<uuid>`).
 pub fn doc_path(doc_type: DocType, document_id: Id<Document>) -> String {
     format!("/{}/{}", type_slug(doc_type), document_id)

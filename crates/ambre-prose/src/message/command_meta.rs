@@ -191,7 +191,6 @@ impl fmt::Debug for ProseCommand {
             }
             Self::SetBandAlign { block_id, align } => fields!("SetBandAlign", block_id, align),
             Self::StampModified { now } => fields!("StampModified", now),
-            Self::KeepFileHistory => f.write_str("KeepFileHistory"),
             Self::SetDocumentLocale { locale } => fields!("SetDocumentLocale", locale),
             Self::SetPageFormat { format } => fields!("SetPageFormat", format),
             Self::ClearSelectionMarks { anchor, focus } => {
@@ -368,7 +367,6 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::InsertFooterField { .. }
             | Self::SetBandAlign { .. }
             | Self::StampModified { .. }
-            | Self::KeepFileHistory
             | Self::SetDocumentLocale { .. }
             | Self::SetPageFormat { .. }
             | Self::ClearSelectionMarks { .. }
@@ -518,7 +516,6 @@ impl ProseCommand {
             Self::InsertFooterField { .. } => "inserting a footer field",
             Self::SetBandAlign { .. } => "aligning the band",
             Self::StampModified { .. } => "stamping the document",
-            Self::KeepFileHistory => "keeping the history of the file",
             Self::SetDocumentLocale { .. } => "setting the document language",
             Self::SetPageFormat { .. } => "setting the page format",
             Self::ClearSelectionMarks { .. } => "clearing the formatting",

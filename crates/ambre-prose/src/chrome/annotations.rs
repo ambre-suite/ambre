@@ -3,7 +3,7 @@
 //! (`features/ambre-spec-prose-comments.md section 4`,
 //! `features/ambre-spec-prose-track-changes.md section 4`).
 
-use crate::message::{AuthorStanding, SuggestionKind};
+use crate::message::SuggestionKind;
 use crate::ui::annotate::{AnnotationIntent, Offered};
 use ambre_core::id::{Comment, Id};
 use ambre_core::{Css, Px};
@@ -91,17 +91,6 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                     e.iter().flat_map(|e| &e.thread.replies).map(|r| view! {
                         <div class="ambre-prose-reply">
                             <span class="ambre-prose-reply-author">{r.author.as_ref().map(|name| name.as_str().to_owned()).unwrap_or_default()}</span>
-                            {(r.standing == AuthorStanding::Unverified).then(|| view! {
-                                <span
-                                    class="ambre-prose-reply-unverified"
-                                    title=ambre_commands::tr!(
-                                        "No member of this document vouches for this author: it came with the file",
-                                        "Aucun membre de ce document ne garantit cet auteur\u{a0}: il vient du fichier"
-                                    )
-                                >
-                                    {ambre_commands::tr!("not verified", "non v\u{e9}rifi\u{e9}")}
-                                </span>
-                            })}
                             <p class="ambre-prose-reply-text">{r.text.clone()}</p>
                         </div>
                     }).collect_view()
