@@ -239,6 +239,11 @@ pub enum ToileCommand {
     /// CRDT delta. When on, the playback commands additionally emit a presence
     /// sample carrying `present_slide`.
     SetPresentBroadcast(Broadcast),
+    /// Whether the next show this viewer starts is live (`TOILE-UI-494`):
+    /// the Live switch of the Present menu, a choice made before the show.
+    /// A show starts live until it is turned off. Local role, no CRDT delta,
+    /// and no sample: nothing is broadcast before the show.
+    SetLiveStart(Broadcast),
     /// Follow the given presenter's broadcast playback position, or stop following
     /// with `None` (`toile-presentation`, "Follow presenter"). Local role
     /// only -- no CRDT delta. While following, an inbound presence sample from that
@@ -561,6 +566,7 @@ impl fmt::Debug for ToileCommand {
             Self::EnterPresentAt(frame) => tuple!("EnterPresentAt", frame),
             Self::ExitPresent => f.write_str("ExitPresent"),
             Self::SetPresentBroadcast(broadcast) => tuple!("SetPresentBroadcast", broadcast),
+            Self::SetLiveStart(broadcast) => tuple!("SetLiveStart", broadcast),
             Self::FollowPresenter(user) => tuple!("FollowPresenter", user),
             Self::EditNotes { frame, base, delta } => f
                 .debug_struct("EditNotes")
@@ -693,6 +699,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::EnterPresentAt(..)
             | Self::ExitPresent
             | Self::SetPresentBroadcast(..)
+            | Self::SetLiveStart(..)
             | Self::FollowPresenter(..)
             | Self::EditNotes { .. }
             | Self::SetAutoLayout { .. }
@@ -769,6 +776,7 @@ impl ToileCommand {
                 | Self::EnterPresentAt(_)
                 | Self::ExitPresent
                 | Self::SetPresentBroadcast(_)
+                | Self::SetLiveStart(_)
                 | Self::FollowPresenter(_)
                 // Local view state and read-only queries.
                 | Self::SetViewport(_)

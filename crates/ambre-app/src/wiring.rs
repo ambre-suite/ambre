@@ -122,6 +122,9 @@ pub(super) struct Wiring {
     /// and `presenter_peer` the latest peer seen broadcasting (drives the panel's
     /// Follow affordance).
     pub(super) broadcasting_toile: RwSignal<Broadcast>,
+    /// Whether the next show starts live: the Live switch of the Present menu
+    /// (`toile-presentation`).
+    pub(super) live_start_toile: RwSignal<Broadcast>,
     pub(super) following_toile: RwSignal<Option<Id<User>>>,
     pub(super) presenter_peer_toile: RwSignal<Option<Id<User>>>,
     /// Toile right-click context-menu scope (`toile-menus`): the canvas view

@@ -45,6 +45,9 @@ pub struct ToileRelay {
     pub presenter_frame: RwSignal<Option<Id<Frame>>>,
     /// Whether this client broadcasts its playback position.
     pub broadcasting: RwSignal<Broadcast>,
+    /// Whether the next show starts live, which the Present menu's Live
+    /// switch draws (`TOILE-UI-494`). Live until the user turns it off.
+    pub live_start: RwSignal<Broadcast>,
     /// The presenter this client follows, if any.
     pub following: RwSignal<Option<Id<User>>>,
     /// A peer presenting now, whom the user may follow.
@@ -73,6 +76,7 @@ impl ToileRelay {
                     delta,
                 },
                 PresenterIntent::ToggleBroadcast(b) => ToileCommand::SetPresentBroadcast(b),
+                PresenterIntent::LiveStart(b) => ToileCommand::SetLiveStart(b),
                 PresenterIntent::Follow(who) => ToileCommand::FollowPresenter(who),
             },
         };
@@ -111,6 +115,7 @@ impl ToileRelay {
                 self.presenter_notes.set(notes.clone());
             }
             ToileEvent::PresentBroadcastChanged(b) => self.broadcasting.set(*b),
+            ToileEvent::LiveStartChanged(b) => self.live_start.set(*b),
             ToileEvent::FollowingChanged(who) => self.following.set(*who),
             // The event is the whole live set (`PRESENCE-009`), so a presenter
             // who left it stops being offered to follow.

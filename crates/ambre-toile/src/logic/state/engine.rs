@@ -122,6 +122,9 @@ pub struct ToileState {
     /// additionally emit a presence sample carrying the active slide index so
     /// followers glide along. Local role, never in Loro and never synced.
     pub(super) broadcasting: Broadcast,
+    /// Whether the next show starts live (`TOILE-UI-494`): the choice of the
+    /// Present menu, live until the user turns it off. Local, never synced.
+    pub(super) live_start: Broadcast,
     /// The presenter this viewer is following, or `None`. When `Some(u)`,
     /// an inbound presence sample from `u` that carries a `present_slide` moves this
     /// viewer's active slide; a manual navigation clears it ("take control").
@@ -366,6 +369,7 @@ impl ToileState {
             playback: PlaybackState::default(),
             watched_notes: None,
             broadcasting: Broadcast::Private,
+            live_start: Broadcast::Broadcasting,
             following: None,
             pending_imports: Vec::new(),
             import_job: None,

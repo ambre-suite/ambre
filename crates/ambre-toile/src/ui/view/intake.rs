@@ -327,7 +327,9 @@ impl ToileView {
             // chrome-panel state, not camera-pass state: the presenter panel
             // reflects them via its own signals. The WebGPU view has nothing to
             // repaint for these.
-            ToileEvent::PresentBroadcastChanged(_) | ToileEvent::FollowingChanged(_) => {}
+            ToileEvent::PresentBroadcastChanged(_)
+            | ToileEvent::LiveStartChanged(_)
+            | ToileEvent::FollowingChanged(_) => {}
             // An arrow lost an end (`TOILE-044`). It is not painted any more
             // (`TOILE-166`), so the board itself cannot show it. The shell
             // raises the notice from this same event.

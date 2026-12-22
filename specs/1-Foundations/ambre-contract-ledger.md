@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6545 rows: 6130 shipped, of which 18 loose. 415 unbuilt.**
+**6545 rows: 6131 shipped, of which 18 loose. 414 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2459 | 686 | 1097 | 1106 | 764 | 6112 |
+| `verified` | 2459 | 686 | 1098 | 1106 | 764 | 6113 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 142 | 60 | 34 | 19 | 160 | 415 |
+| `unimplemented` | 142 | 60 | 33 | 19 | 160 | 414 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -134,7 +134,7 @@
 | `ambre-spec-toile-pptx-export.md` | 26 | 26 | 26 |  |  |
 | `ambre-spec-toile-pptx-import.md` | 39 | 39 | 39 |  |  |
 | `ambre-spec-toile-presence.md` | 31 | 31 | 31 |  |  |
-| `ambre-spec-toile-presentation.md` | 88 | 85 | 85 |  | 3 |
+| `ambre-spec-toile-presentation.md` | 88 | 86 | 86 |  | 2 |
 | `ambre-spec-toile-reactions.md` | 36 | 29 | 29 |  | 7 |
 | `ambre-spec-toile-selection.md` | 35 | 33 | 33 |  | 2 |
 | `ambre-spec-toile-status-bar.md` | 14 | 14 | 14 |  |  |

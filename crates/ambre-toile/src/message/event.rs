@@ -135,6 +135,10 @@ pub enum ToileEvent {
     /// (`toile-presentation`, "Follow presenter"): the presenter panel
     /// reflects it. Local view state.
     PresentBroadcastChanged(Broadcast),
+    /// Whether the next show this viewer starts is live, the answer to a
+    /// [`SetLiveStart`](super::ToileCommand::SetLiveStart) (`TOILE-UI-494`).
+    /// The Live switch of the Present menu draws it.
+    LiveStartChanged(Broadcast),
     /// This viewer's follow target changed (`toile-presentation`, "Follow
     /// presenter"). `Some(u)` = now following `u`, `None` = stopped following
     /// (for example after taking control with a manual navigation). Local view
@@ -264,6 +268,7 @@ impl fmt::Debug for ToileEvent {
             Self::PresentBroadcastChanged(broadcast) => {
                 tuple!("PresentBroadcastChanged", broadcast)
             }
+            Self::LiveStartChanged(broadcast) => tuple!("LiveStartChanged", broadcast),
             Self::FollowingChanged(user) => tuple!("FollowingChanged", user),
             Self::ReactionsUpdated(target) => tuple!("ReactionsUpdated", target),
             Self::CommentsUpdated(thread) => tuple!("CommentsUpdated", thread),

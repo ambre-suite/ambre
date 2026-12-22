@@ -201,6 +201,8 @@ pub fn main() {
     // broadcasting presence. `presenter_peer_toile` is the latest peer seen
     // broadcasting a slide; it drives the panel's Follow affordance.
     let broadcasting_toile = RwSignal::new(Broadcast::Private);
+    // The Live switch of the Present menu: a show starts live (`toile-presentation`).
+    let live_start_toile = RwSignal::new(Broadcast::Broadcasting);
     let following_toile = RwSignal::new(None::<Id<User>>);
     let presenter_peer_toile = RwSignal::new(None::<Id<User>>);
     let perf_snap = RwSignal::new(ambre_canvas::PerfSnapshot::default());
@@ -565,6 +567,7 @@ pub fn main() {
         presenter_notes,
         presenter_frame,
         broadcasting_toile,
+        live_start_toile,
         following_toile,
         presenter_peer_toile,
         perf_snap,

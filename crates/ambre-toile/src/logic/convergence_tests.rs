@@ -8020,6 +8020,45 @@ fn entering_the_show_starts_the_broadcast() {
     );
 }
 
+/// `TOILE-UI-494`: the Live switch of the Present menu is a choice for the
+/// next show. It sends nothing, and a show set private starts with no
+/// broadcast and no sample. Turned on again, the next show is live.
+#[test]
+fn a_show_set_private_before_it_starts_with_no_broadcast() {
+    let mut st = ToileState::new();
+    deck_of_three(&mut st);
+    let out = st.handle_command(ToileCommand::SetLiveStart(Broadcast::Private));
+    assert!(matches!(
+        out.display.as_slice(),
+        [ToileEvent::LiveStartChanged(Broadcast::Private)]
+    ));
+    assert!(
+        out.ephemeral.is_none(),
+        "nothing is broadcast before the show"
+    );
+    assert!(!st.broadcast().is_on());
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(!st.broadcast().is_on(), "the show is private");
+    assert!(
+        !out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::PresentBroadcastChanged(_))),
+        "the role did not change"
+    );
+    assert!(out.ephemeral.is_none(), "the peers hear no slide");
+    let out = st.handle_command(ToileCommand::NextSlide);
+    assert!(out.ephemeral.is_none(), "nor any next one");
+    st.handle_command(ToileCommand::ExitPresent);
+    st.handle_command(ToileCommand::SetLiveStart(Broadcast::Broadcasting));
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(st.broadcast().is_on(), "the next show is live again");
+    assert_eq!(broadcast_slide(&out), Some(0));
+}
+
 /// `TOILE-UI-484`: Follow from outside the show enters it on the presenter's
 /// slide. The follower starts no broadcast of its own.
 #[test]

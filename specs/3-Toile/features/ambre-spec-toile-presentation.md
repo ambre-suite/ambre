@@ -40,7 +40,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-114` | `OBS` | A deck whose configuration asks for a loop MUST move from the last slide back to the first. | this spec section 3; section 6 | not built | unbuilt -- lands with the `Autoplay and loop in a presentation` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TOILE-UI-436` | `OBS` | The Ambre menu of the board MUST offer Start presentation right after Print, with the chord `F5`. | this spec section 4, where the start sits; `ambre-spec-shell.md` section 2, the Ambre menu | `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the home and the chord the table declares; `ambre_app::shell::app_root::root::tests::the_board_menu_starts_the_presentation_after_print` -- wasm tier, the entry follows Print and comes before Version history, with its icon and `F5` | none | verified |
 | `TOILE-UI-438` | `OBS` | The status bar MUST NOT offer the start of the presentation. | this spec section 4; `ambre-spec-shell.md` section 2 | `ambre_toile::tests::chrome_ui::the_status_bar_offers_no_start_of_the_presentation` -- wasm tier, the band names no such command and shows no such words; `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the table homes it in no status bar | none | verified |
-| `TOILE-UI-494` | `OBS` | The menu of Present MUST offer the start from the selected frame, the presenter view, the slide order and the Live switch. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-494` | `OBS` | The menu of Present MUST offer the start from the selected frame, the presenter view, the slide order and the Live switch. | this spec section 4 | `ambre_toile::tests::chrome_effects::present_in_the_header_starts_the_show` -- wasm tier, the three starts, the order and the switch checked by default; `ambre_toile::tests::chrome_ui::the_live_switch_of_the_menu_reaches_the_board_and_back` -- wasm tier, the choice as a command that edits nothing, and the answer the switch draws; `ambre_toile::logic::convergence_tests::a_show_set_private_before_it_starts_with_no_broadcast` -- a private start sends no sample, and the next show is live again | none | verified |
 | `TOILE-UI-470` | `OBS` | The show MUST draw the active frame alone, fitted and letterboxed in a neutral colour. | this spec section 4 | `ambre_toile::ui::stage::tests::the_slide_paints_inside_its_frame_and_the_rest_is_letterbox`; `ambre_toile::ui::stage::tests::the_window_follows_the_frame_on_screen`; `ambre_toile::ui::view::driver::view_tests::the_show_paints_the_slide_clipped_to_its_frame` -- the frame fitted edge to edge, the letterbox first, the clip on the frame | none | verified |
 | `TOILE-UI-471` | `OBS` | The show at rest MUST draw no chrome, no pointer and no speaker note. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_bar_hides_at_rest_and_wakes_in_the_lower_third` -- wasm tier, the bar and the pointer hidden at rest; `ambre_toile::tests::chrome_effects::the_notes_hide_behind_their_toggle` -- the notes only on the presenter's ask | none | verified |
 | `TOILE-UI-472` | `OBS` | A pointer move in the lower third MUST show the control bar, which MUST hide 2 s after the pointer stops off it. | this spec section 4 | `ambre_toile::ui::presenter::tests::a_move_in_the_lower_third_shows_the_bar`; `ambre_toile::tests::chrome_effects::the_bar_hides_at_rest_and_wakes_in_the_lower_third` -- wasm tier, the 2 s linger and a move near the top | none | verified |
@@ -94,7 +94,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-086` | `POST` | While this viewer broadcasts, each slide change MUST attach a presence sample carrying the active index. | this spec section 3 | `ambre_toile::logic::convergence_tests::broadcast_sample_carries_active_slide` | none | verified |
 | `TOILE-FEAT-087` | `FRAME` | While this viewer does not broadcast, a slide change MUST attach no sample. | this spec section 3 | `ambre_toile::logic::convergence_tests::no_broadcast_sample_when_not_broadcasting` | none | verified |
-| `TOILE-FEAT-119` | `POST` | Entering the show MUST start the broadcast, and the Live switch MUST stop and resume it. | this spec section 3 | `ambre_toile::logic::convergence_tests::entering_the_show_starts_the_broadcast` -- the role, its event and the first sample on entry, then the switch off and on | none | verified |
+| `TOILE-FEAT-119` | `POST` | Entering the show MUST start the broadcast unless the Present menu set the show private, and the Live switch MUST stop and resume it. | this spec section 3 | `ambre_toile::logic::convergence_tests::entering_the_show_starts_the_broadcast` -- the role, its event and the first sample on entry, then the switch off and on | none | verified |
 
 ### 1.6 Write a speaker note
 
@@ -156,7 +156,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 85 `verified`, 3 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 86 `verified`, 2 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -324,8 +324,11 @@ the show. In the whole screen the browser takes `Escape` itself, so leaving the 
 the show (`TOILE-UI-480`, `TOILE-UI-469`).
 
 **A show on a shared board is live.** Entering it starts the broadcast, and the Live switch stops it
-(`TOILE-FEAT-119`). A co-editor outside the show sees a chip in the header naming the presenter, with
-Follow (`TOILE-UI-089`). Follow opens the show on the presenter's slide (`TOILE-UI-484`). A follower
+(`TOILE-FEAT-119`). The Live switch of the Present menu is a choice made before the show
+(`TOILE-UI-494`). Turned off, the next show starts private and sends no sample at all.
+
+A co-editor outside the show sees a chip in the header naming the presenter, with Follow
+(`TOILE-UI-089`). Follow opens the show on the presenter's slide (`TOILE-UI-484`). A follower
 sees the presenter's laser, which rides the laser point of the presence sample (`TOILE-UI-485`). A key
 that moves a follower ends the follow, and the chip offers it again (`TOILE-FEAT-082`, `TOILE-UI-486`).
 

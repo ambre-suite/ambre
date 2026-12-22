@@ -134,6 +134,7 @@ impl ToileState {
             ToileCommand::EnterPresentAt(frame) => self.enter_present_at(&frame),
             ToileCommand::ExitPresent => self.exit_present(),
             ToileCommand::SetPresentBroadcast(on) => self.set_present_broadcast(on),
+            ToileCommand::SetLiveStart(live) => self.set_live_start(live),
             ToileCommand::FollowPresenter(who) => self.follow_presenter(who),
             ToileCommand::EditNotes { frame, base, delta } => {
                 self.edit_notes(&frame, &base, &delta)

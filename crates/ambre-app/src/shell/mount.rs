@@ -76,6 +76,9 @@ pub(crate) struct ShellWiring {
     pub(crate) presenter_notes: RwSignal<String>,
     pub(crate) presenter_frame: RwSignal<Option<Id<Frame>>>,
     pub(crate) broadcasting_toile: RwSignal<Broadcast>,
+    /// Whether the next show starts live: the Live switch of the Present menu
+    /// (`toile-presentation`).
+    pub(crate) live_start_toile: RwSignal<Broadcast>,
     pub(crate) following_toile: RwSignal<Option<Id<User>>>,
     pub(crate) presenter_peer_toile: RwSignal<Option<Id<User>>>,
     pub(crate) perf_snap: RwSignal<ambre_canvas::PerfSnapshot>,
@@ -117,6 +120,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         presenter_notes,
         presenter_frame,
         broadcasting_toile,
+        live_start_toile,
         following_toile,
         presenter_peer_toile,
         perf_snap,
@@ -246,6 +250,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             presenter_notes,
             presenter_frame,
             broadcasting: broadcasting_toile,
+            live_start: live_start_toile,
             following: following_toile,
             presenter_peer: presenter_peer_toile,
         };
@@ -400,6 +405,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             presenter_slide,
             presenter_notes,
             broadcasting_toile,
+            live_start_toile,
             following_toile,
             presenter_peer_toile,
             perf_snap,

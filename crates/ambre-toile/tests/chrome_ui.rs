@@ -2607,6 +2607,7 @@ fn relay() -> ToileRelay {
         presenter_notes: RwSignal::new(String::new()),
         presenter_frame: RwSignal::new(None),
         broadcasting: RwSignal::new(Broadcast::Private),
+        live_start: RwSignal::new(Broadcast::Broadcasting),
         following: RwSignal::new(None),
         presenter_peer: RwSignal::new(None),
     }
@@ -2721,6 +2722,35 @@ fn every_control_of_the_bar_resolves_to_its_local_command() {
             "a control of the show edits nothing"
         );
     }
+}
+
+/// `TOILE-UI-494`: the Live switch of the Present menu becomes the choice
+/// the board keeps for the next show, which edits nothing. The board's
+/// answer is what the switch draws.
+#[wasm_bindgen_test]
+fn the_live_switch_of_the_menu_reaches_the_board_and_back() {
+    let owner = Owner::new();
+    owner.set();
+    let relay = relay();
+    let cmd = relay
+        .command(ToileIntent::Present(PresenterIntent::LiveStart(
+            Broadcast::Private,
+        )))
+        .expect("a command");
+    assert!(matches!(
+        cmd,
+        ToileCommand::SetLiveStart(Broadcast::Private)
+    ));
+    assert!(!cmd.is_mutating(), "a choice edits nothing");
+    assert!(relay.live_start.get_untracked().is_on(), "live by default");
+    relay.absorb(&board_event(ToileEvent::LiveStartChanged(
+        Broadcast::Private,
+    )));
+    assert!(!relay.live_start.get_untracked().is_on());
+    assert!(
+        !relay.broadcasting.get_untracked().is_on(),
+        "the choice is no broadcast"
+    );
 }
 
 /// `TOILE-UI-473`: the bar offers previous, the counter, next, the grid, the

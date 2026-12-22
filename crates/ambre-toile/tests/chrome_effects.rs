@@ -653,15 +653,24 @@ async fn the_show_holds_the_presenters_remote_for_a_phone() {
     root.remove();
 }
 
-/// `TOILE-UI-493`: Present in the header starts the show as Start
-/// presentation does. Its menu starts from the selected frame
-/// (`TOILE-UI-468`) and opens the slide order.
+/// `TOILE-UI-493`, `TOILE-UI-494`: Present in the header starts the show
+/// as Start presentation does. Its menu starts from the selected frame
+/// (`TOILE-UI-468`), with the presenter view, and opens the slide order.
+/// Its Live switch, checked by default, sends the choice for the next show.
 #[wasm_bindgen_test]
 async fn present_in_the_header_starts_the_show() {
     use ambre_toile::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM, PRESENT_VIEW};
     let fired = RwSignal::new(Vec::new());
+    let live_start = RwSignal::new(Broadcast::Broadcasting);
+    let chosen = RwSignal::new(Vec::<PresenterIntent>::new());
     let root = mount_in_container(move || {
-        view! { <PresentSplit on_command=Callback::new(move |id| fired.update(|f| f.push(id))) /> }
+        view! {
+            <PresentSplit
+                on_command=Callback::new(move |id| fired.update(|f| f.push(id)))
+                live_start=live_start
+                on_intent=Callback::new(move |i| chosen.update(|c| c.push(i)))
+            />
+        }
     });
     leptos::task::tick().await;
     let press = |selector: &str| {
@@ -679,6 +688,16 @@ async fn present_in_the_header_starts_the_show() {
     leptos::task::tick().await;
     let items = root.query_selector_all("[role=\"menuitem\"]").unwrap();
     assert_eq!(items.length(), 3);
+    let live = || {
+        root.query_selector("[role=\"menuitemcheckbox\"]")
+            .unwrap()
+            .expect("the Live switch")
+    };
+    assert_eq!(
+        live().get_attribute("aria-checked").as_deref(),
+        Some("true"),
+        "a show starts live"
+    );
     press("[role=\"menuitem\"]");
     assert_eq!(fired.get_untracked(), [PRESENT, PRESENT_FROM]);
     press(".ambre-present-menu .ambre-header-menu-button");
@@ -694,6 +713,22 @@ async fn present_in_the_header_starts_the_show() {
     assert_eq!(
         fired.get_untracked(),
         [PRESENT, PRESENT_FROM, PRESENT_VIEW, DECK]
+    );
+    press(".ambre-present-menu .ambre-header-menu-button");
+    leptos::task::tick().await;
+    press("[role=\"menuitemcheckbox\"]");
+    assert_eq!(
+        chosen.get_untracked(),
+        [PresenterIntent::LiveStart(Broadcast::Private)]
+    );
+    live_start.set(Broadcast::Private);
+    leptos::task::tick().await;
+    press(".ambre-present-menu .ambre-header-menu-button");
+    leptos::task::tick().await;
+    assert_eq!(
+        live().get_attribute("aria-checked").as_deref(),
+        Some("false"),
+        "the switch draws the board's answer"
     );
     root.remove();
 }

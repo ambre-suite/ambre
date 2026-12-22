@@ -213,6 +213,8 @@ impl ToileState {
     /// A board with no frame has nothing to show, and the entry is refused
     /// (`TOILE-FEAT-118`). The show is live from its first slide: entering
     /// starts the broadcast, which the Live switch stops (`TOILE-FEAT-119`).
+    /// A show the Present menu set private before it starts with none
+    /// (`TOILE-UI-494`).
     pub(super) fn enter_present(&mut self, focus: PresentFocus) -> ToileOutcome {
         self.enter_present_on(focus, Pos::<Slide>::ZERO)
     }
@@ -235,7 +237,7 @@ impl ToileState {
             )]);
         }
         let was = self.broadcasting;
-        self.broadcasting = Broadcast::Broadcasting;
+        self.broadcasting = self.live_start;
         self.present = PresentMode::Presenting;
         self.playback.focus = focus;
         let start = start.within(self.slide_len());
@@ -246,10 +248,27 @@ impl ToileState {
             ToileEvent::PresentModeChanged(PresentMode::Presenting),
             ToileEvent::SlideChanged(Box::new(change)),
         ];
-        if !was.is_on() {
-            display.push(ToileEvent::PresentBroadcastChanged(Broadcast::Broadcasting));
+        if was != self.broadcasting {
+            display.push(ToileEvent::PresentBroadcastChanged(self.broadcasting));
         }
-        ToileOutcome::display_and_ephemeral(display, self.slide_broadcast_sample())
+        // A broadcast the private start ends says so on the wire, as the
+        // switch does (`TOILE-UI-315`).
+        let ephemeral = if self.broadcasting.is_on() {
+            self.slide_broadcast_sample()
+        } else if was.is_on() {
+            silent_presence_frame()
+        } else {
+            None
+        };
+        ToileOutcome::display_and_ephemeral(display, ephemeral)
+    }
+
+    /// Choose whether the next show starts live (`TOILE-UI-494`). A choice
+    /// made before the show sends nothing. A show in progress keeps its own
+    /// broadcast, which the switch of the control bar drives.
+    pub(super) fn set_live_start(&mut self, live: Broadcast) -> ToileOutcome {
+        self.live_start = live;
+        ToileOutcome::display_only(vec![ToileEvent::LiveStartChanged(live)])
     }
 
     /// Postcard-encode a presence sample carrying the current active slide
