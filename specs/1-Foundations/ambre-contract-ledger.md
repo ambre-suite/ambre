@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6403 rows: 5977 shipped, of which 18 loose. 426 unbuilt.**
+**6404 rows: 5978 shipped, of which 18 loose. 426 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2453 | 624 | 1059 | 1079 | 744 | 5959 |
+| `verified` | 2454 | 624 | 1059 | 1079 | 744 | 5960 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 144 | 61 | 33 | 19 | 169 | 426 |
@@ -38,7 +38,7 @@
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | `ambre-spec-accessibility.md` | 15 | 14 | 14 |  | 1 |
 | `ambre-spec-adaptive-layout.md` | 9 | 7 | 7 |  | 2 |
-| `ambre-spec-architecture.md` | 143 | 143 | 134 | 9 |  |
+| `ambre-spec-architecture.md` | 144 | 144 | 135 | 9 |  |
 | `ambre-spec-broadcast.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-call-media.md` | 184 | 184 | 184 |  |  |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
@@ -206,7 +206,7 @@
 | :--- | :--- |
 | `ambre-spec-accessibility.md` | CHROME-006,022..029,065..070 |
 | `ambre-spec-adaptive-layout.md` | CHROME-030..034,056..058,117 |
-| `ambre-spec-architecture.md` | ARCH-001..143 |
+| `ambre-spec-architecture.md` | ARCH-001..144 |
 | `ambre-spec-broadcast.md` | SRV-010,042..051,072..073,087..089,097..099,102,161..162,164,166,183,185..186,237,258,269,301,350 |
 | `ambre-spec-call-media.md` | CALL-001..184 |
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |

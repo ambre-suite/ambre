@@ -544,6 +544,27 @@ every target, and `rust-cache` alone deletes the `std` artifacts, so every depen
 again in every job. The script dates the `std` sources before the first build and keeps `std` in
 the saved tree.
 
+**The Rust caches fit the free cache of GitHub** (`ARCH-144`). The cache of a repository holds
+10 GB, and GitHub removes an entry that no job read for seven days. The jobs that build the same
+crates for the same target share one entry, named by `shared-key`, and one job writes it:
+
+| Entry | Written by | Read also by |
+| :--- | :--- | :--- |
+| `lint` | `lint` | |
+| `host-test` | `test-native` | `test-sim` |
+| `db` | `test-db` | `test-db-cluster` |
+| `browser` | `test-browser`, the Chrome part of Murmure | every other part, `selfhost` |
+| `wasm` | `test-wasm` | |
+| `size` | `size` | |
+| `instructions` | `instructions`, shard 0 | the other shards |
+| `fuzz` | `fuzz` | |
+| `mutants` | `mutants`, shard 0 | the other shards, `mutants-diff` |
+
+The nightly schedule runs a job of each entry, so each entry is read once a day. No dev or test
+build of CI writes debug info: a panic still prints its file and line. Before `rust-cache`, each
+job removes every toolchain but the pinned one, since `rust-cache` hashes each installed toolchain
+into the key.
+
 The wasm `-A warnings` rustflag is scoped to `[target.wasm32-unknown-unknown]`, so host clippy keeps
 every warning. `lint-wasm` sets its own `RUSTFLAGS`, which replace that rustflag. Every native job
 installs `libfontconfig1-dev`: the font stack links system fontconfig.

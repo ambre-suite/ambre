@@ -49,6 +49,11 @@ env:
   # Only the default branch writes caches; feature branches restore from main
   # without consuming the shared 10 GB budget (avoids eviction).
   CACHE_WRITE: ${{ github.ref == 'refs/heads/main' }}
+  # No dev or test build of CI writes debug info: it is most of the bytes of
+  # each cache entry, and the free cache of the repository holds 10 GB. A
+  # panic still prints its file and line, and a backtrace its function names.
+  # `ARCH-144`, held by `just ci-cache check`.
+  CARGO_PROFILE_DEV_DEBUG: '0'
 
 # Each job carries a timeout near twice its measured duration, so a hung job
 # frees the runner.
@@ -64,6 +69,14 @@ env:
 # a target directory that does not exist: it cleans nothing. `prefix-key`
 # moved to `v1-rust` with that change, since every cache under `v0-rust` lacks
 # `std`, and a full match is never saved again.
+#
+# The jobs that build the same crates for the same target share one entry, a
+# family named by `shared-key`: the input `key` adds the job id, so no other
+# job read it. One step writes each family, and each other step sets
+# `save-if: false`. A job of the nightly schedule reads each family, so no
+# entry stays unread for the seven days after which GitHub removes it.
+# `just ci-cache keep-pinned` first removes every toolchain but the pinned
+# one, since `rust-cache` hashes each of them into the key (`ARCH-144`).
 jobs:
   # ---------------------------------------------------------------------------
   # lint -- host target. fmt + clippy with warnings denied. The wasm
@@ -98,9 +111,11 @@ jobs:
       # leaves them out, so no other job and no contributor downloads them.
       - name: Toolchain (rustfmt + clippy + rustc-dev + llvm-tools)
         run: rustup component add rustfmt clippy rustc-dev llvm-tools
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: lint
+          shared-key: lint
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -219,6 +234,9 @@ jobs:
       # `.git/config`, unless the step is named for the push it makes
       # (`ARCH-113`).
       - run: just checkout-credentials
+      # Each Rust cache: one entry per family of jobs, one writing step, a
+      # nightly read, and no debug info (`ARCH-144`).
+      - run: just ci-cache check
       # Where each file a converter test reads comes from: one provenance line,
       # an oracle beside it and a size under the cap (`ambre-spec-interop.md`
       # section 1.4).
@@ -342,9 +360,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just,cargo-fuzz
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: fuzz
+          shared-key: fuzz
           prefix-key: v1-rust
           workspaces: 'fuzz -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -390,9 +410,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: instructions
+          shared-key: instructions
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -435,9 +457,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: test-native
+          shared-key: host-test
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -473,20 +497,19 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: test-sim
+          shared-key: host-test
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
           cache-directories: target
-          save-if: ${{ env.CACHE_WRITE == 'true' }}
+          save-if: false
       - name: Date the std sources
         run: just ci-cache pin-std
       - run: just test-sim
-      - name: Prune the cache
-        if: env.CACHE_WRITE == 'true'
-        run: just ci-cache prune
 
   # ---------------------------------------------------------------------------
   # test-db -- server integration behind the `db` Cargo feature against real
@@ -547,9 +570,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: test-db
+          shared-key: db
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -608,11 +633,13 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just
-      # The build of `test-db`, restored and never written back: one job owns
-      # each cache key.
+      # The build of `test-db`, restored and never written back: one step
+      # writes each family.
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: test-db
+          shared-key: db
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -824,14 +851,14 @@ jobs:
       # alone, which `rustc` installs from `rust-toolchain.toml`.
       - name: Keep the pinned toolchain alone
         if: steps.main.outputs.held != 'true'
-        run: rm -rf "${RUSTUP_HOME:-$HOME/.rustup}"/toolchains/stable-*
+        run: just ci-cache keep-pinned
       # One build for every part: the Chrome part of Murmure saves it. It
       # saves it when a test fails too, since the build is the same. A job the
       # limit cancels saves nothing, so the saving part is one of the shortest.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: steps.main.outputs.held != 'true'
         with:
-          key: test-browser
+          shared-key: browser
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -907,14 +934,16 @@ jobs:
         with:
           chrome-version: 157.0.8103.78
           install-chromedriver: true
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: selfhost
+          shared-key: browser
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
           cache-directories: target
-          save-if: ${{ env.CACHE_WRITE == 'true' }}
+          save-if: false
       - name: Date the std sources
         run: just ci-cache pin-std
       - run: just selfhost-test
@@ -957,9 +986,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just,trunk
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: size
+          shared-key: size
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -1070,9 +1101,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: test-wasm
+          shared-key: wasm
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -1173,9 +1206,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just,cargo-mutants
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: mutants
+          shared-key: mutants
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
@@ -1218,9 +1253,11 @@ jobs:
         uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
         with:
           tool: just,cargo-mutants
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: mutants
+          shared-key: mutants
           prefix-key: v1-rust
           workspaces: '. -> .rust-cache-cleans-nothing'
           cache-targets: false
