@@ -4416,3 +4416,114 @@ fn the_drop_cap_command_turns_the_letter_on_and_off() {
         "the second press takes it off"
     );
 }
+
+// -- The spelling menu from the keyboard ---------------------------------------
+
+/// Underline `ranges` of one block, as the Logic thread's check reports them.
+fn underline(rig: &mut Rig, block: BlockId, ranges: &[(u32, u32)]) {
+    rig.ui.apply_event(&ProseEvent::Misspelled {
+        block_id: block,
+        ranges: ranges
+            .iter()
+            .map(|(start, end)| Span::<DocChar>::new(Pos::new(*start), Pos::new(*end)))
+            .collect(),
+    });
+}
+
+/// `PROSE-UI-467`, `PROSE-UI-471`: with the caret in an underlined word, a
+/// menu key opens the page menu under the caret and names the word. It asks
+/// the word's suggestions. Outside any underlined word it names none and asks
+/// nothing.
+#[test]
+fn the_menu_key_in_a_misspelled_word_opens_its_spelling_menu() {
+    let mut rig = Rig::new(&["a zorglub here"]);
+    let block = rig.blocks()[0];
+    underline(&mut rig, block, &[(2, 9)]);
+    caret_at(&mut rig, block, 12);
+    let sent = rig.sent.len();
+    assert!(rig.input(ProseInput::Key {
+        key: ProseKey::Menu,
+        mods: ModifierKeys::NONE,
+    }));
+    assert!(rig.ui.menu_at.is_some(), "the page menu opens all the same");
+    assert_eq!(rig.ui.spelling, None, "plain text names no word");
+    assert_eq!(rig.sent.len(), sent, "and asks nothing");
+
+    rig.ui.menu_at = None;
+    caret_at(&mut rig, block, 5);
+    assert!(rig.input(ProseInput::Key {
+        key: ProseKey::Menu,
+        mods: ModifierKeys::NONE,
+    }));
+    assert!(rig.ui.menu_at.is_some());
+    let range = Span::<DocChar>::new(Pos::new(2), Pos::new(9));
+    let named = rig.ui.spelling.as_ref().expect("the menu names the word");
+    assert_eq!((named.block_id, named.range), (block, range));
+    assert_eq!(
+        rig.sent.last(),
+        Some(&ProseCommand::SuggestSpelling {
+            block_id: block,
+            range,
+        })
+    );
+}
+
+/// `PROSE-UI-468`: `F7` selects the next underlined word after the caret,
+/// opens the page menu on it and asks its suggestions; `Shift+F7` goes
+/// back. With no word left that way, the key moves nothing.
+#[test]
+fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
+    use crate::ui::annotate::SpellingStep;
+    use ambre_commands::{FunctionKey, Key, KeyState};
+    let shift = ModifierKeys::NONE.shift_if(KeyState::Held);
+    assert_eq!(
+        ProseKey::from_key(Key::F(FunctionKey::F7), ModifierKeys::NONE),
+        Some(ProseKey::Spelling(SpellingStep::Next))
+    );
+    assert_eq!(
+        ProseKey::from_key(Key::F(FunctionKey::F7), shift),
+        Some(ProseKey::Spelling(SpellingStep::Previous))
+    );
+
+    let mut rig = Rig::new(&["one zorglub", "two blurp and krak"]);
+    let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+    underline(&mut rig, first, &[(4, 11)]);
+    underline(&mut rig, second, &[(4, 9), (14, 18)]);
+    caret_at(&mut rig, first, 0);
+    let step = |rig: &mut Rig, mods| {
+        rig.ui.menu_at = None;
+        rig.input(ProseInput::Key {
+            key: ProseKey::from_key(Key::F(FunctionKey::F7), mods).expect("F7 is a key"),
+            mods,
+        })
+    };
+    let selected = |rig: &Rig| {
+        let cursor = rig.ui.cursor.expect("a caret");
+        let anchor = cursor.anchor.expect("a selection");
+        (cursor.block_id, anchor.1.get(), cursor.offset.get())
+    };
+
+    for (block, start, end) in [(first, 4, 11), (second, 4, 9), (second, 14, 18)] {
+        assert!(step(&mut rig, ModifierKeys::NONE));
+        assert_eq!(selected(&rig), (block, start, end));
+        assert!(rig.ui.menu_at.is_some(), "the menu opens on the word");
+        let range = Span::<DocChar>::new(Pos::new(start), Pos::new(end));
+        assert_eq!(
+            rig.sent.last(),
+            Some(&ProseCommand::SuggestSpelling {
+                block_id: block,
+                range,
+            })
+        );
+    }
+    let (cursor, sent) = (rig.ui.cursor, rig.sent.len());
+    step(&mut rig, ModifierKeys::NONE);
+    assert_eq!(rig.ui.cursor, cursor, "no word is left after the last");
+    assert_eq!(rig.ui.menu_at, None);
+    assert_eq!(rig.sent.len(), sent);
+
+    assert!(step(&mut rig, shift));
+    assert_eq!(selected(&rig), (second, 4, 9));
+    assert!(step(&mut rig, shift));
+    assert_eq!(selected(&rig), (first, 4, 11));
+}

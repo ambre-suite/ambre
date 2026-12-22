@@ -28,6 +28,7 @@ async fn the_settings_dialog_picks_the_interface_language() {
                 theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                 to_logic=to_logic.clone()
                 panel_side=None
+                account=RwSignal::new(None)
             />
         }
     }));
@@ -99,6 +100,7 @@ async fn the_settings_dialog_holds_the_devices_of_a_call() {
                 theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                 to_logic=to_logic.clone()
                 panel_side=None
+                account=RwSignal::new(None)
             />
         }
     }));
@@ -160,6 +162,7 @@ async fn mounted_with_a_panel() -> (
                 theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                 to_logic=to_logic.clone()
                 panel_side=Some(prefs.side)
+                account=account
             />
         }
     }));
@@ -231,6 +234,7 @@ async fn a_page_with_no_panel_shows_no_side_control() {
                 theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                 to_logic=to_logic.clone()
                 panel_side=None
+                account=RwSignal::new(None)
             />
         }
     }));
@@ -272,6 +276,7 @@ async fn the_settings_chord_opens_the_dialog() {
                 theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
                 to_logic=to_logic.clone()
                 panel_side=None
+                account=RwSignal::new(None)
             />
         }
     }));
@@ -303,5 +308,89 @@ async fn the_settings_chord_opens_the_dialog() {
     let field: web_sys::EventTarget = field.into();
     assert!(chord(&field, ",", "Comma"));
     assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
+    container.remove();
+}
+
+/// `SETTINGS-073`: the dialog lists the words of the personal dictionary in
+/// alphabetical order, the case aside, each with its remove button. A remove takes the word
+/// off the list at once and asks the Logic thread to write the removal.
+#[wasm_bindgen_test]
+async fn the_settings_dialog_lists_the_personal_dictionary_and_removes_a_word() {
+    use ambre_client_core::{PersonalDictionary, SpellWord, UserSettings};
+    use ambre_core::Validated;
+    use wasm_bindgen::JsCast as _;
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a page");
+    let container = page.create_element("div").expect("a container");
+    page.body()
+        .expect("a body")
+        .append_child(&container)
+        .expect("appended");
+    let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    let (to_logic, from_shell) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<8>());
+    let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+    let spell = |word: &str| Validated::<SpellWord>::parse(word).expect("a word");
+    let dictionary: PersonalDictionary = [spell("zorglub"), spell("Blurp"), spell("ambre")]
+        .into_iter()
+        .collect();
+    let account = RwSignal::new(Some(UserSettings {
+        dictionary,
+        ..UserSettings::default()
+    }));
+    let open = RwSignal::new(ambre_chrome::Openness::Open);
+    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        view! {
+            <SettingsDialog
+                open=open
+                theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                to_logic=to_logic.clone()
+                panel_side=None
+                account=account
+            />
+        }
+    }));
+    leptos::task::tick().await;
+    let listed = || {
+        let words = container
+            .query_selector_all(".ambre-settings-dictionary-text")
+            .expect("a selector");
+        (0..words.length())
+            .filter_map(|at| words.item(at).and_then(|w| w.text_content()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(listed(), ["ambre", "Blurp", "zorglub"]);
+    let remove = container
+        .query_selector_all(".ambre-settings-dictionary-remove")
+        .expect("a selector")
+        .item(1)
+        .and_then(|b| b.dyn_into::<web_sys::HtmlElement>().ok())
+        .expect("the remove button of Blurp");
+    assert_eq!(
+        remove.get_attribute("aria-label").as_deref(),
+        Some("Remove Blurp")
+    );
+    remove.click();
+    leptos::task::tick().await;
+    assert_eq!(listed(), ["ambre", "zorglub"]);
+    let written = std::iter::from_fn(|| from_shell.try_recv().ok()).find_map(|cmd| match cmd {
+        LogicCommand::ChangeSetting {
+            change: ambre_client_core::SettingChange::DictionaryRemove(word),
+        } => Some(word),
+        _ => None,
+    });
+    assert_eq!(written, Some(spell("Blurp")));
+
+    account.set(Some(UserSettings::default()));
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-settings-dictionary-empty")
+            .expect("a selector")
+            .is_some(),
+        "an empty dictionary says where words come from"
+    );
     container.remove();
 }

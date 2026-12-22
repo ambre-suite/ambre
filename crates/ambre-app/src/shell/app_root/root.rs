@@ -516,11 +516,16 @@ pub(crate) fn AppRoot() -> impl IntoView {
         } else if boot_is_prose {
             // The rows and the note follow whether text is selected
             // (`CHROME-214`, `CHROME-355`).
-            ambre_prose::chrome::context_entries(if prose_signals.toolbar.with(|t| t.visible()) {
+            // A misspelled word under the pointer or the caret heads the
+            // menu with its spelling group (`CHROME-634`).
+            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
                 ambre_prose::chrome::MenuSelection::Text
             } else {
                 ambre_prose::chrome::MenuSelection::Caret
-            })
+            };
+            prose_signals
+                .spelling
+                .with(|spelling| ambre_prose::chrome::context_entries(selection, spelling.as_ref()))
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -900,7 +905,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             })
         />
 
-        <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) />
+        <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) account=account_settings />
 
         // A row of Export whose label ends on an ellipsis asks its options
         // here first (`CHROME-303`).
@@ -1168,7 +1173,6 @@ pub(crate) fn AppRoot() -> impl IntoView {
         {boot_is_prose.then(|| view! {
             <ambre_prose::chrome::ProseCommentsPanel signals=prose_signals />
             <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
-            <ambre_prose::chrome::ProseSpellingPopover signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
             <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />

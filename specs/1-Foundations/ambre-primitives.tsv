@@ -5236,8 +5236,8 @@ ambre-sfu | src/turn.rs | crate::turn | TurnServers::is_due() | ret | bool	gener
 ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | Sfu::keyframe_due() | ret | bool	generic	predicate result: whether a keyframe of a layer may be asked now
 ambre-sfu | src/forward/sfu.rs | crate::forward::sfu | screen_carries() | ret | bool	generic	predicate result: whether a screen track has carried a packet
 ambre-sfu | src/serve/limits.rs | crate::serve::limits | SIGNAL_QUEUE | const | usize	foreign-api	the capacity tokio's bounded channel takes
-ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
-ambre-convert | src/spelling.rs | crate::spelling | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-client-core | src/dictionary.rs | crate::dictionary | <SpellWord as Rule>::admit() | ret | Result<String,NotAWord>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
+ambre-client-core | src/dictionary.rs | crate::dictionary | <SpellWord as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-prose | src/logic/spelling/check.rs | crate::logic::spelling::check | words(text) | param | &str	free-text	one block's text, cut into the words a spell check carries
 ambre-prose | src/logic/roots.rs | crate::logic::roots | Roots::holds() | ret | bool	generic	predicate result
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | <FrozenKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
@@ -6094,3 +6094,11 @@ ambre-docx | src/drop_cap.rs | crate::drop_cap | letter(text) | param | &str	fre
 ambre-prose | src/chrome/panel_drop_cap.rs | crate::chrome::panel_drop_cap | cap_choices(font) | param | impl Fn(usize)->P	generic	the maker of a pick of the panel from an index into the const table of letter fonts
 ambre-prose | src/chrome/panel_drop_cap.rs | crate::chrome::panel_drop_cap | cap_choices(lines) | param | impl Fn(u8)->P	generic	the maker of a pick of the panel from the lines a choice names
 ambre-prose-form | src/word_drop_cap.rs | crate::word_drop_cap | takes_a_letter() | ret | bool	generic	predicate result
+ambre-client-core | src/dictionary.rs | crate::dictionary | DICTIONARY_PREFIX | const | &str	foreign-api	the frozen prefix of a dictionary key in the Loro map of the Prose settings section
+ambre-client-core | src/dictionary.rs | crate::dictionary | key_of() | ret | String	foreign-api	the key of one word's entry in the Loro map of the Prose settings section
+ambre-client-core | src/dictionary.rs | crate::dictionary | word_of(key) | param | &str	foreign-api	a key of the Loro map of the Prose settings section, read back into a word
+ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::accepts() | ret | bool	generic	predicate: whether the dictionary accepts a word as Hunspell would
+ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::contains() | ret | bool	generic	predicate: whether the dictionary holds the word as written
+ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::has_room() | ret | bool	generic	predicate: whether one more word fits under the cap
+ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::is_empty() | ret | bool	generic	predicate
+ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::misspelling_announcement() | ret | Option<(AnnouncedWord,String)>	free-text	the misspelled word at the caret, and the text a screen reader hears of it

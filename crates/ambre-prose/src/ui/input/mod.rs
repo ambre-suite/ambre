@@ -13,6 +13,8 @@ pub(crate) use press::Press;
 mod clipboard;
 /// The keys and the inputs the host hands in, and the command each sends.
 mod dispatch;
+/// The keys the view acts on, read from a key and its modifiers.
+mod keys;
 /// The keys and the text the slash menu watches, and the pick that ends it.
 mod menu;
 /// A press on the canvas, counted in a run of presses in one place.

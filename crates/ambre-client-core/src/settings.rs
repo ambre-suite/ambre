@@ -572,6 +572,8 @@ pub struct UserSettings {
     pub sidebar_fold: SidebarFold,
     /// The snap of the gestures on a Toile board (`SETTINGS-069`).
     pub toile_snap: SnapToGrid,
+    /// The words of the reader's personal dictionary (`SETTINGS-071`).
+    pub dictionary: crate::PersonalDictionary,
     /// The level and the visibility of each channel the user set
     /// (`SETTINGS-068`).
     pub murmure_channels: crate::ChannelPrefs,
@@ -622,6 +624,10 @@ pub enum SettingChange {
     ProseRuler(RulerShown),
     /// The snap of the gestures on a Toile board.
     ToileSnap(SnapToGrid),
+    /// A word the reader adds to their personal dictionary (`SETTINGS-071`).
+    DictionaryAdd(ambre_core::Validated<crate::SpellWord>),
+    /// A word the reader takes out of it (`SETTINGS-073`).
+    DictionaryRemove(ambre_core::Validated<crate::SpellWord>),
     /// The notification level of one channel: a mute or its undo
     /// (`SETTINGS-068`).
     ChannelLevel(Id<Channel>, crate::NotifyLevel),

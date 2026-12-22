@@ -105,7 +105,7 @@ pub use color::{
 };
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
-pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
+pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
     show_panel,

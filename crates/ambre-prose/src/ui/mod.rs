@@ -12,6 +12,8 @@
 pub mod a11y;
 /// Where the annotations sit on the canvas, for the chrome beside them.
 pub mod annotate;
+/// The misspelled word the page menu acts on, and the keys that name it.
+mod annotate_spelling;
 /// What the view builds from a shaped run to draw it, kept between frames.
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.

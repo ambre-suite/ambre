@@ -371,6 +371,20 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .hit.on{background:#b4530b2e;box-shadow:0 0 0 1px #b4530b40}
 .sugg{color:#2f6fd6;text-decoration:underline;text-decoration-color:#2f6fd680;text-underline-offset:3px}
 .sugg.on{background:#2f6fd61a;box-shadow:0 0 0 1px #2f6fd640;border-radius:2px}
+/* a misspelled word: the wavy underline of the spell check (PROSE-UI-247); a right click opens the page menu on its spelling group */
+.miss{text-decoration:underline wavy #d33;text-decoration-skip-ink:none;text-underline-offset:3px;cursor:context-menu}
+.pop .it.strong{font-weight:600}
+/* Settings: the personal dictionary closes the dialog, one row per word and its remove (SETTINGS-073) */
+.setdlg{width:420px;max-width:92%;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:18px 20px}
+.setdlg h2{margin:0 0 12px;font-size:17px}
+.setdlg h3{margin:16px 0 8px;font-size:13px;font-weight:600}
+.setdlg ul{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.setdlg li{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 10px;font-size:14px}
+.setdlg li+li{border-top:1px solid var(--line)}
+.setdlg li button{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px;border-radius:6px;display:flex}
+.setdlg li button:hover{background:var(--sunken);color:var(--ink)}
+.setdlg .empty{font-size:12.5px;color:var(--muted);margin:0}
+.setdlg .acts{display:flex;justify-content:flex-end;margin-top:16px}
 .caret{display:inline-block;width:2px;height:1.15em;background:var(--accent);vertical-align:-2px;margin-left:1px}
 
 /* Trame */
@@ -525,7 +539,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
           <tr><td><span class="dot" style="background:var(--role-view)"></span>Status bar</td><td>zoom, ruler, gridlines, page breaks, formatting marks, statistics, sheet tabs, the Editing or Suggesting mode of Prose</td><td><b>My view</b>: writes nothing to the document</td></tr>
           <tr><td><span class="dot" style="background:var(--role-doc)"></span>Context panel</td><td>formatting, merge, sort, filter; with no selection: margins, format, background</td><td><b>The document</b>: writes to the CRDT; the home of every command of the selection</td></tr>
           <tr><td><span class="dot" style="background:var(--role-near)"></span>Context bar</td><td>the 5 or 6 most frequent actions, near the selection</td><td><b>Frequency</b>: a shortcut to the panel, nothing the panel lacks</td></tr>
-          <tr><td><span class="dot" style="background:var(--role-ctx)"></span>Context menu</td><td>right click: cut, copy, paste, then the panel commands that apply under the pointer</td><td><b>The clipboard first</b>, then panel commands: nothing the panel lacks, except the clipboard</td></tr>
+          <tr><td><span class="dot" style="background:var(--role-ctx)"></span>Context menu</td><td>right click: cut, copy, paste, then the panel commands that apply under the pointer</td><td><b>The clipboard first</b>, then panel commands: nothing the panel lacks, except the clipboard. In Prose, over a misspelled word, its spelling group alone comes before the clipboard</td></tr>
           <tr><td><span class="dot" style="background:var(--role-modes)"></span>Creation bar</td><td>insert text, a picture, a table, a shape, a chart, a comment</td><td><b>A mode</b>: creates, does not modify</td></tr>
           <tr><td><span class="dot" style="background:var(--role-file)"></span>Ambre menu ▾</td><td>home, import, export, print, versions</td><td><b>The file</b>: nothing visual</td></tr>
           <tr><td><span class="dot" style="background:var(--role-me)"></span>Avatar menu</td><td>account, settings, theme, sign out</td><td><b>Me</b></td></tr>
@@ -610,7 +624,7 @@ const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,marks:false,grid:true,heads:true,snap:false},
-  phoneSheet:null,kb:true,folds:{},lim:"none",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
+  phoneSheet:null,kb:true,folds:{},lim:"none",spell:false,settings:false,dict:["Ambre","Loro","Toile"],fixed:false,docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
@@ -966,7 +980,7 @@ const LIM_NOTES={
 };
 function accountMenu(pos){
   return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>${limSpace()}
-    <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
+    <button class="it" data-act="settings">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
     <button class="it" data-act="theme">${ic("moon")}Theme<span class="sub">${document.documentElement.dataset.theme==="dark"?"dark":document.documentElement.dataset.theme==="light"?"light":"system"}</span></button>
     <hr><button class="it">${ic("logout")}Sign out</button></div>`;
 }
@@ -974,10 +988,22 @@ function accountMenu(pos){
 /* context menu: the clipboard first, then commands whose home is the panel */
 function ctxItems(phone){
   const full=S.sel;
+  /* over a misspelled word, its spelling group heads the menu, above the clipboard (CHROME-634, PROSE-UI-464):
+     the suggestions in bold, Ignore all, Add to dictionary, then a separator */
+  const spell=S.spell&&S.app==="prose"&&!S.fixed?["members","member","embers"].map(w=>`<button class="it strong" role="menuitem" data-spell="pick" data-w="${w}">${w}</button>`).join("")
+    +`<button class="it" role="menuitem" data-spell="ignore">Ignore all</button><button class="it" role="menuitem" data-spell="add">Add to dictionary</button><hr>`:"";
   const item=(id,clip,off)=>{const c=CMD[id];return `<button class="it" role="menuitem" data-ctx="${id}"${clip?' data-clip="1"':""}${off?" disabled":""}>${ic(c.icon)}${c.name}${phone?"":kbdHTML(c.chord)}</button>`;};
   const clip=CLIP.map(id=>item(id,true,!full&&id!=="paste")).join("");
   const rest=full?`<hr>`+APP[S.app].ctx.map(id=>id==="|"?`<hr>`:item(id)).join(""):"";
-  return clip+rest+`<div class="note">${full?"After the clipboard, each row is also in the context panel.":"Nothing selected: only the clipboard applies."}</div>`;
+  return spell+clip+rest+`<div class="note">${spell?"Over a misspelled word, its spelling group comes first. While the suggestions load, one disabled row, Looking for suggestions…, holds the place of the first.":full?"After the clipboard, each row is also in the context panel.":"Nothing selected: only the clipboard applies."}</div>`;
+}
+function settingsHTML(){
+  const words=[...S.dict].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+  const list=words.length?`<ul>${words.map(w=>`<li><span>${w}</span><button data-act="dictrm" data-w="${w}" aria-label="Remove ${w}" title="Remove ${w}">${ic("x")}</button></li>`).join("")}</ul>`
+    :`<p class="empty">Add a word from the spelling menu of a document.</p>`;
+  return `<div class="scrim" data-act="closeset"><div class="setdlg" role="dialog" aria-label="Settings"><h2>Settings</h2>
+    <h3>Personal dictionary</h3>${list}
+    <div class="acts"><button class="it" data-act="closeset">Close</button></div></div></div>`;
 }
 function ctxMenu(){
   return `<div class="pop ctxmenu" role="menu" aria-label="Context menu" style="left:${S.ctx.x}px;top:${S.ctx.y}px" ${roleAttr("ctx","Context menu")}>${ctxItems(false)}</div>`;
@@ -1043,7 +1069,7 @@ function proseCanvas(phone){
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
     <h2>Meeting of 12<span class="fm-nb">&nbsp;</span>December</h2>
     <p><span class="dropcap">D</span>ear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
-    <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
+    <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new ${S.fixed?"members":`<span class="miss" data-miss>membres</span>`}.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
     ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee<span class="fm-br" aria-hidden="true"></span><br>Secretary<span class="tb">&nbsp;</span>A. Martin</p><p class="fm-empty"></p><div class="fm-break" aria-hidden="true"></div>`}
   </div>${!phone&&S.view.breaks?`<span class="pagelabel" role="status" aria-live="polite" aria-label="Page 1 of 2">1</span>`:""}</div>`;
 }
@@ -1117,6 +1143,7 @@ function desktop(){
     ${limOpen()?"":panel}
     ${S.ctx?ctxMenu():""}
     ${S.palette?paletteHTML():""}
+    ${S.settings?settingsHTML():""}
   </div>`;
 }
 
@@ -1285,6 +1312,11 @@ document.getElementById("sw-roles").addEventListener("click",()=>{S.roles=!S.rol
 stage.addEventListener("click",e=>{
   const t=e.target;
   if(lpFired){lpFired=false;return;}
+  const sp=t.closest("[data-spell]");
+  if(sp){const k=sp.dataset.spell;S.ctx=null;S.phoneSheet=null;S.spell=false;
+    if(k==="add"&&!S.dict.includes("membres"))S.dict.push("membres");
+    S.fixed=true;render();
+    flash(k==="pick"?`“${sp.dataset.w}” replaces the word, in one undo step.`:k==="ignore"?"Ignore all: the word is underlined nowhere else in this document, for this session.":"Added to the personal dictionary: no document underlines it again, on any of your devices. Settings lists it.");return;}
   const ci=t.closest("[data-ctx]");
   if(ci){if(!ci.disabled)runCtx(CMD[ci.dataset.ctx].name,!!ci.dataset.clip);return;}
   if(S.ctx){if(!t.closest(".ctxmenu")){S.ctx=null;render();}return;}
@@ -1296,6 +1328,10 @@ stage.addEventListener("click",e=>{
   if(a){const act=a.dataset.act;
     if(act==="export-sub"){if(S.dev==="phone"){S.menu=null;S.phoneSheet="export";}else S.sub=S.sub?null:"export";render();return;}
     if(act==="closepal"&&t.closest(".palette"))return;
+    if(act==="closeset"&&t.closest(".setdlg")&&!t.closest('button[data-act="closeset"]'))return;
+    if(act==="settings"){S.menu=null;S.settings=true;render();return;}
+    if(act==="closeset"){S.settings=false;render();return;}
+    if(act==="dictrm"){S.dict=S.dict.filter(w=>w!==a.dataset.w);if(a.dataset.w==="membres")S.fixed=false;render();return;}
     if(act==="pagesetup"){pageSetup();return;}
     if(act==="pop"){S.pop=S.pop===a.dataset.pop?null:a.dataset.pop;render();return;}
     if(act==="fold"){const k=a.dataset.sec;const cur=k in S.folds?S.folds[k]:a.dataset.def==="1";S.folds[k]=!cur;render();return;}
@@ -1337,7 +1373,9 @@ stage.addEventListener("contextmenu",e=>{
   }
   if(!t.closest(".content")||t.closest(".float")||t.closest(".ctxmenu"))return;
   e.preventDefault();
-  if(t.closest("[data-hit]")||S.app==="trame")S.sel=true; else S.sel=false;
+  S.spell=!!t.closest("[data-miss]");
+  if(S.spell)S.sel=false;
+  else if(t.closest("[data-hit]")||S.app==="trame")S.sel=true; else S.sel=false;
   const mr=document.getElementById("mock").getBoundingClientRect();
   openCtx(e.clientX-mr.left,e.clientY-mr.top);
 });
@@ -1394,8 +1432,11 @@ addEventListener("pointerup",()=>{if(!rdrag)return;const d=rdrag;rdrag=null;
     if(t){if(d.off)RULER.stops.splice(RULER.stops.indexOf(t),1);else t.at=d.at;}render();return;}
   d.mk.classList.remove("drag");d.band.classList.remove("dragging");});
 stage.addEventListener("pointerdown",e=>{
+  /* a long press on a misspelled word opens the same menu as a sheet (PROSE-UI-470) */
+  if(S.dev==="phone"&&S.app==="prose"&&e.target.closest("[data-miss]")){
+    lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.sel=false;S.spell=true;S.phoneSheet="ctx";render();},550);return;}
   if(S.dev!=="phone"||S.app==="prose"||!e.target.closest("[data-hit]"))return;
-  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.sel=true;S.phoneSheet="ctx";render();},550);
+  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.spell=false;S.sel=true;S.phoneSheet="ctx";render();},550);
 });
 ["pointerup","pointerleave","pointercancel","pointermove"].forEach(n=>stage.addEventListener(n,e=>{if(lpTimer&&(n!=="pointermove"||Math.abs(e.movementX)+Math.abs(e.movementY)>4)){clearTimeout(lpTimer);lpTimer=null;}}));
 stage.addEventListener("input",e=>{
@@ -1405,7 +1446,7 @@ stage.addEventListener("input",e=>{
 document.addEventListener("keydown",e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();S.palette=!S.palette;S.q="";S.hl=0;S.menu=null;render();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==="."){e.preventDefault();S.panel=!S.panel;render();return;}
-  if(e.key==="Escape"){if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();}return;}
+  if(e.key==="Escape"){if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView||S.settings){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;S.settings=false;render();}return;}
   /* typing returns to the text: the panel shows Text and Paragraph again */
   if(S.pageView&&!S.palette&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.("input,[contenteditable]")){S.pageView=false;render();return;}
   if(((e.shiftKey&&e.key==="F10")||e.key==="ContextMenu")&&!S.palette&&!e.target.closest?.("[contenteditable],input")){e.preventDefault();openCtxAtSelection();return;}

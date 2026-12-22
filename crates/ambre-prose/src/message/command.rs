@@ -517,6 +517,14 @@ pub enum ProseCommand {
         block_id: BlockId,
         range: Span<DocChar>,
     },
+    /// Add the misspelled word at `range` to the reader's personal
+    /// dictionary. The Logic thread writes it into the reader's settings,
+    /// and the document receives nothing (`PROSE-FEAT-043`,
+    /// `PROSE-FEAT-108`).
+    AddToDictionary {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
 
     // -- Footnotes (`features/ambre-spec-prose-footnotes.md`) --
     /// A note, and one call to it at `pos` in `block_id` (`PROSE-FEAT-099`).

@@ -39,7 +39,7 @@
 | `session` | How a person proves who they are, and how the relay keeps believing it for the next fifteen minutes. | implemented | 64 |  |
 | `text-input` | A text area that shows nothing, sits under the caret, and is the real keyboard focus of the canvas. | implemented | 15 |  |
 | `undo` | A user presses `Ctrl+Z` and their last action comes back. | implemented | 29 |  |
-| `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 70 |  |
+| `user-settings` | The choices one user makes for themselves, kept in one sealed document that follows them from device to device. | implemented | 73 |  |
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 15 |  |
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
@@ -58,7 +58,7 @@
 | `profile` | The avatar that stands for a user in every application: a picture the user chooses, or their initials on their identity colour. | partial | 10 |  |
 | `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 37 |  |
 | `server` | The one process every client talks to. | partial | 209 | 1 |
-| `shell` | Where each command of a document page lives. | partial | 331 | 2 |
+| `shell` | Where each command of a document page lives. | partial | 332 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 103 |  |
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 20 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 26 implemented, 22 partial, 2 design-only. 2619 contract rows, 18 loose.**
+**50 features: 26 implemented, 22 partial, 2 design-only. 2623 contract rows, 18 loose.**

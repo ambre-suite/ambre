@@ -6,6 +6,9 @@
 // (`SETTINGS-042`), and so does the side of the context panel
 // (`SETTINGS-057`). The devices of a call sit here too, so a person
 // chooses them out of a call (the Murmure calls spec, the devices).
+//
+// The personal dictionary closes it: the words a person added from the
+// spelling menu, each with its remove button (`SETTINGS-073`).
 // `Ctrl+,` opens the dialog on every page of the shell (`CHROME-314`).
 // ============================================================================
 
@@ -27,6 +30,7 @@ pub(crate) fn SettingsDialog(
     theme_sig: RwSignal<ambre_canvas::Theme>,
     to_logic: crate::outbox::ShellOutbox,
     panel_side: Option<RwSignal<ambre_chrome::DockSide>>,
+    account: RwSignal<Option<ambre_client_core::UserSettings>>,
 ) -> impl IntoView {
     let to_logic = StoredValue::new_local(to_logic);
     // The chord of the Settings entry opens the dialog from anywhere on the
@@ -115,6 +119,76 @@ pub(crate) fn SettingsDialog(
             });
         });
     });
+    // The words of the personal dictionary in alphabetical order, the case
+    // aside, so a person finds a word where they look for it.
+    let words = move || {
+        let mut words = account.with(|settings| {
+            settings
+                .as_ref()
+                .map(|settings| settings.dictionary.iter().cloned().collect::<Vec<_>>())
+                .unwrap_or_default()
+        });
+        words.sort_by_cached_key(|word| word.as_str().to_lowercase());
+        words
+    };
+    // A remove leaves the list at once; the Logic thread writes it into the
+    // sealed settings and its answer confirms the list (`SETTINGS-073`).
+    let remove = move |word: ambre_core::Validated<ambre_client_core::SpellWord>| {
+        account.update(|settings| {
+            if let Some(settings) = settings {
+                settings.dictionary.remove(&word);
+            }
+        });
+        to_logic.with_value(|outbox| {
+            outbox.send(LogicCommand::ChangeSetting {
+                change: ambre_client_core::SettingChange::DictionaryRemove(word),
+            });
+        });
+    };
+    let dictionary_title =
+        ambre_chrome::commands::tr!("Personal dictionary", "Dictionnaire personnel");
+    let dictionary = move || {
+        let listed = words();
+        if listed.is_empty() {
+            return view! {
+                <p class="ambre-settings-dictionary-empty">
+                    {ambre_chrome::commands::tr!(
+                        "Add a word from the spelling menu of a document.",
+                        "Ajoutez un mot depuis le menu d'orthographe d'un document."
+                    )}
+                </p>
+            }
+            .into_any();
+        }
+        view! {
+            <ul class="ambre-settings-dictionary-list">
+                {listed
+                    .into_iter()
+                    .map(|word| {
+                        let shown = word.as_str().to_owned();
+                        let label = Signal::stored(ambre_chrome::commands::trf!(
+                            "Remove {shown}",
+                            "Retirer {shown}"
+                        ));
+                        view! {
+                            <li class="ambre-settings-dictionary-word">
+                                <span class="ambre-settings-dictionary-text">{shown.clone()}</span>
+                                <ambre_chrome::IconButton
+                                    icon=icondata::LuX
+                                    label=label
+                                    look=ambre_chrome::IconLook::Ghost
+                                    size=ambre_chrome::ControlSize::Small
+                                    class="ambre-settings-dictionary-remove"
+                                    on_press=Callback::new(move |()| remove(word.clone()))
+                                />
+                            </li>
+                        }
+                    })
+                    .collect_view()}
+            </ul>
+        }
+        .into_any()
+    };
     // The names of the devices show once the browser lists them. So each opening reads the list
     // again, as the chevrons of a call do.
     Effect::new(move |_| {
@@ -143,6 +217,10 @@ pub(crate) fn SettingsDialog(
                 >
                     <h3>{ambre_chrome::commands::tr!("Call devices", "P\u{e9}riph\u{e9}riques de l'appel")}</h3>
                     <super::call_bar::DeviceChoices />
+                </section>
+                <section class="ambre-settings-dictionary" aria-label=dictionary_title>
+                    <h3>{dictionary_title}</h3>
+                    {dictionary}
                 </section>
                 <div class="ambre-dialog-actions">
                     <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close", "Fermer")}</button>

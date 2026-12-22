@@ -59,6 +59,9 @@ pub struct ProseView {
     pub(super) text_input: TextInput,
     /// The block the last announcement named.
     announced: Option<BlockId>,
+    /// The misspelled word the caret last announced, so a move inside it
+    /// says nothing again (`PROSE-UI-469`).
+    announced_misspelling: Option<ambre_prose::ui::a11y::AnnouncedWord>,
     pub(super) fatal: bool,
     /// The five figures as the status bar slot shows them.
     figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
@@ -152,6 +155,7 @@ impl ProseView {
             dirty: true,
             text_input,
             announced: None,
+            announced_misspelling: None,
             fatal: false,
             figures,
             shown: None,
@@ -589,8 +593,8 @@ impl ProseView {
         if self.annotations.hovered.get_untracked() != hovered {
             self.annotations.hovered.set(hovered);
         }
-        // The spelling popover follows the view the same way: a pick, a
-        // press elsewhere or a check that clears the word closes it.
+        // The word the page menu names follows the view the same way. A
+        // pick, a press elsewhere or a check that clears the word ends it.
         if self.annotations.spelling.get_untracked() != self.state.spelling {
             self.annotations.spelling.set(self.state.spelling.clone());
         }
@@ -634,17 +638,32 @@ impl ProseView {
     /// block says nothing. A block no layout carries yet is announced once one
     /// does, on a later frame.
     fn announce_caret_block(&mut self) {
+        // One live region takes one text, so a caret that enters a new block
+        // on a misspelled word hears both in one announcement.
+        let mut said: Vec<String> = Vec::new();
         let at = self.state.cursor.map(|c| c.block_id);
-        if at == self.announced {
-            return;
-        }
-        match self.state.caret_announcement() {
-            Some((block, text)) => {
-                self.text_input.announce(&text);
-                self.announced = Some(block);
+        if at != self.announced {
+            match self.state.caret_announcement() {
+                Some((block, text)) => {
+                    said.push(text);
+                    self.announced = Some(block);
+                }
+                None if at.is_none() => self.announced = None,
+                None => {}
             }
-            None if at.is_none() => self.announced = None,
-            None => {}
+        }
+        // A caret that enters a misspelled word hears it as such, after its
+        // block (`PROSE-UI-469`).
+        let misspelled = self.state.misspelling_announcement();
+        let word = misspelled.as_ref().map(|(word, _)| *word);
+        if word != self.announced_misspelling {
+            self.announced_misspelling = word;
+            if let Some((_, text)) = misspelled {
+                said.push(text);
+            }
+        }
+        if !said.is_empty() {
+            self.text_input.announce(&said.join(". "));
         }
     }
 

@@ -4304,3 +4304,108 @@ fn a_failed_open_reaches_the_ui_naming_its_document() {
         "the failed open was told as {told:?}"
     );
 }
+
+/// `SETTINGS-071`: Add to dictionary writes the word into
+/// the reader's settings, and clears it in every open document, an English
+/// and a French one alike. No command to Sync names the word in the clear.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document() {
+    use ambre_prose::message::{DocChar, ProseCommand, ProseEvent};
+    let (mut state, ui, sync) = harness();
+    let mut thread = converter_thread(&mut state);
+    let mut opened = Vec::new();
+    for (locale, family) in [
+        ("en", ambre_core::ConverterFamily::SpellEn),
+        ("fr", ambre_core::ConverterFamily::SpellFr),
+    ] {
+        let document_id = Id::<Document>::mint();
+        state.open_with_identity(document_id, DocType::Prose);
+        state.answer_pass();
+        let block = match &state.docs.get(&document_id).expect("a live document").state {
+            DocState::Prose(prose) => prose.root_blocks()[0],
+            other => panic!("the registry opened {other:?}"),
+        };
+        for command in [
+            ProseCommand::SetDocumentLocale {
+                locale: ambre_client_core::DocumentLocale::parse(locale).expect("a tag"),
+            },
+            ProseCommand::InsertText {
+                block_id: block,
+                pos: ambre_core::index::Pos::<DocChar>::ZERO,
+                text: "zorglub".to_owned(),
+            },
+        ] {
+            state.handle_logic_command(LogicCommand::App {
+                document_id,
+                command: AppCommand::Prose(command),
+            });
+        }
+        state.answer_pass();
+        state.handle_logic_event(LogicEvent::ConverterFetched {
+            family,
+            module: ambre_core::Payload::new(Vec::new()),
+        });
+        thread.serve();
+        state.take_converted();
+        state.answer_pass();
+        opened.push((document_id, block));
+    }
+    let underlined: Vec<_> = ui
+        .try_iter()
+        .filter_map(|event| match event {
+            UiEvent::Viewport {
+                event: AppEvent::Prose(ProseEvent::Misspelled { block_id, ranges }),
+                ..
+            } => Some((block_id, ranges.len())),
+            _ => None,
+        })
+        .collect();
+    for (_, block) in &opened {
+        assert!(
+            underlined.contains(&(*block, 1)),
+            "each document underlines it"
+        );
+    }
+    let _: Vec<SyncCommand> = sync.try_iter().collect();
+
+    let (document_id, block) = opened[0];
+    state.handle_logic_command(LogicCommand::App {
+        document_id,
+        command: AppCommand::Prose(ProseCommand::AddToDictionary {
+            block_id: block,
+            range: ambre_core::index::Span::<DocChar>::from_usize_range(0..7),
+        }),
+    });
+    thread.serve();
+    state.take_converted();
+    state.answer_pass();
+    let cleared: Vec<_> = ui
+        .try_iter()
+        .filter_map(|event| match event {
+            UiEvent::Viewport {
+                event: AppEvent::Prose(ProseEvent::Misspelled { block_id, ranges }),
+                ..
+            } if ranges.is_empty() => Some(block_id),
+            _ => None,
+        })
+        .collect();
+    for (_, block) in &opened {
+        assert!(cleared.contains(block), "each document clears it");
+    }
+    let word =
+        ambre_core::Validated::<ambre_client_core::SpellWord>::parse("zorglub").expect("a word");
+    assert!(
+        state
+            .held_settings
+            .iter()
+            .any(|change| *change == ambre_client_core::SettingChange::DictionaryAdd(word.clone())),
+        "the word waits for the settings document"
+    );
+    for cmd in sync.try_iter() {
+        assert!(
+            !format!("{cmd:?}").contains("zorglub"),
+            "no command to Sync names the word"
+        );
+    }
+}

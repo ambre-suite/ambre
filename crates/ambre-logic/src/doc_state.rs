@@ -411,6 +411,18 @@ impl DocState {
         }
     }
 
+    /// Hand the document the reader's personal dictionary. Only Prose checks
+    /// spelling (`SETTINGS-071`).
+    pub(super) fn set_personal_dictionary(
+        &mut self,
+        dictionary: &ambre_client_core::PersonalDictionary,
+    ) {
+        match self {
+            DocState::Prose(state) => state.set_personal_dictionary(dictionary),
+            DocState::Trame(_) | DocState::Toile(_) => {}
+        }
+    }
+
     /// The command that writes `locale` into this document's register.
     pub(super) fn locale_command(&self, locale: ambre_client_core::DocumentLocale) -> AppCommand {
         match self {

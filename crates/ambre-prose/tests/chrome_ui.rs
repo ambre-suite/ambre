@@ -617,83 +617,83 @@ async fn a_stop_pulled_off_the_ruler_hands_back_a_removal() {
     root.remove();
 }
 
-/// `PROSE-UI-248`: the spelling popover sits under the pressed word, says it
-/// is looking up until the corrections arrive, then lists them. A pick and
-/// the Ignore button each hand their intent, naming the word's range, back to
-/// the view. The DOM sends no command.
+/// `PROSE-UI-464`, `PROSE-UI-465`, `CHROME-634`: over a misspelled word the
+/// page menu opens on its spelling group. The wait row comes first, then the
+/// suggestions in bold. Ignore all and Add to dictionary follow, then a
+/// separator and the clipboard.
 #[wasm_bindgen_test]
-async fn the_spelling_popover_lists_the_corrections_and_hands_back_a_pick() {
+fn the_spelling_group_heads_the_page_menu_in_bold() {
+    use ambre_chrome::{Availability, MenuEntry, RowWeight};
     use ambre_convert::spelling::SpellWord;
     use ambre_core::Validated;
     use ambre_core::index::Span;
     use ambre_prose::message::DocChar;
-    use ambre_prose::ui::annotate::{Offered, SpellingPopover};
+    use ambre_prose::ui::annotate::{Offered, SpellingMenu};
+    use ambre_prose::ui::commands as c;
 
-    let signals = ProseSignals::new();
-    signals.canvas_origin.set(origin());
     let block_id = ambre_prose::logic::outcome::block_id(loro::TreeID::new(1, 0));
     let range = Span::<DocChar>::new(Pos::<DocChar>::new(2), Pos::<DocChar>::new(9));
-    let open = |suggestions| SpellingPopover {
+    let menu = |suggestions| SpellingMenu {
         block_id,
         range,
-        rect: ScreenRect {
-            x0: Px::<View>::new(100.0),
-            y0: Px::<View>::new(200.0),
-            x1: Px::<View>::new(150.0),
-            y1: Px::<View>::new(220.0),
-        },
         suggestions,
     };
-    let root =
-        mount_in_container(move || view! { <chrome::ProseSpellingPopover signals=signals /> });
-    leptos::task::tick().await;
-    assert!(
-        one(&root, ".ambre-prose-spelling").is_none(),
-        "nothing pressed"
-    );
+    let rows = |entries: &[MenuEntry]| -> Vec<(String, RowWeight, Availability)> {
+        entries
+            .iter()
+            .filter_map(|e| match e {
+                MenuEntry::Item(item) => {
+                    Some((item.label().to_owned(), item.weight(), item.availability()))
+                }
+                MenuEntry::Separator => {
+                    Some(("-".to_owned(), RowWeight::Regular, Availability::Enabled))
+                }
+                MenuEntry::Note(_) => None,
+            })
+            .collect()
+    };
+    let (on, off) = (Availability::Enabled, Availability::Disabled);
+    let (bold, plain) = (RowWeight::Strong, RowWeight::Regular);
 
-    signals.spelling.set(Some(open(Offered::Waiting)));
-    leptos::task::tick().await;
-    let r = one(&root, ".ambre-prose-spelling")
-        .unwrap()
-        .get_bounding_client_rect();
-    // Under the word: its corner moved onto the page, 4 pixels below it.
-    assert_eq!((r.left() as f32, r.top() as f32), (140.0, 254.0));
-    assert!(one(&root, ".ambre-prose-spelling-waiting").is_some());
+    let waiting =
+        chrome::context_entries(chrome::MenuSelection::Caret, Some(&menu(Offered::Waiting)));
+    let head: Vec<_> = rows(&waiting).into_iter().take(5).collect();
+    assert_eq!(
+        head,
+        [
+            ("Looking for suggestions...".to_owned(), plain, off),
+            ("Ignore all".to_owned(), plain, on),
+            ("Add to dictionary".to_owned(), plain, on),
+            ("-".to_owned(), plain, on),
+            ("Cut".to_owned(), plain, off),
+        ]
+    );
 
     let receive = Validated::<SpellWord>::parse("receive").unwrap();
     let relieve = Validated::<SpellWord>::parse("relieve").unwrap();
-    signals
-        .spelling
-        .set(Some(open(Offered::Ready(vec![receive.clone(), relieve]))));
-    leptos::task::tick().await;
-    let picks = all(&root, ".ambre-prose-spelling-pick");
-    assert_eq!(picks.len(), 2);
-    assert_eq!(picks[0].text_content().as_deref(), Some("receive"));
-    picks[0].click();
-    assert_eq!(
-        signals.intent.get_untracked(),
-        Some(AnnotationIntent::Correct {
-            block_id,
-            range,
-            replacement: receive,
-        })
+    let ready = chrome::context_entries(
+        chrome::MenuSelection::Caret,
+        Some(&menu(Offered::Ready(vec![receive, relieve]))),
     );
-    let ignore = one(&root, ".ambre-prose-spelling-ignore").unwrap();
-    assert_eq!(ignore.text_content().as_deref(), Some("Ignore"));
-    ignore.click();
+    let head: Vec<_> = rows(&ready).into_iter().take(3).collect();
     assert_eq!(
-        signals.intent.get_untracked(),
-        Some(AnnotationIntent::Ignore { block_id, range })
+        head,
+        [
+            ("receive".to_owned(), bold, on),
+            ("relieve".to_owned(), bold, on),
+            ("Ignore all".to_owned(), plain, on),
+        ]
     );
+    let none = chrome::context_entries(
+        chrome::MenuSelection::Caret,
+        Some(&menu(Offered::Ready(Vec::new()))),
+    );
+    assert_eq!(rows(&none)[0], ("No suggestions".to_owned(), plain, off));
 
-    signals.spelling.set(Some(open(Offered::Ready(Vec::new()))));
-    leptos::task::tick().await;
-    assert!(one(&root, ".ambre-prose-spelling-none").is_some());
-    signals.spelling.set(None);
-    leptos::task::tick().await;
-    assert!(one(&root, ".ambre-prose-spelling").is_none(), "closed");
-    root.remove();
+    assert!(
+        matches!(&ready[0], MenuEntry::Item(first) if first.command() == c::SPELL_PICKS[0]),
+        "the first suggestion runs the first pick"
+    );
 }
 
 /// `PROSE-UI-364`, `PROSE-UI-365`: the Go chip sits under the reference or

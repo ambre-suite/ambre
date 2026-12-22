@@ -45,6 +45,8 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-025` | `INV` | The side of the context panel MUST be a setting of the account. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-026` | `INV` | The fold of the context panel MUST be a setting of the account, one value per application. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-027` | `INV` | The number convention of a reader and their own locale MUST be settings of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
+| `SETTINGS-071` | `INV` | The personal dictionary MUST be a setting of the account, one entry per word in the Prose section, so two devices that add two words apart keep both. | this spec section 3, the catalogue; `features/ambre-spec-prose-spell-check.md`, `PROSE-FEAT-043` | `ambre_client_core::dictionary::tests::each_word_takes_its_own_key_under_a_frozen_prefix`; `ambre_logic::settings::tests::two_devices_that_add_two_words_apart_keep_both` -- and a word removed on one device and kept on the other converges on one state; `ambre_logic::settings::tests::held_changes_keep_one_entry_per_word` -- an add then a remove of one word hold one change; `ambre_logic::dispatch::tests::add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document` -- the add from the page menu lands there, and no sync command names the word | none | verified |
+| `SETTINGS-072` | `INV` | The personal dictionary MUST hold at most 1 000 words. An add past that count MUST change nothing. | this spec section 3, the catalogue; `SETTINGS-006` | `ambre_client_core::dictionary::tests::an_add_past_the_cap_changes_nothing`; `ambre_logic::settings::tests::a_full_personal_dictionary_stays_within_the_byte_budget` | none | verified |
 | `SETTINGS-068` | `INV` | The notification level and the sidebar visibility of each channel MUST be settings of the account, one entry per channel in the Murmure section. | this spec section 3, the catalogue; `5-Murmure/features/ambre-spec-murmure-sidebar.md section 3`, mute and hide | `ambre_client_core::channel_settings::tests::each_channel_entry_takes_its_own_key_under_a_frozen_prefix` -- one key per channel under a frozen prefix, which no static key of the section starts with; `ambre_logic::settings::tests::two_devices_that_mute_and_hide_two_channels_apart_keep_both`; `ambre_logic::settings::tests::a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget` | none | verified |
 | `SETTINGS-059` | `INV` | The held changes MUST number at most one per setting of the catalogue, the later change of a setting replacing the earlier. | this spec section 3, a change before the name; `SETTINGS-004` | `ambre_logic::settings::tests::held_changes_keep_one_entry_per_setting_in_the_order_of_the_last` -- every setting changed fifty times leaves one entry each, in the order of the last change; `ambre_logic::settings::tests::held_changes_keep_one_entry_per_channel_and_kind` -- one entry per channel and kind | none | verified |
 | `SETTINGS-028` | `INV` | The boot hint MUST carry the theme and the interface language, and no other setting. | this spec section 3, the boot | type-level -- `BootHint` holds the theme and the interface language alone | none | verified |
@@ -92,6 +94,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-012` | `POST` | A change MUST reach every other signed-in device of the user as a delta of the settings document. | this spec section 3, the merge | `ambre_logic::settings::tests::a_change_reaches_the_other_device_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` -- a second device takes the delta | none | verified |
 | `SETTINGS-041` | `POST` | Once the settings document answers, the side and the fold of the context panel MUST follow the account on every device. | this spec section 3, the catalogue; `SETTINGS-025`; `SETTINGS-026` | `ambre_app::shell::panel::tests::the_side_and_the_fold_follow_the_account` -- wasm tier, the account moves the panel, a change of the person reaches it, and no value of the account is written back; `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, the fold across two devices of one account | none | verified |
 | `SETTINGS-057` | `POST` | On a page with a context panel, a pick in the side control of the settings dialog MUST dock the panel to that side and write the side to the account. | this spec section 3, the catalogue; `SETTINGS-041`; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_sets_the_side_of_the_panel` -- wasm tier, a press on the left segment docks the panel left, checks the segment and sends one change of the side; `ambre_app::shell::settings_dialog::tests::a_page_with_no_panel_shows_no_side_control` -- wasm tier | none | verified |
+| `SETTINGS-073` | `POST` | The Personal dictionary section of the settings dialog MUST list the words of the account in alphabetical order, and a press on the remove of a word MUST send the removal of that word alone. | this spec section 3, the catalogue; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_lists_the_personal_dictionary_and_removes_a_word` -- wasm tier | none | verified |
 | `SETTINGS-046` | `POST` | A change of the interface language MUST reach the boot hint of every other signed-in device of the user. | this spec section 3, the boot; `SETTINGS-024`; `SETTINGS-037` | `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, two devices of one account, one way and back, the language picked in the avatar menu | none | verified |
 | `SETTINGS-035` | `POST` | A change made while the socket is down MUST reach the relay once the socket is back. | this spec section 3, the merge; `RESID-019` | `ambre_logic::settings_flow::tests::a_change_made_while_the_socket_is_down_leaves_once_it_is_back` -- in the page, the change past the last echo leaves again; `ambre_logic::settings_flow::tests::a_change_left_offline_by_an_earlier_page_leaves_at_the_next_open` -- after a reload, the local copy sends it under the nonce of its session once the replay is in | none | verified |
 | `SETTINGS-036` | `POST` | Changes made within one coalescing delay MUST leave the device as one delta. | this spec section 3, the budget; `ambre-spec-budgets.md section 8` | `ambre_logic::settings::tests::a_burst_of_writes_leaves_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` | none | verified |
@@ -117,7 +120,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 70 `verified`.
+* **Verification.** 73 `verified`.
 
 ---
 
@@ -270,11 +273,12 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | the reader's own locale | `locale` | a BCP 47 tag, or none | the browser's language at the first run | `ambre-spec-locale.md` |
 | number convention | `locale` | `document`, `type-mine`, `all-mine` | `type-mine` | `ambre-spec-locale.md` |
 | ruler above the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-ruler.md` |
+| a word of the personal dictionary, one entry per word, under the key `dictionary.` then the word | `prose` | `added`, `removed` | `removed`: the word is not in it | `features/ambre-spec-prose-spell-check.md` |
 | snap of the gestures on a board | `toile` | `off`, `on` | `off` | `3-Toile/features/ambre-spec-toile-viewport.md` |
 | notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `MURMURE-267` | `features/ambre-spec-murmure-notifications.md` |
 | visibility of a channel in the sidebar, one per channel | `murmure` | `shown`, `hidden` | `shown` | `features/ambre-spec-murmure-sidebar.md` |
 | formatting marks over the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-formatting-marks.md` |
-| the rest of the Murmure layout, the macro approvals, the personal dictionary | `murmure`, `macros`, `prose` | the rule of each owner | the rule of each owner | the owner of each section |
+| the rest of the Murmure layout, the macro approvals | `murmure`, `macros` | the rule of each owner | the rule of each owner | the owner of each section |
 | no entry yet | `trame` | -- | -- | the Trame engine |
 
 Each application has a section, even one that holds no setting yet. A section with no entry is an
@@ -301,6 +305,19 @@ a command reads the title of that command, not words of its own. A change of
 language reloads the page once the local copy holds it (`SETTINGS-048`). The change leaves for
 the relay after the coalescing delay, as any change does. The copy opens before the relay answers,
 so the reloaded page keeps the new language over an earlier one the relay replays (`SETTINGS-049`).
+
+**The personal dictionary.** Each word is an entry of its own, so the merge of two devices keeps
+every word each one added (`SETTINGS-071`). A removal writes `removed` under the word, and the
+later write of the CRDT order wins, as for any entry. The dictionary holds at most 1 000 words
+(`SETTINGS-072`). A word holds at most 64 code points, so a full dictionary stays far under the
+budget of `SETTINGS-006`.
+
+The settings dialog lists the words in alphabetical order, each with a remove button
+(`SETTINGS-073`). An add happens in the Prose page menu, never in the dialog.
+
+| Value | Figure | Reason |
+| :--- | :--- | :--- |
+| the most words of the personal dictionary | 1 000 | a reader adds names and terms of a trade, tens or hundreds of words. 1 000 words of 64 code points stay well under the budget of `SETTINGS-006`. Proposed on 2026-12-22, for the owner to confirm |
 
 **The width stays on the device.** A width in CSS pixels takes another share of each screen. So
 300 px is a quarter of a laptop and a tenth of a large monitor. The width lives in the local store of the

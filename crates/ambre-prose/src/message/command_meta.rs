@@ -250,6 +250,9 @@ impl fmt::Debug for ProseCommand {
                 replacement,
             } => fields!("CorrectSpelling", block_id, range, replacement),
             Self::IgnoreSpelling { block_id, range } => fields!("IgnoreSpelling", block_id, range),
+            Self::AddToDictionary { block_id, range } => {
+                fields!("AddToDictionary", block_id, range)
+            }
             Self::InsertFootnote {
                 block_id,
                 pos,
@@ -393,6 +396,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SuggestSpelling { .. }
             | Self::CorrectSpelling { .. }
             | Self::IgnoreSpelling { .. }
+            | Self::AddToDictionary { .. }
             | Self::InsertFootnote { .. }
             | Self::EditFootnote { .. }
             | Self::DeleteFootnote { .. }
@@ -442,6 +446,7 @@ impl ProseCommand {
                 | Self::FindClose
                 | Self::SuggestSpelling { .. }
                 | Self::IgnoreSpelling { .. }
+                | Self::AddToDictionary { .. }
                 | Self::FollowCrossRef { .. }
                 | Self::RetryImageLoad { .. }
         ) && match self {
@@ -543,6 +548,7 @@ impl ProseCommand {
             Self::SuggestSpelling { .. } => "asking for spelling suggestions",
             Self::CorrectSpelling { .. } => "correcting the spelling",
             Self::IgnoreSpelling { .. } => "ignoring the word",
+            Self::AddToDictionary { .. } => "adding the word to the dictionary",
             Self::InsertFootnote { .. } => "inserting a footnote",
             Self::EditFootnote { .. } => "editing the footnote",
             Self::DeleteFootnote { .. } => "deleting the footnote",

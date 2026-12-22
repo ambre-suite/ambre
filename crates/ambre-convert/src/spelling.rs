@@ -8,7 +8,7 @@
 //! word sits.
 
 use ambre_core::index::Axis;
-use ambre_core::{ConverterFamily, Count, NarrowCount, Rule, Validated};
+use ambre_core::{ConverterFamily, Count, NarrowCount, Validated};
 use serde::{Deserialize, Serialize};
 
 /// The dictionaries the suite ships, one spelling module each.
@@ -42,40 +42,10 @@ impl Dictionary {
     }
 }
 
-/// The rule of a word a module checks or suggests: a text of one to
-/// [`MAX_WORD_CHARS`] code points with no control character. A suggestion
-/// may hold a space or a hyphen, as `he lo` does, so the rule admits both.
-pub enum SpellWord {}
-
-/// The code points of a word.
-pub enum WordChars {}
-
-impl NarrowCount for WordChars {
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("WordCharCount");
-}
-
-/// The longest word the checker reads, in code points. A longer run of
-/// letters is no word of any dictionary, and a check skips it.
-pub const MAX_WORD_CHARS: Count<WordChars> = Count::new(64);
-
-/// A text that is no word: empty, too long, or holding a control character.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
-#[error("a word holds one to 64 characters and no control character")]
-pub struct NotAWord;
-
-impl Rule for SpellWord {
-    type Error = NotAWord;
-
-    fn admit(text: String) -> Result<String, NotAWord> {
-        let chars = Count::<WordChars>::of(text.chars().count());
-        if !chars.is_zero() && chars <= MAX_WORD_CHARS && !text.chars().any(char::is_control) {
-            Ok(text)
-        } else {
-            Err(NotAWord)
-        }
-    }
-}
+/// The word a module checks or suggests, its count and its limit. They live
+/// below this crate, because the personal dictionary of the user settings
+/// holds the same word (`SETTINGS-071`).
+pub use ambre_client_core::dictionary::{MAX_WORD_CHARS, NotAWord, SpellWord, WordChars};
 
 /// The position of a word in the list a check hands the module.
 #[derive(Debug, PartialEq, Eq)]
