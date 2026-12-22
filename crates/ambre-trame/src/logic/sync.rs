@@ -320,6 +320,7 @@ impl TrameState {
             return Vec::new();
         }
         let imported = self.take_imported();
+        let written = imported.cells_of(&self.active_sheet);
         let mut events = if self.carries(&imported) {
             tracing::info!("[Logic] {origin} merged, carried");
             self.carry_after_merge(&imported)
@@ -332,6 +333,9 @@ impl TrameState {
             events.push(self.locale_state_event());
             events.push(TrameEvent::DataReset);
         }
+        // A peer's write stays applied whatever local rule it breaks, and
+        // the reader is told (`TRAME-FEAT-022`, `TRAME-FEAT-050`).
+        events.extend(self.remote_validation_warning(&written));
         events
     }
 

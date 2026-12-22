@@ -3,6 +3,8 @@
 // the data validations, the conditional formats and the personal filter views.
 
 use super::*;
+use crate::message::{ValidationKind, ValidationOnInvalid};
+use ambre_bus::CellRect;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) {
     state.handle_command(TrameCommand::SetCellText {
@@ -182,4 +184,285 @@ fn a_subtotal_reads_the_filter_of_the_sheet_it_names() {
     let two = second_sheet_id(&reloaded);
     reloaded.handle_command(TrameCommand::ActivateSheet { sheet_id: two });
     assert_eq!(read_cell(&mut reloaded, 0, 0), "3");
+}
+
+/// Attach `kind` to `range` of the default sheet.
+fn validate(
+    state: &mut TrameState,
+    range: (u32, u32, u32, u32),
+    kind: ValidationKind,
+    on_invalid: ValidationOnInvalid,
+) -> TrameOutcome {
+    let (r1, c1, r2, c2) = range;
+    state.handle_command(TrameCommand::AddValidation {
+        sheet_id: default_sheet(),
+        range: CellRect::spanning(
+            CellPos::new(Pos::<Row>::new(r1), Pos::<Col>::new(c1)),
+            CellPos::new(Pos::<Row>::new(r2), Pos::<Col>::new(c2)),
+        ),
+        kind,
+        on_invalid,
+        message: String::new(),
+    })
+}
+
+/// A list of the words `a` and `b`.
+fn a_or_b() -> ValidationKind {
+    ValidationKind::List(vec!["a".to_owned(), "b".to_owned()])
+}
+
+/// The number range from `min` to `max`, both ends admitted.
+fn between(min: f64, max: f64) -> crate::message::NumberBounds {
+    let n = |v| ambre_core::Bounded::<crate::message::CellFloat>::new(v).expect("finite");
+    crate::message::NumberBounds::new(n(min), n(max)).expect("lowest first")
+}
+
+/// The message of the first validation event of `out`, if any.
+fn validation_message(out: &TrameOutcome) -> Option<(bool, String)> {
+    out.display.iter().find_map(|e| match e {
+        TrameEvent::ValidationError { message, .. } => Some((true, message.clone())),
+        TrameEvent::ValidationWarning { message, .. } => Some((false, message.clone())),
+        _ => None,
+    })
+}
+
+/// A `Reject` rule refuses the write, names the rule, emits no delta and
+/// leaves the cell as it was, through both write paths (`TRAME-FEAT-020`,
+/// `TRAME-FEAT-047`).
+#[test]
+fn a_reject_rule_blocks_the_write_and_names_the_rule() {
+    let mut state = TrameState::new();
+    set(&mut state, 0, 0, "a");
+    validate(
+        &mut state,
+        (0, 0, 9, 0),
+        a_or_b(),
+        ValidationOnInvalid::Reject,
+    );
+    let out = state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "c".to_owned(),
+    });
+    assert!(out.update.is_none(), "no delta");
+    assert_eq!(validation_message(&out), Some((true, "a, b".to_owned())));
+    assert_eq!(read_raw(&mut state, 0, 0), "a", "the cell keeps its text");
+
+    // The edit session path takes the same gate; a value of the list,
+    // whatever its case, passes.
+    state.handle_command(TrameCommand::BeginCellEdit {
+        session: crate::logic::test_support::session(1),
+        row: Pos::<Row>::new(3),
+        col: Pos::<Col>::new(0),
+    });
+    let out = state.handle_command(TrameCommand::CommitCellEdit {
+        session: crate::logic::test_support::session(1),
+        text: "zz".to_owned(),
+    });
+    assert!(out.update.is_none() && validation_message(&out).is_some());
+    assert_eq!(read_raw(&mut state, 3, 0), "");
+    let out = state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(3),
+        col: Pos::<Col>::new(0),
+        text: "B".to_owned(),
+    });
+    assert!(out.update.is_some() && validation_message(&out).is_none());
+    // A cell outside the range takes anything.
+    set(&mut state, 10, 0, "c");
+    assert_eq!(read_raw(&mut state, 10, 0), "c");
+}
+
+/// A `Warn` rule writes the value and warns beside it; an `Info` rule writes
+/// it and says nothing (`TRAME-FEAT-021`).
+#[test]
+fn a_warn_rule_writes_and_warns() {
+    let mut state = TrameState::new();
+    validate(
+        &mut state,
+        (0, 0, 0, 0),
+        ValidationKind::NumberRange {
+            limits: between(1.0, 10.0),
+            bounds: crate::message::RangeBounds::Inclusive,
+        },
+        ValidationOnInvalid::Warn,
+    );
+    validate(
+        &mut state,
+        (0, 1, 0, 1),
+        a_or_b(),
+        ValidationOnInvalid::Info,
+    );
+    let out = state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "11".to_owned(),
+    });
+    assert!(out.update.is_some(), "the write lands");
+    assert_eq!(
+        validation_message(&out),
+        Some((false, "1 <= x <= 10".to_owned()))
+    );
+    assert_eq!(read_cell(&mut state, 0, 0), "11");
+    let out = state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(1),
+        text: "c".to_owned(),
+    });
+    assert!(out.update.is_some() && validation_message(&out).is_none());
+}
+
+/// Each stored kind admits what it names and refuses the rest; a clear and
+/// a formula pass.
+#[test]
+fn each_validation_kind_admits_what_it_names() {
+    use crate::message::RangeBounds::{Exclusive, Inclusive};
+    let mut state = TrameState::new();
+    let kinds = [
+        ValidationKind::NumberRange {
+            limits: between(0.0, 1.0),
+            bounds: Exclusive,
+        },
+        ValidationKind::NumberInteger {
+            limits: between(1.0, 5.0),
+            bounds: Inclusive,
+        },
+        ValidationKind::TextLength {
+            min: Some(ambre_core::index::Len::new(2)),
+            max: Some(ambre_core::index::Len::new(3)),
+        },
+    ];
+    let cases: [(&[&str], &[&str]); 3] = [
+        (&["0.5"], &["0", "1", "x"]),
+        (&["1", "5"], &["2.5", "6", "x"]),
+        (&["ab", "abc"], &["a", "abcd"]),
+    ];
+    for (col, (kind, (good, bad))) in (0..).zip(kinds.into_iter().zip(cases)) {
+        validate(
+            &mut state,
+            (0, col, 9, col),
+            kind,
+            ValidationOnInvalid::Reject,
+        );
+        for (row, text) in (0..).zip(good.iter().chain(["=1/0", ""].iter())) {
+            let out = state.handle_command(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(row),
+                col: Pos::<Col>::new(col),
+                text: (*text).to_owned(),
+            });
+            assert!(validation_message(&out).is_none(), "{text} passes");
+        }
+        for text in bad.iter() {
+            let out = state.handle_command(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(5),
+                col: Pos::<Col>::new(col),
+                text: (*text).to_owned(),
+            });
+            assert!(out.update.is_none(), "{text} is refused");
+        }
+    }
+}
+
+/// A peer's write that breaks a local rule is applied, and the reader is
+/// warned (`TRAME-FEAT-022`, `TRAME-FEAT-049`, `TRAME-FEAT-050`).
+#[test]
+fn a_peer_write_against_a_rule_lands_and_warns() {
+    let mut base = TrameState::new();
+    validate(
+        &mut base,
+        (0, 0, 9, 0),
+        a_or_b(),
+        ValidationOnInvalid::Reject,
+    );
+    let (mut a, mut b) = two_peers(&base);
+    // The peer runs a build with no gate: it writes the entry directly.
+    let key = b
+        .index
+        .key_at(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)))
+        .expect("the rule materialized A1");
+    b.doc
+        .get_map(
+            crate::logic::SheetContainer::of(crate::logic::SheetRoot::Cells, &default_sheet())
+                .as_str(),
+        )
+        .insert(key.as_str(), "zz")
+        .expect("the entry");
+    b.doc.commit();
+    let delta = b.flush_delta().expect("a delta");
+    let events = a.apply_remote(&delta);
+    assert_eq!(read_raw(&mut a, 0, 0), "zz", "the delta is applied");
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            TrameEvent::ValidationWarning { message, .. } if message == "a, b"
+        )),
+        "the reader is warned"
+    );
+}
+
+/// A rule over a whole column materializes its first cell alone and survives
+/// a reload. A second rule over it replaces it, and a removal leaves none
+/// (`TRAME-FEAT-020`).
+#[test]
+fn a_rule_is_stored_whole_and_replaced_by_an_overlap() {
+    let mut state = TrameState::new();
+    validate(
+        &mut state,
+        (0, 2, crate::TOTAL_ROWS.get() - 1, 2),
+        a_or_b(),
+        ValidationOnInvalid::Reject,
+    );
+    assert!(state.index.row_len().get() <= 1, "one line materialized");
+    let mut reloaded = TrameState::new();
+    reloaded
+        .import_snapshot(&state.export_snapshot())
+        .expect("the snapshot reads");
+    let out = reloaded.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(99_999),
+        col: Pos::<Col>::new(2),
+        text: "c".to_owned(),
+    });
+    assert!(
+        validation_message(&out).is_some(),
+        "the rule reaches the last row"
+    );
+    validate(
+        &mut reloaded,
+        (5, 2, 5, 2),
+        a_or_b(),
+        ValidationOnInvalid::Warn,
+    );
+    assert_eq!(reloaded.validations().len(), 1, "the overlap replaced it");
+    let out = reloaded.handle_command(TrameCommand::RemoveValidation {
+        sheet_id: default_sheet(),
+        range: CellRect::cell(CellPos::new(Pos::<Row>::new(5), Pos::<Col>::new(2))),
+    });
+    assert!(out.update.is_some());
+    assert!(reloaded.validations().is_empty());
+}
+
+/// A kind this build does not store, and a sheet off screen, are refused.
+#[test]
+fn an_unstored_kind_or_an_off_screen_sheet_is_refused() {
+    let mut state = TrameState::new();
+    let out = validate(
+        &mut state,
+        (0, 0, 0, 0),
+        ValidationKind::Regex("x".to_owned()),
+        ValidationOnInvalid::Reject,
+    );
+    assert!(out.update.is_none());
+    assert!(out.display.iter().any(|e| matches!(
+        e,
+        TrameEvent::Error {
+            refusal: crate::message::TrameRefusal::RuleNotSupported
+        }
+    )));
+    let out = state.handle_command(TrameCommand::AddValidation {
+        sheet_id: Id::<Sheet>::from_text("nope".to_owned()),
+        range: CellRect::cell(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0))),
+        kind: a_or_b(),
+        on_invalid: ValidationOnInvalid::Reject,
+        message: String::new(),
+    });
+    assert!(out.update.is_none());
 }

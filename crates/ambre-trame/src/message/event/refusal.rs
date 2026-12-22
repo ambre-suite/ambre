@@ -39,6 +39,10 @@ pub enum TrameRefusal {
     FilterOffScreen,
     /// The column holds no data to filter.
     NothingToFilter,
+    /// A data rule applies to the sheet on screen only.
+    RuleOffScreen,
+    /// The data rule is of a kind this build does not store yet.
+    RuleNotSupported,
     /// The margins leave less than the smallest printable area on the
     /// paper (`TRAME-IO-085`).
     NoPrintableArea,
@@ -88,6 +92,8 @@ impl std::fmt::Display for TrameRefusal {
                 f.write_str(ambre_commands::tr!("a cell font size lies between 1 and 409 points", "la taille de police d'une cellule va de 1 \u{e0} 409 points"))
             }
             Self::FilterOffScreen => f.write_str(ambre_commands::tr!("the filter applies to the sheet on screen only", "le filtre ne s'applique qu'\u{e0} la feuille affich\u{e9}e")),
+            Self::RuleOffScreen => f.write_str(ambre_commands::tr!("the rule applies to the sheet on screen only", "la r\u{e8}gle ne s'applique qu'\u{e0} la feuille affich\u{e9}e")),
+            Self::RuleNotSupported => f.write_str(ambre_commands::tr!("this kind of rule is not supported yet", "ce type de r\u{e8}gle n'est pas encore pris en charge")),
             Self::NothingToFilter => f.write_str(ambre_commands::tr!("this column holds no data to filter", "cette colonne ne contient aucune donn\u{e9}e \u{e0} filtrer")),
             Self::NoPrintableArea => {
                 f.write_str(ambre_commands::tr!("the margins leave too little of the page to print on", "les marges laissent trop peu de la page pour imprimer"))

@@ -80,6 +80,12 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
             Visibility::Visible
         };
         table_xml(&mut tables, sheet, shown, &styles, &mut layout, &mut report);
+        // The OpenDocument writer spells no validation yet: each is counted.
+        report.record_count(
+            XlsxConstruct::DataValidation,
+            Outcome::Dropped,
+            Count::of(sheet.validations.len()),
+        );
     }
     report.record_count(
         XlsxConstruct::Sheet,

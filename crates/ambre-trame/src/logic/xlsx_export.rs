@@ -46,7 +46,7 @@ fn excel_value(value: &CellValue, report: &mut TrameReport) -> xl::Value {
 }
 
 /// The Excel position of a grid position.
-fn excel_ref(at: CellPos) -> Option<ambre_xlsx::cellref::CellRef> {
+pub(super) fn excel_ref(at: CellPos) -> Option<ambre_xlsx::cellref::CellRef> {
     ambre_xlsx::cellref::CellRef::new(Pos::new(at.row.get()), Pos::new(at.col.get()))
 }
 
@@ -213,6 +213,7 @@ impl TrameState {
                     .collect(),
                 column_widths: self.excel_widths(&id, &index),
                 row_heights: self.excel_heights(&id, &index),
+                validations: self.excel_validations(&id, &index, report),
                 frozen: {
                     let pane = self.frozen_pane(&id);
                     xl::FrozenPane {
@@ -223,6 +224,33 @@ impl TrameState {
             });
         }
         (book, title)
+    }
+
+    /// The data validations of `id` as Excel states them (`TRAME-IO-129`).
+    /// An exclusive range closed on both sides leaves with its ends admitted,
+    /// and is reported approximated (`TRAME-IO-130`).
+    fn excel_validations(
+        &self,
+        id: &Id<Sheet>,
+        index: &SheetIndex,
+        report: &mut TrameReport,
+    ) -> Vec<ambre_xlsx::rules::DataValidation> {
+        let mut widened = 0;
+        let rules = self
+            .validations_of(id, index)
+            .iter()
+            .filter_map(super::xlsx_rules::excel_validation)
+            .map(|(rule, fidelity)| {
+                widened += usize::from(fidelity == super::xlsx_rules::Fidelity::EndsAdmitted);
+                rule
+            })
+            .collect();
+        report.record_count(
+            TrameConstruct::Excel(XlsxConstruct::DataValidation),
+            Outcome::Approximated,
+            ambre_core::Count::<ambre_bus::interop::Occurrences>::of(widened),
+        );
+        rules
     }
 
     /// Trame's form of the cell `at` of `sheet`, from its raw text.

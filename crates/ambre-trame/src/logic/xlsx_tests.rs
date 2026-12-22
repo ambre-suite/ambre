@@ -13,6 +13,7 @@ use ambre_xlsx::cellref::{CellRange, CellRef};
 use ambre_xlsx::formula::Formula;
 use ambre_xlsx::model as xl;
 use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
+use ambre_xlsx::rules::{CompareOp, Comparison, DataValidation, ErrorStyle, ValidationRule};
 use proptest::prelude::*;
 
 /// The Office converter, linked in place.
@@ -455,6 +456,118 @@ fn merges_survive_an_import_and_an_export() {
     );
     let (back, _) = export(&mut state);
     assert_eq!(back.sheets.last().unwrap().merges, vec![merge]);
+}
+
+/// A validation of `ranges` as Excel states it.
+fn rule(ranges: &str, rule: ValidationRule, on_invalid: ErrorStyle) -> DataValidation {
+    DataValidation {
+        ranges: ranges
+            .split(' ')
+            .map(|r| CellRange::parse(r).unwrap())
+            .collect(),
+        rule,
+        on_invalid,
+        message: String::new(),
+    }
+}
+
+fn compare(op: CompareOp, first: f64, second: f64) -> Comparison {
+    Comparison { op, first, second }
+}
+
+/// `TRAME-IO-128`, `TRAME-IO-129`: a data validation survives an import
+/// and an export. A whole column is clipped to the grid. A rule whose
+/// operands cross is dropped and reported. An imported `Stop` rule gates
+/// the next local write.
+#[test]
+fn data_validations_survive_an_import_and_an_export() {
+    let list = rule(
+        "B2:B10",
+        ValidationRule::List(vec!["a".into(), "b".into()]),
+        ErrorStyle::Stop,
+    );
+    let positive = rule(
+        "C1:C1048576",
+        ValidationRule::Decimal(compare(CompareOp::Greater, 0.0, 0.0)),
+        ErrorStyle::Warning,
+    );
+    let short = rule(
+        "D2:D5 F2:F5",
+        ValidationRule::TextLength(compare(CompareOp::LessOrEqual, 3.0, 3.0)),
+        ErrorStyle::Information,
+    );
+    let crossed = rule(
+        "E2",
+        ValidationRule::Whole(compare(CompareOp::Between, 5.0, 1.0)),
+        ErrorStyle::Stop,
+    );
+    let mut data = sheet("Data", vec![("A1", num(1.0))]);
+    data.validations = vec![list.clone(), positive, short.clone(), crossed];
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![data])));
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::DataValidation),
+                Outcome::Dropped
+            )
+            .get(),
+        1
+    );
+    assert_eq!(state.validations().len(), 4);
+    set(&mut state, 2, 1, "c");
+    assert_eq!(stored(&state, "B3"), "");
+    set(&mut state, 2, 1, "B");
+    assert_eq!(stored(&state, "B3"), "B");
+    let (back, _) = export(&mut state);
+    let mut rules = back.sheets.last().unwrap().validations.clone();
+    rules.sort_by_key(|r| (r.ranges[0].first().col.get(), r.ranges[0].first().row.get()));
+    let clipped = rule(
+        &format!("C1:C{}", crate::TOTAL_ROWS.get()),
+        ValidationRule::Decimal(compare(CompareOp::Greater, 0.0, 0.0)),
+        ErrorStyle::Warning,
+    );
+    let split = |at: &str| DataValidation {
+        ranges: vec![CellRange::parse(at).unwrap()],
+        ..short.clone()
+    };
+    assert_eq!(rules, vec![list, clipped, split("D2:D5"), split("F2:F5")]);
+}
+
+/// `TRAME-IO-130`: an exclusive range closed on both sides leaves as
+/// Excel's `between`, and the report names it approximated once.
+#[test]
+fn an_exclusive_closed_range_is_reported_approximated() {
+    let mut state = TrameState::new();
+    let sheet_id = state.active_sheet.clone();
+    let limits = crate::message::NumberBounds::new(
+        ambre_core::Bounded::new(1.0).unwrap(),
+        ambre_core::Bounded::new(5.0).unwrap(),
+    )
+    .unwrap();
+    state.handle_command(TrameCommand::AddValidation {
+        sheet_id,
+        range: CellRect::spanning(
+            CellPos::new(Pos::new(0), Pos::new(0)),
+            CellPos::new(Pos::new(4), Pos::new(0)),
+        ),
+        kind: crate::message::ValidationKind::NumberRange {
+            limits,
+            bounds: crate::message::RangeBounds::Exclusive,
+        },
+        on_invalid: crate::message::ValidationOnInvalid::Reject,
+        message: String::new(),
+    });
+    set(&mut state, 0, 1, "x");
+    let (back, out) = export(&mut state);
+    let report = report_of(&out).expect("an export reports");
+    let construct = TrameConstruct::Excel(XlsxConstruct::DataValidation);
+    assert_eq!(report.count(construct, Outcome::Approximated).get(), 1);
+    assert_eq!(report.count(construct, Outcome::Carried).get(), 1);
+    assert_eq!(
+        back.sheets.last().unwrap().validations[0].rule,
+        ValidationRule::Decimal(compare(CompareOp::Between, 1.0, 5.0))
+    );
 }
 
 /// `TRAME-IO-017`: a reference leaves at its position today. A row inserted

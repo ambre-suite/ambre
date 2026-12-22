@@ -239,9 +239,9 @@ impl NumberBounds {
     }
 }
 
-/// A data-validation predicate (`trame-cell-editing`). `List` /
-/// `NumberRange` / `TextLength` are Phase 2; `ListRange` / `DateRange` / `Regex`
-/// are Phase 3.
+/// A data-validation predicate (`trame-cell-editing`). The Logic thread
+/// stores `List`, `NumberRange`, `NumberInteger` and `TextLength`; the other
+/// kinds wait for the second pass of the data tools, and are refused.
 #[derive(Clone)]
 pub enum ValidationKind {
     /// Dropdown over a fixed value set.
@@ -258,7 +258,12 @@ pub enum ValidationKind {
         limits: NumberBounds,
         bounds: RangeBounds,
     },
-    NumberInteger,
+    /// Whole numbers between two limits, each end admitted or refused by
+    /// `bounds`.
+    NumberInteger {
+        limits: NumberBounds,
+        bounds: RangeBounds,
+    },
     /// Dates between two bounds, each as a serial; the view parses the
     /// ISO text once, at input.
     DateRange {
@@ -299,7 +304,11 @@ impl std::fmt::Debug for ValidationKind {
                 .field("limits", limits)
                 .field("bounds", bounds)
                 .finish(),
-            Self::NumberInteger => f.write_str("NumberInteger"),
+            Self::NumberInteger { limits, bounds } => f
+                .debug_struct("NumberInteger")
+                .field("limits", limits)
+                .field("bounds", bounds)
+                .finish(),
             Self::DateRange { min, max } => f
                 .debug_struct("DateRange")
                 .field("min", min)

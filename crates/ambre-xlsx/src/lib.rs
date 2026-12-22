@@ -31,6 +31,8 @@ mod ods;
 mod read;
 /// The report each entry hands back beside its result.
 pub mod report;
+/// The data rules of a sheet: its data validations.
+pub mod rules;
 /// The styles part of an xlsx package.
 #[cfg(feature = "codec")]
 mod styles;

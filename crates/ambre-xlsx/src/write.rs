@@ -15,6 +15,7 @@ use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook
 use crate::opc::{self, PackageWriter, PartName, RelKind, RelTarget};
 use crate::read::{column_width_attr, row_height_attr};
 use crate::report::{Outcome, Report, XlsxConstruct};
+use crate::rules::{CompareOp, DataValidation, ValidationRule, list_formula};
 use crate::{Exported, XlsxError, styles, xml};
 
 const MAIN_NS: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -316,11 +317,73 @@ fn sheet_xml(
         }
         out.push_str("</mergeCells>");
     }
+    validations_xml(&mut out, &sheet.validations, report);
     out.push_str(
         "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>\
          </worksheet>",
     );
     out
+}
+
+/// The `dataValidations` element of a sheet, after its merges, as the
+/// schema orders them. A list value that holds a comma or a quote has no
+/// spelling, so its rule is dropped and counted.
+fn validations_xml(out: &mut String, rules: &[DataValidation], report: &mut Report) {
+    let written: Vec<(&DataValidation, String, Option<String>)> = rules
+        .iter()
+        .filter_map(|rule| {
+            let operands = match &rule.rule {
+                ValidationRule::List(values) => list_formula(values).map(|f| (f, None)),
+                ValidationRule::Decimal(c)
+                | ValidationRule::Whole(c)
+                | ValidationRule::TextLength(c) => {
+                    let second = (c.op == CompareOp::Between).then(|| c.second.to_string());
+                    Some((c.first.to_string(), second))
+                }
+            };
+            if operands.is_none() {
+                report.record(XlsxConstruct::DataValidation, Outcome::Dropped);
+            }
+            operands.map(|(first, second)| (rule, first, second))
+        })
+        .collect();
+    if written.is_empty() {
+        return;
+    }
+    let _ = write!(out, "<dataValidations count=\"{}\">", written.len());
+    for (rule, first, second) in written {
+        let (kind, op) = match &rule.rule {
+            ValidationRule::List(_) => ("list", None),
+            ValidationRule::Decimal(c) => ("decimal", Some(c.op)),
+            ValidationRule::Whole(c) => ("whole", Some(c.op)),
+            ValidationRule::TextLength(c) => ("textLength", Some(c.op)),
+        };
+        let sqref: Vec<String> = rule.ranges.iter().map(ToString::to_string).collect();
+        let _ = write!(out, "<dataValidation type=\"{kind}\"");
+        if let Some(op) = op {
+            let _ = write!(out, " operator=\"{}\"", op.word());
+        }
+        let _ = write!(
+            out,
+            " errorStyle=\"{}\" allowBlank=\"1\" showErrorMessage=\"1\"",
+            rule.on_invalid.word()
+        );
+        if !rule.message.is_empty() {
+            let _ = write!(out, " error=\"{}\"", xml::escape(&rule.message));
+        }
+        let _ = write!(
+            out,
+            " sqref=\"{}\"><formula1>{}</formula1>",
+            sqref.join(" "),
+            xml::escape(&first)
+        );
+        if let Some(second) = second {
+            let _ = write!(out, "<formula2>{second}</formula2>");
+        }
+        out.push_str("</dataValidation>");
+        report.record(XlsxConstruct::DataValidation, Outcome::Carried);
+    }
+    out.push_str("</dataValidations>");
 }
 
 /// One `c` element.

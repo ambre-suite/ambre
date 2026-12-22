@@ -450,6 +450,25 @@ fn sheet_reading(
                 PageSetupKey::MarginLeft => Some(format!("left margin {} mm", m.left.get())),
             }
         }
+        SheetRoot::Validations => {
+            let top_left = at()?;
+            let rule = reader
+                .validations_of(sheet, index)
+                .into_iter()
+                .find(|rule| rule.rect.top_left == top_left)?;
+            let admits = match &rule.kind {
+                crate::message::ValidationKind::List(values) => {
+                    format!("one of {}", values.join(", "))
+                }
+                kind => format!("{kind:?}"),
+            };
+            Some(format!(
+                "{}:{} admits {admits}, else {:?}",
+                cell(rule.rect.top_left),
+                cell(rule.rect.bottom_right),
+                rule.on_invalid
+            ))
+        }
         SheetRoot::Frozen => {
             let pane = reader.frozen_pane(sheet);
             match FrozenKey::parse(key)? {

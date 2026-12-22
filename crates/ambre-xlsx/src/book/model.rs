@@ -49,6 +49,8 @@ pub struct BookSheet {
     /// The leading rows and columns that stay on screen while the rest
     /// scrolls.
     pub frozen: FrozenPane,
+    /// The data validations, as the model holds them.
+    pub validations: Vec<crate::rules::DataValidation>,
 }
 
 /// One cell: where it is, what it holds, and the place of its style in

@@ -178,6 +178,11 @@ ambre_core::crdt_names! {
         /// peers that freeze rows and columns at once keep both
         /// (`TRAME-UI-191`).
         Frozen = "frozen",
+        /// The data validations of the sheet (`trame-cell-editing`): one
+        /// register per rule, keyed by its top-left cell key. The value is
+        /// the extent, the predicate, what a failure does and the message,
+        /// postcard-encoded whole, so a rule converges as one LWW unit.
+        Validations = "validations",
     }
 }
 
@@ -378,7 +383,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(12);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(13);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -488,7 +493,26 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(12),
         apply: quote_prefix_v12,
     },
+    SchemaMigration {
+        from: Version::new(12),
+        to: Version::new(13),
+        apply: validations_v13,
+    },
 ];
+
+/// Version 12 to 13: each sheet may hold data validations in
+/// `validations_{sheet}` (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. No version-12 workbook holds a
+/// validation, and an absent map holds none (`TRAME-372`). A peer of version
+/// 12 would take in a write against each rule without a word. It would drop
+/// each rule on its next export. The raised version keeps such a peer from
+/// opening the workbook (`TRAME-373`).
+fn validations_v13(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 11 to 12: a plain text that opens with the quote prefix reads as
 /// the text after it (`TRAME-IO-110`).

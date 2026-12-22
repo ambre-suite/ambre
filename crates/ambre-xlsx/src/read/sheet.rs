@@ -15,6 +15,7 @@ use crate::read::layout::{read_col, read_frozen_pane};
 use crate::read::package::DAYS_1904_TO_1900;
 use crate::read::row_height_px;
 use crate::read::strings::TextState;
+use crate::read::validation::{PendingValidation, RuleText};
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::styles::{self};
 use crate::xml::{self, XmlError};
@@ -175,6 +176,7 @@ pub(super) fn read_sheet(
     let mut deferred: Vec<Deferred> = Vec::new();
     let mut counted: Count<Cells> = Count::ZERO;
     let mut text: Count<Octets> = Count::ZERO;
+    let mut validation: Option<PendingValidation> = None;
     loop {
         if Count::<Cells>::of(sheet.cells.len()) > room.cells {
             return Err(SheetError::TooManyCells);
@@ -225,7 +227,22 @@ pub(super) fn read_sheet(
                         report.record(XlsxConstruct::ConditionalFormat, Outcome::Dropped);
                     }
                     "dataValidation" => {
-                        report.record(XlsxConstruct::DataValidation, Outcome::Dropped)
+                        let pending = PendingValidation::start(e)?;
+                        if empty {
+                            finish_validation(pending, sheet, report);
+                        } else {
+                            validation = Some(pending);
+                        }
+                    }
+                    "formula1" if !empty => {
+                        if let Some(pending) = validation.as_mut() {
+                            pending.place = RuleText::First;
+                        }
+                    }
+                    "formula2" if !empty => {
+                        if let Some(pending) = validation.as_mut() {
+                            pending.place = RuleText::Second;
+                        }
                     }
                     "hyperlink" => report.record(XlsxConstruct::Hyperlink, Outcome::Dropped),
                     "sheetProtection"
@@ -256,12 +273,25 @@ pub(super) fn read_sheet(
                     report,
                 ),
                 "v" | "f" | "is" => cursor.place = Place::Elsewhere,
+                "formula1" | "formula2" => {
+                    if let Some(pending) = validation.as_mut() {
+                        pending.place = RuleText::Outside;
+                    }
+                }
+                "dataValidation" => {
+                    if let Some(pending) = validation.take() {
+                        finish_validation(pending, sheet, report);
+                    }
+                }
                 name if cursor.place == Place::Inline => cursor.inline.close(name),
                 _ => {}
             },
             Event::Text(ref t) => {
                 let text = t.xml10_content();
                 push_cell_text(&cursor, &mut cell, &text);
+                if let Some(pending) = validation.as_mut() {
+                    pending.push(&text);
+                }
             }
             Event::CData(ref t) => {
                 let text = t.xml10_content();
@@ -271,6 +301,9 @@ pub(super) fn read_sheet(
                 let mut text = String::new();
                 xml::push_reference(&mut text, r)?;
                 push_cell_text(&cursor, &mut cell, &text);
+                if let Some(pending) = validation.as_mut() {
+                    pending.push(&text);
+                }
             }
             Event::DocType(_) => return Err(xml::document_type().into()),
             Event::Eof => break,
@@ -302,6 +335,18 @@ pub(super) fn read_sheet(
     sheet.column_widths.sort_by_key(|c| c.first);
     sheet.row_heights.sort_by_key(|r| r.row);
     Ok(())
+}
+
+/// Keep the validation `pending` closed, or count it dropped when its kind
+/// is one Trame does not store.
+fn finish_validation(pending: PendingValidation, sheet: &mut Sheet, report: &mut Report) {
+    match pending.finish() {
+        Some(rule) => {
+            sheet.validations.push(rule);
+            report.record(XlsxConstruct::DataValidation, Outcome::Carried);
+        }
+        None => report.record(XlsxConstruct::DataValidation, Outcome::Dropped),
+    }
 }
 
 fn push_cell_text(cursor: &SheetCursor, cell: &mut PendingCell, text: &str) {

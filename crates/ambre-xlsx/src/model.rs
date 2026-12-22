@@ -89,6 +89,8 @@ pub struct Sheet {
     /// The leading rows and columns that stay on screen while the rest
     /// scrolls.
     pub frozen: FrozenPane,
+    /// The data validations, in the order the file holds them.
+    pub validations: Vec<crate::rules::DataValidation>,
 }
 
 impl Sheet {
@@ -103,6 +105,7 @@ impl Sheet {
             column_widths: Vec::new(),
             row_heights: Vec::new(),
             frozen: FrozenPane::NONE,
+            validations: Vec::new(),
         }
     }
 }

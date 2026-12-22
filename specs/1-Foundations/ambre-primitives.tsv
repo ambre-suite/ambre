@@ -5835,3 +5835,50 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | validations_v13() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::List.0 | field | Vec<String>	free-text	the values a list rule admits, as its author typed them, stored whole in the register
+ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::add_validation(message) | param | String	free-text	user-facing message an author writes for a rule, shown on a refusal
+ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::delete_validations_over() | ret | bool	generic	predicate result
+ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::refuse_write(message) | param | String	free-text	user-facing message
+ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::validate_write(text) | param | &str	free-text	the text a user typed into a cell, judged before it is written
+ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::warn_write(message) | param | String	free-text	user-facing message
+ambre-trame | src/logic/validations.rs | crate::logic::validations | VALIDATION_MAX_ENTRIES | const | usize	local	the most entries a walk of the validation map reads, the bound the take of the walk compares against
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::admits() | ret | bool	generic	predicate result
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::admits(text) | param | &str	free-text	the literal text a cell holds, tested against the rule
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Validation::message_or_rule() | ret | String	free-text	user-facing message
+ambre-trame | src/logic/validations.rs | crate::logic::validations | ValidationRecord.message | field | String	free-text	user-facing message an author writes for a rule, shown on a refusal
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Reject.0 | field | String	free-text	user-facing message
+ambre-trame | src/logic/validations.rs | crate::logic::validations | Verdict::Warn.0 | field | String	free-text	user-facing message
+ambre-trame | src/logic/validations.rs | crate::logic::validations | read_validation(key) | param | &str	generic	the key of a Loro map entry, the cell key text the index places
+ambre-trame | src/logic/validations.rs | crate::logic::validations | within() | ret | bool	generic	predicate result
+ambre-trame | src/logic/validations.rs | crate::logic::validations | within(n) | param | f64	math	a number a cell holds, compared with the two limits of a range
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | between(first) | param | f64	foreign-api	an operand of an Excel validation, a number the file spells
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | between(second) | param | f64	foreign-api	an operand of an Excel validation, a number the file spells
+ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | single(first) | param | f64	foreign-api	an operand of an Excel validation, a number the file spells
+ambre-xlsx | src/read/validation.rs | crate::read::validation | MAX_RULE_TEXT | const | usize	local	the most bytes the text of a validation element holds, the cap the reader compares against
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.first | field | String	generic	the text of a formula1 element being read
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.kind | field | Option<String>	foreign-api	the type attribute of a dataValidation element, parsed once the element ends
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.message | field | String	free-text	the text of the error alert an Excel author wrote
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.op | field | Option<String>	foreign-api	the operator attribute of a dataValidation element, parsed once the element ends
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.second | field | String	generic	the text of a formula2 element being read
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.show_alert | field | Option<String>	foreign-api	the showErrorMessage attribute of a dataValidation element, parsed once the element ends
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.sqref | field | String	generic	the A1 text of the ranges a validation covers, parsed once the element ends
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation.style | field | Option<String>	foreign-api	the errorStyle attribute of a dataValidation element, parsed once the element ends
+ambre-xlsx | src/read/validation.rs | crate::read::validation | PendingValidation::push(text) | param | &str	generic	the text of a formula element being read
+ambre-xlsx | src/read/validation.rs | crate::read::validation | number() | ret | Option<f64>	foreign-api	an operand of an Excel validation, a number the file spells
+ambre-xlsx | src/read/validation.rs | crate::read::validation | number(text) | param | &str	generic	the text of a formula element, parsed into a number
+ambre-xlsx | src/rules.rs | crate::rules | CompareOp::parse(word) | param | Option<&str>	foreign-api	the operator attribute of a dataValidation element
+ambre-xlsx | src/rules.rs | crate::rules | CompareOp::word() | ret | &'static str	foreign-api	the operator attribute a writer puts on a dataValidation element
+ambre-xlsx | src/rules.rs | crate::rules | Comparison.first | field | f64	foreign-api	an operand of an Excel validation, a number the file spells
+ambre-xlsx | src/rules.rs | crate::rules | Comparison.second | field | f64	foreign-api	an operand of an Excel validation, a number the file spells
+ambre-xlsx | src/rules.rs | crate::rules | DataValidation.message | field | String	free-text	the text of the error alert an Excel author wrote
+ambre-xlsx | src/rules.rs | crate::rules | ErrorStyle::parse(show_alert) | param | Option<&str>	foreign-api	the showErrorMessage attribute of a dataValidation element
+ambre-xlsx | src/rules.rs | crate::rules | ErrorStyle::parse(word) | param | Option<&str>	foreign-api	the errorStyle attribute of a dataValidation element
+ambre-xlsx | src/rules.rs | crate::rules | ErrorStyle::word() | ret | &'static str	foreign-api	the errorStyle attribute a writer puts on a dataValidation element
+ambre-xlsx | src/rules.rs | crate::rules | ValidationRule::List.0 | field | Vec<String>	free-text	the values a list rule admits, as an Excel author typed them
+ambre-xlsx | src/rules.rs | crate::rules | list_formula() | ret | Option<String>	foreign-api	the formula1 text of a list rule, the values in quotes
+ambre-xlsx | src/rules.rs | crate::rules | list_formula(values) | param | &[String]	free-text	the values a list rule admits, as an author typed them
+ambre-xlsx | src/rules.rs | crate::rules | list_values() | ret | Option<Vec<String>>	free-text	the values a list rule admits, as an Excel author typed them
+ambre-xlsx | src/rules.rs | crate::rules | list_values(formula) | param | &str	foreign-api	the formula1 text of a list rule, the values in quotes
+ambre-xlsx | src/write.rs | crate::write | validations_xml(out) | param | &mut String	generic	parser, renderer, lexer or freeze tooling over text or bytes

@@ -7,6 +7,7 @@ use crate::logic::document::schema::{
     SheetRoot, default_sheet,
 };
 use crate::logic::styles::StyleRecord;
+use crate::logic::validations::{StoredEnds, StoredOnInvalid, StoredRule, ValidationRecord};
 use crate::message::{
     BorderStyle, Borders, CellBorder, CellFormat, CellStyle, FilterKind, FilterOp, HAlign,
     SelectionKind, StylePatch, TrameCommand, VAlign,
@@ -225,14 +226,55 @@ fn postcard_layouts() -> Vec<(String, String)> {
         col,
         kind: FilterKind::Values(vec!["v".to_owned()]),
     };
-    vec![
+    let rule = |rule| ValidationRecord {
+        rows: ambre_core::index::Len::new(2),
+        cols: ambre_core::index::Len::new(3),
+        rule,
+        on_invalid: StoredOnInvalid::Warn,
+        message: "m".to_owned(),
+    };
+    let limit = |n: f64| ambre_core::Bounded::new(n).unwrap_or(ambre_core::Bounded::MIN);
+    let length = |n: usize| Some(ambre_core::index::Len::<ambre_core::Char>::of(n));
+    let validations = [
+        ("list", rule(StoredRule::List(vec!["v".to_owned()]))),
+        (
+            "decimal",
+            rule(StoredRule::Decimal {
+                min: limit(1.5),
+                max: limit(2.5),
+                ends: StoredEnds::Inclusive,
+            }),
+        ),
+        (
+            "whole",
+            rule(StoredRule::Whole {
+                min: limit(3.0),
+                max: limit(4.0),
+                ends: StoredEnds::Exclusive,
+            }),
+        ),
+        (
+            "length",
+            rule(StoredRule::TextLength {
+                min: length(5),
+                max: length(6),
+            }),
+        ),
+    ];
+    let mut layouts = vec![
         (format!("cellstyle_{ANY}/{ANY}"), hex_of(&style)),
         (
             format!("filters_{ANY}/active#condition"),
             hex_of(&condition),
         ),
         (format!("filters_{ANY}/active#values"), hex_of(&values)),
-    ]
+    ];
+    layouts.extend(
+        validations
+            .iter()
+            .map(|(name, record)| (format!("validations_{ANY}/{ANY}#{name}"), hex_of(record))),
+    );
+    layouts
 }
 
 /// One record's `postcard` encoding, as lower-case hex.
@@ -373,6 +415,18 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
             crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(1)),
         ),
+    });
+    // A list rule over C1:C4, which rejects a value it does not hold
+    // (`TRAME-FEAT-020`).
+    state.handle_command(TrameCommand::AddValidation {
+        sheet_id: default_sheet(),
+        range: crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(2)),
+            crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(2)),
+        ),
+        kind: crate::message::ValidationKind::List(vec!["a".to_owned(), "b".to_owned()]),
+        on_invalid: crate::message::ValidationOnInvalid::Reject,
+        message: "a or b".to_owned(),
     });
     state.handle_command(TrameCommand::DefineName {
         name: crate::logic::test_support::name("N"),

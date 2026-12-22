@@ -87,6 +87,16 @@ impl Default for Imported {
     }
 }
 
+impl Imported {
+    /// The cell keys of `sheet` the batch gained, changed or lost.
+    pub(in crate::logic) fn cells_of(&self, sheet: &Id<Sheet>) -> Vec<CellKey> {
+        self.cells
+            .get(sheet)
+            .map(|keys| keys.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+}
+
 ambre_core::define_flag! {
     /// Whether the subscription notes a local commit as it notes an import.
     pub(in crate::logic) enum LocalNote {
@@ -224,8 +234,9 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
             imported.filters.insert(sheet);
         }
         // No cache holds the page setup: an export reads it from the
-        // document when it starts (`TRAME-IO-022`).
-        SheetRoot::PageSetup => {}
+        // document when it starts (`TRAME-IO-022`). Nor the validations: a
+        // write reads them when it reaches the gate.
+        SheetRoot::PageSetup | SheetRoot::Validations => {}
         // A frozen pane moves where every cell is drawn: the window
         // re-fetches, and its answer carries the new pane (`TRAME-UI-029`).
         SheetRoot::Frozen => {

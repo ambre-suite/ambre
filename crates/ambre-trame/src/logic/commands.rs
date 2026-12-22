@@ -109,11 +109,7 @@ impl TrameState {
                 );
                 let at = CellPos::new(row, col);
                 let typed = self.typed_source(CellText::<SourceForm>::new(text));
-                if typed.kind == TypedKind::Date {
-                    self.format_typed_date(at);
-                }
-                self.write_cell(at, &typed.text);
-                self.finish_cell_writes()
+                self.write_typed(at, &typed)
             }
             TrameCommand::BeginCellEdit { session, row, col } => {
                 self.begin_cell_edit(session, CellPos::new(row, col))
@@ -382,13 +378,21 @@ impl TrameState {
             // validation -> Phase 2/3, protection -> Post-MVP). Until then each
             // is an explicit no-op: no CRDT delta, no display event, so an early
             // UI build can issue them harmlessly.
+            TrameCommand::AddValidation {
+                sheet_id,
+                range,
+                kind,
+                on_invalid,
+                message,
+            } => self.add_validation(&sheet_id, range, kind, on_invalid, message),
+            TrameCommand::RemoveValidation { sheet_id, range } => {
+                self.remove_validation(&sheet_id, range)
+            }
             TrameCommand::SaveFilterView { .. }
             | TrameCommand::ActivateFilterView { .. }
             | TrameCommand::AddCondFormat { .. }
             | TrameCommand::UpdateCondFormat { .. }
             | TrameCommand::RemoveCondFormat { .. }
-            | TrameCommand::AddValidation { .. }
-            | TrameCommand::RemoveValidation { .. }
             | TrameCommand::SetProtection { .. }
             | TrameCommand::RemoveProtection { .. } => TrameOutcome::display_only(vec![]),
         }

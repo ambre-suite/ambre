@@ -12,6 +12,8 @@ mod package;
 mod sheet;
 /// The shared strings part.
 mod strings;
+/// The data validations of a sheet.
+mod validation;
 
 pub(crate) use layout::{column_width_attr, row_height_attr, row_height_px};
 pub(crate) use package::read;

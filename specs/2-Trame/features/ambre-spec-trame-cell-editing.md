@@ -91,18 +91,18 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-023` | `PRE` | The write MUST be judged against the user the session carries, never an identity read out of the payload. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-047` | `FRAME` | A blocked write MUST emit no CRDT delta. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-020` | `FAIL` | A `Reject` validation MUST block the local mutation and name the rule it broke. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | `ambre_trame::logic::tests::group18::a_warn_rule_writes_and_warns` -- the value lands with a warning, and an `Info` rule writes it and says nothing | none | verified |
+| `TRAME-FEAT-047` | `FRAME` | A blocked write MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- no delta, through the cell write and the edit commit | none | verified |
+| `TRAME-FEAT-020` | `FAIL` | A `Reject` validation MUST block the local mutation and name the rule it broke. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- the cell keeps its value and the error names the rule, the author's message or the rule itself; `ambre_trame::logic::tests::group18::each_validation_kind_admits_what_it_names` -- a list, a decimal and a whole range, a text length; `ambre_trame::logic::tests::group18::a_rule_is_stored_whole_and_replaced_by_an_overlap` -- a whole-column rule after a reload, and one rule replacing another | none | verified |
 | `TRAME-FEAT-048` | `FAIL` | A write by a user a protection does not allow MUST be blocked, and MUST answer with the protection's description. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
 ### 1.8 Take in a write from a collaborator
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-049` | `FRAME` | Taking in a remote delta MUST NOT refuse it, whatever local rule it breaks. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the peer's value stays applied | none | verified |
+| `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the receiving peer is warned | none | verified |
+| `TRAME-FEAT-049` | `FRAME` | Taking in a remote delta MUST NOT refuse it, whatever local rule it breaks. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the delta merges whole, whatever rule it breaks | none | verified |
 
 ### 1.9 Complete a name being typed
 
@@ -117,12 +117,11 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 34 `verified`, 14 `unimplemented`. What holds is the commit path into the
-  document, and where it lands once a peer moves or deletes the lines under it. The session holds
-  too: a native test drives `TrameView` key by key, through the commit, the cancel and the fill. The
-  formula bar sync runs on plain state, which the browser copies its signals into and out of, so the
-  same test drives the bar. Nine unbuilt rows are the gate of section 3, whose events ship and whose
-  handlers do nothing.
+* **Verification.** 40 `verified`, 8 `unimplemented`. What holds is the commit path into the
+  document, and where it lands once a peer moves or deletes the lines under it. A native test drives
+  `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
+  validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
+  protection gate of section 3, whose handlers do nothing.
 
 ---
 
@@ -200,20 +199,24 @@ on the view, so an event about a closed session matches no editor.
 * `ui/grid/cell.rs` -- `CellEditor` and its delegation to the shared core;
 * `ui/view/frame.rs` -- the formula-bar mirror and the deferred commit drain.
 
-**The gate**, not built. Two containers declared in `ambre-spec-trame-schema.md section 3`, each
-keyed by the two corners of the range it covers:
+**The gate.** Two containers declared in `ambre-spec-trame-schema.md section 3`. The validations
+are built; the protections are not:
 
-| Container | Holds |
-|---|---|
-| `protections_{sheet}` | the owner, the users it also allows, and a description |
-| `validations_{sheet}` | the predicate, what a failure does, and the message to show |
+| Container | Keyed by | Holds |
+|---|---|---|
+| `protections_{sheet}` | the two corners of the range | the owner, the users it also allows, and a description |
+| `validations_{sheet}` | the cell key of the top-left cell | the extent from it, the predicate, what a failure does, and the message to show |
+
+A rule over a whole column materializes its top-left cell alone, never the column. A new rule
+deletes every rule it overlaps, in one commit, so two rules never cover a cell from one author. Of
+two that peers wrote at once, the first in key order rules the cell, on every peer.
 
 ```rust
 pub enum ValidationKind {
     List(Vec<String>),                                   // a fixed value set
     ListRange { sheet: Id<Sheet>, range: CellRect },      // the values of a range, resolved at input
     NumberRange { limits: NumberBounds, bounds: RangeBounds }, // two `Bounded<CellFloat>`, `min` at most `max`
-    NumberInteger,
+    NumberInteger { limits: NumberBounds, bounds: RangeBounds }, // the same range, whole numbers only
     DateRange { min: Option<Instant<SheetDateTime>>, max: Option<Instant<SheetDateTime>> },
     TextLength { min: Option<Len<Char>>, max: Option<Len<Char>> },
     Regex(String),
@@ -229,14 +232,18 @@ pub enum ValidationOnInvalid {
 }
 ```
 
+The store keeps `List`, `NumberRange`, `NumberInteger` and `TextLength`. The other four kinds wait
+for the second pass of the data tools, and a command that names one is refused as not supported.
+
 **Steps, when a local write reaches the Logic thread:**
 
-1. find the protection covering the cell; a cell no protection covers passes;
+1. find the protection covering the cell; a cell no protection covers passes (not built);
 2. refuse the write when this user is neither the owner nor allowed, and reply with the description
    (`TRAME-FEAT-023`);
 3. find the validation covering the cell, and test the value against it;
 4. refuse the write on a failing `Reject` rule, and emit no delta (`TRAME-FEAT-020`);
-5. write, and add a warning to the reply, on a failing `Warn` rule (`TRAME-FEAT-021`);
+5. write, and add a warning to the reply, on a failing `Warn` rule (`TRAME-FEAT-021`). An empty
+   text and a formula pass: the rule reads what the user types;
 6. continue into the ordinary path: mutate, recompute, broadcast.
 
 **Steps, when a remote delta arrives:** the delta is applied first and tested afterwards. The
@@ -245,8 +252,9 @@ payload. A
 violation raises a warning and changes nothing else (`TRAME-FEAT-022`, `TRAME-FEAT-023`). Identity
 is the `Id<User>` the session carries, never a public key, which rotates (`TRAME-FEAT-024`).
 
-**Code.** `chrome/commands.rs` turns each refusal event into a toast, and is the only part built.
-The command variants exist in `ambre-bus`; `logic/commands.rs` answers them with an empty outcome.
+**Code.** `logic/validations.rs` holds the store, the gate a cell write and an edit commit take,
+and the warning a merged delta raises. `chrome/commands.rs` turns each event into a toast. The
+protection commands still answer with an empty outcome.
 
 ---
 
@@ -358,9 +366,10 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **The pointer maps to one line.** `editor_local_point` returns a local `y` of zero, so a click in
   a multi-line cell resolves against the first line. `Alt+Enter` and the up and down caret moves are
   built, which is what makes the gap visible.
-* **The gate is decided and unbuilt** (`TRAME-FEAT-020..024`). The commands, the events and the
-  toasts exist. The handlers return an empty outcome, so a validation never blocks a value and a
-  protection never blocks a user. No container is written and no surface offers to create either.
-* **The gate covers one path, and the document has four.** The design above tests a cell write.
-  Paste, autofill, replace-all and a structural delete reach the same cells and pass no gate, and no
-  rule states whether they must.
+* **The protection gate is decided and unbuilt** (`TRAME-FEAT-023`, `TRAME-FEAT-024`,
+  `TRAME-FEAT-048`). Its handlers return an empty outcome, so a protection never blocks a user. The
+  validation gate is built, and no surface yet offers to create a rule: an Excel import writes one,
+  and the command does.
+* **The gate covers one path, and the document has four.** A cell write and an edit commit take
+  it. Paste, autofill, replace-all and a structural delete reach the same cells and pass no gate, and
+  no rule states whether they must.

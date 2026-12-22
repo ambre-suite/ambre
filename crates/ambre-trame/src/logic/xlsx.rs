@@ -123,7 +123,7 @@ pub(super) fn break_dangling(expr: Expr, live: &HashSet<Id<Sheet>>) -> Expr {
 }
 
 /// How many units an import applies per call. A unit is one cell, one merge,
-/// one column width or one row height.
+/// one column width, one row height or one data validation.
 pub enum XlsxUnits {}
 
 impl ambre_core::NarrowCount for XlsxUnits {
@@ -154,6 +154,7 @@ struct ImportSheet {
     merges: Vec<CellRect>,
     widths: Vec<(Pos<Col>, Px<Doc>)>,
     heights: Vec<(Pos<Row>, Px<Doc>)>,
+    validations: Vec<super::validations::Validation>,
 }
 
 /// One cell of a running import: where it lands, the text it is written
@@ -162,7 +163,8 @@ type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>)
 
 impl ImportSheet {
     fn units(&self) -> Count<XlsxUnits> {
-        Count::of(self.cells.len() + self.merges.len() + self.widths.len() + self.heights.len())
+        let lines = self.widths.len() + self.heights.len();
+        Count::of(self.cells.len() + self.merges.len() + lines + self.validations.len())
     }
 }
 
@@ -496,6 +498,7 @@ impl TrameState {
                 merges,
                 widths,
                 heights,
+                validations: super::xlsx_rules::sheet_validations(&sheet.validations, &mut report),
             });
         }
         report.record_count(
@@ -712,6 +715,15 @@ impl TrameState {
                         .get_map(SheetContainer::of(SheetRoot::RowHeights, &sheet.id).as_str())
                         .insert(&uid.to_key_part(), f64::from(height.get()));
                 }
+            }
+            let left = room - applied;
+            let rules: Vec<_> = sheet
+                .validations
+                .drain(..sheet.validations.len().min(left))
+                .collect();
+            applied += rules.len();
+            for rule in rules {
+                self.import_validation(rule);
             }
             if sheet.units() == Count::ZERO {
                 self.rebuild_merges();
