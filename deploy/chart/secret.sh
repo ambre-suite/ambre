@@ -42,6 +42,10 @@ else
     link_key=$(openssl pkey -inform DER -in "$key" -pubout -outform DER | tail -c 32 | tohex)
 fi
 echo "secret.sh: the web pod writes the link key $link_key into the client" >&2
+# The VAPID key of the relay: the P-256 scalar it signs each push with
+# (`PUSH-006`). The scalar sits at bytes 8 to 39 of the SEC1 DER key.
+openssl ecparam -name prime256v1 -genkey -noout -outform DER -out "$key" 2>/dev/null
+vapid_key=$(head -c 39 "$key" | tail -c 32 | tohex)
 
 cat <<YAML
 apiVersion: v1
@@ -62,4 +66,5 @@ stringData:
   thread-link-seed: "$link_seed"
   thread-link-key: "$link_key"
   metrics-token: "$(hex 32)"
+  vapid-private-key: "$vapid_key"
 YAML

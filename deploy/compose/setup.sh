@@ -61,6 +61,10 @@ admission_key=$(openssl pkey -inform DER -in "$key" -pubout -outform DER | tail 
 openssl genpkey -algorithm ed25519 -outform DER -out "$key" 2>/dev/null
 link_seed=$(tail -c 32 "$key" | tohex)
 link_key=$(openssl pkey -inform DER -in "$key" -pubout -outform DER | tail -c 32 | tohex)
+# The VAPID key of the relay: the P-256 scalar it signs each push with
+# (`PUSH-006`). The scalar sits at bytes 8 to 39 of the SEC1 DER key.
+openssl ecparam -name prime256v1 -genkey -noout -outform DER -out "$key" 2>/dev/null
+vapid_key=$(head -c 39 "$key" | tail -c 32 | tohex)
 
 umask 077
 cat > "$env_file" <<EOF
@@ -89,6 +93,10 @@ THREAD_LINK_KEY=$link_key
 TURN_SECRET=$(hex 32)
 # The bearer token a scrape of the relay metrics presents (\`SRV-318\`).
 METRICS_TOKEN=$(hex 32)
+# The key the relay signs each push with, and the contact a push service may
+# write to (\`PUSH-006\`). An empty key turns push off.
+VAPID_PRIVATE_KEY=$vapid_key
+VAPID_SUBJECT=https://$domain
 # The provider sign-in (\`SRV-074\`). Empty turns it off.
 OIDC_GOOGLE_CLIENT_ID=
 OIDC_GOOGLE_CLIENT_SECRET=

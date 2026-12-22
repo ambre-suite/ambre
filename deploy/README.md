@@ -183,6 +183,32 @@ new key. A tab open across the rotation keeps the older key until it reloads.
 To check the served client against the release manifest, set its key bytes to zero first with
 `python3 scripts/link_key.py zero <file> <file>` (`ZK-059`).
 
+## Push notifications
+
+The relay wakes a device whose tabs are all closed through the push service of its browser: Web
+Push, signed under a VAPID key (RFC 8292). The push carries no payload, so the push service reads
+nothing of a message, and the device fetches what is new over its own socket (`ZK-016`). The relay
+learns the endpoint of each device and the level each member set per channel (`PUSH-003`,
+`PUSH-010`).
+
+`setup.sh` draws the key as `VAPID_PRIVATE_KEY` and writes `VAPID_SUBJECT`, the contact a push
+service may write to, as the address of the site. An empty key turns push off, and the client then
+asks no device to subscribe (`PUSH-006`). An `.env` written before push lacks both lines, and the
+relay then runs with push off. To turn it on, draw a key and add both lines:
+
+```bash
+openssl ecparam -name prime256v1 -genkey -noout -outform DER -out vapid.der
+key=$(head -c 39 vapid.der | tail -c 32 | od -An -v -tx1 | tr -d ' \n')
+rm vapid.der
+printf 'VAPID_PRIVATE_KEY=%s\nVAPID_SUBJECT=https://%s\n' "$key" "<domain>" >> .env
+docker compose up -d relay
+```
+
+The relay posts to the push services of the major browsers alone: Google, Mozilla, Apple and
+Microsoft (`PUSH-005`). `PUSH_SERVICES` replaces that list, as host names split by commas, where a
+leading dot admits each subdomain. A new key voids every subscription: each device subscribes again
+at its next open.
+
 ## Web embeds
 
 A Toile web embed loads a page of another site only when the deployment names that site. Set
