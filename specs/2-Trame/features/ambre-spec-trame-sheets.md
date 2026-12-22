@@ -25,11 +25,11 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-078` | `INV` | Two sheets MUST NOT carry the same name, case ignored. | this spec section 6 | `ambre_trame::logic::tests::group3::created_sheet_never_repeats_a_name`; `::rename_to_a_taken_name_is_refused`; `::concurrent_duplicate_names_read_apart`; `::created_sheet_never_repeats_a_name_whatever_its_case`; `::rename_to_a_name_taken_in_another_case_is_refused`; `::concurrent_names_differing_in_case_read_apart`; `ambre_trame::message::command::vocabulary::tests::a_sheet_name_key_ignores_case` | none | verified |
 | `TRAME-079` | `OBS` | The tab strip MUST show every sheet of the document, in the document's order. | this spec section 4 | `ambre_trame::logic::tests::group3::move_sheet_reorders_tabs`; `::first_scroll_viewport_hydrates_sheet_list_once` -- the order the Logic thread publishes; `ambre_trame::tests::chrome_ui::sheet_tabs_render_active_and_emit_intents` -- the strip drawing one tab per entry in that order, what joins the two halves being the launcher mirroring the list into the strip's signals | none | verified |
 | `TRAME-UI-207` | `OBS` | A tab MUST read as a rounded label with no separator, and the active tab on the sunken ground, in bold, over a line of the accent. | this spec section 4, the look of a tab | `ambre_trame::tests::chrome_ui::the_sheet_tabs_take_the_look_of_the_mockup` -- wasm tier under the shell and token sheets: the border, the radius, the ground, the weight and the inset line of each tab, the 22 px add button, and the figures after the tabs | none | verified |
-| `TRAME-UI-215` | `OBS` | The menu of a tab MUST offer to hide its sheet, and to show each hidden sheet by its name. | this spec section 4 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TRAME-UI-215` | `OBS` | The menu of a tab MUST offer to hide its sheet, and to show each hidden sheet by its name. | this spec section 4 | `ambre_trame::tests::chrome_ui::the_tab_menu_hides_a_sheet_and_shows_a_hidden_one` -- wasm tier: the entries of the menu, by name, and the intent each sends | none | verified |
 | `TRAME-071` | `CONC` | Two users adding a sheet at once MUST each keep theirs. | this spec section 2, row 1 | `ambre_trame::logic::tests::group11::two_peers_adding_a_sheet_keep_both` | none | verified |
 | `TRAME-074` | `CONC` | Two users reordering tabs at once MUST converge on one order. | this spec section 6 | `ambre_trame::logic::convergence_tests::concurrent_tab_moves_converge_on_one_order` | none | verified |
 | `TRAME-077` | `CONC` | Two users deleting the last two sheets at once MUST still leave one. | this spec section 6 | `ambre_trame::logic::tests::group11::two_peers_deleting_the_last_two_sheets_keep_one` -- both read the default sheet, and the merge writes nothing | none | verified |
-| `TRAME-348` | `CONC` | Two users hiding the last two shown sheets at once MUST still leave one shown. | this spec section 2, row 7 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TRAME-348` | `CONC` | Two users hiding the last two shown sheets at once MUST still leave one shown. | this spec section 2, row 7 | `ambre_trame::logic::sheets::tests::two_peers_hiding_the_last_two_shown_sheets_keep_one` -- both strips, and no op from the merge | none | verified |
 | `TRAME-235` | `OBS` | A stored name `TRAME-234` refuses MUST be shown and resolved as `Sheet` followed by its tab's position. | this spec section 5 | `ambre_trame::logic::tests::group3::a_stored_name_the_rule_refuses_reads_as_its_fallback` -- the tab, a formula naming it, and a stored name claiming first | none | verified |
 | `TRAME-241` | `INV` | Reading a stored name `TRAME-234` refuses MUST leave it in the document until a rename replaces it. | this spec section 5 | `ambre_trame::logic::tests::group3::a_stored_name_the_rule_refuses_reads_as_its_fallback` -- the document after the read, and after the rename | none | verified |
 | `TRAME-236` | `INV` | A formula's sheet qualifier MUST resolve whatever its case. | this spec section 5 | `ambre_trame::logic::tests::group3::a_qualifier_resolves_whatever_its_case`; `ambre_trame::logic::formula::render::tests::an_apostrophe_in_a_name_round_trips` -- a name with an inner apostrophe | none | verified |
@@ -81,17 +81,17 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-344` | `POST` | Hiding a sheet MUST take its tab out of the strip, and keep its cells and the formulas that read them. | this spec section 4 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `TRAME-345` | `FAIL` | Hiding the last shown sheet MUST be refused, with a message and no write. | this spec section 4 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `TRAME-346` | `POST` | Hiding the sheet a user is reading MUST leave that user on a shown sheet. | this spec section 2, row 6 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `TRAME-349` | `FRAME` | Hiding a sheet MUST NOT change a cell, a style, a formula or the tab order. | this spec section 4 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TRAME-344` | `POST` | Hiding a sheet MUST take its tab out of the strip, and keep its cells and the formulas that read them. | this spec section 4 | `ambre_trame::logic::sheets::tests::a_hidden_sheet_leaves_the_strip_and_keeps_its_formulas` -- a formula of a shown sheet reads the hidden cell before and after a change | none | verified |
+| `TRAME-345` | `FAIL` | Hiding the last shown sheet MUST be refused, with a message and no write. | this spec section 4 | `ambre_trame::logic::sheets::tests::hiding_the_last_shown_sheet_is_refused` -- the only sheet, and the last shown beside a hidden one: the error event, no update, no op | none | verified |
+| `TRAME-346` | `POST` | Hiding the sheet a user is reading MUST leave that user on a shown sheet. | this spec section 2, row 6 | `ambre_trame::logic::sheets::tests::hiding_the_sheet_being_read_leaves_the_reader_on_a_shown_one` -- the reader's own hide, a peer's hide, and a delete that skips a hidden tab | none | verified |
+| `TRAME-349` | `FRAME` | Hiding a sheet MUST NOT change a cell, a style, a formula or the tab order. | this spec section 4 | `ambre_trame::logic::sheets::tests::a_hide_or_a_show_changes_no_content_nor_order` | none | verified |
 
 ### 1.9 Show a sheet
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-347` | `POST` | Showing a hidden sheet MUST put its tab back at its place in the order, and open it for the reader who showed it. | this spec section 4 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `TRAME-350` | `FRAME` | Showing a sheet MUST NOT change a cell, a style, a formula or the tab order. | this spec section 4 | not built | unbuilt -- lands with the `Hide and show a sheet` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `TRAME-347` | `POST` | Showing a hidden sheet MUST put its tab back at its place in the order, and open it for the reader who showed it. | this spec section 4 | `ambre_trame::logic::sheets::tests::showing_a_sheet_puts_its_tab_back_and_opens_it` | none | verified |
+| `TRAME-350` | `FRAME` | Showing a sheet MUST NOT change a cell, a style, a formula or the tab order. | this spec section 4 | `ambre_trame::logic::sheets::tests::a_hide_or_a_show_changes_no_content_nor_order` | none | verified |
 
 * **Budget.** none of its own: what opening a sheet costs is the `SheetIndex` rebuild of
   `ambre-spec-budgets.md section 1`, and that budget belongs to
@@ -99,9 +99,16 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own. Each gesture but a tab switch is a document write, and `ZK-001`
   seals every payload before it leaves the client.
-* **Verification.** 23 `verified`, 9 `unimplemented`. What holds is each gesture on one peer, and
-  what it leaves alone. Three concurrent cases hold too: two adds (`TRAME-071`), a delete under a
-  reader (`TRAME-075`), and two deletes of the last two sheets (`TRAME-077`).
+* **Verification.** 31 `verified`, 1 `unimplemented`. What holds is each gesture on one peer, and
+  what it leaves alone. Five concurrent cases hold too, listed below.
+
+  | Case | Row |
+  |---|---|
+  | two adds | `TRAME-071` |
+  | a delete under a reader | `TRAME-075` |
+  | two deletes of the last two sheets | `TRAME-077` |
+  | a hide under a reader | `TRAME-346` |
+  | two hides of the last two shown sheets | `TRAME-348` |
 
 ---
 
@@ -114,8 +121,8 @@ status values are normative in `ambre-spec-template.md`.
 | deletes `Sheet2` | is reading `Sheet2` | the workbook without it | B lands on the neighbouring tab (`TRAME-075`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another` |
 | deletes the last sheet but one | deletes the other | no sheet left | one sheet, the default one, on both screens, and the merge writes nothing (`TRAME-022`, `TRAME-077`) | `ambre_trame::logic::tests::group11::two_peers_deleting_the_last_two_sheets_keep_one` |
 | drags a tab to the front | drags the same tab to the end | one order, or a rebuilt list | possibly two different strips (`TRAME-074`) | none |
-| hides `Sheet2` | is reading `Sheet2` | `Sheet2` hidden | B lands on the nearest shown tab before it (`TRAME-346`) | not built |
-| hides `Sheet1`, the last shown but one | hides `Sheet2`, the other | both flagged hidden | the first sheet in the order reads shown on both screens, and the merge writes nothing (`TRAME-348`) | not built |
+| hides `Sheet2` | is reading `Sheet2` | `Sheet2` hidden | B lands on the nearest shown tab before it (`TRAME-346`) | `ambre_trame::logic::sheets::tests::hiding_the_sheet_being_read_leaves_the_reader_on_a_shown_one` |
+| hides `Sheet1`, the last shown but one | hides `Sheet2`, the other | both flagged hidden | the first sheet in the order reads shown on both screens, and the merge writes nothing (`TRAME-348`) | `ambre_trame::logic::sheets::tests::two_peers_hiding_the_last_two_shown_sheets_keep_one` |
 
 ---
 
@@ -159,8 +166,9 @@ peer and a counter, which is why two concurrent creates cannot collide (`TRAME-0
 **Code.**
 
 * `logic/sheets.rs` -- `create_sheet`, `rename_sheet`, `move_sheet`, `delete_sheet`,
-  `fallback_sheet`, `leave_a_deleted_sheet`, `drop_sheet_containers`, `rebuild_sheet_maps`;
-* `logic/sync.rs` -- `reseed_after_merge`, which leaves a sheet a merge deleted;
+  `set_sheet_visibility`, `hidden_sheet_ids`, `fallback_sheet`, `leave_an_unshown_sheet`,
+  `drop_sheet_containers`, `rebuild_sheet_maps`;
+* `logic/sync.rs` -- `reseed_after_merge`, which leaves a sheet a merge deleted or hid;
 * `ui/view/interact.rs` and `trame_chrome` -- the strip.
 
 ---
