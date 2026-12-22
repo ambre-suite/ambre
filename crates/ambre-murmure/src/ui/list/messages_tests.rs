@@ -725,6 +725,7 @@ fn a_thread_fills_its_own_list_and_leaving_drops_the_channel() {
             root: root.id,
             thread: document,
             messages: vec![message(author, Instant::<Authored>::new(1), "reply")],
+            first_unread: None,
         },
     )));
     assert!(talks.absorb(ev(
@@ -807,18 +808,87 @@ fn the_unread_line_holds_while_its_channel_stays_on_screen() {
         talks.absorb(UiEvent::Channel { channel_id, event })
     };
     let mut line = UnreadLine::default();
-    assert_eq!(line.above(Some(channel), &talks), None, "nothing known yet");
+    assert_eq!(
+        line.above(Some(ListOf::Channel(channel)), &talks),
+        None,
+        "nothing known yet"
+    );
     assert!(named(&mut talks, channel, Some(first)));
     assert!(!named(&mut talks, channel, Some(first)), "no change");
-    assert_eq!(line.above(Some(channel), &talks), Some(first));
+    assert_eq!(
+        line.above(Some(ListOf::Channel(channel)), &talks),
+        Some(first)
+    );
 
     assert!(named(&mut talks, channel, None));
     assert_eq!(
-        line.above(Some(channel), &talks),
+        line.above(Some(ListOf::Channel(channel)), &talks),
         Some(first),
         "the channel read on screen keeps its line"
     );
-    assert_eq!(line.above(Some(other), &talks), None);
-    assert_eq!(line.above(Some(channel), &talks), None, "back, all read");
+    assert_eq!(line.above(Some(ListOf::Channel(other)), &talks), None);
+    assert_eq!(
+        line.above(Some(ListOf::Channel(channel)), &talks),
+        None,
+        "back, all read"
+    );
     assert_eq!(line.above(None, &talks), None);
+}
+
+/// A thread's replies name its first unread reply, and the line holds it
+/// while the thread stays on screen, apart from its channel (`MURMURE-915`).
+#[test]
+fn the_unread_line_of_a_thread_holds_while_the_thread_stays_on_screen() {
+    let channel = Id::<Channel>::mint();
+    let (root, thread) = (Id::<Message>::mint(), Id::<Document>::mint());
+    let first = Id::<Message>::mint();
+    let mut talks = Conversations::default();
+    let replies = |talks: &mut Conversations, first_unread| {
+        let event = MurmureEvent::ThreadMessages {
+            root,
+            thread,
+            messages: Vec::new(),
+            first_unread,
+        };
+        talks.absorb(UiEvent::Channel {
+            channel_id: channel,
+            event,
+        })
+    };
+    let (shown, in_channel) = (ListOf::Thread(channel, root), ListOf::Channel(channel));
+    let mut line = UnreadLine::default();
+    assert_eq!(line.above(Some(shown), &talks), None, "no replies yet");
+    assert!(replies(&mut talks, Some(first)));
+    assert_eq!(
+        talks.first_unread(in_channel),
+        None,
+        "the channel keeps its own"
+    );
+    assert_eq!(line.above(Some(shown), &talks), Some(first));
+    assert_eq!(line.held(shown), Some(first));
+
+    assert!(replies(&mut talks, None));
+    assert_eq!(
+        line.above(Some(shown), &talks),
+        Some(first),
+        "the thread read on screen keeps its line"
+    );
+    assert_eq!(
+        line.held(in_channel),
+        None,
+        "the channel shows no thread line"
+    );
+    assert_eq!(line.above(None, &talks), None, "the thread closes");
+    assert_eq!(line.above(Some(shown), &talks), None, "reopened, all read");
+
+    let left = UiEvent::Channel {
+        channel_id: channel,
+        event: MurmureEvent::Left,
+    };
+    assert!(talks.absorb(left));
+    assert_eq!(
+        talks.first_unread(shown),
+        None,
+        "a channel left forgets its threads"
+    );
 }

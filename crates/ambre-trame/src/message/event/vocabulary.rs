@@ -139,11 +139,15 @@ pub enum TrameEvent {
     /// ([`CreateSheet`](super::super::TrameCommand::CreateSheet) /
     /// [`RenameSheet`](super::super::TrameCommand::RenameSheet) /
     /// [`MoveSheet`](super::super::TrameCommand::MoveSheet) /
-    /// [`DeleteSheet`](super::super::TrameCommand::DeleteSheet)) and on load, so
+    /// [`DeleteSheet`](super::super::TrameCommand::DeleteSheet) /
+    /// [`SetSheetVisibility`](super::super::TrameCommand::SetSheetVisibility)) and on load, so
     /// the tab strip stays in sync (`trame-sheets`). `active`
     /// is the id of the sheet currently shown.
     SheetList {
         sheets: Vec<SheetTab>,
+        /// The hidden sheets, in tab order, which the tab menu offers to
+        /// show by their name (`TRAME-UI-215`).
+        hidden: Vec<SheetTab>,
         active: Id<Sheet>,
         /// The page setup of the active sheet, which the print group of the
         /// context panel shows.
@@ -396,6 +400,16 @@ impl Axis for TabStrip {
 pub struct SheetTab {
     pub id: Id<Sheet>,
     pub name: SheetName,
+}
+
+/// Whether the tab strip shows a sheet (`trame-sheets`). A hidden sheet
+/// keeps its cells, and its formulas keep reading (`TRAME-344`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SheetVisibility {
+    /// The strip shows the sheet's tab.
+    Shown,
+    /// The strip leaves the sheet's tab out.
+    Hidden,
 }
 
 /// A single cell ready for display.

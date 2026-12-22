@@ -3,17 +3,18 @@
 // The sheet-tab strip (`trame-sheets`), as DOM Leptos chrome.
 //
 // Migrated off the canvas. Tabs, the trailing "+" add button, in-place rename,
-// the per-tab `{ Rename, Delete }` context menu and drag-reorder are now plain
+// the per-tab `{ Rename, Delete, Hide, Show }` context menu and drag-reorder are now plain
 // DOM. They therefore share the chrome's hover tokens and accessibility for free.
 // The canvas era hand-painted all of this and hand-routed every pointer event.
 //
 // The component is purely presentational. It emits intents through callbacks, and
 // the launcher maps them onto `TrameCommand`s (ActivateSheet / CreateSheet /
-// RenameSheet / DeleteSheet / MoveSheet). The sheet list + active id are fed as
+// RenameSheet / DeleteSheet / SetSheetVisibility / MoveSheet). The sheet list,
+// the hidden sheets and the active id are fed as
 // signals, mirrored from `TrameEvent::SheetList`.
 // ============================================================================
 
-use crate::message::{SheetName, SheetTab, TabStrip};
+use crate::message::{SheetName, SheetTab, SheetVisibility, TabStrip};
 use ambre_chrome::Show;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
@@ -27,17 +28,20 @@ pub struct ReorderSheet {
     pub to_index: Pos<TabStrip>,
 }
 
-/// The sheet-tab strip. `sheets` is in display order, `active` the active
-/// sheet id; both mirror `TrameEvent::SheetList`. Each user action is
-/// surfaced through its callback; the launcher owns the `TrameCommand` mapping.
+/// The sheet-tab strip. `sheets` is in display order, `hidden` the sheets the
+/// strip leaves out, `active` the active sheet id; all three mirror
+/// `TrameEvent::SheetList`. Each user action is surfaced through its callback;
+/// the launcher owns the `TrameCommand` mapping.
 #[component]
 pub fn SheetTabs(
     sheets: RwSignal<Vec<SheetTab>>,
+    hidden: RwSignal<Vec<SheetTab>>,
     active: RwSignal<Id<Sheet>>,
     on_activate: Callback<Id<Sheet>>,
     on_create: Callback<()>,
     on_rename: Callback<(Id<Sheet>, SheetName)>,
     on_delete: Callback<Id<Sheet>>,
+    on_visibility: Callback<(Id<Sheet>, SheetVisibility)>,
     on_reorder: Callback<ReorderSheet>,
 ) -> impl IntoView {
     // Id of the tab being renamed in place, or `None`.
@@ -223,6 +227,29 @@ pub fn SheetTabs(
             let (left, top) = (format!("{x}px"), format!("{y}px"));
             let id_rename = id.clone();
             let id_delete = id.clone();
+            let id_hide = id.clone();
+            // One entry per hidden sheet, by its name (`TRAME-UI-215`).
+            let shows = hidden
+                .get()
+                .into_iter()
+                .map(|SheetTab { id, name }| {
+                    view! {
+                        <li role="none">
+                            <button
+                                role="menuitem"
+                                tabindex="-1"
+                                class="ambre-tab-show"
+                                on:click=move |_| {
+                                    menu.set(None);
+                                    on_visibility.run((id.clone(), SheetVisibility::Shown));
+                                }
+                            >
+                                {ambre_commands::trf!("Show {name}", "Afficher {name}")}
+                            </button>
+                        </li>
+                    }
+                })
+                .collect_view();
             view! {
                 <ul
                     class="ambre-tab-menu"
@@ -259,6 +286,20 @@ pub fn SheetTabs(
                             "Delete"
                         </button>
                     </li>
+                    <li role="none">
+                        <button
+                            role="menuitem"
+                            tabindex="-1"
+                            class="ambre-tab-hide"
+                            on:click=move |_| {
+                                menu.set(None);
+                                on_visibility.run((id_hide.clone(), SheetVisibility::Hidden));
+                            }
+                        >
+                            {ambre_commands::tr!("Hide", "Masquer")}
+                        </button>
+                    </li>
+                    {shows}
                 </ul>
             }
         })

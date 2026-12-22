@@ -9,8 +9,8 @@
 //! `PROSE-UI-076`).
 
 use ambre_client_core::MeasureSystem;
-use ambre_core::{Doc, Px, View};
 use ambre_core::{Mm, PrintLength, Pt};
+use ambre_core::{Px, View};
 
 use crate::logic::outcome::tree_id;
 use crate::message::{ParagraphStyle, ProseCommand, TabAlignment, TabLeader, TabStop};
@@ -19,13 +19,14 @@ use crate::ui::state::ProseUiState;
 /// One key or stop of the ruler.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum RulerHandle {
-    /// Where the first line starts, from the left indent.
+    /// Where the first line starts, from the left indent: right of it, or
+    /// left of it for a first line that hangs (`PROSE-UI-414`).
     IndentFirst,
     /// The block under the hanging key: the whole paragraph, the first line
     /// with it.
     IndentLeft,
     /// Where the lines after the first start, the first line left where it
-    /// is (`PROSE-UI-384`).
+    /// is, on either side of them (`PROSE-UI-384`).
     Hanging,
     /// Where every line of the paragraph ends.
     IndentRight,
@@ -235,9 +236,9 @@ impl RulerState {
     /// The value a handle dropped at `x` stands for, to the nearest quarter
     /// unit (`PROSE-UI-381`). An indent stays inside the content column and
     /// short of the other side. No drag so leaves a paragraph without room
-    /// for its text (`PROSE-UI-228`, `PROSE-UI-229`). The hanging key
-    /// never passes the first line (`PROSE-UI-384`), and a stop stays on the
-    /// column.
+    /// for its text (`PROSE-UI-228`, `PROSE-UI-229`). The first line may
+    /// hang left of the rest, down to the left margin (`PROSE-UI-414`). The
+    /// left block stops where a hanging first line meets it (`PROSE-UI-415`). A stop stays on the column.
     #[must_use]
     pub fn points_at(&self, handle: RulerHandle, x: Px<View>) -> PrintLength<Pt> {
         let held = match handle {
@@ -267,16 +268,21 @@ impl RulerState {
             |other: PrintLength<Pt>| (column - other - MIN_TEXT).max(PrintLength::<Pt>::ZERO);
         let ceiling = match handle {
             RulerHandle::IndentFirst => room(self.indent_left + self.indent_right),
-            RulerHandle::IndentLeft => room(self.indent_right),
-            // The hanging key stops at the first line: a hanging indent is
-            // laid out as none (`PROSE-FEAT-310`).
-            RulerHandle::Hanging => {
-                room(self.indent_right).min(self.indent_left + self.indent_first)
-            }
+            RulerHandle::IndentLeft | RulerHandle::Hanging => room(self.indent_right),
             RulerHandle::IndentRight => room(self.indent_left),
             RulerHandle::Stop(_) | RulerHandle::NewStop => column,
         };
-        raw.clamp(PrintLength::<Pt>::ZERO, ceiling)
+        let floor = match handle {
+            // A first line hangs as far as the left margin, and no further.
+            RulerHandle::IndentFirst => -self.indent_left,
+            // The block carries a hanging first line, which stops on the
+            // margin first.
+            RulerHandle::IndentLeft => (-self.indent_first).max(PrintLength::<Pt>::ZERO),
+            _ => PrintLength::<Pt>::ZERO,
+        };
+        // A paragraph laid out past the column leaves a floor over the
+        // ceiling: the ceiling wins, as it did before a first line could hang.
+        raw.max(floor).min(ceiling)
     }
 }
 
@@ -371,8 +377,9 @@ impl ProseUiState {
             .and_then(|run| run.data().style().cloned());
         if let Some(style) = style {
             ruler.visible = RulerHandles::Visible;
-            // A hanging indent is laid out as none (`PROSE-FEAT-310`).
-            ruler.indent_first = style.indent_first.max(Px::<Doc>::ZERO).to_pt();
+            // A first line left of the rest shows left of the block, as the
+            // page lays it out (`PROSE-UI-413`, `PROSE-FEAT-310`).
+            ruler.indent_first = style.indent_first.to_pt();
             ruler.indent_left = style.indent_left.to_pt();
             ruler.indent_right = style.indent_right.to_pt();
             ruler.tab_stops = style.tab_stops;
@@ -401,11 +408,11 @@ impl ProseUiState {
             RulerHandle::IndentLeft if points != ruler.indent_left => {
                 style.indent_left = Some(points);
             }
-            // The first line keeps its place on the page (`PROSE-UI-384`).
+            // The first line keeps its place on the page, and hangs once the
+            // rest passes it (`PROSE-UI-384`).
             RulerHandle::Hanging if points != ruler.indent_left => {
                 style.indent_left = Some(points);
-                let first = ruler.indent_left + ruler.indent_first - points;
-                style.indent_first = Some(first.max(PrintLength::<Pt>::ZERO));
+                style.indent_first = Some(ruler.indent_left + ruler.indent_first - points);
             }
             RulerHandle::IndentRight if points != ruler.indent_right => {
                 style.indent_right = Some(points);
