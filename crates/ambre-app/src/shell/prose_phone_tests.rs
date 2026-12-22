@@ -355,3 +355,77 @@ async fn a_held_sheet_heads_its_title_and_count_on_one_line() {
     drop(handle);
     frame.remove();
 }
+
+/// `PROSE-STYLE-024`: on a phone, the sheet over a selection holds the Style
+/// section. The edit view of a style fills the sheet in its place.
+#[wasm_bindgen_test]
+async fn a_phone_sheet_holds_the_style_section_and_the_edit_view() {
+    use ambre_chrome::{ContextPanel, Fold, PanelPrefs, PanelWidth, PhoneSheet};
+    use ambre_prose::message::{ActiveMarks, SelectionValues, StyleId, StyleShown};
+    let (frame, inner) = styled_frame(370);
+    let signals = ambre_prose::chrome::ProseSignals::new();
+    let lead = StyleId::new("u:1".to_owned());
+    signals.toolbar.set(ambre_prose::ui::toolbar::ToolbarState {
+        anchor: None,
+        active: None,
+        values: Some(SelectionValues {
+            named: ambre_chrome::commands::Reading::Uniform(Some(lead.clone())),
+            ..SelectionValues::default()
+        }),
+        held: ambre_prose::ui::panel::TextSelected::Held,
+    });
+    let sheet = RwSignal::new(PhoneSheet::Closed);
+    let prefs = PanelPrefs::new(
+        ambre_chrome::DockSide::default(),
+        PanelWidth::DEFAULT,
+        Fold::Open,
+    );
+    let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+        let content = ambre_prose::chrome::prose_panel(signals);
+        view! {
+            <ContextPanel
+                prefs=prefs
+                title=content.title
+                sections=content.sections
+                cover=RwSignal::new(ambre_client_core::cover::Cover::default())
+                sheet=Some(sheet)
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let heads = |inner: &web_sys::Document| {
+        let found = inner
+            .query_selector_all(".ambre-ctx-section-head > span")
+            .unwrap();
+        (0..found.length())
+            .filter_map(|i| found.item(i)?.text_content())
+            .collect::<Vec<_>>()
+    };
+    // The palette leaves Edit style with the panel, and the handler opens
+    // the sheet.
+    signals
+        .style_ask
+        .set(Some(ambre_prose::ui::commands::EDIT_STYLE));
+    ambre_chrome::show_panel();
+    leptos::task::tick().await;
+    assert_ne!(sheet.get_untracked(), PhoneSheet::Closed, "the sheet opens");
+    assert!(laid_out(&frame, &inner, ".ambre-ctx-panel"));
+    signals.style_values.set(Some(StyleShown {
+        style: lead.clone(),
+        kind: ambre_prose::logic::document::sheet::StyleKind::Paragraph,
+        parent: None,
+        next: None,
+        stored: Some(lead),
+        marks: ActiveMarks::default(),
+    }));
+    leptos::task::tick().await;
+    assert_eq!(heads(&inner).first().map(String::as_str), Some("General"));
+    // Done closes the view: the sheet holds the Style section again.
+    signals
+        .style_panel
+        .set(ambre_prose::ui::style_list::StylePanel::Closed);
+    leptos::task::tick().await;
+    assert_eq!(heads(&inner).first().map(String::as_str), Some("Style"));
+    drop(handle);
+    frame.remove();
+}

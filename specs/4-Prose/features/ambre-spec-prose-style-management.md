@@ -41,7 +41,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-021` | `OBS` | Over a selection, the Format source section MUST read the first character of the selection. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-STYLE-022` | `OBS` | Each row of the Format source section MUST expose its property, its value and its level to the accessibility tree. | this spec section 4; `features/ambre-spec-prose-accessibility.md section 3` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-STYLE-023` | `OBS` | The palette MUST list each command of this document under its name, homed in the context panel. | this spec section 4, the palette; `CHROME-008` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-024` | `OBS` | On a phone, the format sheet MUST hold the Style section, and the edit view MUST fill the sheet. | this spec section 4, the phone; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-333`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-024` | `OBS` | On a phone, the format sheet MUST hold the Style section, and the edit view MUST fill the sheet. | this spec section 4, the phone; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-333`) | `ambre_app::shell::prose_phone::a_phone_sheet_holds_the_style_section_and_the_edit_view` -- wasm tier, a frame of 370 px under the shell stylesheet | none | verified |
 | `PROSE-STYLE-025` | `CONC` | A deletion concurrent with an application of the same style MUST leave both peers drawing the block in the format of the parent. | this spec section 2; this spec section 3 | `ambre_prose::logic::styles::peer_tests::two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block` | none | verified |
 | `PROSE-STYLE-026` | `CONC` | Two peers setting one field of one style to two values MUST resolve the same one. | this spec section 2; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-184`) | `ambre_prose::logic::styles::peer_tests::two_values_of_one_field_resolve_alike` | none | verified |
 | `PROSE-STYLE-027` | `CONC` | Two peers editing one built-in for the first time MUST both keep their field. | this spec section 2; this spec section 3, a built-in | `ambre_prose::logic::styles::peer_tests::two_first_edits_of_one_built_in_merge_into_one_override` | none | verified |
@@ -141,7 +141,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 52 `verified`, 26 `unimplemented`. Every row is unbuilt and lands with its
+* **Verification.** 53 `verified`, 25 `unimplemented`. Every row is unbuilt and lands with its
   Story.
 
 ---
