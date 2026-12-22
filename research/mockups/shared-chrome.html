@@ -801,8 +801,8 @@ function validationSec(range){
     +acts(["vremove"]),false,"Data validation");
 }
 /* Excel's presets, then Custom… which shows the controls */
-const CFSTYLES=[["red","Light red fill, dark red text","background:var(--cf-red-bg);color:var(--cf-red-fg)"],["yellow","Yellow fill, dark yellow text","background:var(--cf-yel-bg);color:var(--cf-yel-fg)"],
-  ["green","Green fill, dark green text","background:var(--cf-grn-bg);color:var(--cf-grn-fg)"],["redtext","Red text","color:var(--cf-redtext)"],["bold","Bold","font-weight:700"],["custom","Custom…",""]];
+const CFSTYLES=[["red","Red fill, red text","background:var(--cf-red-bg);color:var(--cf-red-fg)"],["yellow","Yellow fill, yellow text","background:var(--cf-yel-bg);color:var(--cf-yel-fg)"],
+  ["green","Green fill, green text","background:var(--cf-grn-bg);color:var(--cf-grn-fg)"],["redtext","Red text","color:var(--cf-redtext)"],["bold","Bold","font-weight:700"],["custom","Custom…",""]];
 /* a rule is one line: its style chip and its condition; the range is in the tooltip, the delete shows on hover or focus */
 const lrow=(lead,name,tip,ops,on)=>`<div class="lrow${on?" on":""}" tabindex="0" title="${tip}">${lead}<span class="nm">${name}</span><span class="ops">${ops}</span></div>`;
 /* Excel's Manage Rules: the rules of the selection by default, or of the whole sheet */

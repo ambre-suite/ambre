@@ -338,13 +338,14 @@ pub struct StylePreset {
 }
 
 /// Excel's presets, with its colours, so a workbook round-trips them
-/// (`TRAME-UI-253`). Custom follows them in the list and shows the fill, the
-/// text colour and the bold.
+/// (`TRAME-UI-253`). The labels name no shade: a dark theme draws the text
+/// light, and "dark red text" would then be false. Custom follows them in the
+/// list and shows the fill, the text colour and the bold.
 pub const STYLE_PRESETS: [StylePreset; 5] = [
     preset(
         TitleWords {
-            en: "Light red fill, dark red text",
-            fr: "Remplissage rouge clair, texte rouge foncé",
+            en: "Red fill, red text",
+            fr: "Fond rouge, texte rouge",
         },
         Some(Rgb::from_bits(0x9C_00_06)),
         Some(Rgb::from_bits(0xFF_C7_CE)),
@@ -352,8 +353,8 @@ pub const STYLE_PRESETS: [StylePreset; 5] = [
     ),
     preset(
         TitleWords {
-            en: "Yellow fill, dark yellow text",
-            fr: "Remplissage jaune, texte jaune foncé",
+            en: "Yellow fill, yellow text",
+            fr: "Fond jaune, texte jaune",
         },
         Some(Rgb::from_bits(0x9C_57_00)),
         Some(Rgb::from_bits(0xFF_EB_9C)),
@@ -361,8 +362,8 @@ pub const STYLE_PRESETS: [StylePreset; 5] = [
     ),
     preset(
         TitleWords {
-            en: "Green fill, dark green text",
-            fr: "Remplissage vert, texte vert foncé",
+            en: "Green fill, green text",
+            fr: "Fond vert, texte vert",
         },
         Some(Rgb::from_bits(0x00_61_00)),
         Some(Rgb::from_bits(0xC6_EF_CE)),

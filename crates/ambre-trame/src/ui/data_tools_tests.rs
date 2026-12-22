@@ -197,6 +197,21 @@ fn a_preset_is_found_again_from_its_style() {
         bold: Weight::Bold,
     };
     assert_eq!(preset_of(custom), None);
+    let labels: Vec<_> = STYLE_PRESETS
+        .iter()
+        .map(|p| (p.label.en, p.label.fr))
+        .collect();
+    assert_eq!(
+        labels,
+        [
+            ("Red fill, red text", "Fond rouge, texte rouge"),
+            ("Yellow fill, yellow text", "Fond jaune, texte jaune"),
+            ("Green fill, green text", "Fond vert, texte vert"),
+            ("Red text", "Texte rouge"),
+            ("Bold", "Gras"),
+        ],
+        "labels that name no shade, which a dark theme would contradict"
+    );
 }
 
 /// `TRAME-UI-258`: the style list ends with Custom, which writes the fill,

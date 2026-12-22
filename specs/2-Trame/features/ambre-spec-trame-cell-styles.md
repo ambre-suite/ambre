@@ -68,7 +68,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-252` | `OBS` | Each condition the panel offers MUST build the rule it names from as many values as it reads, and refuse a missing value. | this spec section 3; `TRAME-358` | `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows` | none | verified |
-| `TRAME-UI-253` | `OBS` | The panel MUST offer Excel's five style presets with Excel's colours, then Custom, and show a stored style as the preset it matches. | this spec section 3 | `ambre_trame::ui::data_tools::tests::a_preset_is_found_again_from_its_style` | none | verified |
+| `TRAME-UI-253` | `OBS` | The panel MUST offer Excel's five style presets with Excel's colours, then Custom, and show a stored style as the preset it matches. A preset label MUST name its colours and no shade: "Red fill, red text", "Yellow fill, yellow text", "Green fill, green text", "Red text", "Bold". | this spec section 3 | `ambre_trame::ui::data_tools::tests::a_preset_is_found_again_from_its_style` | none | verified |
 | `TRAME-UI-258` | `OBS` | The style list MUST end with Custom, which shows a fill, a text colour and a bold control and writes the style they hold. | this spec section 3; `TRAME-UI-253` | `ambre_trame::ui::data_tools::tests::custom_writes_the_style_its_controls_hold` | none | verified |
 | `TRAME-UI-256` | `OBS` | Each conditional format MUST show on one line its condition, its values and its range, after a swatch of its fill. | this spec section 3 | `ambre_trame::ui::data_forms::tests::a_format_reads_on_one_line` | none | verified |
 
@@ -230,6 +230,8 @@ added, updated or removed rule answers `CondFormatsUpdated`, a peer's rule re-fe
 the UI holds no rule (`TRAME-UI-001`).
 
 **The style a new rule takes.** The panel lists Excel's five presets, then Custom (`TRAME-UI-253`).
+A label names no shade, because a dark theme draws the text of a preset light.
+
 Custom shows the fill and the text colour pickers of the cell section, then a bold toggle
 (`TRAME-UI-258`). A picker reset leaves the field absent, so the cell keeps its own value. A Custom
 style that sets no field draws every cell as it is, so the form writes no rule (`TRAME-UI-259`).
