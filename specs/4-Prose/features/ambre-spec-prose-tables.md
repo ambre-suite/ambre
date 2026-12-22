@@ -252,7 +252,9 @@ structure; that one owns the page.
 | the unmerge entry | splits the region the caret sits in |
 | a row or column entry of the table menu | inserts or deletes at the caret's row or column |
 
-Tab keeps its document-level meaning outside a table. A merged region is one stop for the caret:
+The arrow keys walk the cells as they walk the text, as
+`features/ambre-spec-prose-selection.md section 2` rules. Tab keeps its document-level meaning
+outside a table. A merged region is one stop for the caret:
 traversal lands on the anchor and skips the cells it covers.
 
 ---
@@ -288,9 +290,10 @@ traversal lands on the anchor and skips the cells it covers.
   which column is not ruled.
 * **Nothing rules on a caret inside a cell a merge covers.** Traversal skips a covered cell
   (section 4), and no row says where a caret already sitting in one goes when the merge lands.
-* **Nothing rules on the selection inside a table.** Every gesture above needs a rectangle of
-  cells, and `features/ambre-spec-prose-selection.md` describes a selection as two positions in the
-  text. What a drag across two cells selects is undecided.
+* **Nothing rules on a rectangle of cells.** Every gesture above needs one, and a selection is two
+  positions in the text that covers the cells between them in reading order
+  (`features/ambre-spec-prose-selection.md section 2`, `PROSE-UI-435`). What a drag across two
+  cells selects for a merge is undecided.
 * **A repeated header row is deferred**, and a table taller than a page is clipped. Both are gaps
   of `features/ambre-spec-prose-pagination.md section 5`, and both are visible in a table before
   they are visible anywhere else.

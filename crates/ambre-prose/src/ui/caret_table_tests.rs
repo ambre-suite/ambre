@@ -1,0 +1,397 @@
+//! The caret walked through a table with the keys, as a host drives it
+//! (`features/ambre-spec-prose-selection.md section 2`, moving through a
+//! table).
+
+use ambre_commands::SelectionMode;
+use ambre_core::index::{Len, Pos};
+use ambre_core::{Px, View};
+use loro::TreeID;
+
+use crate::logic::ProseState;
+use crate::logic::outcome::{block_id, tree_id};
+use crate::logic::tables::tests::{cell_at, first_block_of, the_table};
+use crate::message::{BlockId, BlockInit, DocChar, ProseCommand};
+use crate::ui::caret::Direction;
+use crate::ui::state::ProseUiState;
+use crate::ui::tests::append;
+
+/// A page holding paragraphs, then a table, then paragraphs, laid out and in
+/// view.
+struct Page {
+    logic: ProseState,
+    ui: ProseUiState,
+    table: TreeID,
+}
+
+impl Page {
+    /// `before` paragraphs, a table of `rows` by `cols`, then `after`
+    /// paragraphs. The document's own first paragraph stays first, empty.
+    fn new(before: &[&str], rows: u32, cols: u32, after: &[&str]) -> Self {
+        let mut logic =
+            ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+        logic.load_faces(&crate::logic::layout::fonts::shipped_faces());
+        for text in before {
+            append(&mut logic, BlockInit::Paragraph, text);
+        }
+        let last = *logic.root_blocks().last().expect("a root block");
+        logic.handle_command(ProseCommand::InsertTable {
+            parent_id: None,
+            after_id: Some(last),
+            rows: Len::<ambre_bus::app::grid::Row>::new(rows),
+            cols: Len::<ambre_bus::app::grid::Col>::new(cols),
+        });
+        for text in after {
+            append(&mut logic, BlockInit::Paragraph, text);
+        }
+        let table = the_table(&logic);
+        let mut ui = ProseUiState::default();
+        ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+        let mut page = Self { logic, ui, table };
+        page.lay();
+        page
+    }
+
+    fn lay(&mut self) {
+        if let Some(event) = self.logic.layout_event() {
+            self.ui.apply_event(&event);
+        }
+    }
+
+    /// The root paragraphs, the empty one the document opens on left out.
+    fn paragraphs(&self) -> Vec<BlockId> {
+        let table = block_id(self.table);
+        self.logic
+            .root_blocks()
+            .into_iter()
+            .skip(1)
+            .filter(|block| *block != table)
+            .collect()
+    }
+
+    /// The first text block of the cell at `row` and `col`.
+    fn cell(&self, row: usize, col: usize) -> BlockId {
+        block_id(first_block_of(
+            &self.logic,
+            cell_at(&self.logic, self.table, row, col),
+        ))
+    }
+
+    /// Write `text` into a text block, then lay the page out again.
+    fn write(&mut self, block: BlockId, text: &str) {
+        self.logic.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text: text.to_owned(),
+        });
+        self.lay();
+    }
+
+    /// Add a paragraph holding `text` after `block`, inside the same cell.
+    fn add_in_cell(&mut self, row: usize, col: usize, after: BlockId, text: &str) -> BlockId {
+        let cell = block_id(cell_at(&self.logic, self.table, row, col));
+        self.logic.handle_command(ProseCommand::InsertBlock {
+            parent_id: Some(cell),
+            after_id: Some(after),
+            init: BlockInit::Paragraph,
+            style_id: None,
+        });
+        let added = crate::logic::document::children_of(
+            &crate::logic::document::blocks(self.logic.document()),
+            Some(tree_id(cell)),
+        )
+        .into_iter()
+        .map(block_id)
+        .find(|block| *block != after && self.logic.text_of(block).as_deref() == Some(""))
+        .expect("the paragraph was added in the cell");
+        self.write(added, text);
+        added
+    }
+
+    /// Put the caret down as a press does, which ends a run of vertical
+    /// moves.
+    fn put(&mut self, block: BlockId, offset: u32) {
+        self.ui.set_caret((block, Pos::<DocChar>::new(offset)));
+    }
+
+    fn go(&mut self, direction: Direction) -> (BlockId, Pos<DocChar>) {
+        self.ui.move_cursor(direction, SelectionMode::Move);
+        self.at()
+    }
+
+    fn at(&self) -> (BlockId, Pos<DocChar>) {
+        let caret = self.ui.cursor.expect("a caret");
+        (caret.block_id, caret.offset)
+    }
+}
+
+/// `PROSE-UI-430`: Down above a table lands in its first row, in the cell
+/// under the column. Up below it lands in its last row.
+#[test]
+fn down_above_a_table_enters_its_first_row_under_the_column() {
+    let mut page = Page::new(&["left", ""], 2, 2, &["below"]);
+    let (left, empty) = (page.paragraphs()[0], page.paragraphs()[1]);
+    let (a, b, c, d) = (
+        page.cell(0, 0),
+        page.cell(0, 1),
+        page.cell(1, 0),
+        page.cell(1, 1),
+    );
+    page.write(a, "a");
+    page.write(b, "b");
+    page.write(c, "c");
+    page.write(d, "d");
+    let below = page.paragraphs()[2];
+    page.put(empty, 0);
+    assert_eq!(page.go(Direction::Down).0, a, "the column at the left edge");
+    // A column on the right half of the page lands in the right column.
+    page.write(left, &"x".repeat(60));
+    page.put(left, 60);
+    assert_eq!(page.go(Direction::Down).0, empty);
+    assert_eq!(
+        page.go(Direction::Down).0,
+        b,
+        "the kept column is the right one"
+    );
+    page.put(below, 0);
+    assert_eq!(
+        page.go(Direction::Up).0,
+        c,
+        "Up from below lands in the last row"
+    );
+}
+
+/// `PROSE-UI-431`: inside a cell, Up and Down walk the lines of every block
+/// the cell holds. They then reach the cell below, and the column holds.
+#[test]
+fn down_in_a_cell_walks_its_blocks_then_the_cell_below() {
+    let mut page = Page::new(&["above"], 2, 2, &["below"]);
+    let (a, b, d) = (page.cell(0, 0), page.cell(0, 1), page.cell(1, 1));
+    page.write(a, "a");
+    page.write(b, "first");
+    let second = page.add_in_cell(0, 1, b, "second");
+    page.write(d, "last cell");
+    page.put(b, 2);
+    assert_eq!(
+        page.go(Direction::Down).0,
+        second,
+        "the next block of the cell"
+    );
+    assert_eq!(
+        page.go(Direction::Down).0,
+        d,
+        "then the cell below, same column"
+    );
+    assert_eq!(
+        page.go(Direction::Up).0,
+        second,
+        "Up walks back through the cell"
+    );
+    assert_eq!(page.go(Direction::Up).0, b);
+    assert_eq!(
+        page.at().1,
+        Pos::<DocChar>::new(2),
+        "the column held all along"
+    );
+}
+
+/// `PROSE-UI-432`: Down from the last row leaves the table for the text
+/// below it, and Up from the first row for the text above it.
+#[test]
+fn down_from_the_last_row_leaves_the_table() {
+    let mut page = Page::new(&["above"], 2, 1, &["below"]);
+    let (above, below) = (page.paragraphs()[0], page.paragraphs()[1]);
+    let (first, last) = (page.cell(0, 0), page.cell(1, 0));
+    page.put(last, 0);
+    assert_eq!(page.go(Direction::Down).0, below);
+    page.put(first, 0);
+    assert_eq!(page.go(Direction::Up).0, above);
+}
+
+/// `PROSE-UI-431`: a merged region is one stop. Down from it lands in the
+/// row past its last, and a region under the column is entered once.
+#[test]
+fn a_merged_region_is_one_stop_for_up_and_down() {
+    let mut page = Page::new(&["above"], 3, 2, &["below"]);
+    let corner = |row, col| {
+        ambre_bus::app::grid::CellPos::new(
+            Pos::<ambre_bus::app::grid::Row>::new(row),
+            Pos::<ambre_bus::app::grid::Col>::new(col),
+        )
+    };
+    page.logic.handle_command(ProseCommand::MergeTableCells {
+        table_id: block_id(page.table),
+        start: corner(0, 0),
+        end: corner(1, 0),
+    });
+    page.lay();
+    let (region, right_top, bottom) = (page.cell(0, 0), page.cell(1, 1), page.cell(2, 0));
+    page.put(region, 0);
+    assert_eq!(
+        page.go(Direction::Down).0,
+        bottom,
+        "past both rows the region spans"
+    );
+    assert_eq!(page.go(Direction::Up).0, region, "the region, entered once");
+    page.put(right_top, 0);
+    assert_eq!(page.go(Direction::Up).0, page.cell(0, 1));
+}
+
+/// `PROSE-UI-433`: Left and Right walk the text in reading order. The end of
+/// a cell steps into the next cell, an empty one included. The last cell
+/// steps out to the text after the table.
+#[test]
+fn left_and_right_walk_the_cells_in_reading_order() {
+    let mut page = Page::new(&["above"], 2, 2, &["below"]);
+    let (above, below) = (page.paragraphs()[0], page.paragraphs()[1]);
+    let (a, b, c, d) = (
+        page.cell(0, 0),
+        page.cell(0, 1),
+        page.cell(1, 0),
+        page.cell(1, 1),
+    );
+    page.write(a, "a");
+    page.write(d, "d");
+    page.put(above, 5);
+    assert_eq!(page.go(Direction::Right), (a, Pos::<DocChar>::ZERO));
+    assert_eq!(page.go(Direction::Right), (a, Pos::<DocChar>::new(1)));
+    assert_eq!(
+        page.go(Direction::Right),
+        (b, Pos::<DocChar>::ZERO),
+        "an empty cell"
+    );
+    assert_eq!(
+        page.go(Direction::Right),
+        (c, Pos::<DocChar>::ZERO),
+        "the next row"
+    );
+    assert_eq!(page.go(Direction::Right), (d, Pos::<DocChar>::ZERO));
+    page.go(Direction::Right);
+    assert_eq!(page.go(Direction::Right), (below, Pos::<DocChar>::ZERO));
+    assert_eq!(page.go(Direction::Left), (d, Pos::<DocChar>::new(1)));
+    page.put(a, 0);
+    assert_eq!(page.go(Direction::Left), (above, Pos::<DocChar>::new(5)));
+}
+
+/// `PROSE-UI-434`: a table that ends the document holds the caret at its
+/// edge. The end of the document is its last cell, and Down stays there.
+#[test]
+fn a_table_at_the_end_of_the_document_holds_the_caret() {
+    let mut page = Page::new(&["above"], 2, 2, &[]);
+    let above = page.paragraphs()[0];
+    let last = page.cell(1, 1);
+    page.write(last, "end");
+    page.put(above, 0);
+    assert_eq!(page.go(Direction::DocEnd), (last, Pos::<DocChar>::new(3)));
+    page.put(last, 0);
+    assert_eq!(page.go(Direction::Down), (last, Pos::<DocChar>::new(3)));
+    assert_eq!(page.go(Direction::Right), (last, Pos::<DocChar>::new(3)));
+}
+
+/// `PROSE-UI-435`: Shift with Down from above a table extends into the
+/// table, and the selection reads its ends in reading order.
+#[test]
+fn shift_down_into_a_table_extends_in_reading_order() {
+    let mut page = Page::new(&["above"], 2, 2, &[]);
+    let above = page.paragraphs()[0];
+    let a = page.cell(0, 0);
+    page.write(a, "cell");
+    page.put(above, 2);
+    page.ui.move_cursor(Direction::Down, SelectionMode::Extend);
+    let (start, end) = page.ui.selection().expect("a selection");
+    assert_eq!(start, (above, Pos::<DocChar>::new(2)));
+    assert_eq!(end.0, a);
+    // Backwards, the same two ends read in the same order.
+    page.put(a, 2);
+    page.ui.move_cursor(Direction::Up, SelectionMode::Extend);
+    let (start, end) = page.ui.selection().expect("a selection");
+    assert_eq!((start.0, end), (above, (a, Pos::<DocChar>::new(2))));
+}
+
+/// `PROSE-UI-436`: a walk down a table cut across pages keeps the caret on
+/// screen. Every cell the caret lands in has a span inside the window.
+#[test]
+fn a_walk_down_a_table_cut_across_pages_keeps_the_caret_on_screen() {
+    let mut page = Page::new(&["above"], 60, 1, &["below"]);
+    let below = page.paragraphs()[1];
+    let placed = page
+        .ui
+        .block_layout(block_id(page.table))
+        .expect("the table is laid");
+    assert!(
+        placed.page_span().len() > Len::<crate::message::Page>::ONE,
+        "a cut table"
+    );
+    page.put(page.paragraphs()[0], 0);
+    for _ in 0..60 {
+        let (block, _) = page.go(Direction::Down);
+        assert!(page.ui.shaped.cell_at(&tree_id(block)).is_some(), "a cell");
+        let (top, bottom) = page.ui.caret_span().expect("the caret has a span");
+        let scroll = page.ui.viewport.scroll_y;
+        assert!(top >= scroll && bottom <= scroll + page.ui.viewport.visible_height());
+        crate::ui::tests::follow(&mut page.ui, &mut page.logic);
+    }
+    assert_eq!(page.go(Direction::Down).0, below);
+}
+
+/// `PROSE-UI-437`: Page Down walks through a table, line by line, rather
+/// than around it.
+#[test]
+fn page_down_walks_through_a_table() {
+    let mut page = Page::new(&["above"], 3, 1, &["below"]);
+    page.ui
+        .resize(Px::<View>::new(1200.0), Px::<View>::new(60.0));
+    page.put(page.paragraphs()[0], 0);
+    let landed = page.go(Direction::PageDown).0;
+    assert!(
+        [page.cell(0, 0), page.cell(1, 0), page.cell(2, 0)].contains(&landed),
+        "a window of a few lines ends inside the table"
+    );
+}
+
+/// `PROSE-UI-159`: Home and End stay on the line of the cell the caret is
+/// in.
+#[test]
+fn home_and_end_stay_on_the_line_of_a_cell() {
+    let mut page = Page::new(&["above"], 1, 2, &["below"]);
+    let b = page.cell(0, 1);
+    page.write(b, "cell");
+    page.put(b, 2);
+    assert_eq!(page.go(Direction::LineEnd), (b, Pos::<DocChar>::new(4)));
+    assert_eq!(page.go(Direction::LineStart), (b, Pos::<DocChar>::ZERO));
+}
+
+/// `PROSE-UI-438`: the arrow keys walk into, through and out of a table and
+/// send no edit.
+#[test]
+fn a_walk_through_a_table_sends_no_edit() {
+    use crate::ui::input::{ProseInput, ProseKey};
+    let mut page = Page::new(&["above"], 2, 2, &["below"]);
+    page.put(page.paragraphs()[0], 0);
+    let keys = [
+        ProseKey::Down,
+        ProseKey::Right,
+        ProseKey::Down,
+        ProseKey::Down,
+        ProseKey::Up,
+        ProseKey::Left,
+    ];
+    let mut sent = Vec::new();
+    for key in keys {
+        let _ = page.ui.handle_input(
+            &ProseInput::Key {
+                key,
+                mods: ambre_commands::ModifierKeys::NONE,
+            },
+            &mut |command| {
+                sent.push(command);
+                crate::ui::state::SendResult::Sent
+            },
+        );
+    }
+    assert!(page.ui.shaped.cell_at(&tree_id(page.at().0)).is_some());
+    let edits: Vec<_> = sent
+        .into_iter()
+        .filter(|command| !matches!(command, ProseCommand::Sync { .. }))
+        .collect();
+    assert_eq!(edits, Vec::new());
+}
