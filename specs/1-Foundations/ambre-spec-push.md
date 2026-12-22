@@ -23,6 +23,8 @@ prefix is `PUSH`, and it belongs to this document alone.
 |---|---|---|---|---|---|---|
 | `PUSH-001` | `INV` | A channel past the member threshold of the budget register MUST default to the mentions level, and any other channel to all. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_core::push::tests::a_channel_past_the_threshold_defaults_to_mentions_and_a_smaller_one_to_all` | none | verified |
 | `PUSH-002` | `INV` | A routing header MUST name each member once, at most as many as a sealed summary names, and an `@channel` MUST name the channel alone. | this spec section 3; `ZK-016` | `ambre_core::push::tests::a_route_names_each_member_once_up_to_the_cap_and_the_channel_alone` | none | verified |
+| `PUSH-027` | `INV` | A push MUST carry no body. | this spec section 3; `ZK-004`; `ZK-016` | `ambre_server::push::send::tests::a_push_carries_no_body` | none | verified |
+| `PUSH-028` | `INV` | Every push MUST raise a visible notification that names no channel, no sender and no text. | this spec section 3; `ARCH-146` | ci-gate -- `scripts/crate_boundaries.py`, run by `just crate-boundaries` in the CI `lint` job, refuses a service worker whose push listener shows no notification, and a page that subscribes without the visible-only rule (`scripts/test_crate_boundaries.py`, run by `just test-scripts` in the CI `lint` job: its `ServiceWorker` tests plant a silent push) | none | verified |
 
 ### 1.2 Subscribe a device
 
@@ -79,7 +81,7 @@ The page subscribed the browser, and the Sync worker holds the id the relay answ
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PUSH-021` | `FAIL` | Given a relay with push off, the page MUST NOT ask the browser for a subscription. | this spec section 3; `PUSH-006` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `PUSH-021` | `FAIL` | Given a relay with push off, the page MUST NOT ask the browser for a subscription. | this spec section 3; `PUSH-006` | `ambre_app::switchboard::tests::the_page_subscribes_under_a_key_and_not_without_one` -- no key, no subscription | none | verified |
 | `PUSH-022` | `POST` | A client MUST name its stored device on each socket it opens, after the token. | this spec section 3; `PUSH-008` | `ambre_sync::push::tests::a_stored_device_is_named_on_the_socket_and_a_refused_one_is_not` | none | verified |
 | `PUSH-023` | `POST` | A sign-out MUST remove the subscription of its device before it revokes its tokens. | this spec section 3; `PUSH-007`; `SETTINGS-014` | `ambre_sync::push::tests::a_sign_out_removes_this_device_alone` -- the removal names the device, and `finish_sign_out` runs it before the revocation | none | verified |
 | `PUSH-024` | `FRAME` | A sign-out MUST NOT remove the subscription of another device of the account. | this spec section 3; `PUSH-007` | `ambre_sync::push::tests::a_sign_out_removes_this_device_alone` -- one `DELETE`, of this device's id | none | verified |
@@ -88,8 +90,8 @@ The page subscribed the browser, and the Sync worker holds the id the relay answ
   level, the subscriptions of one account, and the pushes the queue holds.
 * **Boundary.** the relay learns the endpoint of each device, the levels and who a message names,
   as `ZK-016` bounds them. A push carries no payload, so the relay holds no key of a subscription.
-* **Verification.** 25 `verified`, 1 `unimplemented`. The relay side runs on the database tier,
-  and reads a post by its status alone. The page that subscribes waits on the service worker.
+* **Verification.** 28 `verified`. The relay side runs on the database tier, and reads a post by
+  its status alone. The service worker is held by a gate on its text.
 
 ---
 
@@ -171,8 +173,10 @@ in `redis_ops/push.rs`, and the routes in `routes/push.rs`.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **The client side is not built.** No client subscribes, names its device or routes a message yet.
-  It lands with the `Push notifications` Story (`ambre-roadmap.md` E5).
+* **A Home Screen app on iOS is not ruled.** Safari pushes only to a site added to the Home Screen,
+  with a manifest this client does not ship. A tab of Safari on iOS gets no push.
+* **No browser test subscribes.** The registration and the subscription run in a real browser
+  alone, and no belt test drives one yet.
 * **No test reaches a real push service.** The post is read by its status, and a service that
   answers otherwise than RFC 8030 is not caught.
 

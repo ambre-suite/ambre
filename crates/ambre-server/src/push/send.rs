@@ -118,22 +118,31 @@ impl Pusher {
         ))
     }
 
-    /// Posts one empty push to `endpoint`, signed for its service.
-    async fn post(&self, endpoint: &PushEndpoint, topic: &str, urgency: Urgency) -> Delivery {
+    /// The push to `endpoint`, signed for its service. It carries no body:
+    /// the service worker raises a notification that names nothing, and the
+    /// relay seals no key toward the browser (`PUSH-027`).
+    pub(crate) fn request(
+        &self,
+        endpoint: &PushEndpoint,
+        topic: &str,
+        urgency: Urgency,
+    ) -> reqwest::RequestBuilder {
         let expires = crate::s3::unix_now().plus(TOKEN_LIFETIME);
         let authorization = self
             .key
             .authorization(&endpoint.audience(), &self.subject, expires);
-        let sent = self
-            .client
+        self.client
             .post(endpoint.as_str())
             .header("Authorization", authorization)
             .header("TTL", PUSH_TTL.get().to_string())
             .header("Urgency", urgency.as_str())
             .header("Topic", topic)
             .header("Content-Length", "0")
-            .send()
-            .await;
+    }
+
+    /// Posts one empty push to `endpoint`.
+    async fn post(&self, endpoint: &PushEndpoint, topic: &str, urgency: Urgency) -> Delivery {
+        let sent = self.request(endpoint, topic, urgency).send().await;
         match sent {
             Ok(answer) => Delivery::of(HttpStatus::new(answer.status().as_u16())),
             Err(e) => {

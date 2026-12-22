@@ -66,6 +66,8 @@ pub(crate) fn deliver(
                 let _ = wasm_bindgen_futures::JsFuture::from(question).await;
                 if Notification::permission() == NotificationPermission::Granted {
                     raise(&notice, open);
+                    // The same answer allows the push of a closed tab.
+                    crate::push::permission_granted();
                 }
             });
         }

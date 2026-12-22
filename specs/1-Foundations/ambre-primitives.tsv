@@ -67,6 +67,7 @@ ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView::signa
 ambre-app | src/host/prose/input.rs | crate::host::prose::input | closes_page_setup() | ret | bool	generic	predicate result: whether an input closes Page setup...
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | PERMISSIONS | const | &str	foreign-api	the value of the iframe allow attribute, which one set_attribute call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | SANDBOX | const | &str	foreign-api	the value of the iframe sandbox attribute, which one set_attribute call alone reads
+ambre-app | src/push.rs | crate::push | WORKER_PATH | const | &str	foreign-api	the address of the service worker script, which one register call alone reads
 ambre-app | src/host/web_embed.rs | crate::host::web_embed | choice_key() | ret | Option<String>	foreign-api	the key of the browser storage a choice is kept under, which localStorage takes as a string
 ambre-app | src/landing.rs | crate::landing | SignInMode::from_dev_flag(dev) | param | bool	newtype-inner	newtype inner, accessor or constructor
 ambre-app | src/landing.rs | crate::landing | SignInMode::is_dev() | ret | bool	newtype-inner	newtype inner, accessor or constructor
@@ -5860,6 +5861,7 @@ ambre-server | src/push/endpoint.rs | crate::push::endpoint | STANDARD_SERVICES 
 ambre-server | src/push/send.rs | crate::push::send | PushState::admit(text) | param | &str	foreign-api	the endpoint text the browser hands in, parsed to PushEndpoint at once
 ambre-server | src/push/send.rs | crate::push::send | PushState::public_key() | ret | Option<&str>	foreign-api	the public key text a browser hands to pushManager.subscribe
 ambre-server | src/push/send.rs | crate::push::send | Pusher::post(topic) | param | &str	foreign-api	the Topic header text, as reqwest takes it
+ambre-server | src/push/send.rs | crate::push::send | Pusher::request(topic) | param | &str	foreign-api	the Topic header text, as reqwest takes it
 ambre-server | src/push/send.rs | crate::push::send | QUEUE_CAPACITY | const | usize	foreign-api	the capacity tokio::sync::mpsc::channel takes
 ambre-server | src/push/send.rs | crate::push::send | Urgency::as_str() | ret | &'static str	foreign-api	the Urgency header word, as reqwest takes it
 ambre-server | src/push/send.rs | crate::push::send | topic_of() | ret | String	foreign-api	the Topic header text, as reqwest takes it

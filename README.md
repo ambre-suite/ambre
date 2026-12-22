@@ -12,7 +12,7 @@ Read this section at session start. Each line points to the section below that d
 
 Never bend a pillar ([Core Principles](#core-principles-non-negotiable-pillars)):
 
-* Rust-first: 100% Rust client and server, pure Rust over C bindings ([Core Principles](#core-principles-non-negotiable-pillars)).
+* Rust-first: 100% Rust client and server, pure Rust over C bindings, three bootstrap shims excepted ([Bootstrap shims](#bootstrap-shims)).
 * Pure CSR: one WASM single-page application, all computation on the client ([Core Principles](#core-principles-non-negotiable-pillars)).
 * E2EE: the server is a blind relay and never sees plaintext ([Core Principles](#core-principles-non-negotiable-pillars)).
 * Security: no `unsafe` in our code, and TOFU with out-of-band verification ([Core Principles](#core-principles-non-negotiable-pillars)).
@@ -81,6 +81,21 @@ evidence.
 | **Security** | No `unsafe` in our code. TOFU (Trust On First Use) model with out-of-band verification. A key transparency log is planned for V1. |
 | **Performance** | Mobile-first targets (see below). |
 | **Zero-Knowledge** | Server only knows routing metadata (document_id, public key, clock, sequence). No content, no encryption keys. |
+
+### Bootstrap shims
+
+The browser starts a worker or a push only from a script, so three shims of JavaScript ship. None
+holds business logic, a key or data.
+
+| Shim | Written by | Why it exists |
+|------|------------|---------------|
+| The loader of each worker | Trunk, at build time (`data-loader-shim`) | A worker starts from a script, which loads its wasm. |
+| `ambre-thread-<hash>.js` | `scripts/trunk_post_build.py`, at build time | The Logic thread starts from a script, which loads the Main module. |
+| `crates/ambre-app/sw.js` | By hand, under 60 lines | A push wakes only a service worker. It raises one notification that names nothing, and focuses or opens a tab on a click (`ARCH-145`, `ARCH-146`). |
+
+The service worker answers no fetch, loads no wasm, opens no connection and reads no payload. Its
+own content policy holds `connect-src 'none'`, and the page's `worker-src 'self'` admits it. The
+gate `scripts/crate_boundaries.py` refuses any other line.
 
 ## Performance Targets (Mobile-First)
 

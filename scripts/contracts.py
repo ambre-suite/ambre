@@ -167,6 +167,8 @@ RETIRED = {
     "MURMURE-274": "PUSH-023",
     "MURMURE-268": "PUSH-025",
     "MURMURE-269": "PUSH-026",
+    "MURMURE-265": "PUSH-028",
+    "MURMURE-266": "PUSH-027",
     # Withdrawn into the shared row that states the same rule word for word,
     # found by `twin_defects`: each application held a copy of it.
     "TRAME-026": "SCHEMA-018",

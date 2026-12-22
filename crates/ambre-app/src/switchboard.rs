@@ -447,6 +447,9 @@ pub(crate) enum Effect<'e> {
     /// The worker ended the session: once the drafts are written, the page
     /// boots home afresh (`CHROME-108`).
     LeaveSession,
+    /// Subscribe the browser to the push of a closed tab under the relay's
+    /// key, once the user allowed notifications (`PUSH-003`).
+    SubscribePush(&'e ambre_core::Opaque<ambre_core::PushKeys>),
     /// Send the browser to the provider's address (`CHROME-095`).
     FollowProvider {
         url: &'e Opaque<ProviderUrls>,
@@ -793,6 +796,12 @@ impl Switchboard {
                     if self.page == Page::Murmure {
                         effects.push(Effect::BootMurmure);
                     }
+                    // The key of the relay, under which the browser subscribes
+                    // this device to the push of a closed tab (`PUSH-003`).
+                    effects.push(Effect::Send(LogicCommand::Rest {
+                        id: ambre_bus::next_request(),
+                        cmd: RestCommand::PushKey,
+                    }));
                 }
             }
             // The worker ended the session and asked the relay to revoke
@@ -800,6 +809,10 @@ impl Switchboard {
             // (`ambre-spec-murmure-composer.md`). Once that write has landed, the page boots
             // home afresh and holds nothing of the session (`CHROME-108`).
             RestEvent::LoggedOut => effects.push(Effect::LeaveSession),
+            // A relay with push off names no key, and the page asks the
+            // browser for no subscription (`PUSH-021`).
+            RestEvent::PushKey { key: Some(key) } => effects.push(Effect::SubscribePush(key)),
+            RestEvent::PushKey { key: None } => {}
             // The device keeps no session that opens: the sign-in panel shows
             // (`SRV-323`). A session the relay refused ended on this device
             // (`CHROME-561`); a relay out of reach keeps it (`CHROME-562`).

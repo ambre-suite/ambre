@@ -53,7 +53,12 @@ impl ChannelValue for NotifyLevel {
     }
 
     fn from_word(word: &SettingWord) -> Option<Self> {
-        Self::parse(word.as_str())
+        match word.as_str() {
+            "all" => Some(Self::All),
+            "mentions" => Some(Self::Mentions),
+            "none" => Some(Self::Nothing),
+            _ => None,
+        }
     }
 }
 

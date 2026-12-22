@@ -160,6 +160,14 @@ pub(super) const NAVIGATIONS: &[&str] = &["set_href", "assign", "replace"];
 /// The file that spawns the Sync worker.
 pub(super) const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform/browser.rs";
 
+/// The one file that registers the service worker of a closed tab's push
+/// (`ARCH-145`).
+pub(super) const PUSH_WORKER: &str = "crates/ambre-app/src/push.rs";
+
+/// What the push file may ask the service worker container: register the
+/// one worker, nothing else (`ARCH-145`). No message reaches the worker.
+pub(super) const SERVICE_WORKER_CALLS: &[&str] = &["register"];
+
 /// The file where the switchboard decides (`ARCH-072`).
 pub(super) const SWITCHBOARD: &str = "crates/ambre-app/src/switchboard.rs";
 

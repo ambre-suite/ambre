@@ -37,6 +37,34 @@ fn a_mention_is_urgent_for_its_member_and_a_topic_names_its_channel() {
     assert!(topic.bytes().all(|b| b.is_ascii_hexdigit()));
 }
 
+// --- PUSH-027 ---
+
+/// A push carries no body and names no channel in clear: its topic is
+/// opaque hex, and the service learns nothing it could show (`PUSH-027`).
+#[test]
+fn a_push_carries_no_body() {
+    let key = VapidKey::generate().expect("randomness");
+    let subject = VapidSubject::parse("mailto:ops@example.org").expect("a subject");
+    let services = PushServices::standard();
+    let (pusher, _queue) = Pusher::start(key, subject, services.clone()).expect("a client");
+    let endpoint = services
+        .admit("https://fcm.googleapis.com/fcm/send/abc")
+        .expect("a listed service");
+    let topic = topic_of(&Id::<Channel>::from_bytes([0xab; 16]));
+    let request = pusher
+        .request(&endpoint, &topic, Urgency::Normal)
+        .build()
+        .expect("a request");
+    assert!(request.body().is_none(), "a push carried a body");
+    let headers = request.headers();
+    assert_eq!(
+        headers.get("Content-Length").map(|v| v.as_bytes()),
+        Some(&b"0"[..])
+    );
+    assert!(headers.get("Content-Encoding").is_none());
+    assert!(headers.get("Authorization").is_some());
+}
+
 // --- PUSH-016 ---
 
 /// A full queue drops the job at once: the caller never waits for room

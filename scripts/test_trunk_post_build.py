@@ -382,7 +382,7 @@ class Headers(unittest.TestCase):
 
     def built(self, tmp: str, names: tuple[str, ...] = BUILT) -> Path:
         root = Path(tmp)
-        for name in names:
+        for name in (*names, hook.SERVICE_WORKER):
             (root / name).write_text("script", encoding="utf-8")
         return root
 
@@ -419,7 +419,8 @@ class Headers(unittest.TestCase):
             self.assertEqual((root / hook.HEADERS_FILE).read_text(encoding="utf-8"), text)
             rules = self.rules(text)
             self.assertEqual(
-                sorted(rules), sorted(["/app/*", *(f"/app/{n}" for n in self.BUILT), f"/app/{self.SYNC_WASM}"])
+                sorted(rules),
+                sorted(["/app/*", *(f"/app/{n}" for n in self.BUILT), f"/app/{self.SYNC_WASM}", "/app/sw.js"]),
             )
             for name in self.BUILT:
                 self.assertEqual(rules[f"/app/{name}"], [f"Content-Security-Policy: {hook.worker_policy()}"])
@@ -431,7 +432,7 @@ class Headers(unittest.TestCase):
             rules = self.rules(hook.write_headers(self.built(tmp), "/app/"))
             self.assertEqual(rules[f"/app/{self.SYNC_WASM}"], ["Cache-Control: no-cache"])
             cached = [path for path, lines in rules.items() if any(l.startswith("Cache-Control") for l in lines)]
-            self.assertEqual(cached, [f"/app/{self.SYNC_WASM}"])
+            self.assertEqual(cached, [f"/app/{self.SYNC_WASM}", "/app/sw.js"])
 
     def test_the_worker_policy_runs_the_build_alone(self) -> None:
         policy = hook.worker_policy()
@@ -442,6 +443,27 @@ class Headers(unittest.TestCase):
         self.assertEqual(directives["frame-ancestors"], ["'none'"])
         for banned in ("'unsafe-inline'", "'unsafe-eval'", "blob:", "data:"):
             self.assertNotIn(banned, policy)
+
+    def test_the_service_worker_runs_its_file_alone_and_is_revalidated(self) -> None:
+        """`ARCH-146`: no connection, no wasm, no script of its own beyond its file."""
+        with tempfile.TemporaryDirectory() as tmp:
+            rules = self.rules(hook.write_headers(self.built(tmp), "/app/"))
+            self.assertEqual(
+                rules["/app/sw.js"],
+                [f"Content-Security-Policy: {hook.service_worker_policy()}", "Cache-Control: no-cache"],
+            )
+        policy = hook.service_worker_policy()
+        directives = {d.split()[0]: d.split()[1:] for d in policy.split("; ")}
+        self.assertEqual(directives["default-src"], ["'none'"])
+        self.assertEqual(directives["script-src"], ["'self'"])
+        self.assertEqual(directives["connect-src"], ["'none'"])
+        for banned in ("wasm-unsafe-eval", "'unsafe-inline'", "'unsafe-eval'", "blob:", "data:"):
+            self.assertNotIn(banned, policy)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self.built(tmp)
+            (root / hook.SERVICE_WORKER).unlink()
+            with self.assertRaises(hook.HookError):
+                hook.write_headers(root)
 
     def test_a_build_without_each_worker_script_is_refused(self) -> None:
         for missing in self.BUILT:
