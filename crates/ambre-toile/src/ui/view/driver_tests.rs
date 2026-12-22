@@ -4170,13 +4170,15 @@ fn a_note_under_edit_shrinks_its_body_as_it_is_typed() {
 fn showing(index: u32, count: usize) -> Rig {
     let mut rig = Rig::with_stickies(&[("a", A)]);
     rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
-    rig.answer(ToileEvent::SlideChanged(crate::message::SlideChange {
-        position: crate::message::SlidePosition::new(
-            ambre_core::index::Pos::new(index),
-            Len::of(count),
-        ),
-        ..Default::default()
-    }));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(
+                ambre_core::index::Pos::new(index),
+                Len::of(count),
+            ),
+            ..Default::default()
+        },
+    )));
     let _ = rig.sent();
     rig
 }
@@ -4290,12 +4292,14 @@ fn a_refused_show_tells_the_user_a_frame_is_missing() {
 fn the_show_paints_the_slide_clipped_to_its_frame() {
     let mut rig = Rig::with_stickies(&[("a", A)]);
     rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
-    rig.answer(ToileEvent::SlideChanged(crate::message::SlideChange {
-        position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(1)),
-        to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
-        transition: std::time::Duration::ZERO,
-        ..Default::default()
-    }));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(1)),
+            to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+            transition: std::time::Duration::ZERO,
+            ..Default::default()
+        },
+    )));
     rig.frame();
     let surface = rig.paint();
     assert!(matches!(
@@ -4427,16 +4431,18 @@ fn an_unanswered_creation_gives_the_input_back() {
 fn showing_a_deck() -> Rig {
     let mut rig = Rig::with_stickies(&[("a", A)]);
     rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
-    rig.answer(ToileEvent::SlideChanged(crate::message::SlideChange {
-        position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(3)),
-        to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
-        deck: vec![
-            Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
-            Some(Rect::new(500.0, 0.0, 900.0, 300.0)),
-            Some(Rect::new(1000.0, 0.0, 1400.0, 300.0)),
-        ],
-        ..Default::default()
-    }));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(3)),
+            to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+            deck: vec![
+                Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+                Some(Rect::new(500.0, 0.0, 900.0, 300.0)),
+                Some(Rect::new(1000.0, 0.0, 1400.0, 300.0)),
+            ],
+            ..Default::default()
+        },
+    )));
     rig.frame();
     let _ = rig.sent();
     rig
@@ -4581,16 +4587,37 @@ fn reduced_motion_cuts_to_the_next_slide() {
     for (motion, glides) in [(Motion::Full, true), (Motion::Reduced, false)] {
         let mut rig = showing(0, 2);
         rig.view.motion = motion;
-        rig.answer(ToileEvent::SlideChanged(crate::message::SlideChange {
-            position: crate::message::SlidePosition::new(
-                ambre_core::index::Pos::new(1),
-                Len::of(2),
-            ),
-            to_rect: Some(kurbo::Rect::new(500.0, 0.0, 660.0, 90.0)),
-            transition: std::time::Duration::from_millis(600),
-            ..Default::default()
-        }));
+        rig.answer(ToileEvent::SlideChanged(Box::new(
+            crate::message::SlideChange {
+                position: crate::message::SlidePosition::new(
+                    ambre_core::index::Pos::new(1),
+                    Len::of(2),
+                ),
+                to_rect: Some(kurbo::Rect::new(500.0, 0.0, 660.0, 90.0)),
+                transition: std::time::Duration::from_millis(600),
+                ..Default::default()
+            },
+        )));
         rig.frame();
         assert_eq!(rig.view.transition.is_some(), glides, "{motion:?}");
     }
+}
+
+/// `TOILE-UI-487`: `S` during the show asks for the presenter view, and the
+/// start with the presenter view asks for it and starts the show.
+#[test]
+fn the_presenter_view_answers_s_and_its_start() {
+    let mut rig = showing(0, 2);
+    rig.key(Key::Char(KeyChar::S), ModifierKeys::NONE);
+    assert!(rig.view.presenter_view_asked.is_open());
+    assert!(rig.sent().is_empty(), "the window is the chrome's");
+
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_VIEW);
+    assert!(rig.view.presenter_view_asked.is_open());
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::EnterPresent { .. }]
+    ));
 }

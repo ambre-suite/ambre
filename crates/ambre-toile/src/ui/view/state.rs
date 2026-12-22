@@ -368,6 +368,10 @@ pub struct ToileView {
     /// The motion of the page, which cuts a slide change when reduced
     /// (`TOILE-UI-474`). The wasm build reads it at each slide change.
     pub(super) motion: crate::ui::show::Motion,
+    /// Whether the presenter view was asked for, which the host tests read;
+    /// the wasm build asks the chrome through its signal.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) presenter_view_asked: crate::ui::PanelState,
     /// Smart Animate overrides to paint this frame, keyed by element id, rebuilt
     /// from the active `transition` each frame and cleared when it completes. The
     /// content pass looks each element up here before falling back to its static

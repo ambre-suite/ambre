@@ -298,3 +298,11 @@ fn the_start_from_the_selected_frame_answers_shift_f5() {
     assert_eq!(keymap.resolve(SHIFT_F5), Some(menu_bar::PRESENT_FROM));
     assert_eq!(keymap.resolve(F5), Some(menu_bar::PRESENT));
 }
+
+/// `TOILE-UI-487`: the start with the presenter view answers `Alt+F5`.
+#[test]
+fn the_start_with_the_presenter_view_answers_alt_f5() {
+    let mut keymap = ambre_commands::Keymap::new();
+    bind_routed_keys(&mut keymap);
+    assert_eq!(keymap.resolve(ALT_F5), Some(menu_bar::PRESENT_VIEW));
+}

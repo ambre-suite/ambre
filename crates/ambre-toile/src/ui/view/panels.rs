@@ -163,6 +163,25 @@ impl ToileView {
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(super) fn show_deck_panel(&mut self) {}
 
+    /// Ask the chrome for the presenter view's window (`TOILE-UI-487`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn open_presenter_view(&mut self) {
+        self.deck.presenter_view.set(PanelState::Open);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn open_presenter_view(&mut self) {
+        self.presenter_view_asked = crate::ui::PanelState::Open;
+    }
+
+    /// Read the deck on entering the show, for the strip of the presenter
+    /// view (`TOILE-UI-487`). The host build holds no panel to fill.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn read_show_deck(&mut self) {
+        self.send_edit(ToileCommand::ReadDeck);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn read_show_deck(&mut self) {}
+
     /// Re-read the deck after it changed, while the panel is open.
     #[cfg(target_arch = "wasm32")]
     pub(super) fn reread_deck(&mut self) {

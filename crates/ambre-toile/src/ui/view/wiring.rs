@@ -262,6 +262,8 @@ impl ToileView {
             show_at: crate::message::SlidePosition::default(),
             show_geo: Box::default(),
             motion: crate::ui::show::Motion::Full,
+            #[cfg(not(target_arch = "wasm32"))]
+            presenter_view_asked: crate::ui::PanelState::Closed,
             anim_overrides: HashMap::default(),
             gesture_overrides: HashMap::default(),
             gesture_commit_pending: false,

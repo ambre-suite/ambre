@@ -2614,6 +2614,12 @@ ambre-toile | src/ui/presenter.rs | crate::ui::presenter | caret_through(before)
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | notes_delta(new) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | notes_delta(old) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | slide_counter_label() | ret | String	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterScreen(notes) | param | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterView(notes) | param | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | fill_window(notes) | param | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | wall_clock() | ret | String	free-text	label, message or user text
+ambre-toile | src/ui/presenter.rs | crate::ui::presenter | Elapsed::is_running() | ret | bool	generic	named flag, setter of a flag, or predicate
+ambre-toile | src/ui/presenter.rs | crate::ui::presenter | clock_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/reactions.rs | crate::ui::reactions | paint_chip(label) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/reactions.rs | crate::ui::reactions | vote_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field | &'a str	free-text	the title a user typed on a frame, trimmed

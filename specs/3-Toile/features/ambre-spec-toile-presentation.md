@@ -30,7 +30,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-342` | `OBS` | The context panel of a board with nothing selected MUST list the slides in playback order, each with its thumbnail. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-368` | `OBS` | The deck panel MUST name a frame the user has not titled by its rank. | this spec section 4 | `ambre_toile::ui::deck::tests::an_unnamed_frame_reads_by_rank`; `ambre_toile::ui::deck::tests::a_named_frame_reads_by_name` | none | verified |
 | `TOILE-FEAT-098` | `OBS` | A deck that changed under this viewer -- by a peer, a history step or a deleted frame -- MUST reach the open panel. | this spec section 3 | `ambre_toile::logic::convergence_tests::every_path_that_moves_the_deck_says_so` -- `DeckChanged` on a local reorder, a peer's delta, an undo and a deleted frame; `ambre_toile::ui::view::driver::view_tests::a_changed_deck_is_read_again_while_the_panel_is_open` -- the view asks for the deck again while the panel is open, and not while it is closed | none | verified |
-| `TOILE-UI-086` | `OBS` | The control bar MUST show the active slide's rank and the deck's length, and the presenter view MUST show that slide's notes. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-086` | `OBS` | The control bar MUST show the active slide's rank and the deck's length, and the presenter view MUST show that slide's notes. | this spec section 4 | `ambre_toile::tests::chrome_ui::presenter_panel_counter_is_one_based`; `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes` -- wasm tier, the bar's rank over the length, and the notes in the presenter view | none | verified |
 | `TOILE-UI-089` | `OBS` | The header of a co-editor outside the show MUST name a broadcasting peer, with a Follow button, exactly while the presenter signal names that peer. | this spec section 4; `TOILE-UI-315` | `ambre_toile::tests::chrome_effects::the_header_offers_to_follow_a_live_presenter` -- wasm tier, the name, Follow, and the chip gone in the show and with the broadcast | none | verified |
 | `TOILE-UI-315` | `OBS` | The presenter signal MUST name a peer only while that peer is broadcasting a slide. | this spec section 4 | `ambre_toile::logic::convergence_tests::stopping_a_broadcast_sends_a_sample_naming_no_slide` -- the sample a presenter sends when it stops, and the silence of a viewer that was not broadcasting; `ambre_toile::tests::chrome_ui::the_presenter_is_named_only_while_it_broadcasts` -- the relay names the peer on a sample carrying a slide, and nobody once its sample carries none or it leaves the live set | none | verified |
 | `TOILE-UI-316` | `OBS` | The notes area MUST show a peer's edit to the note on screen. | this spec section 4 | `ambre_toile::logic::convergence_tests::a_peers_note_edit_reaches_the_slide_on_screen` -- the event a remote splice raises, and the silence of a remote change that leaves the note alone; `ambre_toile::tests::chrome_effects::a_peer_note_write_keeps_the_caret` -- the area shows the write, the caret shifted past the peer's prefix; `ambre_toile::ui::presenter::tests::a_caret_keeps_its_place_under_a_peer_write` -- the caret shifts past a peer's prefix, holds under a suffix, and counts UTF-16 units | none | verified |
@@ -48,10 +48,11 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-474` | `OBS` | Under reduced motion a slide change MUST land on the next slide at once, with no glide and no fade. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::reduced_motion_cuts_to_the_next_slide` -- the same slide change glides under full motion and lands at once under reduced motion | none | verified |
 | `TOILE-UI-485` | `OBS` | A follower MUST see the presenter's laser over the slide. | this spec section 4; `features/ambre-spec-toile-presence.md` | `ambre_toile::ui::view::driver::view_tests::a_follower_sees_the_presenters_laser_over_the_slide` -- the trail and the dot on the show | none | verified |
 | `TOILE-UI-486` | `OBS` | A follower who moves by hand MUST be offered to follow the presenter again. | this spec section 4 | `ambre_toile::tests::chrome_effects::a_follower_who_moved_is_offered_to_follow_again` -- wasm tier, the offer shows once the follow ends, runs Follow, and leaves a live presenter alone | none | verified |
-| `TOILE-UI-487` | `OBS` | The presenter view MUST open in a window of its own, with the current slide, the next one, the notes, the elapsed time, the clock and the slide strip. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-487` | `OBS` | The presenter view MUST open in a window of its own, naming the current slide and the next one, with the notes, the elapsed time, the clock and the slide strip. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes`; `ambre_toile::tests::chrome_effects::the_presenter_view_fills_a_window_on_the_same_show`; `ambre_toile::ui::presenter::tests::the_elapsed_time_pauses_and_resets`; `ambre_toile::ui::view::driver::view_tests::the_presenter_view_answers_s_and_its_start`; `ambre_toile::ui::commands::tests::the_start_with_the_presenter_view_answers_alt_f5`; `ambre_toile::logic::convergence_tests::the_deck_read_back_names_what_the_show_plays` -- wasm and host tiers: the window, its content, the clock, `S`, `Alt+F5` and the strip's list | none | verified |
+| `TOILE-UI-495` | `OBS` | The presenter view MUST draw the current slide and the next one as the show paints them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-491` | `OBS` | The context panel of a selected frame MUST show its speaker notes, and an edit there MUST splice them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | `ambre_toile::ui::presenter::tests::the_notes_size_steps_inside_its_bounds`; `ambre_toile::tests::chrome_effects::the_presenter_view_shows_the_slide_the_next_and_the_notes` -- the step inside its bounds, and the size the notes take | none | verified |
 
 ### 1.2 Order the deck
 
@@ -82,7 +83,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-084` | `POST` | Starting to follow MUST snap this viewer to the presenter's last known slide, without waiting for the next broadcast. | this spec section 3 | `ambre_toile::logic::convergence_tests::follow_snaps_to_last_known_slide` | none | verified |
 | `TOILE-FEAT-085` | `FRAME` | A broadcast from a peer this viewer does not follow MUST change nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::non_follower_ignores_broadcast`; `ambre_toile::logic::convergence_tests::following_other_peer_ignores_broadcast` | none | verified |
 | `TOILE-UI-484` | `POST` | Follow in the header MUST enter the show on the presenter's slide, following that presenter. | this spec section 4 | `ambre_toile::logic::convergence_tests::follow_from_outside_the_show_enters_it_on_the_presenters_slide` -- the mode, the slide, and no broadcast of the follower's own | none | verified |
-| `TOILE-UI-488` | `POST` | The window that opened the presenter view MUST follow the presenter view's slide. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-488` | `POST` | The window that opened the presenter view MUST follow the presenter view's slide. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_presenter_view_fills_a_window_on_the_same_show` -- wasm tier, the window mounts on this page's signals, so a slide change shows in both, and its content leaves with the show | none | verified |
 
 ### 1.5 Broadcast this viewer's position
 
@@ -152,7 +153,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 70 `verified`, 14 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 74 `verified`, 11 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -324,8 +325,12 @@ that moves a follower ends the follow, and the chip offers it again (`TOILE-FEAT
 
 **The presenter view is a window of its own.** It shows the current slide, the next one and the notes
 (`TOILE-UI-487`). Two buttons size the notes (`TOILE-UI-489`). It shows the elapsed time with pause
-and reset, the clock and the slide strip. The window that opened it shows the show and follows its slide
-through the follow path above, so no new transport is added (`TOILE-UI-488`).
+and reset, the clock and the slide strip. It draws both slides as the show paints them (`TOILE-UI-495`).
+
+This thread opens the window and mounts its content on the
+signals of the show. So the window that opened it plays the same show, with no transport at all
+(`TOILE-UI-488`). Two windows of one account would share one presence entry, so the follow path cannot
+link them.
 
 **The notes editor sends a splice, never a body.** A text area only reports its whole value. So the
 editor trims the common head and tail, and sends what is left as one insert and one delete

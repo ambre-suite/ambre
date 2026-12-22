@@ -24,3 +24,18 @@ pub(crate) fn open_address(url: &ambre_core::LinkUrl) {
         );
     }
 }
+
+/// Open the empty window the presenter view of a board fills
+/// (toile-presentation). It opens no address: the page mounts the window's
+/// content itself, so nothing a peer wrote is opened here. The name makes a
+/// second request reuse the window.
+pub(crate) fn open_presenter_window() -> Option<web_sys::Window> {
+    web_sys::window()?
+        .open_with_url_and_target_and_features(
+            "",
+            "ambre-presenter-view",
+            "popup,width=1180,height=760",
+        )
+        .ok()
+        .flatten()
+}

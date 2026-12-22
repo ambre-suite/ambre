@@ -244,3 +244,33 @@ fn leaving_the_whole_screen_ends_the_show() {
         (Windowed, ShowEnds::Stays)
     );
 }
+
+/// `TOILE-UI-489`: the two buttons step the size of the notes, inside its
+/// bounds.
+#[test]
+fn the_notes_size_steps_inside_its_bounds() {
+    assert_eq!(notes_size(NOTES_START, Sizing::Larger), Px::new(22.0));
+    assert_eq!(notes_size(NOTES_START, Sizing::Smaller), Px::new(18.0));
+    assert_eq!(notes_size(NOTES_MAX, Sizing::Larger), NOTES_MAX);
+    assert_eq!(notes_size(NOTES_MIN, Sizing::Smaller), NOTES_MIN);
+}
+
+/// `TOILE-UI-487`: the elapsed time runs, pauses, runs again from where it
+/// stopped, and resets to zero; it prints as minutes and seconds.
+#[test]
+fn the_elapsed_time_pauses_and_resets() {
+    use ambre_core::{Instant, PageLoad};
+    let at = |ms: u64| Instant::<PageLoad>::new(ms as f64);
+    let clock = Elapsed::started(at(0));
+    assert_eq!(clock_label(clock.at(at(65_000))), "1:05");
+    let paused = clock.toggled(at(65_000));
+    assert!(!paused.is_running());
+    assert_eq!(clock_label(paused.at(at(500_000))), "1:05");
+    let resumed = paused.toggled(at(500_000));
+    assert_eq!(clock_label(resumed.at(at(510_000))), "1:15");
+    assert_eq!(
+        clock_label(resumed.reset(at(510_000)).at(at(512_000))),
+        "0:02"
+    );
+    assert_eq!(clock_label(std::time::Duration::from_secs(3725)), "1:02:05");
+}

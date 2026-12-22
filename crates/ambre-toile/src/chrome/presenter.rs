@@ -49,6 +49,7 @@ pub fn PresenterPanel(
     show_bar: RwSignal<ShowBar>,
     show_intent: RwSignal<Option<ShowIntent>>,
     motion: RwSignal<Motion>,
+    presenter_view: RwSignal<PanelState>,
     on_intent: Callback<PresenterIntent>,
 ) -> impl IntoView {
     let notes_ref = NodeRef::<html::Textarea>::new();
@@ -284,6 +285,15 @@ pub fn PresenterPanel(
                             "\u{25cf}"
                         </button>
                         <button
+                            class="ambre-presenter-view"
+                            aria-label=ambre_commands::tr!("Presenter view", "Vue pr\u{e9}sentateur")
+                            title=ambre_commands::tr!("Presenter view (S)", "Vue pr\u{e9}sentateur (S)")
+                            aria-pressed=move || presenter_view.get().is_open().to_string()
+                            on:click=move |_| presenter_view.set(PanelState::Open)
+                        >
+                            "\u{25eb}"
+                        </button>
+                        <button
                             class="ambre-presenter-notes-toggle"
                             aria-label=ambre_commands::tr!("Show speaker notes", "Afficher les notes")
                             aria-pressed=move || if notes_open.get().is_open() { "true" } else { "false" }
@@ -425,7 +435,7 @@ fn follow_offer(
 /// with the start from the selected frame and the slide order.
 #[component]
 pub fn PresentSplit(on_command: Callback<StaticKey<Commands>>) -> impl IntoView {
-    use crate::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM};
+    use crate::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM, PRESENT_VIEW};
     view! {
         <div
             class="ambre-present-split"
@@ -452,6 +462,14 @@ pub fn PresentSplit(on_command: Callback<StaticKey<Commands>>) -> impl IntoView 
                 >
                     {ambre_commands::tr!("From the selected frame", "Depuis le cadre s\u{e9}lectionn\u{e9}")}
                     <span class="ambre-kbd">"Shift+F5"</span>
+                </button>
+                <button
+                    class="ambre-menu-item"
+                    role="menuitem"
+                    on:click=move |_| on_command.run(PRESENT_VIEW)
+                >
+                    {ambre_commands::tr!("With the presenter view", "Avec la vue pr\u{e9}sentateur")}
+                    <span class="ambre-kbd">"Alt+F5"</span>
                 </button>
                 <button
                     class="ambre-menu-item"

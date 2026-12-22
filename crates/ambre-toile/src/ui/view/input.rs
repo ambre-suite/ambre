@@ -532,8 +532,9 @@ impl ToileView {
             ShowAction::Leave => {
                 self.send_edit(ToileCommand::ExitPresent);
             }
-            // The presenter view opens from the chrome, which owns windows.
-            ShowAction::PresenterView | ShowAction::Changed => {}
+            // The chrome opens the window, which it owns (`TOILE-UI-487`).
+            ShowAction::PresenterView => self.open_presenter_view(),
+            ShowAction::Changed => {}
             ShowAction::Ignored => return Consumed::No,
         }
         self.needs_full = true;

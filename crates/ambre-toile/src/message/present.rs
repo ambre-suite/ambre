@@ -41,11 +41,14 @@ impl fmt::Debug for DeckFrame {
 /// `slides` is the deck in playback order. A slide whose frame is gone drops
 /// out, so the deck holds only live frames (`TOILE-FEAT-027`). `off_deck`
 /// is every other frame, in paint order, so the panel can offer them for adding
-/// without deriving an order of its own.
+/// without deriving an order of its own. `show` is what the show plays: the
+/// deck, or every frame in reading order when the deck is empty
+/// (`TOILE-FEAT-117`). The presenter view's strip lists it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DeckView {
     pub slides: Vec<DeckFrame>,
     pub off_deck: Vec<DeckFrame>,
+    pub show: Vec<DeckFrame>,
 }
 
 /// Per-viewer presentation playback (`toile-presentation`). Purely local,

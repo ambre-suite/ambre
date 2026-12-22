@@ -11425,3 +11425,142 @@ body.ambre-show-idle * {
     color: #f3efe8;
     box-shadow: var(--shadow-mid);
 }
+
+/* The presenter view, in a window of its own (`TOILE-UI-487`): the slide
+   and the next one, the notes at the size their buttons set
+   (`TOILE-UI-489`), the elapsed time, the clock and the slide strip. */
+.ambre-pv {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-6);
+    height: 100vh;
+    margin: 0;
+    padding: var(--space-6);
+    box-sizing: border-box;
+    background: #14120f;
+    color: #f3efe8;
+    font-family: var(--font-sans);
+}
+.ambre-pv button {
+    appearance: none;
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid #ffffff2a;
+    border-radius: var(--radius-md);
+    background: #ffffff10;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.ambre-pv button:hover {
+    background: #ffffff1f;
+}
+.ambre-pv-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    font-size: 15px;
+}
+.ambre-pv-count {
+    font-weight: 600;
+}
+.ambre-pv-elapsed {
+    margin-left: auto;
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+    color: #ec8a3c;
+}
+.ambre-pv-clock {
+    font-variant-numeric: tabular-nums;
+    color: #c9c2b6;
+}
+.ambre-pv .ambre-pv-end {
+    color: #ffb4a8;
+}
+.ambre-pv-main {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: var(--space-6);
+    min-height: 0;
+}
+.ambre-pv-current,
+.ambre-pv-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 0;
+}
+.ambre-pv-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    aspect-ratio: 16 / 9;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: #f7f4ee;
+    color: #1d1a16;
+    font-size: 28px;
+    font-weight: 600;
+    text-align: center;
+}
+.ambre-pv-card.small {
+    flex: none;
+    font-size: 18px;
+}
+.ambre-pv-nav {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-5);
+}
+.ambre-pv-caption {
+    color: #c9c2b6;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.ambre-pv-notes-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    flex: 1;
+    min-height: 0;
+}
+.ambre-pv-sizes {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+}
+.ambre-pv-notes {
+    flex: 1;
+    overflow: auto;
+    padding: var(--space-5);
+    border-radius: var(--radius-md);
+    background: #ffffff0d;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+.ambre-pv-strip {
+    display: flex;
+    gap: var(--space-3);
+    overflow-x: auto;
+}
+.ambre-pv .ambre-pv-thumb {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 220px;
+}
+.ambre-pv .ambre-pv-thumb[aria-current="true"] {
+    border-color: #ec8a3c;
+    background: #ec8a3c33;
+}
+.ambre-pv-rank {
+    color: #c9c2b6;
+    font-variant-numeric: tabular-nums;
+}
+.ambre-pv-thumb-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

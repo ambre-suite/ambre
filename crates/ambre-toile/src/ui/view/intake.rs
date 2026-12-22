@@ -303,6 +303,9 @@ impl ToileView {
                 *self.show_geo = Default::default();
                 if mode.is_presenting() {
                     self.leave_editing();
+                    // The presenter view lists the slides the show plays
+                    // (`TOILE-UI-487`).
+                    self.read_show_deck();
                 } else {
                     self.transition = None;
                     self.anim_overrides.clear();
@@ -357,7 +360,7 @@ impl ToileView {
             ToileEvent::CommentThreadData(thread) => self.publish_comment_thread(thread),
             // The board's frames: the answer to a `ReadDeck`. Straight to the
             // deck panel's signals, its only source (`TOILE-FEAT-026`).
-            ToileEvent::DeckData(view) => self.publish_deck(view),
+            ToileEvent::DeckData(view) => self.publish_deck(*view),
             // The deck moved under this viewer (`toile-presentation`): a write,
             // a history step, a remote delta or a deleted frame. Re-read what
             // the panel shows; it keeps no answer of its own.

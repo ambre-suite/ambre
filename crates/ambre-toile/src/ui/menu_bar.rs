@@ -65,6 +65,9 @@ pub const PRESENT: StaticKey<Commands> = StaticKey::<Commands>::new("toile.prese
 /// Start the show on the slide of the selected frame (`TOILE-UI-468`). The
 /// view resolves the selection, so this id emits no command of its own.
 pub const PRESENT_FROM: StaticKey<Commands> = StaticKey::<Commands>::new("toile.present.from");
+/// Start the show with the presenter view in a window of its own
+/// (`TOILE-UI-487`). The view resolves it.
+pub const PRESENT_VIEW: StaticKey<Commands> = StaticKey::<Commands>::new("toile.present.view");
 /// Open the deck panel: the surface that adds a frame to the presentation,
 /// reorders it and removes it (`TOILE-FEAT-026`). A UI-only intent, like
 /// [`COMMENTS`]: the panel is chrome, and the board keeps no open flag.

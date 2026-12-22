@@ -124,7 +124,9 @@ pub enum ToileEvent {
     /// (`toile-presentation`). Carries the enriched [`SlideChange`] the
     /// `toile-presentation` camera pass consumes to glide + Smart Animate. Local view state:
     /// emitted by the playback commands, never crosses the wire.
-    SlideChanged(SlideChange),
+    /// Boxed: the two snapshots and the deck would widen every event of
+    /// the channel.
+    SlideChanged(Box<SlideChange>),
     /// The viewer entered or left presentation (focus) mode
     /// (`toile-presentation`). Local view state, like
     /// [`SlideChanged`](Self::SlideChanged).
@@ -162,7 +164,8 @@ pub enum ToileEvent {
     /// The board's frames, deck first: the answer to a
     /// [`ReadDeck`](super::ToileCommand::ReadDeck). Goes straight to the deck panel's
     /// signals, which are the panel's only source (`toile-presentation`).
-    DeckData(DeckView),
+    /// Boxed: its three lists would widen every event of the channel.
+    DeckData(Box<DeckView>),
     /// The shared deck changed under this viewer (`toile-presentation`): a
     /// local write reordered it, or a deleted frame left it. The panel holds no
     /// authoritative state, so it re-reads on this event.

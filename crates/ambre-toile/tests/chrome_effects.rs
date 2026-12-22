@@ -16,6 +16,7 @@ use ambre_core::id::{Frame, Id, User};
 use ambre_core::index::{Len, Pos};
 use ambre_toile::chrome::{
     DeckIntent, DeckPanel, FollowAgain, FollowChip, PresentSplit, PresenterIntent, PresenterPanel,
+    PresenterScreen, PresenterView,
 };
 use ambre_toile::message::{Broadcast, DeckFrame, DeckView, PresentMode, Slide, SlidePosition};
 use leptos::mount::mount_to;
@@ -55,6 +56,7 @@ async fn a_peer_note_write_keeps_the_caret() {
                 show_bar=RwSignal::new(Default::default())
                 show_intent=RwSignal::new(None)
                 motion=RwSignal::new(Default::default())
+                presenter_view=RwSignal::new(ambre_toile::ui::PanelState::Closed)
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -114,6 +116,7 @@ async fn the_bar_hides_at_rest_and_wakes_in_the_lower_third() {
                 show_bar=RwSignal::new(Default::default())
                 show_intent=RwSignal::new(None)
                 motion=RwSignal::new(Default::default())
+                presenter_view=RwSignal::new(ambre_toile::ui::PanelState::Closed)
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -164,6 +167,7 @@ async fn the_notes_hide_behind_their_toggle() {
                 show_bar=RwSignal::new(Default::default())
                 show_intent=RwSignal::new(None)
                 motion=RwSignal::new(Default::default())
+                presenter_view=RwSignal::new(ambre_toile::ui::PanelState::Closed)
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -288,12 +292,161 @@ async fn a_follower_who_moved_is_offered_to_follow_again() {
     root.remove();
 }
 
+/// `TOILE-UI-487`, `TOILE-UI-489`, `TOILE-UI-086`: the presenter view shows
+/// the slide, the next one and the notes at the size their buttons set. The
+/// elapsed time pauses, and the strip moves the show.
+#[wasm_bindgen_test]
+async fn the_presenter_view_shows_the_slide_the_next_and_the_notes() {
+    let frame = |id: &str, name: &str| DeckFrame {
+        id: Id::<Frame>::from_text(id.to_owned()),
+        name: name.to_owned(),
+        items: ambre_core::Count::new(0),
+    };
+    let slide = RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)));
+    let deck = RwSignal::new(DeckView {
+        show: vec![frame("a", "Agenda"), frame("b", "Results")],
+        ..Default::default()
+    });
+    let fired = RwSignal::new(Vec::<PresenterIntent>::new());
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterScreen
+                slide=slide
+                notes=RwSignal::new("Greet the room".to_owned())
+                deck=deck
+                on_intent=Callback::new(move |i| fired.update(|f| f.push(i)))
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let text = |sel: &str| {
+        root.query_selector(sel)
+            .unwrap()
+            .and_then(|e| e.text_content())
+            .unwrap_or_default()
+    };
+    let press = |sel: &str| {
+        let el: web_sys::HtmlElement = root
+            .query_selector(sel)
+            .unwrap()
+            .expect("the element")
+            .dyn_into()
+            .unwrap();
+        el.click();
+    };
+    assert_eq!(text(".ambre-pv-current .ambre-pv-card"), "Agenda");
+    assert_eq!(text(".ambre-pv-next .ambre-pv-card"), "Results");
+    assert_eq!(text(".ambre-pv-notes"), "Greet the room");
+    assert_eq!(text(".ambre-pv-count"), "1 / 2");
+    assert_eq!(text(".ambre-pv-elapsed"), "0:00");
+
+    let notes: web_sys::HtmlElement = root
+        .query_selector(".ambre-pv-notes")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    assert_eq!(
+        notes.style().get_property_value("font-size").unwrap(),
+        "20px"
+    );
+    press("[aria-label=\"Larger notes\"]");
+    leptos::task::tick().await;
+    assert_eq!(
+        notes.style().get_property_value("font-size").unwrap(),
+        "22px"
+    );
+
+    press(".ambre-pv-pause");
+    leptos::task::tick().await;
+    assert_eq!(text(".ambre-pv-pause"), "Resume");
+
+    let rows = root.query_selector_all(".ambre-pv-thumb").unwrap();
+    assert_eq!(rows.length(), 2);
+    let second: web_sys::HtmlElement = rows.item(1).unwrap().dyn_into().unwrap();
+    second.click();
+    assert!(matches!(
+        fired.get_untracked().as_slice(),
+        [PresenterIntent::Goto(at)] if *at == Pos::new(1)
+    ));
+
+    slide.set(SlidePosition::new(Pos::<Slide>::new(1), Len::of(2)));
+    leptos::task::tick().await;
+    assert_eq!(text(".ambre-pv-current .ambre-pv-card"), "Results");
+    assert_eq!(text(".ambre-pv-next .ambre-pv-card"), "End of the show");
+    root.remove();
+}
+
+/// `TOILE-UI-488`: the presenter view mounts in the window the host opens,
+/// on the signals of this page. A slide change shows in both windows, and
+/// the content leaves with the show. A frame stands in for the window.
+#[wasm_bindgen_test]
+async fn the_presenter_view_fills_a_window_on_the_same_show() {
+    let frame: web_sys::HtmlIFrameElement = web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .create_element("iframe")
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    web_sys::window()
+        .unwrap()
+        .document()
+        .unwrap()
+        .body()
+        .unwrap()
+        .append_child(&frame)
+        .unwrap();
+    let child = frame.content_window().expect("the frame's window");
+    let state = RwSignal::new(ambre_toile::ui::PanelState::Open);
+    let present = RwSignal::new(PresentMode::Editing);
+    let slide = RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(3)));
+    let given = child.clone();
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterView
+                state=state
+                present=present
+                slide=slide
+                notes=RwSignal::new(String::new())
+                deck=RwSignal::new(DeckView::default())
+                on_intent=Callback::new(|_: PresenterIntent| {})
+                open=Callback::new(move |()| Some(given.clone()))
+            />
+        }
+    });
+    leptos::task::tick().await;
+    present.set(PresentMode::Presenting);
+    leptos::task::tick().await;
+    assert!(state.get_untracked().is_open());
+    let count = || {
+        child
+            .document()
+            .unwrap()
+            .query_selector(".ambre-pv-count")
+            .unwrap()
+            .and_then(|e| e.text_content())
+    };
+    assert_eq!(count().as_deref(), Some("1 / 3"));
+    slide.set(SlidePosition::new(Pos::<Slide>::new(2), Len::of(3)));
+    leptos::task::tick().await;
+    assert_eq!(count().as_deref(), Some("3 / 3"), "one show, two windows");
+
+    present.set(PresentMode::Editing);
+    leptos::task::tick().await;
+    assert_eq!(count(), None, "the content leaves with the show");
+    assert!(!state.get_untracked().is_open());
+    root.remove();
+    frame.remove();
+}
+
 /// `TOILE-UI-493`: Present in the header starts the show as Start
 /// presentation does. Its menu starts from the selected frame
 /// (`TOILE-UI-468`) and opens the slide order.
 #[wasm_bindgen_test]
 async fn present_in_the_header_starts_the_show() {
-    use ambre_toile::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM};
+    use ambre_toile::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM, PRESENT_VIEW};
     let fired = RwSignal::new(Vec::new());
     let root = mount_in_container(move || {
         view! { <PresentSplit on_command=Callback::new(move |id| fired.update(|f| f.push(id))) /> }
@@ -313,15 +466,23 @@ async fn present_in_the_header_starts_the_show() {
     press(".ambre-present-menu .ambre-header-menu-button");
     leptos::task::tick().await;
     let items = root.query_selector_all("[role=\"menuitem\"]").unwrap();
-    assert_eq!(items.length(), 2);
+    assert_eq!(items.length(), 3);
     press("[role=\"menuitem\"]");
     assert_eq!(fired.get_untracked(), [PRESENT, PRESENT_FROM]);
     press(".ambre-present-menu .ambre-header-menu-button");
     leptos::task::tick().await;
     let items = root.query_selector_all("[role=\"menuitem\"]").unwrap();
-    let order: web_sys::HtmlElement = items.item(1).unwrap().dyn_into().unwrap();
+    let with_view: web_sys::HtmlElement = items.item(1).unwrap().dyn_into().unwrap();
+    with_view.click();
+    press(".ambre-present-menu .ambre-header-menu-button");
+    leptos::task::tick().await;
+    let items = root.query_selector_all("[role=\"menuitem\"]").unwrap();
+    let order: web_sys::HtmlElement = items.item(2).unwrap().dyn_into().unwrap();
     order.click();
-    assert_eq!(fired.get_untracked(), [PRESENT, PRESENT_FROM, DECK]);
+    assert_eq!(
+        fired.get_untracked(),
+        [PRESENT, PRESENT_FROM, PRESENT_VIEW, DECK]
+    );
     root.remove();
 }
 
@@ -336,6 +497,7 @@ async fn deck_panel_lists_the_slides_in_order() {
     let view = RwSignal::new(DeckView {
         slides: vec![frame("a", "Agenda"), frame("b", "")],
         off_deck: Vec::new(),
+        ..Default::default()
     });
     let root = mount_in_container(move || {
         view! {

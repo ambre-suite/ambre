@@ -31,6 +31,8 @@ use ambre_core::Redacted;
 pub enum PresenterIntent {
     Prev,
     Next,
+    /// A row of the slide strip of the presenter view (`TOILE-UI-487`).
+    Goto(Pos<Slide>),
     Exit,
     /// A splice, and the note it was measured against (`TOILE-FEAT-088`).
     EditNotes {
@@ -49,6 +51,7 @@ impl std::fmt::Debug for PresenterIntent {
         match self {
             Self::Prev => f.write_str(ambre_commands::tr!("Prev", "Pr\u{e9}c.")),
             Self::Next => f.write_str(ambre_commands::tr!("Next", "Suivant")),
+            Self::Goto(at) => f.debug_tuple("Goto").field(at).finish(),
             Self::Exit => f.write_str(ambre_commands::tr!("Exit", "Quitter")),
             Self::EditNotes { base, delta } => f
                 .debug_struct("EditNotes")
@@ -135,6 +138,107 @@ pub fn caret_through(before: &str, caret: Pos<Utf16>, after: &str) -> Pos<Utf16>
         delta.at + inserted
     };
     char_to_utf16(after, moved)
+}
+
+/// The smallest size the notes of the presenter view take (`TOILE-UI-489`).
+pub const NOTES_MIN: Px<View> = Px::new(14.0);
+/// The largest size the notes of the presenter view take.
+pub const NOTES_MAX: Px<View> = Px::new(40.0);
+/// The size the notes open at.
+pub const NOTES_START: Px<View> = Px::new(20.0);
+/// What one press of a size button adds or takes.
+const NOTES_STEP: Px<View> = Px::new(2.0);
+
+/// The way a size button of the notes moves.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sizing {
+    Smaller,
+    Larger,
+}
+
+/// The size of the notes after one press of `way`, kept inside
+/// [`NOTES_MIN`] and [`NOTES_MAX`] (`TOILE-UI-489`).
+#[must_use]
+pub fn notes_size(now: Px<View>, way: Sizing) -> Px<View> {
+    let next = match way {
+        Sizing::Smaller => now - NOTES_STEP,
+        Sizing::Larger => now + NOTES_STEP,
+    };
+    next.clamp(NOTES_MIN, NOTES_MAX)
+}
+
+/// The elapsed time of the presenter view: what ran before the last pause,
+/// and when the current run started (`TOILE-UI-487`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Elapsed {
+    banked: std::time::Duration,
+    running_since: Option<ambre_core::Instant<ambre_core::PageLoad>>,
+}
+
+impl Elapsed {
+    /// A clock that starts running at `now`.
+    #[must_use]
+    pub fn started(now: ambre_core::Instant<ambre_core::PageLoad>) -> Self {
+        Self {
+            banked: std::time::Duration::ZERO,
+            running_since: Some(now),
+        }
+    }
+
+    /// The time run up to `now`.
+    #[must_use]
+    pub fn at(self, now: ambre_core::Instant<ambre_core::PageLoad>) -> std::time::Duration {
+        let run = self
+            .running_since
+            .map_or(std::time::Duration::ZERO, |since| {
+                let ms = (now - since).get().max(0.0);
+                std::time::Duration::try_from_secs_f64(ms / 1000.0).unwrap_or_default()
+            });
+        self.banked + run
+    }
+
+    /// Whether the clock runs.
+    #[must_use]
+    pub fn is_running(self) -> bool {
+        self.running_since.is_some()
+    }
+
+    /// Pause a running clock, or run a paused one, at `now`.
+    #[must_use]
+    pub fn toggled(self, now: ambre_core::Instant<ambre_core::PageLoad>) -> Self {
+        match self.running_since {
+            Some(_) => Self {
+                banked: self.at(now),
+                running_since: None,
+            },
+            None => Self {
+                banked: self.banked,
+                running_since: Some(now),
+            },
+        }
+    }
+
+    /// Back to zero, running or paused as before.
+    #[must_use]
+    pub fn reset(self, now: ambre_core::Instant<ambre_core::PageLoad>) -> Self {
+        Self {
+            banked: std::time::Duration::ZERO,
+            running_since: self.running_since.map(|_| now),
+        }
+    }
+}
+
+/// A span as the presenter view prints it: `m:ss`, or `h:mm:ss` past an
+/// hour.
+#[must_use]
+pub fn clock_label(span: std::time::Duration) -> String {
+    let secs = span.as_secs();
+    let (h, m, s) = (secs / 3600, (secs / 60) % 60, secs % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
 }
 
 /// Whether the show of this viewer holds the whole screen (`TOILE-UI-469`).

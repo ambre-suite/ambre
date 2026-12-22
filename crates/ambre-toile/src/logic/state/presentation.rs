@@ -109,7 +109,19 @@ impl ToileState {
             .filter(|frame| !deck.contains(frame))
             .map(|frame| self.deck_frame(&frame))
             .collect();
-        ToileOutcome::display_only(vec![ToileEvent::DeckData(DeckView { slides, off_deck })])
+        let show = if slides.is_empty() {
+            self.show_order()
+                .iter()
+                .map(|f| self.deck_frame(f))
+                .collect()
+        } else {
+            slides.clone()
+        };
+        ToileOutcome::display_only(vec![ToileEvent::DeckData(Box::new(DeckView {
+            slides,
+            off_deck,
+            show,
+        }))])
     }
 
     /// Whether `id` still names a frame on the board.
@@ -191,7 +203,7 @@ impl ToileState {
             display.push(ToileEvent::FollowingChanged(None));
         }
         let change = self.slide_change(Some(old), self.playback.active);
-        display.push(ToileEvent::SlideChanged(change));
+        display.push(ToileEvent::SlideChanged(Box::new(change)));
         ToileOutcome::display_and_ephemeral(display, self.slide_broadcast_sample())
     }
 
@@ -232,7 +244,7 @@ impl ToileState {
         let change = self.slide_change(None, start);
         let mut display = vec![
             ToileEvent::PresentModeChanged(PresentMode::Presenting),
-            ToileEvent::SlideChanged(change),
+            ToileEvent::SlideChanged(Box::new(change)),
         ];
         if !was.is_on() {
             display.push(ToileEvent::PresentBroadcastChanged(Broadcast::Broadcasting));
@@ -314,7 +326,9 @@ impl ToileState {
             if entering || clamped != old {
                 self.playback.active = clamped;
                 let from = (!entering).then_some(old);
-                display.push(ToileEvent::SlideChanged(self.slide_change(from, clamped)));
+                display.push(ToileEvent::SlideChanged(Box::new(
+                    self.slide_change(from, clamped),
+                )));
             }
         }
         ToileOutcome::display_only(display)

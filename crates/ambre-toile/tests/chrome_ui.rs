@@ -1912,6 +1912,7 @@ fn mount_presenter_live(
                 show_bar=show_bar
                 show_intent=show_intent
                 motion=RwSignal::new(Default::default())
+                presenter_view=RwSignal::new(ambre_toile::ui::PanelState::Closed)
                 on_intent=on_intent
             />
         }
@@ -2036,6 +2037,7 @@ fn presenter_grid_and_laser_buttons_reach_the_view() {
     let owner = Owner::new();
     owner.set();
     let show_intent = RwSignal::new(None::<ShowIntent>);
+    let presenter_view = RwSignal::new(ambre_toile::ui::PanelState::Closed);
     let root = mount_in_container(move || {
         view! {
             <PresenterPanel
@@ -2046,6 +2048,7 @@ fn presenter_grid_and_laser_buttons_reach_the_view() {
                 show_bar=RwSignal::new(ShowBar::default())
                 show_intent=show_intent
                 motion=RwSignal::new(Default::default())
+                presenter_view=presenter_view
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -2054,6 +2057,8 @@ fn presenter_grid_and_laser_buttons_reach_the_view() {
     assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Grid));
     assert!(click_by_aria(&root, "Laser pointer"));
     assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Laser));
+    assert!(click_by_aria(&root, "Presenter view"));
+    assert!(presenter_view.get_untracked().is_open());
     root.remove();
 }
 
@@ -2092,7 +2097,11 @@ fn mount_deck(
     off_deck: Vec<DeckFrame>,
 ) -> (web_sys::Element, RwSignal<Option<DeckIntent>>) {
     let state = RwSignal::new(PanelState::Open);
-    let view = RwSignal::new(DeckView { slides, off_deck });
+    let view = RwSignal::new(DeckView {
+        slides,
+        off_deck,
+        ..Default::default()
+    });
     let fired = RwSignal::new(None::<DeckIntent>);
     let on_intent = Callback::new(move |i: DeckIntent| fired.set(Some(i)));
     let root = mount_in_container(move || {
@@ -2326,6 +2335,7 @@ fn mount_choosers(
         show_bar: RwSignal::new(Default::default()),
         show_intent: RwSignal::new(None),
         motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
     };
     let set_link = RwSignal::new(None);
     let root = mount_in_container(move || {
@@ -2849,6 +2859,7 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
         show_bar: RwSignal::new(Default::default()),
         show_intent: RwSignal::new(None),
         motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
     }
 }
 
@@ -2922,6 +2933,7 @@ async fn the_frames_section_lists_the_frames_and_selects_one() {
             ..deck_frame("f1", "Intro")
         }],
         off_deck: vec![deck_frame("f2", "")],
+        ..Default::default()
     });
     let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
     leptos::task::tick().await;

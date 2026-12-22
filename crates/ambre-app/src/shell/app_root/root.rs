@@ -1125,7 +1125,18 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 show_bar=toile_deck.show_bar
                 show_intent=toile_deck.show_intent
                 motion=toile_deck.motion
+                presenter_view=toile_deck.presenter_view
                 on_intent=on_present_intent
+            />
+            // The presenter view, in a window of its own (toile-presentation).
+            <toile_chrome::PresenterView
+                state=toile_deck.presenter_view
+                present=present_toile
+                slide=presenter_slide
+                notes=presenter_notes
+                deck=toile_deck.view
+                on_intent=on_present_intent
+                open=Callback::new(|()| crate::host::open_presenter_window())
             />
             <toile_chrome::FollowAgain
                 presenter=presenter_peer_toile

@@ -135,6 +135,8 @@ pub struct DeckSignals {
     /// The motion of the page, which the control bar reads on entering the
     /// show and the view at each slide change (`TOILE-UI-474`).
     pub motion: leptos::prelude::RwSignal<super::show::Motion>,
+    /// Whether the presenter view's window is open (`TOILE-UI-487`).
+    pub presenter_view: leptos::prelude::RwSignal<super::PanelState>,
 }
 
 /// The unit tests of this module.

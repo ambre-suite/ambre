@@ -3748,7 +3748,7 @@ fn slide_change(out: &crate::logic::command::ToileOutcome) -> crate::logic::comm
     out.display
         .iter()
         .find_map(|e| match e {
-            ToileEvent::SlideChanged(c) => Some(c.clone()),
+            ToileEvent::SlideChanged(c) => Some((**c).clone()),
             _ => None,
         })
         .expect("a playback command emits a SlideChanged")
@@ -8030,4 +8030,31 @@ fn the_start_from_a_frame_opens_its_slide() {
     let stray = Id::<Element>::from_text("nothing".to_owned());
     let out = st.handle_command(ToileCommand::EnterPresentAt(stray));
     assert_eq!(slide_changed(&out), Some(0), "the first slide");
+}
+
+/// `TOILE-UI-487`: the deck read back names what the show plays, for the
+/// strip of the presenter view. With no written order that is every frame,
+/// in reading order.
+#[test]
+fn the_deck_read_back_names_what_the_show_plays() {
+    let mut st = ToileState::new();
+    let right = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    let first = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let shown = |st: &mut ToileState| -> Vec<Id<Frame>> {
+        let out = st.handle_command(ToileCommand::ReadDeck);
+        out.display
+            .iter()
+            .find_map(|e| match e {
+                ToileEvent::DeckData(view) => {
+                    Some(view.show.iter().map(|f| f.id.clone()).collect())
+                }
+                _ => None,
+            })
+            .expect("the deck")
+    };
+    assert_eq!(shown(&mut st), [first.clone(), right.clone()]);
+    st.handle_command(ToileCommand::SetSlideOrder {
+        order: vec![right.clone()],
+    });
+    assert_eq!(shown(&mut st), [right]);
 }
