@@ -27,11 +27,11 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-076` | `INV` | The active index MUST name a slide of the deck, whatever asked for it. | this spec section 3 | `ambre_toile::logic::convergence_tests::playback_bounds`; `ambre_toile::logic::convergence_tests::adopted_slide_is_clamped_to_deck` | none | verified |
 | `TOILE-FEAT-008` | `CONC` | Concurrent speaker-notes edits MUST converge character by character, with no sentence lost. | this spec section 3 | `ambre_toile::logic::convergence_tests::concurrent_notes_edits_converge` | none | verified |
 | `TOILE-FEAT-027` | `INV` | The deck MUST hold only slides whose frame still exists. | this spec section 3 | `ambre_toile::logic::convergence_tests::deleting_a_frame_drops_its_slide`; `ambre_toile::logic::convergence_tests::deleting_an_element_seeds_no_deck` | none | verified |
-| `TOILE-UI-342` | `OBS` | The deck panel MUST show the deck in playback order. | this spec section 4 | `ambre_toile::tests::chrome_effects::deck_panel_lists_the_slides_in_order`; `ambre_toile::tests::chrome_ui::deck_panel_empty_deck_invites_a_first_slide` | none | verified |
+| `TOILE-UI-342` | `OBS` | The context panel of a board with nothing selected MUST list the slides in playback order, each with its thumbnail. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-368` | `OBS` | The deck panel MUST name a frame the user has not titled by its rank. | this spec section 4 | `ambre_toile::ui::deck::tests::an_unnamed_frame_reads_by_rank`; `ambre_toile::ui::deck::tests::a_named_frame_reads_by_name` | none | verified |
 | `TOILE-FEAT-098` | `OBS` | A deck that changed under this viewer -- by a peer, a history step or a deleted frame -- MUST reach the open panel. | this spec section 3 | `ambre_toile::logic::convergence_tests::every_path_that_moves_the_deck_says_so` -- `DeckChanged` on a local reorder, a peer's delta, an undo and a deleted frame; `ambre_toile::ui::view::driver::view_tests::a_changed_deck_is_read_again_while_the_panel_is_open` -- the view asks for the deck again while the panel is open, and not while it is closed | none | verified |
-| `TOILE-UI-086` | `OBS` | The presenter panel MUST show the active slide's rank, the deck's length and that slide's notes. | this spec section 4 | `ambre_toile::ui::presenter::tests::counter_label_is_one_based`; `ambre_toile::ui::presenter::tests::counter_label_empty_deck`; `ambre_toile::tests::chrome_ui::presenter_panel_counter_is_one_based`; `ambre_toile::tests::chrome_ui::presenter_panel_hidden_when_closed` | none | verified |
-| `TOILE-UI-089` | `OBS` | The panel MUST show the follow affordance exactly when the presenter signal names a peer. | this spec section 4 | `ambre_toile::tests::chrome_ui::presenter_follow_button_hidden_without_presenter` -- the signal naming no peer; `ambre_toile::tests::chrome_ui::presenter_follow_button_fires_with_peer` -- the signal naming one (both mount the panel with that signal set by hand, so they hold the component and never the relay that feeds it, which is `TOILE-UI-315`) | none | verified |
+| `TOILE-UI-086` | `OBS` | The control bar MUST show the active slide's rank and the deck's length, and the presenter view MUST show that slide's notes. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-089` | `OBS` | The header of a co-editor outside the show MUST name a broadcasting peer, with a Follow button, exactly while the presenter signal names that peer. | this spec section 4; `TOILE-UI-315` | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-UI-315` | `OBS` | The presenter signal MUST name a peer only while that peer is broadcasting a slide. | this spec section 4 | `ambre_toile::logic::convergence_tests::stopping_a_broadcast_sends_a_sample_naming_no_slide` -- the sample a presenter sends when it stops, and the silence of a viewer that was not broadcasting; `ambre_toile::tests::chrome_ui::the_presenter_is_named_only_while_it_broadcasts` -- the relay names the peer on a sample carrying a slide, and nobody once its sample carries none or it leaves the live set | none | verified |
 | `TOILE-UI-316` | `OBS` | The notes area MUST show a peer's edit to the note on screen. | this spec section 4 | `ambre_toile::logic::convergence_tests::a_peers_note_edit_reaches_the_slide_on_screen` -- the event a remote splice raises, and the silence of a remote change that leaves the note alone; `ambre_toile::tests::chrome_effects::a_peer_note_write_keeps_the_caret` -- the area shows the write, the caret shifted past the peer's prefix; `ambre_toile::ui::presenter::tests::a_caret_keeps_its_place_under_a_peer_write` -- the caret shifts past a peer's prefix, holds under a suffix, and counts UTF-16 units | none | verified |
 | `TOILE-UI-083` | `OBS` | Presentation mode MUST hide every editing surface. | this spec section 4 | `ambre_toile::ui::render::tests::overlay_paints_no_editing_surface_while_presenting` -- a selection and a find hit that draw nothing while the mode holds; `ambre_toile::ui::view::driver::view_tests::a_presentation_takes_no_edit` -- a click, a delete, an undo chord and a double click send nothing; `ambre_toile::ui::view::driver::view_tests::a_presentation_closes_the_open_editor` -- the open editor closes and keeps its text; `ambre_toile::tests::chrome_ui::the_editing_chrome_leaves_while_the_board_presents` -- the editing chrome leaves the DOM and comes back | none | verified |
@@ -40,6 +40,18 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-114` | `OBS` | A deck whose configuration asks for a loop MUST move from the last slide back to the first. | this spec section 3; section 6 | not built | unbuilt -- lands with the `Autoplay and loop in a presentation` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TOILE-UI-436` | `OBS` | The Ambre menu of the board MUST offer Start presentation right after Print, with the chord `F5`. | this spec section 4, where the start sits; `ambre-spec-shell.md` section 2, the Ambre menu | `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the home and the chord the table declares; `ambre_app::shell::app_root::root::tests::the_board_menu_starts_the_presentation_after_print` -- wasm tier, the entry follows Print and comes before Version history, with its icon and `F5` | none | verified |
 | `TOILE-UI-438` | `OBS` | The status bar MUST NOT offer the start of the presentation. | this spec section 4; `ambre-spec-shell.md` section 2 | `ambre_toile::tests::chrome_ui::the_status_bar_offers_no_start_of_the_presentation` -- wasm tier, the band names no such command and shows no such words; `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the table homes it in no status bar | none | verified |
+| `TOILE-UI-467` | `OBS` | The menu of Present MUST offer the start from the selected frame, the presenter view, the slide order and the Live switch. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-470` | `OBS` | The show MUST draw the active frame alone, fitted and letterboxed in a neutral colour. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-471` | `OBS` | The show at rest MUST draw no chrome, no pointer and no speaker note. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-472` | `OBS` | A pointer move in the lower third MUST show the control bar, which MUST hide 2 s after the pointer stops off it. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-473` | `OBS` | The control bar MUST offer previous, the counter, next, the grid, the laser, the presenter view, the Live switch and the end. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-474` | `OBS` | Under reduced motion a slide change MUST land on the next slide at once, with no glide and no fade. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-485` | `OBS` | A follower MUST see the presenter's laser over the slide. | this spec section 4; `features/ambre-spec-toile-presence.md` | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-486` | `OBS` | A follower who moves by hand MUST be offered to follow the presenter again. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-487` | `OBS` | The presenter view MUST open in a window of its own, with the current slide, the next one, the notes, the elapsed time, the clock and the slide strip. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-491` | `OBS` | The context panel of a selected frame MUST show its speaker notes, and an edit there MUST splice them. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-492` | `OBS` | A frame of the deck MUST carry its slide number on the board. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-489` | `OBS` | The notes of the presenter view MUST show at the size their two buttons set. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Order the deck
 
@@ -51,6 +63,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-080` | `FRAME` | Writing the deck MUST NOT touch an element, a membership or a note. | this spec section 3 | structural -- `set_slide_order` clears and re-pushes the order list alone, and reaches no element map, no children list and no notes container | none | verified |
 | `TOILE-FEAT-026` | `POST` | A user MUST be able to add a frame to the deck, reorder it and remove it. | this spec section 4 | `ambre_toile::ui::deck::tests::adding_appends_and_a_frame_already_on_the_deck_writes_nothing`; `ambre_toile::ui::deck::tests::removing_drops_that_rank_alone`; `ambre_toile::ui::deck::tests::shifting_swaps_with_the_neighbour`; `ambre_toile::ui::deck::tests::shifting_past_either_end_writes_nothing`; `ambre_toile::tests::chrome_ui::deck_panel_edits_fire_intents` | none | verified |
 | `TOILE-UI-343` | `FRAME` | The deck panel MUST NOT hold an order of its own: every edit it shows MUST be one the board answered with. | this spec section 4 | structural -- the panel renders the `DeckView` signal alone and emits a `DeckIntent`, the view turns each intent into one `SetSlideOrder` over the order it last read back, and it writes the signal only from a `DeckData` event | none | verified |
+| `TOILE-UI-490` | `POST` | A drag of a slide row, or `Alt+Up` and `Alt+Down`, MUST move that slide as one undo item. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.3 Move to a slide
 
@@ -68,6 +81,8 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-003` | `POST` | A follower MUST adopt the presenter's broadcast slide. | this spec section 3 | `ambre_toile::logic::convergence_tests::follower_adopts_presenter_slide`; `ambre_toile::logic::convergence_tests::adopted_slide_is_clamped_to_deck` | none | verified |
 | `TOILE-FEAT-084` | `POST` | Starting to follow MUST snap this viewer to the presenter's last known slide, without waiting for the next broadcast. | this spec section 3 | `ambre_toile::logic::convergence_tests::follow_snaps_to_last_known_slide` | none | verified |
 | `TOILE-FEAT-085` | `FRAME` | A broadcast from a peer this viewer does not follow MUST change nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::non_follower_ignores_broadcast`; `ambre_toile::logic::convergence_tests::following_other_peer_ignores_broadcast` | none | verified |
+| `TOILE-UI-484` | `POST` | Follow in the header MUST enter the show on the presenter's slide, following that presenter. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-488` | `POST` | The window that opened the presenter view MUST follow the presenter view's slide. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.5 Broadcast this viewer's position
 
@@ -75,6 +90,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 |---|---|---|---|---|---|---|
 | `TOILE-FEAT-086` | `POST` | While this viewer broadcasts, each slide change MUST attach a presence sample carrying the active index. | this spec section 3 | `ambre_toile::logic::convergence_tests::broadcast_sample_carries_active_slide` | none | verified |
 | `TOILE-FEAT-087` | `FRAME` | While this viewer does not broadcast, a slide change MUST attach no sample. | this spec section 3 | `ambre_toile::logic::convergence_tests::no_broadcast_sample_when_not_broadcasting` | none | verified |
+| `TOILE-FEAT-119` | `POST` | Entering the show MUST start the broadcast, and the Live switch MUST stop and resume it. | this spec section 3 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.6 Write a speaker note
 
@@ -106,10 +122,29 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 |---|---|---|---|---|---|---|
 | `TOILE-UI-087` | `POST` | Start presentation MUST enter presentation mode on the first slide. | this spec section 4 | `ambre_toile::ui::menu_bar::tests::present_entry_emits_enter_present`; `ambre_app::shell::app_root::root::tests::the_board_menu_starts_the_presentation_after_print` -- wasm tier, the entry of the Ambre menu, its home, reports the command | none | verified |
 | `TOILE-UI-437` | `POST` | `F5` MUST start the presentation, as the entry of the Ambre menu does. | this spec section 4 | `ambre_toile::ui::commands::tests::start_presentation_lives_in_the_ambre_menu_under_f5` -- the keymap the launcher seeds resolves `F5` to the start; structural -- the board handler runs a routed chord of the start through the path the entry takes, and a run key keeps the browser from reloading the page | none | verified |
-| `TOILE-UI-319` | `POST` | Every panel control MUST resolve to the local command it names. | this spec section 4 | `ambre_toile::tests::chrome_ui::presenter_nav_buttons_fire_intents`; `ambre_toile::tests::chrome_ui::presenter_broadcast_button_fires_toggle`; `ambre_toile::tests::chrome_ui::presenter_follow_button_fires_with_peer` | none | verified |
+| `TOILE-UI-319` | `POST` | Every control of the control bar MUST resolve to the local command it names. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `TOILE-FEAT-094` | `POST` | Leaving presentation mode MUST stop this viewer's broadcast. | this spec section 3 | `ambre_toile::logic::convergence_tests::leaving_the_presentation_stops_the_broadcast` -- after the exit the viewer is not broadcasting, says so, and its presence sample names no slide | none | verified |
 | `TOILE-FEAT-095` | `FRAME` | Entering or leaving presentation mode MUST NOT write to the document. | this spec section 3 | `ambre_toile::logic::convergence_tests::present_mode_toggle_is_local`; `ambre_toile::logic::convergence_tests::present_broadcast_toggle_is_local` | none | verified |
 | `TOILE-FEAT-111` | `POST` | Entering presentation mode MUST start from an empty source snapshot, so the first slide fades in. | this spec section 3, the entry fades in | `ambre_toile::logic::convergence_tests::enter_present_starts_from_empty_snapshot` -- the slide event on entry carries an empty source and the first frame's snapshot | none | verified |
+| `TOILE-UI-466` | `POST` | The header of a board MUST offer Present, which starts the show as Start presentation does. | this spec section 4; `ambre-spec-shell.md` section 2, a reach | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-468` | `POST` | `Shift+F5` MUST start the show on the slide of the selected frame, and on the first slide without one. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-FEAT-117` | `POST` | A board with frames and no slide order MUST present every frame in reading order, writing nothing. | this spec section 3 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-FEAT-118` | `FAIL` | A board with no frame MUST refuse the show, and the user MUST be told a frame is missing. | this spec section 3 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-469` | `POST` | The show MUST take the whole screen on entry, and leaving the whole screen MUST end the show. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+
+### 1.9 Drive the show
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TOILE-UI-475` | `POST` | During the show the next-slide keys MUST move one slide on, and the previous-slide keys one slide back. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-476` | `POST` | During the show `Home` and `End` MUST move to the first and the last slide. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-477` | `POST` | During the show digits then `Enter` MUST move to that slide, clamped to the deck. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-478` | `POST` | During the show `G` MUST open the slide grid, and a slide picked there MUST become the active slide. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-479` | `POST` | During the show `B` and `W` MUST blank the screen, and the next key MUST bring back the same slide. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-480` | `POST` | During the show `Escape` MUST close the grid, the blank screen or a typed number first, then end the show. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-481` | `FRAME` | During the show the wheel and a drag MUST NOT move the camera. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-482` | `POST` | During the show `L` MUST turn the laser on and off, and the laser MUST follow the pointer. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TOILE-UI-483` | `POST` | On a touch screen a horizontal swipe MUST move one slide, and a tap MUST show the control bar. | this spec section 4 | not built | unbuilt -- lands with the `Presenting a board reads as a slide show` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 * **Budget.** the transition frame under 4 ms at 500 elements, the slide-transition row of
   `ambre-spec-budgets.md section 1`. A transition frame is a full repaint and a fresh cull. It costs a frame
@@ -117,10 +152,10 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 52 `verified`, 2 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 48 `verified`, 36 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
-  behaviour no row rules on yet, listed in section 6.
+  the show as the audience and the presenter see it: the rows that the slide show Story lands.
 
 ---
 
@@ -183,6 +218,11 @@ pub struct SnapElement {
 }
 ```
 
+**The deck a show plays.** The written order, when it names a frame. Otherwise every frame of the
+board, in reading order: top to bottom by the top edge of the frame, then left to right. That order is
+derived on each entry and never written, so presenting a board leaves no undo item (`TOILE-FEAT-117`).
+A board with no frame has no deck, and the entry is refused (`TOILE-FEAT-118`).
+
 **Steps, when the deck is written:**
 
 1. drop a repeated frame, keeping its first place (`TOILE-FEAT-002`);
@@ -230,56 +270,80 @@ whatever overlaps its box. An element in no frame never animates.
 
 ## 4. SURFACE
 
+The surface follows the mockup, `research/mockups/shared-chrome.html`, section "Presenting a board".
+The owner ruled its five open questions on 2026-12-22.
+
 | Trigger | Behaviour |
 |---|---|
-| Start presentation in the Ambre menu, its row in the command palette, or `F5` | enters presentation mode on the first slide (`TOILE-UI-087`, `TOILE-UI-436`, `TOILE-UI-437`). The status bar offers no start (`TOILE-UI-438`) |
-| the Present menu's deck entry | opens the deck panel on the board's frames (`TOILE-FEAT-026`) |
-| a click on a frame under "Frames" | appends it to the deck, once (`TOILE-FEAT-002`) |
-| a deck row's up / down button | swaps that slide with its neighbour, as one undo item (`TOILE-FEAT-077`) |
-| a deck row's remove button | drops the slide, and leaves the frame on the board |
-| a click on a deck row | moves this viewer to that slide (`TOILE-FEAT-081`) |
-| typing in a row's title field | names that frame, deck member or not (`features/ambre-spec-toile-frames.md`, `TOILE-247`) |
-| the panel's previous and next buttons | move this viewer one slide, and break any follow |
-| the panel's exit button | leaves presentation mode, and stops broadcasting |
-| the panel's broadcast button | starts or stops sharing this viewer's slide with peers |
-| the panel's follow button | adopts, or stops adopting, the broadcasting peer's slide (`TOILE-UI-089`) |
-| typing in the panel's notes area | splices that slide's notes (`TOILE-UI-088`) |
-| a slide change | glides the camera and animates the content until the transition ends |
+| Present in the header, Start presentation in the Ambre menu, its palette row, or `F5` | starts the show on the first slide (`TOILE-UI-466`, `TOILE-UI-087`, `TOILE-UI-436`, `TOILE-UI-437`). The status bar offers no start (`TOILE-UI-438`) |
+| the arrow of Present | opens its menu: from the selected frame, the presenter view, the slide order and the Live switch (`TOILE-UI-467`) |
+| `Shift+F5` | starts the show on the selected frame (`TOILE-UI-468`) |
+| `Alt+F5`, or `S` during the show | opens the presenter view (`TOILE-UI-487`) |
+| the Slides section of the context panel | lists the deck with thumbnails (`TOILE-UI-342`); a drag or `Alt+Up` and `Alt+Down` moves a slide (`TOILE-UI-490`) |
+| a row's remove button, a frame's add button | drops or appends a slide, and leaves the frame on the board (`TOILE-FEAT-026`) |
+| typing in the notes of a selected frame | splices that frame's notes (`TOILE-UI-491`, `TOILE-UI-088`) |
+| `Right`, `Down`, `Space`, `PageDown`, `Enter` or `N` | the next slide (`TOILE-UI-475`) |
+| `Left`, `Up`, `PageUp`, `Backspace` or `P` | the previous slide (`TOILE-UI-475`) |
+| `Home`, `End`, digits then `Enter` | the first, the last, or slide n (`TOILE-UI-476`, `TOILE-UI-477`) |
+| `G` | the slide grid (`TOILE-UI-478`) |
+| `B`, `W` | a black or a white screen (`TOILE-UI-479`) |
+| `L` | the laser (`TOILE-UI-482`) |
+| `Escape`, or leaving the whole screen | closes what is open, then ends the show (`TOILE-UI-480`, `TOILE-UI-469`) |
+| a pointer move in the lower third | shows the control bar for 2 s (`TOILE-UI-472`) |
+| a horizontal swipe, a tap | a slide on or back, the control bar (`TOILE-UI-483`) |
+| the Live switch of the control bar | stops or resumes the broadcast (`TOILE-FEAT-119`) |
+| Follow in the header of a co-editor | enters the show on the presenter's slide (`TOILE-UI-089`, `TOILE-UI-484`) |
+| a slide change | glides the camera and animates the content until the transition ends, or cuts under reduced motion (`TOILE-UI-474`) |
 
 **Where the start sits.** Start presentation follows Print in the Ambre menu. A show is an output
-of the board, as a print is. `F5` follows PowerPoint and
-Impress (`TOILE-UI-436`).
+of the board, as a print is. `F5` follows PowerPoint and Impress (`TOILE-UI-436`). Present in the
+header is a reach of that command, as Share is a reach of its own (`ambre-spec-shell.md` section 2).
 
-**The panel** is chrome, not a painted overlay: it is a floating Leptos component, like the find panel
-(`features/ambre-spec-toile-find.md section 4`). It opens with presentation mode and shows the slide counter,
-the five controls and the notes editor. The follow button is shown while the presenter signal names a peer.
-The shell reads it off the whole live presence set, so a peer that stops broadcasting, leaves or ages out
-stops being offered (`TOILE-UI-315`).
+**The show is the slide and nothing else.** The show takes the whole screen. It draws the active frame,
+fitted, inside a neutral letterbox, and clips the board to that frame as the PDF export clips a page
+(`TOILE-UI-470`). At rest it draws no chrome and hides the pointer. The speaker notes never reach the
+audience (`TOILE-UI-471`).
 
-**The notes editor sends a splice, never a body.** A text area only reports its whole value. So the panel
-trims the common head and tail, and sends what is left as one insert and one delete (`TOILE-UI-088`). That is
-what a keystroke and a paste each produce, and it is what makes two authors converge instead of overwriting
-each other (`TOILE-FEAT-008`).
+**The control bar comes and goes.** A pointer move in the lower third shows it, and it hides 2 s
+after the pointer stops off it (`TOILE-UI-472`). It holds previous, the counter, next, the grid, the
+laser, the presenter view, the Live switch and the end (`TOILE-UI-473`). The bar is chrome, a
+floating Leptos component like the find panel (`features/ambre-spec-toile-find.md section 4`).
 
-**The deck panel is where a frame is named.** Each row's title is an editable field, on both lists, so
-a frame off the deck is named as easily as a slide. The field carries the frame's own name and shows
-its rank as a placeholder. One edit leaves as one command, never one per keystroke (`TOILE-247`,
-`TOILE-248`).
+**The show owns its keys.** A key the show takes never reaches the board, so no key edits during the
+show (`TOILE-UI-083`). The wheel and a drag move no camera: one accidental scroll would leave the
+slide (`TOILE-UI-481`). `Escape` closes the grid, the blank screen or a typed number before it ends
+the show. In the whole screen the browser takes `Escape` itself, so leaving the whole screen ends
+the show (`TOILE-UI-480`, `TOILE-UI-469`).
 
-**The deck panel** is the second floating component of the subject, opened from the Present menu. It is
-independent of presentation mode: a user builds the deck before presenting it. It lists the deck in playback
-order, each row carrying its rank, its two reorder steps and its removal. Then the board's other frames, each
-addable at the end. A frame the user never titled reads by its rank, so a deck of unnamed frames is still
-navigable (`TOILE-UI-342`).
+**A show on a shared board is live.** Entering it starts the broadcast, and the Live switch stops it
+(`TOILE-FEAT-119`). A co-editor outside the show sees a chip in the header naming the presenter, with
+Follow (`TOILE-UI-089`). Follow opens the show on the presenter's slide (`TOILE-UI-484`). A follower
+sees the presenter's laser, which rides the laser point of the presence sample (`TOILE-UI-485`). A key
+that moves a follower ends the follow, and the chip offers it again (`TOILE-FEAT-082`, `TOILE-UI-486`).
+
+**The presenter view is a window of its own.** It shows the current slide, the next one and the notes
+(`TOILE-UI-487`). Two buttons size the notes (`TOILE-UI-489`). It shows the elapsed time with pause
+and reset, the clock and the slide strip. The window that opened it shows the show and follows its slide
+through the follow path above, so no new transport is added (`TOILE-UI-488`).
+
+**The notes editor sends a splice, never a body.** A text area only reports its whole value. So the
+editor trims the common head and tail, and sends what is left as one insert and one delete
+(`TOILE-UI-088`). That is what a keystroke and a paste each produce, and it is what makes two authors
+converge instead of overwriting each other (`TOILE-FEAT-008`).
+
+**The Slides section is where the deck is built and a frame named.** It lists the deck in playback
+order: each row holds its rank, its thumbnail, its title field and its removal. The board's other
+frames follow, each addable at the end. A frame the user never titled reads by its rank (`TOILE-UI-368`).
+One title edit leaves as one command (`TOILE-247`, `TOILE-248`). Each frame of the deck carries its
+slide number on the board (`TOILE-UI-492`).
 
 **The panel answers with an order, never with a patch.** Each edit is computed over the order the view last
 read back and sent whole, which is the only shape `SetSlideOrder` takes. An edit the model refuses -- a frame
 the deck names, a rank past its end -- sends nothing and costs no undo item (`TOILE-UI-343`).
 
-**Focus mode drops every editing surface** (`TOILE-UI-083`). The content pass swaps the grid for a plain
-background. The overlay pass is told the mode, and skips the gesture preview, the selection box, the handles,
-the find hits and the presence cursors. The link badges stay, because following a link is navigation. The
-editing chrome stays mounted and the board stays live: a key that deletes still deletes.
+**The show drops every editing surface** (`TOILE-UI-083`). The content pass swaps the grid for the
+letterbox. The overlay pass skips the gesture preview, the selection box, the handles, the find hits
+and the presence cursors. The link badges stay, because following a link is navigation.
 
 ---
 
@@ -301,19 +365,5 @@ editing chrome stays mounted and the board stays live: a key that deletes still 
 
 * **Two of the deck's three configuration fields are read by nobody.** The transition length rides
   the slide event now (`TOILE-FEAT-028`); neither autoplay nor loop has any code at all.
-* **Focus mode is a flag with one value and no reader.** The two menu entries both ask for focus, the
-  engine stores the answer, and only a test accessor reads it. The mode the field was meant to
-  distinguish -- present without focus -- cannot be asked for.
-* **Nothing clips the board to the slide.** The camera fits the frame and the rest of the board keeps
-  painting around it, so a neighbouring frame's content shows at the edges. The PDF export clips each
-  page to its frame rect, which is the second place the two paths answer the same question
-  differently.
-* **Presentation mode cannot be left from the keyboard.** `Escape` cancels a gesture, leaves an
-  embed, drops the selection and leaves a group scope; it does not leave the presentation. The panel's
-  exit button is the only way out.
-* **Entering with an empty deck is accepted.** The mode opens, the grid disappears and the panel
-  shows `0 / 0`. Nothing refuses the entry and nothing tells the user what is missing.
-* **A keystroke with no frame is dropped in silence** (`TOILE-FEAT-091`). On an empty deck the panel
-  names no frame, so the shell refuses the edit intent before it reaches the engine. Nothing tells
-  the user that what they typed went nowhere, which is the same hole as entering an empty deck at
-  all.
+* **A keystroke with no frame is dropped in silence** (`TOILE-FEAT-091`). On a board with no frame,
+  the show is refused (`TOILE-FEAT-118`), so no notes editor opens there.

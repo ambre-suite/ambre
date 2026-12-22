@@ -2189,8 +2189,7 @@ fn deck_panel_names_a_frame() {
     root.remove();
 }
 
-/// A board with no deck says so rather than showing an empty list
-/// (`TOILE-UI-342`).
+/// A board with no deck says so rather than showing an empty list.
 #[wasm_bindgen_test]
 fn deck_panel_empty_deck_invites_a_first_slide() {
     let owner = Owner::new();
