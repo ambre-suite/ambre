@@ -1269,3 +1269,28 @@ fn a_clock_stepped_back_delays_a_switch_by_one_delay_at_most() {
         "the switch waited for the clock to catch up"
     );
 }
+
+/// `CALL-186`: the shrunk case of the seed in `proptest-regressions/call_tests.txt`. Four
+/// sessions depart inside one switch delay, the last one by a removal. Each remaining sender
+/// wraps four fresh epochs, and still seals under its oldest: the others open its chunks.
+#[test]
+fn a_burst_of_departures_keeps_each_sender_audible() {
+    use Op::{Join, Leave, Remove, Speak};
+    let mut world = World::new();
+    for op in [
+        Join(2),
+        Join(0),
+        Join(4),
+        Join(3),
+        Join(1),
+        Leave(2),
+        Join(2),
+        Leave(4),
+        Leave(3),
+        Remove(2),
+        Speak(0),
+        Speak(1),
+    ] {
+        world.apply(op);
+    }
+}

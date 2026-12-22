@@ -17,7 +17,7 @@
 | :--- | :--- | :--- | ---: | ---: |
 | `architecture` | How the client is split, and why. | implemented | 146 | 9 |
 | `broadcast` | One connection per person, carrying every document they have open. | implemented | 32 |  |
-| `call-media` | The audio and video of a call, encrypted end to end. | implemented | 185 |  |
+| `call-media` | The audio and video of a call, encrypted end to end. | implemented | 186 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
 | `commands` | Everything the user can ask for has one name. | implemented | 20 |  |
 | `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 24 |  |
@@ -68,4 +68,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**52 features: 28 implemented, 22 partial, 2 design-only. 2679 contract rows, 18 loose.**
+**52 features: 28 implemented, 22 partial, 2 design-only. 2680 contract rows, 18 loose.**

@@ -54,7 +54,8 @@ impl ReceiveKeys {
     /// the receiver.
     ///
     /// A key no newer than a held key of its own epoch is dropped. Past four held keys of one
-    /// sender, the oldest drops (audit `W732`).
+    /// sender, one key drops (audit `W732`). The newest key of the oldest epoch stays: the
+    /// sender may still seal under it (`CALL-186`).
     ///
     /// A key of an epoch above another held key of `sender` sets a deadline. Once
     /// [`SWITCH_DELAY`] passed after `now`, every older epoch of `sender` closes, whether a
@@ -81,11 +82,18 @@ impl ReceiveKeys {
             return;
         }
         received.keys.insert(generation, key);
-        // The pop ends the loop on an empty map, so no broken bound spins it.
-        while received.keys.len() > KEYS_PER_SENDER && received.keys.pop_first().is_some() {}
-        if let Some((&oldest, _)) = received.keys.first_key_value() {
-            received.chain.retain(|&derived, _| derived > oldest);
-        }
+        // The remove ends the loop once no key is left to drop, so no broken bound spins it.
+        while received.keys.len() > KEYS_PER_SENDER
+            && let Some(dropped) = received.evictable()
+            && received.keys.remove(&dropped).is_some()
+        {}
+        // A derived key stays only above a held key of its own epoch, the one it ratchets from.
+        let keys = &received.keys;
+        received.chain.retain(|&derived, _| {
+            keys.range(..derived)
+                .next_back()
+                .is_some_and(|(&held, _)| held.epoch_start() == derived.epoch_start())
+        });
         received.schedule(now);
     }
 
@@ -261,6 +269,26 @@ impl ReceiveKeys {
 }
 
 impl Received {
+    /// The held key to drop past [`KEYS_PER_SENDER`]: the oldest one but the newest key of the
+    /// oldest epoch (`CALL-186`).
+    ///
+    /// The sender seals under its oldest epoch until its switch. Each leave inside the switch
+    /// delay draws a fresh epoch and keeps the time of the first (`CALL-027`). So an epoch
+    /// between the oldest and the newest never seals, and a burst of leaves only drops those.
+    fn evictable(&self) -> Option<Seq<KeyGeneration>> {
+        let epoch = self.keys.first_key_value()?.0.epoch_start();
+        let sealing = self
+            .keys
+            .keys()
+            .take_while(|held| held.epoch_start() == epoch)
+            .last()
+            .copied();
+        self.keys
+            .keys()
+            .copied()
+            .find(|&held| Some(held) != sealing)
+    }
+
     /// Closes every epoch below `epoch`: its keys, its openers and their windows. A deadline
     /// that `epoch` covers is spent.
     fn retire_below(&mut self, epoch: Seq<KeyGeneration>) {
