@@ -659,6 +659,19 @@ pub enum TrameCommand {
     /// no-op if `view_id` is unknown.
     ActivateFilterView { view_id: Id<FilterView> },
 
+    /// Leave the personal filter view active on `sheet_id`, if any: the
+    /// shared filter shows again (`trame-shared-filter`). Local, no delta.
+    LeaveFilterView { sheet_id: Id<Sheet> },
+
+    /// Forget a saved personal filter view, leaving it first when active
+    /// (`trame-shared-filter`). Local, no delta. A no-op if unknown.
+    DeleteFilterView { view_id: Id<FilterView> },
+
+    /// Ask for the personal filter views of `sheet_id`, answered with
+    /// [`TrameEvent::FilterViews`](super::super::TrameEvent::FilterViews).
+    /// A read-only query.
+    RequestFilterViews { sheet_id: Id<Sheet> },
+
     /// Sort the rows of a range by several keys in decreasing priority
     /// (`trame-sort`, multi-column sort). Like
     /// [`SortRange`](TrameCommand::SortRange) but with a lexicographic

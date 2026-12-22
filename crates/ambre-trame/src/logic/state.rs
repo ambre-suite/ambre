@@ -115,6 +115,9 @@ pub struct TrameState {
     /// Cells in these rows are flagged [`DisplayCell::is_filtered`] but still
     /// participate in calculations.
     pub(super) hidden_rows: HashSet<Pos<Row>>,
+    /// The personal filter views of the session and the one active per
+    /// sheet (`trame-shared-filter`). Never in the document.
+    pub(super) filter_views: filter_views::FilterViews,
     /// Active-sheet column widths (logical px) per grid column position,
     /// derived cache of `col_widths_{sheet}` (a `{col_uid -> width}` map),
     /// rebuilt by [`Self::reseed_metrics`] after any import or structural op.
@@ -392,6 +395,7 @@ impl TrameState {
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),
             hidden_rows: HashSet::default(),
+            filter_views: filter_views::FilterViews::default(),
             masked_cells: HashSet::default(),
             engine_skipped: false,
             unplaced: HashMap::default(),

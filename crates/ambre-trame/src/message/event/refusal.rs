@@ -41,6 +41,8 @@ pub enum TrameRefusal {
     FilterOffScreen,
     /// The column holds no data to filter.
     NothingToFilter,
+    /// The sheet holds as many personal filter views as it keeps.
+    TooManyFilterViews,
     /// A data rule applies to the sheet on screen only.
     RuleOffScreen,
     /// The data rule is of a kind this build does not store yet.
@@ -98,6 +100,7 @@ impl std::fmt::Display for TrameRefusal {
             Self::RuleOffScreen => f.write_str(ambre_commands::tr!("the rule applies to the sheet on screen only", "la r\u{e8}gle ne s'applique qu'\u{e0} la feuille affich\u{e9}e")),
             Self::RuleNotSupported => f.write_str(ambre_commands::tr!("this kind of rule is not supported yet", "ce type de r\u{e8}gle n'est pas encore pris en charge")),
             Self::NothingToFilter => f.write_str(ambre_commands::tr!("this column holds no data to filter", "cette colonne ne contient aucune donn\u{e9}e \u{e0} filtrer")),
+            Self::TooManyFilterViews => f.write_str(ambre_commands::tr!("this sheet keeps no more filter views: delete one first", "cette feuille ne garde pas plus de vues filtr\u{e9}es : supprimez-en une d'abord")),
             Self::NoPrintableArea => {
                 f.write_str(ambre_commands::tr!("the margins leave too little of the page to print on", "les marges laissent trop peu de la page pour imprimer"))
             }

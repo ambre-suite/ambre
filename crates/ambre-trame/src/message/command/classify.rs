@@ -81,6 +81,9 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::Interop(_)
             | Self::SaveFilterView { .. }
             | Self::ActivateFilterView { .. }
+            | Self::LeaveFilterView { .. }
+            | Self::DeleteFilterView { .. }
+            | Self::RequestFilterViews { .. }
             | Self::SortRangeMulti { .. }
             | Self::AddCondFormat { .. }
             | Self::UpdateCondFormat { .. }
@@ -142,6 +145,9 @@ impl TrameCommand {
                 | Self::ActivateSheet { .. }
                 | Self::SaveFilterView { .. }
                 | Self::ActivateFilterView { .. }
+                | Self::LeaveFilterView { .. }
+                | Self::DeleteFilterView { .. }
+                | Self::RequestFilterViews { .. }
                 // The reader's half lives on the device (`LOCALE-017`).
                 | Self::SetReaderLocale { .. }
                 // Read-only queries: they reply with data, emit no CRDT delta.

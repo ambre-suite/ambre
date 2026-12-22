@@ -56,6 +56,8 @@ mod edit_anchor;
 /// The fill handle: series and copies over a range (`trame-autofill`).
 mod fill;
 /// The shared filter: apply, clear and recompute.
+/// The personal filter views: kept in the session, never in the document.
+mod filter_views;
 mod filters;
 /// The find and the replace over the workbook (`trame-find-replace`).
 mod find;

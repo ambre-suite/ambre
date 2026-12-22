@@ -108,6 +108,11 @@ impl std::fmt::Debug for TrameEvent {
             Self::PasteRejected => f.write_str("PasteRejected"),
             Self::Clipboard(payload) => f.debug_tuple("Clipboard").field(payload).finish(),
             Self::FilterViewSaved { view_id } => fields!("FilterViewSaved", view_id),
+            Self::FilterViews {
+                sheet_id,
+                views,
+                active,
+            } => fields!("FilterViews", sheet_id, views, active),
             Self::CondFormatsUpdated { version } => fields!("CondFormatsUpdated", version),
             Self::ValidationError {
                 version,

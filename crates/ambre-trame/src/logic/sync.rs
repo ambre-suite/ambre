@@ -309,6 +309,7 @@ impl TrameState {
     ) -> Vec<TrameEvent> {
         let order = self.sheet_order_ids();
         let locale = self.document_locale();
+        let hidden = self.hidden_rows.clone();
         drop(self.take_imported());
         // The batch names the cells it changed, and nothing before it.
         self.engine.changed.clear();
@@ -336,6 +337,15 @@ impl TrameState {
         // A peer's write stays applied whatever local rule it breaks, and
         // the reader is told (`TRAME-FEAT-022`, `TRAME-FEAT-050`).
         events.extend(self.remote_validation_warning(&written));
+        // A peer's write re-tests the view this reader is in (`TRAME-FEAT-112`).
+        // A row it hides or shows moves every row below it.
+        if !written.is_empty() {
+            self.overlay_filter_view();
+        }
+        if self.hidden_rows != hidden && !events.iter().any(|e| matches!(e, TrameEvent::DataReset))
+        {
+            events.push(TrameEvent::DataReset);
+        }
         events
     }
 

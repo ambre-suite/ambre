@@ -5970,3 +5970,8 @@ ambre-trame | src/logic/xlsx_rules.rs | crate::logic::xlsx_rules | split_referen
 ambre-xlsx | src/read/validation.rs | crate::read::validation | reference() | ret | Option<String>	foreign-api	an Excel reference as the file spells it
 ambre-xlsx | src/read/validation.rs | crate::read::validation | reference(text) | param | &str	foreign-api	an Excel reference as the file spells it
 ambre-xlsx | src/rules.rs | crate::rules | ValidationRule::ListRef.0 | field | String	foreign-api	an Excel reference as the file spells it
+ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | FILTER_VIEW_MAX | const | usize	generic	the cap on the personal filter views of a sheet, a count of list entries
+ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | FilterViews::leave() | ret | bool	generic	predicate
+ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | SavedView.name | field | String	free-text	the name of a personal filter view, which a person typed
+ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | TrameState::save_filter_view(name) | param | String	free-text	the name of a personal filter view, which a person typed
+ambre-trame | src/message/features.rs | crate::message::features | FilterViewEntry.name | field | String	free-text	the name of a personal filter view, which a person typed

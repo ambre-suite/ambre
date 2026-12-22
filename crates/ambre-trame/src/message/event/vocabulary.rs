@@ -309,6 +309,14 @@ pub enum TrameEvent {
     /// `trame-shared-filter`). `view_id` is its stable local id.
     FilterViewSaved { view_id: Id<FilterView> },
 
+    /// The personal filter views of `sheet_id`, in the order they were
+    /// saved, and the one active, if any (`TRAME-FEAT-114`).
+    FilterViews {
+        sheet_id: Id<Sheet>,
+        views: Vec<super::super::FilterViewEntry>,
+        active: Option<Id<FilterView>>,
+    },
+
     /// The sheet's conditional-formatting rules changed
     /// ([`AddCondFormat`](super::super::TrameCommand::AddCondFormat) /
     /// [`UpdateCondFormat`](super::super::TrameCommand::UpdateCondFormat) /

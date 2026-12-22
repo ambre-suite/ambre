@@ -221,6 +221,7 @@ impl TrameView {
             | TrameEvent::ReplaceDone { .. }
             | TrameEvent::PasteRejected
             | TrameEvent::FilterViewSaved { .. }
+            | TrameEvent::FilterViews { .. }
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }
             | TrameEvent::ProtectionDenied { .. }

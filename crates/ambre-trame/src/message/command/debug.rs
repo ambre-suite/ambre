@@ -194,6 +194,9 @@ impl std::fmt::Debug for TrameCommand {
                 .field("kind", kind)
                 .finish(),
             Self::ActivateFilterView { view_id } => fields!("ActivateFilterView", view_id),
+            Self::LeaveFilterView { sheet_id } => fields!("LeaveFilterView", sheet_id),
+            Self::DeleteFilterView { view_id } => fields!("DeleteFilterView", view_id),
+            Self::RequestFilterViews { sheet_id } => fields!("RequestFilterViews", sheet_id),
             Self::SortRangeMulti {
                 sheet_id,
                 rect,

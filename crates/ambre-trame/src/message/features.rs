@@ -13,7 +13,7 @@
 // -----------------------------------------------------------------------------
 use super::{CellFloat, CellRect, Col, SourceForm};
 use crate::message::CellText;
-use ambre_core::id::{Id, Sheet};
+use ambre_core::id::{FilterView, Id, Sheet};
 use ambre_core::index::Len;
 use ambre_core::{Bounded, Bounds, Count, Instant, Refusal, Rgb, SheetDateTime};
 
@@ -344,3 +344,22 @@ pub enum ValidationOnInvalid {
 #[cfg(test)]
 #[path = "features_tests.rs"]
 mod tests;
+
+/// One saved personal filter view, as the list names it
+/// (`trame-shared-filter`).
+#[derive(Clone, PartialEq, Eq)]
+pub struct FilterViewEntry {
+    pub id: Id<FilterView>,
+    /// The name the user gave it.
+    pub name: String,
+}
+
+// A view name the user typed prints its length alone.
+impl std::fmt::Debug for FilterViewEntry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FilterViewEntry")
+            .field("id", &self.id)
+            .field("name", &ambre_core::RedactedChars::of(&self.name))
+            .finish()
+    }
+}

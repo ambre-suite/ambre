@@ -72,15 +72,21 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-015` | `POST` | Activating a personal filter view MUST recompute its hidden rows against the current document, never trust the stored set. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-014` | `FRAME` | A personal filter view MUST NOT emit any CRDT delta: it is local state, persisted to IndexedDB alone. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-016` | `FRAME` | Activating a personal filter view MUST NOT be an undo item. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-FEAT-015` | `POST` | Activating a personal filter view MUST recompute its hidden rows against the current document, never trust the stored set. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- a value written after the save is tested on activation | none | verified |
+| `TRAME-FEAT-111` | `POST` | While a personal filter view is active on a sheet, the rows hidden from its user MUST be those the view hides, whatever the shared filter hides. Leaving the view MUST show the shared filter again. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_replaces_the_shared_filter_until_it_is_left` -- a peer's shared filter under the view, then the view left | none | verified |
+| `TRAME-FEAT-112` | `POST` | A personal filter view MUST keep its rows tested against each edit while it is active. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- a write into the view's column hides its row | none | verified |
+| `TRAME-FEAT-113` | `FAIL` | Activating a view whose column is gone, or that names another sheet, MUST change nothing and say why. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_whose_column_is_gone_is_refused` | none | verified |
+| `TRAME-FEAT-114` | `POST` | Saving, activating, leaving and deleting a view MUST each answer with the views of the sheet and the one active. | this spec section 4 | `ambre_trame::logic::tests::group20::each_view_command_answers_with_the_list` | none | verified |
+| `TRAME-FEAT-115` | `POST` | A personal filter view MUST survive a reload on the device that saved it. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6); where a view persists waits on the owner's ruling | unimplemented |
+| `TRAME-FEAT-014` | `FRAME` | A personal filter view MUST NOT emit any CRDT delta: it is local state, and no peer receives it. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- no command of a view carries an update | none | verified |
+| `TRAME-FEAT-016` | `FRAME` | Activating a personal filter view MUST NOT be an undo item. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- an undo after the activation reverts the edit before it | none | verified |
+| `TRAME-FEAT-116` | `FRAME` | A personal filter view MUST NOT change the value of a formula: a total that skips hidden rows reads the shared filter alone. | this spec section 3; `TRAME-061` | `ambre_trame::logic::tests::group20::a_view_replaces_the_shared_filter_until_it_is_left` -- a `SUBTOTAL` reads one value inside and outside the view | none | verified |
 
 * **Budget.** none: the filter is one predicate pass over the rows a sheet holds, and
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 30 `verified`, 7 `unimplemented`. The definition is one register, so a
+* **Verification.** 38 `verified`, 5 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.
@@ -165,18 +171,23 @@ DisplayCell { is_filtered: true, /* the value and the style are unchanged */ }
 **Code:**
 
 * `crates/ambre-trame/src/logic/filters.rs` -- apply, clear, recompute, the value list;
+* `logic/filter_views.rs` -- the personal views: save, enter, leave, delete, the overlay;
 * `logic/helpers.rs` -- `filter_pass`, the predicate for one row;
 * `ui/grid/` -- the hidden-row set, the button geometry, the collapsed axis;
 * `ui/renderer/` -- the buttons and the funnel glyph;
 * `chrome/commands.rs` -- the two context-menu entries.
 
-**Personal filter views**, not built. Local state, held outside the document:
+**Personal filter views.** Local state, held outside the document:
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::SaveFilterView { name, sheet_id, filter_col, kind }` | UI to Logic | one definition, to persist locally (`TRAME-FEAT-014`) |
+| `TrameCommand::SaveFilterView { name, sheet_id, filter_col, kind }` | UI to Logic | one definition, kept locally (`TRAME-FEAT-014`) |
 | `TrameCommand::ActivateFilterView { view_id }` | UI to Logic | the view to apply; an unknown identity is a no-op |
+| `TrameCommand::LeaveFilterView { sheet_id }` | UI to Logic | the sheet whose view the user leaves |
+| `TrameCommand::DeleteFilterView { view_id }` | UI to Logic | the view to forget; leaving it first when active |
+| `TrameCommand::RequestFilterViews { sheet_id }` | UI to Logic | a read-only query for the list |
 | `TrameEvent::FilterViewSaved { view_id }` | Logic to UI | the identity minted for the saved view |
+| `TrameEvent::FilterViews { sheet_id, views, active }` | Logic to UI | each view of the sheet, by id and name, and the one active (`TRAME-FEAT-114`) |
 
 ```rust
 pub struct FilterView {
@@ -189,8 +200,17 @@ pub struct FilterView {
 }
 ```
 
-A view is persisted to IndexedDB alone, under `filter_view:{user_id}:{sheet_id}:{view_id}`.
-Activating one re-tests the rows, then sends the viewport without those that fail.
+A view names its column by the column's identity, so it follows an insert or a sort. At most
+`FILTER_VIEW_MAX` views are kept per sheet. Activating one re-tests the rows, then sends the
+viewport without those that fail (`TRAME-FEAT-015`). An edit re-tests them while the view is active
+(`TRAME-FEAT-112`).
+
+An active view replaces the shared filter in what its user sees (`TRAME-FEAT-111`). A peer that
+applies or clears the shared filter changes nothing under the view. Leaving the view shows the shared
+filter again. A shared filter applied or cleared by the user in a view leaves the view first. A
+total that skips hidden rows reads the shared filter alone, so every peer computes one value and an
+export holds it (`TRAME-FEAT-116`). Where a view persists across a reload is not ruled yet
+(`TRAME-FEAT-115`).
 
 ---
 
@@ -267,9 +287,6 @@ the filtered column for the glyph, and the chrome relay turns each into a notice
 * **`SUBTOTAL`** is not built: no function excludes the hidden rows today (`TRAME-FEAT-003` is the
   reason a user needs one).
 * **Colour filters** are not built: the kinds are values and condition.
-* **Personal filter views are decided and unbuilt** (`TRAME-FEAT-014..016`). The two commands and
-  the reply exist in `ambre-bus`, and the Logic handlers return nothing. The storage, the badge and
-  the list of saved views have no code at all.
-* **A personal view over a shared filter is unruled.** Nothing states whether the two sets of hidden
-  rows compose. Nothing states which one the buttons then report, or what a user sees when a
-  collaborator clears the shared filter under a personal view.
+* **A personal view does not survive a reload** (`TRAME-FEAT-115`). The views live in the Logic
+  state of the session. Whether they persist on the device or in the settings document waits on
+  the owner. The badge and the list of saved views have no surface yet.

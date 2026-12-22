@@ -52,8 +52,9 @@ pub use event::{
     TrameRefusal, TrameReport,
 };
 pub use features::{
-    CondFormatKind, CondStyle, FillMode, HeaderRow, InvalidNumberBounds, NumberBounds, Percent,
-    RangeBounds, Ranks, SortKey, SortOrder, ValidationKind, ValidationOnInvalid,
+    CondFormatKind, CondStyle, FillMode, FilterViewEntry, HeaderRow, InvalidNumberBounds,
+    NumberBounds, Percent, RangeBounds, Ranks, SortKey, SortOrder, ValidationKind,
+    ValidationOnInvalid,
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use style::{

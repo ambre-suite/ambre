@@ -410,10 +410,21 @@ impl TrameState {
             TrameCommand::RemoveCondFormat { sheet_id, id } => {
                 self.remove_cond_format(&sheet_id, &id)
             }
-            TrameCommand::SaveFilterView { .. }
-            | TrameCommand::ActivateFilterView { .. }
-            | TrameCommand::SetProtection { .. }
-            | TrameCommand::RemoveProtection { .. } => TrameOutcome::display_only(vec![]),
+            TrameCommand::SaveFilterView {
+                name,
+                sheet_id,
+                filter_col,
+                kind,
+            } => self.save_filter_view(name, &sheet_id, filter_col, kind),
+            TrameCommand::ActivateFilterView { view_id } => self.activate_filter_view(&view_id),
+            TrameCommand::LeaveFilterView { sheet_id } => self.leave_filter_view(&sheet_id),
+            TrameCommand::DeleteFilterView { view_id } => self.delete_filter_view(&view_id),
+            TrameCommand::RequestFilterViews { sheet_id } => {
+                TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
+            }
+            TrameCommand::SetProtection { .. } | TrameCommand::RemoveProtection { .. } => {
+                TrameOutcome::display_only(vec![])
+            }
         }
     }
 
@@ -503,6 +514,8 @@ impl TrameState {
                 super::remote::Readers::Always,
                 crate::logic::formula::engine::Removal::Park,
             );
+            // The step may move a value the active view tests (`TRAME-FEAT-112`).
+            self.overlay_filter_view();
             display.push(TrameEvent::DataReset);
             TrameOutcome {
                 display,
