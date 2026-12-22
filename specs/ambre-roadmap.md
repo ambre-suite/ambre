@@ -118,6 +118,8 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The interface speaks the reader's language | MVP | the titles of the commands read the interface language, French ships beside English, and the avatar menu picks one. Every other word of the interface is still English: the dialogs, the chips, the notices, the empty states and the `aria-label`s. Done when every word of the interface reads the interface language, the titles of the commands included, French ships, and `SETTINGS-033` reads `verified` |
+| `[ ]` Avatars | MVP | a picture per user, drawn in every application, held in the clear by the relay and served only to the users who share a document with its owner. Done when `PROFILE-001` and `PROFILE-003` to `PROFILE-009` read `verified` |
 
 ### Build, CI and verification
 
@@ -132,6 +134,11 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` Paste as plain text in Trame | MVP | the plain-paste chord and a context-menu entry land the plain-text mirror as literal cells, the typed payload and the tab's own copy ignored |
+| `[ ]` Data tools | MVP | personal filter views, conditional formatting, data validation, and a total that skips filtered rows |
+| `[ ]` Hide and show a sheet | MVP | an Excel import keeps a hidden sheet hidden, and no gesture shows it again or hides another: a tab menu entry for each, over the `hidden_sheets` container the import writes. Found by the Excel import |
+| `[ ]` Cell comments | MVP | a note anchored to a cell, surviving a sort and a reorder |
+| `[ ]` Links in Trame | MVP | clickable per-cell links, on the link and open-URL model shared with Prose and Toile |
 
 ### Toile
 
@@ -142,13 +149,17 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A list draws its bullets and its numbers | MVP | a list item stores its style, bulleted or ordered, and the layout draws neither its marker nor its indent: an imported Word list and a list typed in Prose read as plain paragraphs. The ordinal is counted and never drawn. Each item draws its bullet, or its number in the ordered style it stores, in a hanging indent that grows one step per level, on screen and in the PDF. A number follows the unbroken run of its neighbours, as two peers that converged count it alike. The marker takes the font, the size and the colour of the first character of the item. The text of a Word marker, such as `1-` where Prose draws `1.`, is approximated and named in the import report. Done when rows of `ambre-spec-prose-lists.md` state the marker, the indent and the count, and each reads `verified` |
+| `[ ]` A list draws its bullets and its numbers | MVP | a list item stores its style, bulleted or ordered, and the layout draws neither its marker nor its indent: an imported Word list and a list typed in Prose read as plain paragraphs. The ordinal is counted and never drawn. Each item draws its bullet, or its number in the ordered style it stores, in a hanging indent that grows one step per level, on screen and in the PDF. A number follows the unbroken run of its neighbours, as two peers that converged count it alike. The marker takes the font, the size and the colour of the first character of the item. A Word level text Prose cannot draw, such as `%1.%2.` or `Step %1`, gets the plain marker and is named in the import report. Done when rows of `ambre-spec-prose-lists.md` state the marker, the indent and the count, and each reads `verified` |
 | `[ ]` A line spacing counts the height of the face | MVP | a line spacing of 1 is the font size in Prose and the height of the face in Word and in Google Docs: the ascent and the descent its designer set, 1.22 times the size for Calibri, 1.17 for Garamond. An imported Word file paginates looser than its source, and a round trip through Word changes its spacing. A multiple counts the height of the face a family names, the face it stands in for when a metric face draws it, so EB Garamond spaces as Garamond does. The default spacing of a new document keeps the height it had. An import carries the multiple as Word stores it. Done when rows of `ambre-spec-prose-pagination.md` state the height a multiple counts and the face it reads, and each reads `verified` |
+| `[ ]` Hanging indents | MVP | the ruler sets and shows a first line left of the rest, as a bibliography or a definition list sets it. The layout already draws one (`PROSE-FEAT-310`), but the ruler shows its handle at the left indent and stops a drag there |
 
 ### Murmure
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The unread line in a thread | MVP | the line marks only the first unread message of a channel, so a thread opened on new replies shows none. The thread already keeps a read cursor of its own, and the line would read it there |
+| `[ ]` Push notifications | MVP | a notification with every tab closed, a level per channel, and mentions routed by the relay |
+| `[ ]` Mute and hide | MVP | a channel muted or hidden, kept in the user settings |
 
 ### Import and export
 
@@ -158,6 +169,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` An audio-only call | MVP | a member on a weak machine or link keeps the video of every other member. The device panel offers a switch that turns the camera off and asks the SFU for no video, and the member hears the call as before. Done when a browser-tier test shows no video received and no camera sent while the switch is on, both back when it goes off, and the choice kept in the storage of the browser alone |
 
 ---
 
@@ -238,7 +250,6 @@ row reads `V1`.
 | `[ ]` The launcher search folds accents | V1 | `ambre-spec-launcher.md` and `ambre-spec-find.md`: a launcher query folds case alone, so "ecole" does not find "École". Done when a row of `ambre-spec-launcher.md` states the fold a query uses and reads `verified` |
 | `[ ]` The launcher's relative times and bands refresh while open | V1 | `ambre-spec-launcher.md`: a card's relative time and its band are computed when the list or the query changes, so a list left open keeps saying "just now" and keeps a day-old write in the past day. Done when a row states when both refresh and reads `verified` |
 | `[ ]` The document locale is chosen and read everywhere, to design | V1 | no menu writes a document's locale and nothing sets the reader's convention, Prose and Toile take no convention, no document says where the interface language comes from, and an array constant keeps its separators. Done when the rules of `ambre-spec-locale.md` section 6 are written as contract rows, and each reads `verified` |
-| `[ ]` The interface speaks the reader's language | MVP | the titles of the commands read the interface language, French ships beside English, and the avatar menu picks one. Every other word of the interface is still English: the dialogs, the chips, the notices, the empty states and the `aria-label`s. Done when every word of the interface reads the interface language, the titles of the commands included, French ships, and `SETTINGS-033` reads `verified` |
 | `[ ]` One device for every canvas | V1 | each canvas of a view holds a GPU state of its own, since a WebGL2 device presents only to the canvas that created it. A Murmure thread thus loads a second device, a second glyph atlas and a second font context. Under WebGPU one device can serve every canvas, and the glyph atlas can be shared. The Story also measures what a second canvas costs on a phone |
 | `[ ]` `CANVAS P2` -- frame quality | V1 | frame profiling, allocation-free painting, dynamic theme, translation and right-to-left |
 | `[ ]` Drawn content reaches a screen reader | V1 | a page and a board draw their content on the canvas, so a screen reader reads the chrome and none of the text being edited. The Prose page fills an accessible surface with the block under the caret and announces each move into a new context, and a state the canvas draws also reaches the page. Done when `CHROME-029` and the Prose accessible surface rows read `verified` |
@@ -249,7 +260,6 @@ row reads `V1`.
 | `[ ]` The adaptive chrome | V1 | the navigation, the side panels, the toolbar overflow and the wide data views adapt at the three declared widths. Today two labels and one bottom sheet move, and the regions the design names exist at no width |
 | `[ ]` Sheet tab colour and workbook settings | V1 | the sheet section shows the name and the freeze alone. Each sheet stores a tab colour that no command writes, and the workbook holds no locale and no calculation mode the user can set. Done when the sheet section writes the tab colour, and a workbook section sets the locale and the calculation mode, each as a contract row `verified` |
 | `[ ]` User settings | V1 | the Murmure and the macro sections of the user settings: Murmure mute and layout first, then macro approvals and secret values. Needs `The settings of a user follow the account` first |
-| `[ ]` Avatars | MVP | a picture per user, drawn in every application, held in the clear by the relay and served only to the users who share a document with its owner. Done when `PROFILE-001` and `PROFILE-003` to `PROFILE-009` read `verified` |
 | `[ ]` The first spawn of the converter thread is timed | V1 | the first job now spawns the converter thread while its module downloads, and no run measures how long a worker takes to start on a phone, so the first decode may wait on the spawn rather than the fetch. Done when a row of `ambre-spec-budgets.md` holds the time from the first job to the thread running, measured on a phone, with its date, its device and its command |
 | `[ ]` The converter modules shrink back | V1 | three module ceilings rose with HTML interop, Images and the JPEG story: the markup module, the images module from 700 000 to 830 000 raw bytes and the tables module from 130 000 to 140 000 (`ambre-spec-budgets.md section 5`). Each stays under its brotli budget. Done when a cut lowers each of the three ceilings, measured by `just size` |
 | `[ ]` The relay links no other client-only module of the core | V1 | the split moved the document file, the export file and the locale, but `ambre-core` still carries modules only the client reads, for example fonts, colours, units and pixel spaces, layout, text offsets and calendar. The relay compiles them all the same. Done when each `ambre-core` module that the relay, the wire and the SFU never name sits in `ambre-client-core`, and a test lists the modules the relay side reads |
@@ -331,21 +341,16 @@ row reads `V1`.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` Paste as plain text in Trame | MVP | the plain-paste chord and a context-menu entry land the plain-text mirror as literal cells, the typed payload and the tab's own copy ignored |
 | `[ ]` Functions that answer a reference | V1 | a function given a range answers a reference into it, and a lookup names its result column instead of counting it. Done when `TRAME-057` and `TRAME-058` read `verified` |
 | `[ ]` User-defined functions | V1 | a user names a formula of their own and calls it. Done when `TRAME-059` reads `verified` |
 | `[ ]` Dynamic arrays and spill | V1 | a formula answering many values fills the cells beside it, refuses a blocked cell and clears what it no longer covers. Done when `TRAME-060`, `TRAME-206` and `TRAME-207` read `verified` |
-| `[ ]` Data tools | MVP | personal filter views, conditional formatting, data validation, and a total that skips filtered rows |
 | `[ ]` Grid surface | V1 | function autocompletion, live peer cursors, and a mark on every row and column header the selection spans. Done when `TRAME-UI-019`, `TRAME-UI-057`, `TRAME-UI-170`, `TRAME-UI-187` and `PRESENCE-016` read `verified` |
-| `[ ]` Hide and show a sheet | MVP | an Excel import keeps a hidden sheet hidden, and no gesture shows it again or hides another: a tab menu entry for each, over the `hidden_sheets` container the import writes. Found by the Excel import |
-| `[ ]` Cell comments | MVP | a note anchored to a cell, surviving a sort and a reorder |
 | `[ ]` Media in a sheet | V1 | Trame declares images and resolves none. Wire it to the shared media flow |
 | `[ ]` Trame's creation bar offers a chart, a picture and a comment | V1 | the creation bar of Trame offers a function alone, because the sheet holds no chart, no picture and no comment to insert. Insert a chart is one command in two places: the creation bar, and the Actions section of the context panel, where it charts the selected range. As the owner ruled on 2026-12-02, `research/mockups/shared-chrome.html` draws no separate command for a chart of the selection. Needs `Cell comments` and `Media in a sheet` first. Done when `CHROME-181` reads `verified`, and a row states the panel place of Insert a chart and reads `verified` |
 | `[ ]` A machine-readable error | V1 | an error carries a code a host can branch on, not only a sentence |
 | `[ ]` Bounded float objects | V1 | an absurd image or chart size cannot make layout cost unbounded |
 | `[ ]` A fill extrapolates a date series | V1 | a drag over two dates repeats them: the fill extrapolates numbers alone, and a date pattern the corpus promises is detected nowhere |
 | `[ ]` Trame answers once per pass | V1 | since `ARCH P9` the Logic thread answers each document once per pass, but the grid engine still recomputes its filters, its totals and the visible cells after every command. A burst of typing or a fast fill pays that once per command, all but the last stale. Scheduled only if the Keystroke latency probes Story (`ambre-roadmap.md` E6) shows the grid falling behind |
-| `[ ]` Links in Trame | MVP | clickable per-cell links, on the link and open-URL model shared with Prose and Toile |
 | `[ ]` A sweep slice that fails halfway still commits what it wrote | V1 | `Axes::sweep` returns `Swept::default()` when a list delete fails after earlier deletes of the same slice succeeded, so `sweep_slice` reads no write and skips the commit: the deletes wait in the open transaction for the next local commit, an undo step, and the cached axis view misses them -- the class of the register-only slice fixed by `A hidden line leaves the cached axis after a sweep`. Unreachable while the cached view matches the list. Done when a slice commits whenever the document holds pending operations, and a test forces a failing delete |
 | `[ ]` Frozen pane past the grid reported | V1 | an import cuts a frozen count past Trame's grid without a word. Done when the cut reaches the import report as approximated |
 | `[ ]` A frozen band bounded to the screen | V1 | a band frozen through thousands of lines ships every cell of it in each viewport answer. Done when freezing refuses a band taller or wider than the screen, under a row that reads verified |
@@ -387,7 +392,6 @@ row reads `V1`.
 | `[ ]` A long paragraph typed into within the layout budget | V1 | the view shapes a window around a key, and a key whose breaks never fall back shapes the rest of its paragraph. Shaping is most of the cost and Parley shapes no text twice, so the budget holds 500 characters at worst, not the 2 000 of a long paragraph (`PROSE-UI-215`). Breaking lines over glyphs shaped once per word would shape the edited word alone |
 | `[ ]` The slash menu's other items | V1 | the menu reaches nine features through twelve items. A picture, a footnote, a cross reference, a comment, an equation and the heading levels past three have no item |
 | `[ ]` Rich paste: pictures | V1 | a pasted picture lands in the text, where the reader now drops the picture |
-| `[ ]` Hanging indents | MVP | the ruler sets and shows a first line left of the rest, as a bibliography or a definition list sets it. The layout already draws one (`PROSE-FEAT-310`), but the ruler shows its handle at the left indent and stops a drag there |
 | `[ ]` Picture menu | V1 | the alignment, alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the four alignments, the alternative text and the caption. Done when each gesture has a row that reads `verified` |
 | `[ ]` Text wrapped around a picture | V1 | a picture aligned left or right is stored and laid out as a block, because the shaper has no exclusion zones. Lines that break around the box of a picture, on screen and in the PDF, so an imported Word file with a wrapped picture keeps its layout |
 | `[ ]` The text tree of Loro holds less per character | V1 | the rest of the Prose memory ratio, 14.8 times its Markdown on 2026-11-15, sits in the B-tree of `generic-btree` under Loro, which the workspace does not own. Done when a change that shrinks its nodes is proposed upstream and either lands in a release the workspace takes, or, if upstream stalls, a `[patch]` fork carries it with its reason in `ambre-spec-budgets.md` |
@@ -428,7 +432,6 @@ row reads `V1`.
 | :--- | :--- | :--- |
 | `[ ]` A composed name that follows its members | V1 | the members a direct message shows are read with the listing: one who leaves, or changes their display name, shows as before until the next listing. A long list is drawn whole, where it should name a few and count the rest |
 | `[ ]` The members of a channel | V1 | the member list shows the members of a space, so a private channel or a direct message offers none. Their members are a subset the relay already lists per document, and the list would read them there |
-| `[ ]` The unread line in a thread | MVP | the line marks only the first unread message of a channel, so a thread opened on new replies shows none. The thread already keeps a read cursor of its own, and the line would read it there |
 | `[ ]` The hover bar of a message | V1 | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, painted on the hovered row, would read the same command table |
 | `[ ]` Pin, bookmark and copy link | V1 | the menu of a message offers reply, mark unread and copy text. Pinning a message, bookmarking it and copying a link to it need a document field and a link scheme no spec defines yet |
 | `[ ]` A copied quote that pastes back with its mentions | V1 | a copy from the list writes the `text/plain` mirror alone. The private type of `ambre-spec-clipboard.md` would carry the mentions and the message of each part, which a paste in the composer turns back into a quote. Nothing reads that type in Murmure yet |
@@ -439,9 +442,7 @@ row reads `V1`.
 | `[ ]` Custom emoji | V1 | emoji a space admin adds for the members of that space |
 | `[ ]` Presence settings | V1 | turning off the presence and typing indicators, kept in the user settings |
 | `[ ]` Presence states | V1 | away after an idle delay and busy set by the member, each with its own mark in the member list, and a status that follows the member to every device. Done when `MURMURE-447`, `MURMURE-456` to `MURMURE-458` and `MURMURE-459` read `verified` |
-| `[ ]` Push notifications | MVP | a notification with every tab closed, a level per channel, and mentions routed by the relay |
 | `[ ]` Wake a hidden tab from the worker | V1 | a browser may slow the timers of a tab hidden for minutes, so its relay runs late and a notification lags. A message from a worker wakes the page as soon as an event waits, in place of the one-second timer of `CANVAS-075` |
-| `[ ]` Mute and hide | MVP | a channel muted or hidden, kept in the user settings |
 | `[ ]` The personal sidebar | V1 | personal groups and order of channels, and bookmarks, kept in the user settings |
 | `[ ]` Followed threads | V1 | one view of every followed thread with unread replies |
 | `[ ]` Search on a new device | V1 | a signed index per final segment, queried before its segment is fetched |
@@ -524,7 +525,6 @@ row reads `V1`.
 | `[ ]` A Tamarin model of the call keys | V1 | ProVerif may fail to state a property the call keys need, such as a series of states or of compromised keys. Done when such a property is named and a Tamarin lemma proves it in CI, or a row states that the ProVerif model covers every property |
 | `[ ]` The device panel shows the health of the connection | V1 | during a call, a member who hears gaps has no way to tell the network from the machine. The device panel shows the round trip, the jitter, the packet loss and the playout delay of the call, each read from the peer connection on the page and graded normal, degraded or poor. Each grade bound is a row of `1-Foundations/ambre-spec-budgets.md`. Done when a browser-tier test under a shaped link shows each grade move, and a test shows that no figure leaves the page (`ZK-026`) |
 | `[ ]` The device panel shows the load of the machine | V1 | an encoder that the browser limits for CPU sends a smaller video, and the member does not know why. The device panel shows the limit the encoder reports, whether the decoder runs on the GPU, and the CPU pressure and the power source where the browser exposes them. Done when a browser-tier test under a CPU limit shows the limit named, a browser without each source shows no line for it, and no figure leaves the page |
-| `[ ]` An audio-only call | MVP | a member on a weak machine or link keeps the video of every other member. The device panel offers a switch that turns the camera off and asks the SFU for no video, and the member hears the call as before. Done when a browser-tier test shows no video received and no camera sent while the switch is on, both back when it goes off, and the choice kept in the storage of the browser alone |
 | `[ ]` The call panel names the cause of a common problem | V1 | a member who says that nobody hears them has no guide. The device panel offers five entries: nobody hears me, I hear nobody, the sound is bad, the camera fails, the screen share fails. Each entry reads the state of the call first and names the cause it finds, for example a muted microphone, a silent meter, a device gone, a blocked permission or a poor link, then the steps that remain. Done when a test drives each entry over each cause it names and reads the cause shown |
 | `[ ]` The layer ratio check reads the widths a sender encoded | V1 | the 1:2:4 check of `CALL-096` in `ambre-belt` still reads the widths of one instant. Chrome sets the width of a layer to 0 when it encodes nothing for 800 ms, so a long gap in the top layer fails the check. Done when the check reads the last width each layer encoded, as the video size test does |
 | `[ ]` A silent camera gives up its video slot | V1 | a camera whose layers all send nothing, a camera turned off, still takes one of the 9 video slots of the SFU (`CALL-164`). A speaker past the ninth gets no slot while that camera sends nothing. Done when a camera with no live layer frees its slot for the next speaker, takes one back with its next packet, and a row binding it reads `verified` |
