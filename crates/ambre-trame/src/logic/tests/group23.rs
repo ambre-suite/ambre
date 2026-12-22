@@ -179,3 +179,61 @@ fn an_unreadable_field_writes_nothing() {
         .is_mutating()
     );
 }
+
+/// `TRAME-378`: adding a validation or a conditional format is one undo
+/// item, and its redo brings the rule back, as in Excel and Google Sheets.
+#[test]
+fn a_rule_change_is_one_undo_item() {
+    let mut state = TrameState::new();
+    select(&mut state, at(1, 1), at(2, 1));
+    state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "before".to_owned(),
+    });
+    state.handle_command(form(RuleKind::List, "Paid, Due", ""));
+    let undone = state.handle_command(TrameCommand::Undo);
+    assert!(undone.update.is_some());
+    let rules = state.handle_command(TrameCommand::RequestDataRules {
+        scope: crate::message::RuleScope::Selection,
+    });
+    assert!(written(&rules).is_none(), "the undo removes the rule alone");
+    assert_eq!(
+        read_col(&mut state, 0, 0, 1)[0],
+        "before",
+        "the edit before stays"
+    );
+    state.handle_command(TrameCommand::Redo);
+    let rules = state.handle_command(TrameCommand::RequestDataRules {
+        scope: crate::message::RuleScope::Selection,
+    });
+    assert!(written(&rules).is_some(), "the redo brings it back");
+
+    let sheet_id = state.active_sheet.clone();
+    state.handle_command(TrameCommand::AddCondFormat {
+        sheet_id,
+        range: CellRect::spanning(at(1, 1), at(2, 1)),
+        rule: crate::message::CondFormatKind::IsEmpty,
+        style: crate::ui::data_tools::STYLE_PRESETS[0].style,
+        priority: ambre_core::Rank::new(0),
+    });
+    let count = |state: &mut TrameState| {
+        let out = state.handle_command(TrameCommand::RequestDataRules {
+            scope: crate::message::RuleScope::Sheet,
+        });
+        out.display.iter().rev().find_map(|e| match e {
+            TrameEvent::DataRules { cond_formats, .. } => Some(cond_formats.len()),
+            _ => None,
+        })
+    };
+    assert_eq!(count(&mut state), Some(1));
+    state.handle_command(TrameCommand::Undo);
+    assert_eq!(count(&mut state), Some(0));
+    let rules = state.handle_command(TrameCommand::RequestDataRules {
+        scope: crate::message::RuleScope::Selection,
+    });
+    assert!(
+        written(&rules).is_some(),
+        "one undo item: the validation stays"
+    );
+}
