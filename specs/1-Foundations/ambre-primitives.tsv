@@ -5840,3 +5840,6 @@ ambre-prose | src/logic/styles.rs | crate::logic::styles | OwnSettings::is_empty
 ambre-prose | src/logic/styles.rs | crate::logic::styles | closes_cycle() | ret | bool	generic	predicate result: whether a parent closes a cycle
 ambre-prose | src/logic/styles.rs | crate::logic::styles | display_name() | ret | String	free-text	the name a user gave a style, compared without case to refuse a taken one
 ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | has_own_list_kind() | ret | bool	generic	predicate result: whether a list item stores its own marker
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow.label | field | String	free-text	the name a user gave a style, as the list shows it
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow::spoken() | ret | String	free-text	the words a screen reader says for a row
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | folded() | ret | String	free-text	a style name with no case, as the name check compares it

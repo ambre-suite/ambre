@@ -382,9 +382,19 @@ impl ProseUiState {
     pub fn text_write(&self, write: crate::ui::panel::TextWrite) -> Option<ProseCommand> {
         use crate::ui::panel::{PickedSelection, TextValue};
         let crate::ui::panel::TextWrite { value, selection } = write;
-        if let TextValue::DefaultFont(font) = value {
-            return Some(ProseCommand::SetDefaultFont { font });
-        }
+        // The writes that need no selection: a default font, and a style
+        // named by its id.
+        let value = match value {
+            TextValue::DefaultFont(font) => return Some(ProseCommand::SetDefaultFont { font }),
+            TextValue::EditStyle { style, edit } => {
+                return Some(ProseCommand::EditStyle { style, edit });
+            }
+            TextValue::RenameStyle { style, name } => {
+                return Some(ProseCommand::RenameStyle { style, name });
+            }
+            TextValue::DeleteStyle(style) => return Some(ProseCommand::DeleteStyle { style }),
+            other => other,
+        };
         let PickedSelection { anchor, focus } = selection?;
         let mark = |root: MarkRoot, raw: Option<String>| {
             let value = match raw {
@@ -443,7 +453,17 @@ impl ProseUiState {
                 focus,
                 step,
             }),
-            TextValue::DefaultFont(..) => None,
+            TextValue::NewStyle { name, kind } => Some(ProseCommand::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            }),
+            TextValue::UpdateStyle => Some(ProseCommand::UpdateStyleToMatch { anchor, focus }),
+            TextValue::DefaultFont(..)
+            | TextValue::EditStyle { .. }
+            | TextValue::RenameStyle { .. }
+            | TextValue::DeleteStyle(..) => None,
         }
     }
 

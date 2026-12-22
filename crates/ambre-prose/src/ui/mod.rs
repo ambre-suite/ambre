@@ -54,6 +54,8 @@ pub mod slash;
 pub mod state;
 /// The figures the status bar shows.
 pub(crate) mod status;
+/// The rows of the style list and of the Styles section.
+pub mod style_list;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;
 /// The document walk of the pages.

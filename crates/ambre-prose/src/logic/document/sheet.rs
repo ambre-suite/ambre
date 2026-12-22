@@ -63,8 +63,9 @@ const STYLE_MARK_ROOTS: [MarkRoot; 13] = [
     MarkRoot::FontFamily,
 ];
 
-/// What a named style formats.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// What a named style formats. The order is that of the style list: the
+/// paragraph styles first (`PROSE-STYLE-013`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StyleKind {
     /// The paragraph a block's `s` field names.
     #[default]

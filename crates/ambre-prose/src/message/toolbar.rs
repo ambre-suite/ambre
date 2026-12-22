@@ -88,8 +88,8 @@ pub struct SelectionValues {
     /// The named style of the document the selected blocks carry, `None`
     /// for a block under a built-in one (`PROSE-UI-397`).
     pub named: ambre_commands::Reading<Option<super::block::StyleId>>,
-    /// The paragraph styles the document holds, which the paragraph style
-    /// list offers after the built-in ones (`PROSE-UI-397`).
+    /// The live styles the document holds, which the style list offers
+    /// after the built-in ones (`PROSE-UI-397`, `PROSE-STYLE-013`).
     pub styles: Vec<StyleChoice>,
     /// The text colours the document already holds, in the order the text
     /// first shows them, which the colour picker offers first.
@@ -112,6 +112,8 @@ pub struct SelectionValues {
 pub struct StyleChoice {
     pub id: super::block::StyleId,
     pub name: ambre_core::Redacted<String>,
+    /// Whether the style formats a paragraph or a run.
+    pub kind: crate::logic::document::sheet::StyleKind,
 }
 
 impl Default for SelectionValues {

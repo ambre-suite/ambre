@@ -513,9 +513,7 @@ fn style_choices(sheet: &document::sheet::StyleSheet) -> Vec<crate::message::Sty
     // takes the place of a built-in shows as that built-in.
     sheet
         .live()
-        .filter(|(_, style)| {
-            style.kind == document::sheet::StyleKind::Paragraph && style.overrides.is_none()
-        })
+        .filter(|(_, style)| style.overrides.is_none())
         .map(|(id, style)| crate::message::StyleChoice {
             id: id.clone(),
             name: ambre_core::Redacted::new(
@@ -524,6 +522,7 @@ fn style_choices(sheet: &document::sheet::StyleSheet) -> Vec<crate::message::Sty
                     .as_ref()
                     .map_or_else(|| id.as_str().to_owned(), |name| name.as_str().to_owned()),
             ),
+            kind: style.kind,
         })
         .collect()
 }

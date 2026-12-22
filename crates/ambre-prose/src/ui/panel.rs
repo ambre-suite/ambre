@@ -373,6 +373,27 @@ pub enum TextValue {
     Indent(crate::message::IndentStep),
     /// A default font of the document. It needs no selection.
     DefaultFont(crate::message::DefaultFont),
+    /// A style made of the selection, under a name, of one kind
+    /// (`PROSE-STYLE-043`).
+    NewStyle {
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+        kind: crate::logic::document::sheet::StyleKind,
+    },
+    /// The style of the first block of the selection takes what that block
+    /// sets over it (`PROSE-STYLE-057`).
+    UpdateStyle,
+    /// One field of a style, written or taken back. It needs no selection.
+    EditStyle {
+        style: crate::message::StyleId,
+        edit: crate::message::StyleEdit,
+    },
+    /// A new name for a style. It needs no selection.
+    RenameStyle {
+        style: crate::message::StyleId,
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+    },
+    /// A style marked deleted. It needs no selection.
+    DeleteStyle(crate::message::StyleId),
 }
 
 /// The line spacings the paragraph section offers. `None` is the

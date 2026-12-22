@@ -1,0 +1,128 @@
+//! The rows of the style list, and the writes of the style controls.
+
+use super::{StyleTarget, document_rows, style_rows};
+use crate::logic::document::sheet::StyleKind;
+use crate::message::{
+    BlockId, DocChar, ParagraphKind, ProseCommand, StyleChoice, StyleEdit, StyleId,
+};
+use crate::ui::panel::{PickedSelection, TextValue, TextWrite};
+use crate::ui::state::ProseUiState;
+use ambre_core::index::Pos;
+use ambre_core::{Opaque, Redacted};
+
+fn choice(id: &str, name: &str, kind: StyleKind) -> StyleChoice {
+    StyleChoice {
+        id: StyleId::new(id.to_owned()),
+        name: Redacted::new(name.to_owned()),
+        kind,
+    }
+}
+
+/// `PROSE-STYLE-013`, `PROSE-STYLE-011`. The list offers the built-ins in
+/// their order, then the paragraph styles by name, then the character
+/// styles by name. Of two styles of one name, the one of greater id takes a
+/// number.
+#[test]
+fn the_list_offers_the_built_ins_then_each_kind_by_name() {
+    let styles = [
+        choice("u:3", "Strong", StyleKind::Character),
+        choice("u:2", "note", StyleKind::Paragraph),
+        choice("u:1", "Lead", StyleKind::Paragraph),
+        choice("u:0", "Note", StyleKind::Paragraph),
+    ];
+    let rows = style_rows(&styles);
+    let kinds: Vec<StyleTarget> = crate::ui::panel::KINDS
+        .iter()
+        .map(|(kind, _)| StyleTarget::Kind(*kind))
+        .collect();
+    let built: Vec<StyleTarget> = rows
+        .iter()
+        .take(kinds.len())
+        .map(|row| row.target.clone())
+        .collect();
+    assert_eq!(built, kinds);
+    assert_eq!(
+        rows.first().map(|row| row.target.clone()),
+        Some(StyleTarget::Kind(ParagraphKind::Body))
+    );
+    let named: Vec<(&str, &str)> = rows
+        .iter()
+        .skip(kinds.len())
+        .filter_map(|row| Some((row.style()?.as_str(), row.label.as_str())))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            ("u:1", "Lead"),
+            ("u:0", "Note"),
+            ("u:2", "note 2"),
+            ("u:3", "Strong"),
+        ]
+    );
+    assert_eq!(document_rows(&styles).len(), 4, "one row per live style");
+}
+
+/// `PROSE-STYLE-014`: each row names its kind for a screen reader.
+#[test]
+fn each_row_names_its_kind() {
+    let rows = document_rows(&[
+        choice("u:1", "Lead", StyleKind::Paragraph),
+        choice("u:2", "Strong", StyleKind::Character),
+    ]);
+    let spoken: Vec<String> = rows.iter().map(super::StyleRow::spoken).collect();
+    assert_eq!(spoken, ["Lead, paragraph style", "Strong, character style"]);
+}
+
+/// The style controls leave as one command each. Making a style or updating
+/// one reads the selection of the pick; an edit, a rename and a deletion
+/// name the style alone.
+#[test]
+fn each_style_write_is_one_command() {
+    let ui = ProseUiState::default();
+    let block = BlockId::new(ambre_core::PeerId::new(1), ambre_core::OpCounter::new(0));
+    let spot = (block, Pos::<DocChar>::ZERO);
+    let selection = Some(PickedSelection {
+        anchor: spot,
+        focus: spot,
+    });
+    let style = StyleId::new("u:1".to_owned());
+    let write = |value: TextValue, selection| ui.text_write(TextWrite { value, selection });
+    let new = TextValue::NewStyle {
+        name: Opaque::new("Lead".to_owned()),
+        kind: StyleKind::Paragraph,
+    };
+    assert!(matches!(
+        write(new.clone(), selection),
+        Some(ProseCommand::CreateStyleFromSelection { .. })
+    ));
+    assert_eq!(write(new, None), None, "a new style needs a selection");
+    assert!(matches!(
+        write(TextValue::UpdateStyle, selection),
+        Some(ProseCommand::UpdateStyleToMatch { .. })
+    ));
+    let edit = StyleEdit::SetNext(None);
+    assert!(matches!(
+        write(
+            TextValue::EditStyle {
+                style: style.clone(),
+                edit
+            },
+            None
+        ),
+        Some(ProseCommand::EditStyle { .. })
+    ));
+    assert!(matches!(
+        write(
+            TextValue::RenameStyle {
+                style: style.clone(),
+                name: Opaque::new("Intro".to_owned()),
+            },
+            None
+        ),
+        Some(ProseCommand::RenameStyle { .. })
+    ));
+    assert!(matches!(
+        write(TextValue::DeleteStyle(style), None),
+        Some(ProseCommand::DeleteStyle { .. })
+    ));
+}

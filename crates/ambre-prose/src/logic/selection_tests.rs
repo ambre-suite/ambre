@@ -877,7 +877,7 @@ fn a_quote_is_laid_out_italic_and_set_in() {
 
 /// `PROSE-UI-397`, `PROSE-UI-398`, `PROSE-UI-395`, `PROSE-UI-396`: the
 /// reading of a selection lists the paragraph styles of the document under
-/// their names, and no character style. A pick of one gives it to every
+/// their names. The bar keeps those, and no character style. A pick of one gives it to every
 /// block of the selection in one commit, and the reading names it. A pick
 /// of the body takes it off.
 #[test]
@@ -903,9 +903,12 @@ fn a_style_of_the_document_lands_on_every_block_of_the_selection() {
     }
     // The commit notes the styles root, which a read asks first (`PROSE-142`).
     state.doc.commit();
+    // The reading lists the character style too, which the panel's style
+    // list offers after the paragraph styles (`PROSE-STYLE-013`).
     let listed: Vec<(String, String)> = values(&mut state, anchor, focus)
         .styles
         .iter()
+        .filter(|style| style.kind == StyleKind::Paragraph)
         .map(|style| (style.id.as_str().to_owned(), style.name.as_str().to_owned()))
         .collect();
     assert_eq!(listed, [("Fancy".to_owned(), "Fancy name".to_owned())]);
