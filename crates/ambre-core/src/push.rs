@@ -131,6 +131,29 @@ impl PushRoute {
     }
 }
 
+/// The kind of the address a push service gave one device:
+/// `Opaque<PushEndpoints>`. Whoever holds it can wake the device, so
+/// `Debug` prints its length alone (`PUSH-003`).
+pub enum PushEndpoints {}
+
+impl crate::OpaqueKind for PushEndpoints {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PushEndpoint");
+    const LENGTH: crate::OpaqueLength = crate::OpaqueLength::Bytes;
+}
+
+impl crate::WireOpaque for PushEndpoints {}
+
+/// The kind of the public VAPID key of the relay, in base64url, as a
+/// browser subscribes under it: `Opaque<PushKeys>` (`PUSH-006`).
+pub enum PushKeys {}
+
+impl crate::OpaqueKind for PushKeys {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PushKey");
+    const LENGTH: crate::OpaqueLength = crate::OpaqueLength::Bytes;
+}
+
+impl crate::WireOpaque for PushKeys {}
+
 /// Whether a message names its channel with an `@channel`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChannelMention {

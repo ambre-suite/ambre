@@ -475,6 +475,7 @@ impl SyncState {
         let vault = self.kept.vault.clone();
         self.erase_kept();
         let held = self.tokens.borrow_mut().take();
+        let device = self.push_device.take();
         self.handle_logout();
         if self.event_tx.is_none() {
             // No event loop runs the worker, so nothing renews and the erase
@@ -495,20 +496,39 @@ impl SyncState {
             renewed: None,
             kept: None,
         });
-        crate::spawn(finish_sign_out(vault, auth, self.logic_tx.clone(), id));
+        let device = device.map(|device| {
+            let base = http::Url::<http::ApiRoot>::of(self.url_scheme, &self.api_base);
+            (base, device)
+        });
+        crate::spawn(finish_sign_out(
+            vault,
+            auth,
+            device,
+            self.logic_tx.clone(),
+            id,
+        ));
     }
 }
 
 /// The end of a sign-out: the erase under the lock of the record, the
-/// revocation, then `LoggedOut`. A renewal in flight in any tab writes its
+/// removal of this device's push subscription, the revocation, then
+/// `LoggedOut`. The removal goes before the revocation, which voids the
+/// tokens it presents (`PUSH-023`). A renewal in flight in any tab writes its
 /// token before the erase, never after it (`SRV-409`, audit `W626`).
 pub(crate) async fn finish_sign_out(
     vault: crate::kept::Vault,
     auth: Option<http::AuthContext>,
+    device: Option<(
+        http::Url<http::ApiRoot>,
+        ambre_core::id::Id<ambre_core::id::PushSubscription>,
+    )>,
     logic_tx: LogicSink,
     id: Seq<Request>,
 ) {
     vault.erase_under_lock().await;
+    if let (Some(auth), Some((base, device))) = (&auth, device) {
+        crate::push::unsubscribe_device(&http::Fetch, &base, device, auth).await;
+    }
     if let Some(auth) = auth
         && let Err(e) = auth.revoke().await
     {

@@ -244,7 +244,10 @@ pub use public_key::{
     ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, MlDsaSignature, PublicKey,
     XWingCiphertext, XWingPublicKey,
 };
-pub use push::{ChannelMention, MENTIONS_DEFAULT_MEMBERS, NotifyLevel, PushRoute, ROUTE_NAMED_MAX};
+pub use push::{
+    ChannelMention, MENTIONS_DEFAULT_MEMBERS, NotifyLevel, PushEndpoints, PushKeys, PushRoute,
+    ROUTE_NAMED_MAX,
+};
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;
 pub use refused::{Refused, Refuses};

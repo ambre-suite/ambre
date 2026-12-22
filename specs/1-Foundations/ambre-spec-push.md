@@ -34,7 +34,7 @@ The user allowed notifications, and the browser subscribed under the key of the 
 | `PUSH-004` | `FRAME` | Subscribing a device MUST NOT remove a subscription of another device while the account holds fewer than the cap of the budget register. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_server::db::push::tests::a_subscription_is_kept_under_its_caller_and_the_oldest_past_the_cap_goes` -- database tier | none | verified |
 | `PUSH-005` | `FAIL` | Given an endpoint outside the push services the relay lists, the relay MUST refuse the subscription. | this spec section 3; README pillar "Security" | `ambre_server::push::endpoint::tests::an_endpoint_outside_the_listed_services_is_refused`; `ambre_server::routes::tests::handler_tests::a_listed_endpoint_is_stored_and_one_off_the_list_refused` -- database tier, the route answers 400 | none | verified |
 | `PUSH-006` | `FAIL` | Given no push key in its secret, the relay MUST answer that push is off. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_relay_without_a_push_key_answers_that_push_is_off` -- database tier, the key and the subscription answer 404 | none | verified |
-| `PUSH-007` | `POST` | Removing a subscription MUST delete the row of its owner, and a row of another account MUST stay. | this spec section 3; `MURMURE-274` | `ambre_server::db::push::tests::signing_out_removes_the_subscription_of_the_device_alone` -- database tier | none | verified |
+| `PUSH-007` | `POST` | Removing a subscription MUST delete the row of its owner, and a row of another account MUST stay. | this spec section 3; `PUSH-023` | `ambre_server::db::push::tests::signing_out_removes_the_subscription_of_the_device_alone` -- database tier | none | verified |
 
 ### 1.3 Hold a device online
 
@@ -62,13 +62,6 @@ The user allowed notifications, and the browser subscribed under the key of the 
 | `PUSH-016` | `FRAME` | Sending a push MUST NOT delay the store or the broadcast of its message. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_server::push::send::tests::a_full_queue_drops_the_job_without_waiting` -- the write path hands the queue a job without waiting | none | verified |
 | `PUSH-017` | `FAIL` | Given a subscription the push service refuses, the relay MUST drop that subscription. | this spec section 3 | `ambre_server::push::send::tests::a_gone_answer_drops_the_subscription_and_another_failure_keeps_it`; `ambre_server::db::push::tests::a_dropped_subscription_wakes_its_device_no_more` -- database tier | none | verified |
 
-* **Budget.** three rows of `ambre-spec-budgets.md` section 6: the member threshold of the default
-  level, the subscriptions of one account, and the pushes the queue holds.
-* **Boundary.** the relay learns the endpoint of each device, the levels and who a message names,
-  as `ZK-016` bounds them. A push carries no payload, so the relay holds no key of a subscription.
-* **Verification.** 18 `verified`. The relay side runs on the database tier. The post to a push
-  service is read by its status alone: no test reaches a real service.
-
 ### 1.6 Mark a message for the relay
 
 The Sync worker seals an update, and its sealed summary says what the update adds.
@@ -78,10 +71,23 @@ The Sync worker seals an update, and its sealed summary says what the update add
 | `PUSH-019` | `POST` | An update whose sealed summary says new content MUST travel as a new message, with the members and the channel its summary names. | this spec section 3; `PUSH-002`; `ZK-016` | `ambre_sync::pipeline::tests::only_new_content_posts_a_message_and_names_its_mentions`; `ambre_sync::seal_tests::a_summary_handed_with_a_delta_leaves_sealed_beside_it` -- the Sync worker sends the routed frame | none | verified |
 | `PUSH-020` | `FRAME` | An edit, a reaction or an update with no summary MUST travel as an update that adds no message. | this spec section 3; `PUSH-013` | `ambre_sync::pipeline::tests::only_new_content_posts_a_message_and_names_its_mentions` | none | verified |
 
-* **Budget.** none: the route reads a summary the worker already wrote.
-* **Boundary.** the route copies the members and the `@channel` of the sealed summary, and nothing
-  else of it (`ZK-016`).
-* **Verification.** 20 `verified`, a host test of the seal.
+### 1.7 Hold the subscription of this device
+
+The page subscribed the browser, and the Sync worker holds the id the relay answered.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PUSH-021` | `FAIL` | Given a relay with push off, the page MUST NOT ask the browser for a subscription. | this spec section 3; `PUSH-006` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `PUSH-022` | `POST` | A client MUST name its stored device on each socket it opens, after the token. | this spec section 3; `PUSH-008` | `ambre_sync::push::tests::a_stored_device_is_named_on_the_socket_and_a_refused_one_is_not` | none | verified |
+| `PUSH-023` | `POST` | A sign-out MUST remove the subscription of its device before it revokes its tokens. | this spec section 3; `PUSH-007`; `SETTINGS-014` | `ambre_sync::push::tests::a_sign_out_removes_this_device_alone` -- the removal names the device, and `finish_sign_out` runs it before the revocation | none | verified |
+| `PUSH-024` | `FRAME` | A sign-out MUST NOT remove the subscription of another device of the account. | this spec section 3; `PUSH-007` | `ambre_sync::push::tests::a_sign_out_removes_this_device_alone` -- one `DELETE`, of this device's id | none | verified |
+
+* **Budget.** three rows of `ambre-spec-budgets.md` section 6: the member threshold of the default
+  level, the subscriptions of one account, and the pushes the queue holds.
+* **Boundary.** the relay learns the endpoint of each device, the levels and who a message names,
+  as `ZK-016` bounds them. A push carries no payload, so the relay holds no key of a subscription.
+* **Verification.** 23 `verified`, 1 `unimplemented`. The relay side runs on the database tier,
+  and reads a post by its status alone. The page that subscribes waits on the service worker.
 
 ---
 

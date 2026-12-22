@@ -46,22 +46,14 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-268` | `POST` | Changing the level of a channel MUST write the setting, then its copy on the relay. | this spec section 3; `SETTINGS-004` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-269` | `FRAME` | Changing the level of a channel MUST NOT change the level of another. | this spec section 3 | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
 
-### 1.5 Push with every tab closed
-
-The client subscribes its device and names who a message mentions. The relay's side is
-`1-Foundations/ambre-spec-push.md`.
-
-| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
-|---|---|---|---|---|---|---|
-| `MURMURE-274` | `POST` | Signing out MUST remove the push subscription of the device. | this spec section 3; `SETTINGS-014` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `MURMURE-918` | `FAIL` | Given a relay with push off, the client MUST NOT subscribe the device. | this spec section 3; `PUSH-006` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `MURMURE-919` | `FRAME` | Signing out MUST NOT remove the push subscription of another device of the account. | this spec section 3; `PUSH-007` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
+The subscription of a device, its removal at a sign-out, and the route a message names to the
+relay are `1-Foundations/ambre-spec-push.md`.
 
 * **Budget.** none of its own: a notification reads a summary the client already opened.
 * **Boundary.** in an open tab the client decides from the sealed summary (`SYNC-113`), so the
   relay learns nothing. A push is the one path that tells the relay the levels and the members a
   message names, and `ZK-016` bounds it to those.
-* **Verification.** 8 `verified`, 8 `unimplemented`. Logic reads the news off the summaries, a host
+* **Verification.** 8 `verified`, 5 `unimplemented`. Logic reads the news off the summaries, a host
   test. The view decides which news notifies, and the page raises it: browser-tier tests. The levels
   and the client side of the push are not built.
 
