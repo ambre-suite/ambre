@@ -11,8 +11,8 @@ use leptos::prelude::*;
 
 use super::model::CellEdit;
 use crate::{
-    ActionButton, ActionFace, ActionGroup, Availability, ColourFace, ColourField, ColourLayout,
-    CommandTip, IconButton, IconOf, Openness, Show,
+    ActionButton, ActionFace, ActionGroup, Availability, ColourFace, ColourField, CommandTip,
+    IconButton, IconOf, Openness, Show,
 };
 
 /// The fill of the cells: the colour dropdown of the text colour, as a strip
@@ -25,16 +25,6 @@ pub fn CellFill(
     #[prop(into)] default: Signal<Rgb>,
     reset_label: &'static str,
     on_edit: Callback<CellEdit>,
-    /// Lay out the common fills inline, before the picker.
-    #[prop(optional)]
-    layout: ColourLayout,
-    /// The fills of the inline row, the shared ones by default.
-    #[prop(default = &crate::color::INLINE)]
-    palette: &'static [crate::color::InlineColour],
-    /// The face of the button of the picker: a strip under the bucket by
-    /// default.
-    #[prop(default = ColourFace::Strip)]
-    face: ColourFace,
 ) -> impl IntoView {
     view! {
         <ColourField
@@ -45,9 +35,7 @@ pub fn CellFill(
             default=default
             reset_label=reset_label
             on_write=Callback::new(move |fill: Option<Rgb>| on_edit.run(CellEdit::Fill(fill)))
-            layout=layout
-            palette=palette
-            face=face
+            face=ColourFace::Strip
         />
     }
 }

@@ -1517,6 +1517,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Borders",
             "Alignment",
             "Vertical",
+            "Link",
             "Merge"
         ]
     );
@@ -3347,6 +3348,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
         active: at(1, 1),
+        ..panel::PanelSelection::default()
     });
     let sent = RwSignal::new(Vec::<CommentIntent>::new());
     let container = mount_in_container(move || {
@@ -3360,6 +3362,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
             threads,
             on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
@@ -3427,7 +3430,8 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
 }
 
 /// `CHROME-650`: the rows and columns section ends on the Size group. A
-/// column width field comes first, then a row height field, each in pixels. `TRAME-UI-231`: a size out of range is refused, says why and
+/// column width field comes first, then a row height field, each in
+/// pixels. `TRAME-UI-231`: a size out of range is refused, says why and
 /// sends nothing. `TRAME-UI-229`: a size in range leaves as a column width.
 #[wasm_bindgen_test]
 async fn the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range() {
@@ -3439,6 +3443,7 @@ async fn the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_rang
         cells: ambre_core::Count::new(6),
         width: ambre_chrome::commands::Reading::Uniform(ambre_core::Px::new(120.0)),
         height: ambre_chrome::commands::Reading::Mixed,
+        ..panel::PanelSelection::default()
     });
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
@@ -3446,12 +3451,15 @@ async fn the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_rang
             theme: RwSignal::new(ambre_canvas::Theme::Dark),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
             on_size: Callback::new(move |size| sent.set(Some(size))),
             on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
         });
         let prefs = ambre_chrome::PanelPrefs::new(
             ambre_chrome::DockSide::Right,

@@ -17,9 +17,9 @@ use crate::message::{CellFormat, DecimalsStep, StylePatch};
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    ActionButton, ActionFlow, Availability, ChoiceRow, ChoiceView, ColourLayout, CommandButton,
-    Field, FontSizeSelect, IconButton, JoinedGroup, PanelContent, PanelSection, Pressed,
-    SegmentBar, Select,
+    ActionButton, ActionFlow, Availability, ChoiceRow, ChoiceView, CommandButton, Field,
+    FontSizeSelect, IconButton, JoinedGroup, PanelContent, PanelSection, Pressed, SegmentBar,
+    Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -205,26 +205,6 @@ pub(super) fn fill(
     }
     .into_any()
 }
-
-/// The fills the cell section offers inline after no fill: the three of the
-/// mockup's fill row (`CHROME-323`).
-const FILLS: [ambre_chrome::InlineColour; 3] = [
-    (
-        ambre_commands::words!("Peach"),
-        "#fbe7d2",
-        Rgb::from_bits(0xfb_e7d2),
-    ),
-    (
-        ambre_commands::words!("Light blue"),
-        "#dbe9f7",
-        Rgb::from_bits(0xdb_e9f7),
-    ),
-    (
-        ambre_commands::words!("Light green"),
-        "#dff0e3",
-        Rgb::from_bits(0xdf_f0e3),
-    ),
-];
 
 /// The property `id`, as the panel describes it.
 fn property(id: StaticKey<ambre_core::Properties>) -> Option<&'static ambre_commands::Property> {
@@ -563,8 +543,8 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     />
                 </span>
             </Field>
-            // The common fills inline, then the picker, as the mockup's fill
-            // row lays them (`CHROME-323`).
+            // The fill opens the colour dropdown of the text colour, and shows
+            // no swatch inline (`CHROME-323`).
             <Field label=ambre_commands::tr!("Fill")>
                 {property(panel::FILL).map(|fill_property| view! {
                 <CellFill
@@ -573,9 +553,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     default=Signal::derive(move || theme_bg_default(theme.get()))
                     reset_label=ambre_commands::tr!("No fill (transparent)")
                     on_edit=on_edit
-                    layout=ColourLayout::Swatches
-                    palette=&FILLS
-                    face=ambre_chrome::ColourFace::Icon
                 />
                 })}
             </Field>
