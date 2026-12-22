@@ -27,6 +27,9 @@ pub(crate) struct Fragment {
     pub height: Px<Doc>,
     /// The top of the fragment's first line, from the top of the run.
     pub run_top: Px<Doc>,
+    /// The header rows a table draws again above the fragment, zero for
+    /// none (`PROSE-UI-434`). `run_top` then names the run under them.
+    pub head: Px<Doc>,
 }
 
 /// Where a cell and its text sit, from the top-left corner of its table.
@@ -126,6 +129,7 @@ pub(crate) fn fragment(
             top: block.y_in_page,
             height: block.height,
             run_top: Px::<Doc>::ZERO,
+            head: Px::<Doc>::ZERO,
         });
     }
     let k = page.len_from(block.page_start).to_usize().checked_sub(1)?;
@@ -137,16 +141,26 @@ pub(crate) fn fragment(
             top: Px::<Doc>::ZERO,
             height,
             run_top: *cut,
+            head: Px::<Doc>::ZERO,
         });
     }
     let first_line = block.split_points.get(k)?.to_usize();
+    let cut = line_tops
+        .get(first_line)
+        .copied()
+        .unwrap_or(Px::<Doc>::ZERO);
+    // The layout kept room for the header above a fragment that starts
+    // below it, the rule `place::split` holds (`PROSE-UI-434`).
+    let head = if cut >= block.head {
+        block.head
+    } else {
+        Px::<Doc>::ZERO
+    };
     Some(Fragment {
         top: Px::<Doc>::ZERO,
         height,
-        run_top: line_tops
-            .get(first_line)
-            .copied()
-            .unwrap_or(Px::<Doc>::ZERO),
+        run_top: cut - head,
+        head,
     })
 }
 
@@ -398,8 +412,14 @@ impl ProseUiState {
         // there (`PROSE-UI-216`).
         if let Some(table) = &chosen.table {
             let x = x_in_page - layout.margin_left;
-            let y = (y_body - piece.top).clamp(Px::<Doc>::ZERO, piece.height.max(Px::<Doc>::ZERO))
-                + piece.run_top;
+            let into =
+                (y_body - piece.top).clamp(Px::<Doc>::ZERO, piece.height.max(Px::<Doc>::ZERO));
+            // A press on a header drawn again lands in the header itself.
+            let y = if into < piece.head {
+                into
+            } else {
+                into + piece.run_top
+            };
             if let Some((id, offset)) = cell_hit(table, x, y) {
                 // A table drawn with its provisional runs counts the document
                 // in them, even once an input replayed since made them stale.

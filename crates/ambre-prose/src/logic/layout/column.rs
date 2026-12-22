@@ -124,6 +124,7 @@ fn flowed(block: &MeasuredBlock, top: Px<Doc>, height: Px<Doc>, slice: Px<Doc>) 
         split_points,
         continuation_heights,
         run_cuts,
+        head: Px::<Doc>::ZERO,
         notes: Vec::new(),
         foot_height: Px::<Doc>::ZERO,
     }

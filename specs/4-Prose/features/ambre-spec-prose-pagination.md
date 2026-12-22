@@ -509,8 +509,8 @@ everywhere (`features/ambre-spec-prose-page-rendering.md`).
 * **A page whose footnotes are taller than the page is not ruled.** The constraint order says a
   footnote is never separated from its reference and that the notes push the content down. A page
   whose notes alone exceed the body height has nowhere left to push, and no row says what gives.
-* **A repeated table header row is deferred.** A table split across pages restarts with its body,
-  so the reader loses the column names on every page but the first.
+* **A flow repeats no table header.** A page draws the header rows again (`PROSE-UI-434`). A flow
+  cuts a table at the edge of a slice, and the slice after the cut shows the body alone.
 * **A table row taller than a page overflows.** It is placed and clipped, and no rule says what the
   reader sees at the clip.
 * **The partial reflow has no measured boundary.** An edit near the top of a document whose reflow

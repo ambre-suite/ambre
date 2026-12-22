@@ -2307,3 +2307,85 @@ fn each_edge_draws_in_its_own_line_and_colour() {
         "the PDF draws the same walk"
     );
 }
+
+/// `PROSE-UI-434`: a table that runs onto a second page draws its header
+/// rows again at the top of that page, and its body below them.
+#[test]
+fn the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 60, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let head = cell_at(&state, table, 0, 0);
+    type_in(&mut state, head, "Name");
+    for row in 1..60 {
+        let cell = cell_at(&state, table, row, 0);
+        type_in(&mut state, cell, "value");
+    }
+    state.handle_command(ProseCommand::RepeatHeaderRows {
+        table_id: block_id(table),
+        through: Pos::new(0),
+    });
+    let ui = view_of(&mut state);
+    let body = ui.shaped.layout.body_height();
+    let laid = ui
+        .shaped
+        .layout
+        .blocks
+        .iter()
+        .find(|block| block.block_id == table)
+        .expect("the table is laid out")
+        .clone();
+    assert!(
+        !laid.split_points.is_empty(),
+        "the table runs onto a second page"
+    );
+    let shape = &ui.shaped.tables[&table];
+    let head_height = shape.row_top(Pos::new(1)).expect("the header row");
+    assert_eq!(
+        laid.head, head_height,
+        "each continuation keeps room for the header"
+    );
+    assert!(
+        laid.continuation_heights
+            .iter()
+            .all(|height| *height <= body + Px::<Doc>::new(0.5))
+    );
+
+    let mut frame = super::Frame::default();
+    let second = laid.page_start + Len::<crate::message::Page>::ONE;
+    ui.resolve_page(&mut frame, second, Px::<Surface>::ZERO);
+    let tables: Vec<_> = frame
+        .pages
+        .iter()
+        .flat_map(|page| page.items.iter())
+        .filter_map(|item| match item {
+            super::PageItem::Table { clip, cells } => Some((*clip, cells.clone())),
+            _ => None,
+        })
+        .collect();
+    let clip = tables
+        .first()
+        .expect("the table shows on the second page")
+        .0;
+    let cells: Vec<_> = tables.into_iter().flat_map(|(_, cells)| cells).collect();
+    let header_block = first_block_of(&state, head);
+    let top = clip.y0 + 1.0;
+    let header = cells
+        .iter()
+        .find(|cell| {
+            cell.blocks
+                .iter()
+                .any(|block| block.key == RunKey::Block(header_block))
+        })
+        .expect("the header row is drawn again");
+    assert!((header.bounds.y0 - top).abs() < 0.5, "it opens the page");
+    let below = cells
+        .iter()
+        .filter(|cell| cell.bounds.y0 > header.bounds.y0)
+        .map(|cell| cell.bounds.y0)
+        .fold(f64::MAX, f64::min);
+    assert!(
+        (below - (top + f64::from(head_height.get()))).abs() < 0.5,
+        "the body runs on under it: {below} after {top}"
+    );
+}

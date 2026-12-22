@@ -210,6 +210,10 @@ pub struct BlockLayout {
     /// point decides it. A flow layout cuts a block at the edge of a slice,
     /// inside a line or not, so the cut is a distance (`PROSE-UI-355`).
     pub run_cuts: Vec<Px<Doc>>,
+    /// The height of the header rows a table draws again at the top of each
+    /// fragment after `page_start` that starts below them (`PROSE-UI-434`).
+    /// Zero for any other block.
+    pub head: Px<Doc>,
     /// The notes this block calls, each on the page its calling line took.
     pub notes: Vec<FootnoteLayout>,
     /// The height the notes take at the foot of the block's last page once
@@ -528,6 +532,7 @@ fn emit_whole(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<Block
         split_points: Vec::new(),
         continuation_heights: Vec::new(),
         run_cuts: Vec::new(),
+        head: Px::<Doc>::ZERO,
         notes,
         foot_height: cursor.foot_height,
     });
@@ -552,11 +557,21 @@ fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayou
     let mut split_points = Vec::new();
     let mut continuation_heights = Vec::new();
     let first_height = height_between(block, Pos::<BlockLine>::ZERO, taken);
+    // A table draws its header rows again above each fragment that starts
+    // below them, so that fragment starts under them (`PROSE-UI-434`).
+    let head = block.table.as_ref().map_or(Px::<Doc>::ZERO, |table| {
+        table.repeated_head(cursor.body_height)
+    });
     while taken < total_lines.as_end() {
         cursor.open_new_page();
-        let next = fragment(block, cursor, Px::<Doc>::ZERO, taken, &mut notes);
+        let above = if block.top_of(taken.len_from(Pos::ZERO)) >= head {
+            head
+        } else {
+            Px::<Doc>::ZERO
+        };
+        let next = fragment(block, cursor, above, taken, &mut notes);
         split_points.push(taken);
-        continuation_heights.push(height_between(block, taken, taken + next));
+        continuation_heights.push(above + height_between(block, taken, taken + next));
         taken += next;
     }
     cursor.y = if split_points.is_empty() {
@@ -577,6 +592,7 @@ fn split(block: &MeasuredBlock, cursor: &mut Cursor, placed: &mut Vec<BlockLayou
         split_points,
         continuation_heights,
         run_cuts: Vec::new(),
+        head,
         notes,
         foot_height: cursor.foot_height,
     });
@@ -673,6 +689,7 @@ fn zero_height_at(block: &MeasuredBlock, cursor: &Cursor) -> BlockLayout {
         split_points: Vec::new(),
         continuation_heights: Vec::new(),
         run_cuts: Vec::new(),
+        head: Px::<Doc>::ZERO,
         notes: Vec::new(),
         foot_height: cursor.foot_height,
     }

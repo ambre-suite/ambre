@@ -58,6 +58,14 @@ pub(super) enum LocalCaret {
     Shown,
 }
 
+/// Which cells of a table a drawing takes: all, or the header rows alone,
+/// drawn again above a fragment that runs on (`PROSE-UI-434`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HeadOnly {
+    All,
+    Head,
+}
+
 /// Whether a block shows the other peers' carets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RemoteCarets {
@@ -513,8 +521,35 @@ impl ProseUiState {
                     .cell_range()
                     .filter(|range| tree_id(range.table) == block.block_id)
                     .map(|range| range.rect);
-                let cells = self.table_cells(frame, (&table, range), origin, clip, top);
-                items.push(PageItem::Table { clip, cells });
+                // A fragment that runs on under the header draws it again
+                // first, then its body below it (`PROSE-UI-434`).
+                let head = f64::from(fragment.head.get());
+                if head > 0.0 {
+                    let head_clip = Rect::new(clip.x0, clip.y0, clip.x1, clip_top + head);
+                    let cells = self.table_cells(
+                        frame,
+                        (&table, range, HeadOnly::Head),
+                        Point::new(left, clip_top),
+                        head_clip,
+                        top,
+                    );
+                    items.push(PageItem::Table {
+                        clip: head_clip,
+                        cells,
+                    });
+                }
+                let body_clip = Rect::new(clip.x0, clip.y0 + head, clip.x1, clip.y1);
+                let cells = self.table_cells(
+                    frame,
+                    (&table, range, HeadOnly::All),
+                    origin,
+                    body_clip,
+                    top,
+                );
+                items.push(PageItem::Table {
+                    clip: body_clip,
+                    cells,
+                });
                 continue;
             }
             if let Some(picture) = piece.picture {
@@ -674,13 +709,21 @@ impl ProseUiState {
     fn table_cells(
         &self,
         frame: &mut Frame,
-        (table, range): (&TableShape, Option<ambre_bus::app::grid::CellRect>),
+        (table, range, rows): (
+            &TableShape,
+            Option<ambre_bus::app::grid::CellRect>,
+            HeadOnly,
+        ),
         origin: Point,
         clip: Rect,
         page_top: Px<Surface>,
     ) -> Vec<CellPaint> {
         let mut cells = Vec::with_capacity(table.cells.len().to_usize());
+        let head_end = table.header_rows.as_end();
         for cell in &table.cells {
+            if rows == HeadOnly::Head && cell.rows.end > head_end {
+                continue;
+            }
             let Some(cell_box) = cell_frame(table, cell) else {
                 continue;
             };

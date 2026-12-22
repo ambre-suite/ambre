@@ -357,6 +357,24 @@ impl TableShape {
     pub(crate) fn row_top(&self, row: Pos<Row>) -> Option<Px<Doc>> {
         self.row_tops.get(row).copied()
     }
+
+    /// The height the header rows take, which each page the table runs
+    /// onto draws again (`PROSE-UI-434`). Zero for a table with none. A
+    /// head taller than half the body repeats nowhere. The page would hold
+    /// little else, and a head the body cannot hold would never leave it.
+    pub(crate) fn repeated_head(&self, body: Px<Doc>) -> Px<Doc> {
+        let head = if self.header_rows.is_zero() {
+            Px::<Doc>::ZERO
+        } else {
+            self.row_top(Pos::<Row>::ZERO + self.header_rows)
+                .unwrap_or(Px::<Doc>::ZERO)
+        };
+        if head * 2.0 <= body {
+            head
+        } else {
+            Px::<Doc>::ZERO
+        }
+    }
 }
 
 /// One picture as the layout placed it (`features/ambre-spec-prose-images.md
