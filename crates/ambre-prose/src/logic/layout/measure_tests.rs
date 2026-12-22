@@ -683,3 +683,89 @@ fn a_kerned_pair_is_set_at_the_sum_of_its_advances() {
         "{pairs} px set, {apart} px apart"
     );
 }
+
+/// A measurer holding the regular style of the shipped face in `file`.
+fn with_face(file: &str) -> Measurer {
+    let mut measurer = shipped_measurer();
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../ambre-app/fonts/");
+    let bytes = std::fs::read(format!("{dir}{file}")).expect("the face ships");
+    measurer.register_faces(&ambre_draw::FontFace::new(ambre_core::Payload::new(bytes)));
+    measurer
+}
+
+/// How far apart two lines of `LONG` stand, set in `family` at 11 pt with
+/// `line_height`.
+fn line_pitch(measurer: &mut Measurer, family: &str, line_height: LineHeight) -> f32 {
+    let mut style = style();
+    style.font_family = ambre_core::FontFamily::Other(family.to_owned());
+    style.font_size = ambre_core::FontSize::from_whole_points(11).to_px();
+    style.line_height = line_height;
+    style.at_least_floor = None;
+    let metrics = measurer.measure(LONG, &style, Px::<Doc>::new(200.0));
+    match metrics.line_tops.as_slice() {
+        [top, next, ..] => (*next - *top).get(),
+        _ => panic!("`LONG` breaks into two lines at least"),
+    }
+}
+
+/// Eleven points, in pixels.
+const ELEVEN_PT: f32 = 11.0 * 96.0 / 72.0;
+
+#[test]
+fn a_single_line_stands_at_the_height_of_its_face() {
+    // Word and Google Docs set a single line at the height of the face:
+    // 1.22 times the size for Calibri. A line at the size alone would stand
+    // tighter (`PROSE-170`).
+    let mut measurer = with_face("Carlito-Regular.ttf");
+    let calibri = line_pitch(&mut measurer, "Calibri", LineHeight::FontSizeRelative(1.0));
+    assert!(
+        (calibri - ELEVEN_PT * 1.2207).abs() < 0.05,
+        "{calibri} px apart"
+    );
+    let double = line_pitch(&mut measurer, "Calibri", LineHeight::FontSizeRelative(2.0));
+    assert!((double - 2.0 * calibri).abs() < 0.05, "{double} px apart");
+}
+
+#[test]
+fn a_metric_face_spaces_as_the_family_it_stands_in_for() {
+    // EB Garamond draws Garamond. Its lines stand at the height of Garamond
+    // whichever name the text gives, never at the height of its own file
+    // (`PROSE-171`).
+    let mut measurer = with_face("EBGaramond-Regular.ttf");
+    let single = LineHeight::FontSizeRelative(1.0);
+    let garamond = line_pitch(&mut measurer, "Garamond", single);
+    let eb = line_pitch(&mut measurer, "EB Garamond", single);
+    assert!(
+        (garamond - ELEVEN_PT * 1.1719).abs() < 0.05,
+        "{garamond} px apart"
+    );
+    assert!(
+        (eb - garamond).abs() < 0.01,
+        "{eb} px against {garamond} px"
+    );
+    let own = line_pitch(
+        &mut measurer,
+        "EB Garamond",
+        LineHeight::MetricsRelative(1.0),
+    );
+    assert!((own - garamond).abs() > 0.5, "the file sets {own} px");
+}
+
+#[test]
+fn a_new_document_spaces_its_lines_one_and_a_half_times_the_size() {
+    // The default multiple is read against the height of the body face, and
+    // lands where a multiple of the size alone set it before (`PROSE-172`).
+    let mut measurer = shipped_measurer();
+    let defaults = document::DocDefaults::default();
+    let style = EffectiveStyle::from_parts(&defaults, &ParagraphStyle::default(), Weight::Regular);
+    let metrics = measurer.measure(LONG, &style, Px::<Doc>::new(200.0));
+    let pitch = match metrics.line_tops.as_slice() {
+        [top, next, ..] => (*next - *top).get(),
+        _ => panic!("`LONG` breaks into two lines at least"),
+    };
+    let wanted = 1.5 * style.font_size.get();
+    assert!(
+        (pitch - wanted).abs() < wanted * 0.01,
+        "{pitch} px apart, {wanted} px wanted"
+    );
+}

@@ -49,6 +49,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-075` | `OBS` | A block that asks to keep its lines together MUST NOT be broken across pages unless no page of its own holds it whole. Any other block MUST break where the page ends, under `PROSE-072` and `PROSE-073`. | this spec section 2; `research/ambre-prose-v1-choices-study.md` section 6 | `ambre_prose::logic::layout::place::tests::a_block_that_asks_nothing_breaks_where_the_page_ends`; `ambre_prose::layout::place::tests::a_block_kept_together_moves_whole_where_a_page_can_hold_it`; `ambre_prose::logic::layout::place::tests::a_block_kept_together_and_taller_than_a_page_splits_all_the_same` | none | verified |
 | `PROSE-164` | `OBS` | A block that lets a line stand alone MAY leave a single line on either side of a break, as a Word paragraph with its widow control off. `PROSE-072` and `PROSE-073` hold every other block. | this spec section 2; `ambre-spec-prose-import-export.md`, `PROSE-IO-167` | `ambre_prose::logic::layout::place::tests::a_block_that_lets_a_line_stand_alone_fills_the_page` | none | verified |
 | `PROSE-165` | `OBS` | The last line on a page MAY reach past the body by the room its line spacing adds above a single line, as Word lets it; no line MAY start past the body. | this spec section 2 | `ambre_prose::logic::layout::place::tests::a_last_line_reaches_past_the_body_by_the_room_its_spacing_adds` | none | verified |
+| `PROSE-170` | `OBS` | A line spacing multiple MUST count the height of the face, its ascent plus its descent, never the font size alone. A Calibri line spaced 1 stands 1.22 times its size apart, as in Word and Google Docs. | this spec section 2; `ambre-spec-prose-import-export.md`, `PROSE-IO-153` | `ambre_prose::logic::layout::measure::tests::a_single_line_stands_at_the_height_of_its_face` -- Calibri spaced 1 and 2; `ambre_prose::logic::interop::apply::tests::word::small_lines_in_a_larger_body_stand_at_their_own_spacing` -- a Word paragraph spaced 1.15 lands at 1.15 and stands at 1.15 times the height of its face | none | verified |
+| `PROSE-171` | `OBS` | A multiple MUST read the height of the face the family names. A metric face reads the height of the family it stands in for, never the height its own file sets: EB Garamond spaces as Garamond. | this spec section 2; `ambre-spec-render-assets.md`, `CANVAS-017` | `ambre_prose::logic::layout::measure::tests::a_metric_face_spaces_as_the_family_it_stands_in_for` -- the labels Garamond and EB Garamond, against the height of the EB Garamond file | none | verified |
+| `PROSE-172` | `OBS` | The default line spacing of a new document MUST set its lines 1.5 times the body size apart, to within 1 %. | this spec section 2 | `ambre_prose::logic::layout::measure::tests::a_new_document_spaces_its_lines_one_and_a_half_times_the_size` | none | verified |
 | `PROSE-166` | `OBS` | A note MUST be laid out in the format of its own paragraph, its number opening the first line at the note's indent, raised and set smaller, with a quarter of a space after it, as Word sets a note. | this spec section 2; `ambre-spec-prose-import-export.md`, `PROSE-IO-169` | `ambre_prose::logic::layout::footnote_pages::a_note_takes_the_format_of_its_paragraph_and_hangs_nothing_under_its_number` | none | verified |
 | `PROSE-167` | `OBS` | The notes of a page MUST stand below one line of the document's text, set single, that holds their separator. | this spec section 2 | `ambre_prose::logic::layout::footnote_pages::the_notes_stand_below_a_line_of_text_set_single` | none | verified |
 | `PROSE-168` | `OBS` | A table MAY leave a single row on either side of a break: a row is not a line, and no widow or orphan rule holds it, as Word breaks a table. | this spec section 2; `PROSE-FEAT-369` | `ambre_prose::logic::layout::pass::tests::a_table_may_leave_one_row_alone_on_a_page` | none | verified |
@@ -121,7 +124,7 @@ status values are normative in `ambre-spec-template.md`.
   section 4 says why.
 * **Boundary.** none: pagination runs on the Logic thread, reads the document and returns a value.
   `PROSE-025` (`features/ambre-spec-prose-engine.md section 1`) bans a network call from this crate.
-* **Verification.** 67 `verified`. The five footnote rows run through the engine, since a note is
+* **Verification.** 70 `verified`. The five footnote rows run through the engine, since a note is
   written by its command. Termination rests on `PROSE-078` and `PROSE-017`, which a property over
   generated documents holds together. Two bans are structural, held by a test that reads the
   module's own source. The schema holds `PROSE-065`.
@@ -248,6 +251,17 @@ effective style, deduct its indents from the content width, and measure against 
 | horizontal rule | one pixel, plus the margins |
 | page break | zero: it is a signal, not a sized block |
 | table of contents | the qualified headings, each counted for the number of lines its title wraps to |
+
+**The height of a line.** A line spacing multiple counts the height of the face, as Word and
+Google Docs count it. That height is the ascent plus the descent the designer set (`PROSE-170`).
+A single Calibri line stands 1.22 times its size apart, and a single Garamond line 1.17 times.
+An import keeps the multiple as Word stores it, and the height of the face does the rest
+(`PROSE-IO-153`).
+
+A metric face draws a family whose file Ambre cannot ship. The multiple then reads the height of
+that family, never the height of the file (`PROSE-171`). A label that names EB Garamond reads the
+height of Garamond too. A new document keeps a multiple of 1.1, which sets its lines 1.5 times
+the size apart in the sans of the body (`PROSE-172`).
 
 Every block keeps its shaped layout as one shared run, which the view draws and hit-tests without
 shaping again (`PROSE-036`). The run costs about 150 KB a page (`ambre-spec-budgets.md section 6`).
