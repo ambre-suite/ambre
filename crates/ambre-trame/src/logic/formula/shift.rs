@@ -102,7 +102,7 @@ fn shift_span(mut s: AxisSpan, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
 /// (`Sheet2!A1`) shift their inner cell/range too. A relative cross-sheet ref
 /// tracks the paste like any other: `=Sheet2!A1` pasted one row down reads
 /// `=Sheet2!A2`. Named ranges and literals are left intact.
-fn shift_expr(expr: Expr, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
+pub(crate) fn shift_expr(expr: Expr, dr: Delta<Row>, dc: Delta<Col>) -> Expr {
     match expr {
         Expr::CellRef(r) => shift_cell(r, dr, dc),
         Expr::Range(r) => shift_range(r, dr, dc),

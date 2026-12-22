@@ -9,12 +9,15 @@ use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
 use crate::cellref::{CellRange, CellRef, Col, LAST_COL, LAST_ROW, Row};
+use crate::conditional::Highlight;
 use crate::formula::{self, Formula};
 use crate::model::{Cell, CellStyle, Content, ErrorValue, RowHeight, Sheet, StyleId, Value};
+use crate::read::conditional::PendingCondition;
 use crate::read::layout::{read_col, read_frozen_pane};
 use crate::read::package::DAYS_1904_TO_1900;
 use crate::read::row_height_px;
 use crate::read::strings::TextState;
+use crate::read::validation::{PendingValidation, RuleText};
 use crate::report::{Outcome, Report, XlsxConstruct};
 use crate::styles::{self};
 use crate::xml::{self, XmlError};
@@ -25,6 +28,9 @@ pub(super) struct SheetContext<'a> {
     pub(super) xf_to_style: &'a [StyleId],
     pub(super) styles: &'a [CellStyle],
     pub(super) dates: DateSystem,
+    /// The styles of the conditional formats, by `dxfId`, each with how
+    /// faithfully it read.
+    pub(super) dxfs: &'a [(Highlight, Outcome)],
 }
 
 /// The epoch a workbook counts its date serials from.
@@ -185,6 +191,11 @@ pub(super) fn read_sheet(
     let mut deferred: Vec<Deferred> = Vec::new();
     let mut counted: Count<Cells> = Count::ZERO;
     let mut text: Count<Octets> = Count::ZERO;
+    let mut validation: Option<PendingValidation> = None;
+    // The `sqref` of the `conditionalFormatting` the reader stands in, and
+    // the rule it reads.
+    let mut sqref: Option<String> = None;
+    let mut condition: Option<PendingCondition> = None;
     loop {
         if Count::<Cells>::of(sheet.cells.len()) > room.cells {
             return Err(SheetError::TooManyCells);
@@ -231,11 +242,41 @@ pub(super) fn read_sheet(
                     "pane" if xml::attr(e, "state")?.is_some_and(|s| s.starts_with("frozen")) => {
                         read_frozen_pane(e, sheet, report)?;
                     }
-                    "conditionalFormatting" => {
-                        report.record(XlsxConstruct::ConditionalFormat, Outcome::Dropped);
+                    // An extension's block states its ranges in a child the
+                    // reader skips: its rules have no range and are dropped.
+                    "conditionalFormatting" if !empty => {
+                        sqref = Some(xml::attr(e, "sqref")?.unwrap_or_default());
+                    }
+                    "cfRule" => {
+                        let pending = PendingCondition::start(e)?;
+                        if empty {
+                            finish_condition(pending, sqref.as_deref(), context, sheet, report);
+                        } else {
+                            condition = Some(pending);
+                        }
+                    }
+                    "formula" if !empty => {
+                        if let Some(pending) = condition.as_mut() {
+                            pending.open_formula();
+                        }
                     }
                     "dataValidation" => {
-                        report.record(XlsxConstruct::DataValidation, Outcome::Dropped)
+                        let pending = PendingValidation::start(e)?;
+                        if empty {
+                            finish_validation(pending, sheet, report);
+                        } else {
+                            validation = Some(pending);
+                        }
+                    }
+                    "formula1" if !empty => {
+                        if let Some(pending) = validation.as_mut() {
+                            pending.place = RuleText::First;
+                        }
+                    }
+                    "formula2" if !empty => {
+                        if let Some(pending) = validation.as_mut() {
+                            pending.place = RuleText::Second;
+                        }
                     }
                     "hyperlink" => {
                         match xml::attr(e, "ref")?.as_deref().and_then(CellRange::parse) {
@@ -274,12 +315,39 @@ pub(super) fn read_sheet(
                     report,
                 ),
                 "v" | "f" | "is" => cursor.place = Place::Elsewhere,
+                "formula" => {
+                    if let Some(pending) = condition.as_mut() {
+                        pending.in_formula = false;
+                    }
+                }
+                "cfRule" => {
+                    if let Some(pending) = condition.take() {
+                        finish_condition(pending, sqref.as_deref(), context, sheet, report);
+                    }
+                }
+                "conditionalFormatting" => sqref = None,
+                "formula1" | "formula2" => {
+                    if let Some(pending) = validation.as_mut() {
+                        pending.place = RuleText::Outside;
+                    }
+                }
+                "dataValidation" => {
+                    if let Some(pending) = validation.take() {
+                        finish_validation(pending, sheet, report);
+                    }
+                }
                 name if cursor.place == Place::Inline => cursor.inline.close(name),
                 _ => {}
             },
             Event::Text(ref t) => {
                 let text = t.xml10_content();
                 push_cell_text(&cursor, &mut cell, &text);
+                if let Some(pending) = validation.as_mut() {
+                    pending.push(&text);
+                }
+                if let Some(pending) = condition.as_mut() {
+                    pending.push(&text);
+                }
             }
             Event::CData(ref t) => {
                 let text = t.xml10_content();
@@ -289,6 +357,12 @@ pub(super) fn read_sheet(
                 let mut text = String::new();
                 xml::push_reference(&mut text, r)?;
                 push_cell_text(&cursor, &mut cell, &text);
+                if let Some(pending) = validation.as_mut() {
+                    pending.push(&text);
+                }
+                if let Some(pending) = condition.as_mut() {
+                    pending.push(&text);
+                }
             }
             Event::DocType(_) => return Err(xml::document_type().into()),
             Event::Eof => break,
@@ -320,6 +394,37 @@ pub(super) fn read_sheet(
     sheet.column_widths.sort_by_key(|c| c.first);
     sheet.row_heights.sort_by_key(|r| r.row);
     Ok(links)
+}
+
+/// Keep the conditional format `pending` closed over `sqref`, or count it
+/// dropped when its kind is one Trame does not draw. A style that lost a
+/// part is counted approximated.
+fn finish_condition(
+    pending: PendingCondition,
+    sqref: Option<&str>,
+    context: &SheetContext<'_>,
+    sheet: &mut Sheet,
+    report: &mut Report,
+) {
+    match pending.finish(sqref.unwrap_or_default(), context.dxfs) {
+        Some((rule, outcome)) => {
+            sheet.conditional_formats.push(rule);
+            report.record(XlsxConstruct::ConditionalFormat, outcome);
+        }
+        None => report.record(XlsxConstruct::ConditionalFormat, Outcome::Dropped),
+    }
+}
+
+/// Keep the validation `pending` closed, or count it dropped when its kind
+/// is one Trame does not store.
+fn finish_validation(pending: PendingValidation, sheet: &mut Sheet, report: &mut Report) {
+    match pending.finish() {
+        Some(rule) => {
+            sheet.validations.push(rule);
+            report.record(XlsxConstruct::DataValidation, Outcome::Carried);
+        }
+        None => report.record(XlsxConstruct::DataValidation, Outcome::Dropped),
+    }
 }
 
 fn push_cell_text(cursor: &SheetCursor, cell: &mut PendingCell, text: &str) {

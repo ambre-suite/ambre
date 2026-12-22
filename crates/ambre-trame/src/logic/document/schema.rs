@@ -33,9 +33,9 @@ use ambre_core::crdt::CrdtName as _;
 
 pub(crate) use super::comment_keys::{ReplyKey, ThreadKey};
 use super::schema_steps::{
-    clip_v8, comments_v13, currency_v11, document_locale_v3, frozen_v7, grouping_v10,
-    hidden_lines_v5, hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9, page_setup_v6,
-    quote_prefix_v12,
+    clip_v8, comments_v13, currency_v11, data_tools_v15, document_locale_v3, frozen_v7,
+    grouping_v10, hidden_lines_v5, hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9,
+    page_setup_v6, quote_prefix_v12,
 };
 
 /// Stable id of the implicit default sheet created by [`TrameState::new`].
@@ -195,6 +195,16 @@ ambre_core::crdt_names! {
         /// and the address of a cell change apart. Keyed by the cell key, so
         /// a link follows its cell through a sort. Absence is no link.
         Links = "links",
+        /// The data validations of the sheet (`trame-cell-editing`): one
+        /// register per rule, keyed by its top-left cell key. The value is
+        /// the extent, the predicate, what a failure does and the message,
+        /// postcard-encoded whole, so a rule converges as one LWW unit.
+        Validations = "validations",
+        /// The conditional formats of the sheet (`trame-cell-styles`): one
+        /// register per rule, keyed by its minted id. The value holds the
+        /// top-left cell key, the extent, the priority, the predicate and the
+        /// style. It is postcard-encoded whole: a rule converges as one unit.
+        CondFormats = "cond_formats",
     }
 }
 
@@ -395,7 +405,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(14);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(15);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -514,6 +524,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(13),
         to: Version::new(14),
         apply: links_v14,
+    },
+    SchemaMigration {
+        from: Version::new(14),
+        to: Version::new(15),
+        apply: data_tools_v15,
     },
 ];
 

@@ -456,6 +456,39 @@ fn sheet_reading(
             }
         }
         SheetRoot::Comments => comment_reading(reader, stored, sheet),
+        SheetRoot::Validations => {
+            let top_left = at()?;
+            let rule = reader
+                .validations_of(sheet, index)
+                .into_iter()
+                .find(|rule| rule.rect.top_left == top_left)?;
+            let admits = match &rule.kind {
+                crate::message::ValidationKind::List(values) => {
+                    format!("one of {}", values.join(", "))
+                }
+                kind => format!("{kind:?}"),
+            };
+            Some(format!(
+                "{}:{} admits {admits}, else {:?}",
+                cell(rule.rect.top_left),
+                cell(rule.rect.bottom_right),
+                rule.on_invalid
+            ))
+        }
+        SheetRoot::CondFormats => {
+            let rule = reader
+                .cond_formats_of(sheet, index)
+                .into_iter()
+                .find(|rule| rule.id.as_str() == key)?;
+            Some(format!(
+                "{}:{} at priority {} draws {:?} on {:?}",
+                cell(rule.rect.top_left),
+                cell(rule.rect.bottom_right),
+                rule.priority.get(),
+                rule.style,
+                rule.rule
+            ))
+        }
         SheetRoot::Frozen => {
             let pane = reader.frozen_pane(sheet);
             match FrozenKey::parse(key)? {

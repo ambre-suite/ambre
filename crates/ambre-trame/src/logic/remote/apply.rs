@@ -95,6 +95,16 @@ impl Default for Imported {
     }
 }
 
+impl Imported {
+    /// The cell keys of `sheet` the batch gained, changed or lost.
+    pub(in crate::logic) fn cells_of(&self, sheet: &Id<Sheet>) -> Vec<CellKey> {
+        self.cells
+            .get(sheet)
+            .map(|keys| keys.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+}
+
 ambre_core::define_flag! {
     /// Whether the subscription notes a local commit as it notes an import.
     pub(in crate::logic) enum LocalNote {
@@ -243,9 +253,9 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         SheetRoot::Filters | SheetRoot::FilterHidden => {
             imported.filters.insert(sheet);
         }
-        // No cache holds the page setup: an export reads it from the
-        // document when it starts (`TRAME-IO-022`).
-        SheetRoot::PageSetup => {}
+        // No cache holds the page setup, which an export reads when it starts
+        // (`TRAME-IO-022`), nor the validations, which a write reads at the gate.
+        SheetRoot::PageSetup | SheetRoot::Validations => {}
         SheetRoot::Comments => {
             imported.comments.insert(sheet);
         }
@@ -258,7 +268,9 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         }
         // A frozen pane moves where every cell is drawn: the window
         // re-fetches, and its answer carries the new pane (`TRAME-UI-029`).
-        SheetRoot::Frozen => {
+        // A conditional format moves no cache but what the window draws:
+        // the window re-fetches with the new overrides (`TRAME-FEAT-018`).
+        SheetRoot::Frozen | SheetRoot::CondFormats => {
             imported.sizes.insert(sheet);
         }
         // The axis module alone names a line list (`TRAME-275`).
@@ -533,6 +545,9 @@ impl TrameState {
         }
         if moved || imported.filters.contains(&active) {
             self.rebuild_filter();
+        } else if !imported.filters.is_empty() {
+            // Another sheet's filter moved: its totals of shown rows follow.
+            self.sync_engine_filter();
         }
         (conflicts, repaint)
     }

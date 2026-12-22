@@ -173,15 +173,17 @@ impl TrameState {
         )
     }
 
-    /// Open a thread for each of `notes`, and count each note no thread
-    /// takes, which the import report reads (`TRAME-IO-111`). The caller
-    /// commits, inside the import's step.
-    pub(super) fn import_notes(&mut self, notes: Vec<ImportedNote>) {
-        for (at, author, text) in notes {
-            if !self.import_note(at, &author, &text) {
+    /// Open a thread for each of up to `room` of `notes`, and count each
+    /// note no thread takes, which the import report reads (`TRAME-IO-111`).
+    /// Answers how many it took. The caller commits, inside the import's step.
+    pub(super) fn import_notes(&mut self, notes: &mut Vec<ImportedNote>, room: usize) -> usize {
+        let taken: Vec<_> = notes.drain(..notes.len().min(room)).collect();
+        for (at, author, text) in &taken {
+            if !self.import_note(*at, author, text) {
                 self.notes_dropped = self.notes_dropped.saturating_add(1);
             }
         }
+        taken.len()
     }
 
     /// Write a thread on the cell keyed `anchor`, open, its first reply

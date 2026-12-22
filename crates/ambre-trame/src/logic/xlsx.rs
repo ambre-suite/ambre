@@ -124,8 +124,8 @@ pub(super) fn break_dangling(expr: Expr, live: &HashSet<Id<Sheet>>) -> Expr {
     }
 }
 
-/// How many units an import applies per call. A unit is one cell, one merge,
-/// one column width or one row height.
+/// How many units an import applies per call. A unit is one cell, merge,
+/// column width, row height, note, link, validation or conditional format.
 pub enum XlsxUnits {}
 
 impl ambre_core::NarrowCount for XlsxUnits {
@@ -160,6 +160,8 @@ struct ImportSheet {
     notes: Vec<ImportedNote>,
     /// The links, each an address to store on its cell (`TRAME-IO-114`).
     links: Vec<ImportedLink>,
+    validations: Vec<super::validations::Validation>,
+    conditions: Vec<super::xlsx_conditions::ImportedCondition>,
 }
 
 /// One cell of a running import: where it lands, the text it is written
@@ -168,14 +170,10 @@ type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>)
 
 impl ImportSheet {
     fn units(&self) -> Count<XlsxUnits> {
-        Count::of(
-            self.cells.len()
-                + self.merges.len()
-                + self.widths.len()
-                + self.heights.len()
-                + self.notes.len()
-                + self.links.len(),
-        )
+        let lines = self.widths.len() + self.heights.len();
+        let marks =
+            self.notes.len() + self.links.len() + self.validations.len() + self.conditions.len();
+        Count::of(self.cells.len() + self.merges.len() + lines + marks)
     }
 }
 
@@ -503,16 +501,18 @@ impl TrameState {
                 .filter(|h| h.row.get() < TOTAL_ROWS.get())
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
-            let notes = sheet_notes(&sheet.notes, &mut report);
-            let links = sheet_links(&sheet.links, &mut report);
+            let (validations, conditions) =
+                xlsx_rules::sheet_rules(sheet, &id, &name_to_id, &mut report);
             sheets.push(ImportSheet {
                 id,
                 cells: cells.into_iter(),
                 merges,
                 widths,
                 heights,
-                notes,
-                links,
+                notes: sheet_notes(&sheet.notes, &mut report),
+                links: sheet_links(&sheet.links, &mut report),
+                validations,
+                conditions,
             });
         }
         report.record_count(
@@ -731,11 +731,10 @@ impl TrameState {
                         .insert(&uid.to_key_part(), f64::from(height.get()));
                 }
             }
-            let left = room - applied;
-            let notes: Vec<_> = sheet.notes.drain(..sheet.notes.len().min(left)).collect();
-            applied += notes.len();
-            self.import_notes(notes);
+            applied += self.import_notes(&mut sheet.notes, room - applied);
             applied += self.import_links(&mut sheet.links, room - applied);
+            let left = room - applied;
+            applied += self.import_rules(&mut sheet.validations, &mut sheet.conditions, left);
             if sheet.units() == Count::ZERO {
                 self.rebuild_merges();
                 self.reseed_metrics();

@@ -13,6 +13,7 @@ use ambre_xlsx::cellref::{CellRange, CellRef};
 use ambre_xlsx::formula::Formula;
 use ambre_xlsx::model as xl;
 use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
+use ambre_xlsx::rules::{CompareOp, Comparison, DataValidation, ErrorStyle, ValidationRule};
 use proptest::prelude::*;
 
 /// The Office converter, linked in place.
@@ -455,6 +456,180 @@ fn merges_survive_an_import_and_an_export() {
     );
     let (back, _) = export(&mut state);
     assert_eq!(back.sheets.last().unwrap().merges, vec![merge]);
+}
+
+/// A validation of `ranges` as Excel states it.
+fn rule(ranges: &str, rule: ValidationRule, on_invalid: ErrorStyle) -> DataValidation {
+    DataValidation {
+        ranges: ranges
+            .split(' ')
+            .map(|r| CellRange::parse(r).unwrap())
+            .collect(),
+        rule,
+        on_invalid,
+        message: String::new(),
+    }
+}
+
+fn compare(op: CompareOp, first: f64, second: f64) -> Comparison {
+    Comparison { op, first, second }
+}
+
+/// `TRAME-IO-117`, `TRAME-IO-118`: a data validation survives an import
+/// and an export. A whole column is clipped to the grid. A rule whose
+/// operands cross is dropped and reported. An imported `Stop` rule gates
+/// the next local write.
+#[test]
+fn data_validations_survive_an_import_and_an_export() {
+    let list = rule(
+        "B2:B10",
+        ValidationRule::List(vec!["a".into(), "b".into()]),
+        ErrorStyle::Stop,
+    );
+    let positive = rule(
+        "C1:C1048576",
+        ValidationRule::Decimal(compare(CompareOp::Greater, 0.0, 0.0)),
+        ErrorStyle::Warning,
+    );
+    let short = rule(
+        "D2:D5 F2:F5",
+        ValidationRule::TextLength(compare(CompareOp::LessOrEqual, 3.0, 3.0)),
+        ErrorStyle::Information,
+    );
+    let crossed = rule(
+        "E2",
+        ValidationRule::Whole(compare(CompareOp::Between, 5.0, 1.0)),
+        ErrorStyle::Stop,
+    );
+    let mut data = sheet("Data", vec![("A1", num(1.0))]);
+    data.validations = vec![list.clone(), positive, short.clone(), crossed];
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![data])));
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::DataValidation),
+                Outcome::Dropped
+            )
+            .get(),
+        1
+    );
+    assert_eq!(state.validations().len(), 4);
+    set(&mut state, 2, 1, "c");
+    assert_eq!(stored(&state, "B3"), "");
+    set(&mut state, 2, 1, "B");
+    assert_eq!(stored(&state, "B3"), "B");
+    let (back, _) = export(&mut state);
+    let mut rules = back.sheets.last().unwrap().validations.clone();
+    rules.sort_by_key(|r| (r.ranges[0].first().col.get(), r.ranges[0].first().row.get()));
+    let clipped = rule(
+        &format!("C1:C{}", crate::TOTAL_ROWS.get()),
+        ValidationRule::Decimal(compare(CompareOp::Greater, 0.0, 0.0)),
+        ErrorStyle::Warning,
+    );
+    let split = |at: &str| DataValidation {
+        ranges: vec![CellRange::parse(at).unwrap()],
+        ..short.clone()
+    };
+    assert_eq!(rules, vec![list, clipped, split("D2:D5"), split("F2:F5")]);
+}
+
+/// `TRAME-IO-125`, `TRAME-IO-126`: a date rule and a list from a range
+/// survive an import and an export. The list reads its values on another
+/// sheet, and leaves anchored. An unanchored source over several cells is
+/// reported approximated.
+#[test]
+fn date_and_list_range_validations_survive_an_import_and_an_export() {
+    let january = rule(
+        "A2:A5",
+        ValidationRule::Date(compare(CompareOp::Between, 46_023.0, 46_053.0)),
+        ErrorStyle::Stop,
+    );
+    let anchored = rule(
+        "B2:B5",
+        ValidationRule::ListRef("Lists!$A$1:$A$3".to_owned()),
+        ErrorStyle::Stop,
+    );
+    let moving = rule(
+        "C2:C5",
+        ValidationRule::ListRef("Lists!A1:A3".to_owned()),
+        ErrorStyle::Warning,
+    );
+    let mut data = sheet("Data", vec![("A1", num(1.0))]);
+    data.validations = vec![january.clone(), anchored.clone(), moving.clone()];
+    let lists = sheet(
+        "Lists",
+        vec![("A1", text("x")), ("A2", text("y")), ("A3", text("z"))],
+    );
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![data, lists])));
+    let count = |outcome| {
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::DataValidation),
+                outcome,
+            )
+            .get()
+    };
+    assert_eq!(count(Outcome::Dropped), 0);
+    assert_eq!(count(Outcome::Approximated), 1, "the unanchored source");
+    assert_eq!(state.validations().len(), 3);
+    set(&mut state, 2, 1, "q");
+    assert_eq!(stored(&state, "B3"), "", "a value the list lacks");
+    set(&mut state, 2, 1, "Y");
+    assert_eq!(stored(&state, "B3"), "Y");
+    set(&mut state, 2, 0, "46060");
+    assert_eq!(stored(&state, "A3"), "", "a day past the range");
+
+    let (back, _) = export(&mut state);
+    let data = back
+        .sheets
+        .iter()
+        .find(|s| s.name.as_str() == "Data")
+        .expect("the data sheet");
+    let mut rules = data.validations.clone();
+    rules.sort_by_key(|r| r.ranges[0].first().col.get());
+    let quoted = |r: DataValidation| DataValidation {
+        rule: ValidationRule::ListRef("'Lists'!$A$1:$A$3".to_owned()),
+        ..r
+    };
+    assert_eq!(rules, vec![january, quoted(anchored), quoted(moving)]);
+}
+
+/// `TRAME-IO-119`: an exclusive range closed on both sides leaves as
+/// Excel's `between`, and the report names it approximated once.
+#[test]
+fn an_exclusive_closed_range_is_reported_approximated() {
+    let mut state = TrameState::new();
+    let sheet_id = state.active_sheet.clone();
+    let limits = crate::message::NumberBounds::new(
+        ambre_core::Bounded::new(1.0).unwrap(),
+        ambre_core::Bounded::new(5.0).unwrap(),
+    )
+    .unwrap();
+    state.handle_command(TrameCommand::AddValidation {
+        sheet_id,
+        range: CellRect::spanning(
+            CellPos::new(Pos::new(0), Pos::new(0)),
+            CellPos::new(Pos::new(4), Pos::new(0)),
+        ),
+        kind: crate::message::ValidationKind::NumberRange {
+            limits,
+            bounds: crate::message::RangeBounds::Exclusive,
+        },
+        on_invalid: crate::message::ValidationOnInvalid::Reject,
+        message: String::new(),
+    });
+    set(&mut state, 0, 1, "x");
+    let (back, out) = export(&mut state);
+    let report = report_of(&out).expect("an export reports");
+    let construct = TrameConstruct::Excel(XlsxConstruct::DataValidation);
+    assert_eq!(report.count(construct, Outcome::Approximated).get(), 1);
+    assert_eq!(report.count(construct, Outcome::Carried).get(), 1);
+    assert_eq!(
+        back.sheets.last().unwrap().validations[0].rule,
+        ValidationRule::Decimal(compare(CompareOp::Between, 1.0, 5.0))
+    );
 }
 
 /// `TRAME-IO-017`: a reference leaves at its position today. A row inserted
@@ -1547,4 +1722,120 @@ fn a_link_imports_onto_its_cell_and_leaves_from_it() {
             link("D5", "mailto:a@b.c"),
         ]
     );
+}
+
+/// A conditional format over `ranges` as Excel states it, filled red.
+fn condition(
+    ranges: &str,
+    priority: u32,
+    test: ambre_xlsx::conditional::Condition,
+) -> ambre_xlsx::conditional::ConditionalFormat {
+    ambre_xlsx::conditional::ConditionalFormat {
+        ranges: ranges
+            .split(' ')
+            .map(|r| CellRange::parse(r).unwrap())
+            .collect(),
+        priority,
+        test,
+        highlight: ambre_xlsx::conditional::Highlight {
+            fg: None,
+            bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+            weight: ambre_core::Weight::Bold,
+        },
+    }
+}
+
+/// The fill the cell `at` of the active sheet is drawn with.
+fn fill_at(state: &TrameState, at: &str) -> Option<ambre_core::Rgb> {
+    let at = cell_ref(at);
+    let pos = CellPos::new(Pos::new(at.row.get()), Pos::new(at.col.get()));
+    state.pack_cells(CellRect::spanning(pos, pos))[0].bg
+}
+
+/// `TRAME-IO-122`, `TRAME-IO-123`: a conditional format survives an import
+/// and an export, and draws on the grid between them. A formula written for
+/// the first range reads from the second range's own cells. An operator
+/// Trame has no kind for lands as the formula it stands for. A ranking is
+/// dropped and reported.
+#[test]
+fn conditional_formats_survive_an_import_and_an_export() {
+    use ambre_xlsx::conditional::{CellIs, Condition};
+    let mut data = sheet(
+        "Data",
+        vec![
+            ("A1", num(9.0)),
+            ("A2", num(1.0)),
+            ("C1", num(1.0)),
+            ("C2", num(9.0)),
+            ("E1", text("Total due")),
+        ],
+    );
+    let greater = Condition::Compare {
+        op: CellIs::Greater,
+        first: "5".into(),
+        second: String::new(),
+    };
+    data.conditional_formats = vec![
+        condition("A1:A2", 1, greater.clone()),
+        condition("B1:B2 D1:D2", 2, Condition::Expression("A1>5".into())),
+        condition(
+            "F1",
+            3,
+            Condition::Compare {
+                op: CellIs::GreaterOrEqual,
+                first: "0".into(),
+                second: String::new(),
+            },
+        ),
+        condition("E1", 4, Condition::Contains("DUE".into())),
+    ];
+    let mut ranked = data.clone();
+    ranked
+        .conditional_formats
+        .push(condition("G1", 5, Condition::Error));
+    ranked.conditional_formats[4].test = Condition::Compare {
+        op: CellIs::Greater,
+        first: "[1]Other!A1".into(),
+        second: String::new(),
+    };
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![ranked])));
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
+                Outcome::Dropped
+            )
+            .get(),
+        1,
+        "the rule on another workbook is dropped"
+    );
+    let red = Some(ambre_core::Rgb::from_bits(0xff_00_00));
+    assert_eq!(fill_at(&state, "A1"), red);
+    assert_eq!(fill_at(&state, "A2"), None);
+    assert_eq!(fill_at(&state, "B1"), red, "B1 reads A1");
+    assert_eq!(fill_at(&state, "D1"), None, "D1 reads C1");
+    assert_eq!(fill_at(&state, "D2"), red, "D2 reads C2");
+    assert_eq!(fill_at(&state, "E1"), red);
+    let (back, _) = export(&mut state);
+    let rules = &back.sheets.last().unwrap().conditional_formats;
+    let tests: Vec<(String, &Condition)> = rules
+        .iter()
+        .map(|r| (r.ranges[0].to_string(), &r.test))
+        .collect();
+    assert_eq!(
+        tests,
+        vec![
+            ("A1:A2".to_owned(), &greater),
+            ("B1:B2".to_owned(), &Condition::Expression("A1>5".into())),
+            ("D1:D2".to_owned(), &Condition::Expression("C1>5".into())),
+            ("F1".to_owned(), &Condition::Expression("F1>=0".into())),
+            ("E1".to_owned(), &Condition::Contains("DUE".into())),
+        ]
+    );
+    assert_eq!(
+        rules.iter().map(|r| r.priority).collect::<Vec<_>>(),
+        [1, 2, 3, 4, 5]
+    );
+    assert_eq!(rules[0].highlight, data.conditional_formats[0].highlight);
 }

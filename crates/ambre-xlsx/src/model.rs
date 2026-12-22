@@ -94,6 +94,10 @@ pub struct Sheet {
     pub notes: Vec<Note>,
     /// The links of the sheet, at most one per cell, in row-major order.
     pub links: Vec<Link>,
+    /// The data validations, in the order the file holds them.
+    pub validations: Vec<crate::rules::DataValidation>,
+    /// The conditional formats, in the order the file holds them.
+    pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
 }
 
 /// A link on a cell, what Excel calls a hyperlink: the address outside the
@@ -129,6 +133,8 @@ impl Sheet {
             frozen: FrozenPane::NONE,
             notes: Vec::new(),
             links: Vec::new(),
+            validations: Vec::new(),
+            conditional_formats: Vec::new(),
         }
     }
 }

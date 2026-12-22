@@ -11,6 +11,22 @@ use loro::{LoroDoc, LoroValue};
 
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
 
+/// Version 14 to 15: each sheet may hold data validations in
+/// `validations_{sheet}` and conditional formats in `cond_formats_{sheet}`
+/// (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. No version-14 workbook holds a
+/// validation or a conditional format, and an absent map holds none
+/// (`TRAME-372`, `TRAME-381`). A peer of version 14 would take in a write
+/// against each validation without a word, and draw each cell without its
+/// format. It would drop each rule on its next export. The raised version
+/// keeps such a peer from opening the workbook (`TRAME-373`, `TRAME-382`).
+pub(super) fn data_tools_v15(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
 /// Version 13 to 14: each sheet may hold the links of its cells in
 /// `links_{sheet}` (`ambre-spec-trame-schema.md section 7`).
 ///

@@ -8,6 +8,8 @@
 // `logic`, so it reaches the parent's private fields/helpers through `use
 // super::*`.
 
+use super::validation_gate::Gate;
+use super::validations::Verdict;
 use super::*;
 use crate::logic::formula::text::CellText;
 use crate::logic::formula::text::fold_char;
@@ -122,7 +124,9 @@ impl TrameState {
         let needle = fold_needle(query, options.case);
 
         // Active sheet first, through the regular write path (engine-aware).
-        let mut replaced = self.replace_in_active(&needle, replacement, options);
+        // The rules of each sheet are read once (`TRAME-FEAT-081`).
+        let gate = self.gate();
+        let mut replaced = self.replace_in_active(&needle, replacement, options, &gate);
 
         // Other sheets: edit their cells map directly, then reseed the engine so
         // their formula results recompute. The active write path only tracks the
@@ -167,7 +171,8 @@ impl TrameState {
         let needle = fold_needle(query, options.case);
         let at = self.active;
 
-        let replaced = if self.replace_active_cell(at, &needle, replacement, options) {
+        let gate = self.gate();
+        let replaced = if self.replace_active_cell(at, &needle, replacement, options, &gate) {
             Len::<Match>::ONE
         } else {
             Len::<Match>::ZERO
@@ -197,6 +202,7 @@ impl TrameState {
         needle: &FoldedNeedle,
         replacement: &Replacement,
         options: FindOptions,
+        gate: &Gate,
     ) -> Len<Match> {
         let mut replaced = Len::<Match>::ZERO;
         for at in self
@@ -205,7 +211,7 @@ impl TrameState {
             .into_iter()
             .flat_map(CellRect::cells)
         {
-            if self.replace_active_cell(at, needle, replacement, options) {
+            if self.replace_active_cell(at, needle, replacement, options, gate) {
                 replaced += Len::<Match>::ONE;
             }
         }
@@ -222,6 +228,7 @@ impl TrameState {
         needle: &FoldedNeedle,
         replacement: &Replacement,
         options: FindOptions,
+        gate: &Gate,
     ) -> bool {
         let stored = self.cell_raw(at);
         if stored.is_empty() {
@@ -248,7 +255,7 @@ impl TrameState {
             return false;
         }
         let new_raw = rewrite(&raw, needle, replacement, options.extent);
-        if new_raw == raw {
+        if new_raw == raw || !self.pass_gate(gate, at, new_raw.as_str()) {
             return false;
         }
         self.write_cell(at, &new_raw);
@@ -274,6 +281,8 @@ impl TrameState {
             .get_map(SheetContainer::of(SheetRoot::Cells, sheet_id).as_str());
         let mut edits: Vec<(CellPos, Option<CellText<StoredForm>>)> = Vec::new();
         let mut refusals = Vec::new();
+        let mut warning = None;
+        let gate = self.gate_of(sheet_id, &index);
         let lines = self.sheet_lines();
         for at in index.used_range().into_iter().flat_map(CellRect::cells) {
             let Some((rl, cl)) = index.resolve(at) else {
@@ -311,6 +320,20 @@ impl TrameState {
                 continue;
             }
             let new_raw = rewrite(&raw, needle, replacement, options.extent);
+            if new_raw == raw {
+                continue;
+            }
+            // A value a rule of that sheet refuses leaves the cell as it was.
+            match self.judge(&gate, at, new_raw.as_str()) {
+                Verdict::Reject(message) => {
+                    refusals.push(WriteRefusal::Invalid { at, message });
+                    continue;
+                }
+                Verdict::Warn(message) => {
+                    warning = warning.or_else(|| Some(self.warn_write(at, message)));
+                }
+                Verdict::Pass => {}
+            }
             if new_raw != raw {
                 let stored = if new_raw.is_empty() {
                     None
@@ -328,6 +351,9 @@ impl TrameState {
         }
         drop(lines);
         self.write_refusals.extend(refusals);
+        if self.write_warning.is_none() {
+            self.write_warning = warning;
+        }
         let count = Len::<Match>::of(edits.len());
         for (at, stored) in edits {
             match stored {

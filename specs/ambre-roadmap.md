@@ -598,7 +598,7 @@ row reads `V1`.
 | Story | Touches |
 | :--- | :--- |
 | `[ ]` Range protection | a range only its owner may edit, and the refusal the others see |
-| `[ ]` Data tools, second pass | colour scales, data bars, top-N formats, and validation by range, date or pattern |
+| `[ ]` Data tools, second pass | colour scales, data bars, top-N formats, and validation by pattern or custom formula |
 | `[ ]` Post-V1 surface | sparklines, charts, reference autocompletion, smooth scroll |
 | `[ ]` The Google Sheets bridge | a workbook kept in step with Google Sheets. The bridge takes the workbook outside the zero-knowledge boundary, so it waits past V1 |
 | `[ ]` Version history | named snapshots a user can return to, in place of an undo stack lost on close |

@@ -76,7 +76,7 @@ impl TrameState {
     /// The event that carries `repaint` to the view, or `None` when nothing
     /// changed.
     pub(super) fn repaint_event(&self, repaint: Repaint) -> Option<TrameEvent> {
-        match repaint {
+        match self.widen_for_cond_formats(repaint) {
             Repaint::Whole => Some(TrameEvent::DataReset),
             Repaint::Cells(None) => None,
             Repaint::Cells(Some(range)) => Some(TrameEvent::CellsChanged {

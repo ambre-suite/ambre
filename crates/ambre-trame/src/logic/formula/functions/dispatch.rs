@@ -106,6 +106,7 @@ fn dispatch(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnCtx) -> O
         "TAN" => unary_math(args, f64::tan),
         "RADIANS" => unary_math(args, f64::to_radians),
         "DEGREES" => unary_math(args, f64::to_degrees),
+        "SUBTOTAL" => subtotal(args),
 
         // Statistics
         "AVERAGEIF" => averageif(args),

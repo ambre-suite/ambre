@@ -6,6 +6,7 @@
 // module through the `use super::*` glob.
 
 use super::*;
+use crate::logic::formula::vm::FilteredRows;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos, Span};
 
@@ -334,5 +335,39 @@ impl TrameState {
                 self.hidden_rows.insert(pos);
             }
         }
+        self.sync_engine_filter();
+    }
+
+    /// Hand the formula engine the rows the shared filter hides on every
+    /// sheet, for the totals that skip them (`TRAME-061`). The marks are
+    /// document state, so every peer reads the same total (`TRAME-360`).
+    /// The sheet indices are built only when the marks changed, so a rebuild
+    /// with no filter anywhere costs one read per sheet.
+    pub(super) fn sync_engine_filter(&mut self) {
+        let rows: FilteredRows = self
+            .sheets_by_idx
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, sheet)| {
+                let LoroValue::Map(entries) = self
+                    .doc
+                    .get_map(SheetContainer::of(SheetRoot::FilterHidden, sheet).as_str())
+                    .get_value()
+                else {
+                    return None;
+                };
+                let hidden: HashSet<Uid> = entries
+                    .iter()
+                    .filter(|(_, value)| matches!(value, LoroValue::Bool(true)))
+                    .filter_map(|(key, _)| Uid::parse(key))
+                    .collect();
+                (!hidden.is_empty()).then(|| (Pos::<EngineSheet>::from_usize(idx), hidden))
+            })
+            .collect();
+        if rows == *self.engine.filtered_rows() {
+            return;
+        }
+        let indices = self.engine_indices();
+        self.engine.set_filtered_rows(rows, &indices);
     }
 }

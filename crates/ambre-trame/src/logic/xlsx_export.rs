@@ -46,7 +46,7 @@ fn excel_value(value: &CellValue, report: &mut TrameReport) -> xl::Value {
 }
 
 /// The Excel position of a grid position.
-fn excel_ref(at: CellPos) -> Option<ambre_xlsx::cellref::CellRef> {
+pub(super) fn excel_ref(at: CellPos) -> Option<ambre_xlsx::cellref::CellRef> {
     ambre_xlsx::cellref::CellRef::new(Pos::new(at.row.get()), Pos::new(at.col.get()))
 }
 
@@ -213,6 +213,8 @@ impl TrameState {
                     .collect(),
                 column_widths: self.excel_widths(&id, &index),
                 row_heights: self.excel_heights(&id, &index),
+                validations: self.excel_validations(&id, &index, report),
+                conditional_formats: self.excel_conditions(&read, report),
                 frozen: {
                     let pane = self.frozen_pane(&id);
                     xl::FrozenPane {
@@ -225,6 +227,68 @@ impl TrameState {
             });
         }
         (book, title)
+    }
+
+    /// The data validations of `id` as Excel states them (`TRAME-IO-118`).
+    /// An exclusive range closed on both sides leaves with its ends admitted,
+    /// and is reported approximated (`TRAME-IO-119`).
+    fn excel_validations(
+        &self,
+        id: &Id<Sheet>,
+        index: &SheetIndex,
+        report: &mut TrameReport,
+    ) -> Vec<ambre_xlsx::rules::DataValidation> {
+        let mut widened = 0;
+        let rules = self
+            .validations_of(id, index)
+            .iter()
+            .filter_map(|rule| {
+                super::xlsx_rules::excel_validation(rule, &|id| {
+                    self.sheet_id_to_name.get(id).map(|n| n.as_str().to_owned())
+                })
+            })
+            .map(|(rule, fidelity)| {
+                widened += usize::from(fidelity == super::xlsx_rules::Fidelity::EndsAdmitted);
+                rule
+            })
+            .collect();
+        report.record_count(
+            TrameConstruct::Excel(XlsxConstruct::DataValidation),
+            Outcome::Approximated,
+            ambre_core::Count::<ambre_bus::interop::Occurrences>::of(widened),
+        );
+        rules
+    }
+
+    /// The conditional formats of `sheet` as Excel states them, ranked in
+    /// the order Trame applies them. A rule a formula of which no longer
+    /// parses is dropped and counted (`TRAME-IO-123`).
+    fn excel_conditions(
+        &self,
+        sheet: &ExportSheet<'_, '_>,
+        report: &mut TrameReport,
+    ) -> Vec<ambre_xlsx::conditional::ConditionalFormat> {
+        let excel_formula = |stored: &str| -> Option<String> {
+            let raw = CellText::<StoredForm>::new(stored.to_owned());
+            let display = self.formula_display(&raw, sheet.id, sheet.lines);
+            let ast = parse_formula(display.formula_body()?).ok()?;
+            let text = format!("={}", render::render(&break_dangling(ast, sheet.live)));
+            let formula = ambre_xlsx::formula::Formula::from_ambre(&text).ok()?;
+            Some(formula.excel().to_owned())
+        };
+        let rules = self.cond_formats_of(sheet.id, sheet.index);
+        let mut written = Vec::with_capacity(rules.len());
+        for rule in &rules {
+            let rank = u32::try_from(written.len() + 1).unwrap_or(u32::MAX);
+            match super::xlsx_conditions::excel_condition(rule, rank, &excel_formula) {
+                Some(excel) => written.push(excel),
+                None => report.record(
+                    TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
+                    Outcome::Dropped,
+                ),
+            }
+        }
+        written
     }
 
     /// Trame's form of the cell `at` of `sheet`, from its raw text.

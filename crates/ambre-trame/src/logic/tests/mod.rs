@@ -33,6 +33,10 @@ mod group15;
 mod group16;
 /// The grouping of a number's whole part, and the decimal steps in General.
 mod group17;
+/// The data tools: totals of shown rows, validations, conditional formats.
+mod group18;
+/// The validation gate on every write path, the date and list-range rules.
+mod group19;
 /// The undo history and the structural edits it records.
 mod group2;
 /// The merges, and two peers through the Sync test double.

@@ -1,12 +1,14 @@
 //! The shape of a workbook, its frozen copies and its walk.
 
 use crate::logic::TrameState;
+use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{
     FilterKey, FilterRecord, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer,
     SheetRoot, default_sheet,
 };
 use crate::logic::styles::StyleRecord;
+use crate::logic::validations::{StoredEnds, StoredOnInvalid, StoredRule, ValidationRecord};
 use crate::message::{
     BorderStyle, Borders, CellBorder, CellFormat, CellStyle, FilterKind, FilterOp, HAlign,
     SelectionKind, StylePatch, TrameCommand, VAlign,
@@ -245,14 +247,103 @@ fn postcard_layouts() -> Vec<(String, String)> {
         col,
         kind: FilterKind::Values(vec!["v".to_owned()]),
     };
-    vec![
+    let rule = |rule| ValidationRecord {
+        rows: ambre_core::index::Len::new(2),
+        cols: ambre_core::index::Len::new(3),
+        rule,
+        on_invalid: StoredOnInvalid::Warn,
+        message: "m".to_owned(),
+    };
+    let limit = |n: f64| ambre_core::Bounded::new(n).unwrap_or(ambre_core::Bounded::MIN);
+    let length = |n: usize| Some(ambre_core::index::Len::<ambre_core::Char>::of(n));
+    let validations = [
+        ("list", rule(StoredRule::List(vec!["v".to_owned()]))),
+        (
+            "decimal",
+            rule(StoredRule::Decimal {
+                min: limit(1.5),
+                max: limit(2.5),
+                ends: StoredEnds::Inclusive,
+            }),
+        ),
+        (
+            "whole",
+            rule(StoredRule::Whole {
+                min: limit(3.0),
+                max: limit(4.0),
+                ends: StoredEnds::Exclusive,
+            }),
+        ),
+        (
+            "length",
+            rule(StoredRule::TextLength {
+                min: length(5),
+                max: length(6),
+            }),
+        ),
+        (
+            "date",
+            rule(StoredRule::Date {
+                min: Some(ambre_core::Instant::new(46_000.0)),
+                max: None,
+            }),
+        ),
+        (
+            "list_range",
+            rule(StoredRule::ListRange {
+                source: "=#s0!A1:A2".to_owned(),
+            }),
+        ),
+    ];
+    let mut layouts = vec![
         (format!("cellstyle_{ANY}/{ANY}"), hex_of(&style)),
         (
             format!("filters_{ANY}/active#condition"),
             hex_of(&condition),
         ),
         (format!("filters_{ANY}/active#values"), hex_of(&values)),
-    ]
+    ];
+    let cond = |rule| CondFormatRecord {
+        top_left: "k".to_owned(),
+        rows: ambre_core::index::Len::new(2),
+        cols: ambre_core::index::Len::new(3),
+        priority: -4,
+        rule,
+        style: crate::message::CondStyle {
+            fg: Some(Rgb::from_bits(0x01_02_03)),
+            bg: Some(Rgb::from_bits(0x04_05_06)),
+            bold: ambre_core::Weight::Bold,
+        },
+    };
+    let conditions = [
+        ("greater", cond(StoredCondRule::GreaterThan("g".to_owned()))),
+        ("less", cond(StoredCondRule::LessThan("l".to_owned()))),
+        (
+            "between",
+            cond(StoredCondRule::Between {
+                low: "a".to_owned(),
+                high: "b".to_owned(),
+            }),
+        ),
+        ("equal", cond(StoredCondRule::Equal("e".to_owned()))),
+        ("contains", cond(StoredCondRule::Contains("c".to_owned()))),
+        ("starts", cond(StoredCondRule::StartsWith("s".to_owned()))),
+        ("formula", cond(StoredCondRule::Formula("=f".to_owned()))),
+        ("empty", cond(StoredCondRule::IsEmpty)),
+        ("filled", cond(StoredCondRule::IsNotEmpty)),
+        ("error", cond(StoredCondRule::IsError)),
+    ];
+    layouts.extend(
+        conditions
+            .iter()
+            .map(|(name, record)| (format!("cond_formats_{ANY}/{ANY}#{name}"), hex_of(record))),
+    );
+    layouts.extend(
+        validations
+            .iter()
+            .map(|(name, record)| (format!("validations_{ANY}/{ANY}#{name}"), hex_of(record))),
+    );
+    layouts
 }
 
 /// One record's `postcard` encoding, as lower-case hex.
@@ -393,6 +484,33 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
             crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(0)),
             crate::CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(1)),
         ),
+    });
+    // A list rule over C1:C4, which rejects a value it does not hold
+    // (`TRAME-FEAT-020`).
+    state.handle_command(TrameCommand::AddValidation {
+        sheet_id: default_sheet(),
+        range: crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(2)),
+            crate::CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(2)),
+        ),
+        kind: crate::message::ValidationKind::List(vec!["a".to_owned(), "b".to_owned()]),
+        on_invalid: crate::message::ValidationOnInvalid::Reject,
+        message: "a or b".to_owned(),
+    });
+    // A rule that fills D1:D3 where the cell reads past 5 (`TRAME-FEAT-018`).
+    state.handle_command(TrameCommand::AddCondFormat {
+        sheet_id: default_sheet(),
+        range: crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(3)),
+            crate::CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(3)),
+        ),
+        rule: crate::message::CondFormatKind::GreaterThan("5".to_owned()),
+        style: crate::message::CondStyle {
+            fg: Some(Rgb::from_bits(0x11_22_33)),
+            bg: Some(Rgb::from_bits(0xff_ee_dd)),
+            bold: ambre_core::Weight::Bold,
+        },
+        priority: ambre_core::Rank::new(2),
     });
     state.handle_command(TrameCommand::DefineName {
         name: crate::logic::test_support::name("N"),

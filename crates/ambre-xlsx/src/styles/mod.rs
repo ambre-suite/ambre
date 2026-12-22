@@ -9,6 +9,7 @@ use ambre_core::{
     Weight, Wrapping,
 };
 
+use crate::conditional::Highlight;
 use crate::model::{
     BorderStyle, Borders, CellBorder, CellStyle, Decimals, FormatCode, HAlign, NumberFormat, VAlign,
 };

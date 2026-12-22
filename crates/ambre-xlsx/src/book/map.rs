@@ -222,6 +222,8 @@ pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
                 frozen: sheet.frozen,
                 notes: sheet.notes.clone(),
                 links: sheet.links.clone(),
+                validations: sheet.validations.clone(),
+                conditional_formats: sheet.conditional_formats.clone(),
             }
         })
         .collect();
@@ -337,6 +339,8 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
             let mut links = sheet.links.clone();
             links.sort_by_key(|link| (link.at.row, link.at.col));
             out.links = links;
+            out.validations = sheet.validations.clone();
+            out.conditional_formats = sheet.conditional_formats.clone();
             out
         })
         .collect();

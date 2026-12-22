@@ -25,17 +25,17 @@
 | `trame-resize` | A user drags the boundary of a column header and the column takes the new width, for everyone. | implemented | 13 |  |
 | `trame-rows-and-columns` | A user inserts a row above the one they are on, deletes the three they selected, or drags a column to another position. | implemented | 43 |  |
 | `trame-sort` | A user orders a block of rows by one column, or by several in priority order. | implemented | 25 |  |
-| `trame-cell-editing` | A user types into a cell. | partial | 48 |  |
+| `trame-cell-editing` | A user types into a cell. | partial | 54 |  |
 | `trame-cell-merges` | A user joins a rectangle of cells into one block. | partial | 45 |  |
 | `trame-cell-rendering` | A label wider than its column runs over the empty cells beside it. | partial | 16 |  |
-| `trame-cell-styles` | A user selects a range and presses Bold. | partial | 30 |  |
+| `trame-cell-styles` | A user selects a range and presses Bold. | partial | 32 |  |
 | `trame-clipboard` | A user selects a thousand rows, scrolls past them and copies. | partial | 10 |  |
 | `trame-engine` | A user types into a cell, and every value that depended on it changes before the next frame. | partial | 30 |  |
 | `trame-formula-engine` | A user types `=SUM(A1:A3)*2`. | partial | 52 |  |
-| `trame-function-library` | The named calls a user may write inside a formula: `SUM`, `VLOOKUP`, `IF`, `TEXT`, `PMT`. | partial | 37 |  |
+| `trame-function-library` | The named calls a user may write inside a formula: `SUM`, `VLOOKUP`, `IF`, `TEXT`, `PMT`. | partial | 40 |  |
 | `trame-grid-viewport` | A user scrolls a sheet of 100 000 rows. | partial | 24 |  |
 | `trame-headers` | Two fixed strips name the rows and the columns, show where the selection is, and carry the gestures that act on a whole axis. | partial | 13 |  |
-| `trame-import-export` | A user opens a table that came from somewhere else, and hands one back to someone who does not use Ambre. | partial | 92 |  |
+| `trame-import-export` | A user opens a table that came from somewhere else, and hands one back to someone who does not use Ambre. | partial | 102 |  |
 | `trame-number-formats` | A user picks Percent. | partial | 22 |  |
 | `trame-selection` | A user points at a cell, sweeps a rectangle, adds a second one with a modifier, or takes a whole column from its header. | partial | 19 |  |
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 37 |  |
@@ -43,4 +43,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 15 |  |
 
-**27 features: 10 implemented, 17 partial, 0 design-only. 718 contract rows, 0 loose.**
+**27 features: 10 implemented, 17 partial, 0 design-only. 739 contract rows, 0 loose.**
