@@ -37,8 +37,8 @@
 | `trame-number-formats` | A user picks Percent. | partial | 22 |  |
 | `trame-selection` | A user points at a cell, sweeps a rectangle, adds a second one with a modifier, or takes a whole column from its header. | partial | 19 |  |
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 37 |  |
-| `trame-sheets` | A workbook is several sheets, shown as tabs along the bottom edge. | partial | 24 |  |
+| `trame-sheets` | A workbook is several sheets, shown as tabs along the bottom edge. | partial | 32 |  |
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 15 |  |
 
-**25 features: 8 implemented, 17 partial, 0 design-only. 666 contract rows, 0 loose.**
+**25 features: 8 implemented, 17 partial, 0 design-only. 674 contract rows, 0 loose.**

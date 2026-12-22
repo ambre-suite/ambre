@@ -451,12 +451,16 @@ impl ChannelState {
 
     /// The replies of the held thread document `document_id`, for the view.
     /// `None` for any other document.
+    ///
+    /// The read cursors live in the Logic runtime, which names the first
+    /// unread reply as the event leaves (`MURMURE-914`).
     pub fn thread_view(&self, document_id: Id<Document>) -> Option<MurmureEvent> {
         let (root, thread) = self.thread_of(document_id)?;
         Some(MurmureEvent::ThreadMessages {
             root,
             thread: document_id,
             messages: read_messages(&thread.held.doc, self.channel_id),
+            first_unread: None,
         })
     }
 

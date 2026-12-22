@@ -129,7 +129,7 @@ race: the last writer takes that whole unit.
 | `filters_{sheet}` | Map | `active` | `Binary(postcard(FilterRecord))` | the whole filter | `trame-shared-filter` | built |
 | `filter_hidden_{sheet}` | Map | `row_uid` | `true` | the row | `trame-shared-filter` | built |
 | `named_ranges` | Map | range name | A1 reference (String) | the name | `trame-named-ranges` | built |
-| `hidden_sheets` | Map | `sheet_id` | `true` | the sheet entry | `trame-import-export` | built |
+| `hidden_sheets` | Map | `sheet_id` | `true` | the sheet entry | `trame-sheets` | built |
 | `defaults` | Map | `v_align` | the vertical alignment of a cell that stores none, the byte of its variant (`i64`); absent reads Bottom | the key | `trame-cell-styles` | built |
 | `styles` | Map | `style_id` | style attribute map | the style entry | `trame-cell-styles` | design |
 | `media` | Map | media address, keyed by the document key | `{dims, anchor, mime}` | the media entry | -- (foundation media flow) | design |
@@ -180,8 +180,8 @@ Only where a schema decision needs a reason. 40 words each.
   declared and unbuilt; `LoroText` on the name makes two concurrent renames merge per character
   rather than race whole.
 * **`hidden_sheets`.** Kept out of `sheets`, so a hidden flag races apart from a rename and the
-  flat name keeps its layout. Written by an Excel import of a hidden sheet (`TRAME-IO-015`); the tab
-  strip leaves out each sheet it holds.
+  flat name keeps its layout. Written by an Excel import (`TRAME-IO-015`) and by a hide
+  (`TRAME-344`); the tab strip leaves out each sheet it holds.
 * **`rows_{sheet}`, `cols_{sheet}`.** A derived line's element is `"{uid}#{element}"`. Two peers
   deriving one line push two elements. The smallest element id is the line. No write removes the
   other, since a reference may name it (`TRAME-270`). One module owns both lists (`TRAME-275`).

@@ -24,10 +24,10 @@
 | `prose-images` | A picture in the document. | implemented | 70 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 145 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 43 |  |
-| `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 18 |  |
-| `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 67 |  |
+| `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 25 |  |
+| `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
-| `prose-ruler` | A graduated scale above the page, in centimetres or in inches. | implemented | 29 |  |
+| `prose-ruler` | A graduated scale above the page, in centimetres or in inches. | implemented | 32 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 15 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 51 |  |
@@ -45,4 +45,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 21 implemented, 7 partial, 1 design-only. 1062 contract rows, 0 loose.**
+**29 features: 21 implemented, 7 partial, 1 design-only. 1075 contract rows, 0 loose.**

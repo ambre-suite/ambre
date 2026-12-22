@@ -346,6 +346,44 @@ impl<D> Runtime<D> {
         }
     }
 
+    /// Name, in the replies of a thread bound for the view, the first one
+    /// past its read cursor that another member wrote (`MURMURE-914`).
+    /// The channel reads its replies without the cursors, which the runtime
+    /// holds. A thread with no cursor yet reads from zero, as a segment does.
+    pub(super) fn name_first_reply(&self, event: UiEvent<D>) -> UiEvent<D> {
+        let UiEvent::Channel {
+            channel_id,
+            event:
+                MurmureEvent::ThreadMessages {
+                    root,
+                    thread,
+                    messages,
+                    ..
+                },
+        } = event
+        else {
+            return event;
+        };
+        let read = self
+            .read_cursors
+            .get(&thread)
+            .map_or(Seq::<Relay>::ZERO, |cursor| cursor.read);
+        let first_unread = self
+            .my_user_id
+            .zip(self.channels.get(&channel_id))
+            .and_then(|(me, channel)| channel.first_unread_reply(thread, read, me).ok())
+            .flatten();
+        UiEvent::Channel {
+            channel_id,
+            event: MurmureEvent::ThreadMessages {
+                root,
+                thread,
+                messages,
+                first_unread,
+            },
+        }
+    }
+
     /// The thread `document_id` arrived: the view reads its replies.
     pub(crate) fn show_thread(&self, channel_id: Id<Channel>, document_id: Id<Document>) {
         let Some(event) = self

@@ -41,7 +41,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-061` | `POST` | A pasted formula MUST have its relative references shifted by the paste offset. | this spec section 3 | `ambre_trame::logic::tests::group5::paste_reindexes_relative_formula`; `ambre_belt::trame_grid::tests::a_copied_range_pastes_with_its_formula_shifted` -- in the browser, `Ctrl+C` then `Ctrl+V` | none | verified |
 | `TRAME-UI-063` | `POST` | A paste MUST be one undo item, whatever the size of the range. | this spec section 3 | `ambre_trame::logic::tests::group10::a_paste_is_one_undo_item` | none | verified |
 | `TRAME-UI-065` | `POST` | A paste MUST prefer this tab's own copy while the clipboard still carries its ownership token. | this spec section 3 | `ambre_trame::ui::view::view_tests::a_paste_takes_the_highest_rung_it_can_serve` -- the kept copy answers on the token; `ambre_app::host::pipe::tests::a_paste_event_and_the_paste_button_end_in_one_call` -- the token read back decides it, in the browser tier | none | verified |
-| `TRAME-UI-174` | `POST` | A plain paste MUST land the plain-text mirror as literal cells, whatever typed payload the clipboard or this tab's own copy holds. | this spec section 4; `PROSE-UI-227` | not built | unbuilt -- lands with the `Paste as plain text in Trame` Story (`ambre-roadmap.md` E6). The host already strips the typed payload on the chord, but the view ignores the flag and Trame offers no menu entry | unimplemented |
+| `TRAME-UI-174` | `POST` | A plain paste MUST land the plain-text mirror as literal cells, whatever typed payload the clipboard or this tab's own copy holds. | this spec section 4; `PROSE-UI-227` | `ambre_trame::ui::view::view_tests::a_plain_paste_lands_the_text_alone` -- the kept copy and the typed payload stay unread on this tab's token; `ambre_trame::ui::commands::tests::the_cell_menu_lists_the_rows_of_the_mockup` -- the cell menu offers the entry; `::the_keymap_binds_no_clipboard_chord` -- the chord reaches the browser `paste` event | none | verified |
 | `TRAME-UI-062` | `FRAME` | A paste that skips blanks MUST NOT touch the destination of a blank source cell. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced. A plain paste clears that destination | unimplemented |
 
 * **Budget.** none: a copy serialises the selection once, and
@@ -49,7 +49,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** the OS clipboard carries the selection out of the application, in plaintext, by the
   user's own gesture. `ambre-spec-clipboard.md` fixes what it may hold and the window it may be
   written in. Nothing here reaches the relay or holds a key.
-* **Verification.** 8 `verified`, 2 `unimplemented`. What holds is the rules that live in the Logic
+* **Verification.** 9 `verified`, 1 `unimplemented`. What holds is the rules that live in the Logic
   thread, and two peers that paste and cut over each other's edits converge. Above the seam, a
   native test drives the view. The kept copy answers on the token, and a cut clears its source only
   behind its paste. The token itself is browser state, held in the browser tier.
@@ -107,8 +107,8 @@ puts in the transport, never how the seam works.
 |---|---|
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | ride the native clipboard events; they are not decoded as key chords |
 | `Ctrl+Insert`, `Shift+Insert`, `Shift+Delete` | the legacy set, mapped to the same three intents (`ambre-spec-commands.md`, `UI-THREAD-011`) |
-| the context menu | `Cut`, `Copy` and `Paste`, cell scope only (`features/ambre-spec-trame-context-menu.md section 3`) |
-| `Ctrl+Shift+V`, or its menu entry | `TRAME-UI-174`, on the `Paste as plain text in Trame` Story (`ambre-roadmap.md` E6) |
+| the context menu | `Cut`, `Copy`, `Paste` and `Paste as plain text`, cell scope only (`features/ambre-spec-trame-context-menu.md section 3`) |
+| `Ctrl+Shift+V`, or its menu entry | the plain-text mirror alone, as literal cells (`TRAME-UI-174`) |
 | `Escape` | drops the marching ants and cancels a pending cut |
 
 **Inside an edit session** the selection of the text wins: a copy returns the selected substring and

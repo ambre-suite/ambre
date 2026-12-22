@@ -148,7 +148,7 @@ impl TrameState {
         self.doc.commit();
         self.note_local(LocalNote::Ignored);
         let written = self.take_imported();
-        self.leave_a_deleted_sheet(&order);
+        self.leave_an_unshown_sheet(&order);
         if self.carries(&written) {
             let (conflicts, repaint) =
                 self.carry_imported(&written, Readers::OnMove, Removal::Drop);

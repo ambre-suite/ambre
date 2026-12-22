@@ -226,7 +226,7 @@ impl ProseUiState {
     /// of its item and the look of its first character. That look is its
     /// face, its size and its colour, never a line or a highlight. A shape made for the same
     /// text, style and look is kept.
-    fn shape_markers(
+    pub(super) fn shape_markers(
         &mut self,
         font_cx: &mut parley::FontContext,
         layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
