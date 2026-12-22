@@ -371,6 +371,31 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
     assert_eq!(cells, Some(vec!["plain"]), "no bytes: the text, as cells");
 }
 
+/// Covers `TRAME-UI-174`: a plain paste lands the text mirror as literal
+/// cells. The kept copy and the typed payload both stay unread, even on this
+/// tab's own token.
+#[test]
+fn a_plain_paste_lands_the_text_alone() {
+    let mut rig = Rig::new();
+    rig.view.last_clip = Some(clip(7, "kept"));
+    rig.sent();
+    let plain = ambre_bus::ClipboardBlob {
+        form: ambre_core::PasteForm::Plain,
+        ..clip(3, "=A1\tb")
+    };
+    rig.view.paste_clipboard(plain, PasteSource::Own);
+    let sent = rig.sent();
+    let payload = pasted(&sent).expect("one range pasted");
+    let at = rig.view.state.active_cell();
+    assert_eq!(
+        (payload.src_row, payload.src_col),
+        (at.row, at.col),
+        "a literal: no source to shift from"
+    );
+    let cells: Vec<_> = payload.cells.iter().map(|c| c.raw.as_str()).collect();
+    assert_eq!(cells, ["=A1", "b"], "the mirror, split on the tab");
+}
+
 /// Covers `UI-THREAD-046`: an open editor is the highest rung, so the text
 /// goes in at the caret and no range is pasted.
 #[test]
