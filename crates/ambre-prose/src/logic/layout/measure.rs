@@ -9,6 +9,7 @@ use ambre_core::Count;
 use ambre_core::index::{Axis, Len, MeasuresAs, Pos};
 use parley::{FontContext, Layout, LayoutContext, LineHeight};
 
+use super::drop_cap;
 use super::edit_window::reshape_window;
 pub use super::effective::EffectiveStyle;
 pub use super::marked::{MarkedSpan, marked_text};
@@ -290,8 +291,15 @@ impl Measurer {
         let run = previous
             .and_then(|old| self.shape_window(old.data(), (text, marks), style, width))
             .unwrap_or_else(|| {
-                let layout = self.shape(text, marks, style, width);
-                let mut data = ParleyRunData::new(text, layout, style.indent_left);
+                let mut data = self
+                    .shape_capped(text, marks, style, width)
+                    .unwrap_or_else(|| {
+                        ParleyRunData::new(
+                            text,
+                            self.shape(text, marks, style, width),
+                            style.indent_left,
+                        )
+                    });
                 data.shaped_in(style, marks, width);
                 ShapedRun::from_data(data)
             });
@@ -303,6 +311,39 @@ impl Measurer {
             })
             .collect();
         (run_metrics(run.data()), lines, run)
+    }
+
+    /// Shape a paragraph that carries a drop cap, its letter apart
+    /// (`PROSE-FEAT-386`). `None` when it carries none.
+    fn shape_capped(
+        &mut self,
+        text: &str,
+        marks: &[MarkedSpan],
+        style: &EffectiveStyle,
+        width: Px<Doc>,
+    ) -> Option<ParleyRunData> {
+        let cap = style.drop_cap.as_ref()?;
+        let data = drop_cap::shape_with_cap(
+            &mut self.font_cx,
+            &mut self.layout_cx,
+            (text, marks),
+            style,
+            width,
+        )?;
+        self.shaped = self.shaped.incremented();
+        self.missing
+            .insert(fonts::missing_scripts(&mut self.font_cx, text));
+        let letter = cap.font.iter().map(|family| {
+            (
+                fonts::resolve(family),
+                ambre_draw::MetricStyle::of(style.weight, style.slant),
+            )
+        });
+        self.missing.insert(fonts::missing_family(
+            &mut self.font_cx,
+            families_of(style, marks).chain(letter),
+        ));
+        Some(data)
     }
 
     /// Shape a window of `text` around an edit, keeping the lines of
@@ -474,6 +515,24 @@ pub fn reshape_paragraph(
     );
     match windowed {
         Some(data) => ShapedRun::from_data(data),
+        None => shape_block(font_cx, layout_cx, (text, marks), style, width),
+    }
+}
+
+/// Shape a whole paragraph into its run, its drop cap apart when it has one
+/// (`PROSE-FEAT-386`). The view shapes so while the layout is on its way.
+pub fn shape_block(
+    font_cx: &mut FontContext,
+    layout_cx: &mut LayoutContext<ParleyBrush>,
+    (text, marks): (&str, &[MarkedSpan]),
+    style: &EffectiveStyle,
+    width: Px<Doc>,
+) -> ShapedRun {
+    match drop_cap::shape_with_cap(font_cx, layout_cx, (text, marks), style, width) {
+        Some(mut data) => {
+            data.shaped_as(style, marks);
+            ShapedRun::from_data(data)
+        }
         None => {
             let layout = shape_paragraph(font_cx, layout_cx, (text, marks), style, width);
             ShapedRun::marked(text, layout, style, marks)

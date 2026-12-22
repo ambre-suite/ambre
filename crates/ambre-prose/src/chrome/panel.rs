@@ -41,6 +41,11 @@ enum Pick {
     Spacing(Option<crate::message::LineHeight>),
     Kind(Option<ParagraphKind>),
     Lone(crate::message::LoneLines),
+    DropCap(crate::message::DropCapPlace),
+    /// The lines a drop cap spans, from 2 to 5.
+    CapLines(u8),
+    /// The font of the letter, an index into `panel::DROP_CAP_FONTS`.
+    CapFont(usize),
 }
 
 /// A reading of one property, as the value the panel's controls take.
@@ -359,6 +364,15 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 icon: None,
             })
             .collect::<Vec<_>>();
+        // The drop cap: its place, its lines and the font of its letter
+        // (`PROSE-UI-449`). A paragraph with none reads the defaults.
+        let (cap_places, cap_lines, cap_fonts) =
+            super::panel_drop_cap::cap_choices(Pick::DropCap, Pick::CapLines, Pick::CapFont);
+        let cap = move || values.with(|v| v.drop_cap.clone());
+        let cap_reading = move |read: fn(Option<&crate::message::DropCap>) -> Pick| match cap() {
+            Reading::Uniform(cap) => Reading::Uniform(read(cap.as_ref())),
+            Reading::Mixed => Reading::Mixed,
+        };
         let spacings = panel::LINE_SPACINGS
             .into_iter()
             .map(|(value, label)| Choice {
@@ -527,6 +541,47 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         paragraph(ParagraphStyle { lone_lines: Some(lone), ..ParagraphStyle::default() });
                     })
                 />
+            </Field>
+            <Field label=ambre_commands::tr!("Drop cap", "Lettrine")>
+                <div class="ambre-prose-chips">
+                    <Segmented
+                        property=prop(panel::DROP_CAP)
+                        choices=cap_places
+                        value=Signal::derive(move || cap_reading(|cap| Pick::DropCap(crate::message::DropCapPlace::of(cap))))
+                        on_write=Callback::new(move |pick: Pick| {
+                            let Pick::DropCap(place) = pick else { return };
+                            text_write(panel::drop_cap_write(Some(place), None, None));
+                        })
+                    />
+                </div>
+                <div class="ambre-prose-minis ambre-prose-minis-2">
+                    <SelectField
+                        property=prop(panel::DROP_CAP_LINES)
+                        choices=cap_lines
+                        value=Signal::derive(move || cap_reading(|cap| {
+                            Pick::CapLines(cap.map_or(3, |cap| cap.lines.get()))
+                        }))
+                        on_write=Callback::new(move |pick: Pick| {
+                            let Pick::CapLines(lines) = pick else { return };
+                            let lines = ambre_core::Bounded::<crate::message::DropCapLines>::new(lines);
+                            text_write(panel::drop_cap_write(None, lines, None));
+                        })
+                    />
+                    <SelectField
+                        property=prop(panel::DROP_CAP_FONT)
+                        choices=cap_fonts
+                        value=Signal::derive(move || cap_reading(|cap| {
+                            let font = cap.and_then(|cap| cap.font.clone());
+                            let index = panel::DROP_CAP_FONTS.iter().position(|(f, _)| *f == font);
+                            Pick::CapFont(index.unwrap_or(0))
+                        }))
+                        on_write=Callback::new(move |pick: Pick| {
+                            let Pick::CapFont(index) = pick else { return };
+                            let Some((font, _)) = panel::DROP_CAP_FONTS.get(index) else { return };
+                            text_write(panel::drop_cap_write(None, None, Some(font.clone())));
+                        })
+                    />
+                </div>
             </Field>
         }
         .into_any()

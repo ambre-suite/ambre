@@ -441,6 +441,19 @@ pub(super) fn document_of_every_key() -> ProseState {
         )
     });
     state.doc.commit();
+    // Version 6: a drop cap, one key per field.
+    state.handle_command(ProseCommand::SetSelectionDropCap {
+        anchor: (root, Pos::<DocChar>::ZERO),
+        focus: (root, Pos::<DocChar>::ZERO),
+        edit: crate::message::DropCapEdit {
+            place: Some(crate::message::DropCapPlace::InMargin),
+            lines: Some(ambre_core::Bounded::<crate::message::DropCapLines>::of_u8::<4>()),
+            font: Some(crate::message::LetterFont::Family(
+                ambre_core::FontFamily::Serif,
+            )),
+            distance: Some(PrintLength::<Pt>::new(3.0)),
+        },
+    });
     // Version 3: a tab stop, one entry of the mergeable stop map.
     state.handle_command(ProseCommand::SetTabStop {
         block_id: root,
@@ -774,6 +787,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
+            doc.commit();
+            doc
+        }
+        // Version 5: a document with no drop cap. The step to 6 rewrites
+        // nothing but the register.
+        5 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 5_i64);
             doc.commit();
             doc
         }

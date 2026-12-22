@@ -33,6 +33,8 @@ mod band_heights;
 mod belts;
 /// Measured blocks laid down one continuous column, cut into slices.
 mod column;
+/// The drop cap of a paragraph.
+pub mod drop_cap;
 /// The window of lines an edit shapes again, between the lines that stand.
 mod edit_window;
 /// The effective style one block is measured in.

@@ -22,6 +22,8 @@ use crate::logic::layout::run::Flow;
 use crate::message::Words;
 use crate::ui::commands;
 
+pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
+
 /// The page, with no text selected.
 pub const PAGE: StaticKey<PanelSections> = StaticKey::new("prose.page");
 /// The page under a caret, folded last (`PROSE-UI-310`). A key of its own
@@ -62,6 +64,13 @@ pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.
 /// Whether a break may leave one line of the paragraphs of the selection
 /// alone on a page (`PROSE-UI-410`).
 pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
+/// The place of the drop cap of the paragraphs of the selection: none, in
+/// the text or in the margin (`PROSE-UI-449`).
+pub const DROP_CAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap");
+/// How many lines the drop cap of the selection spans (`PROSE-UI-449`).
+pub const DROP_CAP_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_lines");
+/// The font of the letter of the drop cap of the selection (`PROSE-UI-449`).
+pub const DROP_CAP_FONT: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_font");
 /// One step out for the paragraphs of the selection (`PROSE-UI-267`).
 pub const INDENT_OUT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_out");
 /// One step in for the paragraphs of the selection (`PROSE-UI-267`).
@@ -114,6 +123,9 @@ properties! {
     INDENT_LEFT: INDENT_LEFT, "Left indent", "Retrait gauche";
     INDENT_FIRST: INDENT_FIRST, "First-line indent", "Retrait de premi\u{e8}re ligne";
     LONE_LINES: LONE_LINES, "Widows and orphans", "Veuves et orphelines";
+    DROP_CAP: DROP_CAP, "Drop cap", "Lettrine";
+    DROP_CAP_LINES: DROP_CAP_LINES, "Drop cap lines", "Lignes de la lettrine";
+    DROP_CAP_FONT: DROP_CAP_FONT, "Drop cap font", "Police de la lettrine";
     INDENT_OUT: INDENT_OUT, "Decrease indent", "Diminuer le retrait";
     INDENT_IN: INDENT_IN, "Increase indent", "Augmenter le retrait";
     KIND: KIND, "Paragraph style", "Style de paragraphe";
@@ -373,6 +385,9 @@ pub enum TextValue {
     Indent(crate::message::IndentStep),
     /// A default font of the document. It needs no selection.
     DefaultFont(crate::message::DefaultFont),
+    /// The fields of the drop cap every paragraph of the selection takes
+    /// (`PROSE-UI-449`).
+    DropCap(crate::message::DropCapEdit),
 }
 
 /// The line spacings the paragraph section offers. `None` is the

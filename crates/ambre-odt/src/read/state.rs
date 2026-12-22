@@ -41,6 +41,21 @@ impl Family {
     }
 }
 
+/// The `style:drop-cap` a style declares
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
+#[derive(Clone)]
+pub(super) enum DeclaredDropCap {
+    /// A drop cap of one line or no letter, which draws none and hides the
+    /// parent's.
+    Off,
+    /// A drop cap the model holds as the file declares it.
+    Exact(ambre_docx::model::DropCap),
+    /// A drop cap held to the range of the model: more than five lines, a
+    /// distance past an inch, or more than one letter. The report names it
+    /// approximated.
+    Held(ambre_docx::model::DropCap),
+}
+
 /// One style, as the reader resolves it.
 #[derive(Default)]
 pub(super) struct StyleDef {
@@ -56,6 +71,9 @@ pub(super) struct StyleDef {
     /// The tab stops the style declares, `None` when it declares none and
     /// takes its parent's.
     pub(super) tabs: Option<Vec<ambre_docx::model::TabStop>>,
+    /// The drop cap the style declares, `None` when it declares none and
+    /// takes its parent's.
+    pub(super) drop_cap: Option<DeclaredDropCap>,
     pub(super) list_style: Option<String>,
     pub(super) break_before: Option<BreakKind>,
     pub(super) break_after: Option<BreakKind>,

@@ -529,6 +529,7 @@ impl ProseState {
                 runs: runs(),
                 tabs: document::read_tab_stops(tree, &id),
                 format: super::styles::format_of(&document::read_paragraph_style(tree, &id)),
+                drop_cap: document::read_drop_cap(tree, &id),
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {

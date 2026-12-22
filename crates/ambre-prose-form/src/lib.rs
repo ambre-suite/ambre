@@ -25,6 +25,9 @@ mod run;
 /// The Word reader's header and footer: a band read as its one line.
 #[cfg(feature = "word")]
 mod word_band;
+/// The Word reader's drop caps: a framed letter joined to the paragraph after it.
+#[cfg(feature = "word")]
+mod word_drop_cap;
 /// The Word reader's paragraph format: what a paragraph keeps of its styles.
 #[cfg(feature = "word")]
 mod word_format;
@@ -42,9 +45,11 @@ pub mod word_write;
 pub mod zone;
 
 pub use ambre_docx::WordConstruct;
+pub use ambre_docx::drop_cap::letter as drop_cap_letter;
 pub use ambre_docx::model::{
-    CellBorder, FieldKind, ImageBytes, ImageFormat, MAX_TAB_STOPS, MarkerText, RowSplit,
-    TabAlignment, TabLeader, TabStop, TableRules,
+    CellBorder, DropCap, DropCapLines, DropCapPosition, FieldKind, ImageBytes, ImageFormat,
+    MAX_DROP_CAP_DISTANCE, MAX_TAB_STOPS, MarkerText, RowSplit, TabAlignment, TabLeader, TabStop,
+    TableRules,
 };
 /// The model of a named style of a file, as the Word model holds it.
 pub mod style_model;

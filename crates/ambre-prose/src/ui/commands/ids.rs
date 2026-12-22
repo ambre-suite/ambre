@@ -239,6 +239,10 @@ pub fn paragraph_align(id: StaticKey<Commands>) -> Option<crate::message::Align>
         .map(|(_, align)| *align)
 }
 
+/// Give every paragraph of the selection a dropped letter of three lines,
+/// or take it off when the first of them has one (`PROSE-UI-451`).
+pub const DROP_CAP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.paragraph.drop_cap");
+
 /// The three marks the floating bar shows, in the mockup's order. The bar
 /// adds the link and the paragraph style list after them.
 pub const BAR_MARKS: [(StaticKey<Commands>, MarkRoot); 3] = [
@@ -279,5 +283,8 @@ pub fn mark_key(id: StaticKey<Commands>) -> Option<MarkRoot> {
 /// `CHROME-214`, `CHROME-455`).
 #[must_use]
 pub fn formats_selection(id: StaticKey<Commands>) -> bool {
-    id == CLEAR_FORMATTING || mark_key(id).is_some() || paragraph_align(id).is_some()
+    id == CLEAR_FORMATTING
+        || id == DROP_CAP
+        || mark_key(id).is_some()
+        || paragraph_align(id).is_some()
 }

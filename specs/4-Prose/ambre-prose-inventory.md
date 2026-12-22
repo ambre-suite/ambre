@@ -17,6 +17,7 @@
 | :--- | :--- | :--- | ---: | ---: |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 40 |  |
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 17 |  |
+| `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 15 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
@@ -46,4 +47,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**30 features: 22 implemented, 7 partial, 1 design-only. 1104 contract rows, 0 loose.**
+**31 features: 23 implemented, 7 partial, 1 design-only. 1130 contract rows, 0 loose.**

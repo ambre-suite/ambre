@@ -146,6 +146,7 @@ mod tests {
         };
         let number = Block::Paragraph(Paragraph {
             placement: Placement::Framed,
+            drop_cap: None,
             inlines: vec![Inline::Run(Run::plain("6"))],
             ..Paragraph::default()
         });

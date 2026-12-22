@@ -10,6 +10,8 @@ mod menu;
 mod notify;
 /// The sections of the context panel the page writes.
 mod panel;
+/// The choices of the drop cap field of the context panel.
+mod panel_drop_cap;
 /// The lengths the context panel's fields take, in centimetres or inches.
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.

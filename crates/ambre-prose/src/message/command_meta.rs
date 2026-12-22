@@ -207,6 +207,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 style,
             } => fields!("SetSelectionParagraph", anchor, focus, style),
+            Self::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            } => fields!("SetSelectionDropCap", anchor, focus, edit),
             Self::SetSelectionKind {
                 anchor,
                 focus,
@@ -372,6 +377,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::ClearSelectionMarks { .. }
             | Self::MarkSelection { .. }
             | Self::SetSelectionParagraph { .. }
+            | Self::SetSelectionDropCap { .. }
             | Self::SetSelectionKind { .. }
             | Self::SetSelectionList { .. }
             | Self::SetSelectionStyle { .. }
@@ -521,6 +527,7 @@ impl ProseCommand {
             Self::ClearSelectionMarks { .. } => "clearing the formatting",
             Self::MarkSelection { .. } => "formatting the selection",
             Self::SetSelectionParagraph { .. } => "setting the paragraph",
+            Self::SetSelectionDropCap { .. } => "setting the drop cap",
             Self::SetSelectionKind { .. } => "setting the paragraph style",
             Self::SetSelectionList { .. } => "setting the list marker",
             Self::SetSelectionStyle { .. } => "setting a style of the document",

@@ -209,6 +209,10 @@ pub enum ProseRefusal {
     /// (`PROSE-FEAT-356`).
     #[error("a tab stop sits inside the column, and a paragraph holds 64 at most")]
     TabStopRefused,
+    /// A drop cap of lines outside 2 to 5, or with a distance outside 0 to
+    /// 72 points (`PROSE-FEAT-381`).
+    #[error("a drop cap spans 2 to 5 lines, 0 to 72 points from its text")]
+    DropCapRefused,
     /// A page length that is not a finite positive number, or margins that
     /// leave no content box (`PROSE-144`).
     #[error("the page format leaves no room for text")]
@@ -270,6 +274,7 @@ impl fmt::Debug for ProseRefusal {
             Self::NoCrossRef => f.write_str("NoCrossRef"),
             Self::NonFiniteLength => f.write_str("NonFiniteLength"),
             Self::TabStopRefused => f.write_str("TabStopRefused"),
+            Self::DropCapRefused => f.write_str("DropCapRefused"),
             Self::PageWithoutContent => f.write_str("PageWithoutContent"),
             Self::NotAPicture(block) => tuple!("NotAPicture", block),
             Self::PictureWithoutArea => f.write_str("PictureWithoutArea"),

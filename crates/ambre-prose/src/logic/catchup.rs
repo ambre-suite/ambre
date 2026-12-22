@@ -356,6 +356,18 @@ impl ProseState {
                     style,
                 }
             }
+            ProseCommand::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::SetSelectionDropCap {
+                    anchor,
+                    focus,
+                    edit,
+                }
+            }
             ProseCommand::SetSelectionKind {
                 anchor,
                 focus,

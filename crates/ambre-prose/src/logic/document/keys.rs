@@ -156,6 +156,15 @@ ambre_core::crdt_names! {
         /// The tab stop map, a mergeable child keyed by the position of each
         /// stop in twentieths of a point (`PROSE-150`).
         TabStops = "tb",
+        /// The place of the drop cap: 1 dropped, 2 in the margin; absent
+        /// for none (`PROSE-172`).
+        DropCap = "dc",
+        /// The lines the drop cap spans, 2 to 5.
+        DropCapLines = "dcl",
+        /// The family of the letter of the drop cap.
+        DropCapFont = "dcf",
+        /// The distance of the drop cap from its text, in points.
+        DropCapDistance = "dcd",
         /// The marks of the paragraph mark of an empty paragraph, as a run
         /// stores them: the look its empty line shows and the panel names.
         MarkLook = "pm",

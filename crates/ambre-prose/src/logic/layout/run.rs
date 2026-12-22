@@ -106,7 +106,7 @@ impl Affinity {
     }
 
     /// The affinity parley takes, at the one call into it.
-    fn to_parley(self) -> ParleyAffinity {
+    pub(super) fn to_parley(self) -> ParleyAffinity {
         match self {
             Self::Upstream => ParleyAffinity::Upstream,
             Self::Downstream => ParleyAffinity::Downstream,
@@ -271,6 +271,9 @@ pub struct ParleyRunData {
     /// The width the text was broken to, when pagination shaped it. Only such
     /// a run is re-shaped in part (`PROSE-128`).
     pub(super) width: Option<Px<Doc>>,
+    /// The letter of the paragraph's drop cap. The segments then hold the
+    /// text after it (`features/ambre-spec-prose-drop-caps.md`).
+    pub(super) cap: Option<super::drop_cap::Cap>,
 }
 
 impl ParleyRunData {
@@ -313,6 +316,9 @@ impl ParleyRunData {
 
     /// The line a byte of the text falls on, the last one past the text.
     pub(crate) fn line_at_byte(&self, byte: Pos<Byte>) -> Pos<RunLine> {
+        if byte < self.letter_end() {
+            return Pos::<RunLine>::ZERO;
+        }
         let last = self.last_line();
         self.lines
             .iter()
@@ -457,8 +463,19 @@ impl ParleyRunData {
         if span.is_empty() {
             return Vec::new();
         }
-        let (from, to) = (self.byte_of(span.start), self.byte_of(span.end));
+        let (mut from, to) = (self.byte_of(span.start), self.byte_of(span.end));
         let mut boxes = Vec::new();
+        // The letter of a drop cap is selected in a box of its own
+        // (`PROSE-UI-446`).
+        if let Some(cap) = self.cap.as_ref().filter(|cap| from < cap.end) {
+            let ends = (from.to_usize(), to.min(cap.end).to_usize());
+            let anchor = Cursor::from_byte_index(&cap.layout, ends.0, ParleyAffinity::Downstream);
+            let focus = Cursor::from_byte_index(&cap.layout, ends.1, ParleyAffinity::Upstream);
+            for (rect, _) in Selection::new(anchor, focus).geometry(&cap.layout) {
+                boxes.push(cap.placed(rect));
+            }
+            from = cap.end;
+        }
         for (index, segment) in self.segments.iter_enumerated() {
             let segment_end = self.segment_end(index);
             let local_from = from.max(segment.start);

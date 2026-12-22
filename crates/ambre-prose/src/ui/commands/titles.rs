@@ -33,6 +33,10 @@ pub(super) const ALIGN_RIGHT_TITLE: ambre_commands::TitleWords = ambre_commands:
     fr: "Aligner \u{e0} droite",
 };
 
+pub(super) const DROP_CAP_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Drop cap",
+    fr: "Lettrine",
+};
 pub(super) const JUSTIFY_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Justify",
     fr: "Justifier",

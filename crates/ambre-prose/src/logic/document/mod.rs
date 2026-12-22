@@ -16,6 +16,8 @@ pub mod comment;
 mod containers;
 /// The four text counts of the word count.
 pub mod count;
+/// The drop cap of a block, one key per field.
+mod drop_cap;
 /// The write errors and the refusal cause each one reads as.
 mod error;
 /// The container names and the keys of every register.
@@ -73,6 +75,8 @@ pub(crate) use containers::{
 };
 #[cfg(test)]
 pub(crate) use containers::{map_read, meta_read, root_map};
+pub(crate) use drop_cap::write_drop_cap;
+pub use drop_cap::{edit_of as drop_cap_edit_of, read_drop_cap};
 pub(crate) use error::{RefusalCause, WriteError};
 #[cfg(test)]
 pub(crate) use keys::UNWRITTEN_ATTRS;

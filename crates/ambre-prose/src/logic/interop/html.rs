@@ -80,3 +80,18 @@ pub fn write_answer(
 ) -> Result<(Payload<FileBytes>, ConversionReport), InteropError> {
     super::written_file(answer, FileFormat::Html)
 }
+
+/// [`write_request`] and [`write_answer`] through `converter` in place, as a
+/// test runs the module.
+#[cfg(test)]
+pub(crate) fn write(
+    ir: &ProseIr,
+    converter: &ambre_convert::Converter,
+) -> Result<(Payload<FileBytes>, ConversionReport), InteropError> {
+    write_answer(converter.convert(&write_request(ir)?))
+}
+
+/// The unit tests of the `html` module.
+#[cfg(test)]
+#[path = "html_tests.rs"]
+mod tests;

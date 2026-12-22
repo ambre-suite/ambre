@@ -40,6 +40,8 @@ pub mod page_label;
 pub mod paint;
 /// What the context panel of the page shows, and what its controls write.
 pub mod panel;
+/// The choices of the drop cap control, and the write each one makes.
+mod panel_drop_cap;
 /// The handles of a selected picture and the resize a drag sends.
 pub mod picture_handles;
 /// A page as a print draws it.

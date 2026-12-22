@@ -55,6 +55,7 @@ impl ProseState {
                 init: BlockInit::Paragraph,
                 runs,
                 tabs,
+                drop_cap,
                 style,
                 paragraph,
                 ..
@@ -80,6 +81,9 @@ impl ProseState {
             if let Err(e) = self.write_tab_stops(&first, tabs) {
                 return Err(Self::err_write(e));
             }
+            if let Err(e) = self.write_drop_cap(&first, drop_cap.as_ref()) {
+                return Err(Self::err_write(e));
+            }
             if let Err(e) = self.write_own_paragraph(&first, paragraph) {
                 return Err(Self::err_write(e));
             }
@@ -93,6 +97,7 @@ impl ProseState {
                 init,
                 runs,
                 tabs,
+                drop_cap,
                 style,
                 paragraph,
                 ..
@@ -107,6 +112,9 @@ impl ProseState {
                     return Err(Self::err_write(e));
                 }
                 if let Err(e) = self.write_tab_stops(&id, tabs) {
+                    return Err(Self::err_write(e));
+                }
+                if let Err(e) = self.write_drop_cap(&id, drop_cap.as_ref()) {
                     return Err(Self::err_write(e));
                 }
                 // A file that replaces the empty paragraph gives each of its
@@ -319,6 +327,23 @@ impl ProseState {
             document::RefusalCause::NewBlockVanished,
         ))?;
         document::write_paragraph_style(&node, paragraph)
+    }
+
+    /// Write the drop cap an imported block carries, every field of it
+    /// (`features/ambre-spec-prose-drop-caps.md section 3`).
+    fn write_drop_cap(
+        &self,
+        id: &TreeID,
+        cap: Option<&crate::message::DropCap>,
+    ) -> Result<(), document::WriteError> {
+        let Some(cap) = cap else {
+            return Ok(());
+        };
+        let tree = document::blocks(&self.doc);
+        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::BlockVanished,
+        ))?;
+        document::write_drop_cap(&node, &document::drop_cap_edit_of(cap)).map(|_| ())
     }
 
     /// Write the stops an imported block carries (`PROSE-FEAT-353`).
