@@ -32,6 +32,8 @@
 mod color;
 /// The chrome half of the command surface: ids, keymap, dispatch, event mirror.
 mod commands;
+/// The comments section of the context panel.
+mod comments;
 /// The find and replace panel.
 mod find_replace;
 /// The formula bar: the name box, the `fx` mark and the editable input.

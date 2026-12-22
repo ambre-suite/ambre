@@ -2626,6 +2626,8 @@ fn each_command_keeps_the_rules_of_its_home() {
         SAVE_SEALED_FILE,
         FIND,
         REPLACE,
+        // It focuses the field of the comments section (`TRAME-UI-244`).
+        COMMENT,
         SORT_RANGE_MULTI,
         FILTER_COLUMN,
         ADD_SHEET,

@@ -326,7 +326,11 @@ impl TrameView {
                 corner(bounds.bottom_right)
             )
         });
-        crate::ui::panel::PanelSelection { reference, cells }
+        crate::ui::panel::PanelSelection {
+            reference,
+            cells,
+            active: self.state.selection.active(),
+        }
     }
 
     /// Where the range bar sits: the centre of the top edge of the selection

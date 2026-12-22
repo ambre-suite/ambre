@@ -68,6 +68,8 @@ const VIEW: StaticKey<Categories> = StaticKey::<Categories>::new("view");
 /// The commands that add a new object to the sheet, homed in the creation bar
 /// (`CHROME-152`).
 const INSERT: StaticKey<Categories> = shared::INSERT;
+/// The threads a reader leaves on a cell (`trame-cell-comments`).
+const COMMENTS: StaticKey<Categories> = StaticKey::<Categories>::new("comments");
 /// Commands that belong to the application shell rather than the document.
 const GENERAL: StaticKey<Categories> = StaticKey::<Categories>::new("general");
 
@@ -145,6 +147,9 @@ commands! {
     // The toggle of the number section, beside the decimal steps. A press
     // flips the grouping the active cell shows (`TRAME-331`).
     GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), "Group thousands", "S\u{e9}parer les milliers", Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
+    // The field of the comments section, which the cell menu opens
+    // (`TRAME-UI-244`).
+    COMMENT = StaticKey::<Commands>::new("trame.comment.add"), "Comment", "Commenter", Some(StaticKey::<Icons>::new("comment-outline")), &[], COMMENTS, ContextPanel;
     // Last, so the palette keeps the rows of the mockup on top. The chord
     // rides the browser `paste` event, as a paste does (`TRAME-UI-174`).
     PASTE_PLAIN = shared::PASTE_PLAIN, "Paste as plain text", "Coller en texte brut", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
@@ -348,7 +353,7 @@ pub fn filter_command(filter: SheetFilter) -> StaticKey<Commands> {
 
 /// The right-click context-menu layout Trame contributes, grouped and
 /// separated (`trame-context-menu`). `scope` selects it. The cell menu carries
-/// clipboard + full structural + sort/filter + merge. The column- or
+/// clipboard + full structural + sort/filter + merge + comment. The column- or
 /// row-header menu carries axis-scoped structural + sort/filter, with no
 /// clipboard or merge. The corner menu carries whole-sheet sort + filter.
 /// `filter` drives the dynamic [`filter_command`] (Filter by column XOR
@@ -370,6 +375,9 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter) -> Vec<MenuRow> {
             rows.push(MenuRow::Separator);
             group(&mut rows, CELL_SORT_GROUP);
             group(&mut rows, &[filter_command(filter), MERGE]);
+            // The comment closes the menu, under its own rule (`TRAME-UI-244`).
+            rows.push(MenuRow::Separator);
+            group(&mut rows, &[COMMENT]);
         }
         CtxScope::Column => {
             group(&mut rows, COLUMN_STRUCTURAL_GROUP);
