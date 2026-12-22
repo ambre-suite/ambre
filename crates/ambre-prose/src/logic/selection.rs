@@ -267,7 +267,9 @@ impl ProseState {
     ) -> ProseOutcome {
         if document::sheet::read_sheet(&self.doc, &self.roots)
             .get(style)
-            .is_none_or(|named| named.kind != document::sheet::StyleKind::Paragraph)
+            .is_none_or(|named| {
+                named.kind != document::sheet::StyleKind::Paragraph || named.is_deleted()
+            })
         {
             return Self::err_bad_range();
         }

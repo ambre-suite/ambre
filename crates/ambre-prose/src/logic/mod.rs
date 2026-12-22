@@ -67,6 +67,8 @@ mod sliced;
 mod spelling;
 /// The engine state: the document, its history and the caches beside it.
 mod state;
+/// The style commands: create, edit, update to match, rename and delete.
+mod styles;
 /// Track changes: the intercepted edits and the accept and reject commands.
 mod suggestions;
 /// The removal for good of a hidden block whose session has ended.

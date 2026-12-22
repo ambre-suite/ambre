@@ -223,6 +223,18 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 style,
             } => fields!("SetSelectionStyle", anchor, focus, style),
+            Self::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            } => fields!("CreateStyleFromSelection", anchor, focus, name, kind),
+            Self::EditStyle { style, edit } => fields!("EditStyle", style, edit),
+            Self::UpdateStyleToMatch { anchor, focus } => {
+                fields!("UpdateStyleToMatch", anchor, focus)
+            }
+            Self::RenameStyle { style, name } => fields!("RenameStyle", style, name),
+            Self::DeleteStyle { style } => fields!("DeleteStyle", style),
             Self::IndentSelection {
                 anchor,
                 focus,
@@ -375,6 +387,11 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionKind { .. }
             | Self::SetSelectionList { .. }
             | Self::SetSelectionStyle { .. }
+            | Self::CreateStyleFromSelection { .. }
+            | Self::EditStyle { .. }
+            | Self::UpdateStyleToMatch { .. }
+            | Self::RenameStyle { .. }
+            | Self::DeleteStyle { .. }
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
@@ -524,6 +541,11 @@ impl ProseCommand {
             Self::SetSelectionKind { .. } => "setting the paragraph style",
             Self::SetSelectionList { .. } => "setting the list marker",
             Self::SetSelectionStyle { .. } => "setting a style of the document",
+            Self::CreateStyleFromSelection { .. } => "making a style of the selection",
+            Self::EditStyle { .. } => "editing the style",
+            Self::UpdateStyleToMatch { .. } => "updating the style to match the selection",
+            Self::RenameStyle { .. } => "renaming the style",
+            Self::DeleteStyle { .. } => "deleting the style",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",

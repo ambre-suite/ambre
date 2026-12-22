@@ -105,6 +105,17 @@ impl ambre_core::OpaqueKind for StyleNames {
     const LENGTH: ambre_core::OpaqueLength = ambre_core::OpaqueLength::Chars;
 }
 
+/// Whether a stored style is live or deleted. A deletion marks the entry and
+/// keeps it, so an undo and a late peer still find it (`PROSE-STYLE-002`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum StyleLife {
+    #[default]
+    Live,
+    /// The cascade skips its fields and reads on through its parent
+    /// (`PROSE-STYLE-003`).
+    Deleted,
+}
+
 /// One entry of `styles`, as a reader gets it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NamedStyle {
@@ -118,6 +129,21 @@ pub struct NamedStyle {
     pub paragraph: ParagraphStyle,
     /// The character defaults, each one set or left to the parent.
     pub marks: StyleMarks,
+    /// Live or deleted (`PROSE-STYLE-002`).
+    pub life: StyleLife,
+    /// The style of the paragraph a split at the end opens. Read on this
+    /// style alone, never through its parents (`PROSE-STYLE-007`).
+    pub next: Option<StyleId>,
+    /// The list kind a paragraph of the style takes (`PROSE-STYLE-008`).
+    pub numbering: Option<crate::message::ListStyle>,
+}
+
+impl NamedStyle {
+    /// Whether a user deleted the style.
+    #[must_use]
+    pub fn is_deleted(&self) -> bool {
+        self.life == StyleLife::Deleted
+    }
 }
 
 /// Every named style of a document, read once per layout.
@@ -152,13 +178,26 @@ impl StyleSheet {
         self.styles.get(id)
     }
 
-    /// The style that takes the place of `built_in`: the first by id, so every
-    /// peer picks the same one when two files redefined it (`PROSE-FEAT-361`).
+    /// Each live style, by id: what the style lists offer
+    /// (`PROSE-STYLE-010`).
+    pub fn live(&self) -> impl Iterator<Item = (&StyleId, &NamedStyle)> {
+        self.styles.iter().filter(|(_, style)| !style.is_deleted())
+    }
+
+    /// The style that takes the place of `built_in`: the live one of least
+    /// id. Every peer then picks the same one when two files redefined it
+    /// (`PROSE-FEAT-361`, `PROSE-STYLE-006`).
     #[must_use]
     pub fn override_of(&self, built_in: BuiltInStyle) -> Option<&NamedStyle> {
-        self.styles
-            .values()
-            .find(|style| style.kind == StyleKind::Paragraph && style.overrides == Some(built_in))
+        self.override_entry(built_in).map(|(_, style)| style)
+    }
+
+    /// The id and the entry of [`Self::override_of`].
+    #[must_use]
+    pub fn override_entry(&self, built_in: BuiltInStyle) -> Option<(&StyleId, &NamedStyle)> {
+        self.live().find(|(_, style)| {
+            style.kind == StyleKind::Paragraph && style.overrides == Some(built_in)
+        })
     }
 
     /// The styles a run of `id` draws from, the style itself first, then each
@@ -166,8 +205,9 @@ impl StyleSheet {
     ///
     /// A built-in name gives the style that overrides it, and no parent. A name
     /// no entry holds gives nothing, so its block resolves as its type
-    /// (`PROSE-FEAT-366`). The walk stops at [`MAX_STYLE_DEPTH`] and at a style
-    /// it met already (`PROSE-FEAT-365`).
+    /// (`PROSE-FEAT-366`). A deleted style gives none of its fields, and the
+    /// walk reads on through its parent (`PROSE-STYLE-003`). The walk stops at
+    /// [`MAX_STYLE_DEPTH`] and at a style it met already (`PROSE-FEAT-365`).
     #[must_use]
     pub fn chain(&self, id: &StyleId) -> Vec<&NamedStyle> {
         let mut out = Vec::new();
@@ -184,7 +224,9 @@ impl StyleSheet {
             let Some(style) = self.styles.get(&current) else {
                 break;
             };
-            out.push(style);
+            if !style.is_deleted() {
+                out.push(style);
+            }
             next.clone_from(&style.based_on);
         }
         out
@@ -330,7 +372,74 @@ fn read_entry(entry: &Fields<StyleKey>) -> NamedStyle {
             .and_then(|name| BuiltInStyle::of(&StyleId::new(name))),
         paragraph: read_paragraph_fields(&paragraph),
         marks,
+        life: if entry.contains(StyleKey::Gone) {
+            StyleLife::Deleted
+        } else {
+            StyleLife::Live
+        },
+        next: read_string(entry, StyleKey::Next)
+            .filter(|next| !next.is_empty())
+            .map(StyleId::new),
+        numbering: read_numbering(entry),
     }
+}
+
+/// The list kind an entry gives its paragraphs, in the grammar of the list
+/// item attributes. A kind this build does not read is no numbering.
+fn read_numbering(entry: &Fields<StyleKey>) -> Option<crate::message::ListStyle> {
+    use crate::message::{ListStyle, OrderedStyle, TodoMark};
+    match u8::try_from(read_i64(entry, StyleKey::ListKind)?).ok()? {
+        0 => Some(ListStyle::Bullet),
+        1 => OrderedStyle::from_code(u8::try_from(read_i64(entry, StyleKey::ListOrder)?).ok()?)
+            .map(ListStyle::Ordered),
+        2 => Some(ListStyle::Todo(TodoMark::done_if(false))),
+        _ => None,
+    }
+}
+
+/// Write `numbering` into an entry, or take it away for `None`.
+///
+/// # Errors
+/// The refusal of the CRDT engine.
+pub(crate) fn write_numbering(
+    entry: &Fields<StyleKey>,
+    numbering: Option<crate::message::ListStyle>,
+) -> Result<(), WriteError> {
+    use crate::message::ListStyle;
+    match numbering {
+        None => {
+            delete_key(entry, StyleKey::ListKind)?;
+            delete_key(entry, StyleKey::ListOrder)?;
+        }
+        Some(ListStyle::Bullet) => {
+            entry.insert(StyleKey::ListKind, 0_i64)?;
+            delete_key(entry, StyleKey::ListOrder)?;
+        }
+        Some(ListStyle::Ordered(order)) => {
+            entry.insert(StyleKey::ListKind, 1_i64)?;
+            entry.insert(StyleKey::ListOrder, i64::from(order.code()))?;
+        }
+        Some(ListStyle::Todo(_)) => {
+            entry.insert(StyleKey::ListKind, 2_i64)?;
+            delete_key(entry, StyleKey::ListOrder)?;
+        }
+    }
+    Ok(())
+}
+
+/// Delete `key` when the entry holds it, so a reset of an absent field
+/// writes nothing.
+///
+/// # Errors
+/// The refusal of the CRDT engine.
+pub(crate) fn delete_key<K: ambre_core::crdt::FieldKey + Copy>(
+    entry: &Fields<K>,
+    key: K,
+) -> Result<(), WriteError> {
+    if entry.contains(key) {
+        entry.delete(key)?;
+    }
+    Ok(())
 }
 
 /// The character defaults of an entry: each formatting key that holds a
@@ -392,11 +501,119 @@ pub(crate) fn write_named_style(
     if let Some(built_in) = style.overrides {
         entry.insert(StyleKey::Overrides, built_in.name())?;
     }
+    if let Some(next) = &style.next {
+        entry.insert(StyleKey::Next, next.as_str())?;
+    }
+    if style.numbering.is_some() {
+        write_numbering(&entry, style.numbering)?;
+    }
     if !style.marks.is_empty() {
         let run = entry.ensure_mergeable_map(StyleKey::Run)?;
         for (key, value) in &style.marks {
             run.insert(key.as_str(), value.as_str())?;
         }
+    }
+    Ok(())
+}
+
+/// One write into the entry of a stored style, which the style commands make
+/// (`features/ambre-spec-prose-style-management.md section 3`).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum EntryWrite<'a> {
+    /// The paragraph fields the value sets, and no other.
+    Paragraph(&'a ParagraphStyle),
+    /// One paragraph field, taken away.
+    ResetParagraph(crate::message::ParagraphField),
+    /// One character default, in its canonical spelling.
+    Mark(&'a MarkKey, &'a Opaque<StoredMarkValues>),
+    /// One character default, taken away.
+    ResetMark(&'a MarkKey),
+    Name(&'a Opaque<StyleNames>),
+    Parent(&'a StyleId),
+    Next(Option<&'a StyleId>),
+    Numbering(Option<crate::message::ListStyle>),
+    /// The built-in the entry takes the place of.
+    Overrides(BuiltInStyle),
+    /// The deletion marker: the peer id of the session, in decimal.
+    Deleted(ambre_core::PeerId),
+}
+
+/// The node key a paragraph field is stored under, in a block and in a style.
+#[must_use]
+pub(crate) const fn field_key(field: crate::message::ParagraphField) -> NodeKey {
+    use crate::message::ParagraphField as F;
+    match field {
+        F::Align => NodeKey::Align,
+        F::IndentFirst => NodeKey::IndentFirst,
+        F::IndentLeft => NodeKey::IndentLeft,
+        F::IndentRight => NodeKey::IndentRight,
+        F::SpaceBefore => NodeKey::SpaceBefore,
+        F::SpaceAfter => NodeKey::SpaceAfter,
+        F::LineHeight => NodeKey::LineHeight,
+        F::KeepTogether => NodeKey::KeepTogether,
+        F::KeepWithNext => NodeKey::KeepWithNext,
+        F::LoneLines => NodeKey::LoneLines,
+    }
+}
+
+/// Whether a style may carry `key` as a character default: the formatting
+/// alone, never an anchor, a link or a character style.
+#[must_use]
+pub(crate) fn is_style_mark(key: &MarkKey) -> bool {
+    STYLE_MARK_ROOTS
+        .iter()
+        .any(|root| root.as_str() == key.as_str())
+}
+
+/// Make one write into the entry `id` of `styles`, minted when absent. Each
+/// write touches one key, so two peers that edit two fields keep both
+/// (`PROSE-FEAT-360`).
+///
+/// # Errors
+/// [`RefusalCause::BuiltInStyleName`] for a built-in name (`PROSE-093`), the
+/// refusal of [`write_paragraph_style`], and the refusal of the CRDT engine.
+pub(crate) fn write_entry(
+    doc: &LoroDoc,
+    id: &StyleId,
+    write: EntryWrite<'_>,
+) -> Result<(), WriteError> {
+    if BuiltInStyle::of(id).is_some() || id.as_str().is_empty() {
+        return Err(WriteError::Refused(RefusalCause::BuiltInStyleName));
+    }
+    let styles = super::containers::root_map(doc, Root::Styles);
+    let entry = Fields::<StyleKey>::new(styles.ensure_mergeable_map(id.as_str())?);
+    match write {
+        EntryWrite::Paragraph(style) => {
+            write_paragraph_style(&Fields::<NodeKey>::new(entry.map().clone()), style)?;
+        }
+        EntryWrite::ResetParagraph(field) => {
+            delete_key(
+                &Fields::<NodeKey>::new(entry.map().clone()),
+                field_key(field),
+            )?;
+        }
+        EntryWrite::Mark(key, value) => {
+            entry
+                .ensure_mergeable_map(StyleKey::Run)?
+                .insert(key.as_str(), value.as_str())?;
+        }
+        EntryWrite::ResetMark(key) => {
+            if let Some(run) = entry
+                .get(StyleKey::Run)
+                .and_then(|value| value.into_container().ok())
+                .and_then(|container| container.into_map().ok())
+                && run.get(key.as_str()).is_some()
+            {
+                run.delete(key.as_str())?;
+            }
+        }
+        EntryWrite::Name(name) => entry.insert(StyleKey::Name, name.as_str())?,
+        EntryWrite::Parent(parent) => entry.insert(StyleKey::BasedOn, parent.as_str())?,
+        EntryWrite::Next(Some(next)) => entry.insert(StyleKey::Next, next.as_str())?,
+        EntryWrite::Next(None) => delete_key(&entry, StyleKey::Next)?,
+        EntryWrite::Numbering(numbering) => write_numbering(&entry, numbering)?,
+        EntryWrite::Overrides(built_in) => entry.insert(StyleKey::Overrides, built_in.name())?,
+        EntryWrite::Deleted(peer) => entry.insert(StyleKey::Gone, peer.to_string())?,
     }
     Ok(())
 }

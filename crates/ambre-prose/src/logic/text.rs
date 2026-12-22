@@ -18,7 +18,7 @@ use loro::{LoroText, TreeID, TreeParentId};
 
 use crate::logic::document;
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
-use crate::message::{BlockId, BlockType, ProseEvent};
+use crate::message::{BlockId, BlockType, ProseEvent, StyleId};
 
 use super::ProseState;
 
@@ -266,8 +266,14 @@ impl ProseState {
             // one a command reaches.
             _ => return Self::err_no_block(id),
         };
+        // A split at the end of a block can open a paragraph of the next
+        // style its style names. It then carries nothing else
+        // (`PROSE-STYLE-072`). A list item keeps its marker and its style.
+        let next = (pos == len && block_type != BlockType::ListItem)
+            .then(|| self.next_style_of(id))
+            .flatten();
         let body_after_heading = block_type == BlockType::Heading && pos == len;
-        let new_type = if body_after_heading {
+        let new_type = if body_after_heading || next.is_some() {
             BlockType::Paragraph
         } else {
             block_type
@@ -280,7 +286,9 @@ impl ProseState {
         if let Err(e) = tree.mov_after(new_block, *id) {
             return Self::err_write(e);
         }
-        let styled = if body_after_heading {
+        let styled = if let Some(next) = &next {
+            self.write_next_style(&new_block, next)
+        } else if body_after_heading {
             self.write_body_style(&new_block)
         } else {
             self.carry_style(id, &new_block)
@@ -305,6 +313,26 @@ impl ProseState {
 }
 
 impl ProseState {
+    /// Name `next` on the new paragraph a split opens. The built-in body
+    /// style is the paragraph's own, so the paragraph names none.
+    fn write_next_style(
+        &self,
+        target: &TreeID,
+        next: &StyleId,
+    ) -> Result<(), document::WriteError> {
+        if document::BuiltInStyle::of(next).is_some() {
+            return Ok(());
+        }
+        let tree = document::blocks(&self.doc);
+        let Some(node) = document::node_of(&tree, target) else {
+            return Err(document::WriteError::Refused(
+                document::RefusalCause::NewBlockVanished,
+            ));
+        };
+        node.insert(document::NodeKey::Style, next.as_str())?;
+        Ok(())
+    }
+
     /// Write the body style of a new document on a new paragraph: the space
     /// after, and no first-line indent (`PROSE-UI-285`, `PROSE-UI-352`).
     fn write_body_style(&self, target: &TreeID) -> Result<(), document::WriteError> {

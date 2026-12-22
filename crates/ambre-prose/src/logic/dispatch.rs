@@ -359,6 +359,18 @@ impl ProseState {
                 focus,
                 style,
             } => self.set_selection_style(anchor, focus, &style),
+            ProseCommand::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            } => self.create_style_from_selection(anchor, focus, &name, kind),
+            ProseCommand::EditStyle { style, edit } => self.edit_style(&style, &edit),
+            ProseCommand::UpdateStyleToMatch { anchor, focus } => {
+                self.update_style_to_match(anchor, focus)
+            }
+            ProseCommand::RenameStyle { style, name } => self.rename_style(&style, &name),
+            ProseCommand::DeleteStyle { style } => self.delete_style(&style),
             ProseCommand::IndentSelection {
                 anchor,
                 focus,

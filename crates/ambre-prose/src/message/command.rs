@@ -447,6 +447,37 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         style: StyleId,
     },
+    /// Make a style of what the first block of a selection sets over its own
+    /// style. The selection then names it, in the same commit
+    /// (`features/ambre-spec-prose-style-management.md section 1.3`).
+    CreateStyleFromSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+        kind: crate::logic::document::sheet::StyleKind,
+    },
+    /// Write one field of a style, or take one back. A built-in name edits
+    /// the style that takes its place (`PROSE-STYLE-053`).
+    EditStyle {
+        style: StyleId,
+        edit: super::StyleEdit,
+    },
+    /// Move what the first block of a selection sets over its style into
+    /// that style. The blocks of the selection then lose it
+    /// (`features/ambre-spec-prose-style-management.md section 1.5`).
+    UpdateStyleToMatch {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    /// Write the name of a stored style, and nothing else (`PROSE-STYLE-061`).
+    RenameStyle {
+        style: StyleId,
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+    },
+    /// Mark a stored style deleted, and write no block (`PROSE-STYLE-065`).
+    DeleteStyle {
+        style: StyleId,
+    },
     /// Move every block a selection covers one step in or out, in one
     /// commit (`PROSE-UI-267`). A list item changes level, and any other
     /// block moves its left indent one step.

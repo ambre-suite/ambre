@@ -5834,3 +5834,8 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | NamedStyle::is_deleted() | ret | bool	generic	predicate result: whether the entry carries the deletion marker
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | is_style_mark() | ret | bool	generic	predicate result: whether a style may carry the mark
+ambre-prose | src/logic/styles.rs | crate::logic::styles | OwnSettings::is_empty() | ret | bool	generic	predicate result
+ambre-prose | src/logic/styles.rs | crate::logic::styles | closes_cycle() | ret | bool	generic	predicate result: whether a parent closes a cycle
+ambre-prose | src/logic/styles.rs | crate::logic::styles | display_name() | ret | String	free-text	the name a user gave a style, compared without case to refuse a taken one

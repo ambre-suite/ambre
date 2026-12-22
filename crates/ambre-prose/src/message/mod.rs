@@ -36,6 +36,8 @@ pub mod picture;
 mod presence;
 /// The refusals and errors a command answers with.
 mod refusal;
+/// The values of the style commands.
+mod style;
 /// The vertical alignment and the border of a table cell.
 mod table;
 /// The heading numbers and the entries of a table of contents.
@@ -70,6 +72,7 @@ pub use picture::{
 };
 pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
 pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
+pub use style::{ParagraphField, StyleEdit, StyleRefusal};
 pub use table::{CellBorder, VAlign};
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{

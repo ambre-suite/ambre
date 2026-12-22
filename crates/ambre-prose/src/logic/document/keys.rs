@@ -40,6 +40,17 @@ ambre_core::crdt_names! {
         /// The character defaults: a map keyed by mark key, each value in the
         /// grammar of its mark (`ambre-spec-prose-schema.md section 3`).
         Run = "r",
+        /// The Loro peer id of the session that deleted the style, in decimal;
+        /// absent on a live style (`PROSE-STYLE-002`).
+        Gone = "gn",
+        /// The style of the paragraph a split at the end opens
+        /// (`PROSE-STYLE-057`).
+        Next = "nx",
+        /// The list kind a paragraph of the style takes: 0 bullet, 1 ordered,
+        /// 2 todo, as the list item attribute (`PROSE-STYLE-008`).
+        ListKind = "ls",
+        /// The numbering of an ordered list kind, as the list item attribute.
+        ListOrder = "lo",
     }
 }
 

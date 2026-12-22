@@ -508,9 +508,13 @@ impl ProseState {
 /// The paragraph styles of `sheet`, as the paragraph style list offers
 /// them: each under its name, or its id when it has none (`PROSE-UI-397`).
 fn style_choices(sheet: &document::sheet::StyleSheet) -> Vec<crate::message::StyleChoice> {
+    // A deleted style leaves the list (`PROSE-STYLE-010`), and a style that
+    // takes the place of a built-in shows as that built-in.
     sheet
-        .iter()
-        .filter(|(_, style)| style.kind == document::sheet::StyleKind::Paragraph)
+        .live()
+        .filter(|(_, style)| {
+            style.kind == document::sheet::StyleKind::Paragraph && style.overrides.is_none()
+        })
         .map(|(id, style)| crate::message::StyleChoice {
             id: id.clone(),
             name: ambre_core::Redacted::new(

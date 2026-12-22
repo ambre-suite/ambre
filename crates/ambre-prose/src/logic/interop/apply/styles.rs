@@ -265,6 +265,7 @@ fn entry_of(style: &WordStyle) -> NamedStyle {
             .flatten(),
         paragraph: paragraph_of(&style.paragraph),
         marks: marks_of(&style.run),
+        ..NamedStyle::default()
     }
 }
 
