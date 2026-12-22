@@ -309,9 +309,10 @@ impl ProseState {
     ) {
         const ROW: usize = 5;
         let tree = document::blocks(&self.doc);
+        let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
         let (mut bullets, mut numberings) = (Vec::new(), Vec::new());
         for id in self.document_order() {
-            let Some(style) = document::list_style_of(&tree, &id) else {
+            let Some(style) = document::sheet::list_style_resolved(&tree, &sheet, &id) else {
                 continue;
             };
             let marker = document::read_paragraph_style(&tree, &id)

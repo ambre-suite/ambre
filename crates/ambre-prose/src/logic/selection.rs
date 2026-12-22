@@ -265,14 +265,13 @@ impl ProseState {
         focus: (BlockId, Pos<DocChar>),
         style: &crate::message::StyleId,
     ) -> ProseOutcome {
-        if document::sheet::read_sheet(&self.doc, &self.roots)
-            .get(style)
-            .is_none_or(|named| {
-                named.kind != document::sheet::StyleKind::Paragraph || named.is_deleted()
-            })
-        {
+        let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
+        if sheet.get(style).is_none_or(|named| {
+            named.kind != document::sheet::StyleKind::Paragraph || named.is_deleted()
+        }) {
             return Self::err_bad_range();
         }
+        let numbering = sheet.numbering_of(style);
         let tree = document::blocks(&self.doc);
         let targets: Vec<TreeID> = self
             .block_spans(anchor, focus)
@@ -288,15 +287,62 @@ impl ProseState {
         if targets.is_empty() {
             return Self::err_bad_range();
         }
+        if numbering.is_some() {
+            for id in &targets {
+                if !document::nesting_allows(&tree, parent_of(&tree, id), BlockType::ListItem) {
+                    return Self::err_nesting();
+                }
+            }
+        }
         for id in &targets {
-            let Some(node) = document::node_of(&tree, id) else {
-                return Self::err_no_block(id);
-            };
-            if let Err(e) = node.insert(document::NodeKey::Style, style.as_str()) {
+            if let Err(e) = Self::write_style_kind(&tree, id, style, numbering) {
                 return Self::err_write(e);
             }
         }
         self.commit_with(Vec::new())
+    }
+
+    /// Name `style` on block `id`. A style that numbers makes the block a
+    /// list item with no list kind of its own. The item then takes the
+    /// numbering of the style (`PROSE-STYLE-040`). A style that does not
+    /// makes a paragraph of an item with no list kind of its own
+    /// (`PROSE-STYLE-041`).
+    fn write_style_kind(
+        tree: &loro::LoroTree,
+        id: &TreeID,
+        style: &crate::message::StyleId,
+        numbering: Option<crate::message::ListStyle>,
+    ) -> Result<(), document::WriteError> {
+        let node = document::node_of(tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::BlockVanished,
+        ))?;
+        let is_item = document::block_type_of(tree, id) == Some(BlockType::ListItem);
+        if numbering.is_some() {
+            node.insert(
+                document::NodeKey::Type,
+                i64::from(BlockType::ListItem.code()),
+            )?;
+            if let Some(attrs) = document::attrs_read(tree, id) {
+                for key in [
+                    document::AttrKey::Level,
+                    document::AttrKey::Marker,
+                    document::AttrKey::Spelling,
+                    document::AttrKey::Ticked,
+                ] {
+                    if attrs.contains(key) {
+                        attrs.delete(key)?;
+                    }
+                }
+            }
+        } else if is_item && !document::sheet::has_own_list_kind(tree, id) {
+            Self::release_children(tree, id, ParagraphKind::Body)?;
+            node.insert(
+                document::NodeKey::Type,
+                i64::from(BlockType::Paragraph.code()),
+            )?;
+        }
+        node.insert(document::NodeKey::Style, style.as_str())?;
+        Ok(())
     }
 
     /// Move the blocks a list item holds just after it, in their order,

@@ -243,6 +243,13 @@ impl StyleSheet {
             })
     }
 
+    /// The numbering style `id` resolves to: that of the nearest style of its
+    /// chain that carries one (`PROSE-STYLE-008`).
+    #[must_use]
+    pub fn numbering_of(&self, id: &StyleId) -> Option<crate::message::ListStyle> {
+        self.chain(id).into_iter().find_map(|style| style.numbering)
+    }
+
     /// The marks style `id` resolves to: each key from the nearest style of its
     /// chain that sets it.
     #[must_use]
@@ -295,6 +302,30 @@ pub fn style_of_block(tree: &loro::LoroTree, id: &impl super::tree::BlockRef) ->
         _ => return None,
     };
     Some(StyleId::new(built_in.name().to_owned()))
+}
+
+/// The list kind of a live list item: its own, else the numbering of its
+/// paragraph style (`PROSE-STYLE-008`). A block that is no list item answers
+/// `None`, and so does an item whose own marker is unreadable.
+#[must_use]
+pub fn list_style_resolved(
+    tree: &loro::LoroTree,
+    sheet: &StyleSheet,
+    id: &loro::TreeID,
+) -> Option<crate::message::ListStyle> {
+    if super::tree::block_type_of(tree, id) != Some(crate::message::BlockType::ListItem) {
+        return None;
+    }
+    if has_own_list_kind(tree, id) {
+        return super::tree::list_style_of(tree, id);
+    }
+    sheet.numbering_of(&super::tree::style_of(tree, id)?)
+}
+
+/// Whether block `id` stores a list marker of its own.
+#[must_use]
+pub fn has_own_list_kind(tree: &loro::LoroTree, id: &loro::TreeID) -> bool {
+    super::tree::attrs_read(tree, id).is_some_and(|attrs| attrs.contains(super::AttrKey::Marker))
 }
 
 /// The marks a run carries over the marks of its styles. An inline mark wins

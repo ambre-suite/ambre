@@ -25,7 +25,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-005` | `INV` | The parent of a style MUST be of its kind: a paragraph style or a built-in for a paragraph style, a character style for a character style. | this spec section 3 | `ambre_prose::logic::styles::tests::a_parent_must_be_of_the_same_kind_and_close_no_cycle` | none | verified |
 | `PROSE-STYLE-006` | `INV` | Where several live styles take the place of one built-in, every peer MUST resolve that built-in to the one of least id. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-361`) | `ambre_prose::logic::styles::tests::several_overrides_resolve_to_the_one_of_least_id` | none | verified |
 | `PROSE-STYLE-007` | `INV` | The style of the next paragraph MUST NOT pass from a parent to a style based on it. | this spec section 3, the next paragraph | `ambre_prose::logic::styles::tests::a_split_at_the_end_opens_a_paragraph_of_the_next_style` | none | verified |
-| `PROSE-STYLE-008` | `INV` | A list item with no list kind of its own MUST take the list kind of its paragraph style. | this spec section 3, the list style; `features/ambre-spec-prose-lists.md section 3` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-008` | `INV` | A list item with no list kind of its own MUST take the list kind of its paragraph style. | this spec section 3, the list style; `features/ambre-spec-prose-lists.md section 3` | `ambre_prose::logic::styles::tests::a_style_that_numbers_makes_list_items_that_follow_it` | none | verified |
 | `PROSE-STYLE-009` | `INV` | Each gesture of this document MUST be one step of the history: one undo takes all of its writes back. | this spec section 3; `features/ambre-spec-prose-undo.md section 1` | `ambre_prose::logic::styles::tests::a_style_made_of_a_selection_takes_its_settings_and_names_every_block`; `ambre_prose::logic::styles::tests::an_edit_writes_one_field_and_a_reset_takes_it_back` | none | verified |
 | `PROSE-STYLE-010` | `OBS` | The style list MUST NOT offer a deleted style. | this spec section 4 | `ambre_prose::logic::styles::tests::a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it` | none | verified |
 | `PROSE-STYLE-011` | `OBS` | Two live styles of one name MUST both show in the style list, the one of greater id with a number after its name. | this spec section 3, two styles of one name | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -64,9 +64,9 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-STYLE-040` | `POST` | A paragraph style that carries a numbering MUST make each paragraph of the selection a list item that names it. | this spec section 3, the list style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-041` | `POST` | A style with no numbering MUST make a paragraph of each item of the selection that has no list kind of its own. | this spec section 3, the list style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-042` | `FRAME` | Applying a list style MUST NOT change the text, the marks, or a block outside the selection. | this spec section 3, the list style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-040` | `POST` | A paragraph style that carries a numbering MUST make each paragraph of the selection a list item that names it. | this spec section 3, the list style | `ambre_prose::logic::styles::tests::a_style_that_numbers_makes_list_items_that_follow_it` | none | verified |
+| `PROSE-STYLE-041` | `POST` | A style with no numbering MUST make a paragraph of each item of the selection that has no list kind of its own. | this spec section 3, the list style | `ambre_prose::logic::styles::tests::a_style_with_no_numbering_makes_paragraphs_of_items_without_a_kind` | none | verified |
+| `PROSE-STYLE-042` | `FRAME` | Applying a list style MUST NOT change the text, the marks, or a block outside the selection. | this spec section 3, the list style | `ambre_prose::logic::styles::tests::a_style_with_no_numbering_makes_paragraphs_of_items_without_a_kind` | none | verified |
 
 ### 1.3 Create a style from the selection
 
@@ -141,7 +141,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 40 `verified`, 38 `unimplemented`. Every row is unbuilt and lands with its
+* **Verification.** 44 `verified`, 34 `unimplemented`. Every row is unbuilt and lands with its
   Story.
 
 ---

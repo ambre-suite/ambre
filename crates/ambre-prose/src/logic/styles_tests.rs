@@ -691,3 +691,96 @@ fn a_rename_against_a_deletion_leaves_the_style_deleted() {
         assert!(sheet(state).get(&id).is_some_and(NamedStyle::is_deleted));
     }
 }
+
+/// `PROSE-STYLE-008`, `PROSE-STYLE-040`. A style that numbers makes each
+/// paragraph of the selection a list item that names it. The item takes the
+/// list kind of the style, and follows an edit of that numbering.
+#[test]
+fn a_style_that_numbers_makes_list_items_that_follow_it() {
+    use crate::message::{BlockType, ListStyle, OrderedStyle};
+    let (mut state, first, second, anchor, focus) = fresh();
+    let id = made_style(&mut state, anchor, focus, "Steps");
+    let numbered = ListStyle::Ordered(OrderedStyle::Decimal);
+    edit(&mut state, &id, StyleEdit::SetNumbering(Some(numbered)));
+    state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor,
+        focus,
+        style: id.clone(),
+    });
+    for block in [first, second] {
+        assert_eq!(state.block_type_of(&block), Some(BlockType::ListItem));
+        assert_eq!(state.list_style_of(&block), Some(numbered));
+        assert_eq!(state.style_of(&block), Some(id.clone()));
+    }
+    edit(
+        &mut state,
+        &id,
+        StyleEdit::SetNumbering(Some(ListStyle::Bullet)),
+    );
+    for block in [first, second] {
+        assert_eq!(state.list_style_of(&block), Some(ListStyle::Bullet));
+    }
+}
+
+/// `PROSE-STYLE-041`, `PROSE-STYLE-042`. A style with no numbering makes a
+/// paragraph of each item with no list kind of its own, and keeps an item
+/// that has one. The text and the blocks outside the selection stay.
+#[test]
+fn a_style_with_no_numbering_makes_paragraphs_of_items_without_a_kind() {
+    use crate::message::{BlockType, ListStyle, ParagraphKind};
+    let (mut state, first, second, anchor, focus) = fresh();
+    let at = |block| (block, Pos::<DocChar>::ZERO);
+    let numbered = made_style(&mut state, at(first), at(first), "Steps");
+    edit(
+        &mut state,
+        &numbered,
+        StyleEdit::SetNumbering(Some(ListStyle::Bullet)),
+    );
+    state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor: at(first),
+        focus: at(first),
+        style: numbered,
+    });
+    state.handle_command(ProseCommand::SetSelectionKind {
+        anchor: at(second),
+        focus: at(second),
+        kind: ParagraphKind::List(ListStyle::Bullet),
+    });
+    state.handle_command(ProseCommand::SplitBlock {
+        block_id: second,
+        pos: Pos::<DocChar>::new(5),
+    });
+    let outside = state.root_blocks()[2];
+    state.handle_command(ProseCommand::InsertText {
+        block_id: outside,
+        pos: Pos::<DocChar>::ZERO,
+        text: "after".to_owned(),
+    });
+    let held = blocks_held(&state)[2].clone();
+    state.handle_command(ProseCommand::SetSelectionParagraph {
+        anchor: at(second),
+        focus: at(second),
+        style: spaced(1.0),
+    });
+    create(
+        &mut state,
+        at(second),
+        at(second),
+        "Plain",
+        StyleKind::Paragraph,
+    );
+    let plain = state
+        .style_of(&second)
+        .expect("the second block names Plain");
+    state.handle_command(ProseCommand::SetSelectionStyle {
+        anchor,
+        focus,
+        style: plain,
+    });
+    assert_eq!(state.block_type_of(&first), Some(BlockType::Paragraph));
+    assert_eq!(state.block_type_of(&second), Some(BlockType::ListItem));
+    assert_eq!(state.list_style_of(&second), Some(ListStyle::Bullet));
+    assert_eq!(state.text_of(&first).as_deref(), Some("hello"));
+    assert_eq!(state.text_of(&second).as_deref(), Some("world"));
+    assert_eq!(blocks_held(&state)[2], held);
+}

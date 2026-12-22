@@ -106,7 +106,9 @@ impl EffectiveStyle {
         }
         // A list item is set in one step per level, its marker hanging in
         // the step before its text.
-        if let Some(mark) = super::markers::ListMark::of(tree, &document::block_id(id)) {
+        if let Some(mark) =
+            super::markers::ListMark::of(tree, &defaults.styles, &document::block_id(id))
+        {
             let indent = if paragraph.indent_left.is_some() || paragraph.indent_first.is_some() {
                 super::markers::ItemIndent::Own
             } else {
