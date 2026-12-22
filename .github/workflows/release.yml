@@ -26,6 +26,10 @@
 # A release publishes from a commit of `main` alone (`SRV-404`), and each job
 # that publishes runs under the environment `release`, whose reviewers the
 # owners of the repository name (`SRV-405`).
+#
+# Last, the job `chart-test-release` installs the pushed chart from the
+# registry on a fresh cluster, as an operator does, once its attestation and
+# those of the images verify (`SRV-450`).
 
 name: Release
 
@@ -244,3 +248,43 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           for t in relay sfu web init; do printf '%s/%s@%s\n' "$IMAGES" "$t" "$(cat "digests/$t")"; done > ambre-images.txt
           just chart-test-release ambre-images.txt "$GITHUB_REF" "$GITHUB_SHA" target/client-digest/ambre-client.manifest
+
+  # The chart of the release as an operator installs it: from the registry,
+  # once the chart job pushed and attested it (`SRV-450`). It verifies the
+  # images and the chart that the release lists, pulls the chart whose digest
+  # the attestation names, and installs it on a cluster of its own, whose node
+  # pulls each image from the registry (`just chart-test-registry`).
+  chart-test-release:
+    needs: [chart]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install just
+        uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+        with:
+          tool: just
+      # The two lists an operator downloads (`deploy/RELEASE_NOTES.md`).
+      - name: Fetch the lists of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release download "$TAG" --pattern ambre-images.txt --pattern ambre-chart.txt --dir target/release
+          cat target/release/ambre-images.txt target/release/ambre-chart.txt > target/release/ambre-release.txt
+      # The runner image ships gh, kind, kubectl and Helm. The verification
+      # reads each attestation from the registry, so it signs in first.
+      - name: Verify the release, then install its chart from the registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "$GH_TOKEN" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          just chart-test-registry target/release/ambre-release.txt "$GITHUB_REF" "$GITHUB_SHA" "${TAG#v}"

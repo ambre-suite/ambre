@@ -45,6 +45,7 @@ def faults(workflow: dict, justfile: str = JUSTFILE) -> list[str]:
         ip.check_workflow("release.yml", workflow)
         + ip.check_install(workflow, justfile)
         + ip.check_publishing(workflow)
+        + ip.check_registry_install(workflow, justfile)
     )
 
 
@@ -343,6 +344,139 @@ class Archive(unittest.TestCase):
             f.write(LIST[0][0] + "\n")
         run = Recorder(failing="gh")
         self.assertEqual(ip.main(["verify", f.name, "--source-ref", TAG, "--source-digest", COMMIT], run), 1)
+        Path(f.name).unlink()
+
+
+CHART = f"ghcr.io/ambre-suite/charts/ambre@{DIGEST}"
+VERSION = "0.1.0"
+
+
+def registry_recipe(justfile: str, edit) -> str:
+    """The justfile with the body of `chart-test-registry` passed through `edit`."""
+    lines = justfile.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith(f"{ip.REGISTRY_RECIPE} "))
+    end = next(i for i in range(start + 1, len(lines)) if lines[i] and not lines[i][0].isspace())
+    return "\n".join(lines[: start + 1] + edit(lines[start + 1 : end]) + lines[end:])
+
+
+class Pulled:
+    """A capturing runner that reports one digest for `helm pull`."""
+
+    def __init__(self, digest: str | None, status: int = 0) -> None:
+        self.calls: list[list[str]] = []
+        self.out = f"Pulled: x\nDigest: {digest}\n" if digest else "Pulled: x\n"
+        self.status = status
+
+    def __call__(self, cmd: list[str]) -> tuple[int, str]:
+        self.calls.append(cmd)
+        return self.status, self.out
+
+
+class RegistryInstall(unittest.TestCase):
+    """`SRV-450`: the release installs the pushed chart from the registry."""
+
+    def test_a_release_with_no_registry_install_fails(self) -> None:
+        w = release()
+        del w["jobs"]["chart-test-release"]
+        self.assertTrue(any("no cluster installs the pushed chart" in f for f in faults(w)))
+
+    def test_an_install_that_does_not_wait_for_the_chart_job_fails(self) -> None:
+        w = release()
+        w["jobs"]["chart-test-release"]["needs"] = ["images"]
+        self.assertTrue(any("before the chart job pushes it" in f for f in faults(w)))
+
+    def test_a_job_that_fetches_no_chart_list_fails(self) -> None:
+        w = release()
+        for s in w["jobs"]["chart-test-release"]["steps"]:
+            if ip.CHART_FETCH in str(s.get("run", "")):
+                s["run"] = s["run"].replace(ip.CHART_FETCH, "")
+        self.assertTrue(any("fetches no `ambre-chart.txt`" in f for f in faults(w)))
+
+    def test_a_job_step_that_installs_by_itself_fails(self) -> None:
+        w = release()
+        w["jobs"]["chart-test-release"]["steps"].append({"run": "helm install ambre oci://x --version 1.0.0"})
+        self.assertTrue(any("outside `just chart-test-registry`" in f for f in faults(w)))
+
+    def test_a_recipe_that_installs_before_it_verifies_fails(self) -> None:
+        def edit(body: list[str]) -> list[str]:
+            return [line for line in body if ip.CHART_PULL not in line]
+
+        found = faults(release(), registry_recipe(JUSTFILE, edit))
+        self.assertTrue(any("never runs" in f for f in found))
+        self.assertTrue(any("before `scripts/image_provenance.py chart-pull` verifies it" in f for f in found))
+
+    def test_a_recipe_that_installs_from_the_registry_by_name_fails(self) -> None:
+        def edit(body: list[str]) -> list[str]:
+            return body + ["    helm install ambre oci://ghcr.io/ambre-suite/charts/ambre --version 0.1.0"]
+
+        self.assertTrue(any("other than the archive" in f for f in faults(release(), registry_recipe(JUSTFILE, edit))))
+
+    def test_a_recipe_that_pulls_the_chart_by_itself_fails(self) -> None:
+        def edit(body: list[str]) -> list[str]:
+            return body + ["    helm pull oci://ghcr.io/ambre-suite/charts/ambre --version 0.1.0"]
+
+        self.assertTrue(any("pulls the chart outside" in f for f in faults(release(), registry_recipe(JUSTFILE, edit))))
+
+    def test_a_recipe_that_loads_an_image_into_kind_fails(self) -> None:
+        def edit(body: list[str]) -> list[str]:
+            return body + ["    kind load image-archive --name ambre-chart x.tar"]
+
+        self.assertTrue(any("must pull from the registry" in f for f in faults(release(), registry_recipe(JUSTFILE, edit))))
+
+    def test_the_pull_names_the_version_and_follows_every_verification(self) -> None:
+        run, capture = Recorder(), Pulled(DIGEST)
+        dest = Path(tempfile.mkdtemp())
+        self.assertEqual(ip.chart_pull([*LIST, (CHART, "ambre")], TAG, COMMIT, VERSION, dest, run, capture), 0)
+        self.assertEqual(len(run.calls), len(LIST) + 1)
+        self.assertTrue(all(c[:3] == ["gh", "attestation", "verify"] for c in run.calls))
+        self.assertIn(f"oci://{CHART}", {c[3] for c in run.calls})
+        self.assertEqual(
+            capture.calls,
+            [["helm", "pull", "oci://ghcr.io/ambre-suite/charts/ambre", "--version", VERSION, "--destination", str(dest)]],
+        )
+
+    def test_one_refusal_pulls_no_chart(self) -> None:
+        capture = Pulled(DIGEST)
+        dest = Path(tempfile.mkdtemp())
+        self.assertEqual(ip.chart_pull([*LIST, (CHART, "ambre")], TAG, COMMIT, VERSION, dest, Recorder("gh"), capture), 1)
+        self.assertEqual(capture.calls, [])
+
+    def test_a_chart_of_another_digest_fails_and_is_deleted(self) -> None:
+        dest = Path(tempfile.mkdtemp())
+        archive = dest / f"ambre-{VERSION}.tgz"
+        archive.write_text("replaced")
+        other = Pulled("sha256:" + "c" * 64)
+        self.assertEqual(ip.chart_pull([(CHART, "ambre")], TAG, COMMIT, VERSION, dest, Recorder(), other), 1)
+        self.assertFalse(archive.exists())
+
+    def test_a_pull_that_names_no_digest_fails(self) -> None:
+        dest = Path(tempfile.mkdtemp())
+        self.assertEqual(ip.chart_pull([(CHART, "ambre")], TAG, COMMIT, VERSION, dest, Recorder(), Pulled(None)), 1)
+
+    def test_a_failed_pull_fails(self) -> None:
+        dest = Path(tempfile.mkdtemp())
+        self.assertEqual(ip.chart_pull([(CHART, "ambre")], TAG, COMMIT, VERSION, dest, Recorder(), Pulled(DIGEST, 1)), 1)
+
+    def test_a_list_with_no_chart_fails_before_any_call(self) -> None:
+        run, capture = Recorder(), Pulled(DIGEST)
+        with self.assertRaises(SystemExit):
+            ip.chart_pull(LIST, TAG, COMMIT, VERSION, Path(tempfile.mkdtemp()), run, capture)
+        self.assertEqual(run.calls + capture.calls, [])
+
+    def test_a_version_that_is_not_semantic_fails_before_any_call(self) -> None:
+        run, capture = Recorder(), Pulled(DIGEST)
+        with self.assertRaises(SystemExit):
+            ip.chart_pull([(CHART, "ambre")], TAG, COMMIT, "latest", Path(tempfile.mkdtemp()), run, capture)
+        self.assertEqual(run.calls + capture.calls, [])
+
+    def test_the_command_line_names_the_version_and_the_destination(self) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as f:
+            f.write(f"{LIST[0][0]}\n{CHART}\n")
+        dest = Path(tempfile.mkdtemp())
+        capture = Pulled(DIGEST)
+        argv = ["chart-pull", f.name, "--source-ref", TAG, "--source-digest", COMMIT, "--version", VERSION, "--dest", str(dest)]
+        self.assertEqual(ip.main(argv, Recorder(), capture), 0)
+        self.assertEqual(capture.calls[0][4], VERSION)
         Path(f.name).unlink()
 
 

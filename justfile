@@ -1134,16 +1134,14 @@ chart-test:
     #!/usr/bin/env bash
     set -euo pipefail
     kube="--context kind-ambre-chart"
-    kind delete cluster --name ambre-chart
-    kind create cluster --name ambre-chart --config deploy/chart/test/kind.yaml --wait 180s
+    just _chart-kind-up
     trap 'status=$?; [ $status -eq 0 ] || { kubectl $kube get pods -o wide; kubectl $kube describe pods | tail -n 80; for p in $(kubectl $kube get pods -o name); do kubectl $kube logs --all-containers "$p" | tail -n 40; done; }; kind delete cluster --name ambre-chart; exit $status' EXIT
     kind load docker-image --name ambre-chart ambre-relay:local ambre-sfu:local ambre-web:local ambre-init:local
     # The relay takes the seed of the `.env` of `just selfhost-up`, and the web pod patches its key.
     THREAD_LINK_SEED=$(sed -n 's/^THREAD_LINK_SEED=//p' target/selfhost/.env) THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) sh deploy/chart/secret.sh ambre-test | kubectl $kube apply -f -
     python3 scripts/chart.py nodes kubectl $kube
     helm --kube-context kind-ambre-chart install ambre deploy/chart/ambre -f deploy/chart/test/values.yaml --wait --timeout 15m
-    for _ in $(seq 60); do curl -skf -o /dev/null https://localhost/api/auth/config && break; sleep 5; done
-    curl -skf -o /dev/null https://localhost/api/auth/config
+    just _chart-reaches
     python3 scripts/chart.py probe kubectl $kube
     python3 scripts/chart.py link-key served https://localhost --insecure kubectl $kube
     python3 scripts/store_origin.py served https://localhost https://store.localhost --insecure
@@ -1177,15 +1175,57 @@ chart-test-release LIST REF SHA MANIFEST:
     docker rm "$web" >/dev/null
     python3 scripts/client_digest.py audit "$served" "{{MANIFEST}}"
     kube="--context kind-ambre-chart"
-    kind delete cluster --name ambre-chart
-    kind create cluster --name ambre-chart --config deploy/chart/test/kind.yaml --wait 180s
+    just _chart-kind-up
     trap 'status=$?; [ $status -eq 0 ] || { kubectl $kube get pods -o wide; kubectl $kube describe pods | tail -n 80; }; kind delete cluster --name ambre-chart; exit $status' EXIT
     for archive in "$archives"/ambre-relay.tar "$archives"/ambre-sfu.tar "$archives"/ambre-web.tar "$archives"/ambre-init.tar; do kind load image-archive --name ambre-chart "$archive"; done
     sh deploy/chart/secret.sh ambre-test | kubectl $kube apply -f -
     helm --kube-context kind-ambre-chart install ambre deploy/chart/ambre -f deploy/chart/test/values.yaml --wait --timeout 15m
+    just _chart-served
+
+# `SRV-450`: the chart of a release as an operator installs it, after the
+# chart job pushed it. LIST holds the images and the chart of the release.
+# `chart-pull` verifies every line, then pulls the chart at VERSION and checks
+# that the registry served the attested digest. The node of a fresh kind
+# cluster pulls each image from the registry by the digest the chart pins,
+# with the registry login of the runner when it holds one. The recipe then
+# reaches the relay through the web server, and finds the key of the Secret in
+# the served client (`SRV-365`).
+chart-test-registry LIST REF SHA VERSION:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    chart=target/release-chart
+    rm -rf "$chart"
+    python3 scripts/image_provenance.py chart-pull "{{LIST}}" --source-ref "{{REF}}" --source-digest "{{SHA}}" --version "{{VERSION}}" --dest "$chart"
+    kube="--context kind-ambre-chart"
+    just _chart-kind-up
+    trap 'status=$?; [ $status -eq 0 ] || { kubectl $kube get pods -o wide; kubectl $kube describe pods | tail -n 80; }; kind delete cluster --name ambre-chart; exit $status' EXIT
+    # A package of a first release can still be private: the node then pulls
+    # with the login of the runner, through the default service account.
+    if grep -q '"ghcr.io"' "$HOME/.docker/config.json" 2>/dev/null; then
+        kubectl $kube create secret generic ghcr-pull --type=kubernetes.io/dockerconfigjson --from-file=.dockerconfigjson="$HOME/.docker/config.json"
+        kubectl $kube patch serviceaccount default -p '{"imagePullSecrets":[{"name":"ghcr-pull"}]}'
+    fi
+    sh deploy/chart/secret.sh ambre-test | kubectl $kube apply -f -
+    python3 scripts/chart.py nodes kubectl $kube
+    helm --kube-context kind-ambre-chart install ambre "$chart/ambre-{{VERSION}}.tgz" -f deploy/chart/test/values.yaml -f deploy/chart/test/registry.yaml --wait --timeout 15m
+    just _chart-served
+
+# The kind cluster of a chart test, created fresh.
+_chart-kind-up:
+    kind delete cluster --name ambre-chart
+    kind create cluster --name ambre-chart --config deploy/chart/test/kind.yaml --wait 180s
+
+# The relay answers through the web server of the chart test on port 443.
+_chart-reaches:
+    #!/usr/bin/env bash
+    set -euo pipefail
     for _ in $(seq 60); do curl -skf -o /dev/null https://localhost/api/auth/config && break; sleep 5; done
     curl -skf -o /dev/null https://localhost/api/auth/config
-    python3 scripts/chart.py link-key served https://localhost --insecure kubectl $kube
+
+# The relay answers, and the served client holds the link key of the Secret (`SRV-365`).
+_chart-served:
+    just _chart-reaches
+    python3 scripts/chart.py link-key served https://localhost --insecure kubectl --context kind-ambre-chart
 
 # `SRV-354`, `SRV-355`, `SRV-356`: each job that pushes an image attests its
 # digest and alone holds the signing token, and the chart test of a release
