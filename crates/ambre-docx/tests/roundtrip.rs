@@ -320,9 +320,15 @@ fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
             ),
             1..3,
         ),
+        prop::sample::select(vec![
+            ambre_docx::model::TablePlace::Left,
+            ambre_docx::model::TablePlace::Centre,
+            ambre_docx::model::TablePlace::Right,
+        ]),
     )
-        .prop_map(|(columns, rows)| Table {
+        .prop_map(|(columns, rows, place)| Table {
             rules: ambre_docx::model::TableRules::Drawn,
+            place,
             columns,
             rows: rows
                 .into_iter()

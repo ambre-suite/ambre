@@ -66,7 +66,7 @@ impl ProseState {
         if Grid::read(&tree, table).is_none() {
             return Self::err_no_block(table);
         }
-        match self.write_table_attr(table, AttrKey::TablePlace, i64::from(place.code()).into()) {
+        match self.write_table_place(table, place) {
             Ok(()) => self.commit_with(Vec::new()),
             Err(e) => Self::err_write(e),
         }
@@ -102,6 +102,15 @@ impl ProseState {
         count: Len<Row>,
     ) -> Result<(), WriteError> {
         self.write_table_attr(table, AttrKey::HeaderRows, i64::from(count.get()).into())
+    }
+
+    /// Write where the table sits. The caller commits.
+    pub(super) fn write_table_place(
+        &self,
+        table: &TreeID,
+        place: TablePlace,
+    ) -> Result<(), WriteError> {
+        self.write_table_attr(table, AttrKey::TablePlace, i64::from(place.code()).into())
     }
 
     /// Write one attribute of a table. The caller commits.

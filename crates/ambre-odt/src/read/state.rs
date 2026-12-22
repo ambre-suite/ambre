@@ -25,6 +25,7 @@ pub(super) enum Family {
     Table,
     TableColumn,
     TableCell,
+    TableRow,
     Other,
 }
 
@@ -36,6 +37,7 @@ impl Family {
             Some("table") => Self::Table,
             Some("table-column") => Self::TableColumn,
             Some("table-cell") => Self::TableCell,
+            Some("table-row") => Self::TableRow,
             _ => Self::Other,
         }
     }
@@ -65,6 +67,10 @@ pub(super) struct StyleDef {
     pub(super) column_share: Option<f32>,
     /// The width of a table style: `style:width`.
     pub(super) table_width: Option<PrintLength<Pt>>,
+    /// Where a table of the style sits: `table:align`.
+    pub(super) table_place: Option<ambre_docx::model::TablePlace>,
+    /// The height a row of the style keeps at least: `style:min-row-height`.
+    pub(super) row_height: Option<PrintLength<Pt>>,
     pub(super) fill: Option<Rgb>,
     /// Whether a cell of the style draws a border, or `None` when the
     /// style names none.

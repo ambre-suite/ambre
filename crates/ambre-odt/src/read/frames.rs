@@ -145,6 +145,15 @@ impl Reader {
             table.columns = shares.iter().map(|share| width * (share / total)).collect();
         }
         table.rules = grid.rules.unwrap_or(TableRules::Hidden);
+        // A table of no width spans the margins, so it sits nowhere of its
+        // own, whatever its align says.
+        let chain = self.chain(Family::Table, element.attr(Ns::Table, "style-name"));
+        if chain.iter().any(|def| def.table_width.is_some()) {
+            table.place = chain
+                .iter()
+                .find_map(|def| def.table_place)
+                .unwrap_or_default();
+        }
         Ok(table)
     }
 
@@ -213,6 +222,10 @@ impl Reader {
     ) -> Result<TableRow, OdtError> {
         let mut row = TableRow {
             role,
+            min_height: self
+                .chain(Family::TableRow, element.attr(Ns::Table, "style-name"))
+                .iter()
+                .find_map(|def| def.row_height),
             ..TableRow::default()
         };
         // The grid column the walk stands at, and the columns left of a

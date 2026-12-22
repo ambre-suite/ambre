@@ -69,6 +69,10 @@ pub(in crate::logic) enum ImportOp {
         whole: Vec<ambre_prose_form::RowSplit>,
         /// The border each cell of the source draws, cell for cell.
         borders: Vec<Vec<Option<ambre_prose_form::CellBorder>>>,
+        /// The rows that lead the table as its header (`PROSE-IO-175`).
+        headers: Len<Row>,
+        /// Where the table sits in the text column (`PROSE-IO-176`).
+        place: crate::message::TablePlace,
     },
     /// A picture whose address the media flow gave (`PROSE-FEAT-319`).
     Image {
@@ -287,6 +291,7 @@ impl Builder<'_, '_> {
                 rows,
                 columns,
                 rules,
+                place,
                 ..
             } => {
                 let cols = rows.iter().map(|row| row.cells.len()).max().unwrap_or(0);
@@ -305,6 +310,18 @@ impl Builder<'_, '_> {
                         .iter()
                         .map(|row| row.cells.iter().map(|cell| cell.border).collect())
                         .collect(),
+                    // A header row below a body row is a body row, as a
+                    // count of top rows holds them.
+                    headers: Len::<Row>::of(
+                        rows.iter()
+                            .take_while(|row| row.role == ambre_prose_form::RowRole::Header)
+                            .count(),
+                    ),
+                    place: match place {
+                        ambre_prose_form::TablePlace::Left => crate::message::TablePlace::Left,
+                        ambre_prose_form::TablePlace::Centre => crate::message::TablePlace::Centre,
+                        ambre_prose_form::TablePlace::Right => crate::message::TablePlace::Right,
+                    },
                     widths: if columns.len() == cols {
                         columns.clone()
                     } else {

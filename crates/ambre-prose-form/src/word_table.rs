@@ -21,6 +21,7 @@ impl Reader<'_> {
                 .rows
                 .iter()
                 .map(|row| IrTableRow {
+                    role: row.role,
                     min_height: row.min_height,
                     cant_split: row.cant_split,
                     cells: row
@@ -36,6 +37,7 @@ impl Reader<'_> {
                 .collect(),
             columns: self.columns(table),
             rules: table.rules,
+            place: table.place,
         }
     }
 

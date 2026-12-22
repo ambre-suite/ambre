@@ -412,6 +412,9 @@ pub enum IrBlock {
         columns: Vec<ambre_core::PrintLength<ambre_core::Pt>>,
         /// Whether the table draws lines between its cells.
         rules: ambre_docx::model::TableRules,
+        /// Where the table sits between the margins (`PROSE-IO-176`).
+        #[serde(default)]
+        place: ambre_docx::model::TablePlace,
     },
     CodeBlock {
         lang: Option<Validated<CodeLang>>,
@@ -474,12 +477,14 @@ impl std::fmt::Debug for IrBlock {
                 rows,
                 columns,
                 rules,
+                place,
             } => f
                 .debug_struct("Table")
                 .field("merged", merged)
                 .field("rows", rows)
                 .field("columns", columns)
                 .field("rules", rules)
+                .field("place", place)
                 .finish(),
             Self::CodeBlock { lang, text } => f
                 .debug_struct("CodeBlock")
@@ -499,6 +504,10 @@ impl std::fmt::Debug for IrBlock {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableRow {
+    /// The row repeats at the top of each page the table reaches
+    /// (`PROSE-IO-175`).
+    #[serde(default)]
+    pub role: ambre_docx::model::RowRole,
     /// The height the row keeps at least (`PROSE-IO-171`).
     #[serde(default)]
     pub min_height: Option<ambre_core::PrintLength<ambre_core::Pt>>,

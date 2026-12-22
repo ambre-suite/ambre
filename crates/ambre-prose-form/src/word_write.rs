@@ -403,6 +403,7 @@ impl Writer<'_> {
                 rows,
                 rules,
                 columns,
+                place,
             } => {
                 if merged.as_bool() {
                     self.warnings.approximated(UnsupportedFeature::MergedCells);
@@ -430,15 +431,16 @@ impl Writer<'_> {
                                 }
                             })
                             .collect(),
+                        role: row.role,
                         min_height: row.min_height,
                         cant_split: row.cant_split,
-                        ..TableRow::default()
                     })
                     .collect();
                 out.push(Block::Table(Table {
                     columns: columns.clone(),
                     rows,
                     rules: *rules,
+                    place: *place,
                 }));
             }
             IrBlock::CodeBlock { lang, text } => {

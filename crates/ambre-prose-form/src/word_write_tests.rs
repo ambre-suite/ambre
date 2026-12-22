@@ -117,8 +117,10 @@ fn representable() -> ProseIr {
             IrBlock::Table {
                 columns: Vec::new(),
                 rules: ambre_docx::model::TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
                 merged: Merging::Unmerged,
                 rows: vec![IrTableRow {
+                    role: ambre_docx::model::RowRole::Body,
                     min_height: None,
                     cant_split: crate::RowSplit::Splits,
                     cells: vec![
@@ -372,8 +374,10 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
             IrBlock::Table {
                 columns: Vec::new(),
                 rules: ambre_docx::model::TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
                 merged: Merging::Merged,
                 rows: vec![IrTableRow {
+                    role: ambre_docx::model::RowRole::Body,
                     min_height: None,
                     cant_split: crate::RowSplit::Splits,
                     cells: vec![IrTableCell::default()],

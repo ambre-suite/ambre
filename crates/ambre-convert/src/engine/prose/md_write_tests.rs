@@ -110,14 +110,17 @@ fn table() -> IrBlock {
     IrBlock::Table {
         columns: Vec::new(),
         rules: ambre_prose_form::TableRules::Drawn,
+        place: ambre_prose_form::TablePlace::Left,
         merged: Merging::Unmerged,
         rows: vec![
             IrTableRow {
+                role: ambre_prose_form::RowRole::Body,
                 min_height: None,
                 cant_split: ambre_prose_form::RowSplit::Splits,
                 cells: vec![cell("a"), cell("b")],
             },
             IrTableRow {
+                role: ambre_prose_form::RowRole::Body,
                 min_height: None,
                 cant_split: ambre_prose_form::RowSplit::Splits,
                 cells: vec![cell("1"), cell("2")],

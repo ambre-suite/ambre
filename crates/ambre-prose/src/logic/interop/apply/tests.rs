@@ -681,8 +681,10 @@ mod word {
                 IrBlock::Table {
                     columns: Vec::new(),
                     rules: ambre_docx::model::TableRules::Drawn,
+                    place: ambre_docx::model::TablePlace::Left,
                     merged: Merging::Unmerged,
                     rows: vec![IrTableRow {
+                        role: ambre_docx::model::RowRole::Body,
                         min_height: None,
                         cant_split: ambre_prose_form::RowSplit::Splits,
                         cells: vec![IrTableCell {
@@ -1445,6 +1447,7 @@ mod word {
                     ..TableRow::default()
                 }],
                 rules: TableRules::Hidden,
+                place: ambre_docx::model::TablePlace::Left,
             })],
             ..WordDocument::default()
         };
@@ -1518,6 +1521,7 @@ mod word {
                     },
                 ],
                 rules: TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
             })],
             ..WordDocument::default()
         };
@@ -1600,6 +1604,7 @@ mod word {
                         ..TableRow::default()
                     }],
                     rules: TableRules::Drawn,
+                    place: ambre_docx::model::TablePlace::Left,
                 })],
                 ..WordDocument::default()
             };
@@ -1672,6 +1677,7 @@ mod word {
                     row(ambre_prose_form::RowSplit::Splits),
                 ],
                 rules: TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
             })],
             ..WordDocument::default()
         };
@@ -1735,6 +1741,7 @@ mod word {
             }),
             body: vec![Block::Table(Table {
                 rules: ambre_docx::model::TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
                 columns: vec![pt(400.0), pt(200.0)],
                 rows: vec![TableRow {
                     cells: vec![cell("a"), cell("b")],

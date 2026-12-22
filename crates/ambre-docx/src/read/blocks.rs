@@ -445,10 +445,20 @@ impl Reader {
             });
         }
         self.flatten_table(element, &mut rows, &named);
+        let place = match element
+            .child(Ns::W, "tblPr")
+            .and_then(|p| p.child(Ns::W, "jc"))
+            .and_then(|jc| jc.w_attr("val"))
+        {
+            Some("center") => crate::model::TablePlace::Centre,
+            Some("right" | "end") => crate::model::TablePlace::Right,
+            _ => crate::model::TablePlace::Left,
+        };
         Ok(Table {
             columns,
             rows,
             rules: rules_of(element),
+            place,
         })
     }
 }

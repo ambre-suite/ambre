@@ -321,6 +321,7 @@ impl Reader {
                     && let Some(Frame::Table { rows }) = self.frames.last_mut()
                 {
                     rows.push(IrTableRow {
+                        role: ambre_prose_form::RowRole::Body,
                         min_height: None,
                         cant_split: ambre_prose_form::RowSplit::Splits,
                         cells,
@@ -334,6 +335,7 @@ impl Reader {
                         rows,
                         columns: Vec::new(),
                         rules: ambre_prose_form::TableRules::Drawn,
+                        place: ambre_prose_form::TablePlace::Left,
                     });
                 }
             }

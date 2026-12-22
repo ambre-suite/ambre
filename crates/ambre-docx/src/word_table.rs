@@ -17,6 +17,18 @@ pub struct Table {
     pub rows: Vec<TableRow>,
     /// Whether the table draws lines between its cells.
     pub rules: TableRules,
+    /// Where the table sits between the margins, from `w:jc` on `w:tblPr`.
+    #[serde(default)]
+    pub place: TablePlace,
+}
+
+/// Where a table sits between the margins of its page.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TablePlace {
+    #[default]
+    Left,
+    Centre,
+    Right,
 }
 
 /// Whether a table draws lines between its cells.

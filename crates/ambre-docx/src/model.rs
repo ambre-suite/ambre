@@ -23,8 +23,8 @@ pub use crate::word_style::{
     KeepLines, KeepNext, LineSpacing, ParagraphFormat, WidowControl, WordStyle, WordStyleKind,
 };
 pub use crate::word_table::{
-    CellBorder, CellEdge, GridSpan, RowRole, RowSplit, Table, TableCell, TableRow, TableRules,
-    VerticalMerge,
+    CellBorder, CellEdge, GridSpan, RowRole, RowSplit, Table, TableCell, TablePlace, TableRow,
+    TableRules, VerticalMerge,
 };
 
 /// The date of a comment or a tracked change. Word writes `w:date` as the

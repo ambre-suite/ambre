@@ -10,7 +10,8 @@ use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
 use crate::message::{BlockInit, DocChar};
-use ambre_core::index::Pos;
+use ambre_bus::app::grid::Row;
+use ambre_core::index::{Len, Pos};
 use loro::TreeID;
 
 impl ProseState {
@@ -153,9 +154,21 @@ impl ProseState {
                 heights,
                 whole,
                 borders,
+                headers,
+                place,
                 ..
             } => {
                 let id = self.mint_table(parent_id, after, *rows, *cols)?;
+                if *headers != Len::<Row>::ZERO
+                    && let Err(e) = self.write_header_rows(&id, *headers)
+                {
+                    return Err(Self::err_write(e));
+                }
+                if *place != crate::message::TablePlace::Left
+                    && let Err(e) = self.write_table_place(&id, *place)
+                {
+                    return Err(Self::err_write(e));
+                }
                 // The widths of the source replace the default ones, column
                 // for column (`PROSE-IO-151`).
                 if let Some(list) = document::col_widths_read(&document::blocks(&self.doc), &id) {

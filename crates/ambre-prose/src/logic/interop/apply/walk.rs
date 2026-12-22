@@ -569,15 +569,30 @@ impl ProseState {
                 } else {
                     ambre_prose_form::TableRules::Drawn
                 };
+                // The header rows and the place leave with the table
+                // (`PROSE-IO-175`, `PROSE-IO-176`).
+                let headers = document::header_rows(tree, &id).to_usize();
+                let place = match document::table_place(tree, &id) {
+                    crate::message::TablePlace::Left => ambre_prose_form::TablePlace::Left,
+                    crate::message::TablePlace::Centre => ambre_prose_form::TablePlace::Centre,
+                    crate::message::TablePlace::Right => ambre_prose_form::TablePlace::Right,
+                };
                 IrBlock::Table {
                     columns: document::col_widths(tree, &id),
                     rules,
+                    place,
                     merged: Merging::from_bool(!document::regions(tree, &id).is_empty()),
                     rows: grid
                         .cells
                         .iter()
                         .zip(&grid.rows)
-                        .map(|(cells, row)| IrTableRow {
+                        .enumerate()
+                        .map(|(at, (cells, row))| IrTableRow {
+                            role: if at < headers {
+                                ambre_prose_form::RowRole::Header
+                            } else {
+                                ambre_prose_form::RowRole::Body
+                            },
                             min_height: crate::logic::layout::pass::row_min_height(tree, row),
                             cant_split: crate::logic::layout::pass::row_whole(tree, row),
                             cells: cells

@@ -109,6 +109,19 @@ impl Reader {
                         .and_then(|p| p.attr(Ns::Style, "rel-column-width"))
                         .and_then(|share| share.trim_end_matches('*').parse::<f32>().ok())
                         .filter(|share| share.is_finite() && *share > 0.0),
+                    table_place: style
+                        .child(Ns::Style, "table-properties")
+                        .and_then(|p| p.attr(Ns::Table, "align"))
+                        .map(|align| match align {
+                            "center" => ambre_docx::model::TablePlace::Centre,
+                            "right" => ambre_docx::model::TablePlace::Right,
+                            _ => ambre_docx::model::TablePlace::Left,
+                        }),
+                    row_height: style
+                        .child(Ns::Style, "table-row-properties")
+                        .and_then(|p| p.attr(Ns::Style, "min-row-height"))
+                        .and_then(points)
+                        .filter(|height| height.get() > 0.0),
                     table_width: style
                         .child(Ns::Style, "table-properties")
                         .and_then(|p| p.attr(Ns::Style, "width"))

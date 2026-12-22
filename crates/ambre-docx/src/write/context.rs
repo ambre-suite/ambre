@@ -323,6 +323,11 @@ impl Context {
             xml.empty("w:tblStyle", &[("w:val", "TableGrid")]);
         }
         xml.empty("w:tblW", &[("w:w", "0"), ("w:type", "auto")]);
+        match table.place {
+            crate::model::TablePlace::Left => {}
+            crate::model::TablePlace::Centre => xml.empty("w:jc", &[("w:val", "center")]),
+            crate::model::TablePlace::Right => xml.empty("w:jc", &[("w:val", "right")]),
+        }
         xml.close("w:tblPr");
         xml.open("w:tblGrid", &[]);
         for column in &table.columns {

@@ -131,3 +131,75 @@ fn an_opendocument_round_trip_returns_each_edge_of_a_cell() {
         (BorderLine::Dashed, Rgb::from_bits(0x00ff_0000))
     );
 }
+
+/// A table of three rows of two cells, freshly inserted.
+fn plain_table() -> (ProseState, TreeID) {
+    document_with_table(ambre_core::PeerId::new(1), 3, 2)
+}
+
+/// `PROSE-IO-175`: a Word or OpenDocument export then import returns the
+/// header rows of a table.
+#[test]
+fn a_round_trip_returns_the_header_rows() {
+    for package in [TextPackage::Word, TextPackage::OpenDocument] {
+        let (mut state, table) = plain_table();
+        state.handle_command(ProseCommand::RepeatHeaderRows {
+            table_id: block_id(table),
+            through: ambre_core::index::Pos::new(1),
+        });
+        let again = round_trip(&mut state, package);
+        let tree = document::blocks(again.document());
+        assert_eq!(
+            document::header_rows(&tree, &the_table(&again)).get(),
+            2,
+            "{package:?}"
+        );
+    }
+}
+
+/// `PROSE-IO-176`: a Word or OpenDocument export then import returns the
+/// place of a table on the page.
+#[test]
+fn a_round_trip_returns_the_place_of_a_table() {
+    use crate::message::TablePlace;
+    for package in [TextPackage::Word, TextPackage::OpenDocument] {
+        for place in [TablePlace::Left, TablePlace::Centre, TablePlace::Right] {
+            let (mut state, table) = plain_table();
+            state.handle_command(ProseCommand::SetTablePlace {
+                table_id: block_id(table),
+                place,
+            });
+            let again = round_trip(&mut state, package);
+            let tree = document::blocks(again.document());
+            assert_eq!(
+                document::table_place(&tree, &the_table(&again)),
+                place,
+                "{package:?}"
+            );
+        }
+    }
+}
+
+/// `PROSE-IO-177`: a Word or OpenDocument export writes the height a row
+/// keeps at least, as an import reads it. A row of no height leaves none.
+#[test]
+fn a_round_trip_returns_the_height_a_row_keeps() {
+    for package in [TextPackage::Word, TextPackage::OpenDocument] {
+        let (mut state, table) = plain_table();
+        state.handle_command(ProseCommand::ResizeTableRows {
+            table_id: block_id(table),
+            first: ambre_core::index::Pos::new(1),
+            last: ambre_core::index::Pos::new(1),
+            height: PrintLength::<Pt>::new(36.0),
+        });
+        let again = round_trip(&mut state, package);
+        let tree = document::blocks(again.document());
+        let grid = crate::logic::tables::Grid::read(&tree, &the_table(&again)).expect("a grid");
+        let heights: Vec<Option<f32>> = grid
+            .rows
+            .iter()
+            .map(|row| crate::logic::layout::pass::row_min_height(&tree, row).map(|h| h.get()))
+            .collect();
+        assert_eq!(heights, vec![None, Some(36.0), None], "{package:?}");
+    }
+}

@@ -36,9 +36,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-436` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | `ambre_prose::ui::paint::tests::each_edge_draws_in_its_own_line_and_colour` | none | verified |
 | `PROSE-IO-173` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_word_round_trip_returns_each_edge_of_a_cell` | none | verified |
 | `PROSE-IO-174` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | `ambre_prose::logic::interop::word::tests::an_opendocument_round_trip_returns_each_edge_of_a_cell` | none | verified |
-| `PROSE-IO-175` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-IO-176` | `IO` | A Word or OpenDocument export then import MUST return the place of a table on the page. | this spec section 3, Word and ODF | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-175` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_header_rows` | none | verified |
+| `PROSE-IO-176` | `IO` | A Word or OpenDocument export then import MUST return the place of a table on the page. | this spec section 3, Word and ODF | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_place_of_a_table` | none | verified |
+| `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | `ambre_prose::logic::interop::word::tests::a_round_trip_returns_the_height_a_row_keeps` | none | verified |
 | `PROSE-IO-178` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_docx::fixtures::a_word_table_style_lands_as_the_format_of_each_cell` | none | verified |
 | `PROSE-IO-179` | `IO` | A border line that Prose cannot draw MUST land as a solid line of its width. | this spec section 3, Word and ODF; `PROSE-IO-004` | `ambre_docx::fixtures::a_line_prose_cannot_draw_lands_as_a_solid_line_of_its_width` | none | verified |
 | `PROSE-UI-437` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | `ambre_prose::tests::chrome_table_picker::the_entry_opens_a_grid_that_shades_and_names_the_size` | none | verified |
@@ -168,7 +168,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 69 `verified`, 8 `unimplemented`. Every gesture of section 3 is built as a
+* **Verification.** 72 `verified`, 5 `unimplemented`. Every gesture of section 3 is built as a
   command. The view holds and tints the selection of cells, and the panel, the bar, the menu and
   the size picker show the table. The two file formats are not.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.

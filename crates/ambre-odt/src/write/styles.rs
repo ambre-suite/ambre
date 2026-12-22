@@ -26,8 +26,17 @@ pub(super) struct Styles {
     /// Each list's levels: its kind, and its marker when it is not the
     /// plain one.
     pub(super) lists: Vec<Vec<ListLevel>>,
-    /// Each table's column widths, and the looks of its cells.
-    pub(super) tables: Vec<(Vec<PrintLength<Pt>>, Vec<CellLook>)>,
+    /// Each table's own styles.
+    pub(super) tables: Vec<TableStyles>,
+}
+
+/// The styles of one table: its place, its column widths, the heights its
+/// rows keep at least, and the looks of its cells.
+pub(super) struct TableStyles {
+    pub(super) place: ambre_docx::model::TablePlace,
+    pub(super) columns: Vec<PrintLength<Pt>>,
+    pub(super) heights: Vec<PrintLength<Pt>>,
+    pub(super) looks: Vec<CellLook>,
 }
 
 /// The look of a cell: its fill and its four edges.
@@ -153,9 +162,50 @@ impl Styles {
             }
             xml.close("text:list-style");
         }
-        for (at, (columns, looks)) in self.tables.iter().enumerate() {
+        for (at, styles) in self.tables.iter().enumerate() {
             let table = format!("Table{}", at + 1);
-            for (column, width) in columns.iter().enumerate() {
+            // A table of no place of its own spans the margins.
+            let align = match styles.place {
+                ambre_docx::model::TablePlace::Left => None,
+                ambre_docx::model::TablePlace::Centre => Some("center"),
+                ambre_docx::model::TablePlace::Right => Some("right"),
+            };
+            // A place holds with a width alone: a table of no width spans
+            // the margins.
+            let width = (!styles.columns.is_empty()).then(|| {
+                length(
+                    styles
+                        .columns
+                        .iter()
+                        .copied()
+                        .fold(PrintLength::ZERO, |a, b| a + b),
+                )
+            });
+            if let (Some(align), Some(width)) = (align, &width) {
+                xml.open(
+                    "style:style",
+                    &[("style:name", &table), ("style:family", "table")],
+                );
+                xml.empty(
+                    "style:table-properties",
+                    &[("style:width", width), ("table:align", align)],
+                );
+                xml.close("style:style");
+            }
+            for (row, height) in styles.heights.iter().enumerate() {
+                let name = format!("{table}.R{}", row + 1);
+                let height = length(*height);
+                xml.open(
+                    "style:style",
+                    &[("style:name", &name), ("style:family", "table-row")],
+                );
+                xml.empty(
+                    "style:table-row-properties",
+                    &[("style:min-row-height", &height)],
+                );
+                xml.close("style:style");
+            }
+            for (column, width) in styles.columns.iter().enumerate() {
                 let name = format!("{table}.C{}", column + 1);
                 let width = length(*width);
                 xml.open(
@@ -168,7 +218,7 @@ impl Styles {
                 );
                 xml.close("style:style");
             }
-            for (look_at, look) in looks.iter().enumerate() {
+            for (look_at, look) in styles.looks.iter().enumerate() {
                 let name = format!("{table}.S{}", look_at + 1);
                 xml.open(
                     "style:style",

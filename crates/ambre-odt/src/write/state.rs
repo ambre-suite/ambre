@@ -9,7 +9,7 @@ use ambre_opc::PartBytes;
 
 use crate::write::inlines::TextState;
 use crate::write::parts::HEADINGS;
-use crate::write::styles::{CellLook, ParagraphStyle, Styles};
+use crate::write::styles::{CellLook, ParagraphStyle, Styles, TableStyles};
 use crate::xml::XmlWriter;
 
 /// The walk of one part: its blocks into XML, its automatic styles beside.
@@ -253,12 +253,27 @@ impl<'a> Writer<'a> {
                 looks.push(look);
             }
         }
-        self.styles
-            .tables
-            .push((table.columns.clone(), looks.clone()));
+        // Each height a row keeps at least is one row style
+        // (`ambre-spec-prose-table-configuration.md section 3`).
+        let mut heights = Vec::new();
+        for height in table.rows.iter().filter_map(|row| row.min_height) {
+            if !heights.contains(&height) {
+                heights.push(height);
+            }
+        }
+        self.styles.tables.push(TableStyles {
+            place: table.place,
+            columns: table.columns.clone(),
+            heights: heights.clone(),
+            looks: looks.clone(),
+        });
         let name = format!("Table{}", self.styles.tables.len());
         let mut xml = XmlWriter::fragment();
-        xml.open("table:table", &[("table:name", &name)]);
+        let mut attrs = vec![("table:name", name.as_str())];
+        if table.place != ambre_docx::model::TablePlace::Left && !table.columns.is_empty() {
+            attrs.push(("table:style-name", name.as_str()));
+        }
+        xml.open("table:table", &attrs);
         if table.columns.is_empty() {
             let count = table
                 .rows
@@ -297,7 +312,14 @@ impl<'a> Writer<'a> {
                 self.emit(xml);
             }
             let mut xml = XmlWriter::fragment();
-            xml.open("table:table-row", &[]);
+            let row_style = row
+                .min_height
+                .and_then(|height| heights.iter().position(|held| *held == height))
+                .map(|at| format!("{name}.R{}", at + 1));
+            match &row_style {
+                Some(style) => xml.open("table:table-row", &[("table:style-name", style)]),
+                None => xml.open("table:table-row", &[]),
+            }
             self.emit(xml);
             let mut column = 0_usize;
             for cell in &row.cells {
