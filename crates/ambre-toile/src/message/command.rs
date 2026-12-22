@@ -69,7 +69,7 @@ pub enum ToileCommand {
         /// A request token the engine echoes in `ElementCreated`. The view
         /// then claims the element this command created and no other. A
         /// deferred open reads it (`TOILE-UI-194`), and so does the wait on
-        /// its frame (`TOILE-UI-463`). `None` when the sender awaits no reply.
+        /// its frame (`TOILE-UI-464`). `None` when the sender awaits no reply.
         correlate: Option<ambre_bus::token::Token<ElementCreation>>,
     },
     MoveElements {

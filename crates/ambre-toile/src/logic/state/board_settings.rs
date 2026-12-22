@@ -58,7 +58,9 @@ impl ToileState {
         self.doc
             .set_next_commit_origin(ambre_core::crdt::CommitOrigin::Load.as_str());
         self.doc.commit();
-        self.emit_with_update(Vec::new())
+        // The unit is read off each frame, so the write answers one
+        // (`TOILE-UI-463`).
+        self.emit_with_update(vec![self.viewport_event()])
     }
 
     /// Whether the board asks its gestures to land on the grid. A register
@@ -106,6 +108,9 @@ impl ToileState {
             _ => return ToileOutcome::display_only(Vec::new()),
         };
         self.doc.commit();
-        self.emit_with_update(Vec::new())
+        // The view reads the snap and the ground off each frame. A write
+        // that answers none leaves the panel and every gesture on the old
+        // value until the next pan or zoom (`TOILE-UI-463`).
+        self.emit_with_update(vec![self.viewport_event()])
     }
 }

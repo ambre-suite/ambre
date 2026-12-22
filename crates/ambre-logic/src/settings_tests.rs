@@ -245,3 +245,117 @@ fn an_imported_delta_is_never_sent_back() {
     let (_, mut phone) = two_devices();
     assert!(phone.flush().is_none());
 }
+
+/// `SETTINGS-068`: two devices that mute or hide two channels
+/// apart both keep each choice, since each channel is its own entry. One
+/// channel changed on both converges on one value.
+#[test]
+fn two_devices_that_mute_and_hide_two_channels_apart_keep_both() {
+    use ambre_client_core::{ChannelVisibility, Muting, NotifyLevel};
+    let (busy, old, shared) = (
+        Id::<Channel>::mint(),
+        Id::<Channel>::mint(),
+        Id::<Channel>::mint(),
+    );
+    let (mut laptop, mut phone) = two_devices();
+    laptop
+        .apply(&SettingChange::ChannelLevel(busy, NotifyLevel::Mentions))
+        .expect("a mute");
+    phone
+        .apply(&SettingChange::ChannelVisibility(
+            old,
+            ChannelVisibility::Hidden,
+        ))
+        .expect("a hide");
+    laptop
+        .apply(&SettingChange::ChannelLevel(shared, NotifyLevel::Mentions))
+        .expect("a mute");
+    phone
+        .apply(&SettingChange::ChannelLevel(shared, NotifyLevel::All))
+        .expect("an unmute");
+    sync(&mut laptop, &mut phone);
+    sync(&mut phone, &mut laptop);
+    let (on_laptop, on_phone) = (laptop.channel_prefs(), phone.channel_prefs());
+    assert_eq!(on_laptop, on_phone);
+    assert_eq!(on_laptop.muting(busy), Muting::Muted);
+    assert_eq!(on_laptop.level(busy), Some(NotifyLevel::Mentions));
+    assert_eq!(on_laptop.visibility(old), ChannelVisibility::Hidden);
+    assert_eq!(on_laptop.level(old), None, "a hide sets no level");
+    assert_eq!(on_laptop.visibility(busy), ChannelVisibility::Shown);
+    assert!(on_laptop.level(shared).is_some(), "one value wins");
+    assert_eq!(laptop.settings().murmure_channels, on_laptop);
+}
+
+/// `SETTINGS-038`, `SETTINGS-021`: a channel entry of a word this release
+/// does not know reads as unset, and a channel write keeps it.
+#[test]
+fn an_unknown_channel_word_reads_as_unset_and_survives() {
+    let channel = Id::<Channel>::mint();
+    let level = ambre_client_core::channel_settings::catalogue::CHANNEL_LEVEL;
+    let mut settings = SettingsDoc::create();
+    settings.write_raw(
+        SettingsSection::Murmure,
+        level.key(channel).as_str(),
+        "loud",
+    );
+    assert_eq!(settings.channel_prefs().level(channel), None);
+    let other = Id::<Channel>::mint();
+    settings
+        .apply(&SettingChange::ChannelLevel(
+            other,
+            ambre_client_core::NotifyLevel::Mentions,
+        ))
+        .expect("a write");
+    assert!(settings.holds(SettingsSection::Murmure, level.key(channel).as_str()));
+}
+
+/// `SETTINGS-059`: a channel changed twice holds one entry, and two channels
+/// hold two.
+#[test]
+fn held_changes_keep_one_entry_per_channel_and_kind() {
+    use ambre_client_core::{ChannelVisibility, NotifyLevel};
+    let (one, two) = (Id::<Channel>::mint(), Id::<Channel>::mint());
+    let mut held = HeldChanges::default();
+    held.push(SettingChange::ChannelLevel(one, NotifyLevel::Mentions));
+    held.push(SettingChange::ChannelLevel(two, NotifyLevel::Mentions));
+    held.push(SettingChange::ChannelVisibility(
+        one,
+        ChannelVisibility::Hidden,
+    ));
+    held.push(SettingChange::ChannelLevel(one, NotifyLevel::All));
+    assert_eq!(
+        held.take().collect::<Vec<_>>(),
+        vec![
+            SettingChange::ChannelLevel(two, NotifyLevel::Mentions),
+            SettingChange::ChannelVisibility(one, ChannelVisibility::Hidden),
+            SettingChange::ChannelLevel(one, NotifyLevel::All),
+        ]
+    );
+}
+
+/// `SETTINGS-006`: a user who mutes and hides a thousand channels keeps the
+/// settings document within its byte budget.
+#[test]
+fn a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget() {
+    use ambre_client_core::{ChannelVisibility, NotifyLevel};
+    const BUDGET: usize = 256 * 1024;
+    let mut settings = SettingsDoc::create();
+    for _ in 0..1000 {
+        let channel = Id::<Channel>::mint();
+        settings
+            .apply(&SettingChange::ChannelLevel(channel, NotifyLevel::Mentions))
+            .expect("a mute");
+        settings
+            .apply(&SettingChange::ChannelVisibility(
+                channel,
+                ChannelVisibility::Hidden,
+            ))
+            .expect("a hide");
+    }
+    let snapshot = settings.snapshot().expect("a snapshot");
+    assert!(
+        snapshot.as_bytes().len() < BUDGET,
+        "{} bytes",
+        snapshot.as_bytes().len()
+    );
+}

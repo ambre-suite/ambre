@@ -83,10 +83,17 @@ use ambre_core::{Slant, Weight, Wrapping};
 pub use ambre_core::{Strikethrough, Underline};
 
 impl Decoration {
-    /// The lines the style of `content` asks for.
+    /// The lines the style of `content` asks for. A cell that shows a web
+    /// address is a link and reads as one, underlined whatever its style
+    /// (`TRAME-UI-216`). The screen and the printed page both ask here.
     pub fn of(content: &CellContent<'_>) -> Self {
+        let underline = if ambre_core::link::is_web_address(content.text.trim()) {
+            Underline::Underlined
+        } else {
+            content.underline
+        };
         Self {
-            underline: content.underline,
+            underline,
             strikethrough: content.strikethrough,
         }
     }

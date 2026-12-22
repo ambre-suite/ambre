@@ -118,7 +118,7 @@ pub(crate) async fn deselect(page: &Page) {
 /// no frame runs between them. The drag still draws the rectangle. Driven
 /// input cannot show this: the driver lets a frame pass between two ticks.
 ///
-/// `TOILE-UI-464`: the `v` key and the click ride the same task, before the
+/// `TOILE-UI-465`: the `v` key and the click ride the same task, before the
 /// Logic thread answers the creation. The click waits for the frame that
 /// holds the rectangle, and selects it. A click sent by the driver after the
 /// script raced that frame, and missed the rectangle now and then.

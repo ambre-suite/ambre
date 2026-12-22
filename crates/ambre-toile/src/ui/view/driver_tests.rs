@@ -3767,6 +3767,44 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     assert_eq!(free_large.x, free.x + 10.0);
 }
 
+/// `TOILE-UI-463`: a write of the board section reaches the view with no
+/// re-cull. The panel turns the snap on, and the next frame carries it.
+/// The panel then reads On, and a gesture lands on the grid. The ground
+/// takes the same path. Before the fix the write answered
+/// no frame, so the view kept the snap off until a pan or a zoom.
+#[test]
+fn a_board_write_reaches_the_view_without_a_recull() {
+    use crate::message::{BoardEdit, BoardGround, GridSnap};
+    let mut wired = Wired::selecting(1);
+    wired.pump();
+    assert_eq!(wired.rig.view.board_look().snap, GridSnap::Free);
+    assert!(
+        wired
+            .rig
+            .view
+            .send_edit(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)))
+    );
+    assert!(wired.pump(), "the snap is a write of the board");
+    assert_eq!(
+        wired.rig.view.board_look().snap,
+        GridSnap::Snapped,
+        "the panel reads the snap it wrote"
+    );
+    assert!(
+        wired.rig.view.snap_step().is_some(),
+        "a gesture lands on the grid"
+    );
+    let tint = BoardGround::Tint(ambre_core::Rgba::from_bits(0xFFFF_FFFF));
+    assert!(
+        wired
+            .rig
+            .view
+            .send_edit(ToileCommand::EditBoard(BoardEdit::Ground(tint)))
+    );
+    assert!(wired.pump(), "the ground is a write of the board");
+    assert_eq!(wired.rig.view.board_look().ground, tint);
+}
+
 /// `TOILE-UI-434`, `CHROME-277`: the Snap toggle of the status bar turns
 /// the snap off for this user and writes nothing; the board still snaps.
 /// A second press turns it back on.
@@ -4150,7 +4188,7 @@ fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::Eleme
     })
 }
 
-/// `TOILE-UI-463`: a shape drawn with the tool stays on screen from its
+/// `TOILE-UI-464`: a shape drawn with the tool stays on screen from its
 /// release until the frame that holds it lands. The release used to clear
 /// the draft at once, and the board showed nothing for the Logic round trip.
 #[test]
@@ -4189,7 +4227,7 @@ fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
     );
 }
 
-/// `TOILE-UI-464`: a press that comes before the frame of a creation waits
+/// `TOILE-UI-465`: a press that comes before the frame of a creation waits
 /// for it, so it selects the shape the user just drew. The belt flake of
 /// `a_tool_key_arms_the_press_that_follows_it` was this press, read
 /// against a board that did not hold the shape yet.
@@ -4214,7 +4252,7 @@ fn a_press_after_a_creation_waits_for_its_frame() {
     assert_eq!(rig.view.selection, vec![eid("s")]);
 }
 
-/// `TOILE-UI-464`: a creation the Logic thread refuses, or leaves
+/// `TOILE-UI-465`: a creation the Logic thread refuses, or leaves
 /// unanswered past the wait, gives the deferred input back to the board.
 #[test]
 fn an_unanswered_creation_gives_the_input_back() {

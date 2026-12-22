@@ -71,7 +71,7 @@ impl ToileView {
             }
             ToolOutcome::Command(mut cmd) => {
                 // Every creation carries a token, so its reply names it: the
-                // draft holds until that reply's frame (`TOILE-UI-463`).
+                // draft holds until that reply's frame (`TOILE-UI-464`).
                 let landing = self.stamp_creation(&mut cmd, self.preview.clone());
                 // A Sticky / Text placement opens the inline editor on the new
                 // element once its id comes back via `ElementCreated`

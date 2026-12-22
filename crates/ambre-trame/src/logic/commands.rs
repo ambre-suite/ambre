@@ -275,6 +275,10 @@ impl TrameState {
             TrameCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
             TrameCommand::MoveSheet { sheet_id, to_index } => self.move_sheet(&sheet_id, to_index),
             TrameCommand::DeleteSheet { sheet_id } => self.delete_sheet(&sheet_id),
+            TrameCommand::SetSheetVisibility {
+                sheet_id,
+                visibility,
+            } => self.set_sheet_visibility(&sheet_id, visibility),
             TrameCommand::SortRange {
                 sheet_id,
                 rect,
@@ -471,7 +475,7 @@ impl TrameState {
         written: &super::remote::Imported,
         order: &[Id<Sheet>],
     ) -> TrameOutcome {
-        self.leave_a_deleted_sheet(order);
+        self.leave_an_unshown_sheet(order);
         let carries = self.history_carries(written);
         tracing::debug!("[Logic] {step:?} applied, carried: {carries}");
         let mut outcome = if carries {

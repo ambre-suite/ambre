@@ -381,10 +381,10 @@ pub struct ToileView {
     pub(super) gesture_commit_pending: bool,
 
     /// The creation sent and not yet shown: its draft stays on screen and
-    /// the board input waits behind it (`TOILE-UI-463`, `TOILE-UI-464`).
+    /// the board input waits behind it (`TOILE-UI-464`, `TOILE-UI-465`).
     pub(super) landing: Option<super::landing::Landing>,
     /// The input a landed creation released, handed to the board in order
-    /// once the frame's drain ends (`TOILE-UI-464`).
+    /// once the frame's drain ends (`TOILE-UI-465`).
     pub(super) replay: std::collections::VecDeque<InputEvent>,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so

@@ -1097,7 +1097,7 @@ fn a_thread_opens_once_its_header_names_the_root_that_names_it() {
         .expect("a remote reply");
     assert!(matches!(
         &events[0],
-        MurmureEvent::ThreadMessages { root: r, thread: t, messages } if *r == root && *t == thread && messages.len() == 1
+        MurmureEvent::ThreadMessages { root: r, thread: t, messages, .. } if *r == root && *t == thread && messages.len() == 1
     ));
     assert!(matches!(
         &events[1],
@@ -1193,6 +1193,56 @@ fn a_mention_in_a_held_thread_counts_past_its_read_cursor() {
     let segment = state.active_id().document_id();
     assert_eq!(
         state.thread_mentions(segment, Seq::<Relay>::ZERO, alice),
+        Err(MurmureError::NotHeld(segment))
+    );
+}
+
+// --- MURMURE-914 ---
+
+/// The first unread reply of a thread is the first past its read cursor
+/// that another member wrote, and only a held thread has one.
+#[test]
+fn the_first_unread_reply_is_the_first_past_the_thread_cursor_by_another() {
+    let (alice, bob) = (Id::<User>::mint(), Id::<User>::mint());
+    let mut state = channel_with(&["root"], alice);
+    let root = message_at(&state, 0).id;
+    let (thread, _, _) = threaded(&mut state, root);
+    let sent = [("one", bob), ("mine", alice), ("two", bob)];
+    for (seq, (text, from)) in (4..).zip(sent) {
+        let replied = state
+            .reply(
+                root,
+                &draft(text),
+                from,
+                NOW,
+                crate::message::ReplyEcho::ThreadOnly,
+            )
+            .expect("reply");
+        // The relay numbers each reply with its echo.
+        state
+            .apply_signed(
+                thread,
+                Seq::<Relay>::new(seq),
+                &replied.reply.delta,
+                signer(&state, thread, from),
+            )
+            .expect("echo");
+    }
+    let Some(MurmureEvent::ThreadMessages { messages, .. }) = state.thread_view(thread) else {
+        panic!("the thread's replies");
+    };
+    let id_of = |text: &str| messages.iter().find(|m| m.text == text).map(|m| m.id);
+    let first = |read: u64| state.first_unread_reply(thread, Seq::<Relay>::new(read), alice);
+    assert_eq!(first(3), Ok(id_of("one")));
+    assert_eq!(
+        first(4),
+        Ok(id_of("two")),
+        "the reader's own reply is never the first unread"
+    );
+    assert_eq!(first(6), Ok(None), "every reply read");
+    let segment = state.active_id().document_id();
+    assert_eq!(
+        state.first_unread_reply(segment, Seq::<Relay>::ZERO, alice),
         Err(MurmureError::NotHeld(segment))
     );
 }

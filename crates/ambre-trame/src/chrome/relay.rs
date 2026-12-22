@@ -12,7 +12,9 @@
 // only sends it to the routed document.
 // ============================================================================
 
-use crate::message::{FilterKind, SheetName, SheetTab, StylePatch, TrameCommand, TrameEvent};
+use crate::message::{
+    FilterKind, SheetName, SheetTab, SheetVisibility, StylePatch, TrameCommand, TrameEvent,
+};
 use ambre_bus::{Embed, UiEvent};
 use ambre_core::id::{Id, Sheet};
 use leptos::prelude::*;
@@ -47,6 +49,8 @@ pub enum TrameIntent {
     RenameSheet(Id<Sheet>, SheetName),
     /// Delete a sheet.
     DeleteSheet(Id<Sheet>),
+    /// Hide or show a sheet's tab.
+    SetSheetVisibility(Id<Sheet>, SheetVisibility),
     /// Move a sheet to another position.
     ReorderSheet(ReorderSheet),
 }
@@ -65,6 +69,9 @@ pub struct TrameRelay {
     /// filter flag and the find counter are the view's to publish: it keeps
     /// each of them (`UI-THREAD-003`).
     pub sheets: RwSignal<Vec<SheetTab>>,
+    /// The hidden sheets, in tab order, which the tab menu offers to show
+    /// (`TRAME-UI-215`).
+    pub hidden_sheets: RwSignal<Vec<SheetTab>>,
     /// The aggregates of a multi-cell selection (`trame-status-bar`).
     pub sel_stats: RwSignal<Option<SelStats>>,
     /// The workbook's locale and the reader's half, which the status bar and
@@ -104,6 +111,12 @@ impl TrameRelay {
                 TrameCommand::RenameSheet { sheet_id, name }
             }
             TrameIntent::DeleteSheet(sheet_id) => TrameCommand::DeleteSheet { sheet_id },
+            TrameIntent::SetSheetVisibility(sheet_id, visibility) => {
+                TrameCommand::SetSheetVisibility {
+                    sheet_id,
+                    visibility,
+                }
+            }
             TrameIntent::ReorderSheet(req) => TrameCommand::MoveSheet {
                 sheet_id: req.id,
                 to_index: req.to_index,
@@ -143,7 +156,10 @@ impl TrameRelay {
                 self.filter_popover.set(None);
             }
             // The view publishes the active sheet it adopts.
-            TrameEvent::SheetList { sheets, .. } => self.sheets.set(sheets.clone()),
+            TrameEvent::SheetList { sheets, hidden, .. } => {
+                self.sheets.set(sheets.clone());
+                self.hidden_sheets.set(hidden.clone());
+            }
             TrameEvent::LocaleState { document, reader } => {
                 self.locale.set(Some(crate::ui::locale::LocaleView {
                     document: document.clone(),

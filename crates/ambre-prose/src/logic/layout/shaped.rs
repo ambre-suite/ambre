@@ -199,6 +199,15 @@ impl ShapedLayout {
         Some((cell, run))
     }
 
+    /// The table that holds text block `block`, the cell of its shape that
+    /// holds it, and its place in that cell.
+    #[must_use]
+    pub fn cell_at(&self, block: &TreeID) -> Option<(TreeID, Pos<ShapeCell>, Pos<CellBlock>)> {
+        self.cells
+            .get(block)
+            .map(|at| (at.table, at.cell, at.block))
+    }
+
     /// The same layout, read as the window `window` describes.
     #[must_use]
     pub fn with_window(mut self, window: Window) -> Self {

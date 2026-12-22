@@ -494,6 +494,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |id| trame(TrameIntent::DeleteSheet(id))
     });
+    let on_sheet_visibility = Callback::new({
+        let trame = trame.clone();
+        move |(id, visibility)| trame(TrameIntent::SetSheetVisibility(id, visibility))
+    });
     let on_sheet_reorder = Callback::new(move |req| trame(TrameIntent::ReorderSheet(req)));
 
     // The menu layout follows the right-click scope the view published
@@ -726,6 +730,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 .map(|settings| settings.panel_side)
                 .unwrap_or_default()
         });
+        let channel_prefs = Signal::derive(move || {
+            account_settings
+                .with(|settings| settings.as_ref().map(|s| s.murmure_channels.clone()))
+                .unwrap_or_default()
+        });
+        let on_setting = super::super::panel::setting_sender(to_logic.clone());
         view! {
             <MurmureShell
                 relay=murmure_relay
@@ -734,6 +744,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 cover=shell_cover
                 sidebar_open=sidebar_open
                 panel_side=panel_side
+                channel_prefs=channel_prefs
+                on_setting=on_setting
             >
                 {header.clone()}
             </MurmureShell>
@@ -826,11 +838,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             tabs=move || view! {
                                 <trame_chrome::SheetTabs
                                     sheets=sheets
+                                    hidden=trame_relay.hidden_sheets
                                     active=active_sheet
                                     on_activate=on_sheet_activate
                                     on_create=on_sheet_create
                                     on_rename=on_sheet_rename
                                     on_delete=on_sheet_delete
+                                    on_visibility=on_sheet_visibility
                                     on_reorder=on_sheet_reorder
                                 />
                             }

@@ -1,6 +1,6 @@
 //! The creation in flight: its draft stays on screen, and the board input
-//! waits, until the frame that holds the new element lands (`TOILE-UI-463`,
-//! `TOILE-UI-464`).
+//! waits, until the frame that holds the new element lands (`TOILE-UI-464`,
+//! `TOILE-UI-465`).
 
 use super::*;
 use ambre_core::{FracMs, TimeSpan};
@@ -113,7 +113,7 @@ impl ToileView {
         Some((token, draft))
     }
 
-    /// Hold a sent creation until its frame lands (`TOILE-UI-463`).
+    /// Hold a sent creation until its frame lands (`TOILE-UI-464`).
     pub(super) fn await_landing(
         &mut self,
         token: ambre_bus::Token<ElementCreation>,
@@ -136,7 +136,7 @@ impl ToileView {
         self.overlay_dirty = true;
     }
 
-    /// Defer `ev` while a creation waits on its frame (`TOILE-UI-464`).
+    /// Defer `ev` while a creation waits on its frame (`TOILE-UI-465`).
     /// Answers `Yes` when the queue took the event. A full queue ends the
     /// wait, and the event then goes to the board.
     pub(super) fn defer_input(&mut self, ev: &InputEvent) -> Consumed {

@@ -38,7 +38,7 @@ impl ToileView {
         }
 
         // The input a landed creation held goes to the board now, which
-        // holds the new element (`TOILE-UI-464`).
+        // holds the new element (`TOILE-UI-465`).
         self.replay_input();
 
         // Apply any context-menu command the shell forwarded this frame
@@ -399,7 +399,7 @@ impl ToileView {
             return Consumed::Yes;
         }
         // A creation the board does not show yet holds the input behind it,
-        // so a press reads a board that holds the new element (`TOILE-UI-464`).
+        // so a press reads a board that holds the new element (`TOILE-UI-465`).
         if self.defer_input(ev).is_yes() {
             return Consumed::Yes;
         }
