@@ -95,14 +95,17 @@ impl ImportStyles {
                 written.push((id, entry));
             }
         }
-        // The parent a style names must be one the document will hold.
+        // The parent and the next style a style names must be ones the
+        // document will hold (`PROSE-STYLE-038`).
+        let held = |id: &StyleId| {
+            BuiltInStyle::of(id).is_some() || file.contains_key(id) || sheet.get(id).is_some()
+        };
         for (_, entry) in &mut written {
-            if entry
-                .based_on
-                .as_ref()
-                .is_some_and(|parent| !file.contains_key(parent) && sheet.get(parent).is_none())
-            {
+            if entry.based_on.as_ref().is_some_and(|parent| !held(parent)) {
                 entry.based_on = None;
+            }
+            if entry.next.as_ref().is_some_and(|next| !held(next)) {
+                entry.next = None;
             }
         }
         let named = file
@@ -260,6 +263,7 @@ fn entry_of(style: &WordStyle) -> NamedStyle {
         name: (!style.name.is_empty()).then(|| Opaque::new(style.name.clone())),
         kind,
         based_on: style.based_on.clone().map(StyleId::new),
+        next: style.next.clone().map(StyleId::new),
         overrides: (kind == StyleKind::Paragraph)
             .then(|| built_in_of(&style.id))
             .flatten(),
@@ -387,6 +391,13 @@ pub(super) fn word_styles(sheet: &StyleSheet) -> Vec<WordStyle> {
                 }
             }),
             linked: None,
+            next: style.next.as_ref().and_then(|next| {
+                if BuiltInStyle::of(next).is_some() {
+                    Some(next.as_str().to_owned())
+                } else {
+                    sheet.live_of(next).map(|n| n.as_str().to_owned())
+                }
+            }),
             paragraph: format_of(&style.paragraph),
             run: run_format_of(&style.marks),
         })

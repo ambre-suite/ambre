@@ -5862,3 +5862,6 @@ ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit |
 ambre-prose | src/ui/format_source.rs | crate::ui::format_source | inherited_from() | ret | Option<String>	free-text	The name of what gives a field of the edit view, as a person reads it.
 ambre-chrome | src/controls/kinds.rs | crate::controls::kinds | ChoiceLook::css_size() | ret | Option<String>	foreign-api	A CSS font-size value, which the DOM takes as a string.
 ambre-prose | src/chrome/panel_styles.rs | crate::chrome::panel_styles | face_of() | ret | Option<&'static str>	foreign-api	A CSS font-family stack, which the DOM takes as a string.
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.next | field | Option<String>	foreign-api	the style id of the next style, as the file spells it
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.next | field | Option<String>	foreign-api	the style id of the next style, as the file spells it, around its parse
+ambre-odt | src/read/state.rs | crate::read::state | StyleDef.next | field | Option<String>	foreign-api	the style name of the next style, as the file spells it, around its parse

@@ -51,6 +51,9 @@ pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
         if let Some(parent) = &style.based_on {
             xml.empty("w:basedOn", &[("w:val", parent)]);
         }
+        if let Some(next) = &style.next {
+            xml.empty("w:next", &[("w:val", next)]);
+        }
         if let Some(linked) = &style.linked {
             xml.empty("w:link", &[("w:val", linked)]);
         }

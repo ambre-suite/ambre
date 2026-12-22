@@ -45,6 +45,10 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .child(Ns::W, "basedOn")
                     .and_then(|b| b.w_attr("val"))
                     .map(str::to_owned),
+                next: style
+                    .child(Ns::W, "next")
+                    .and_then(|n| n.w_attr("val"))
+                    .map(str::to_owned),
                 outline: paragraph
                     .and_then(|p| p.child(Ns::W, "outlineLvl"))
                     .and_then(|o| o.w_attr("val"))
@@ -182,6 +186,7 @@ pub(super) fn word_styles(styles: &BTreeMap<String, StyleDef>) -> Vec<WordStyle>
                 kind: def.kind?,
                 based_on: def.based_on.clone(),
                 linked: def.linked.clone(),
+                next: def.next.clone(),
                 paragraph: ParagraphFormat {
                     align: def.paragraph.align.or(def.align),
                     ..def.paragraph

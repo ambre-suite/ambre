@@ -73,6 +73,10 @@ impl Reader {
                     parent: style
                         .attr(Ns::Style, "parent-style-name")
                         .map(str::to_owned),
+                    next: style
+                        .attr(Ns::Style, "next-style-name")
+                        .filter(|next| *next != name)
+                        .map(str::to_owned),
                     automatic,
                     outline: style
                         .attr(Ns::Style, "default-outline-level")
@@ -138,21 +142,25 @@ impl Reader {
         None
     }
 
-    /// The named styles of the model: each one the text names, with each
-    /// style it derives from, sorted by name. The writer's own stay out.
+    /// The named styles of the model, sorted by name: each one the text
+    /// names, each style it derives from, and the style it names next. The
+    /// writer's own stay out.
     pub(super) fn word_styles(&self) -> Vec<ambre_docx::model::WordStyle> {
         let mut keys = std::collections::BTreeSet::new();
-        for (family, name) in &self.used {
-            let mut next = Some(name.clone());
+        let mut pending: Vec<(Family, String)> = self.used.iter().cloned().collect();
+        while let Some((family, name)) = pending.pop() {
+            let mut next = Some(name);
             for _ in 0..MAX_CHAIN {
                 let Some(at) = next.take() else { break };
-                let key = (*family, at);
+                let key = (family, at);
                 let Some(def) = self.styles.get(&key) else {
                     break;
                 };
                 if def.automatic || self.own.contains(&key) || !keys.insert(key) {
                     break;
                 }
+                // The style of the paragraph after it travels with it.
+                pending.extend(def.next.clone().map(|after| (family, after)));
                 next.clone_from(&def.parent);
             }
         }
@@ -178,6 +186,7 @@ impl Reader {
             kind,
             based_on: def.parent.clone(),
             linked: None,
+            next: def.next.clone(),
             paragraph: if kind == ambre_docx::model::WordStyleKind::Paragraph {
                 def.format
             } else {

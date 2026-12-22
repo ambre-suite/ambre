@@ -124,3 +124,76 @@ fn a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent() {
         );
     }
 }
+
+/// What each style of `state` reads as in a file. That is its name and its
+/// kind, the names of its parent and of its next style, and its fields.
+fn named_styles(state: &ProseState) -> Vec<String> {
+    let sheet = read_sheet(&state.doc, &state.roots);
+    let name_of = |id: &crate::message::StyleId| {
+        sheet
+            .get(id)
+            .and_then(|style| style.name.as_ref().map(|n| n.as_str().to_owned()))
+            .unwrap_or_else(|| id.as_str().to_owned())
+    };
+    let mut out: Vec<String> = sheet
+        .live()
+        .filter(|(_, style)| style.overrides.is_none())
+        .map(|(id, style)| {
+            format!(
+                "{} {:?} parent={:?} next={:?} {:?} {:?}",
+                name_of(id),
+                style.kind,
+                style.based_on.as_ref().map(name_of),
+                style.next.as_ref().map(name_of),
+                style.paragraph,
+                style.marks,
+            )
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// `PROSE-STYLE-033`, `PROSE-STYLE-034`, `PROSE-STYLE-038`. A style a user
+/// made reads back from a Word and an OpenDocument file. It keeps its name,
+/// its parent, its next style and its fields.
+#[test]
+fn a_style_a_user_made_reads_back_with_its_parent_next_and_fields() {
+    use crate::logic::document::mark::MarkRoot;
+    use crate::message::{ParagraphStyle, StyleEdit};
+    for (export_as, import_as) in formats() {
+        let (mut state, first, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let lead = made_style(&mut state, anchor, focus, "Lead");
+        state.handle_command(ProseCommand::CreateStyleFromSelection {
+            anchor,
+            focus: anchor,
+            name: Opaque::new("Aside".to_owned()),
+            kind: StyleKind::Paragraph,
+        });
+        let aside = state.style_of(&first).expect("the first block names Aside");
+        for (style, edit) in [
+            (lead.clone(), StyleEdit::SetNext(Some(aside.clone()))),
+            (
+                aside.clone(),
+                StyleEdit::SetMark {
+                    key: MarkRoot::Bold.key(),
+                    value: None,
+                },
+            ),
+            (
+                aside.clone(),
+                StyleEdit::SetParagraph(ParagraphStyle {
+                    space_after: Some(ambre_core::PrintLength::new(6.0)),
+                    ..ParagraphStyle::default()
+                }),
+            ),
+        ] {
+            state.handle_command(ProseCommand::EditStyle { style, edit });
+        }
+        let before = named_styles(&state);
+        assert!(before.iter().any(|s| s.contains("next=Some(\"Aside\")")));
+        let again = imported(export(&mut state, export_as), import_as);
+        assert_eq!(named_styles(&again), before, "{import_as:?}");
+    }
+}

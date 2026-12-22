@@ -86,6 +86,9 @@ pub struct WordStyle {
     pub based_on: Option<String>,
     /// The `w:styleId` of the style of the other kind this one is linked to.
     pub linked: Option<String>,
+    /// The `w:styleId` of the style the paragraph after this one takes:
+    /// `w:next`.
+    pub next: Option<String>,
     pub paragraph: ParagraphFormat,
     /// The run format the style sets, its parents left out.
     pub run: RunFormat,
@@ -99,6 +102,7 @@ impl fmt::Debug for WordStyle {
             .field("kind", &self.kind)
             .field("based_on", &self.based_on.as_ref().map(Redacted::new))
             .field("linked", &self.linked.as_ref().map(Redacted::new))
+            .field("next", &self.next.as_ref().map(Redacted::new))
             .field("paragraph", &self.paragraph)
             .field("run", &self.run)
             .finish()

@@ -212,6 +212,9 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
         if let Some(parent) = &style.based_on {
             attrs.push(("style:parent-style-name", parent));
         }
+        if let Some(next) = &style.next {
+            attrs.push(("style:next-style-name", next));
+        }
         xml.open("style:style", &attrs);
         if style.kind == WordStyleKind::Paragraph {
             paragraph_properties(xml, &style.paragraph);

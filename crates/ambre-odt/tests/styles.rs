@@ -79,6 +79,26 @@ fn a_document_with_its_own_styles_reads_back_whole() {
     assert_eq!(decoded.document, document.renumbered());
 }
 
+/// `PROSE-STYLE-034`, `PROSE-STYLE-038`: the next style a style names reads
+/// back, and travels with it even when no paragraph names it.
+#[test]
+fn the_next_style_a_style_names_reads_back_with_it() {
+    let document = WordDocument {
+        styles: vec![
+            style("Aside", WordStyleKind::Paragraph),
+            WordStyle {
+                next: Some("Aside".to_owned()),
+                ..style("Lead", WordStyleKind::Paragraph)
+            },
+        ],
+        body: vec![named(Some("Lead"), Run::plain("Lead"))],
+        ..WordDocument::default()
+    };
+    let bytes = ambre_odt::write(&document).expect("writes");
+    let decoded = ambre_odt::read(bytes.as_bytes()).expect("reads");
+    assert_eq!(decoded.document, document.renumbered());
+}
+
 /// `PROSE-IO-145`: a style the text names inside a note alone stays out of
 /// the list, and the note's paragraph names none. The form keeps the runs of
 /// a note alone.
