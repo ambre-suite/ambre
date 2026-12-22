@@ -586,6 +586,31 @@
 | the encoder in the Logic thread | -- | -- | refused: the thread parks between its passes and runs no promise |
 | `wasm-opt` | -- | -- | refused before, see below: the brotli download grows |
 
+* **The ceiling of Main is 12 450 000 by a ruling of the owner of 2026-12-22.** The MVP batch of
+  that day took Main over 11 960 000. It holds the drop caps, the ruler, the spelling and the
+  formatting marks of Prose, the table configuration and the style management. It also holds the
+  catalogue of words, the avatars and the push notifications.
+
+  No cut was tried first. A lazy
+  module stays rejected, as the alternatives of this section state. The first download stays
+  under its budget of 4 000 000 brotli bytes. The row Main back under its first ceiling owes the
+  return to 11 960 000 (`ambre-roadmap.md`).
+
+  Each figure is `just size` on the session container, over the integration branch. With the
+  lanes of the batch merged, Main reads 12 628 006 raw bytes on 2026-12-22, 178 006 over this
+  ceiling. The row of the return owes those bytes first.
+
+| Build | Main raw | Change | First download brotli |
+|---|---|---|---|
+| after the first data tools of Trame | 11 951 833 | -- | -- |
+| the Prose lanes and the catalogue of words | 12 048 375 | +96 542 | -- |
+| the avatars and the push notifications | 12 090 650 | +42 275 | -- |
+| the table configuration of Prose | 12 225 543 | +134 893 | -- |
+| the style management of Prose | 12 382 806 | +157 263 | 3 872 161 |
+| the data tools panel of Trame, the presentation of Toile and the call keys | 12 589 302 | +206 496 | 3 920 173 |
+| the style of a list item | 12 589 705 | +403 | 3 920 792 |
+| the end of the data tools of Trame | 12 628 006 | +38 301 | 3 927 484 |
+
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
   home and the sign-in screens still have to fit. Each figure is `just size` on the session

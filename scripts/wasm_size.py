@@ -76,10 +76,12 @@ BUDGET = 4_000_000
 # views. Two cuts then took Main to 11,331,847 on 2026-12-15. It held
 # 11,560,000 by the owner's ruling of that day: the rule of section 5, 2 %
 # above that measure, rounded up to 10,000. The Word layout of Prose took
-# Main to 11,719,856, and it now holds 11,960,000 by the owner's ruling of
-# 2026-12-21, by the same rule (`ambre-spec-budgets.md` section 5).
+# Main to 11,719,856, and it held 11,960,000 by the owner's ruling of
+# 2026-12-21, by the same rule. It now holds 12,450,000 by the owner's ruling
+# of 2026-12-22, for the MVP batch of that day, with a story to bring it back
+# under 11,960,000 (`ambre-spec-budgets.md` section 5).
 CEILINGS = {
-    "Main": 11_960_000,
+    "Main": 12_450_000,
     "Sync": 1_575_000,
 }
 
