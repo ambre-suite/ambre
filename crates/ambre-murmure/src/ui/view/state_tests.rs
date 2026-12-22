@@ -512,6 +512,7 @@ fn the_thread_region_shows_the_thread_through_the_same_list() {
         root: root.id,
         thread,
         messages: replies.to_vec(),
+        first_unread: None,
     };
     send(&page, channel, ev);
     let mut thread_view = page.view.region(ambre_core::Size::new(
@@ -537,6 +538,7 @@ fn the_thread_region_shows_the_thread_through_the_same_list() {
         root: root.id,
         thread,
         messages: vec![message(ada, Instant::<Authored>::new(4), "four")],
+        first_unread: None,
     };
     send(&page, channel, ev);
     page.view.update();
@@ -577,6 +579,82 @@ fn the_unread_line_stays_after_the_channel_is_marked_read() {
     page.pane.set(MurmurePane::Channel { channel, at: None });
     assert!(frame(&mut page.view));
     assert_eq!(line(&page.view), Some(false), "back, all is read");
+}
+
+/// A thread opened on new replies draws the unread line above its first
+/// unread reply, and holds it once the thread is marked read. The channel
+/// beside it draws no line of the thread (`MURMURE-915`).
+#[test]
+fn the_unread_line_of_a_thread_stays_after_the_thread_is_marked_read() {
+    let mut page = page();
+    let channel = Id::<Channel>::mint();
+    let ada = Id::<User>::mint();
+    let root = message(ada, Instant::<Authored>::new(0), "root");
+    let segment = Id::<Segment>::mint();
+    let messages = vec![root.clone()];
+    send(&page, channel, MurmureEvent::Messages { segment, messages });
+    let replies = ["read", "new"].map(|text| message(ada, Instant::<Authored>::new(1), text));
+    let thread = Id::<Document>::mint();
+    let replied = |first_unread| MurmureEvent::ThreadMessages {
+        root: root.id,
+        thread,
+        messages: replies.to_vec(),
+        first_unread,
+    };
+    send(&page, channel, replied(Some(replies[1].id)));
+    let mut thread_view = page.view.region(ambre_core::Size::new(
+        ambre_core::Px::new(300),
+        ambre_core::Px::new(400),
+    ));
+    page.pane.set(MurmurePane::Thread {
+        channel,
+        root: MessageRef {
+            segment,
+            message: root.id,
+        },
+    });
+    let line = |view: &MurmureView| view.last_painted().map(|p| p.line_shown == OnScreen::Shown);
+    assert!(frame(&mut page.view));
+    assert!(frame(&mut thread_view));
+    assert_eq!(line(&thread_view), Some(true));
+    assert_eq!(
+        line(&page.view),
+        Some(false),
+        "the channel keeps its own line"
+    );
+    assert_eq!(
+        reads(&page).1,
+        1,
+        "the last reply shown marks the thread read"
+    );
+
+    // The Logic thread answers the mark read: nothing is unread now.
+    send(&page, channel, replied(None));
+    page.view.update();
+    assert!(frame(&mut thread_view));
+    assert_eq!(line(&thread_view), Some(true), "held while on screen");
+    let up = InputEvent::Key {
+        key: Key::PageUp,
+        mods: ModifierKeys::SHIFT,
+    };
+    assert!(thread_view.handle_input(&up).is_yes());
+    assert_eq!(
+        thread_view.resting_on().map(|(key, _)| key),
+        Some(RowKey::Message(replies[1].id)),
+        "Shift+Page Up rests the thread on its line (`MURMURE-175`)"
+    );
+
+    page.pane.set(MurmurePane::Channel { channel, at: None });
+    assert!(frame(&mut thread_view));
+    page.pane.set(MurmurePane::Thread {
+        channel,
+        root: MessageRef {
+            segment,
+            message: root.id,
+        },
+    });
+    assert!(frame(&mut thread_view));
+    assert_eq!(line(&thread_view), Some(false), "reopened, all is read");
 }
 
 /// Plan a frame and paint it with the faces the page ships, so a point
@@ -1615,6 +1693,7 @@ fn the_thread_takes_the_keys_of_the_channel() {
         root: root.id,
         thread,
         messages: replies.clone(),
+        first_unread: None,
     };
     send(&page, channel, ev);
     let at = MessageRef {
@@ -1675,6 +1754,7 @@ fn the_thread_takes_the_keys_of_the_channel() {
         root: root.id,
         thread,
         messages: vec![message(ada, Instant::<Authored>::new(500), "hello")],
+        first_unread: None,
     };
     send(&page, channel, ev);
     frame(&mut page.view);
@@ -1930,6 +2010,7 @@ fn a_long_press_hands_the_page_its_message_where_it_held() {
         root: root.id,
         thread: Id::<Document>::mint(),
         messages: vec![reply.clone()],
+        first_unread: None,
     };
     send(&page, channel, ev);
     let mut thread_view = page.view.region(ambre_core::Size::new(
@@ -4035,6 +4116,7 @@ fn threaded(channel: Id<Channel>) -> (Page, MurmureView, Id<Message>, Id<Message
             own.clone(),
             message(bob, Instant::<Authored>::new(2), "theirs"),
         ],
+        first_unread: None,
     };
     send(&page, channel, ev);
     let at = MessageRef {
@@ -4760,6 +4842,7 @@ fn a_reply_shows_its_files_as_a_message_does() {
         root: root.id,
         thread: Id::<Document>::mint(),
         messages: vec![reply],
+        first_unread: None,
     };
     send(&page, channel, ev);
     let at = MessageRef {

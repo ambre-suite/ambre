@@ -75,6 +75,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::MoveSheet { .. }
             | Self::SortRange { .. }
             | Self::DeleteSheet { .. }
+            | Self::SetSheetVisibility { .. }
             | Self::ApplyFilter { .. }
             | Self::ClearFilter { .. }
             | Self::Interop(_)

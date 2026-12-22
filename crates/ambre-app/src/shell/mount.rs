@@ -223,6 +223,8 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             filter_popover,
             filter_values,
             sheets,
+            // The tab menu alone reads it, through the relay.
+            hidden_sheets: RwSignal::new(Vec::new()),
             sel_stats,
             locale: trame_locale,
         };

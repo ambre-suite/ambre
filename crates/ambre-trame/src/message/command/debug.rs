@@ -170,6 +170,10 @@ impl std::fmt::Debug for TrameCommand {
                 header,
             } => fields!("SortRange", sheet_id, rect, sort_col, order, header),
             Self::DeleteSheet { sheet_id } => fields!("DeleteSheet", sheet_id),
+            Self::SetSheetVisibility {
+                sheet_id,
+                visibility,
+            } => fields!("SetSheetVisibility", sheet_id, visibility),
             Self::ApplyFilter {
                 sheet_id,
                 col,

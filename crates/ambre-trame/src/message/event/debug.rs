@@ -70,10 +70,11 @@ impl std::fmt::Debug for TrameEvent {
             Self::UndoState { undo, redo } => fields!("UndoState", undo, redo),
             Self::SheetList {
                 sheets,
+                hidden,
                 active,
                 page,
                 frozen,
-            } => fields!("SheetList", sheets, active, page, frozen),
+            } => fields!("SheetList", sheets, hidden, active, page, frozen),
             Self::LocaleState { document, reader } => fields!("LocaleState", document, reader),
             Self::Error { refusal } => fields!("Error", refusal),
             Self::EditTargetMoved { session, row, col } => {

@@ -582,6 +582,17 @@ pub enum TrameCommand {
     /// targeting the gone id resolve to `#REF!`.
     DeleteSheet { sheet_id: Id<Sheet> },
 
+    /// Hide or show `sheet_id`'s tab (`trame-sheets`). A hide writes its key
+    /// in `hidden_sheets` and a show deletes it. A hide of the last shown
+    /// sheet is refused with [`TrameEvent::Error`](super::super::TrameEvent::Error)
+    /// (`TRAME-345`). A hide of the active sheet leaves the reader on a shown
+    /// one (`TRAME-346`), and a show opens the sheet (`TRAME-347`). A no-op if
+    /// the id is unknown or already in that state.
+    SetSheetVisibility {
+        sheet_id: Id<Sheet>,
+        visibility: crate::message::SheetVisibility,
+    },
+
     /// Apply a shared filter to column `col` of `sheet_id` (`trame-shared-filter`). The
     /// filter is stored in the document CRDT (`filters_{sheet}` + `filter_hidden_{sheet}`),
     /// so every collaborator sees the same hidden rows.
