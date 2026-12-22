@@ -335,6 +335,7 @@ const fn word_words(c: ambre_prose_form::WordConstruct) -> ambre_commands::Title
         ambre_prose_form::WordConstruct::LocalDate => {
             ambre_commands::words!("date with no time zone")
         }
+        ambre_prose_form::WordConstruct::BorderLine => ambre_commands::words!("border line"),
         ambre_prose_form::WordConstruct::DropCap => ambre_commands::words!("drop cap"),
     }
 }
@@ -418,6 +419,9 @@ const fn word_plural(c: ambre_prose_form::WordConstruct) -> ambre_commands::Titl
         }
         ambre_prose_form::WordConstruct::DropCap => {
             ambre_commands::words!("drop caps")
+        }
+        ambre_prose_form::WordConstruct::BorderLine => {
+            ambre_commands::words!("border lines")
         }
     }
 }

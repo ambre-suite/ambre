@@ -56,6 +56,8 @@ pub enum TrameIntent {
     SetSheetVisibility(Id<Sheet>, SheetVisibility),
     /// Move a sheet to another position.
     ReorderSheet(ReorderSheet),
+    /// Write a size on each line of the selection (`CHROME-650`).
+    Size(crate::message::LineSize),
 }
 
 /// The chrome signals Trame's events fill. Each is `Copy`, so the relay is too.
@@ -128,6 +130,7 @@ impl TrameRelay {
                 sheet_id: req.id,
                 to_index: req.to_index,
             },
+            TrameIntent::Size(size) => TrameCommand::SizeSelection { size },
         }
     }
 

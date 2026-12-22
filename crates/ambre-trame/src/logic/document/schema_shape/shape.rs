@@ -10,8 +10,8 @@ use crate::logic::document::schema::{
 use crate::logic::styles::StyleRecord;
 use crate::logic::validations::{StoredEnds, StoredOnInvalid, StoredRule, ValidationRecord};
 use crate::message::{
-    BorderStyle, Borders, CellBorder, CellFormat, CellStyle, FilterKind, FilterOp, HAlign,
-    SelectionKind, StylePatch, TrameCommand, VAlign,
+    BorderLine, BorderPen, Borders, CellFormat, CellHAlign, CellStyle, CellVAlign, FilterKind,
+    FilterOp, SelectionKind, StylePatch, TrameCommand,
 };
 use crate::{Col, Row};
 use ambre_core::Rgb;
@@ -206,8 +206,8 @@ fn postcard_layouts() -> Vec<(String, String)> {
         style: CellStyle {
             underline: ambre_core::Underline::Underlined,
             strikethrough: ambre_core::Strikethrough::Struck,
-            h_align: HAlign::Right,
-            v_align: VAlign::Bottom,
+            h_align: CellHAlign::Right,
+            v_align: CellVAlign::Bottom,
             wrap: ambre_core::Wrapping::Clip,
             fg: Some(Rgb::from_bits(0x01_02_03)),
             bg: Some(Rgb::from_bits(0x04_05_06)),
@@ -216,14 +216,14 @@ fn postcard_layouts() -> Vec<(String, String)> {
             format: CellFormat::Time,
             decimals: ambre_core::Bounded::new(8),
             borders: Borders {
-                top: Some(CellBorder {
-                    style: BorderStyle::Double,
-                    color: Some(Rgb::from_bits(0x0a_0b_0c)),
+                top: Some(BorderPen {
+                    line: BorderLine::Double,
+                    colour: Some(Rgb::from_bits(0x0a_0b_0c)),
                 }),
                 right: None,
-                bottom: Some(CellBorder {
-                    style: BorderStyle::Dotted,
-                    color: None,
+                bottom: Some(BorderPen {
+                    line: BorderLine::Dotted,
+                    colour: None,
                 }),
                 left: None,
             },

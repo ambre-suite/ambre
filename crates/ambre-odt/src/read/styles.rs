@@ -50,6 +50,17 @@ impl Reader {
                 let pick = |name: &str| paragraph.and_then(|p| p.attr(Ns::Fo, name));
                 let margin = |name: &str| pick(name).and_then(points);
                 let keep = |name: &str| pick(name).map(|value| value == "always");
+                let cell = style.child(Ns::Style, "table-cell-properties");
+                let (edges, fit) = cell.map_or(
+                    ([None; 4], crate::read::borders::LineFit::Exact),
+                    crate::read::borders::cell_edges,
+                );
+                if fit == crate::read::borders::LineFit::Approximated {
+                    self.report.record(
+                        ambre_docx::WordConstruct::BorderLine,
+                        ambre_docx::Outcome::Approximated,
+                    );
+                }
                 let def = StyleDef {
                     spelled: decode_name(display),
                     format: ambre_docx::model::ParagraphFormat {
@@ -100,6 +111,19 @@ impl Reader {
                         .and_then(|p| p.attr(Ns::Style, "rel-column-width"))
                         .and_then(|share| share.trim_end_matches('*').parse::<f32>().ok())
                         .filter(|share| share.is_finite() && *share > 0.0),
+                    table_place: style
+                        .child(Ns::Style, "table-properties")
+                        .and_then(|p| p.attr(Ns::Table, "align"))
+                        .map(|align| match align {
+                            "center" => ambre_docx::model::TablePlace::Centre,
+                            "right" => ambre_docx::model::TablePlace::Right,
+                            _ => ambre_docx::model::TablePlace::Left,
+                        }),
+                    row_height: style
+                        .child(Ns::Style, "table-row-properties")
+                        .and_then(|p| p.attr(Ns::Style, "min-row-height"))
+                        .and_then(points)
+                        .filter(|height| height.get() > 0.0),
                     table_width: style
                         .child(Ns::Style, "table-properties")
                         .and_then(|p| p.attr(Ns::Style, "width"))
@@ -108,9 +132,8 @@ impl Reader {
                         .child(Ns::Style, "table-cell-properties")
                         .and_then(|p| p.attr(Ns::Fo, "background-color"))
                         .and_then(hex_color),
-                    rules: style
-                        .child(Ns::Style, "table-cell-properties")
-                        .and_then(rules_of),
+                    rules: cell.and_then(rules_of),
+                    edges,
                 };
                 self.styles.insert((family, name.to_owned()), def);
             }

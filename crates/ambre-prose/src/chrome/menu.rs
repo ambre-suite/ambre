@@ -9,7 +9,7 @@ use ambre_chrome::{MenuEntry, MenuNote};
 use crate::ui::annotate::SpellingMenu;
 use crate::ui::commands::{
     COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS, SPELLING_COMMANDS,
-    SpellingRow, spelling_rows,
+    SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
 };
 
 /// Whether the page holds a selection the menu acts on, which picks the
@@ -20,6 +20,34 @@ pub enum MenuSelection {
     Caret,
     /// A selection of text: every row applies.
     Text,
+}
+
+/// The entries of the context menu in a cell: the clipboard, then the
+/// commands of the table (`PROSE-UI-479`). Cut and copy show disabled with
+/// no text selected.
+#[must_use]
+pub fn cell_entries(selection: MenuSelection) -> Vec<MenuEntry> {
+    let language = ambre_chrome::language();
+    let entry = |id| {
+        let command = ambre_commands::find(COMMANDS, id)?;
+        let mut entry = MenuEntry::command_chorded(command, &language);
+        if let Some(icon) = super::icon_of(command) {
+            entry = entry.icon(icon);
+        }
+        Some(entry)
+    };
+    let mut entries: Vec<MenuEntry> = MENU_CLIPBOARD
+        .iter()
+        .filter_map(|&id| {
+            let made = entry(id)?;
+            let off = selection == MenuSelection::Caret && [CUT, COPY].contains(&id);
+            Some(if off { made.disabled() } else { made })
+        })
+        .collect();
+    entries.push(MenuEntry::separator());
+    entries.extend(TABLE_CONTEXT_MENU.iter().filter_map(|&id| entry(id)));
+    entries.push(MenuEntry::note(MenuNote::AfterClipboard));
+    entries
 }
 
 /// The entries of the page's context menu, in menu order. The clipboard

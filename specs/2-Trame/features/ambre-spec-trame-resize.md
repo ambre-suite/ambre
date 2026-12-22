@@ -40,16 +40,24 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-042` | `POST` | A double-click on a boundary MUST size the column to its content. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` | none | verified |
 | `TRAME-UI-128` | `FRAME` | An auto-fit MUST NOT shrink a column whose content it could not measure. | this spec section 4; derived | `ambre_trame::logic::tests::group7::column_content_reaches_every_row`; `ambre_trame::ui::view::interact::tests::a_column_fit_sizes_from_content_or_defaults_when_empty`; `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` -- the view sends no size before the whole column answers | none | verified |
 
+### 1.4 Type a size in the panel
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-229` | `POST` | A width typed in the column field of the sheet panel MUST be written on each column the selection spans. | this spec section 3; `CHROME-650` | `ambre_trame::logic::tests::group18::a_typed_width_lands_on_each_column_the_selection_spans`; `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range` | none | verified |
+| `TRAME-UI-230` | `POST` | A height typed in the row field of the sheet panel MUST be written on each row the selection spans. | this spec section 3; `CHROME-650` | `ambre_trame::logic::tests::group18::a_typed_height_lands_on_each_row_the_selection_spans` | none | verified |
+| `TRAME-UI-231` | `FAIL` | Given a size outside the size range of its axis, the field MUST refuse it, keep the stored sizes and say why. | this spec section 3, the size range; `TRAME-UI-181` | `ambre_trame::logic::tests::group18::a_size_out_of_range_is_refused_and_keeps_the_sizes`; `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range` | none | verified |
+| `TRAME-UI-232` | `FRAME` | A typed size MUST NOT change a line the selection does not span, or the content of a cell. | this spec section 3 | `ambre_trame::logic::tests::group18::a_typed_size_leaves_the_content_of_the_cells`; `ambre_trame::logic::tests::group18::a_typed_width_lands_on_each_column_the_selection_spans`; `ambre_trame::logic::tests::group18::a_typed_height_lands_on_each_row_the_selection_spans` | none | verified |
+
 * **Budget.** none: a resize writes one entry in the size register and repaints, and
   `ambre-spec-budgets.md` budgets no resize. The repaint sits in the frame phases of
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a size is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 13 `verified`. What holds is the document plane: the write, the reload and the
-  concurrent race each have a test. A resize goes out lossless, and a native view reads that a
-  refused send leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the
-  Logic thread for the whole column and measures that answer, never the viewport cache
-  (`TRAME-UI-128`).
+* **Verification.** 17 `verified`. The document plane holds: the write, the reload and the
+  concurrent race each have a test. A resize goes out lossless, and a native view reads that a refused
+  send leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the Logic thread for the
+  whole column and measures that answer, never the viewport cache (`TRAME-UI-128`).
 
 ---
 
@@ -104,6 +112,7 @@ sizes cover the screen, so a negative size would make the walk cover every line.
 |---|---|---|
 | `TrameCommand::ResizeCol { version, sheet_id, col, width }` | UI to Logic | the column's position and its new width, a `Px<Doc>` before the zoom (`TRAME-UI-040`) |
 | `TrameCommand::ResizeRow { version, sheet_id, row, height }` | UI to Logic | the row analogue |
+| `TrameCommand::SizeSelection { size }` | UI to Logic | a `LineSize` typed in the panel: a width or a height, before the zoom |
 | `TrameEvent::DataReset` | Logic to UI | the confirmation: repaint, then adopt the sizes the next answer carries |
 
 **View state.** Two fields of `TrameUiState`, holding only the sizes that differ from the default,
@@ -128,6 +137,12 @@ resize_preview: Option<ResizePreview>,    // Col(x) or Row(y), in physical px
 6. the Logic thread mints or resolves the column's stable id, writes the size against it, and
    answers with a repaint. The next viewport answer carries the sizes back
    (`features/ambre-spec-trame-grid-viewport.md section 2`).
+
+**Steps, on a typed size.** The Size group of the panel reads the size the lines of the selection
+share, or `Mixed` (`CHROME-650`). A typed size outside the range is refused in the field, which says
+why and sends nothing. In range, one command goes out. The Logic thread checks the range again and
+refuses with a notice, never a clamp. It then writes the size on each line the tracked selection
+spans, in one commit (`TRAME-UI-229` to `TRAME-UI-232`).
 
 **What the Logic thread refuses.** A command naming a sheet other than the active one is dropped.
 So is a column more than the materialization cap past the used range

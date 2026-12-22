@@ -105,7 +105,8 @@ impl fmt::Debug for ProseCommand {
                 table_id,
                 start,
                 end,
-            } => fields!("MergeTableCells", table_id, start, end),
+                mode,
+            } => fields!("MergeTableCells", table_id, start, end, mode),
             Self::UnmergeTableCell { cell_id } => fields!("UnmergeTableCell", cell_id),
             Self::SetCellStyle {
                 cell_id,
@@ -114,6 +115,59 @@ impl fmt::Debug for ProseCommand {
                 border,
                 padding,
             } => fields!("SetCellStyle", cell_id, bg, valign, border, padding),
+            Self::DrawTableBorders {
+                table_id,
+                start,
+                end,
+                preset,
+                pen,
+            } => fields!("DrawTableBorders", table_id, start, end, preset, pen),
+            Self::FormatTableCells {
+                table_id,
+                start,
+                end,
+                format,
+            } => fields!("FormatTableCells", table_id, start, end, format),
+            Self::InsertTableLines {
+                table_id,
+                start,
+                end,
+                side,
+            } => fields!("InsertTableLines", table_id, start, end, side),
+            Self::DeleteTableLines {
+                table_id,
+                start,
+                end,
+                axis,
+            } => fields!("DeleteTableLines", table_id, start, end, axis),
+            Self::PickTable {
+                after_id,
+                rows,
+                cols,
+            } => fields!("PickTable", after_id, rows, cols),
+            Self::DeleteTable { table_id } => fields!("DeleteTable", table_id),
+            Self::ClearTableCells {
+                table_id,
+                start,
+                end,
+            } => fields!("ClearTableCells", table_id, start, end),
+            Self::SizeTableCols {
+                table_id,
+                first,
+                last,
+                size,
+            } => fields!("SizeTableCols", table_id, first, last, size),
+            Self::ResizeTableRows {
+                table_id,
+                first,
+                last,
+                height,
+            } => fields!("ResizeTableRows", table_id, first, last, height),
+            Self::SetTableWidth { table_id, width } => fields!("SetTableWidth", table_id, width),
+            Self::SetTablePlace { table_id, place } => fields!("SetTablePlace", table_id, place),
+            Self::RepeatHeaderRows { table_id, through } => {
+                fields!("RepeatHeaderRows", table_id, through)
+            }
             Self::StepTableCell { cell_id, direction } => {
                 fields!("StepTableCell", cell_id, direction)
             }
@@ -352,6 +406,18 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::MergeTableCells { .. }
             | Self::UnmergeTableCell { .. }
             | Self::SetCellStyle { .. }
+            | Self::DrawTableBorders { .. }
+            | Self::FormatTableCells { .. }
+            | Self::InsertTableLines { .. }
+            | Self::DeleteTableLines { .. }
+            | Self::PickTable { .. }
+            | Self::DeleteTable { .. }
+            | Self::ClearTableCells { .. }
+            | Self::SizeTableCols { .. }
+            | Self::ResizeTableRows { .. }
+            | Self::SetTableWidth { .. }
+            | Self::SetTablePlace { .. }
+            | Self::RepeatHeaderRows { .. }
             | Self::StepTableCell { .. }
             | Self::InsertToc { .. }
             | Self::UpdateTocConfig { .. }
@@ -503,6 +569,18 @@ impl ProseCommand {
             Self::MergeTableCells { .. } => "merging the cells",
             Self::UnmergeTableCell { .. } => "unmerging the cells",
             Self::SetCellStyle { .. } => "styling the cell",
+            Self::DrawTableBorders { .. } => "drawing the borders",
+            Self::FormatTableCells { .. } => "formatting the cells",
+            Self::InsertTableLines { .. } => "inserting the lines",
+            Self::DeleteTableLines { .. } => "deleting the lines",
+            Self::PickTable { .. } => "inserting the table",
+            Self::DeleteTable { .. } => "deleting the table",
+            Self::ClearTableCells { .. } => "clearing the cells",
+            Self::SizeTableCols { .. } => "sizing the columns",
+            Self::ResizeTableRows { .. } => "sizing the rows",
+            Self::SetTableWidth { .. } => "sizing the table",
+            Self::SetTablePlace { .. } => "placing the table",
+            Self::RepeatHeaderRows { .. } => "repeating the header rows",
             Self::StepTableCell { .. } => "moving to another cell",
             Self::InsertToc { .. } => "inserting a table of contents",
             Self::UpdateTocConfig { .. } => "changing the table of contents",

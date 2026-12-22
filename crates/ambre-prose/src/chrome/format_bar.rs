@@ -4,6 +4,7 @@
 use crate::message::TriState;
 use crate::ui::annotate::AnnotationIntent;
 use crate::ui::toolbar::state_of;
+use ambre_chrome::cell::glyphs;
 use ambre_chrome::{FormatBar, FormatControl, Pressed};
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -69,6 +70,13 @@ pub fn ProseFormatBar(
     // text the field opens on.
     let draft = RwSignal::new(None::<String>);
     move || {
+        // Over a selection of cells, the bar of the cells takes its place
+        // (`PROSE-UI-478`).
+        if let Some(at) = signals.cell_bar.get() {
+            signals.prompt.set(None);
+            let at = at.on_page(signals.canvas_origin.get());
+            return Some(super::cell_bar::cell_bar(signals, at, cover));
+        }
         let bar = signals.toolbar.get();
         let Some(anchor) = bar.anchor else {
             // The selection went: a field it opened goes with it.
@@ -101,19 +109,22 @@ pub fn ProseFormatBar(
                 "closed"
             }
         };
-        Some(view! {
-            <div class="ambre-prose-format-bar" data-field=field>
-            <FormatBar anchor=anchor controls=controls cover=cover>
-                <span class="ambre-format-sep" aria-hidden="true"></span>
-                {bar_kind_list(signals, bar.active.as_ref().map_or_else(
-                    crate::message::SelectionValues::default,
-                    |m| m.values.clone(),
-                ))}
-                {bar_comment(signals)}
-                {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
-            </FormatBar>
-            </div>
-        })
+        Some(
+            view! {
+                <div class="ambre-prose-format-bar" data-field=field>
+                <FormatBar anchor=anchor controls=controls cover=cover>
+                    <span class="ambre-format-sep" aria-hidden="true"></span>
+                    {bar_kind_list(signals, bar.active.as_ref().map_or_else(
+                        crate::message::SelectionValues::default,
+                        |m| m.values.clone(),
+                    ))}
+                    {bar_comment(signals)}
+                    {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
+                </FormatBar>
+                </div>
+            }
+            .into_any(),
+        )
     }
 }
 
@@ -326,6 +337,24 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "format-text" => icondata::LuType,
         "image-outline" => icondata::LuImage,
         "table-plus" => icondata::LuTable,
+        // The commands of a table draw the glyphs Trame's draw
+        // (`CHROME-643`).
+        "table-row-plus-before" => glyphs::ROW_ABOVE,
+        "table-row-plus-after" => glyphs::ROW_BELOW,
+        "table-column-plus-before" => glyphs::COLUMN_LEFT,
+        "table-column-plus-after" => glyphs::COLUMN_RIGHT,
+        "table-row-remove" => glyphs::ROW_DELETE,
+        "table-column-remove" => glyphs::COLUMN_DELETE,
+        "table-merge-all" => icondata::LuTableCellsMerge,
+        "table-merge-cells" => glyphs::MERGE_ACROSS,
+        "arrow-collapse-vertical" => glyphs::MERGE_DOWN,
+        "table-split-cell" => glyphs::UNMERGE,
+        "table-select-row" => icondata::LuRows3,
+        "table-select-col" => icondata::LuColumns3,
+        "table-select" => icondata::LuTable2,
+        "table-distribute" => icondata::LuMoveHorizontal,
+        "table-header" => icondata::LuHeading,
+        "table-remove" => icondata::LuTrash2,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "link" => icondata::LuLink,
         "comment-outline" => icondata::LuMessageSquare,

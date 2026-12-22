@@ -30,11 +30,11 @@ pub mod ui;
 pub mod chrome;
 
 pub use crate::message::{
-    BorderEdit, BorderPreset, BorderStyle, Borders, CellBorder, CellFormat, CellStyle,
-    ClipboardCell, ClipboardPayload, CondFormatKind, CondStyle, CsvDelimiter, Decimals,
-    DecimalsStep, DefinedName, DisplayCell, EditSession, FillMode, FilterKind, FilterOp, HAlign,
-    HeaderRow, SelectionKind, SortKey, SortOrder, StylePatch, TabStrip, TrameCommand, TrameEvent,
-    VAlign, ValidationKind, ValidationOnInvalid,
+    BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CellFormat, CellHAlign, CellStyle,
+    CellVAlign, ClipboardCell, ClipboardPayload, CondFormatKind, CondStyle, CsvDelimiter, Decimals,
+    DecimalsStep, DefinedName, DisplayCell, EditSession, FillMode, FilterKind, FilterOp, HeaderRow,
+    SelectionKind, SortKey, SortOrder, StylePatch, TabStrip, TrameCommand, TrameEvent,
+    ValidationKind, ValidationOnInvalid,
 };
 pub use ambre_bus::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use logic::docfile::{export_ambre_plaintext, import_ambre_plaintext};

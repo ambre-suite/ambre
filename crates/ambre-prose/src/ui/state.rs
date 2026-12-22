@@ -204,6 +204,10 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// The cells Select row, column or table picked, while the caret stays.
+    pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
+    /// The size picker of a new table, open under the caret.
+    pub table_picker: Option<crate::ui::table_picker::TablePicker>,
     /// The caret sits at the end of the line before a wrap point rather than
     /// at the start of the line after it (`PROSE-UI-159`).
     pub caret_affinity: crate::logic::layout::run::Affinity,
@@ -239,6 +243,9 @@ pub struct ProseUiState {
     /// A finger on the canvas, and the motion a flick left
     /// (`PROSE-UI-217`).
     pub(crate) kinetic: ambre_draw::kinetic::Kinetic,
+    /// When the finger that is down went down, for a long press
+    /// (`PROSE-UI-481`).
+    pub(crate) touched_at: Option<ambre_core::Instant<ambre_core::PageLoad>>,
     /// The last press, to count a second and a third one in place.
     pub(crate) last_press: Option<crate::ui::input::Press>,
     /// A press asked for a first block, and the caret goes to it once a

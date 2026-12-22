@@ -6,15 +6,11 @@
 // popovers are `pub(crate)` so the context panel can mount them.
 // ============================================================================
 
-use crate::message::{
-    BorderEdit, BorderPreset, BorderStyle, CellFormat, FilterKind, FilterOp, HAlign, StylePatch,
-    VAlign,
-};
+use crate::message::{CellFormat, FilterKind, FilterOp, StylePatch};
 use ambre_bus::Col;
 use leptos::html;
 use leptos::prelude::*;
 use leptos_icons::Icon;
-use wasm_bindgen::JsCast;
 
 use super::commands::CLEAR_FILTER;
 use super::style::StyleState;
@@ -33,7 +29,4 @@ mod filter;
 mod style;
 
 pub use filter::{FilterPopover, FilterPopoverState, SheetFilter};
-pub(crate) use style::{
-    BorderColour, BorderStyleList, BordersPopover, FontPopover, H_ALIGNS, NUMBER_FORMATS, V_ALIGNS,
-    WrapList,
-};
+pub(crate) use style::{FontPopover, NUMBER_FORMATS, WrapList};

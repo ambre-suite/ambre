@@ -299,9 +299,9 @@ proptest::proptest! {
 fn uncoloured_border_follows_the_theme() {
     let mut state = fixture(&[(0, 0, "x")]);
     if let Some(cell) = state.cell_cache.get_mut(&at(0, 0)) {
-        cell.borders.top = Some(crate::message::CellBorder {
-            style: crate::message::BorderStyle::Solid,
-            color: None,
+        cell.borders.top = Some(crate::message::BorderPen {
+            line: crate::message::BorderLine::Solid,
+            colour: None,
         });
     }
     let stroked = |theme: Theme| {
@@ -601,9 +601,9 @@ fn draw_cells_renders_merge_master_over_its_span() {
 /// merge repaint, so neither can paint over it (`TRAME-100`).
 #[test]
 fn a_border_is_drawn_after_the_grid_and_the_merges() {
-    let edge = Some(crate::message::CellBorder {
-        style: crate::message::BorderStyle::Solid,
-        color: None,
+    let edge = Some(crate::message::BorderPen {
+        line: crate::message::BorderLine::Solid,
+        colour: None,
     });
     let mut state = fixture(&[(0, 0, "m"), (0, 1, ""), (1, 0, ""), (1, 1, ""), (3, 3, "x")]);
     let master = state.cell_cache.get_mut(&at(0, 0)).unwrap();

@@ -10,6 +10,8 @@
 
 /// The blocks of the body: paragraphs, headings and lists.
 mod blocks;
+/// The edges of a table cell.
+mod borders;
 /// The frames, tables and master pages.
 mod frames;
 /// The runs of a paragraph.

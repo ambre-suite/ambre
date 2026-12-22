@@ -18,6 +18,8 @@ mod parts;
 mod state;
 /// The styles and the numbering.
 mod styles;
+/// The look of a table, flattened to each cell.
+mod table_look;
 /// The tab stops of a paragraph and of its styles.
 mod tabs;
 /// The attribute values of the format.

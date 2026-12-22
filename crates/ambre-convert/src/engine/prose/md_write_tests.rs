@@ -1,6 +1,6 @@
 use ambre_prose_form::{
-    CodeLang, FootnoteCall, FormConstruct, FormReport, HeadingLevel, IrFootnote, IrMeta,
-    IrTableCell, IrThread, StoredLevel, TodoMark,
+    CodeLang, FootnoteCall, FormConstruct, FormOutcome, FormReport, HeadingLevel, IrFootnote,
+    IrMeta, IrTableCell, IrThread, StoredLevel, TodoMark,
 };
 
 use super::*;
@@ -102,6 +102,7 @@ fn features(report: &FormReport) -> Vec<&'static str> {
 fn cell(text: &str) -> IrTableCell {
     IrTableCell {
         border: None,
+        fill: None,
         styled: OwnStyle::Plain,
         blocks: vec![para(vec![IrRun::plain(text)])],
     }
@@ -111,14 +112,17 @@ fn table() -> IrBlock {
     IrBlock::Table {
         columns: Vec::new(),
         rules: ambre_prose_form::TableRules::Drawn,
+        place: ambre_prose_form::TablePlace::Left,
         merged: Merging::Unmerged,
         rows: vec![
             IrTableRow {
+                role: ambre_prose_form::RowRole::Body,
                 min_height: None,
                 cant_split: ambre_prose_form::RowSplit::Splits,
                 cells: vec![cell("a"), cell("b")],
             },
             IrTableRow {
+                role: ambre_prose_form::RowRole::Body,
                 min_height: None,
                 cant_split: ambre_prose_form::RowSplit::Splits,
                 cells: vec![cell("1"), cell("2")],
@@ -303,5 +307,31 @@ fn syntax_in_text_is_escaped() {
     assert_eq!(
         text,
         "\\# not a heading \\*nor\\* \\[a link\\]\n\n\\1. not a list\n\n``a`b``\n"
+    );
+}
+
+/// `PROSE-IO-186`: Markdown has no fill, so a filled cell is reported as
+/// dropped cell formatting.
+#[test]
+fn a_filled_cell_is_reported_in_markdown() {
+    let mut block = table();
+    if let IrBlock::Table { rows, .. } = &mut block
+        && let Some(first) = rows.first_mut().and_then(|row| row.cells.first_mut())
+    {
+        first.fill = Some(ambre_core::Rgb::from_bits(0x00ff_cc99));
+    }
+    let ir = ProseIr {
+        blocks: vec![block],
+        ..ProseIr::default()
+    };
+    let (_, report) = write(&ir, MarkdownFlavor::Gfm);
+    assert_eq!(
+        report
+            .count(
+                FormConstruct::Feature(UnsupportedFeature::CellFormatting),
+                FormOutcome::Dropped
+            )
+            .get(),
+        1
     );
 }

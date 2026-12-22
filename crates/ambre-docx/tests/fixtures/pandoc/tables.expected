@@ -75,4 +75,4 @@ table [221.4, 221.4]
       p Body None None |
       p Body None None | ["Cell."]
 p Body None None |
-report Some("Imported 3 tables")
+report Some("Imported 3 tables; approximated: table")

@@ -20,6 +20,8 @@ pub mod cache;
 pub mod caret;
 /// The caret's walk through a table: the reading order and the cell under a column.
 pub(crate) mod caret_table;
+/// The selection of cells: a rectangle of one table's grid.
+pub mod cell_selection;
 /// The page column and the camera over it.
 pub mod column;
 /// The command registry: one command per affordance of the shell.
@@ -44,6 +46,10 @@ pub mod paint;
 pub mod panel;
 /// The choices of the drop cap control, and the write each one makes.
 mod panel_drop_cap;
+/// The properties the context panel of the page edits, each with its title.
+pub mod panel_properties;
+/// What the context panel shows of a table: its sections and its head.
+pub mod panel_table;
 /// The handles of a selected picture and the resize a drag sends.
 pub mod picture_handles;
 /// A page as a print draws it.
@@ -62,6 +68,12 @@ pub mod slash;
 pub mod state;
 /// The figures the status bar shows.
 pub(crate) mod status;
+/// The handle at the top left corner of the table that holds the caret.
+pub(crate) mod table_handle;
+/// What a control of the table sections writes, and the command it asks for.
+pub mod table_picker;
+/// What a control of the table sections writes.
+pub mod table_write;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;
 /// The document walk of the pages.

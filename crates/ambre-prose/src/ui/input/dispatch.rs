@@ -639,6 +639,10 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let forward = direction == StepDirection::Forward;
+        if let Some(command) = self.delete_over_cells() {
+            let _ = send(command);
+            return Consumed::Yes;
+        }
         if self.selection().is_some() {
             self.take_selection(send);
             return Consumed::Yes;

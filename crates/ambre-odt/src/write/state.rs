@@ -1,6 +1,6 @@
 //! The writer and its walk of the blocks: paragraphs, lists and tables.
 
-use ambre_core::{Payload, Rgb};
+use ambre_core::Payload;
 use ambre_docx::WordConstruct;
 use ambre_docx::model::{
     Block, BreakKind, DropCap, DropCapPosition, Inline, ListKind, Paragraph, ParagraphRole,
@@ -11,7 +11,7 @@ use ambre_opc::PartBytes;
 
 use crate::write::inlines::TextState;
 use crate::write::parts::HEADINGS;
-use crate::write::styles::{ParagraphStyle, Styles};
+use crate::write::styles::{CellLook, ParagraphStyle, Styles, TableStyles};
 use crate::xml::XmlWriter;
 
 /// The walk of one part: its blocks into XML, its automatic styles beside.
@@ -249,26 +249,51 @@ impl<'a> Writer<'a> {
 
     fn table(&mut self, table: &Table) {
         self.close_insertion();
-        let mut fills: Vec<Rgb> = Vec::new();
-        for fill in table
-            .rows
-            .iter()
-            .flat_map(|r| &r.cells)
-            .filter_map(|c| c.fill)
-        {
-            if !fills.contains(&fill) {
-                fills.push(fill);
+        // A cell of no border of its own, in a table that draws its lines,
+        // takes the thin line of a Word grid. It reads back as such.
+        let ruled = table.rules == ambre_docx::model::TableRules::Drawn;
+        let grid = ambre_docx::model::CellBorder::uniform(ambre_docx::model::CellEdge {
+            width: ambre_core::PrintLength::new(0.5),
+            line: ambre_core::BorderLine::Solid,
+            color: None,
+        });
+        let look_of = |cell: &ambre_docx::model::TableCell| CellLook {
+            fill: cell.fill,
+            border: cell.border.or(ruled.then_some(grid)),
+        };
+        let mut looks: Vec<CellLook> = Vec::new();
+        for look in table.rows.iter().flat_map(|r| &r.cells).map(look_of) {
+            if look
+                != (CellLook {
+                    fill: None,
+                    border: None,
+                })
+                && !looks.contains(&look)
+            {
+                looks.push(look);
             }
         }
-        // A table that draws its lines gives each cell a border, which reads
-        // back as such (`ambre-spec-prose-import-export.md section 3`).
-        let ruled = table.rules == ambre_docx::model::TableRules::Drawn;
-        self.styles
-            .tables
-            .push((table.columns.clone(), fills.clone(), table.rules));
+        // Each height a row keeps at least is one row style
+        // (`ambre-spec-prose-table-configuration.md section 3`).
+        let mut heights = Vec::new();
+        for height in table.rows.iter().filter_map(|row| row.min_height) {
+            if !heights.contains(&height) {
+                heights.push(height);
+            }
+        }
+        self.styles.tables.push(TableStyles {
+            place: table.place,
+            columns: table.columns.clone(),
+            heights: heights.clone(),
+            looks: looks.clone(),
+        });
         let name = format!("Table{}", self.styles.tables.len());
         let mut xml = XmlWriter::fragment();
-        xml.open("table:table", &[("table:name", &name)]);
+        let mut attrs = vec![("table:name", name.as_str())];
+        if table.place != ambre_docx::model::TablePlace::Left && !table.columns.is_empty() {
+            attrs.push(("table:style-name", name.as_str()));
+        }
+        xml.open("table:table", &attrs);
         if table.columns.is_empty() {
             let count = table
                 .rows
@@ -307,14 +332,19 @@ impl<'a> Writer<'a> {
                 self.emit(xml);
             }
             let mut xml = XmlWriter::fragment();
-            xml.open("table:table-row", &[]);
+            let row_style = row
+                .min_height
+                .and_then(|height| heights.iter().position(|held| *held == height))
+                .map(|at| format!("{name}.R{}", at + 1));
+            match &row_style {
+                Some(style) => xml.open("table:table-row", &[("table:style-name", style)]),
+                None => xml.open("table:table-row", &[]),
+            }
             self.emit(xml);
             let mut column = 0_usize;
             for cell in &row.cells {
                 let span = usize::from(cell.span.get());
-                let fill = cell
-                    .fill
-                    .and_then(|f| fills.iter().position(|held| *held == f));
+                let look = looks.iter().position(|held| *held == look_of(cell));
                 let mut xml = XmlWriter::fragment();
                 if cell.merge == VerticalMerge::Continue {
                     for _ in 0..span {
@@ -327,12 +357,10 @@ impl<'a> Writer<'a> {
                 let span_text = span.to_string();
                 let rows = 1 + merged_below(table, at, column);
                 let rows_text = rows.to_string();
-                let fill_name = fill
-                    .map(|f| format!("{name}.F{}", f + 1))
-                    .or_else(|| ruled.then(|| format!("{name}.R")));
+                let look_name = look.map(|at| format!("{name}.S{}", at + 1));
                 let mut attrs: Vec<(&str, &str)> = vec![("office:value-type", "string")];
-                if let Some(fill_name) = &fill_name {
-                    attrs.push(("table:style-name", fill_name));
+                if let Some(look_name) = &look_name {
+                    attrs.push(("table:style-name", look_name));
                 }
                 if span > 1 {
                     attrs.push(("table:number-columns-spanned", &span_text));

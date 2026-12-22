@@ -80,13 +80,17 @@ impl ProseUiState {
         surface: &mut S,
         palette: &PagePalette,
         block: &ScreenBlock,
+        cells: Option<&crate::ui::cell_selection::CellRange>,
     ) {
         let (id, data, placed) = (block.id, block.run.data(), &block.placed);
         // The local selection counts the document, draft included, as the
         // local caret does. A peer's counts what the Logic thread answered.
         let laid = |(at, offset): Spot| (at, self.to_laid(at, offset));
         let answered = |(at, offset): Spot| (at, offset.as_axis::<RunChar>());
+        // A selection of cells tints each cell whole, and draws no text
+        // selection (`PROSE-UI-477`).
         if block.local == LocalCaret::Shown
+            && cells.is_none()
             && let Some((first, last)) = self
                 .cursor
                 .as_ref()

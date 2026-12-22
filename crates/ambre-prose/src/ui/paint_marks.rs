@@ -60,7 +60,7 @@ const SIGN_WIDTH: f64 = 0.5;
 
 /// The marks of one shaped run, in the order of its text, the end of the
 /// paragraph last. Built once per run and kept in the run cache
-/// (`PROSE-UI-439`).
+/// (`PROSE-UI-487`).
 pub(crate) fn marks_of(data: &ParleyRunData) -> Vec<FormattingMark> {
     let mut marks = Vec::new();
     for (index, c) in data.text().chars().enumerate() {

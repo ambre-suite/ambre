@@ -15,7 +15,9 @@ use super::shell_header::expiry_chip;
 use super::shell_header::shell_rows;
 use super::shell_header::{ShellHeader, gone_card, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
-use super::tables::{creation_bar, palette_command, palette_icon, palette_shell, palette_table};
+use super::tables::{
+    creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
+};
 use ambre_bus::DocType;
 use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
@@ -450,6 +452,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |patch| trame(TrameIntent::Style(patch))
     });
+    let on_size = Callback::new({
+        let trame = trame.clone();
+        move |size| trame(TrameIntent::Size(size))
+    });
     let on_link = Callback::new({
         let trame = trame.clone();
         move |link| trame(TrameIntent::Link(link))
@@ -523,9 +529,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
             } else {
                 ambre_prose::chrome::MenuSelection::Caret
             };
-            prose_signals
-                .spelling
-                .with(|spelling| ambre_prose::chrome::context_entries(selection, spelling.as_ref()))
+            // In a cell, the commands of the table follow the clipboard.
+            if prose_signals.table_focus.get() == ambre_prose::ui::panel::TableFocus::Outside {
+                prose_signals.spelling.with(|spelling| {
+                    ambre_prose::chrome::context_entries(selection, spelling.as_ref())
+                })
+            } else {
+                ambre_prose::chrome::cell_entries(selection)
+            }
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
@@ -652,6 +663,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             sheet: sheet_setup,
             sheets,
             active_sheet,
+            on_size,
             on_rename: on_sheet_rename,
             threads: trame_relay.threads,
             on_comment: Callback::new({
@@ -687,6 +699,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         board_zoom,
         quick: if boot_is_trame {
             Some(trame_chrome::quick_entries(style_state))
+        } else if boot_is_prose {
+            Some(Signal::stored(ambre_prose::chrome::quick_entries()))
         } else if boot_is_toile {
             Some(toile_chrome::quick_entries(
                 toile_float_bar,
@@ -817,8 +831,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     }
                     .into_any()
                 } else {
+                    // The table entry of Prose opens the size picker.
+                    let slots = if boot_is_prose {
+                        vec![ambre_prose::chrome::table_entry(prose_signals)]
+                    } else {
+                        Vec::new()
+                    };
                     view! {
-                        {creation_bar(booted, toile_active_tool, on_command, shell_cover)}
+                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots)}
                         {phone_surfaces.run()}
                     }
                     .into_any()
@@ -1175,6 +1195,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
             <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
+            <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />

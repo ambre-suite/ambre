@@ -90,6 +90,18 @@ pub enum TableValue {
     Border(PrintLength<Pt>),
     /// A cell's padding.
     Padding(PrintLength<Pt>),
+    /// A column narrower than the narrowest a column may be
+    /// (`PROSE-FEAT-406`).
+    NarrowColumn {
+        asked: PrintLength<Pt>,
+        narrowest: PrintLength<Pt>,
+    },
+    /// A table width past the text column, and the widest it may be
+    /// (`PROSE-FEAT-422`).
+    TableWidth {
+        asked: PrintLength<Pt>,
+        widest: PrintLength<Pt>,
+    },
 }
 
 impl fmt::Display for TableValue {
@@ -99,6 +111,18 @@ impl fmt::Display for TableValue {
             Self::Width(width) => write!(f, "a width of {} pt", width.get()),
             Self::Border(width) => write!(f, "a border of {} pt", width.get()),
             Self::Padding(padding) => write!(f, "a padding of {} pt", padding.get()),
+            Self::NarrowColumn { asked, narrowest } => write!(
+                f,
+                "a column of {} pt, narrower than the {} pt a column needs",
+                asked.get(),
+                narrowest.get()
+            ),
+            Self::TableWidth { asked, widest } => write!(
+                f,
+                "a table width of {} pt, past the text column of {} pt",
+                asked.get(),
+                widest.get()
+            ),
         }
     }
 }
@@ -146,9 +170,6 @@ pub enum ProseRefusal {
     /// (`PROSE-FEAT-047`).
     #[error("the cells to merge do not form a rectangle")]
     MergeNotRectangular,
-    /// A merge over a cell that still holds text (`PROSE-FEAT-046`).
-    #[error("a cell to merge still holds text")]
-    MergeOverText,
     /// A table dimension or a width the format cannot hold.
     #[error("{0} is not a value a table takes")]
     BadTableValue(TableValue),
@@ -256,7 +277,6 @@ impl fmt::Debug for ProseRefusal {
             Self::RemoteImportFailed => f.write_str("RemoteImportFailed"),
             Self::OutsideTheGrid => f.write_str("OutsideTheGrid"),
             Self::MergeNotRectangular => f.write_str("MergeNotRectangular"),
-            Self::MergeOverText => f.write_str("MergeOverText"),
             Self::BadTableValue(value) => tuple!("BadTableValue", value),
             Self::BandJustified => f.write_str("BandJustified"),
             Self::FirstPageBandOff => f.write_str("FirstPageBandOff"),

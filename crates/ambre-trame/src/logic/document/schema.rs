@@ -99,15 +99,15 @@ ambre_core::crdt_names! {
 /// The vertical alignment of a cell with no stored style in this workbook.
 /// It is the one the defaults map holds, else the default of this build
 /// (`TRAME-326`, `TRAME-328`).
-pub(crate) fn base_v_align(doc: &LoroDoc) -> crate::message::VAlign {
+pub(crate) fn base_v_align(doc: &LoroDoc) -> crate::message::CellVAlign {
     let stored = doc
         .get_map(Root::Defaults.as_str())
         .get(DefaultsKey::VAlign.as_str())
         .and_then(|v| v.into_value().ok());
     match stored {
-        Some(LoroValue::I64(0)) => crate::message::VAlign::Top,
-        Some(LoroValue::I64(1)) => crate::message::VAlign::Middle,
-        _ => crate::message::VAlign::Bottom,
+        Some(LoroValue::I64(0)) => crate::message::CellVAlign::Top,
+        Some(LoroValue::I64(1)) => crate::message::CellVAlign::Middle,
+        _ => crate::message::CellVAlign::Bottom,
     }
 }
 

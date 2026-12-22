@@ -546,6 +546,7 @@ fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
         table_id: block_id(table),
         start: crate::logic::tables::tests::pos((0, 0)),
         end: crate::logic::tables::tests::pos((0, 1)),
+        mode: crate::message::MergeMode::All,
     });
     assert!(outcome.update.is_some(), "the merge is written");
     let covered = cell_at(&state, table, 0, 1);
@@ -2501,5 +2502,169 @@ fn a_drop_cap_prints_its_letter_into_the_pdf() {
     assert!(
         compact(&read).contains("Onceuponatime"),
         "read back: {read:?}"
+    );
+}
+
+/// `PROSE-UI-477`: each cell of a selection of cells is tinted over its whole
+/// box, under its text, and no text selection is drawn. A print tints none.
+#[test]
+fn a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection() {
+    use crate::logic::tables::tests::first_block_of;
+    let (mut state, first_cell, second_cell) = styled_table();
+    let head = block_id(first_block_of(&state, first_cell));
+    let second = block_id(first_block_of(&state, second_cell));
+    let mut ui = view_of(&mut state);
+    ui.cursor = Some(CursorPosition {
+        block_id: second,
+        offset: Pos::<DocChar>::new(1),
+        anchor: Some((head, Pos::<DocChar>::ZERO)),
+    });
+    let tint = palette().accent.multiply_alpha(0.2);
+    let tinted = |op: &DrawOp| matches!(op, DrawOp::FillRect { color, .. } if *color == tint);
+    let surface = paint(&mut ui);
+    assert_eq!(
+        surface.count(tinted),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "one tint per cell, and no box per selected glyph run"
+    );
+    assert!(first(&surface, tinted) < first(&surface, glyphs));
+    let mut printed = RecordingSurface::new();
+    ui.print_page(&mut printed, Pos::<crate::message::Page>::ZERO);
+    assert_eq!(
+        printed.count(tinted),
+        Count::<ambre_draw::testing::Ops>::ZERO
+    );
+}
+
+/// `PROSE-UI-484`: each edge is drawn in its own line and colour, on screen
+/// and in a print. A dashed edge fills pieces, and a double one two bands.
+#[test]
+fn each_edge_draws_in_its_own_line_and_colour() {
+    use crate::logic::tables::tests::{document_with_table, pos};
+    use ambre_core::{BorderLine, BorderPen, BorderPreset, Rgb};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let mut draw = |at, preset, line, colour| {
+        let command = ProseCommand::DrawTableBorders {
+            table_id: block_id(table),
+            start: pos(at),
+            end: pos(at),
+            preset,
+            pen: BorderPen {
+                line,
+                colour: Some(Rgb::from_bits(colour)),
+            },
+        };
+        assert!(state.handle_command(command).update.is_some());
+    };
+    draw((0, 0), BorderPreset::Top, BorderLine::Dashed, 0x00ff_0000);
+    draw(
+        (0, 1),
+        BorderPreset::Bottom,
+        BorderLine::Double,
+        0x0000_00ff,
+    );
+    let mut ui = view_of(&mut state);
+    let surface = paint(&mut ui);
+    let red = Color::from_rgba8(0xff, 0, 0, 0xff);
+    let blue = Color::from_rgba8(0, 0, 0xff, 0xff);
+    let of = |ink: Color| move |op: &DrawOp| matches!(op, DrawOp::FillRect { color, .. } if *color == ink);
+    assert!(
+        surface.count(of(red)) > Count::<ambre_draw::testing::Ops>::of(4),
+        "a dashed top edge draws many pieces"
+    );
+    assert_eq!(
+        surface.count(of(blue)),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "a double bottom edge draws two bands"
+    );
+    let mut printed = RecordingSurface::new();
+    ui.print_page(&mut printed, Pos::<crate::message::Page>::ZERO);
+    assert_eq!(
+        printed.count(of(blue)),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "the PDF draws the same walk"
+    );
+}
+
+/// `PROSE-UI-482`: a table that runs onto a second page draws its header
+/// rows again at the top of that page, and its body below them.
+#[test]
+fn the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 60, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let head = cell_at(&state, table, 0, 0);
+    type_in(&mut state, head, "Name");
+    for row in 1..60 {
+        let cell = cell_at(&state, table, row, 0);
+        type_in(&mut state, cell, "value");
+    }
+    state.handle_command(ProseCommand::RepeatHeaderRows {
+        table_id: block_id(table),
+        through: Pos::new(0),
+    });
+    let ui = view_of(&mut state);
+    let body = ui.shaped.layout.body_height();
+    let laid = ui
+        .shaped
+        .layout
+        .blocks
+        .iter()
+        .find(|block| block.block_id == table)
+        .expect("the table is laid out")
+        .clone();
+    assert!(
+        !laid.split_points.is_empty(),
+        "the table runs onto a second page"
+    );
+    let shape = &ui.shaped.tables[&table];
+    let head_height = shape.row_top(Pos::new(1)).expect("the header row");
+    assert_eq!(
+        laid.head, head_height,
+        "each continuation keeps room for the header"
+    );
+    assert!(
+        laid.continuation_heights
+            .iter()
+            .all(|height| *height <= body + Px::<Doc>::new(0.5))
+    );
+
+    let mut frame = super::Frame::default();
+    let second = laid.page_start + Len::<crate::message::Page>::ONE;
+    ui.resolve_page(&mut frame, second, Px::<Surface>::ZERO);
+    let tables: Vec<_> = frame
+        .pages
+        .iter()
+        .flat_map(|page| page.items.iter())
+        .filter_map(|item| match item {
+            super::PageItem::Table { clip, cells } => Some((*clip, cells.clone())),
+            _ => None,
+        })
+        .collect();
+    let clip = tables
+        .first()
+        .expect("the table shows on the second page")
+        .0;
+    let cells: Vec<_> = tables.into_iter().flat_map(|(_, cells)| cells).collect();
+    let header_block = first_block_of(&state, head);
+    let top = clip.y0 + 1.0;
+    let header = cells
+        .iter()
+        .find(|cell| {
+            cell.blocks
+                .iter()
+                .any(|block| block.key == RunKey::Block(header_block))
+        })
+        .expect("the header row is drawn again");
+    assert!((header.bounds.y0 - top).abs() < 0.5, "it opens the page");
+    let below = cells
+        .iter()
+        .filter(|cell| cell.bounds.y0 > header.bounds.y0)
+        .map(|cell| cell.bounds.y0)
+        .fold(f64::MAX, f64::min);
+    assert!(
+        (below - (top + f64::from(head_height.get()))).abs() < 0.5,
+        "the body runs on under it: {below} after {top}"
     );
 }

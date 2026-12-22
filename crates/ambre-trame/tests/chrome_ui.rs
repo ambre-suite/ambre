@@ -36,8 +36,8 @@ use ambre_trame::chrome::{
     StyleState, UNDO,
 };
 use ambre_trame::message::{
-    BorderStyle, CellFormat, CellStyle, HAlign, SheetName, SheetTab, SheetVisibility, TrameCommand,
-    TrameEvent, VAlign,
+    BorderLine, CellFormat, CellHAlign, CellStyle, CellVAlign, SheetName, SheetTab,
+    SheetVisibility, TrameCommand, TrameEvent,
 };
 use ambre_trame::ui::commands as registry;
 use leptos::mount::mount_to;
@@ -90,8 +90,8 @@ fn style_applied_mirrors_into_style_state() {
     let style = CellStyle {
         underline: ambre_core::Underline::Underlined,
         wrap: ambre_core::Wrapping::Clip,
-        h_align: HAlign::Right,
-        v_align: VAlign::Bottom,
+        h_align: CellHAlign::Right,
+        v_align: CellVAlign::Bottom,
         format: CellFormat::Percent,
         ..CellStyle::default()
     };
@@ -124,8 +124,8 @@ fn style_applied_mirrors_into_style_state() {
         ambre_trame::message::CellValueKind::Number,
         "numeric gates Auto-alignment resolution"
     );
-    assert_eq!(state.h_align.get(), HAlign::Right);
-    assert_eq!(state.v_align.get(), VAlign::Bottom);
+    assert_eq!(state.h_align.get(), CellHAlign::Right);
+    assert_eq!(state.v_align.get(), CellVAlign::Bottom);
     assert_eq!(state.format.get(), CellFormat::Percent);
 }
 
@@ -1104,6 +1104,7 @@ async fn the_panel_announces_the_registry_labels() {
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
@@ -1289,7 +1290,7 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_trame::ui::panel;
     let style = StyleState::new();
-    assert_eq!(style.v_align.get_untracked(), VAlign::Bottom);
+    assert_eq!(style.v_align.get_untracked(), CellVAlign::Bottom);
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
@@ -1306,6 +1307,7 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
@@ -1447,6 +1449,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
                 name: SheetName::new("Budget").unwrap(),
             }]),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
@@ -1491,7 +1494,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     assert_eq!(order(), sections);
     // `CHROME-321` to `CHROME-323`: the cell section lists the rows of the
     // mockup in its order, then the vertical alignment it does not draw. The
-    // fill shows its common colours inline.
+    // fill is the colour dropdown of the text colour, with no swatch inline.
     let labels = |key: ambre_core::StaticKey<ambre_core::PanelSections>| {
         let list = container
             .query_selector_all(&format!(
@@ -1514,21 +1517,26 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Borders",
             "Alignment",
             "Vertical",
+            "Link",
             "Merge"
         ]
     );
     // `CHROME-415`: the number section ends on the list of every format.
     assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
-    let swatches = container
-        .query_selector_all(&format!(
-            ".ambre-ctx-section[data-section=\"{}\"] .ambre-swatch",
-            panel::CELL.as_str()
-        ))
-        .unwrap();
+    let in_cell = |selector: &str| {
+        container
+            .query_selector_all(&format!(
+                ".ambre-ctx-section[data-section=\"{}\"] {selector}",
+                panel::CELL.as_str()
+            ))
+            .unwrap()
+            .length()
+    };
+    assert_eq!(in_cell(".ambre-swatch"), 0, "no swatch inline");
     assert_eq!(
-        swatches.length(),
-        4,
-        "no fill, then the three of the mockup"
+        in_cell(".ambre-colour-strip"),
+        2,
+        "the fill and the border colour open the dropdown of the text colour"
     );
     let within = |key: ambre_core::StaticKey<ambre_core::PanelSections>, selector: &str| {
         container
@@ -2596,6 +2604,7 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
@@ -2736,6 +2745,7 @@ fn mount_sheet_panel(
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
@@ -2967,7 +2977,7 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
             .inner_html()
     };
     let solid = stroke(&borders);
-    style.border_line.set(BorderStyle::Dashed);
+    style.border_line.set(BorderLine::Dashed);
     leptos::task::tick().await;
     assert_ne!(stroke(&borders), solid, "the button previews the stroke");
     assert!(borders.query_selector(".swatch-strip").unwrap().is_some());
@@ -3251,6 +3261,7 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
                 sheet: RwSignal::new(None),
                 sheets: RwSignal::new(Vec::new()),
                 active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+                on_size: Callback::new(|_| {}),
                 on_rename: Callback::new(|_| {}),
                 threads: RwSignal::new(Vec::new()),
                 on_comment: Callback::new(|_| {}),
@@ -3337,6 +3348,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
         active: at(1, 1),
+        ..panel::PanelSelection::default()
     });
     let sent = RwSignal::new(Vec::<CommentIntent>::new());
     let container = mount_in_container(move || {
@@ -3350,6 +3362,7 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
             threads,
             on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
@@ -3413,5 +3426,156 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
     selection.update(|s| s.active = at(2, 2));
     leptos::task::tick().await;
     assert_eq!(texts(".ambre-trame-comment-text"), ["elsewhere"]);
+    container.remove();
+}
+
+/// `CHROME-650`: the rows and columns section ends on the Size group. A
+/// column width field comes first, then a row height field, each in
+/// pixels. `TRAME-UI-231`: a size out of range is refused, says why and
+/// sends nothing. `TRAME-UI-229`: a size in range leaves as a column width.
+#[wasm_bindgen_test]
+async fn the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range() {
+    use ambre_trame::message::LineSize;
+    use ambre_trame::ui::panel;
+    let sent = RwSignal::new(None::<LineSize>);
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:C4"),
+        cells: ambre_core::Count::new(6),
+        width: ambre_chrome::commands::Reading::Uniform(ambre_core::Px::new(120.0)),
+        height: ambre_chrome::commands::Reading::Mixed,
+        ..panel::PanelSelection::default()
+    });
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Dark),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(move |size| sent.set(Some(size))),
+            on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
+        });
+        let prefs = ambre_chrome::PanelPrefs::new(
+            ambre_chrome::DockSide::Right,
+            ambre_chrome::PanelWidth::DEFAULT,
+            ambre_chrome::Fold::Open,
+        );
+        view! {
+            <ambre_chrome::ContextPanel
+                prefs=prefs
+                title=content.title
+                subtitle=content.subtitle
+                sections=content.sections
+                cover=RwSignal::new(ambre_client_core::cover::Cover::default())
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let section = format!(
+        ".ambre-ctx-section[data-section=\"{}\"]",
+        panel::ROWS_COLS.as_str()
+    );
+    let list = container
+        .query_selector_all(&format!("{section} .ambre-kit-label"))
+        .unwrap();
+    let labels: Vec<String> = (0..list.length())
+        .filter_map(|i| list.item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    let tail: Vec<&str> = labels
+        .iter()
+        .rev()
+        .take(2)
+        .rev()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(tail, ["Column width", "Row height"], "{labels:?}");
+    let input = |name: &str| -> web_sys::HtmlInputElement {
+        container
+            .query_selector(&format!("{section} input[aria-label=\"{name}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("the {name} field"))
+            .dyn_into()
+            .unwrap()
+    };
+    assert_eq!(input("Column width").value(), "120");
+    assert_eq!(input("Row height").value(), "", "the rows disagree");
+    assert_eq!(input("Row height").placeholder(), "Mixed");
+    let change = || {
+        let ev = web_sys::Event::new("change").unwrap();
+        ev.init_event_with_bubbles("change", true);
+        ev
+    };
+
+    input("Column width").set_value("5000");
+    input("Column width").dispatch_event(&change()).unwrap();
+    leptos::task::tick().await;
+    assert_eq!(sent.get_untracked(), None, "a refused size is not sent");
+    assert_eq!(
+        input("Column width")
+            .get_attribute("aria-invalid")
+            .as_deref(),
+        Some("true")
+    );
+    assert_eq!(
+        input("Column width").title(),
+        "a column is 24 to 4096 pixels wide"
+    );
+
+    input("Column width").set_value("150");
+    input("Column width").dispatch_event(&change()).unwrap();
+    leptos::task::tick().await;
+    assert_eq!(
+        sent.get_untracked(),
+        Some(LineSize::ColWidth(ambre_core::Px::new(150.0)))
+    );
+    assert_eq!(input("Column width").get_attribute("aria-invalid"), None);
+    container.remove();
+}
+
+/// `CHROME-651`, `CHROME-641`: over a range, the cell section draws the
+/// shared fill, borders, two alignments and merge split button of the
+/// toolkit, in that order. `CHROME-643`: the rows and columns section draws
+/// the shared Row and Column groups.
+#[wasm_bindgen_test]
+async fn the_cell_sections_draw_the_shared_cell_parts() {
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
+    });
+    let container = mount_sheet_panel(selection, StyleState::new());
+    leptos::task::tick().await;
+    let parts_of = |section: &str| {
+        let section = container
+            .query_selector(&format!(".ambre-ctx-section[data-section=\"{section}\"]"))
+            .unwrap()
+            .expect("the section");
+        ambre_chrome::cell::cell_parts(&section)
+    };
+    assert_eq!(
+        parts_of(panel::CELL.as_str()),
+        [
+            "fill",
+            "borders",
+            "border-colour",
+            "border-line",
+            "h-align",
+            "v-align",
+            "merge",
+        ]
+        .map(str::to_owned)
+    );
+    assert_eq!(
+        parts_of(panel::ROWS_COLS.as_str()),
+        ["line-group", "line-group"].map(str::to_owned)
+    );
     container.remove();
 }

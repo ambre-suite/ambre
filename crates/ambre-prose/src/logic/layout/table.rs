@@ -6,7 +6,7 @@ use super::pass::{Place, Walk, walk};
 use crate::logic::document;
 use crate::logic::layout::measure::{BlockLine, Measurer, TextMetrics};
 use crate::logic::layout::place::{MeasuredBlock, NoteCall};
-use crate::logic::layout::run::{CellBorderPx, CellShape, CellStyle, TableShape};
+use crate::logic::layout::run::{CellBorderPx, CellShape, CellStyle, EdgePen, TableShape};
 use crate::logic::tables::{Grid, surviving_regions};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::index::{IdxVec, Len, Pos, Span};
@@ -73,8 +73,16 @@ pub(super) fn table_metrics(
         Len::<Col>::of(cols),
         content_width,
     );
+    // The place moves the whole grid within the text column (`PROSE-UI-483`).
+    let spare = (content_width - widths.iter().copied().sum::<Px<Doc>>()).max(Px::<Doc>::ZERO);
+    let place = document::table_place(tree, table);
+    let start = match place {
+        crate::message::TablePlace::Left => Px::<Doc>::ZERO,
+        crate::message::TablePlace::Centre => spare * 0.5,
+        crate::message::TablePlace::Right => spare,
+    };
     let mut col_x = Vec::with_capacity(cols + 1);
-    col_x.push(Px::<Doc>::ZERO);
+    col_x.push(start);
     for width in &widths {
         col_x.push(col_x.last().copied().unwrap_or(Px::<Doc>::ZERO) + *width);
     }
@@ -133,6 +141,7 @@ pub(super) fn table_metrics(
                 x,
                 width,
                 rows: Span::<Row>::new(at.row, last.row.next()),
+                cols: Span::<Col>::new(at.col, last.col.next()),
                 blocks: blocks.into(),
                 content_height: top,
                 style,
@@ -216,6 +225,9 @@ pub(super) fn table_metrics(
             row_tops,
             break_tops,
             cells: cells.into(),
+            col_x: col_x.into(),
+            place,
+            header_rows: document::header_rows(tree, table),
         },
     )
 }
@@ -338,12 +350,13 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
     let colour = |key| {
         string_at(&attrs, key).and_then(|raw| crate::logic::document::mark::parse_color(&raw).ok())
     };
-    let edges = [
-        length(document::AttrKey::EdgeTop),
-        length(document::AttrKey::EdgeBottom),
-        length(document::AttrKey::EdgeLeft),
-        length(document::AttrKey::EdgeRight),
-    ];
+    // The pen of an edge wins over its older width (`PROSE-FEAT-436`). A
+    // stored width of zero still marks a cell that draws no line.
+    let stored = document::cell_edges(tree, cell);
+    let edges = document::Side::ALL.map(|side| match side.of(&stored) {
+        Some(edge) => Some(edge.width.to_doc_px()),
+        None => length(side.width_key()),
+    });
     let [top, bottom, left, right] = edges;
     let border = edges.iter().any(Option::is_some).then(|| CellBorderPx {
         top: top.unwrap_or(Px::<Doc>::ZERO),
@@ -351,6 +364,13 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
         left: left.unwrap_or(Px::<Doc>::ZERO),
         right: right.unwrap_or(Px::<Doc>::ZERO),
         color: colour(document::AttrKey::EdgeColor),
+        // An edge an older peer wrote draws solid in the colour of the cell.
+        pens: document::Side::ALL.map(|side| {
+            side.of(&stored).map_or(EdgePen::default(), |edge| EdgePen {
+                line: edge.line,
+                colour: Some(edge.colour.to_rgba(ambre_core::Alpha::new(u8::MAX))),
+            })
+        }),
     });
     let valign = number_at(&attrs, document::AttrKey::VAlign)
         .and_then(|code| u8::try_from(code as i64).ok())

@@ -2,6 +2,8 @@
 //! (`PROSE-UI-050`, `PROSE-UI-052`). It renders what the Prose view published
 //! and hands every action back to it: the DOM holds no command channel.
 
+/// The sections of a table in the context panel: Cell, Rows and columns, Table.
+mod cell_bar;
 /// The command handler: what each command id of the page means.
 mod handler;
 /// The context menu of the page, built for the shell to render.
@@ -16,10 +18,13 @@ mod panel_drop_cap;
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
+/// The sections of a table in the context panel.
+mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
+pub use cell_bar::{quick_entries, quick_focus};
 pub use handler::ProseHandler;
-pub use menu::{MenuSelection, context_entries};
+pub use menu::{MenuSelection, cell_entries, context_entries};
 pub use notify::notify_event;
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;
@@ -48,3 +53,7 @@ pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};
 /// The label that names the page in view, at the bottom right of the canvas.
 mod page_label;
 pub use page_label::{ProsePageLabel, ProsePageLabelProps};
+
+/// The size picker of a new table.
+mod table_picker;
+pub use table_picker::{ProseTablePicker, ProseTablePickerProps, table_entry};

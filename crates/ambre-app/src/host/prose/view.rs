@@ -22,6 +22,13 @@ use parley::{FontContext, LayoutContext};
 use super::download::download;
 use super::palette::page_palette;
 
+/// The formatting marks: what the toggle shows, and what the palette flips.
+#[path = "view_marks.rs"]
+mod marks;
+/// What the panel reads of a table, and the writes of its controls.
+#[path = "view_table.rs"]
+mod table;
+
 /// Where the canvas's top-left corner sits on the page. The chrome moves the
 /// view's positions onto the page by it. A canvas pixel is a CSS pixel
 /// (`CANVAS-032`), so the offset is the whole conversion.
@@ -220,6 +227,8 @@ impl ProseView {
         self.take_format();
         self.take_page();
         self.take_text_write();
+        self.take_table_write();
+        self.take_table_pick();
         self.take_ruler();
         self.take_bar_jump();
         self.take_slash_pick();
@@ -266,16 +275,6 @@ impl ProseView {
         let shown = self.annotations.ruler_shown.get_untracked();
         if self.state.ruler_shown != shown {
             self.state.ruler_shown = shown;
-            self.dirty = true;
-        }
-    }
-
-    /// Draw the formatting marks while the status bar toggle shows them:
-    /// view state alone, nothing is sent (`PROSE-UI-442`).
-    fn sync_formatting_marks(&mut self) {
-        let shown = self.annotations.formatting_marks.get_untracked();
-        if self.state.formatting_marks != shown {
-            self.state.formatting_marks = shown;
             self.dirty = true;
         }
     }
@@ -335,18 +334,16 @@ impl ProseView {
             return;
         };
         self.annotations.format.set(None);
+        if self.take_table_command(id) {
+            return;
+        }
         // A row of the zoom menu: view state alone, no command
         // (`PROSE-UI-298`).
         if let Some(change) = self.state.view_command(id) {
             if change == ambre_prose::ui::zoom::ZoomChange::Moved {
                 self.dirty = true;
             }
-            // The palette and the chord flip the marks in the view; the
-            // toggle of the band and the account follow it (`PROSE-UI-442`).
-            let marks = self.state.formatting_marks;
-            if self.annotations.formatting_marks.get_untracked() != marks {
-                self.annotations.formatting_marks.set(marks);
-            }
+            self.publish_formatting_marks();
             return;
         }
 
@@ -550,6 +547,7 @@ impl ProseView {
         if self.annotations.caret.get_untracked() != caret {
             self.annotations.caret.set(caret);
         }
+        self.publish_table();
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
         let page = Some(self.state.shaped.layout.format);

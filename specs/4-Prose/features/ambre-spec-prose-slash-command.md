@@ -76,7 +76,7 @@ The last column names the test, or the row a scenario rests on when no test reso
 |---|---|---|---|---|
 | types `/` on an empty block | watches | the slash, as text | Alice's menu; Bob sees a slash | `ambre_prose::ui::input_tests::a_peer_sees_the_slash_and_no_menu` |
 | types `tab` after it | watches | `/tab` | Alice's menu narrowed; Bob sees `/tab` | `ambre_prose::ui::input_tests::the_slash_and_the_query_reach_the_document_as_text` |
-| presses Enter on "Table" | watches | the block emptied, then a table | a table on both screens, and no leftover slash | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` |
+| presses Enter on "Table", then picks 3 x 3 | watches | the block emptied, then a table | a table on both screens, and no leftover slash | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` |
 | presses Escape | watches | `/tab`, untouched | the menu gone, the text still there | `ambre_prose::ui::input_tests::closing_the_menu_leaves_the_text_as_typed` |
 | types `/` and picks a heading | types in the same block at the same moment | both edits, converged by the text CRDT | a heading holding both authors' text | none -- `PROSE-089` |
 

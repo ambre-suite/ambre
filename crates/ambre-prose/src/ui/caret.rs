@@ -452,28 +452,14 @@ impl ProseUiState {
             Some((table, top)) => (self.flow_index(&table)?, top),
             None => (self.flow_index(&tree_id(block_id))?, Px::<Doc>::ZERO),
         };
-        let block = self.shaped.block(index)?;
         let (y0, y1) = (
             top + Px::<Doc>::new(caret.y0 as f32),
             top + Px::<Doc>::new(caret.y1 as f32),
         );
+        let (page, piece) = self.flow_piece(index, y0)?;
         let body_top = self.shaped.layout.body_top();
-        let last = block.last_page();
-        for page in block.page_span() {
-            let (pieces, _) = self.pieces(page);
-            let Some(piece) = pieces
-                .iter()
-                .find(|piece| piece.index == index)
-                .map(|piece| piece.fragment)
-            else {
-                continue;
-            };
-            if page == last || y0 < piece.run_top + piece.height {
-                let base = self.column.page_top_y(page) + body_top + piece.top - piece.run_top;
-                return Some((base + y0, base + y1));
-            }
-        }
-        None
+        let base = self.column.page_top_y(page) + body_top + piece.top - piece.run_top;
+        Some((base + y0, base + y1))
     }
 
     /// Where the caret is drawn in a band, on the page it was placed on, or

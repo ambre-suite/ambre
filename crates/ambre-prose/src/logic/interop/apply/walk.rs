@@ -570,22 +570,40 @@ impl ProseState {
                 } else {
                     ambre_prose_form::TableRules::Drawn
                 };
+                // The header rows and the place leave with the table
+                // (`PROSE-IO-182`, `PROSE-IO-183`).
+                let headers = document::header_rows(tree, &id).to_usize();
+                let place = match document::table_place(tree, &id) {
+                    crate::message::TablePlace::Left => ambre_prose_form::TablePlace::Left,
+                    crate::message::TablePlace::Centre => ambre_prose_form::TablePlace::Centre,
+                    crate::message::TablePlace::Right => ambre_prose_form::TablePlace::Right,
+                };
                 IrBlock::Table {
                     columns: document::col_widths(tree, &id),
                     rules,
+                    place,
                     merged: Merging::from_bool(!document::regions(tree, &id).is_empty()),
                     rows: grid
                         .cells
                         .iter()
                         .zip(&grid.rows)
-                        .map(|(cells, row)| IrTableRow {
+                        .enumerate()
+                        .map(|(at, (cells, row))| IrTableRow {
+                            role: if at < headers {
+                                ambre_prose_form::RowRole::Header
+                            } else {
+                                ambre_prose_form::RowRole::Body
+                            },
                             min_height: crate::logic::layout::pass::row_min_height(tree, row),
                             cant_split: crate::logic::layout::pass::row_whole(tree, row),
                             cells: cells
                                 .iter()
                                 .map(|cell| IrTableCell {
-                                    styled: OwnStyle::from_bool(cell_styled(tree, cell, rules)),
-                                    border: None,
+                                    styled: OwnStyle::from_bool(cell_styled(tree, cell)),
+                                    fill: crate::logic::layout::pass::cell_style(tree, cell)
+                                        .fill
+                                        .map(|fill| fill.rgb()),
+                                    border: cell_border(tree, cell, rules),
                                     blocks: self.walk_children(tree, Some(*cell), maps, depth),
                                 })
                                 .collect(),
@@ -626,4 +644,35 @@ impl ProseState {
             }
         }
     }
+}
+
+/// The edges a cell of a table that draws lines stores, each with its width,
+/// its line and its colour (`PROSE-IO-180`). A cell that stores none leaves
+/// with none, so the table's own lines draw it.
+fn cell_border(
+    tree: &loro::LoroTree,
+    cell: &TreeID,
+    rules: ambre_prose_form::TableRules,
+) -> Option<ambre_prose_form::CellBorder> {
+    if rules == ambre_prose_form::TableRules::Hidden
+        || crate::logic::layout::pass::cell_style(tree, cell)
+            .border
+            .is_none()
+    {
+        return None;
+    }
+    let edges = document::cell_edges(tree, cell);
+    let edge = |edge: Option<crate::message::CellEdge>| {
+        edge.map(|edge| ambre_prose_form::CellEdge {
+            width: edge.width,
+            line: edge.line,
+            color: Some(edge.colour),
+        })
+    };
+    Some(ambre_prose_form::CellBorder {
+        top: edge(edges.top),
+        left: edge(edges.left),
+        bottom: edge(edges.bottom),
+        right: edge(edges.right),
+    })
 }

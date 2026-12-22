@@ -4,16 +4,16 @@ use super::*;
 /// left, and a set alignment shows itself (`CHROME-494`).
 #[test]
 fn an_auto_cell_shows_the_side_it_draws_on() {
-    use crate::message::{CellValueKind, HAlign};
+    use crate::message::{CellHAlign, CellValueKind};
     assert_eq!(
-        shown_h_align(HAlign::Auto, CellValueKind::Number),
-        HAlign::Right
+        shown_h_align(CellHAlign::Auto, CellValueKind::Number),
+        CellHAlign::Right
     );
     assert_eq!(
-        shown_h_align(HAlign::Auto, CellValueKind::Text),
-        HAlign::Left
+        shown_h_align(CellHAlign::Auto, CellValueKind::Text),
+        CellHAlign::Left
     );
-    for set in [HAlign::Left, HAlign::Center, HAlign::Right] {
+    for set in [CellHAlign::Left, CellHAlign::Centre, CellHAlign::Right] {
         assert_eq!(shown_h_align(set, CellValueKind::Number), set);
         assert_eq!(shown_h_align(set, CellValueKind::Text), set);
     }
@@ -140,26 +140,6 @@ fn the_trash_of_each_group_reads_delete_row_or_delete_column() {
     };
     assert_eq!(tip(cmd::DELETE_ROWS), "Delete row");
     assert_eq!(tip(cmd::DELETE_COLS), "Delete column");
-}
-
-/// `CHROME-416`: the grid of borders holds eight presets, in the order
-/// of the mockup.
-#[test]
-fn the_grid_of_borders_holds_eight_presets_in_order() {
-    use crate::message::BorderPreset as B;
-    assert_eq!(
-        BORDER_GRID,
-        [
-            B::All,
-            B::Inner,
-            B::Outline,
-            B::None,
-            B::Top,
-            B::Bottom,
-            B::Left,
-            B::Right
-        ]
-    );
 }
 
 /// `CHROME-399`, `CHROME-418`: the wrap list offers overflow, wrap,
@@ -447,4 +427,37 @@ fn the_link_field_writes_a_web_address_or_a_blank_alone() {
         PROPERTIES.iter().any(|p| p.id == LINK),
         "the field is a property of the panel"
     );
+}
+
+/// `CHROME-650`: the Size group reads one size when every line of the
+/// selection holds it. An untouched line holds the default. Two lines that
+/// disagree read mixed.
+#[test]
+fn the_size_group_reads_one_size_or_mixed() {
+    use crate::Col;
+    use ambre_core::index::Pos;
+    use ambre_core::{Doc, Px};
+    let px = Px::<Doc>::new;
+    let col = Pos::<Col>::new;
+    let d = px(92.0);
+    let mut sizes = ambre_core::hash::HashMap::default();
+    assert_eq!(
+        size_reading(&sizes, &[(col(0), col(9))], d),
+        Reading::Uniform(d)
+    );
+    sizes.insert(col(2), px(150.0));
+    sizes.insert(col(3), px(150.0));
+    assert_eq!(
+        size_reading(&sizes, &[(col(2), col(3))], d),
+        Reading::Uniform(px(150.0))
+    );
+    assert_eq!(size_reading(&sizes, &[(col(1), col(3))], d), Reading::Mixed);
+    assert_eq!(
+        size_reading(&sizes, &[(col(2), col(2)), (col(5), col(5))], d),
+        Reading::Mixed,
+        "a disjoint rectangle reads too"
+    );
+    // A band over every column walks the sizes set, not the columns.
+    let all = (col(0), col(crate::LAST_COL.get()));
+    assert_eq!(size_reading(&sizes, &[all], d), Reading::Mixed);
 }

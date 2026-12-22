@@ -38,6 +38,8 @@ pub mod bounded;
 pub mod calendar;
 /// The names of a call's media keys and chunks.
 pub mod call;
+/// The cell values Prose and Trame share: presets, pens, alignments.
+pub mod cell;
 /// The kind of a Murmure channel document and the state of a segment.
 pub mod channel_kind;
 /// Colours typed by their packing: [`Rgba`], [`Rgb`].
@@ -177,6 +179,7 @@ pub use call::{
     SenderKeyWraps, SignedJoins, SlotSender, SlotSenderBytes, Track, TransformSide,
     VIDEOS_PER_RECEIVER, VP8_DELTA_PREFIX, VP8_KEYFRAME_PREFIX, VideoSlots,
 };
+pub use cell::{BorderLine, BorderPen, BorderPreset, CellEdges, CellHAlign, CellVAlign};
 pub use channel_kind::{ChannelDocumentKind, SegmentState};
 pub use color::{Alpha, Opacity, Rgb, Rgba};
 pub use container::{Container, FileDigest, FileSalt, SALT_LEN, SEALED_BIT};

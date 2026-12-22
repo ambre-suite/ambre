@@ -249,6 +249,7 @@ fn a_picture_in_a_cell_lands_beside_the_table_and_is_named() {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document");
     let file = word(vec![Block::Table(Table {
         rules: ambre_docx::model::TableRules::Drawn,
+        place: ambre_docx::model::TablePlace::Left,
         columns: Vec::new(),
         rows: vec![TableRow {
             cells: vec![TableCell {

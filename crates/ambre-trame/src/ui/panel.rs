@@ -14,9 +14,10 @@
 // chord and the palette reach it.
 // ============================================================================
 
-use ambre_commands::{Property, Reach, words};
+use ambre_commands::{Property, Reach, Reading, words};
 use ambre_core::Flag as _;
-use ambre_core::{Commands, PanelSections, Properties, StaticKey};
+use ambre_core::index::Pos;
+use ambre_core::{Commands, Doc, PanelSections, Properties, Px, StaticKey};
 
 use super::commands as cmd;
 
@@ -78,6 +79,10 @@ pub const MARGINS: StaticKey<Properties> = StaticKey::new("trame.page.margins");
 /// One comment thread of the active cell: its reply, its state and its
 /// deletion (`TRAME-UI-222`).
 pub const COMMENT_THREAD: StaticKey<Properties> = StaticKey::new("trame.comment.thread");
+/// The width of the columns the selection spans, in pixels before the zoom.
+pub const COL_WIDTH: StaticKey<Properties> = StaticKey::new("trame.lines.col_width");
+/// The height of the rows the selection spans, in pixels before the zoom.
+pub const ROW_HEIGHT: StaticKey<Properties> = StaticKey::new("trame.lines.row_height");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -111,6 +116,8 @@ properties! {
     ORIENTATION: ORIENTATION, words!("Orientation");
     MARGINS: MARGINS, words!("Margins");
     COMMENT_THREAD: COMMENT_THREAD, words!("Comment thread");
+    COL_WIDTH: COL_WIDTH, words!("Column width");
+    ROW_HEIGHT: ROW_HEIGHT, words!("Row height");
 }
 
 /// The sections the panel shows over a lone cell and over a range, in order
@@ -179,7 +186,7 @@ impl ambre_core::Displayed for RangeLabel {}
 
 /// What the header of the panel names of the selection: its reference, and
 /// the number of cells it spans, which the subtitle counts.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PanelSelection {
     /// The reference, such as `B2:D5`, which the title shows (`CHROME-227`).
     pub reference: ambre_core::Validated<RangeLabel>,
@@ -188,6 +195,11 @@ pub struct PanelSelection {
     /// The active cell, whose threads the comments section shows
     /// (`TRAME-UI-222`).
     pub active: crate::message::CellPos,
+    /// The width the columns of the selection read, before the zoom
+    /// (`CHROME-650`).
+    pub width: Reading<Px<Doc>>,
+    /// The height the rows of the selection read, before the zoom.
+    pub height: Reading<Px<Doc>>,
 }
 
 impl Default for PanelSelection {
@@ -196,8 +208,45 @@ impl Default for PanelSelection {
             reference: ambre_core::Validated::new(""),
             cells: ambre_core::Count::new(1),
             active: crate::message::CellPos::default(),
+            width: Reading::Uniform(crate::COL_WIDTH),
+            height: Reading::Uniform(crate::ROW_HEIGHT),
         }
     }
+}
+
+/// The size the lines of `spans` read: one size when every line holds it,
+/// else mixed. A line absent from `sizes` holds `default`. The walk is over
+/// the sizes set, never over the lines, so a whole band costs no more.
+#[must_use]
+pub fn size_reading<L: ambre_core::index::Axis>(
+    sizes: &ambre_core::hash::HashMap<Pos<L>, Px<Doc>>,
+    spans: &[(Pos<L>, Pos<L>)],
+    default: Px<Doc>,
+) -> Reading<Px<Doc>> {
+    let mut seen: Option<Px<Doc>> = None;
+    let mut agree = |size: Px<Doc>| match seen {
+        Some(s) => s == size,
+        None => {
+            seen = Some(size);
+            true
+        }
+    };
+    for &(first, last) in spans {
+        let mut set = 0_u64;
+        for (&line, &size) in sizes {
+            if line >= first && line <= last {
+                set += 1;
+                if !agree(size) {
+                    return Reading::Mixed;
+                }
+            }
+        }
+        let lines = u64::from(last.get().saturating_sub(first.get())) + 1;
+        if set < lines && !agree(default) {
+            return Reading::Mixed;
+        }
+    }
+    seen.map_or(Reading::Uniform(default), Reading::Uniform)
 }
 
 impl PanelSelection {
@@ -460,22 +509,6 @@ pub const SORT_FILTER_COMMANDS: [StaticKey<Commands>; 7] = [
     cmd::CLEAR_FILTER,
 ];
 
-/// The presets of the grid of borders, in order: all, inner, outer, clear,
-/// top, bottom, left and right (`CHROME-416`).
-pub const BORDER_GRID: [crate::message::BorderPreset; 8] = {
-    use crate::message::BorderPreset;
-    [
-        BorderPreset::All,
-        BorderPreset::Inner,
-        BorderPreset::Outline,
-        BorderPreset::None,
-        BorderPreset::Top,
-        BorderPreset::Bottom,
-        BorderPreset::Left,
-        BorderPreset::Right,
-    ]
-};
-
 /// The choices of the wrap list of the cell section, in order: overflow,
 /// wrap, then clip (`CHROME-399`, `CHROME-418`).
 pub const WRAPS: [ambre_core::Wrapping; 3] = [
@@ -571,13 +604,13 @@ pub const BAR: [Reach; 6] = [
 /// (`TRAME-UI-093`), so it shows that side and never an empty row.
 #[must_use]
 pub fn shown_h_align(
-    align: crate::message::HAlign,
+    align: crate::message::CellHAlign,
     kind: crate::message::CellValueKind,
-) -> crate::message::HAlign {
-    use crate::message::{CellValueKind, HAlign};
+) -> crate::message::CellHAlign {
+    use crate::message::{CellHAlign, CellValueKind};
     match (align, kind) {
-        (HAlign::Auto, CellValueKind::Number) => HAlign::Right,
-        (HAlign::Auto, CellValueKind::Text) => HAlign::Left,
+        (CellHAlign::Auto, CellValueKind::Number) => CellHAlign::Right,
+        (CellHAlign::Auto, CellValueKind::Text) => CellHAlign::Left,
         (set, _) => set,
     }
 }

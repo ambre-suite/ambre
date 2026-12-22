@@ -14,8 +14,7 @@ use crate::opc::Package;
 use crate::read::package::PartContext;
 use crate::read::state::{Exactness, InlineState, ListLevel, Reader, StyleDef};
 use crate::read::values::{
-    alignment, alternate, decimal_id, heading_from_outline, hex_color, on_off, twips,
-    unwrap_content,
+    alignment, alternate, decimal_id, heading_from_outline, on_off, twips, unwrap_content,
 };
 use crate::report::Outcome;
 use crate::xml::{Element, Ns};
@@ -427,6 +426,7 @@ impl Reader {
             .map(|col| twips(col.w_attr("w")).unwrap_or(PrintLength::ZERO))
             .collect();
         let mut rows = Vec::new();
+        let mut named = Vec::new();
         for row in unwrap_content(element, "tr") {
             // A row's height, at least as tall, or exactly, which reads as
             // at least: a cell taller than it grows it (`ambre-spec-prose-import-export.md section 3`).
@@ -449,6 +449,7 @@ impl Reader {
                 _ => RowRole::Body,
             };
             let mut cells = Vec::new();
+            let mut row_named = Vec::new();
             for cell in unwrap_content(row, "tc") {
                 let properties = cell.child(Ns::W, "tcPr");
                 let span = properties
@@ -464,19 +465,21 @@ impl Reader {
                     Some(merge) if merge.w_attr("val") == Some("restart") => VerticalMerge::Restart,
                     Some(_) => VerticalMerge::Continue,
                 };
-                let fill = properties
-                    .and_then(|p| p.child(Ns::W, "shd"))
-                    .and_then(|s| s.w_attr("fill"))
-                    .and_then(hex_color);
+                let fill = crate::read::table_look::fill_of(properties);
                 let blocks = self.blocks(package, context, cell)?;
+                row_named.push(crate::read::table_look::read_edges(
+                    properties.and_then(|p| p.child(Ns::W, "tcBorders")),
+                ));
                 cells.push(TableCell {
                     span,
                     merge,
                     fill,
-                    border: cell_border(properties),
+                    // The edges land once the look of the table is known.
+                    border: None,
                     blocks,
                 });
             }
+            named.push(row_named);
             rows.push(TableRow {
                 role,
                 min_height,
@@ -484,35 +487,23 @@ impl Reader {
                 cells,
             });
         }
+        self.flatten_table(element, &mut rows, &named);
+        let place = match element
+            .child(Ns::W, "tblPr")
+            .and_then(|p| p.child(Ns::W, "jc"))
+            .and_then(|jc| jc.w_attr("val"))
+        {
+            Some("center") => crate::model::TablePlace::Centre,
+            Some("right" | "end") => crate::model::TablePlace::Right,
+            _ => crate::model::TablePlace::Left,
+        };
         Ok(Table {
             columns,
             rows,
             rules: rules_of(element),
+            place,
         })
     }
-}
-
-/// The border a cell's `w:tcBorders` draws: its widest edge, in eighths of
-/// a point, and the colour of the first edge that names one. An edge of
-/// `nil` or `none` draws nothing (`ambre-spec-prose-import-export.md section 3`).
-fn cell_border(properties: Option<&Element>) -> Option<crate::model::CellBorder> {
-    let borders = properties?.child(Ns::W, "tcBorders")?;
-    let edges: Vec<&Element> = borders
-        .elements()
-        .filter(|edge| !matches!(edge.w_attr("val"), Some("nil" | "none") | None))
-        .collect();
-    let eighths = edges
-        .iter()
-        .filter_map(|edge| edge.w_attr("sz")?.parse::<u16>().ok())
-        .max()?;
-    let color = edges
-        .iter()
-        .filter_map(|edge| edge.w_attr("color"))
-        .find_map(hex_color);
-    Some(crate::model::CellBorder {
-        width: PrintLength::new(f32::from(eighths) / 8.0),
-        color,
-    })
 }
 
 /// Whether a table draws lines between its cells. It does when it names a

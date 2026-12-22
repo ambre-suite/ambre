@@ -13,9 +13,9 @@
 // (`PROSE-UI-252`).
 // ============================================================================
 
-use ambre_commands::{Property, Reach, words};
+use ambre_commands::Reach;
 use ambre_core::index::Pos;
-use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, Properties, StaticKey};
+use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, StaticKey};
 
 use crate::logic::document::PageFormat;
 use crate::logic::layout::run::Flow;
@@ -23,6 +23,15 @@ use crate::message::Words;
 use crate::ui::commands;
 
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
+pub use crate::ui::panel_properties::{
+    ALIGN, BODY_FONT, COLOUR, DROP_CAP, DROP_CAP_FONT, DROP_CAP_LINES, FONT, HEADING_FONT,
+    HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT, INDENT_OUT, KIND, LINE_SPACING, LONE_LINES,
+    MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT, MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT,
+    SIZE, property,
+};
+pub use crate::ui::panel_table::{
+    CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
+};
 
 /// The page, with no text selected.
 pub const PAGE: StaticKey<PanelSections> = StaticKey::new("prose.page");
@@ -41,115 +50,6 @@ pub const PARAGRAPH_STYLE: StaticKey<PanelSections> = StaticKey::new("prose.para
 pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("prose.actions");
 /// The default fonts of the document, with no text selected.
 pub const DEFAULT_STYLES: StaticKey<PanelSections> = StaticKey::new("prose.default_styles");
-
-/// The font of the selection.
-pub const FONT: StaticKey<Properties> = StaticKey::new("prose.text.font");
-/// The size of the selection.
-pub const SIZE: StaticKey<Properties> = StaticKey::new("prose.text.size");
-/// The place of the text of the selection on its line: the baseline, raised
-/// or lowered (`PROSE-UI-292`).
-pub const SCRIPT: StaticKey<Properties> = StaticKey::new("prose.text.script");
-/// The colour of the text of the selection.
-pub const COLOUR: StaticKey<Properties> = StaticKey::new("prose.text.colour");
-/// The highlight behind the text of the selection.
-pub const HIGHLIGHT: StaticKey<Properties> = StaticKey::new("prose.text.highlight");
-/// The alignment of the paragraphs of the selection.
-pub const ALIGN: StaticKey<Properties> = StaticKey::new("prose.paragraph.align");
-/// The line spacing of the paragraphs of the selection.
-pub const LINE_SPACING: StaticKey<Properties> = StaticKey::new("prose.paragraph.line_spacing");
-/// The left indent of the paragraphs of the selection.
-pub const INDENT_LEFT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_left");
-/// The first-line indent of the paragraphs of the selection.
-pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_first");
-/// Whether a break may leave one line of the paragraphs of the selection
-/// alone on a page (`PROSE-UI-410`).
-pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
-/// The place of the drop cap of the paragraphs of the selection: none, in
-/// the text or in the margin (`PROSE-UI-449`).
-pub const DROP_CAP: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap");
-/// How many lines the drop cap of the selection spans (`PROSE-UI-449`).
-pub const DROP_CAP_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_lines");
-/// The font of the letter of the drop cap of the selection (`PROSE-UI-449`).
-pub const DROP_CAP_FONT: StaticKey<Properties> = StaticKey::new("prose.paragraph.drop_cap_font");
-/// One step out for the paragraphs of the selection (`PROSE-UI-267`).
-pub const INDENT_OUT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_out");
-/// One step in for the paragraphs of the selection (`PROSE-UI-267`).
-pub const INDENT_IN: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_in");
-/// What each paragraph of the selection is: body, heading, quote, list.
-pub const KIND: StaticKey<Properties> = StaticKey::new("prose.paragraph.kind");
-/// The body font of the document.
-pub const BODY_FONT: StaticKey<Properties> = StaticKey::new("prose.defaults.body_font");
-/// The font of every heading of the document.
-pub const HEADING_FONT: StaticKey<Properties> = StaticKey::new("prose.defaults.heading_font");
-
-/// The paper of the page.
-pub const PAPER: StaticKey<Properties> = StaticKey::new("prose.page.paper");
-/// The orientation of the page.
-pub const ORIENTATION: StaticKey<Properties> = StaticKey::new("prose.page.orientation");
-/// The top margin.
-pub const MARGIN_TOP: StaticKey<Properties> = StaticKey::new("prose.page.margin_top");
-/// The bottom margin.
-pub const MARGIN_BOTTOM: StaticKey<Properties> = StaticKey::new("prose.page.margin_bottom");
-/// The left margin.
-pub const MARGIN_LEFT: StaticKey<Properties> = StaticKey::new("prose.page.margin_left");
-/// The right margin.
-pub const MARGIN_RIGHT: StaticKey<Properties> = StaticKey::new("prose.page.margin_right");
-
-/// Describe one property per line: its id, its title function and its label.
-macro_rules! properties {
-    ($($title_fn:ident: $id:expr, $title:expr;)*) => {
-
-        /// Every property the page's panel edits, described once.
-        pub const PROPERTIES: &[Property] = &[
-            $(Property { id: $id, title: $title, icon: None },)*
-        ];
-    };
-}
-
-properties! {
-    PAPER: PAPER, words!("Paper");
-    ORIENTATION: ORIENTATION, words!("Orientation");
-    MARGIN_TOP: MARGIN_TOP, words!("Top margin");
-    MARGIN_BOTTOM: MARGIN_BOTTOM, words!("Bottom margin");
-    MARGIN_LEFT: MARGIN_LEFT, words!("Left margin");
-    MARGIN_RIGHT: MARGIN_RIGHT, words!("Right margin");
-    FONT: FONT, words!("Font");
-    SIZE: SIZE, words!("Font size");
-    SCRIPT: SCRIPT, words!("Position");
-    COLOUR: COLOUR, words!("Text colour");
-    HIGHLIGHT: HIGHLIGHT, words!("Highlight");
-    ALIGN: ALIGN, words!("Alignment");
-    LINE_SPACING: LINE_SPACING, words!("Line spacing");
-    INDENT_LEFT: INDENT_LEFT, words!("Left indent");
-    INDENT_FIRST: INDENT_FIRST, words!("First-line indent");
-    LONE_LINES: LONE_LINES, words!("Widows and orphans");
-    DROP_CAP: DROP_CAP, words!("Drop cap");
-    DROP_CAP_LINES: DROP_CAP_LINES, words!("Drop cap lines");
-    DROP_CAP_FONT: DROP_CAP_FONT, words!("Drop cap font");
-    INDENT_OUT: INDENT_OUT, words!("Decrease indent");
-    INDENT_IN: INDENT_IN, words!("Increase indent");
-    KIND: KIND, words!("Paragraph style");
-    BODY_FONT: BODY_FONT, words!("Body font");
-    HEADING_FONT: HEADING_FONT, words!("Heading font");
-}
-
-/// The title of a property no table describes.
-const UNNAMED_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Property");
-
-/// What [`property`] answers for an id no table describes. Every id the
-/// panel names is in the table, which a wasm test holds.
-const UNNAMED: Property = Property {
-    id: StaticKey::new("prose.unnamed"),
-    title: UNNAMED_TITLE,
-    icon: None,
-};
-
-/// The property of `id`, as the panel's controls take it.
-#[must_use]
-pub fn property(id: StaticKey<Properties>) -> &'static Property {
-    PROPERTIES.iter().find(|p| p.id == id).unwrap_or(&UNNAMED)
-}
-
 /// What holds the focus, as the panel reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PanelKind {
@@ -160,22 +60,48 @@ pub enum PanelKind {
     Caret,
     /// Some text is selected.
     Text,
+    /// A caret in a cell of a table (`PROSE-UI-472`).
+    CaretInCell,
+    /// A selection of cells (`PROSE-UI-473`).
+    Cells,
+    /// A whole table (`PROSE-UI-474`).
+    Table,
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 3] = [Self::Page, Self::Caret, Self::Text];
+    pub const ALL: [Self; 6] = [
+        Self::Page,
+        Self::Caret,
+        Self::Text,
+        Self::CaretInCell,
+        Self::Cells,
+        Self::Table,
+    ];
 
     /// The kind the view state names. A selection wins over a caret, and
     /// Page setup... wins over both until a key brings the caret back
     /// (`PROSE-UI-323`, `PROSE-UI-325`).
+    ///
+    /// A selection of cells or a whole table wins over the text. A caret in
+    /// a cell is a caret of its own (`PROSE-UI-472` to `PROSE-UI-474`).
     #[must_use]
-    pub fn of(selected: TextSelected, caret: Option<Pos<Flow>>, setup: PageSetup) -> Self {
-        match (setup, selected, caret) {
-            (PageSetup::Shown, _, _) => Self::Page,
-            (PageSetup::Closed, TextSelected::Held, _) => Self::Text,
-            (PageSetup::Closed, TextSelected::Empty, Some(_)) => Self::Caret,
-            (PageSetup::Closed, TextSelected::Empty, None) => Self::Page,
+    pub fn of(
+        selected: TextSelected,
+        caret: Option<Pos<Flow>>,
+        setup: PageSetup,
+        table: TableFocus,
+    ) -> Self {
+        match (setup, table, selected, caret) {
+            (PageSetup::Shown, _, _, _) => Self::Page,
+            (PageSetup::Closed, TableFocus::Cells { .. }, _, _) => Self::Cells,
+            (PageSetup::Closed, TableFocus::Table { .. }, _, _) => Self::Table,
+            (PageSetup::Closed, _, TextSelected::Held, _) => Self::Text,
+            (PageSetup::Closed, TableFocus::Caret, TextSelected::Empty, Some(_)) => {
+                Self::CaretInCell
+            }
+            (PageSetup::Closed, _, TextSelected::Empty, Some(_)) => Self::Caret,
+            (PageSetup::Closed, _, TextSelected::Empty, None) => Self::Page,
         }
     }
 
@@ -185,19 +111,37 @@ impl PanelKind {
     pub fn title(self) -> &'static str {
         match self {
             Self::Page => ambre_commands::tr!("Document"),
-            Self::Caret => ambre_commands::tr!("Caret"),
+            Self::Caret | Self::CaretInCell => ambre_commands::tr!("Caret"),
             Self::Text => ambre_commands::tr!("Selection"),
+            Self::Cells => ambre_commands::tr!("Cells"),
+            Self::Table => ambre_commands::tr!("Table"),
         }
     }
 
     /// The subtitle of the panel for this kind (`CHROME-241`): nothing in
     /// focus, the paragraph of the caret, or the words of the selected text.
     /// A count the view could not read shows nothing.
+    /// A selection of cells reads its cells, its rows and its columns, and
+    /// a table its rows and its columns (`PROSE-UI-475`).
     #[must_use]
-    pub fn subtitle(self, words: Option<Count<Words>>, caret: Option<Pos<Flow>>) -> String {
+    pub fn subtitle(
+        self,
+        words: Option<Count<Words>>,
+        caret: Option<Pos<Flow>>,
+        table: TableFocus,
+    ) -> String {
+        let in_table = matches!(self, Self::Cells | Self::Table);
+        let table = table_subtitle(table).filter(|_| in_table);
+        table.unwrap_or_else(|| self.text_subtitle(words, caret))
+    }
+
+    /// The subtitle of a kind that is no part of a table.
+    fn text_subtitle(self, words: Option<Count<Words>>, caret: Option<Pos<Flow>>) -> String {
         match self {
-            Self::Page => ambre_commands::tr!("nothing in focus").to_owned(),
-            Self::Caret => caret.map_or_else(
+            Self::Page | Self::Cells | Self::Table => {
+                ambre_commands::tr!("nothing in focus").to_owned()
+            }
+            Self::Caret | Self::CaretInCell => caret.map_or_else(
                 || ambre_commands::tr!("no selection").to_owned(),
                 |at| ambre_commands::trf!("no selection \u{b7} paragraph {}", at.to_usize() + 1),
             ),
@@ -216,6 +160,18 @@ impl PanelKind {
             Self::Page => &[PAGE, DEFAULT_STYLES],
             Self::Caret => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, PAGE_AT_CARET],
             Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS],
+            Self::CaretInCell => &[
+                PARAGRAPH_STYLE,
+                TEXT,
+                PARAGRAPH,
+                ACTIONS,
+                CELL,
+                ROWS_COLS,
+                TABLE,
+                PAGE_AT_CARET,
+            ],
+            Self::Cells => &[CELL, ROWS_COLS, TABLE, TEXT, PARAGRAPH],
+            Self::Table => &[TABLE, CELL, ROWS_COLS, TEXT, PARAGRAPH],
         }
     }
 
@@ -223,8 +179,17 @@ impl PanelKind {
     /// the page under a caret (`PROSE-UI-310`). The page that Page setup...
     /// opens has a key of its own, and starts open (`PROSE-UI-323`).
     #[must_use]
+    ///
+    /// In a table, the sections of what holds the focus open, and the others
+    /// start folded (`PROSE-UI-472` to `PROSE-UI-474`).
     pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
-        section == ACTIONS || section == PAGE_AT_CARET
+        let folded: &[StaticKey<PanelSections>] = match self {
+            Self::Page | Self::Caret | Self::Text => &[ACTIONS, PAGE_AT_CARET],
+            Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
+            Self::Cells => &[TABLE, TEXT, PARAGRAPH],
+            Self::Table => &[ROWS_COLS, TEXT, PARAGRAPH],
+        };
+        folded.contains(&section)
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`), in the
@@ -242,11 +207,26 @@ impl PanelKind {
                 Reach::Property(KIND),
                 Reach::Command(commands::COMMENT_SELECTION),
             ],
+            // The bar over a selection of cells, whole table included
+            // (`PROSE-UI-478`).
+            Self::Cells | Self::Table => &CELL_BAR,
             // No bar shows without a selection (`PROSE-UI-053`).
-            Self::Page | Self::Caret => &[],
+            Self::Page | Self::Caret | Self::CaretInCell => &[],
         }
     }
 }
+
+/// The entries of the bar over a selection of cells (`PROSE-UI-478`). Fill,
+/// borders and merge come first. A row below, a column to the right and the
+/// delete of the rows follow.
+pub const CELL_BAR: [Reach; 6] = [
+    Reach::Property(crate::ui::panel_table::CELL_FILL),
+    Reach::Property(crate::ui::panel_table::CELL_BORDERS),
+    Reach::Command(commands::TABLE_MERGE),
+    Reach::Command(commands::TABLE_INSERT_BELOW),
+    Reach::Command(commands::TABLE_INSERT_RIGHT),
+    Reach::Command(commands::TABLE_DELETE_ROWS),
+];
 
 /// The commands the actions section shows: the link, the comment of the
 /// selection, then clearing the formatting. The comment is the panel's own

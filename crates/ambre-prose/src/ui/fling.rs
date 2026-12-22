@@ -12,10 +12,16 @@ use ambre_draw::{WHEEL_LINE, WheelDelta};
 use crate::ui::state::ProseUiState;
 use ambre_core::{Instant, PageLoad};
 
+/// How long a finger holds still before a tap counts as a long press, as the
+/// tooltips of the shell count it.
+const LONG_PRESS: ambre_core::TimeSpan<ambre_core::FracMs> =
+    ambre_core::TimeSpan::<ambre_core::FracMs>::new(500.0);
+
 impl ProseUiState {
     /// A finger went down. It stops any motion left (`PROSE-UI-218`).
     pub fn touch_start(&mut self, at: Point<Px<View>>, now: Instant<PageLoad>) {
         self.kinetic.press(at, now);
+        self.touched_at = Some(now);
     }
 
     /// A finger moved: past the tap slop the column follows it. Answers
@@ -31,16 +37,32 @@ impl ProseUiState {
     /// A finger lifted. A pan released with speed leaves a flick
     /// (`PROSE-UI-217`). A finger that never left the slop is a tap: its
     /// point comes back for the host to press there.
+    ///
+    /// A tap held still for a long press on a cell also asks for the page
+    /// menu there. The host opens it once the tap has put the caret in the
+    /// cell, and a phone raises it as a sheet (`PROSE-UI-481`).
     pub fn touch_end(&mut self, now: Instant<PageLoad>) -> Option<Point<Px<View>>> {
-        match self.kinetic.release(now) {
-            Release::Tap { at } => Some(at),
-            Release::Fling | Release::Rest => None,
+        let held = self
+            .touched_at
+            .take()
+            .is_some_and(|down| now - down >= LONG_PRESS);
+        let at = match self.kinetic.release(now) {
+            Release::Tap { at } => at,
+            Release::Fling | Release::Rest => return None,
+        };
+        let on_cell = self
+            .place_at(at)
+            .is_some_and(|(block, _)| self.cell_top(block).is_some());
+        if held && on_cell {
+            self.menu_at = Some(at);
         }
+        Some(at)
     }
 
     /// The browser cancelled the finger: no tap and no flick (`KINETIC-010`).
     pub fn touch_cancel(&mut self) {
         self.kinetic.cancel();
+        self.touched_at = None;
     }
 
     /// A wheel event: the column takes its step now. A line is
@@ -90,3 +112,9 @@ impl ProseUiState {
         self.kinetic.speed().map(|speed| speed.dy)
     }
 }
+
+/// The unit tests of the `fling` module.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "fling_tests.rs"]
+mod tests;

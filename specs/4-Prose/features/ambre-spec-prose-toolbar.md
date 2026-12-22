@@ -321,6 +321,9 @@ pick the sections:
 | the caret in a suggestion | Suggestion, then the sections of the caret | `PROSE-UI-317` |
 | nothing in focus | Page, then Default styles, both open | `PROSE-UI-253`, `PROSE-UI-291` |
 
+A caret or a selection in a table adds the sections of
+`features/ambre-spec-prose-table-configuration.md section 4`.
+
 Nothing is in focus after a click in the margin around the page (`PROSE-UI-327`). Page setup...,
 in the Ambre menu and the palette, shows the same view while the caret keeps its place
 (`PROSE-UI-323`). It opens no dialog: a dialog would repeat the controls of the panel, against

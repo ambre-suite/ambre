@@ -32,7 +32,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(6);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(7);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -111,6 +111,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(6),
         apply: drop_cap_v6,
     },
+    SchemaMigration {
+        from: Version::new(6),
+        to: Version::new(7),
+        apply: table_look_v7,
+    },
 ];
 
 /// Version 1 to 2: `meta/defaults` may carry the heading font
@@ -169,6 +174,19 @@ fn list_marker_v5(doc: &LoroDoc) -> Result<(), String> {
 /// no `dc` key, and a block with none draws no drop cap, the version 5
 /// rule. So no block moves (`PROSE-173`).
 fn drop_cap_v6(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 6 to 7: a cell may carry a whole pen per edge, and a table its
+/// place and its count of header rows (`PROSE-FEAT-435`).
+///
+/// The step rewrites nothing but the register. A version 6 cell holds no
+/// pen, and an absent one reads the width and the colour as a solid line,
+/// the version 6 rule. A version 6 table holds no place and no header
+/// count, and each absent one reads left and none. So no block moves.
+fn table_look_v7(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

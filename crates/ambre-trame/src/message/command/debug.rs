@@ -101,6 +101,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::DeleteSelectedCols => f.write_str("DeleteSelectedCols"),
             Self::MergeSelection => f.write_str("MergeSelection"),
             Self::MergeSelectionLines { lines } => fields!("MergeSelectionLines", lines),
+            Self::SizeSelection { size } => fields!("SizeSelection", size),
             Self::UnmergeActive => f.write_str("UnmergeActive"),
             Self::SortSelectionAsc => f.write_str("SortSelectionAsc"),
             Self::SortSelectionDesc => f.write_str("SortSelectionDesc"),

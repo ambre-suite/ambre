@@ -67,7 +67,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-047` | `FAIL` | A merge whose covered cells are not a solid rectangle MUST be refused. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_over_a_ragged_grid_is_refused` | none | verified |
-| `PROSE-FEAT-046` | `FAIL` | A merge MUST be refused while any covered cell holds text, and nothing MUST be written. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_over_a_cell_holding_text_is_refused_and_writes_nothing` | none | verified |
+| `PROSE-FEAT-046` | `POST` | A merge MUST move the blocks of each covered cell that holds text into the anchor cell, after its own blocks, in reading order. | this spec section 3; `features/ambre-spec-prose-table-configuration.md section 3`, the merges | `ambre_prose::logic::tables::tests::a_merge_gathers_the_text_of_each_covered_cell_into_the_anchor` -- three cells of text land in the anchor in reading order, each covered cell keeps one empty paragraph, and one undo restores the grid | none | verified |
 | `PROSE-FEAT-241` | `POST` | The grid positions the command carries MUST be resolved to two corner block ids before anything is written. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_resolves_its_positions_to_two_corner_ids` | none | verified |
 | `PROSE-FEAT-242` | `POST` | Every existing region the covered set intersects MUST be removed: a merge supersedes the merges it overlaps. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_supersedes_the_regions_it_overlaps` | none | verified |
 | `PROSE-FEAT-243` | `POST` | A merge MUST write one entry, keyed on the anchor's block id. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_writes_one_entry_keyed_on_the_anchor` | none | verified |
@@ -201,9 +201,10 @@ A row insert and a row delete follow the same five steps, without the width list
 
 1. resolve the two corners, then the covered set: every cell of the rectangle except the anchor.
 2. refuse a covered set that is not a solid rectangle (`PROSE-FEAT-047`).
-3. refuse a merge while any covered cell holds text (`PROSE-FEAT-046`). This is the single-peer
-   guard, and it is the same one Trame applies (`specs/2-Trame/features/ambre-spec-trame-cell-merges.md`,
-   `TRAME-019`).
+3. move the blocks of each covered cell that holds text into the anchor cell, after its own
+   blocks, in reading order (`PROSE-FEAT-046`). Word and Google Docs gather the text the same way.
+   Trame keeps its refusal (`specs/2-Trame/features/ambre-spec-trame-cell-merges.md`, `TRAME-019`):
+   a sheet cell holds one value, and two values have no join.
 4. remove every existing region the covered set intersects: a merge supersedes the merges it
    overlaps.
 5. write one entry, keyed on the anchor's block id.
@@ -266,7 +267,8 @@ traversal lands on the anchor and skips the cells it covers.
 | A merged region is stored as two corner block ids | four numbers -- row, column, row span, column span | they are positions, so a concurrent row insert above the region shifts every one of them, and nothing in the document says it happened. A block id survives every insert, delete and move, so the region keeps meaning the same cells whatever happens to the grid around it; the span the reader sees is then a question about today's grid, which cannot be stale because nothing stored it (`PROSE-009`) |
 | A row inserted between the corners widens the region | keeping the stored span and pushing the extra row out of the region | it needs a stored count and a rule for what to do with the cell that fell out. The two corners still name the cells the author merged, so the rectangle between them grew; recomputing the span from the corners gives that answer for free, and it is what a spreadsheet does |
 | A covered cell is masked, never destroyed | deleting the covered cells | it turns a merge into a data loss no undo of the remote peer can repair. A merge is a display decision, and destroying text to take one would lose a collaborator's sentence written at the same moment; masking makes the merge reversible, and the unmerge is then a removal of one map entry (`PROSE-FEAT-048`) |
-| A local merge over non-empty cells is refused | merging anyway and relying on masking | it is the concurrent path's answer to a race, not an answer to a deliberate gesture. The covered content would disappear from the screen with no gesture that says so; refusing lets the chrome tell the author what is in the way, which is the one moment they can act on it (`PROSE-FEAT-046`) |
+| A local merge gathers the text of the covered cells | merging anyway and relying on masking | it is the concurrent path's answer to a race, not an answer to a deliberate gesture. The covered content would disappear from the screen with no gesture that says so (`PROSE-FEAT-046`) |
+| A local merge gathers the text of the covered cells | refusing a merge while a covered cell holds text | a writer who merges a header over two filled cells then empties one by hand first. Word and Docs gather the text, and the owner ruled the same on 2026-12-22. The text stays visible, and an undo puts it back |
 | A new merge absorbs the merges it overlaps | refusing a merge that overlaps another | it forces an unmerge-then-merge sequence for the commonest correction. Two regions sharing a cell have no meaning, and the author's last gesture is the one they can see; removing the intersecting entries first makes the write a single entry, so validation never meets an overlap it did not create |
 | Overlapping concurrent merges resolve to the later entry | asking the author to resolve the conflict | it needs a UI, a pending state in the document, and an answer for the peer who is offline. Both peers apply the same rule to the same map, so both land on the same region without exchanging anything more; the loser's cells reappear rather than vanishing, so nothing is lost by losing |
 | Deleting a corner drops the region | keeping the entry and resolving it to the nearest surviving cell | it silently moves a merge the author never moved. The region is its two corners, and one of them is gone, so there is no rectangle left to describe; dropping it and restoring ordinary cells is the outcome the reader can understand from what they did |
@@ -280,8 +282,8 @@ traversal lands on the anchor and skips the cells it covers.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **The table style is not built.** A header row and two banding flags have no key in
-  `ambre-spec-prose-schema.md section 3` and no rule on what they paint, so no command writes them.
+* **The table style is not built.** Banding has no key, and an import flattens a table style.
+  The header rows are `features/ambre-spec-prose-table-configuration.md section 3`.
 * **A row insert and a column insert at the same moment leave one row short.** Each peer adds its
   cells to the rows it saw, so the new row lacks the new column's cell. `PROSE-FEAT-227` binds a
   command, not a merge, and nothing repairs the row after the merge.
@@ -290,12 +292,10 @@ traversal lands on the anchor and skips the cells it covers.
   which column is not ruled.
 * **Nothing rules on a caret inside a cell a merge covers.** Traversal skips a covered cell
   (section 4), and no row says where a caret already sitting in one goes when the merge lands.
-* **Nothing rules on a rectangle of cells.** Every gesture above needs one, and a selection is two
-  positions in the text that covers the cells between them in reading order
-  (`features/ambre-spec-prose-selection.md section 2`, `PROSE-UI-418`). What a drag across two
-  cells selects for a merge is undecided.
-* **A repeated header row is deferred**, and a table taller than a page is clipped. Both are gaps
-  of `features/ambre-spec-prose-pagination.md section 5`, and both are visible in a table before
-  they are visible anywhere else.
+* **The selection of cells is not built.** Every gesture above needs a rectangle of cells, and
+  `features/ambre-spec-prose-table-configuration.md section 3` rules it.
+* **A table taller than a page is clipped.** It is a gap of
+  `features/ambre-spec-prose-pagination.md section 5`. The header rows a table repeats are
+  `features/ambre-spec-prose-table-configuration.md` (`PROSE-UI-482`).
 * **Nothing bounds a table.** No rule caps the column count, the row count or the smallest column
   width, so a paste can produce a table no page can show.

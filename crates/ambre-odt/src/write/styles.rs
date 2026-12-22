@@ -26,13 +26,24 @@ pub(super) struct Styles {
     /// Each list's levels: its kind, and its marker when it is not the
     /// plain one.
     pub(super) lists: Vec<Vec<ListLevel>>,
-    /// Each table's column widths, its cell fills, and whether it draws
-    /// its lines.
-    pub(super) tables: Vec<(
-        Vec<PrintLength<Pt>>,
-        Vec<Rgb>,
-        ambre_docx::model::TableRules,
-    )>,
+    /// Each table's own styles.
+    pub(super) tables: Vec<TableStyles>,
+}
+
+/// The styles of one table: its place, its column widths, the heights its
+/// rows keep at least, and the looks of its cells.
+pub(super) struct TableStyles {
+    pub(super) place: ambre_docx::model::TablePlace,
+    pub(super) columns: Vec<PrintLength<Pt>>,
+    pub(super) heights: Vec<PrintLength<Pt>>,
+    pub(super) looks: Vec<CellLook>,
+}
+
+/// The look of a cell: its fill and its four edges.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct CellLook {
+    pub(super) fill: Option<Rgb>,
+    pub(super) border: Option<ambre_docx::model::CellBorder>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -159,10 +170,50 @@ impl Styles {
             }
             xml.close("text:list-style");
         }
-        for (at, (columns, fills, rules)) in self.tables.iter().enumerate() {
-            let ruled = *rules == ambre_docx::model::TableRules::Drawn;
+        for (at, styles) in self.tables.iter().enumerate() {
             let table = format!("Table{}", at + 1);
-            for (column, width) in columns.iter().enumerate() {
+            // A table of no place of its own spans the margins.
+            let align = match styles.place {
+                ambre_docx::model::TablePlace::Left => None,
+                ambre_docx::model::TablePlace::Centre => Some("center"),
+                ambre_docx::model::TablePlace::Right => Some("right"),
+            };
+            // A place holds with a width alone: a table of no width spans
+            // the margins.
+            let width = (!styles.columns.is_empty()).then(|| {
+                length(
+                    styles
+                        .columns
+                        .iter()
+                        .copied()
+                        .fold(PrintLength::ZERO, |a, b| a + b),
+                )
+            });
+            if let (Some(align), Some(width)) = (align, &width) {
+                xml.open(
+                    "style:style",
+                    &[("style:name", &table), ("style:family", "table")],
+                );
+                xml.empty(
+                    "style:table-properties",
+                    &[("style:width", width), ("table:align", align)],
+                );
+                xml.close("style:style");
+            }
+            for (row, height) in styles.heights.iter().enumerate() {
+                let name = format!("{table}.R{}", row + 1);
+                let height = length(*height);
+                xml.open(
+                    "style:style",
+                    &[("style:name", &name), ("style:family", "table-row")],
+                );
+                xml.empty(
+                    "style:table-row-properties",
+                    &[("style:min-row-height", &height)],
+                );
+                xml.close("style:style");
+            }
+            for (column, width) in styles.columns.iter().enumerate() {
                 let name = format!("{table}.C{}", column + 1);
                 let width = length(*width);
                 xml.open(
@@ -175,28 +226,32 @@ impl Styles {
                 );
                 xml.close("style:style");
             }
-            const BORDER: &str = "0.5pt solid #000000";
-            for (fill_at, fill) in fills.iter().enumerate() {
-                let name = format!("{table}.F{}", fill_at + 1);
-                let color = hex(*fill);
+            for (look_at, look) in styles.looks.iter().enumerate() {
+                let name = format!("{table}.S{}", look_at + 1);
                 xml.open(
                     "style:style",
                     &[("style:name", &name), ("style:family", "table-cell")],
                 );
-                let mut props = vec![("fo:background-color", color.as_str())];
-                if ruled {
-                    props.push(("fo:border", BORDER));
+                let color = look.fill.map(hex);
+                let edges = look.border.map(|border| border.edges().map(edge_value));
+                let mut props: Vec<(&str, &str)> = Vec::new();
+                if let Some(color) = &color {
+                    props.push(("fo:background-color", color));
+                }
+                if let Some(edges) = &edges {
+                    for (side, value) in [
+                        "fo:border-top",
+                        "fo:border-left",
+                        "fo:border-bottom",
+                        "fo:border-right",
+                    ]
+                    .into_iter()
+                    .zip(edges)
+                    {
+                        props.push((side, value));
+                    }
                 }
                 xml.empty("style:table-cell-properties", &props);
-                xml.close("style:style");
-            }
-            if ruled {
-                let name = format!("{table}.R");
-                xml.open(
-                    "style:style",
-                    &[("style:name", &name), ("style:family", "table-cell")],
-                );
-                xml.empty("style:table-cell-properties", &[("fo:border", BORDER)]);
                 xml.close("style:style");
             }
         }
@@ -362,6 +417,27 @@ fn number_format(format: NumberFormat) -> &'static str {
         NumberFormat::UpperLetter => "A",
         NumberFormat::LowerRoman => "i",
         NumberFormat::UpperRoman => "I",
+    }
+}
+
+/// The value of one edge: its width, its line and its colour, or `none`
+/// (`ambre-spec-prose-table-configuration.md section 3`). The automatic colour names none. A medium and a
+/// thick line are solid lines of their width.
+fn edge_value(edge: Option<ambre_docx::model::CellEdge>) -> String {
+    let Some(edge) = edge else {
+        return "none".to_owned();
+    };
+    let line = match edge.line {
+        ambre_core::BorderLine::Solid
+        | ambre_core::BorderLine::Medium
+        | ambre_core::BorderLine::Thick => "solid",
+        ambre_core::BorderLine::Dashed => "dashed",
+        ambre_core::BorderLine::Dotted => "dotted",
+        ambre_core::BorderLine::Double => "double",
+    };
+    match edge.color {
+        Some(color) => format!("{} {line} {}", length(edge.width), hex(color)),
+        None => format!("{} {line}", length(edge.width)),
     }
 }
 

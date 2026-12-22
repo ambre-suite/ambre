@@ -118,18 +118,22 @@ fn representable() -> ProseIr {
             IrBlock::Table {
                 columns: Vec::new(),
                 rules: ambre_docx::model::TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
                 merged: Merging::Unmerged,
                 rows: vec![IrTableRow {
+                    role: ambre_docx::model::RowRole::Body,
                     min_height: None,
                     cant_split: crate::RowSplit::Splits,
                     cells: vec![
                         IrTableCell {
-                            border: None,
+                            fill: None,
+                            border: Some(grid_line()),
                             styled: OwnStyle::Plain,
                             blocks: vec![para(vec![IrRun::plain("a")])],
                         },
                         IrTableCell {
-                            border: None,
+                            fill: None,
+                            border: Some(grid_line()),
                             styled: OwnStyle::Plain,
                             blocks: vec![para(vec![IrRun::plain("b")])],
                         },
@@ -192,6 +196,16 @@ fn representable() -> ProseIr {
         ],
         styles: crate::IrStyles::default(),
     }
+}
+
+/// The four edges a cell of a ruled table reads back with: the thin line
+/// of Word's grid, in its automatic colour.
+fn grid_line() -> crate::CellBorder {
+    crate::CellBorder::uniform(crate::CellEdge {
+        width: ambre_core::PrintLength::new(0.5),
+        line: ambre_core::BorderLine::Solid,
+        color: None,
+    })
 }
 
 /// The form a Word package of `ir` reads back as, through the codec,
@@ -364,8 +378,10 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
             IrBlock::Table {
                 columns: Vec::new(),
                 rules: ambre_docx::model::TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
                 merged: Merging::Merged,
                 rows: vec![IrTableRow {
+                    role: ambre_docx::model::RowRole::Body,
                     min_height: None,
                     cant_split: crate::RowSplit::Splits,
                     cells: vec![IrTableCell::default()],

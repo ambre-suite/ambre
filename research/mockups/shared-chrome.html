@@ -502,6 +502,26 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .tip-l2{margin-top:4px;font-weight:400;font-size:12px;color:color-mix(in srgb,var(--bg) 72%,var(--ink))}
 @keyframes tipin{from{opacity:0;transform:translateY(var(--tip-dy,2px))}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.tip{animation:none}}
+/* Prose tables (features/ambre-spec-prose-table-configuration.md) */
+.ptable-wrap{position:relative;margin:4pt 0 12pt}
+.ptable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt;line-height:1.35}
+.ptable td{border:1px solid #8a8174;padding:4px 7px;height:30px;box-sizing:border-box;vertical-align:top;cursor:cell;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptable tr.th td{font-weight:600;background:#f3ede3}
+.ptable td.on{background:#b4530b2e;box-shadow:inset 0 0 0 1px #b4530b66}
+.thandle{position:absolute;left:-24px;top:4px;width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted)}
+.thandle svg.i{width:13px;height:13px}
+.tbar{position:absolute;height:1px}
+.tpick{left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);min-width:0;padding:10px}
+.tp-grid{display:grid;grid-template-columns:repeat(10,18px);gap:3px}
+.tp-grid span{width:18px;height:18px;border:1px solid var(--line);border-radius:3px;background:var(--sunken);cursor:pointer}
+.tp-grid span.on{background:var(--accent-soft);border-color:var(--accent)}
+.tp-size{text-align:center;font-size:12.5px;color:var(--ink);margin-top:6px;font-variant-numeric:tabular-nums}
+.tpick hr{border:none;border-top:1px solid var(--line);margin:8px 0}
+.tp-steps{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.tpick .hint{white-space:normal;width:226px}
+.tp-steps .mini{white-space:nowrap}
+.shared-note{display:flex;gap:6px;align-items:flex-start}
+.shared-note svg.i{width:13px;height:13px;margin-top:1px}
 </style>
 
 <div class="wrap">
@@ -663,7 +683,7 @@ def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"]
  ["cur","euro","Currency format","","Formats the number in the currency of the sheet"],["pctf","pctc","Percent format"],["decl","decl","Decrease decimal places"],["decm","decm","Increase decimal places"],["grp","grp","Group thousands"],
  ["numall","chev","All number formats","","Number, currency, accounting, date, time, percent, scientific, text"],
  ["borders","bd_all","Borders","","All, inner, outer, top, bottom, left, right or none"],["bordin","bd_in","Inner borders"],["bordt","bd_t","Top border"],["bordb","bd_b","Bottom border"],
- ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","fill","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
+ ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","pen","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
  ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["bulfmt","chev","Bullet","","The character each item of the list draws"],["numfmt2","chev","Numbering","","How each item of the list writes its number"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
  ["fwd","fwd","Bring forward","Ctrl+]","Moves the element one step up the stack"],["bwd","bwd","Send backward","Ctrl+[","Moves the element one step down the stack"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
@@ -736,7 +756,7 @@ const APP={
   /* one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
   /* the Sheets pattern € % .0 .00 then one text dropdown of every format */
   sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}${iconBtn("grp","")}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
-   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
+   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+fillRow()+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec(tr("rows"),rowsCols(),true,"Rows and columns")
    +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
    +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
@@ -763,11 +783,11 @@ const APP={
  }
 };
 /* the head of the panel: a multiple selection of Toile names its count */
-const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
+const selT=A=>S.table&&A===APP.prose?TB.title():S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.table&&A===APP.prose?TB.sub():S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
 /* a Prose caret, alone or on a suggestion, shows the formatting; the document panel needs nothing in focus */
 const atCaret=A=>!S.sel&&(S.caret||S.sug)&&!!A.caretPanel;
 /* Page setup… shows the full Page view while the caret keeps its place; typing or Escape ends it */
-const fmtPanel=A=>S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
+const fmtPanel=A=>S.table&&A===APP.prose?TB.panel():S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
 const headT=A=>S.pageView?A.docTitle:S.sel?selT(A):atCaret(A)?A.caretTitle:A.docTitle;
 const headC=A=>S.pageView?"page setup · the caret keeps its place":S.sel?selC(A):S.sug?A.sugCtx:atCaret(A)?A.caretCtx:A.docCtx;
 /* a section folds from its head; the default comes from the study, the user's choice is remembered */
@@ -797,13 +817,17 @@ const SHADES={"#000000":["#7f7f7f","#595959","#3f3f3f","#262626","#0d0d0d"],"#ff
  "#5b9bd5":["#deebf6","#bdd7ee","#9cc3e5","#2e75b5","#1e4e79"],"#70ad47":["#e2efd9","#c5e0b3","#a8d08d","#538135","#375623"]};
 const STANDARD=["#c00000","#ff0000","#ffc000","#ffff00","#92d050","#00b050","#00b0f0","#0070c0","#002060","#7030a0"];
 const HIGHLIGHTS=["#ffff00","#00ff00","#00ffff","#ff00ff","#0000ff","#ff0000","#000080","#008080","#008000","#800080","#800000","#808000","#808080","#c0c0c0","#000000"];
+/* one colour dropdown for every colour of the suite: the text colour, the highlight, the fill of a cell and the colour of a border (owner, 2026-12-22) */
+const COLOUR_NOW={tcolor:"#e00000",hlite:"#ffff00",fill:"#fbe7d2",bordcolor:"#000000"};
 function colourPop(kind){
-  const text=kind==="tcolor",cur=text?"#e00000":"#ffff00";
+  const text=kind!=="hlite",cur=COLOUR_NOW[kind];
   const sw=(c,cls="")=>`<button class="sw${c===cur?" cur":""}${cls}" style="background:${c}" title="${c}" aria-label="${c}"></button>`;
   const grid=(cs,cls="")=>`<div class="cgrid${cls}">${cs.map(c=>sw(c)).join("")}</div>`;
   const tones=`<div class="cgrid tones">${TONES.map(c=>sw(c," first")).join("")}${[0,1,2,3,4].map(r=>TONES.map(c=>sw(SHADES[c][r],r===0?" top":r===4?" bot":"")).join("")).join("")}</div>`;
+  const none=kind==="fill"?"No fill":"Automatic",noneSw=kind==="fill"
+    ?"linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)":"#000";
   const body=text
-    ?`<button class="auto"><span class="sw" style="background:#000"></span>Automatic</button>
+    ?`<button class="auto"><span class="sw" style="background:${noneSw}"></span>${none}</button>
       <h6>In this document</h6>${grid(["#e00000","#0b2a6b","#000000"])}
       <h6>Palette</h6>${tones}
       <h6>Standard</h6>${grid(STANDARD)}
@@ -811,7 +835,7 @@ function colourPop(kind){
     :`<button class="auto"><span class="sw" style="background:linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)"></span>No highlight</button>
       <h6>Highlights</h6>${grid(HIGHLIGHTS)}
       <h6>Recent</h6>${grid(["#ffc000"])}`;
-  return `<div class="ppop cpop" role="dialog" aria-label="${text?"Text colour":"Highlight"}">${body}
+  return `<div class="ppop cpop" role="dialog" aria-label="${CMD[kind].name}">${body}
     <div class="ccustom"><span class="prev" style="background:${cur}"></span><span class="hex">${cur.toUpperCase()}</span>
     <button class="wheel" title="More colours…" aria-label="More colours…"></button>${iconBtn("eyedrop","")}</div></div>`;
 }
@@ -852,15 +876,18 @@ function listsRow(){
   const pop=S.pop==="bulfmt"||S.pop==="numfmt2"?listPop(S.pop):"";
   return `<div class="chips" style="gap:6px;flex-wrap:nowrap">${split("bul","bulfmt")}${split("num","numfmt2")}${iconBtn("todo","")}${segIcons("Indent steps",["outdent","indent"])}</div>${pop}`;
 }
+/* the colour dropdown: an icon over a strip of the current colour, and the picker under it */
+const colourBtn=id=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${COLOUR_NOW[id]}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
+const colourPopOf=(...ids)=>ids.includes(S.pop)?colourPop(S.pop):"";
 function colourRow(){
-  const btn=(id,colour)=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${colour}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
-  const pop=S.pop==="tcolor"||S.pop==="hlite"?colourPop(S.pop):"";
-  return `<div class="chips" style="flex-wrap:nowrap">${btn("tcolor","#e00000")}${btn("hlite","#ffff00")}</div>${pop}`;
+  return `<div class="chips" style="flex-wrap:nowrap">${colourBtn("tcolor")}${colourBtn("hlite")}</div>${colourPopOf("tcolor","hlite")}`;
 }
+/* Fill: the same colour dropdown as the text colour, never a row of swatches */
+const fillRow=()=>row("Fill",`<div class="chips" style="flex-wrap:nowrap">${colourBtn("fill")}</div>${colourPopOf("fill")}`);
 /* the borders of Trame: one icon button opens the grid of eight, then a colour and a style (rules 1 and 2) */
 function bordersRow(){
   const grid=S.pop==="borders"?`<div class="ppop" role="menu" aria-label="Borders"><div class="bgrid">${["bordall","bordin","bordout","bordclr","bordt","bordb","bordl","bordr"].map(id=>iconBtn(id,"",'role="menuitem"')).join("")}</div></div>`:"";
-  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${ddb("bordcolor",`<span class="sw" style="background:var(--ink);width:14px;height:14px"></span>`)}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}`);
+  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${colourBtn("bordcolor")}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}${colourPopOf("bordcolor")}`);
 }
 /* Merge: an icon-only split button; a click merges, the arrow offers the three variants in text with their icons (rule 4) */
 function mergeRow(range){
@@ -881,12 +908,92 @@ const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","p
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
 const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
 
+/* ---------- Prose tables (features/ambre-spec-prose-table-configuration.md) ----------
+   The Cell and the Rows and columns sections are the shared cell controls of Trame
+   (1-Foundations/ambre-spec-cell-controls.md): the same bordersRow, mergeRow and rowsCols draw them.
+   S.table: false, "cells" (a rectangle of cells) or "all" (the whole table). */
+Object.assign(P,{
+ selrow:P.selrow||"M3 9h18v6H3z M3 4h18 M3 20h18",selcol:P.selcol||"M9 3h6v18H9z M4 3v18 M20 3v18",
+ seltab:P.seltab||"M4 4h16v16H4z M4 10h16 M10 4v16",thead:P.thead||"M4 4h16v16H4z M4 9h16 M4 4h16v5H4z",
+ twidth:P.twidth||"M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4",tmove:P.tmove||"M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3",
+ trash:P.trash||"M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3"});
+def("Context panel","doc",[["tselrow","selrow","Select row"],["tselcol","selcol","Select column"],["tseltab","seltab","Select table"],
+ ["thead","thead","Repeat header rows","","Repeats the first rows of the table on each page it runs onto"],["tdel","trash","Delete table"],
+ ["tleft","tal","Table at the left"],["tcentre","tac","Table at the centre"],["tright","tar","Table at the right"],
+ ["tdistc","disth","Distribute columns","","Gives each selected column the mean of their widths"],["tfull","twidth","Full width","","Fills the width of the text column"]]);
+CMDS_FIRST.prose.push("tseltab","thead","tdistc","tdel");
+const TB={
+ near:["fill","borders","merge","|","rowdn","colins2","rowdel"],
+ ctx:["rowup","rowdn","colins","colins2","rowdel","coldel","|","merge","unmerge","|","tselrow","tselcol","tseltab","|","tdel"],
+ title:()=>S.table==="all"?"Table":"Cells",
+ sub:()=>S.table==="all"?"4 rows, 3 columns":"4 cells · 2 rows, 2 columns",
+ shared:`<p class="hint shared-note">${ic("link")}Fill, Borders, Alignment, Vertical and Merge: the component Trame draws, shared through ambre-chrome.</p>`,
+ cell:folded=>sec("Cell",fillRow()
+   +bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))
+   +row("Vertical",segIcons("Vertical alignment",["valt","valm","valb"],"valt"))+mergeRow(true)
+   +row("Padding",field("0.19 cm"))+TB.shared,folded,"Table cell"),
+ rows:folded=>sec(tr("rows"),rowsCols()
+   +`<div class="tgroup" role="group" aria-label="Size"><span class="tg-l" aria-hidden="true">Size</span><div class="grid2">${mini("Column width","4.25 cm")}${mini("Row height","at least 0.8 cm")}</div></div>`
+   +acts(["tdistc"]),folded,"Table rows and columns"),
+ table:folded=>sec("Table",row("Width",`<button class="field" ${tipAttrs("tfull")} aria-haspopup="menu">Full width ▾</button>`)
+   +row("Place",segIcons("Place on the page",["tleft","tcentre","tright"],"tleft"))
+   +row("Header",`<button class="chip tact" ${tipAttrs("thead")} aria-pressed="true" style="border-color:var(--accent);color:var(--accent);background:var(--accent-soft)">${ic("thead")}Repeat header rows</button>`)
+   +row("Select",acts(["tselrow","tselcol","tseltab"]))
+   +row("Table",`<div class="chips">${iconBtn("tdel","chip")}</div>`),folded,"Table "+S.table),
+ text:()=>sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",field("11 pt ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`),true,"Text in cells")
+   +sec("Paragraph",row("Line spacing",field("1.15 ▾")),true,"Paragraph in cells"),
+ panel:()=>S.table==="all"?TB.table(false)+TB.cell(false)+TB.rows(true)+TB.text():TB.cell(false)+TB.rows(false)+TB.table(true)+TB.text(),
+ canvas:phone=>{
+  const R=[["Topic","Lead","Date"],["Next year's budget","Chloé","9 Jan"],["Workshop calendar","Bruno","16 Jan"],["Room booking","Alice","23 Jan"]];
+  const on=(r,c)=>S.table==="all"||(r>=1&&r<=2&&c>=1);
+  const bar=phone?"":S.table==="all"?`<span class="tbar" style="left:0;width:100%;top:0">${floatBar(TB.near,"near","near","Context bar")}</span>`
+    :`<span class="tbar" style="left:50%;width:50%;top:30px">${floatBar(TB.near,"near","near","Context bar")}</span>`;
+  return `<div class="ptable-wrap"><button class="thandle" ${tipAttrs("tseltab")} data-thandle>${ic("tmove")}</button>
+   <table class="ptable"><colgroup><col style="width:50%"><col style="width:25%"><col style="width:25%"></colgroup>${R.map((row,r)=>`<tr${r===0?' class="th"':""}>${row.map((v,c)=>`<td data-tcell data-hit class="${on(r,c)?"on":""}">${v}</td>`).join("")}</tr>`).join("")}</table>${bar}</div>`;
+ },
+ /* the table entry of the creation bar opens the size picker: a grid of 10 by 8, then two steppers */
+ tool:()=>{const off=!!S.table;
+  return `<span class="anchor"><button class="b" data-menu="ptable" aria-haspopup="dialog" aria-expanded="${S.menu==="ptable"}" ${tipAttrs("ptable")}${off?' disabled title="A cell holds no table"':""}>${ic("table")}</button>${S.menu==="ptable"&&!off?TB.picker():""}</span>`;},
+ picker:()=>{const h=S.tp||{r:3,c:4};let g="";
+  for(let r=1;r<=8;r++)for(let c=1;c<=10;c++)g+=`<span data-tp="${r},${c}" class="${r<=h.r&&c<=h.c?"on":""}"></span>`;
+  return `<div class="pop tpick" role="dialog" aria-label="Insert a table"><div class="tp-grid">${g}</div><div class="tp-size" id="tp-size">${h.c} × ${h.r}</div><hr>
+   <div class="tp-steps">${mini("Rows",`<span id="tp-r">${h.r}</span><span style="color:var(--faint)">▴▾</span>`)}${mini("Columns",`<span id="tp-c">${h.c}</span><span style="color:var(--faint)">▴▾</span>`)}<button class="share tp-insert" data-tpins>Insert</button></div>
+   <p class="hint">Up to 64 columns and 1,000 rows. The table fills the text column; the caret lands in its first cell.</p></div>`;},
+ before:()=>{if(S.app!=="prose"||!S.sel)S.table=false;},
+ after:()=>{const seg=document.getElementById("seg-sel");
+  seg.querySelectorAll('button[data-v="tcells"],button[data-v="tall"]').forEach(b=>{b.hidden=S.app!=="prose";});
+  if(S.table)seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===(S.table==="all"?"tall":"tcells"))));}
+};
+document.getElementById("seg-sel").insertAdjacentHTML("beforeend",`<button data-v="tcells">Table cells</button><button data-v="tall">Whole table</button>`);
+document.getElementById("seg-sel").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  /* after the main handler of the bar, which runs next and resets the selection */
+  const v=b.dataset.v;setTimeout(()=>{
+    if(v==="tcells"||v==="tall"){S.sel=true;S.multi=false;S.sug=false;S.caret=false;S.table=v==="tall"?"all":"cells";render();}
+    else if(S.table){S.table=false;render();}},0);});
+/* registered before the main handlers: a press on a cell selects cells, the handle selects the table, the picker inserts */
+document.getElementById("stage").addEventListener("click",e=>{const t=e.target;
+  const tp=t.closest("[data-tp],[data-tpins]");
+  if(tp){e.stopImmediatePropagation();const h=S.tp||{r:3,c:4};S.menu=null;S.tp=null;render();
+    flash(`A ${h.c} × ${h.r} table lands after the paragraph of the caret, at the full width of the text column; the caret goes to its first cell.`);return;}
+  if(t.closest(".tpick")){e.stopImmediatePropagation();return;}
+  if(S.app!=="prose"||t.closest(".float"))return;
+  if(t.closest("[data-thandle]")){e.stopImmediatePropagation();S.sel=true;S.table="all";S.menu=null;S.pop=null;render();return;}
+  if(t.closest("[data-tcell]")&&!S.pop){e.stopImmediatePropagation();S.sel=true;S.table=S.table||"cells";S.menu=null;render();}
+});
+document.getElementById("stage").addEventListener("contextmenu",e=>{if(S.app==="prose"&&e.target.closest("[data-tcell]")){S.sel=true;S.table=S.table||"cells";}});
+document.getElementById("stage").addEventListener("mouseover",e=>{const tp=e.target.closest("[data-tp]");if(!tp)return;
+  const [r,c]=tp.dataset.tp.split(",").map(Number);S.tp={r,c};
+  tp.closest(".tp-grid").querySelectorAll("[data-tp]").forEach(s=>{const [sr,sc]=s.dataset.tp.split(",").map(Number);s.className=sr<=r&&sc<=c?"on":"";});
+  const z=document.getElementById("tp-size");if(z)z.textContent=`${c} × ${r}`;
+  for(const [id,v] of [["tp-r",r],["tp-c",c]]){const el=document.getElementById(id);if(el)el.textContent=v;}});
+
 /* ---------- builders ---------- */
 const roleAttr=(rc,label)=>`data-rc="${rc}" data-role="${label}"`;
 function floatBar(items,cls,rc,label){
   return `<span class="float ${cls}" ${roleAttr(rc,label)}>`+items.map(it=>{
     if(it==="|")return `<span class="sep"></span>`;
     const [id,on,txt]=typeof it==="string"?[it]:it, c=CMD[id];
+    if(id==="ptable"&&S.app==="prose")return TB.tool();
     if(SUB[id])return `<span class="anchor"><button class="b" data-menu="${id}" aria-haspopup="menu" aria-expanded="${S.menu===id}" ${tipAttrs(id)}>${ic(c.icon)}<svg class="i subchev" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>${S.menu===id?subMenu(id):""}</span>`;
     return txt?`<button class="b${on?" on":""}">${ic(c.icon)}<span style="font-size:12px">${typeof txt==="string"?txt:c.name} ▾</span></button>`:iconBtn(id,"b"+(on?" on":""),on?'aria-pressed="true"':"");
   }).join("")+`</span>`;
@@ -994,7 +1101,7 @@ function ctxItems(phone){
     +`<button class="it" role="menuitem" data-spell="ignore">Ignore all</button><button class="it" role="menuitem" data-spell="add">Add to dictionary</button><hr>`:"";
   const item=(id,clip,off)=>{const c=CMD[id];return `<button class="it" role="menuitem" data-ctx="${id}"${clip?' data-clip="1"':""}${off?" disabled":""}>${ic(c.icon)}${c.name}${phone?"":kbdHTML(c.chord)}</button>`;};
   const clip=CLIP.map(id=>item(id,true,!full&&id!=="paste")).join("");
-  const rest=full?`<hr>`+APP[S.app].ctx.map(id=>id==="|"?`<hr>`:item(id)).join(""):"";
+  const rest=full?`<hr>`+(S.table&&S.app==="prose"?TB.ctx:APP[S.app].ctx).map(id=>id==="|"?`<hr>`:item(id)).join(""):"";
   return spell+clip+rest+`<div class="note">${spell?"Over a misspelled word, its spelling group comes first. While the suggestions load, one disabled row, Looking for suggestions…, holds the place of the first.":full?"After the clipboard, each row is also in the context panel.":"Nothing selected: only the clipboard applies."}</div>`;
 }
 function settingsHTML(){
@@ -1063,13 +1170,14 @@ function vrulerBand(){
 function proseCanvas(phone){
   const w=phone?330:794, z=S.zoom.prose/100;
   const sys=`<span class="sysmenu" aria-hidden="true" ${roleAttr("cat","System menu")}><span>Cut</span><span>Copy</span><span>Paste</span><span>Select all</span></span>`;
-  const selSpan=S.sel?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
+  const selSpan=S.sel&&!S.table?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
   const ruled=S.view.ruler&&!phone;
   return `${ruled?rulerBand()+vrulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px;left:24px"':""}><div class="page${S.view.marks?" marks":""}" style="transform:scale(${phone?1:z})">
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
     <h2>Meeting of 12<span class="fm-nb">&nbsp;</span>December</h2>
     <p><span class="dropcap">D</span>ear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
-    <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new ${S.fixed?"members":`<span class="miss" data-miss>membres</span>`}.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
+    <p style="position:relative">${phone&&S.sel&&!S.table?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new ${S.fixed?"members":`<span class="miss" data-miss>membres</span>`}.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
+    ${S.table?TB.canvas(phone):""}
     ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee<span class="fm-br" aria-hidden="true"></span><br>Secretary<span class="tb">&nbsp;</span>A. Martin</p><p class="fm-empty"></p><div class="fm-break" aria-hidden="true"></div>`}
   </div>${!phone&&S.view.breaks?`<span class="pagelabel" role="status" aria-live="polite" aria-label="Page 1 of 2">1</span>`:""}</div>`;
 }
@@ -1151,11 +1259,11 @@ function desktop(){
 function phone(){
   const A=APP[S.app];
   let bottom="", overlay="";
-  const proseEditing=S.app==="prose"&&(S.sel||S.caret||S.sug);
+  const proseEditing=S.app==="prose"&&!S.table&&(S.sel||S.caret||S.sug);
   if(S.phoneSheet==="format"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:62%"><div class="grab"></div>
       <div class="sh-head"><b>${headT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${headC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="sh-body">${S.sel?A.selPanel():fmtPanel(A)}</div></div>`;
+      <div class="sh-body">${S.sel&&!S.table?A.selPanel():fmtPanel(A)}</div></div>`;
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
       <div class="sh-head"><b>${A.docTitle}</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -1182,11 +1290,11 @@ function phone(){
   }else if(S.sel&&!S.phoneSheet){
     overlay+=`<div class="sheetp" style="height:auto" ${roleAttr("doc","Context panel · the selection")}><div class="grab" data-act="sheet-format"></div>
       <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("showall","icobtn",'data-act="sheet-format"')}</div>
-      <div class="quick">${A.near.filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
+      <div class="quick">${(S.table&&S.app==="prose"?TB.near:A.near).filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
   }
   const showFab=!S.sel&&!proseEditing&&!S.phoneSheet;
-  const lpHint=S.app!=="prose"&&S.sel&&!S.phoneSheet?`<button class="lp-hint" data-act="sheet-ctx" title="Simulates a long press on the selection"><span class="dot2"></span>Long press on the ${S.app==="trame"?"cell":"shape"}: context menu</button>`:"";
-  const proseNote=S.app==="prose"&&S.sel&&S.phoneSheet!=="format"?`<span class="pnote">On text, the system menu carries cut, copy and paste: Ambre draws no context menu there.</span>`:"";
+  const lpHint=(S.app!=="prose"||S.table)&&S.sel&&!S.phoneSheet?`<button class="lp-hint" data-act="sheet-ctx" title="Simulates a long press on the selection"><span class="dot2"></span>Long press on the ${S.app==="toile"?"shape":"cell"}: context menu</button>`:"";
+  const proseNote=S.app==="prose"&&S.sel&&!S.table&&S.phoneSheet!=="format"?`<span class="pnote">On text, the system menu carries cut, copy and paste: Ambre draws no context menu there.</span>`:"";
   return `<div class="phone-frame${S.roles?" roles":""}" id="mock">
     <div class="os"><span>9:41</span><span class="notch"></span><span>5G ▮▮▮</span></div>
     <div class="ptop">
@@ -1226,6 +1334,7 @@ function paletteHTML(){
 const stage=document.getElementById("stage");
 function render(){
   hideTip();
+  TB.before();
   if(S.app!=="prose")S.sug=false;
   if(S.sel)S.sug=false;
   if(S.app!=="toile"||!S.sel)S.multi=false;
@@ -1239,6 +1348,7 @@ function render(){
   document.querySelector('#seg-sel button[data-v="sug"]').hidden=S.app!=="prose";
   document.querySelector('#seg-sel button[data-v="multi"]').hidden=S.app!=="toile";
   document.querySelector('#seg-sel button[data-v="caret"]').hidden=S.app!=="prose";
+  TB.after();
   if(S.menu!=="file")S.sub=null;
   const mv=S.sub==="export"||S.phoneSheet==="export"?"file-export":S.menu==="file"?"file":"none";
   document.querySelectorAll("#seg-menu button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===mv)));
@@ -1284,7 +1394,7 @@ function openCtxAtSelection(){
   if(S.app==="trame")S.sel=true;
   render();
   const m=document.getElementById("mock"),mr=m.getBoundingClientRect();
-  const h=m.querySelector(".hit.on,.selbox,.shape.on");
+  const h=m.querySelector(".hit.on,.selbox,.shape.on,.ptable td.on");
   if(!h){openCtx(mr.width/2-120,mr.height/2-80);return;}
   const r=h.getBoundingClientRect();
   openCtx(r.right-mr.left+10,Math.max(8,r.top-mr.top),r.bottom-mr.top,r.left-mr.left-10);

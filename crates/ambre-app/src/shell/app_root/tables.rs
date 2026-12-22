@@ -62,6 +62,18 @@ pub(crate) fn creation_bar(
     on_command: Callback<StaticKey<Commands>>,
     cover: RwSignal<ambre_client_core::cover::Cover>,
 ) -> AnyView {
+    creation_bar_with(kind, tool, on_command, cover, Vec::new())
+}
+
+/// The creation bar of a page of `kind`. Each of `slots` draws in place of
+/// the entry it names, as the table entry of Prose does.
+pub(crate) fn creation_bar_with(
+    kind: DocType,
+    tool: RwSignal<ambre_toile::ui::Tool>,
+    on_command: Callback<StaticKey<Commands>>,
+    cover: RwSignal<ambre_client_core::cover::Cover>,
+    slots: Vec<ambre_chrome::CreationSlot>,
+) -> AnyView {
     let (resolve, mode): (
         fn(&ambre_chrome::commands::Command) -> Option<icondata::Icon>,
         _,
@@ -84,6 +96,7 @@ pub(crate) fn creation_bar(
             on_command=on_command
             cover=cover
             armed=mode.map(|id| Signal::stored(Some(id)))
+            slots=slots
         />
     }
     .into_any()

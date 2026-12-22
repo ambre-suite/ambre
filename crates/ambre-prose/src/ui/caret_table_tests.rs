@@ -222,6 +222,7 @@ fn a_merged_region_is_one_stop_for_up_and_down() {
         table_id: block_id(page.table),
         start: corner(0, 0),
         end: corner(1, 0),
+        mode: crate::message::MergeMode::All,
     });
     page.lay();
     let (region, right_top, bottom) = (page.cell(0, 0), page.cell(1, 1), page.cell(2, 0));
@@ -394,4 +395,145 @@ fn a_walk_through_a_table_sends_no_edit() {
         .filter(|command| !matches!(command, ProseCommand::Sync { .. }))
         .collect();
     assert_eq!(edits, Vec::new());
+}
+
+/// A table of two by two under a paragraph, with the same text written in
+/// the two cells of its second row.
+fn two_cells_alike() -> (Page, BlockId, BlockId) {
+    let mut page = Page::new(&["above"], 2, 2, &[]);
+    let (left, right) = (page.cell(1, 0), page.cell(1, 1));
+    page.write(left, "hello world");
+    page.write(right, "hello world");
+    (page, left, right)
+}
+
+/// The width of the first column on the canvas.
+fn first_column(page: &Page) -> f32 {
+    let shape = &page.ui.shaped.tables[&page.table];
+    let edges = shape.col_x.as_slice();
+    let (Some(a), Some(b)) = (edges.first(), edges.get(1)) else {
+        panic!("the table has two columns");
+    };
+    (*b - *a).get() * page.ui.viewport.scale()
+}
+
+/// The top and the bottom of a caret on the canvas.
+fn caret_on_canvas(page: &Page, block: BlockId, offset: u32) -> (f32, f32) {
+    let (top, bottom) = page
+        .ui
+        .flow_span(
+            block,
+            Pos::<DocChar>::new(offset),
+            crate::logic::layout::run::Affinity::Downstream,
+        )
+        .expect("the caret is laid out");
+    let scale = page.ui.viewport.scale();
+    let scroll = page.ui.viewport.scroll_y;
+    (
+        (top - scroll).get() * scale,
+        (bottom - scroll).get() * scale,
+    )
+}
+
+/// Select the first five characters of `block`.
+fn select_hello(page: &mut Page, block: BlockId) {
+    page.ui.cursor = Some(crate::message::CursorPosition {
+        block_id: block,
+        offset: Pos::<DocChar>::new(5),
+        anchor: Some((block, Pos::<DocChar>::ZERO)),
+    });
+}
+
+/// `PROSE-UI-476`: the format bar stands over a selection inside a cell.
+/// Its anchor sits at the top of the selected line, and one column right
+/// for the same text in the next cell.
+#[test]
+fn the_format_bar_stands_over_a_selection_in_a_cell() {
+    let (mut page, left, right) = two_cells_alike();
+    let spot = |block| {
+        (
+            (block, Pos::<DocChar>::ZERO),
+            (block, Pos::<DocChar>::new(5)),
+        )
+    };
+    let at_left = page
+        .ui
+        .selection_top(spot(left))
+        .expect("an anchor in the left cell");
+    let at_right = page
+        .ui
+        .selection_top(spot(right))
+        .expect("an anchor in the right cell");
+    let (top, _) = caret_on_canvas(&page, right, 0);
+    assert!(
+        (at_right.y.get() - top).abs() < 0.5,
+        "{} against {top}",
+        at_right.y.get()
+    );
+    assert!((at_right.x.get() - at_left.x.get() - first_column(&page)).abs() < 0.5);
+    select_hello(&mut page, right);
+    assert!(page.ui.selection_side().is_some());
+}
+
+/// `PROSE-UI-476`: the page menu a key opens stands past the end of the
+/// selected text in a cell, at the top of its line.
+#[test]
+fn the_page_menu_stands_beside_a_selection_in_a_cell() {
+    let (mut page, left, right) = two_cells_alike();
+    select_hello(&mut page, left);
+    let at_left = page
+        .ui
+        .selection_side()
+        .expect("an anchor in the left cell");
+    select_hello(&mut page, right);
+    let at_right = page
+        .ui
+        .selection_side()
+        .expect("an anchor in the right cell");
+    let (top, _) = caret_on_canvas(&page, right, 0);
+    assert!((at_right.y.get() - top).abs() < 0.5);
+    assert!((at_right.x.get() - at_left.x.get() - first_column(&page)).abs() < 0.5);
+}
+
+/// `PROSE-UI-476`: the slash menu opens under the line of a cell that holds
+/// its place, at the bottom of that line.
+#[test]
+fn the_slash_menu_opens_under_a_line_in_a_cell() {
+    let (page, left, right) = two_cells_alike();
+    let at_left = page.ui.under((left, Pos::<DocChar>::new(2))).expect("left");
+    let at_right = page
+        .ui
+        .under((right, Pos::<DocChar>::new(2)))
+        .expect("right");
+    let (_, bottom) = caret_on_canvas(&page, right, 2);
+    assert!((at_right.y.get() - bottom).abs() < 0.5);
+    assert!((at_right.x.get() - at_left.x.get() - first_column(&page)).abs() < 0.5);
+}
+
+/// `PROSE-UI-476`: a comment anchored in a cell lines its thread up with the
+/// line it is anchored on.
+#[test]
+fn a_thread_anchored_in_a_cell_lines_up_with_its_line() {
+    let (mut page, _, right) = two_cells_alike();
+    let comment_id = ambre_core::id::Id::<ambre_core::id::Comment>::mint();
+    page.ui
+        .apply_event(&crate::message::ProseEvent::CommentsUpdated {
+            threads: vec![crate::message::CommentThread {
+                comment_id,
+                anchor_block: Some(right),
+                anchor_start: Pos::<DocChar>::new(6),
+                anchor_end: Pos::<DocChar>::new(11),
+                orphaned: crate::message::AnchorState::Anchored,
+                resolved: ambre_core::ThreadState::Open,
+                replies: Vec::new(),
+            }],
+        });
+    let anchors = page.ui.thread_anchors();
+    let anchor = anchors.first().expect("the thread shows");
+    let (top, _) = caret_on_canvas(&page, right, 6);
+    assert!(
+        (anchor.y.get() - top).abs() < 0.5,
+        "{} against {top}",
+        anchor.y.get()
+    );
 }

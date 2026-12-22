@@ -415,6 +415,9 @@ pub enum IrBlock {
         columns: Vec<ambre_core::PrintLength<ambre_core::Pt>>,
         /// Whether the table draws lines between its cells.
         rules: ambre_docx::model::TableRules,
+        /// Where the table sits between the margins (`PROSE-IO-183`).
+        #[serde(default)]
+        place: ambre_docx::model::TablePlace,
     },
     CodeBlock {
         lang: Option<Validated<CodeLang>>,
@@ -479,12 +482,14 @@ impl std::fmt::Debug for IrBlock {
                 rows,
                 columns,
                 rules,
+                place,
             } => f
                 .debug_struct("Table")
                 .field("merged", merged)
                 .field("rows", rows)
                 .field("columns", columns)
                 .field("rules", rules)
+                .field("place", place)
                 .finish(),
             Self::CodeBlock { lang, text } => f
                 .debug_struct("CodeBlock")
@@ -504,6 +509,10 @@ impl std::fmt::Debug for IrBlock {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableRow {
+    /// The row repeats at the top of each page the table reaches
+    /// (`PROSE-IO-182`).
+    #[serde(default)]
+    pub role: ambre_docx::model::RowRole,
     /// The height the row keeps at least (`PROSE-IO-171`).
     #[serde(default)]
     pub min_height: Option<ambre_core::PrintLength<ambre_core::Pt>>,
@@ -515,9 +524,14 @@ pub struct IrTableRow {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableCell {
-    /// The cell carries a fill, a border, a padding or a vertical alignment.
+    /// The cell carries a padding or a vertical alignment, which no other
+    /// field carries.
     pub styled: OwnStyle,
-    /// The border the source draws around the cell (`PROSE-IO-171`).
+    /// The colour the cell is filled with, or none (`PROSE-IO-186`).
+    #[serde(default)]
+    pub fill: Option<ambre_core::Rgb>,
+    /// The four edges of the cell, each with its width, its line and its
+    /// colour (`PROSE-IO-180`).
     #[serde(default)]
     pub border: Option<ambre_docx::model::CellBorder>,
     pub blocks: Vec<IrBlock>,

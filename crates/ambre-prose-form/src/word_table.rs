@@ -21,13 +21,15 @@ impl Reader<'_> {
                 .rows
                 .iter()
                 .map(|row| IrTableRow {
+                    role: row.role,
                     min_height: row.min_height,
                     cant_split: row.cant_split,
                     cells: row
                         .cells
                         .iter()
                         .map(|cell| IrTableCell {
-                            styled: OwnStyle::from_bool(cell.fill.is_some()),
+                            styled: OwnStyle::Plain,
+                            fill: cell.fill,
                             border: cell.border,
                             blocks: self.blocks(&cell.blocks),
                         })
@@ -36,6 +38,7 @@ impl Reader<'_> {
                 .collect(),
             columns: self.columns(table),
             rules: table.rules,
+            place: table.place,
         }
     }
 

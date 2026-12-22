@@ -14,13 +14,12 @@
 // ============================================================================
 
 use crate::message::{CellFormat, DecimalsStep, StylePatch};
-use ambre_chrome::Show;
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    ActionButton, ActionFlow, Availability, ChoiceRow, ChoiceView, ColourField, ColourLayout,
-    CommandButton, Field, FontSizeSelect, IconButton, JoinedGroup, PanelContent, PanelSection,
-    Pressed, SegmentBar, Select,
+    ActionButton, ActionFlow, Availability, ChoiceRow, ChoiceView, CommandButton, Field,
+    FontSizeSelect, IconButton, JoinedGroup, PanelContent, PanelSection, Pressed, SegmentBar,
+    Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -28,16 +27,18 @@ use ambre_core::{Commands, FontSize, Rgb, StaticKey};
 use leptos::prelude::*;
 
 use super::color::{theme_bg_default, theme_fg_default};
-use super::popovers::{
-    BorderColour, BorderStyleList, BordersPopover, ColorPopover, FontPopover, H_ALIGNS,
-    NUMBER_FORMATS, V_ALIGNS, WrapList,
-};
+use super::popovers::{ColorPopover, FontPopover, NUMBER_FORMATS, WrapList};
 use super::style::{Flip, StyleState};
+use crate::message::{BorderEdit, CellHAlign};
 use crate::ui::commands as registry;
 use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
+use ambre_chrome::cell::{
+    BorderColour, BorderGrid, BorderLineList, CellEdit, CellFill, CellHAlignBar, CellVAlignBar,
+    MergeSplit,
+};
 
-use super::panel_axis::axis_group;
+use super::panel_axis::{axis_group, size_group};
 use super::panel_link::link_field;
 
 /// What the sheet's panel reads and where its controls write.
@@ -63,6 +64,8 @@ pub struct TramePanelSignals {
     pub sheets: RwSignal<Vec<crate::message::SheetTab>>,
     /// The active sheet.
     pub active_sheet: RwSignal<ambre_core::Id<ambre_core::id::Sheet>>,
+    /// The sink of a size typed in the Size group (`CHROME-650`).
+    pub on_size: Callback<crate::message::LineSize>,
     /// The rename sink, the one the sheet tabs use.
     pub on_rename: Callback<(
         ambre_core::Id<ambre_core::id::Sheet>,
@@ -203,26 +206,6 @@ pub(super) fn fill(
     .into_any()
 }
 
-/// The fills the cell section offers inline after no fill: the three of the
-/// mockup's fill row (`CHROME-323`).
-const FILLS: [ambre_chrome::InlineColour; 3] = [
-    (
-        ambre_commands::words!("Peach"),
-        "#fbe7d2",
-        Rgb::from_bits(0xfb_e7d2),
-    ),
-    (
-        ambre_commands::words!("Light blue"),
-        "#dbe9f7",
-        Rgb::from_bits(0xdb_e9f7),
-    ),
-    (
-        ambre_commands::words!("Light green"),
-        "#dff0e3",
-        Rgb::from_bits(0xdf_f0e3),
-    ),
-];
-
 /// The property `id`, as the panel describes it.
 fn property(id: StaticKey<ambre_core::Properties>) -> Option<&'static ambre_commands::Property> {
     panel::PROPERTIES.iter().find(|p| p.id == id)
@@ -240,6 +223,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         sheet,
         sheets,
         active_sheet,
+        on_size,
         on_rename,
         threads,
         on_comment,
@@ -454,83 +438,28 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // (`CHROME-478`). The arrow opens merge horizontally, merge vertically
     // and unmerge, in text with their icons (`CHROME-419`).
     let merge_row = move || {
-        let open = RwSignal::new(ambre_chrome::Openness::Closed);
-        let menu_ref = NodeRef::<leptos::html::Div>::new();
-        let merge = ambre_chrome::commands::find(registry::COMMANDS, registry::MERGE);
-        let variants = panel::MERGE_VARIANTS
+        let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
+        let options = panel::MERGE_VARIANTS
             .iter()
-            .filter_map(|&id| ambre_chrome::commands::find(registry::COMMANDS, id))
+            .filter_map(|&id| find(id))
             .collect::<Vec<_>>();
         let can_merge = Signal::derive(move || match shape.get() {
             panel::SelectionShape::Range => Availability::Enabled,
             panel::SelectionShape::Cell => Availability::Disabled,
         });
-        let icon =
-            |id| ambre_chrome::commands::find(registry::COMMANDS, id).and_then(super::icons::of);
-        // The arrow moves the focus into the menu it opens (`CHROME-027`).
-        Effect::new(move |_| {
-            if open.get() == ambre_chrome::Openness::Open
-                && let Some(menu) = menu_ref.get()
-            {
-                ambre_chrome::focus_first_item(&menu);
-            }
-        });
-        view! {
-            <Field label=ambre_commands::tr!("Merge")>
-                <span
-                    class="ambre-kit-control ambre-split"
-                    data-reach=Reach::Command(registry::MERGE).marker()
-                >
-                    {merge.zip(icon(registry::MERGE)).map(|(c, i)| view! {
-                        <IconButton
-                            icon=i
-                            tip=Signal::stored(ambre_chrome::CommandTip::of(c))
-                            availability=can_merge
-                            on_press=Callback::new(move |()| on_command.run(registry::MERGE))
-                        />
-                    })}
-                    <IconButton
-                        icon=icondata::LuChevronDown
-                        label=ambre_commands::tr!("Merge options")
-                        expanded=Some(Signal::from(open))
+        find(registry::MERGE).map(|main| {
+            view! {
+                <Field label=ambre_commands::tr!("Merge")>
+                    <MergeSplit
+                        main=main
+                        options=options
+                        icon_of=super::icons::of
                         availability=can_merge
-                        on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+                        on_command=on_command
                     />
-                    <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
-                        <div
-                            class="ambre-split-menu"
-                            role="menu"
-                            aria-label=ambre_commands::tr!("Merge options")
-                            node_ref=menu_ref
-                            on:keydown=move |ev| {
-                                if let Some(menu) = menu_ref.get_untracked() {
-                                    ambre_chrome::on_menu_keydown(&ev, &menu, move || open.set(ambre_chrome::Openness::Closed));
-                                }
-                            }
-                        >
-                            {variants.iter().map(|&c| {
-                                let id = c.id;
-                                let name = ambre_chrome::CommandTip::of(c).title().as_str().to_owned();
-                                view! {
-                                    <button
-                                        class="ambre-split-item"
-                                        role="menuitem"
-                                        data-reach=Reach::Command(id).marker()
-                                        on:click=move |_| {
-                                            open.set(ambre_chrome::Openness::Closed);
-                                            on_command.run(id);
-                                        }
-                                    >
-                                        {icon(id).map(|i| view! { <leptos_icons::Icon icon=i /> })}
-                                        <span>{name}</span>
-                                    </button>
-                                }
-                            }).collect_view()}
-                        </div>
-                    </Show>
-                </span>
-            </Field>
-        }
+                </Field>
+            }
+        })
     };
 
     // The font, the style, the fill, the borders and the alignment: the
@@ -545,20 +474,16 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 view! { <CommandButton command=c icon=icon on_command=on_command pressed=Some(pressed) /> }
             })
         };
-        let h_place = Signal::derive(move || {
-            let at = panel::shown_h_align(style.h_align.get(), style.numeric.get());
-            H_ALIGNS
-                .iter()
-                .position(|(a, _, _)| *a == at)
-                .map(Pos::<ChoiceRow>::from_usize)
+        // The shared controls hand one neutral edit, which the sheet turns
+        // into one style patch (`CHROME-648`).
+        let on_edit = Callback::new(move |edit: CellEdit| {
+            if let Some(patch) = style_patch_of(edit) {
+                on_style.run(patch);
+            }
         });
-        let v_place = Signal::derive(move || {
-            let at = style.v_align.get();
-            V_ALIGNS
-                .iter()
-                .position(|(a, _, _)| *a == at)
-                .map(Pos::<ChoiceRow>::from_usize)
-        });
+        let h_shown =
+            Signal::derive(move || panel::shown_h_align(style.h_align.get(), style.numeric.get()));
+        let v_shown = Signal::derive(move || style.v_align.get());
         view! {
             // The family and the size in one field, as the mockup draws
             // `Noto Sans 11` (`CHROME-493`).
@@ -618,21 +543,16 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     />
                 </span>
             </Field>
-            // The common fills inline, then the picker, as the mockup's fill
-            // row lays them (`CHROME-323`).
+            // The fill opens the colour dropdown of the text colour, and shows
+            // no swatch inline (`CHROME-323`).
             <Field label=ambre_commands::tr!("Fill")>
                 {property(panel::FILL).map(|fill_property| view! {
-                <ColourField
+                <CellFill
                     property=fill_property
-                    icon=icondata::LuPaintBucket
                     value=Signal::derive(move || Reading::Uniform(style.bg.get()))
                     default=Signal::derive(move || theme_bg_default(theme.get()))
                     reset_label=ambre_commands::tr!("No fill (transparent)")
-                    on_write=Callback::new(move |bg: Option<Rgb>| {
-                        on_style.run(StylePatch { bg: Some(bg), ..Default::default() })
-                    })
-                    layout=ColourLayout::Swatches
-                    palette=&FILLS
+                    on_edit=on_edit
                 />
                 })}
             </Field>
@@ -640,34 +560,25 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             // (`CHROME-416`, `CHROME-417`).
             <Field label=title(panel::BORDERS)>
                 <span class="ambre-kit-control" data-reach=reach(panel::BORDERS)>
-                    <BordersPopover style=style on_style=on_style />
-                    <BorderColour style=style />
-                    <BorderStyleList style=style />
+                    <BorderGrid line=style.border_line colour=style.border_color on_edit=on_edit />
+                    <BorderColour colour=style.border_color />
+                    <BorderLineList line=style.border_line />
                 </span>
             </Field>
             <Field label=ambre_commands::tr!("Alignment")>
-                <SegmentBar
+                <CellHAlignBar
                     label=label(panel::H_ALIGN)
-                    choices=H_ALIGNS.iter().map(|(_, i, l)| ChoiceView::icon(ambre_commands::shown(l), i)).collect()
-                    selected=h_place
-                    on_pick=Callback::new(move |p: Pos<ChoiceRow>| {
-                        if let Some((a, _, _)) = p.to_index().and_then(|i| H_ALIGNS.get(i)) {
-                            on_style.run(StylePatch { h_align: Some(*a), ..Default::default() });
-                        }
-                    })
+                    offered=&SHEET_H_ALIGNS
+                    shown=h_shown
+                    on_edit=on_edit
                     reach=Reach::Property(panel::H_ALIGN)
                 />
             </Field>
             <Field label=ambre_commands::tr!("Vertical")>
-                <SegmentBar
+                <CellVAlignBar
                     label=label(panel::V_ALIGN)
-                    choices=V_ALIGNS.iter().map(|(_, i, l)| ChoiceView::icon(ambre_commands::shown(l), i)).collect()
-                    selected=v_place
-                    on_pick=Callback::new(move |p: Pos<ChoiceRow>| {
-                        if let Some((a, _, _)) = p.to_index().and_then(|i| V_ALIGNS.get(i)) {
-                            on_style.run(StylePatch { v_align: Some(*a), ..Default::default() });
-                        }
-                    })
+                    shown=v_shown
+                    on_edit=on_edit
                     reach=Reach::Property(panel::V_ALIGN)
                 />
                 // The wrap is a list whose button previews the current
@@ -684,13 +595,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
 
     // A Row group, then a Column group, each with its caption above its
     // buttons. Each group then fits one line in German (`CHROME-420` to
-    // `CHROME-422`, `CHROME-404`).
+    // `CHROME-422`, `CHROME-404`). The Size group ends the section
+    // (`CHROME-650`).
     let rows_cols = move || {
-        panel::AXIS_GROUPS
+        let groups = panel::AXIS_GROUPS
             .iter()
             .map(|&group| axis_group(group, on_command))
-            .collect_view()
-            .into_any()
+            .collect_view();
+        view! { {groups}{size_group(selection, on_size)} }.into_any()
     };
     // A text action per command, which leads with its icon (`CHROME-249`).
     // The shape picks the commands (`CHROME-253`, `CHROME-423`,
@@ -788,4 +700,34 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         }),
         sections,
     }
+}
+
+/// The horizontal alignments a sheet cell offers. Auto shows as the side it
+/// draws on, and a sheet cell does not justify.
+const SHEET_H_ALIGNS: [CellHAlign; 3] = [CellHAlign::Left, CellHAlign::Centre, CellHAlign::Right];
+
+/// The style patch a shared cell control asks for, or `None` for an edit the
+/// sheet writes through a command of its own (`CHROME-648`). Each patch names
+/// the one property its control names (`CHROME-649`).
+fn style_patch_of(edit: CellEdit) -> Option<StylePatch> {
+    let patch = match edit {
+        CellEdit::Fill(bg) => StylePatch {
+            bg: Some(bg),
+            ..Default::default()
+        },
+        CellEdit::Borders { preset, pen } => StylePatch {
+            border: Some(BorderEdit { preset, pen }),
+            ..Default::default()
+        },
+        CellEdit::HAlign(h_align) => StylePatch {
+            h_align: Some(h_align),
+            ..Default::default()
+        },
+        CellEdit::VAlign(v_align) => StylePatch {
+            v_align: Some(v_align),
+            ..Default::default()
+        },
+        CellEdit::Merge(_) => return None,
+    };
+    Some(patch)
 }

@@ -151,6 +151,10 @@ msgstr "Un tableau sans diapositive tient sur une page."
 msgid "a cell font size lies between 1 and 409 points"
 msgstr "la taille de police d'une cellule va de 1 à 409 points"
 
+#: crates/ambre-prose/src/ui/table_picker.rs
+msgid "A cell holds no table"
+msgstr "Une cellule ne contient pas de tableau"
+
 #: crates/ambre-app/src/switchboard.rs
 msgid "A change could not be sent: its document is not open."
 msgstr "Une modification n'a pas pu être envoyée : son document n'est pas ouvert."
@@ -174,6 +178,10 @@ msgstr "Un collaborateur a supprimé le fil auquel vous répondiez. Votre répon
 #: crates/ambre-prose/src/ui/annotate.rs
 msgid "A collaborator resolved the thread you were replying to. Your reply was not posted."
 msgstr "Un collaborateur a résolu le fil auquel vous répondiez. Votre réponse n'a pas été publiée."
+
+#: crates/ambre-trame/src/message/command/size.rs
+msgid "a column is 24 to 4096 pixels wide"
+msgstr "une colonne fait de 24 à 4096 pixels de large"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "a direct message holds too many members"
@@ -247,6 +255,10 @@ msgstr "Une modification distante n'a pas pu être lue et a été ignorée."
 msgid "A remote change uses a key this device does not hold yet and was skipped."
 msgstr "Une modification distante utilise une clé que cet appareil n'a pas encore et a été ignorée."
 
+#: crates/ambre-trame/src/message/command/size.rs
+msgid "a row is 12 to 2048 pixels high"
+msgstr "une ligne fait de 12 à 2048 pixels de haut"
+
 #: crates/ambre-murmure/src/ui/call_videos/words.rs
 msgid "A shared screen"
 msgstr "Un écran partagé"
@@ -259,6 +271,10 @@ msgstr "une feuille nommée « {name} » existe déjà"
 msgid "A signed entry removed this member"
 msgstr "Une entrée signée a retiré ce membre"
 
+#: crates/ambre-trame/src/message/command/size.rs
+msgid "a size is a number of pixels"
+msgstr "une taille est un nombre de pixels"
+
 #: crates/ambre-murmure/src/ui/notices.rs
 msgid "A space could not open, so its channels to join are missing for now."
 msgstr "Un espace n'a pas pu s'ouvrir : ses canaux à rejoindre manquent pour l'instant."
@@ -266,6 +282,10 @@ msgstr "Un espace n'a pas pu s'ouvrir : ses canaux à rejoindre manquent pour l
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "A sticky note on the board"
 msgstr "Une note adhésive sur le tableau"
+
+#: crates/ambre-prose/src/ui/table_picker.rs
+msgid "A table needs a row and a column"
+msgstr "Un tableau demande une ligne et une colonne"
 
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "A team or a project"
@@ -295,7 +315,7 @@ msgstr "A4"
 msgid "About Ambre"
 msgstr "À propos d'Ambre"
 
-#: crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Above"
 msgstr "Au-dessus"
 
@@ -401,11 +421,11 @@ msgstr "extraterrestre"
 msgid "Align"
 msgstr "Aligner"
 
-#: crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Align bottom"
 msgstr "Aligner en bas"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Align center"
 msgstr "Centrer"
 
@@ -417,19 +437,19 @@ msgstr "Centrer horizontalement"
 msgid "Align horizontally"
 msgstr "Aligner horizontalement"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Align left"
 msgstr "Aligner à gauche"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Align middle"
 msgstr "Centrer verticalement"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Align right"
 msgstr "Aligner à droite"
 
-#: crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Align top"
 msgstr "Aligner en haut"
 
@@ -441,7 +461,7 @@ msgstr "Centrer verticalement"
 msgid "Align vertically"
 msgstr "Aligner verticalement"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Alignment"
 msgstr "Alignement"
 
@@ -453,7 +473,7 @@ msgstr "alignement"
 msgid "All"
 msgstr "Tous"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "All borders"
 msgstr "Toutes les bordures"
 
@@ -620,6 +640,14 @@ msgctxt "emoji"
 msgid "astonished face"
 msgstr "visage stupéfait"
 
+#: crates/ambre-prose/src/ui/table_picker.rs
+msgid "At most 1 000 rows"
+msgstr "1 000 lignes au plus"
+
+#: crates/ambre-prose/src/ui/table_picker.rs
+msgid "At most 64 columns"
+msgstr "64 colonnes au plus"
+
 #: crates/ambre-app/src/shell/composer_bar.rs
 msgid "Attach a file"
 msgstr "Joindre un fichier"
@@ -640,7 +668,7 @@ msgstr "août"
 msgid "Auto"
 msgstr "Auto"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/controls.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Automatic"
 msgstr "Automatique"
 
@@ -710,7 +738,7 @@ msgctxt "emoji"
 msgid "beer mug"
 msgstr "chope de bière"
 
-#: crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Below"
 msgstr "En dessous"
 
@@ -790,19 +818,27 @@ msgstr "Signets"
 msgid "bookmarks"
 msgstr "signets"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/controls.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Border colour"
 msgstr "Couleur de bordure"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "border line"
+msgstr "trait de bordure"
+
+#: crates/ambre-prose/src/message/interop.rs
+msgid "border lines"
+msgstr "traits de bordure"
 
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "border stroke"
 msgstr "trait de bordure"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/controls.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Border style"
 msgstr "Style de bordure"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-chrome/src/cell/controls.rs crates/ambre-prose/src/chrome/cell_bar.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-trame/src/chrome/popovers/style.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Borders"
 msgstr "Bordures"
 
@@ -810,7 +846,7 @@ msgstr "Bordures"
 msgid "Bottom"
 msgstr "Bas"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Bottom border"
 msgstr "Bordure inférieure"
 
@@ -954,7 +990,7 @@ msgctxt "emoji"
 msgid "cat face"
 msgstr "tête de chat"
 
-#: crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Cell"
 msgstr "Cellule"
 
@@ -985,6 +1021,11 @@ msgstr "cellules hors de la grille"
 #: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Centre"
 msgstr "Centrer"
+
+#: crates/ambre-prose/src/chrome/panel_table.rs
+msgctxt "panel_table"
+msgid "Centre"
+msgstr "Centré"
 
 #: crates/ambre-prose/src/chrome/ruler.rs
 msgid "Centred tab stop"
@@ -1081,7 +1122,7 @@ msgctxt "emoji"
 msgid "clapping hands"
 msgstr "mains qui applaudissent"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Clear borders"
 msgstr "Effacer les bordures"
 
@@ -1166,13 +1207,17 @@ msgstr "Couleur"
 msgid "colour, size or font"
 msgstr "couleur, taille ou police"
 
-#: crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Column"
 msgstr "Colonne"
 
 #: crates/ambre-commands/src/interop.rs crates/ambre-trame/src/message/event/construct.rs
 msgid "column"
 msgstr "colonne"
+
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-trame/src/chrome/panel_axis.rs
+msgid "Column width"
+msgstr "Largeur de colonne"
 
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "column width"
@@ -1185,6 +1230,10 @@ msgstr "largeurs de colonne"
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Column {label}"
 msgstr "Colonne {label}"
+
+#: crates/ambre-prose/src/chrome/table_picker.rs
+msgid "Columns"
+msgstr "Colonnes"
 
 #: crates/ambre-commands/src/interop.rs crates/ambre-trame/src/message/event/construct.rs
 msgid "columns"
@@ -1458,7 +1507,7 @@ msgstr "sombre"
 msgid "Dark theme"
 msgstr "Thème sombre"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Dashed"
 msgstr "Tirets"
 
@@ -1542,7 +1591,7 @@ msgstr "Supprimer"
 msgid "Delete a document you own to free space."
 msgstr "Supprimez un document dont vous êtes propriétaire pour libérer de l'espace."
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete column"
 msgstr "Supprimer la colonne"
 
@@ -1554,9 +1603,13 @@ msgstr "Supprimer le document ?"
 msgid "Delete message"
 msgstr "Supprimer le message"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Delete row"
 msgstr "Supprimer la ligne"
+
+#: crates/ambre-prose/src/ui/commands/cells.rs
+msgid "Delete table"
+msgstr "Supprimer le tableau"
 
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Delete this message?"
@@ -1615,6 +1668,10 @@ msgstr "Abandonner"
 msgid "Distribute"
 msgstr "Répartir"
 
+#: crates/ambre-prose/src/ui/commands/cells.rs
+msgid "Distribute columns"
+msgstr "Uniformiser les colonnes"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Distribute horizontally"
 msgstr "Répartir horizontalement"
@@ -1660,11 +1717,11 @@ msgstr "Terminer"
 msgid "Dots"
 msgstr "Points"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Dotted"
 msgstr "Pointillés"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Double"
 msgstr "Double"
 
@@ -2131,7 +2188,7 @@ msgstr "champs"
 msgid "Figma file"
 msgstr "fichier Figma"
 
-#: crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/range_bar.rs
+#: crates/ambre-prose/src/chrome/cell_bar.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/range_bar.rs
 msgid "Fill"
 msgstr "Remplissage"
 
@@ -2383,6 +2440,10 @@ msgstr "volet figé"
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Frozen rows"
 msgstr "Lignes figées"
+
+#: crates/ambre-prose/src/chrome/panel_table.rs
+msgid "Full width"
+msgstr "Pleine largeur"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -2835,27 +2896,27 @@ msgstr "Code en ligne"
 msgid "inline code"
 msgstr "code en ligne"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Inner borders"
 msgstr "Bordures intérieures"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Inner horizontal"
 msgstr "Intérieures horizontales"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Inner vertical"
 msgstr "Intérieures verticales"
 
-#: crates/ambre-chrome/src/phone.rs crates/ambre-prose/src/chrome/slash.rs crates/ambre-toile/src/ui/palette.rs
+#: crates/ambre-chrome/src/phone.rs crates/ambre-prose/src/chrome/slash.rs crates/ambre-prose/src/chrome/table_picker.rs crates/ambre-toile/src/ui/palette.rs
 msgid "Insert"
 msgstr "Insérer"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Insert a column to the left"
 msgstr "Insérer une colonne à gauche"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Insert a column to the right"
 msgstr "Insérer une colonne à droite"
 
@@ -2867,11 +2928,11 @@ msgstr "Insérer une fonction"
 msgid "Insert a picture"
 msgstr "Insérer une image"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Insert a row above"
 msgstr "Insérer une ligne au-dessus"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Insert a row below"
 msgstr "Insérer une ligne en dessous"
 
@@ -2987,7 +3048,7 @@ msgstr "juin"
 msgid "just now"
 msgstr "à l'instant"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Justify"
 msgstr "Justifier"
 
@@ -3069,12 +3130,17 @@ msgstr "Quitter..."
 msgid "Left"
 msgstr "Gauche"
 
+#: crates/ambre-prose/src/chrome/panel_table.rs
+msgctxt "panel_table"
+msgid "Left"
+msgstr "À gauche"
+
 #: crates/ambre-app/src/shell/settings_dialog.rs
 msgctxt "side"
 msgid "Left"
 msgstr "À gauche"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Left border"
 msgstr "Bordure gauche"
 
@@ -3118,18 +3184,10 @@ msgstr "Bibliothèque"
 msgid "light"
 msgstr "clair"
 
-#: crates/ambre-trame/src/chrome/panel.rs
-msgid "Light blue"
-msgstr "Bleu clair"
-
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "light bulb"
 msgstr "ampoule"
-
-#: crates/ambre-trame/src/chrome/panel.rs
-msgid "Light green"
-msgstr "Vert clair"
 
 #: crates/ambre-chrome/src/color.rs
 msgid "Light grey"
@@ -3306,7 +3364,7 @@ msgstr "formule mathématique"
 msgid "May"
 msgstr "mai"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Medium"
 msgstr "Moyen"
 
@@ -3343,19 +3401,19 @@ msgstr "Mentionner tout le canal"
 msgid "Mentions"
 msgstr "Mentions"
 
-#: crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Merge"
 msgstr "Fusionner"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Merge cells"
 msgstr "Fusionner les cellules"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Merge horizontally"
 msgstr "Fusionner horizontalement"
 
-#: crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-chrome/src/cell/actions.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Merge options"
 msgstr "Options de fusion"
 
@@ -3363,7 +3421,7 @@ msgstr "Options de fusion"
 msgid "Merge rejected: cell {}{} is not empty"
 msgstr "Fusion refusée : la cellule {}{} n'est pas vide"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Merge vertically"
 msgstr "Fusionner verticalement"
 
@@ -3643,7 +3701,7 @@ msgstr "Aucune commande ne correspond à « {} »."
 msgid "No document name contains \"{}\"."
 msgstr "Aucun nom de document ne contient « {} »."
 
-#: crates/ambre-toile/src/chrome/floatbar.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-toile/src/chrome/floatbar.rs
 msgid "No fill"
 msgstr "Aucun remplissage"
 
@@ -4017,7 +4075,7 @@ msgstr "Ordonner la présentation"
 msgid "Orientation"
 msgstr "Orientation"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Outer borders"
 msgstr "Bordures extérieures"
 
@@ -4033,6 +4091,10 @@ msgstr "Propriétaire"
 msgctxt "emoji"
 msgid "package"
 msgstr "colis"
+
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs
+msgid "Padding"
+msgstr "Marge intérieure"
 
 #: crates/ambre-prose/src/chrome/panel.rs
 msgid "Page"
@@ -4250,10 +4312,6 @@ msgstr "PDF"
 msgid "PDF (.pdf)..."
 msgstr "PDF (.pdf)..."
 
-#: crates/ambre-trame/src/chrome/panel.rs
-msgid "Peach"
-msgstr "Pêche"
-
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Pen"
 msgstr "Stylo"
@@ -4336,6 +4394,10 @@ msgstr "tableau croisé dynamique"
 msgctxt "emoji"
 msgid "pizza"
 msgstr "pizza"
+
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs
+msgid "Place"
+msgstr "Position"
 
 #: crates/ambre-app/src/home/rail.rs crates/ambre-app/src/home/screen.rs
 msgid "Places"
@@ -4625,6 +4687,10 @@ msgstr "Renommer"
 msgid "Reopen"
 msgstr "Rouvrir"
 
+#: crates/ambre-prose/src/ui/commands/cells.rs
+msgid "Repeat header rows"
+msgstr "Répéter les lignes d'en-tête"
+
 #: crates/ambre-trame/src/chrome/find_replace.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Replace"
 msgstr "Remplacer"
@@ -4693,12 +4759,17 @@ msgstr "texte enrichi"
 msgid "Right"
 msgstr "Droite"
 
+#: crates/ambre-prose/src/chrome/panel_table.rs
+msgctxt "panel_table"
+msgid "Right"
+msgstr "À droite"
+
 #: crates/ambre-app/src/shell/settings_dialog.rs
 msgctxt "side"
 msgid "Right"
 msgstr "À droite"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Right border"
 msgstr "Bordure droite"
 
@@ -4749,7 +4820,7 @@ msgstr "rotation"
 msgid "rotations"
 msgstr "rotations"
 
-#: crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Row"
 msgstr "Ligne"
 
@@ -4757,15 +4828,23 @@ msgstr "Ligne"
 msgid "row"
 msgstr "ligne"
 
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-trame/src/chrome/panel_axis.rs
+msgid "Row height"
+msgstr "Hauteur de ligne"
+
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "row height"
 msgstr "hauteur de ligne"
+
+#: crates/ambre-prose/src/chrome/table_picker.rs
+msgid "Rows"
+msgstr "Lignes"
 
 #: crates/ambre-commands/src/interop.rs crates/ambre-trame/src/message/event/construct.rs
 msgid "rows"
 msgstr "lignes"
 
-#: crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Rows and columns"
 msgstr "Lignes et colonnes"
 
@@ -4902,6 +4981,18 @@ msgstr "Sélection"
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Select all"
 msgstr "Tout sélectionner"
+
+#: crates/ambre-prose/src/ui/commands/cells.rs
+msgid "Select column"
+msgstr "Sélectionner la colonne"
+
+#: crates/ambre-prose/src/ui/commands/cells.rs
+msgid "Select row"
+msgstr "Sélectionner la ligne"
+
+#: crates/ambre-prose/src/ui/commands/cells.rs
+msgid "Select table"
+msgstr "Sélectionner le tableau"
 
 #: crates/ambre-chrome/src/phone.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Selection"
@@ -5298,7 +5389,7 @@ msgctxt "emoji"
 msgid "snowflake"
 msgstr "flocon de neige"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Solid"
 msgstr "Plein"
 
@@ -5574,7 +5665,7 @@ msgstr "La synchronisation rattrape son retard : certaines modifications metten
 msgid "tab"
 msgstr "tabulation"
 
-#: crates/ambre-prose/src/ui/commands/titles.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Table"
 msgstr "Tableau"
 
@@ -5593,6 +5684,14 @@ msgstr "Table des matières"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "table of contents"
 msgstr "table des matières"
+
+#: crates/ambre-prose/src/chrome/table_picker.rs
+msgid "Table size"
+msgstr "Taille du tableau"
+
+#: crates/ambre-prose/src/ui/panel_table.rs
+msgid "Table width"
+msgstr "Largeur du tableau"
 
 #: crates/ambre-prose/src/message/interop.rs crates/ambre-toile/src/message/interop.rs
 msgid "tables"
@@ -6106,7 +6205,7 @@ msgstr "ces messages n'ont pas pu être vérifiés."
 msgid "they are already a member of the channel"
 msgstr "cette personne est déjà membre du canal"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Thick"
 msgstr "Épais"
 
@@ -6269,7 +6368,7 @@ msgstr "Afficher ou masquer les diagnostics de rendu"
 msgid "Top"
 msgstr "Haut"
 
-#: crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Top border"
 msgstr "Bordure supérieure"
 
@@ -6437,7 +6536,7 @@ msgstr "Déverrouillez votre compte"
 msgid "Unlocking..."
 msgstr "Déverrouillage..."
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/cells.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Unmerge"
 msgstr "Défusionner"
 
@@ -6518,11 +6617,11 @@ msgstr "Vérifier la clé du destinataire"
 msgid "Version history"
 msgstr "Historique des versions"
 
-#: crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Vertical"
 msgstr "Vertical"
 
-#: crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-prose/src/ui/panel_table.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Vertical alignment"
 msgstr "Alignement vertical"
 
@@ -6625,7 +6724,7 @@ msgstr "widgets"
 msgid "Widows and orphans"
 msgstr "Veuves et orphelines"
 
-#: crates/ambre-toile/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Width"
 msgstr "Largeur"
 

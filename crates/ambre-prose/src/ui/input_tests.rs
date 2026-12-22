@@ -2123,10 +2123,13 @@ fn the_slash_and_the_query_reach_the_document_as_text() {
 }
 
 /// `PROSE-UI-060`, `PROSE-UI-093`, `PROSE-UI-174`, `PROSE-UI-175`: Enter
-/// takes the slash and the query out of the origin block. It sends the
-/// item's command once, addressed to that block, and closes the menu.
+/// takes the slash and the query out of the origin block, and closes the
+/// menu. The item then sends its command once, addressed to that block.
+/// `PROSE-UI-486`: the table item opens the size picker under the caret
+/// first, and its pick sends the table.
 #[test]
 fn enter_erases_the_query_then_sends_one_command() {
+    use crate::ui::table_picker::TablePick;
     let mut rig = Rig::new(&[""]);
     let block = rig.blocks()[0];
     caret_at(&mut rig, block, 0);
@@ -2136,6 +2139,18 @@ fn enter_erases_the_query_then_sends_one_command() {
     let before = rig.sent.len();
     rig.key(ProseKey::Enter, false, false);
     assert!(!rig.ui.slash_menu().visible());
+    assert_eq!(
+        rig.ui.table_picker.map(|picker| picker.origin),
+        Some(block),
+        "the picker opens on the origin block"
+    );
+    let size = TablePick::Size(
+        Len::<ambre_bus::app::grid::Row>::new(3),
+        Len::<ambre_bus::app::grid::Col>::new(3),
+    );
+    let picked = rig.ui.pick_table(size);
+    rig.take_sent(picked.into_iter().collect());
+    assert_eq!(rig.ui.table_picker, None, "a pick closes the picker");
     let sent: Vec<_> = rig.sent.split_off(before);
     assert_eq!(
         sent,
@@ -2144,9 +2159,8 @@ fn enter_erases_the_query_then_sends_one_command() {
                 block_id: block,
                 range: Span::<DocChar>::from_usize_range(0..4),
             },
-            ProseCommand::InsertTable {
-                parent_id: None,
-                after_id: Some(block),
+            ProseCommand::PickTable {
+                after_id: block,
                 rows: Len::<ambre_bus::app::grid::Row>::new(3),
                 cols: Len::<ambre_bus::app::grid::Col>::new(3),
             },
@@ -2327,6 +2341,15 @@ fn every_item_is_a_command_the_plane_carries_out() {
         rig.input(ProseInput::SlashPick(
             Pos::<crate::ui::slash::SlashChoice>::from_usize(index),
         ));
+        // The table item opens the size picker, whose pick inserts it.
+        if rig.ui.table_picker.is_some() {
+            let size = crate::ui::table_picker::TablePick::Size(
+                Len::<ambre_bus::app::grid::Row>::new(3),
+                Len::<ambre_bus::app::grid::Col>::new(3),
+            );
+            let picked = rig.ui.pick_table(size);
+            rig.take_sent(picked.into_iter().collect());
+        }
         rig.deliver();
         let turned = rig.logic.block_type_of(&block) == Some(crate::message::BlockType::Heading);
         assert!(

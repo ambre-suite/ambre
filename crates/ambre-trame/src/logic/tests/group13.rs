@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::logic::document::schema::{SheetContainer, SheetRoot};
-use crate::{BorderEdit, BorderPreset, BorderStyle, CellFormat, StylePatch};
+use crate::{BorderEdit, BorderLine, BorderPen, BorderPreset, CellFormat, StylePatch};
 use ambre_core::Rgb;
 use ambre_core::index::{Len, Pos};
 use loro::LoroValue;
@@ -163,8 +163,10 @@ fn a_border_preset_reaches_only_its_edges() {
             StylePatch {
                 border: Some(BorderEdit {
                     preset,
-                    style: BorderStyle::Solid,
-                    color: None,
+                    pen: BorderPen {
+                        line: BorderLine::Solid,
+                        colour: None,
+                    },
                 }),
                 ..Default::default()
             },
@@ -209,8 +211,10 @@ fn a_covered_cell_takes_no_style() {
             bg: Some(Some(Rgb::from_bits(0x0000_ff00))),
             border: Some(BorderEdit {
                 preset: BorderPreset::All,
-                style: BorderStyle::Thick,
-                color: None,
+                pen: BorderPen {
+                    line: BorderLine::Thick,
+                    colour: None,
+                },
             }),
             ..Default::default()
         },

@@ -30,12 +30,9 @@ use ambre_trame::ui::TrameView;
 /// no `Box<dyn Any>`, exhaustiveness checked by the compiler, symmetric to
 /// `AppCommand`/`DocState`. The driver (`FrameHost`) dispatches over it by
 /// `match`; each variant's view exposes the same inherent method set.
-#[cfg_attr(
-    not(target_arch = "wasm32"),
-    expect(
-        clippy::large_enum_variant,
-        reason = "the page holds one view at a time, so a box would save nothing"
-    )
+#[expect(
+    clippy::large_enum_variant,
+    reason = "the page holds one view at a time, so a box would save nothing"
 )]
 pub enum AppView {
     /// A Trame (spreadsheet) document.

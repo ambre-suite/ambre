@@ -555,7 +555,6 @@ ambre-odt | src/write/styles.rs | crate::write::styles | number_format() | ret |
 ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | String	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.texts | field | Vec<(RunFormat,Option<String>)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles::text(style) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
-ambre-odt | src/write/styles.rs | crate::write::styles | Styles::write::BORDER | const | &str	foreign-api	the fo:border value of a cell that draws its lines, as the writer spells it into the package
 ambre-odt | src/write/styles.rs | crate::write::styles | paragraph_props() | ret | Vec<(&'static str,String)>	foreign-api	the attributes of an ODF paragraph style, name and value, as the writer spells them into the package
 ambre-odt | src/write/parts.rs | crate::write::parts | root_attrs() | ret | Vec<(&'static str,&'static str)>	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | [(&str,&str);14]	foreign-api	an ODF style name and the XML the writer spells into a part
@@ -648,6 +647,8 @@ ambre-prose | src/message/annotation.rs | crate::message::annotation | ResolvedC
 ambre-prose | src/message/toc.rs | crate::message::toc | TocEntry.text | field | String	free-text	user content
 ambre-prose | src/message/table.rs | crate::message::table | VAlign::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/message/table.rs | crate::message::table | VAlign::from_code(code) | param | u8	newtype-inner	closed-set enum codec
+ambre-prose | src/message/table.rs | crate::message::table | TablePlace::code() | ret | u8	newtype-inner	closed-set enum codec
+ambre-prose | src/message/table.rs | crate::message::table | TablePlace::from_code(code) | param | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/message/mark.rs | crate::message::mark | MarkValue.0 | field | Redacted<String>	newtype-inner	the newtype's own text, held redacted so Debug prints its length alone
 ambre-prose | src/message/mark.rs | crate::message::mark | MarkValue::as_str() | ret | &str	newtype-inner	MarkValue accessor, for the Loro mark call and the clipboard payload that carry text
 ambre-prose | src/message/mark.rs | crate::message::mark | MarkValueError::BadColor.0 | field | String	generic	the refused value the error echoes
@@ -760,7 +761,6 @@ ambre-bus | src/app/grid.rs | crate::app::grid | CellRect::overlaps() | ret | bo
 ambre-trame | src/message/style.rs | crate::message::style | <Decimals as Bounds>::MAX | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/style.rs | crate::message::style | <Decimals as Bounds>::MIN | const | u8	generic	a bound of the quantity, which Bounded compares each value against
 ambre-trame | src/message/style.rs | crate::message::style | <Decimals as Bounds>::Repr | assoc | u8	newtype-inner	the number a value of this quantity holds
-ambre-trame | src/message/style.rs | crate::message::style | BorderStyle::css_word() | ret | &'static str	newtype-inner	the spelling of a fieldless enum that the stylesheet matches back, as the class of the preview of each border style
 ambre-trame | src/message/style.rs | crate::message::style | CellFormat::Custom.0 | field | String	free-text	the user's format code; its grammar is total, so every text is a format and no parse can refuse one
 ambre-trame | src/message/style.rs | crate::message::style | CellFormat::has_decimals() | ret | bool	generic	predicate
 ambre-trame | src/message/style.rs | crate::message::style | CellFormat::has_grouping() | ret | bool	generic	predicate
@@ -3716,6 +3716,7 @@ ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | he
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | tab_stops_v3() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | char_style_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | list_marker_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | table_look_v7() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
 ambre-trame | src/ui/locale.rs | crate::ui::locale | locale_notice() | ret | Option<String>	free-text	the notice the status bar shows a reader
@@ -5373,6 +5374,7 @@ ambre-chrome | src/kit.rs | crate::kit | FontField(detail) | param | Option<Sign
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Slider(label) | param | String	free-text	the accessible name of a range input, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(label) | param | String	free-text	the accessible name of a stepper, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(on_text) | param | Callback<String>	foreign-api	the value an `<input>` reports; the property shim of `kit` parses it into its length at once
+ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(refusal) | param | Option<Signal<Option<String>>>	free-text	the reason a field shows for a value its owner refused, display text
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(text) | param | Signal<Option<String>>	foreign-api	the text an `<input>` shows; the property shim of `kit` writes it from a typed length
 ambre-chrome | src/controls/inputs.rs | crate::controls::inputs | Stepper(unit) | param | &'static str	free-text	the unit a person reads after the number
 ambre-chrome | src/controls/select.rs | crate::controls::select | list_key(initials) | param | &[char]	free-text	text, label or user content
@@ -5425,6 +5427,8 @@ ambre-chrome | src/kit.rs | crate::kit | <PrintLength<Mm> as FieldLength>::of_fi
 ambre-chrome | src/kit.rs | crate::kit | <Px<StoredBoard> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Px<StoredBoard> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Px<Board> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-chrome | src/kit.rs | crate::kit | <Px<ambre_core::Doc> as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
+ambre-chrome | src/kit.rs | crate::kit | <Px<ambre_core::Doc> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Px<Board> as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Radians as FieldLength>::to_field() | ret | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | <Radians as FieldLength>::of_field(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
@@ -5444,6 +5448,8 @@ ambre-chrome | src/kit.rs | crate::kit | LengthUnit::text() | ret | String	forei
 ambre-chrome | src/kit.rs | crate::kit | LengthUnit::text(value) | param | f64	generic	the number the one length field computes in; each length type converts to it at this boundary alone
 ambre-chrome | src/kit.rs | crate::kit | length_core(value) | param | Signal<Option<f64>>	local	the number the field shows, from the typed adapter of LengthField alone; private
 ambre-chrome | src/kit.rs | crate::kit | length_core(on_write) | param | Callback<f64>	local	the number the field writes, to the typed adapter of LengthField alone; private
+ambre-chrome | src/kit.rs | crate::kit | LengthField(refusal) | param | Option<Signal<Option<String>>>	free-text	the reason a field shows for a value its owner refused, display text
+ambre-chrome | src/kit.rs | crate::kit | length_core(refusal) | param | Option<Signal<Option<String>>>	free-text	the reason a field shows for a value its owner refused, display text
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(subtitle) | param | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtitle | field | Signal<String>	free-text	the count a person reads under the title of the panel
 ambre-chrome | src/context_panel.rs | crate::context_panel | SHOW_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the frame reads
@@ -5502,6 +5508,9 @@ ambre-commands | src/locale.rs | crate::locale | PluralWords.fr | field | [&'sta
 ambre-commands | src/locale.rs | crate::locale | PluralWords::shown() | ret | &'static str	free-text	the form of a counted sentence in the interface language, which fill() completes
 ambre-prose | src/logic/document/count.rs | crate::logic::document::count | words_in(text) | param | &str	free-text	the text a person wrote, counted in words
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::text_subtitle() | ret | String	free-text	the subtitle of a kind outside a table, read under the title of the panel
+ambre-prose | src/ui/panel_table.rs | crate::ui::panel_table | counted() | ret | String	free-text	a count of cells, rows or columns a person reads under the title of the panel
+ambre-prose | src/ui/panel_table.rs | crate::ui::panel_table | table_subtitle() | ret | Option<String>	free-text	the counts of a selection of cells or a table, read under the title of the panel
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::folds_first() | ret | bool	generic	predicate result: whether a section starts folded
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
@@ -5705,7 +5714,6 @@ ambre-chrome | src/color.rs | crate::color | swatch_grid(class) | param | &'stat
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words a trigger shows in place of the current choice
 ambre-chrome | src/kit.rs | crate::kit | ColourField(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches a field offers, each a name a person reads and a CSS colour
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches of the row, each a name a person reads and a CSS colour
-ambre-trame | src/chrome/panel.rs | crate::chrome::panel | FILLS | const | [ambre_chrome::InlineColour;3]	free-text	the fills of the mockup's row, each a name a person reads and a CSS colour
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | number_format(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words the trigger of the format list shows
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::title() | ret | String	free-text	the title of the panel a person reads, the cell and its reference or Cells
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle(sheet) | param | &str	free-text	the name of the sheet a person typed, quoted in the subtitle
@@ -5717,6 +5725,8 @@ ambre-trame | src/render/cells.rs | crate::render::cells | cut_to_room(width_of)
 ambre-trame | src/ui/grid/state.rs | crate::ui::grid::state | TrameUiState::set_look() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/frame.rs | crate::ui::view::frame | TrameView::set_look() | ret | bool	generic	predicate or did-it-change return
 ambre-chrome | src/show.rs | crate::show | Show(when) | param | Callback<(),bool>	generic	the predicate the view reruns, written by each call site as the leptos Show takes it; a predicate answer stays a bool, no family or type names a view condition
+ambre-chrome | src/cell/controls.rs | crate::cell::controls | CellHAlignBar(label) | param | String	free-text	the accessible name of a radio group, display text
+ambre-chrome | src/cell/controls.rs | crate::cell::controls | CellVAlignBar(label) | param | String	free-text	the accessible name of a radio group, display text
 ambre-logic | src/settings.rs | crate::settings | HeldChanges::is_empty() | ret | bool	generic	predicate: whether no change of the view waits
 ambre-logic | src/settings.rs | crate::settings | SettingsSession::holds_every_change() | ret | bool	generic	predicate: whether every change of the view landed in the document
 ambre-logic | src/settings.rs | crate::settings | same_setting() | ret | bool	generic	predicate: whether two changes write one entry of the settings document
@@ -5942,6 +5952,10 @@ ambre-prose | src/logic/tables.rs | crate::logic::tables | Taken::meets() | ret 
 ambre-sync | src/key_vouch.rs | crate::key_vouch | KeyVouch::committed() | ret | bool	generic	predicate: whether a signed entry or link commits to the copy
 ambre-prose | src/message/toolbar.rs | crate::message::toolbar | StyleChoice.name | field | ambre_core::Redacted<String>	free-text	the name of a style a file or a user typed, as the list shows it
 ambre-prose | src/logic/document/note.rs | crate::logic::document::note | holds_a_note() | ret | bool	generic	predicate result: whether annots holds the entry of any note
+ambre-prose | src/logic/document/cell_edge.rs | crate::logic::document::cell_edge | encode() | ret | String	foreign-api	the string a Loro map stores for one edge: its width, its line and its colour
+ambre-prose | src/logic/document/cell_edge.rs | crate::logic::document::cell_edge | line_of(word) | param | &str	foreign-api	one word of the string a Loro map stores for an edge
+ambre-prose | src/logic/document/cell_edge.rs | crate::logic::document::cell_edge | parse(raw) | param | &str	foreign-api	the string a Loro map stores for one edge, parsed into a CellEdge
+ambre-prose | src/logic/document/table.rs | crate::logic::document::table | small_number() | ret | Option<i64>	foreign-api	a number a Loro map stores, before the caller types it as a code or a count
 ambre-murmure | src/logic/channel/folding.rs | crate::logic::channel::folding | ChannelState::fold_proven() | ret | bool	generic	predicate result: whether a fold is proven
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | Held.placed | field | &'a dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | MAX_THREAD_NAMES_PER_DELTA | const | usize	math	a count of thread names, the bound of a budget row
@@ -5971,6 +5985,18 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::ALL | const | u64	generic	the four bits that name an edge of a cell, the mask every set of edges lies in
+ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a set of edges holds its four bits in, the inside of Flags
+ambre-core | src/cell.rs | crate::cell | BorderLine::css_word() | ret | &'static str	newtype-inner	the spelling of a fieldless enum that the stylesheet matches back, as the class of the preview of each border line
+ambre-prose | src/chrome/table_picker.rs | crate::chrome::table_picker | stepper(label) | param | &'static str	free-text	the name a stepper of the size picker reads aloud, from the words of the interface
+ambre-docx | src/read/table_look.rs | crate::read::table_look | MOST_BASES | const | usize	generic	a bound of the reader, compared against the length of a chain of table styles
+ambre-docx | src/read/table_look.rs | crate::read::table_look | Reader::table_look(id) | param | &str	foreign-api	the styleId a table names, as the file spells it, the key of the styles the reader read
+ambre-docx | src/read/table_look.rs | crate::read::table_look | line_of(val) | param | &str	foreign-api	the w:val of a border element, as the file spells it, around its parse into a line
+ambre-docx | src/write/context.rs | crate::write::context | edge_element(name) | param | &str	foreign-api	the name of a border element, w:top and its twins, as the writer spells it into the part
+ambre-odt | src/read/borders.rs | crate::read::borders | edge_of(value) | param | &str	foreign-api	the fo:border value of a cell, as the file spells it, around its parse into an edge
+ambre-odt | src/write/styles.rs | crate::write::styles | edge_value() | ret | String	foreign-api	the fo:border value of one edge of a cell, as the writer spells it into the package
+ambre-chrome | src/cell/actions.rs | crate::cell::actions | CellFill(reset_label) | param | &'static str	free-text	text, label or user content
+ambre-chrome | src/cell/actions.rs | crate::cell::actions | cell_parts() | ret | Vec<String>	foreign-api	the data-cell-part names the DOM holds, which a test compares
 ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | data_tools_v15() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::List.0 | field | Vec<String>	free-text	the values a list rule admits, as its author typed them, stored whole in the register
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::add_validation(message) | param | String	free-text	user-facing message an author writes for a rule, shown on a refusal
@@ -6197,3 +6223,4 @@ ambre-server | src/routes/push.rs | crate::routes::push | SubscribeRequest.endpo
 ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText.0 | field | Secret<String>	newtype-inner	the VAPID_PRIVATE_KEY text the newtype wraps
 ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText::new(text) | param | String	newtype-inner	the VAPID_PRIVATE_KEY text the newtype wraps
 ambre-server | src/ws/pubsub_hub.rs | crate::ws::pubsub_hub | ConnectionId::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
+ambre-app | src/host/prose/view_table.rs | crate::host::prose::view::table | ProseView::take_table_command() | ret | bool	generic	predicate result: whether the command moved the view and needs no other step

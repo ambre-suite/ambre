@@ -8,6 +8,7 @@
 //! peer's own colour (`PROSE-UI-014`). A paint reads the layout in force and
 //! writes nothing to the document (`PROSE-UI-120`).
 
+use ambre_core::Flag as _;
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Byte, Count};
 use ambre_core::{Doc, Px, Surface};
@@ -15,14 +16,14 @@ use ambre_draw::{Affine, DocumentWalk, DrawSurface, Point, Rect};
 
 use crate::logic::layout::measure::{EffectiveStyle, shape_draft};
 use crate::logic::layout::run::{ParleyRunData, RunChar, ShapedRun, TableShape};
-use crate::logic::outcome::block_id;
+use crate::logic::outcome::{block_id, tree_id};
 use crate::message::BlockId;
 use crate::ui::cache::RunKey;
 use crate::ui::hit::{Fragment, cell_frame};
 use crate::ui::state::ProseUiState;
 use crate::ui::walk::{
-    BlockPaint, CellPaint, Highlights, Insertion, PageItem, PagePaint, PageView, PageWalk,
-    PicturePaint, Placed, Underlays, fill_cells, fill_marks, to_rect,
+    BlockPaint, CellPaint, CellTint, Highlights, Insertion, PageItem, PagePaint, PageView,
+    PageWalk, PicturePaint, Placed, Underlays, fill_cells, fill_marks, tint_cells, to_rect,
 };
 pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, ThemeInks};
 
@@ -30,6 +31,11 @@ pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, 
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
 use super::paint_marks::BreakLine;
+use table::HeadOnly;
+
+/// The cells of a table, and the header rows a fragment draws again.
+#[path = "paint_table.rs"]
+mod table;
 use super::paint_sheet::{Outline, Touching, paint_sheet};
 
 /// The width of the local caret and of a remote one.
@@ -379,13 +385,15 @@ impl ProseUiState {
         for page in &frame.pages {
             surface.push_transform(Affine::translate((0.0, page.top.get())));
             fill_cells(surface, page);
+            tint_cells(surface, page, palette.accent.multiply_alpha(0.2));
             surface.pop_transform();
         }
+        let cells = self.cell_range();
         for block in &frame.blocks {
             surface.push_transform(Affine::translate((0.0, block.top.get())));
             surface.push_clip(block.placed.clip);
             fill_marks(surface, &block.run, &block.placed);
-            self.paint_selections(surface, palette, block);
+            self.paint_selections(surface, palette, block, cells.as_ref());
             surface.pop_clip();
             surface.pop_transform();
         }
@@ -429,6 +437,7 @@ impl ProseUiState {
                 Some((camera * Affine::translate((0.0, top.get()))).transform_rect_bbox(bar));
         }
         self.paint_picture_handles(surface, palette);
+        self.paint_table_handle(surface, palette);
         // Last, so a collaborator's caret never hides the text under it.
         for block in frame
             .blocks
@@ -520,8 +529,39 @@ impl ProseUiState {
                     clip_top + f64::from(fragment.height.get()) + 1.0,
                 );
                 let origin = Point::new(left, clip_top - f64::from(fragment.run_top.get()));
-                let cells = self.table_cells(frame, &table, origin, clip, top);
-                items.push(PageItem::Table { clip, cells });
+                let range = self
+                    .cell_range()
+                    .filter(|range| tree_id(range.table) == block.block_id)
+                    .map(|range| range.rect);
+                // A fragment that runs on under the header draws it again
+                // first, then its body below it (`PROSE-UI-482`).
+                let head = f64::from(fragment.head.get());
+                if head > 0.0 {
+                    let head_clip = Rect::new(clip.x0, clip.y0, clip.x1, clip_top + head);
+                    let cells = self.table_cells(
+                        frame,
+                        (&table, range, HeadOnly::Head),
+                        Point::new(left, clip_top),
+                        head_clip,
+                        top,
+                    );
+                    items.push(PageItem::Table {
+                        clip: head_clip,
+                        cells,
+                    });
+                }
+                let body_clip = Rect::new(clip.x0, clip.y0 + head, clip.x1, clip.y1);
+                let cells = self.table_cells(
+                    frame,
+                    (&table, range, HeadOnly::All),
+                    origin,
+                    body_clip,
+                    top,
+                );
+                items.push(PageItem::Table {
+                    clip: body_clip,
+                    cells,
+                });
                 continue;
             }
             if let Some(picture) = piece.picture {
@@ -682,59 +722,6 @@ impl ProseUiState {
             }
         }
         frame.pages.push(PagePaint { top, items });
-    }
-
-    /// The cells of a table, each with its fill, its border and its blocks.
-    /// A merged region is one cell and is drawn once; a covered cell is not
-    /// in the shape, so nothing is drawn for it (`PROSE-UI-147`). The text
-    /// sits inside the padding, at the cell's vertical alignment
-    /// (`PROSE-UI-180`).
-    fn table_cells(
-        &self,
-        frame: &mut Frame,
-        table: &TableShape,
-        origin: Point,
-        clip: Rect,
-        page_top: Px<Surface>,
-    ) -> Vec<CellPaint> {
-        let mut cells = Vec::with_capacity(table.cells.len().to_usize());
-        for cell in &table.cells {
-            let Some(cell_box) = cell_frame(table, cell) else {
-                continue;
-            };
-            let (left, top_y) = (origin.x, origin.y);
-            let bounds = Rect::new(
-                left + f64::from(cell_box.x0.get()),
-                top_y + f64::from(cell_box.y0.get()),
-                left + f64::from(cell_box.x1.get()),
-                top_y + f64::from(cell_box.y1.get()),
-            );
-            let mut blocks = Vec::with_capacity(cell.blocks.len().to_usize());
-            for (block, y, run) in &cell.blocks {
-                let placed = Placed {
-                    origin: Point::new(
-                        left + f64::from((cell_box.text_x + run.data().indent()).get()),
-                        top_y + f64::from((cell_box.text_y + *y).get()),
-                    ),
-                    clip: bounds.intersect(clip),
-                };
-                let id = block_id(*block);
-                blocks.push(self.block_paint(
-                    frame,
-                    id,
-                    run.clone(),
-                    placed,
-                    page_top,
-                    (LocalCaret::Shown, RemoteCarets::Hidden),
-                ));
-            }
-            cells.push(CellPaint {
-                style: cell.style,
-                bounds,
-                blocks,
-            });
-        }
-        cells
     }
 
     /// The walk's record of one block, and the screen's beside it. `shows`

@@ -206,10 +206,68 @@ impl ProseState {
                 table_id,
                 start,
                 end,
-            } => self.merge_table_cells(&tree_id(table_id), start, end),
+                mode,
+            } => self.merge_table_cells(&tree_id(table_id), start, end, mode),
             ProseCommand::UnmergeTableCell { cell_id } => {
                 self.unmerge_table_cell(&tree_id(cell_id))
             }
+            ProseCommand::FormatTableCells {
+                table_id,
+                start,
+                end,
+                format,
+            } => self.format_table_cells(&tree_id(table_id), start, end, format),
+            ProseCommand::InsertTableLines {
+                table_id,
+                start,
+                end,
+                side,
+            } => self.insert_table_lines(&tree_id(table_id), start, end, side),
+            ProseCommand::DeleteTableLines {
+                table_id,
+                start,
+                end,
+                axis,
+            } => self.delete_table_lines(&tree_id(table_id), start, end, axis),
+            ProseCommand::PickTable {
+                after_id,
+                rows,
+                cols,
+            } => self.pick_table(&tree_id(after_id), rows, cols),
+            ProseCommand::DeleteTable { table_id } => self.delete_table(&tree_id(table_id)),
+            ProseCommand::ClearTableCells {
+                table_id,
+                start,
+                end,
+            } => self.clear_table_cells(&tree_id(table_id), start, end),
+            ProseCommand::SizeTableCols {
+                table_id,
+                first,
+                last,
+                size,
+            } => self.size_table_cols(&tree_id(table_id), first, last, size),
+            ProseCommand::ResizeTableRows {
+                table_id,
+                first,
+                last,
+                height,
+            } => self.resize_table_rows(&tree_id(table_id), first, last, height),
+            ProseCommand::SetTableWidth { table_id, width } => {
+                self.set_table_width(&tree_id(table_id), width)
+            }
+            ProseCommand::SetTablePlace { table_id, place } => {
+                self.set_table_place(&tree_id(table_id), place)
+            }
+            ProseCommand::RepeatHeaderRows { table_id, through } => {
+                self.repeat_header_rows(&tree_id(table_id), through)
+            }
+            ProseCommand::DrawTableBorders {
+                table_id,
+                start,
+                end,
+                preset,
+                pen,
+            } => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
             ProseCommand::SetCellStyle {
                 cell_id,
                 bg,

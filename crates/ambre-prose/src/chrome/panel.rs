@@ -34,13 +34,14 @@ use crate::ui::toolbar::state_of;
 /// type gives one instance of each generic control, which keeps Main
 /// small (`ambre-spec-budgets.md` section 5).
 #[derive(Clone, Copy, PartialEq)]
-enum Pick {
+pub(super) enum Pick {
     Paper(Paper),
     Orientation(Orientation),
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
     Kind(Option<ParagraphKind>),
     Lone(crate::message::LoneLines),
+    Place(crate::message::TablePlace),
     DropCap(crate::message::DropCapPlace),
     /// The lines a drop cap spans, from 2 to 5.
     CapLines(u8),
@@ -72,7 +73,12 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let kind = Memo::new(move |_| {
         let selected: TextSelected = signals.toolbar.with(|bar| bar.held);
-        PanelKind::of(selected, signals.caret.get(), signals.page_setup.get())
+        PanelKind::of(
+            selected,
+            signals.caret.get(),
+            signals.page_setup.get(),
+            signals.table_focus.get(),
+        )
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -747,7 +753,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         icondata::LuFilePen,
                         suggestion_section,
                     ),
-                    _ => return None,
+                    k => super::panel_table::section_of(k, signals)?,
                 })
                 .map(|section| {
                     if kind.get().folds_first(key) {
@@ -762,8 +768,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     PanelContent {
         title: Signal::derive(move || kind.get().title().to_owned()),
         subtitle: Signal::derive(move || {
-            kind.get()
-                .subtitle(signals.selection_words.get(), signals.caret.get())
+            kind.get().subtitle(
+                signals.selection_words.get(),
+                signals.caret.get(),
+                signals.table_focus.get(),
+            )
         }),
         sections,
     }

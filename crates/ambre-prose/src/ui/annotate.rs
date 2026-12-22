@@ -689,17 +689,11 @@ impl ProseUiState {
             })
             .filter_map(|thread| {
                 let block = thread.anchor_block?;
-                let index = self.flow_index(&tree_id(block))?;
-                let layout = self.shaped.block(index)?;
                 let caret = self
-                    .shaped
-                    .blocks
-                    .get(&layout.block_id)?
-                    .data()
+                    .run_of(block)?
                     .caret_box(thread.anchor_start.as_axis::<RunChar>());
                 let top = Px::<Doc>::new(caret.y0 as f32);
-                let (page, piece) = self.fragment_at(block, top)?;
-                let at = self.to_screen(block, page, piece, Point::new(Px::<Doc>::ZERO, top));
+                let at = self.run_to_screen(block, Point::new(Px::<Doc>::ZERO, top))?;
                 Some(ThreadAnchor {
                     comment_id: thread.comment_id,
                     y: at.y,

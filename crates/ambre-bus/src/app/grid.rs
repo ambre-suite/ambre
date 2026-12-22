@@ -8,6 +8,7 @@
 //! Every position is 0-based.
 
 use ambre_core::index::{Axis, Len, Pos, Span};
+use ambre_core::{BorderPreset, CellEdges, Flags};
 use serde::{Deserialize, Serialize};
 
 /// A grid row, 0-based.
@@ -179,3 +180,39 @@ impl MergeSpan {
         }
     }
 }
+
+/// The edges of `cell` a border preset over `selection` reaches (`CHROME-637`).
+///
+/// `cell` is the whole span of a region, so a merged region resolves its
+/// perimeter on its last row and its last column (`CHROME-645`). An edge on
+/// the side of the selection is a perimeter edge; an edge shared with another
+/// cell of the selection is an inner edge. [`BorderPreset::None`] reaches the
+/// four edges, to clear them.
+pub fn preset_edges(preset: BorderPreset, selection: CellRect, cell: CellRect) -> Flags<CellEdges> {
+    let (first, last) = (selection.top_left, selection.bottom_right);
+    let (start, end) = (cell.top_left, cell.bottom_right);
+    let edge = |hit: bool, edge: Flags<CellEdges>| if hit { edge } else { CellEdges::NONE };
+    let top = edge(start.row == first.row, CellEdges::TOP);
+    let right = edge(end.col == last.col, CellEdges::RIGHT);
+    let bottom = edge(end.row == last.row, CellEdges::BOTTOM);
+    let left = edge(start.col == first.col, CellEdges::LEFT);
+    let inner_rows = edge(start.row > first.row, CellEdges::TOP)
+        .with(edge(end.row < last.row, CellEdges::BOTTOM));
+    let inner_cols = edge(end.col < last.col, CellEdges::RIGHT)
+        .with(edge(start.col > first.col, CellEdges::LEFT));
+    match preset {
+        BorderPreset::None | BorderPreset::All => CellEdges::ALL,
+        BorderPreset::Outline => top.with(right).with(bottom).with(left),
+        BorderPreset::Inner => inner_rows.with(inner_cols),
+        BorderPreset::InnerHorizontal => inner_rows,
+        BorderPreset::InnerVertical => inner_cols,
+        BorderPreset::Top => top,
+        BorderPreset::Bottom => bottom,
+        BorderPreset::Left => left,
+        BorderPreset::Right => right,
+    }
+}
+
+#[cfg(test)]
+#[path = "grid_tests.rs"]
+mod tests;

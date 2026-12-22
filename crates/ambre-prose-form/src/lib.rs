@@ -47,9 +47,9 @@ pub mod zone;
 pub use ambre_docx::WordConstruct;
 pub use ambre_docx::drop_cap::letter as drop_cap_letter;
 pub use ambre_docx::model::{
-    CellBorder, DropCap, DropCapLines, DropCapPosition, FieldKind, ImageBytes, ImageFormat,
-    MAX_DROP_CAP_DISTANCE, MAX_TAB_STOPS, MarkerText, RowSplit, TabAlignment, TabLeader, TabStop,
-    TableRules,
+    CellBorder, CellEdge, DropCap, DropCapLines, DropCapPosition, FieldKind, ImageBytes,
+    ImageFormat, MAX_DROP_CAP_DISTANCE, MAX_TAB_STOPS, MarkerText, RowRole, RowSplit, TabAlignment,
+    TabLeader, TabStop, TablePlace, TableRules,
 };
 /// The model of a named style of a file, as the Word model holds it.
 pub mod style_model;

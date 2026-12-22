@@ -72,6 +72,13 @@ pub(in crate::logic) enum ImportOp {
         whole: Vec<ambre_prose_form::RowSplit>,
         /// The border each cell of the source draws, cell for cell.
         borders: Vec<Vec<Option<ambre_prose_form::CellBorder>>>,
+        /// The fill of each cell of the source, cell for cell
+        /// (`PROSE-IO-186`).
+        fills: Vec<Vec<Option<ambre_core::Rgb>>>,
+        /// The rows that lead the table as its header (`PROSE-IO-182`).
+        headers: Len<Row>,
+        /// Where the table sits in the text column (`PROSE-IO-183`).
+        place: crate::message::TablePlace,
     },
     /// A picture whose address the media flow gave (`PROSE-FEAT-319`).
     Image {
@@ -293,6 +300,7 @@ impl Builder<'_, '_> {
                 rows,
                 columns,
                 rules,
+                place,
                 ..
             } => {
                 let cols = rows.iter().map(|row| row.cells.len()).max().unwrap_or(0);
@@ -311,6 +319,22 @@ impl Builder<'_, '_> {
                         .iter()
                         .map(|row| row.cells.iter().map(|cell| cell.border).collect())
                         .collect(),
+                    fills: rows
+                        .iter()
+                        .map(|row| row.cells.iter().map(|cell| cell.fill).collect())
+                        .collect(),
+                    // A header row below a body row is a body row, as a
+                    // count of top rows holds them.
+                    headers: Len::<Row>::of(
+                        rows.iter()
+                            .take_while(|row| row.role == ambre_prose_form::RowRole::Header)
+                            .count(),
+                    ),
+                    place: match place {
+                        ambre_prose_form::TablePlace::Left => crate::message::TablePlace::Left,
+                        ambre_prose_form::TablePlace::Centre => crate::message::TablePlace::Centre,
+                        ambre_prose_form::TablePlace::Right => crate::message::TablePlace::Right,
+                    },
                     widths: if columns.len() == cols {
                         columns.clone()
                     } else {
@@ -457,35 +481,14 @@ impl Builder<'_, '_> {
     }
 }
 
-/// A cell stores a look of its own: a fill, a border, a padding or a
-/// vertical alignment (`PROSE-IO-004`).
-/// In a table that draws no lines, the borders of no width are the table's
-/// rules, which leave with it. So hidden `rules` leave the edges out
-/// (`PROSE-IO-154`).
-pub(super) fn cell_styled(
-    tree: &loro::LoroTree,
-    cell: &TreeID,
-    rules: ambre_prose_form::TableRules,
-) -> bool {
-    const EDGES: [document::AttrKey; 4] = [
-        document::AttrKey::EdgeTop,
-        document::AttrKey::EdgeBottom,
-        document::AttrKey::EdgeLeft,
-        document::AttrKey::EdgeRight,
-    ];
+/// A cell stores a look the form carries no field for: a padding or a
+/// vertical alignment (`PROSE-IO-004`). Its edges leave in its border
+/// (`PROSE-IO-180`), and its fill in its own field (`PROSE-IO-186`).
+pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID) -> bool {
     document::attrs_read(tree, cell).is_some_and(|attrs| {
-        [
-            document::AttrKey::CellBg,
-            document::AttrKey::Padding,
-            document::AttrKey::VAlign,
-        ]
-        .iter()
-        .chain(if rules == ambre_prose_form::TableRules::Hidden {
-            &[][..]
-        } else {
-            &EDGES[..]
-        })
-        .any(|key| attrs.contains(*key))
+        [document::AttrKey::Padding, document::AttrKey::VAlign]
+            .iter()
+            .any(|key| attrs.contains(*key))
     })
 }
 

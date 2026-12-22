@@ -426,6 +426,7 @@ impl ProseUiState {
                     top: piece.top + piece.height,
                     height,
                     run_top: Px::<Doc>::ZERO,
+                    head: Px::<Doc>::ZERO,
                 });
                 shift += height;
             }

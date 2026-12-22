@@ -810,7 +810,9 @@ proptest! {
 #[test]
 fn the_style_twin_writes_the_bytes_trame_stores() {
     use super::styles::StyleRecord;
-    use crate::message::{BorderStyle, Borders, CellBorder, CellFormat, CellStyle, HAlign, VAlign};
+    use crate::message::{
+        BorderLine, BorderPen, Borders, CellFormat, CellHAlign, CellStyle, CellVAlign,
+    };
     let styles = [
         StyleRecord::default(),
         StyleRecord {
@@ -818,8 +820,8 @@ fn the_style_twin_writes_the_bytes_trame_stores() {
             italic: ambre_core::Slant::Italic,
             style: CellStyle {
                 underline: ambre_core::Underline::Underlined,
-                h_align: HAlign::Right,
-                v_align: VAlign::Top,
+                h_align: CellHAlign::Right,
+                v_align: CellVAlign::Top,
                 fg: Some(ambre_core::Rgb::from_bits(0x12_34_56)),
                 bg: Some(ambre_core::Rgb::from_bits(0xab_cd_ef)),
                 size: Some(ambre_core::FontSize::from_whole_points(14)),
@@ -828,13 +830,13 @@ fn the_style_twin_writes_the_bytes_trame_stores() {
                 grouping: Some(ambre_core::Grouping::Grouped),
                 currency: ambre_core::Validated::parse("GBP").ok(),
                 borders: Borders {
-                    top: Some(CellBorder {
-                        style: BorderStyle::Double,
-                        color: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+                    top: Some(BorderPen {
+                        line: BorderLine::Double,
+                        colour: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
                     }),
-                    left: Some(CellBorder {
-                        style: BorderStyle::Dotted,
-                        color: None,
+                    left: Some(BorderPen {
+                        line: BorderLine::Dotted,
+                        colour: None,
                     }),
                     ..Borders::default()
                 },

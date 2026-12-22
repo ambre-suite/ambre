@@ -660,6 +660,7 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
         table_id: table,
         start: crate::logic::tables::tests::pos((0, 0)),
         end: crate::logic::tables::tests::pos((0, 1)),
+        mode: crate::message::MergeMode::All,
     });
     let last = crate::logic::tables::tests::cell_at(state, tree_id(table), 1, 1);
     let cell = crate::logic::outcome::block_id(last);
@@ -672,6 +673,30 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
             color: ambre_core::Rgb::from_bits(0x0000_0000),
         }),
         padding: Some(PrintLength::<Pt>::new(4.0)),
+    });
+    state.handle_command(ProseCommand::DrawTableBorders {
+        table_id: table,
+        start: crate::logic::tables::tests::pos((1, 0)),
+        end: crate::logic::tables::tests::pos((1, 0)),
+        preset: ambre_core::BorderPreset::All,
+        pen: ambre_core::BorderPen {
+            line: ambre_core::BorderLine::Dashed,
+            colour: Some(ambre_core::Rgb::from_bits(0x001f_4e79)),
+        },
+    });
+    state.handle_command(ProseCommand::SetTablePlace {
+        table_id: table,
+        place: crate::message::TablePlace::Centre,
+    });
+    state.handle_command(ProseCommand::RepeatHeaderRows {
+        table_id: table,
+        through: ambre_core::index::Pos::new(0),
+    });
+    state.handle_command(ProseCommand::ResizeTableRows {
+        table_id: table,
+        first: ambre_core::index::Pos::new(1),
+        last: ambre_core::index::Pos::new(1),
+        height: PrintLength::<Pt>::new(24.0),
     });
 }
 
@@ -798,6 +823,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 5_i64);
+            doc.commit();
+            doc
+        }
+        // Version 6: a document with no edge pen, no table place and no header
+        // count. The step to 7 rewrites nothing but the register.
+        6 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 6_i64);
             doc.commit();
             doc
         }

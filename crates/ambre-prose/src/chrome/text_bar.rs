@@ -78,7 +78,10 @@ fn pressed_of(signals: ProseSignals, id: StaticKey<Commands>) -> Signal<Pressed>
 pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
     let inset = ambre_chrome::keyboard::keyboard_inset_signal();
     let shown = move || {
+        // Over a selection of cells the quick sheet takes its place
+        // (`PROSE-UI-480`).
         signals.sheet.get() == PhoneSheet::Closed
+            && signals.cell_bar.with(Option::is_none)
             && (signals.toolbar.with(|bar| bar.visible()) || signals.caret.with(Option::is_some))
     };
     let on_command = Callback::new(move |id: StaticKey<Commands>| signals.format.set(Some(id)));
