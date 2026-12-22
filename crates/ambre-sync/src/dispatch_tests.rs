@@ -114,3 +114,59 @@ fn a_check_vouches_for_a_registry_entry_only_under_its_users_key() {
         "{answered:?}"
     );
 }
+
+/// `AUTHOR-044`: a document the relay does not hold has no directory, and its
+/// one member is the signed-in user. A check there vouches for the entries
+/// that user's own key signed, so what an earlier session wrote keeps its
+/// author. An entry another key signed under that name is refused, and so is
+/// any entry of a document the relay holds, whose directory alone answers.
+#[test]
+fn a_check_vouches_for_the_users_own_entries_in_a_document_the_relay_lacks() {
+    let own_key = || ambre_crypto::MasterSeed::from_array([0x41; 32]).derive_signing_key();
+    let other_key = ambre_crypto::MasterSeed::from_array([0x4d; 32]).derive_signing_key();
+    let own = Id::<ambre_core::id::User>::mint();
+    let answered = |existence| {
+        let (sink, rx) = crate::LogicSink::channel();
+        let mut state = SyncState::new(
+            sink,
+            crate::http::Url::<crate::RelayHost>::new(String::new()),
+        );
+        state.user_id = Some(own);
+        state.signing_key = Some(own_key());
+        let document_id = Id::<Document>::mint();
+        state.documents.insert(
+            document_id,
+            crate::SyncDocumentState::new(
+                document_id,
+                ambre_crypto::DocumentKey::generate(),
+                ambre_core::DocType::Prose,
+                existence,
+            ),
+        );
+        let identity = |key: &ed25519_dalek::SigningKey, fill| {
+            ambre_crypto::peer::session_identity(
+                key,
+                own,
+                document_id,
+                FixedBytes::from_array([fill; 16]),
+            )
+        };
+        let honest = identity(&own_key(), 1);
+        state.handle_command(SyncCommand::CheckPeers {
+            document_id,
+            entries: vec![identity(&other_key, 2), honest.clone()],
+        });
+        let passed: Vec<_> = rx
+            .try_iter()
+            .filter_map(|event| match event {
+                LogicEvent::PeersVouched { entries, .. } => Some(entries),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        (passed, honest)
+    };
+    let (passed, honest) = answered(crate::Existence::LocalOnly);
+    assert_eq!(passed, vec![honest]);
+    assert!(answered(crate::Existence::OnRelay).0.is_empty());
+}

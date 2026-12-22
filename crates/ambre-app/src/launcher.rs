@@ -651,6 +651,13 @@ pub fn main() {
     let notice_pump = notice_pub.clone();
     let persist_store_frame = persist.store();
     let vault_frame = vault.clone();
+    // A file that landed waits for the Logic thread as a create does. It turns
+    // no control of the creation row busy, so its kind is held apart.
+    let lander = creating::Creator {
+        to_logic: shell_outbox.clone(),
+        toasts,
+        pending: RwSignal::new(None),
+    };
     let mut busy_notice = switchboard::BusyNotice::default();
     let mut perf_cadence = switchboard::PerfCadence::default();
     // The relay's decisions, and the state they keep across frames.
@@ -726,7 +733,11 @@ pub fn main() {
         // copy does (`RESID-025`).
         if let Some(file) = opened_file.get_untracked() {
             opened_file.set(None);
-            platform::open_plaintext_container(file.into_payload(), toasts, vault_frame.clone());
+            platform::open_plaintext_container(
+                file.into_payload(),
+                lander.clone(),
+                vault_frame.clone(),
+            );
         }
         // TOFU: a confirmed prompt -> pin the fetched keys in `trusted_keys` and
         // fire phase 2 of the invite (`ambre-spec-key-verification.md`). Handled here
@@ -1043,7 +1054,11 @@ pub fn main() {
                 // Version recovery, the type check and the local store are the
                 // same steps a plaintext file walks.
                 switchboard::Destination::OpenFile(container) => {
-                    platform::open_plaintext_container(container, toasts, vault_frame.clone());
+                    platform::open_plaintext_container(
+                        container,
+                        lander.clone(),
+                        vault_frame.clone(),
+                    );
                 }
                 // Content (and everything else) still flows to the view
                 // unchanged.

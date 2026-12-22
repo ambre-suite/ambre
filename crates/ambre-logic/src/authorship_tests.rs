@@ -1036,7 +1036,7 @@ fn an_earlier_session_the_relay_holds_whole_is_forgotten() {
     );
 }
 
-/// `AUTHOR-043`: an entry a snapshot folded resolves nobody until the Sync
+/// `AUTHOR-043`, `AUTHOR-045`: an entry a snapshot folded resolves nobody until the Sync
 /// worker vouches for it. Once ready, the document sends the entries no
 /// signer answers for, and an answer admits them (audit `W700`).
 #[test]
@@ -1076,4 +1076,27 @@ fn a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it() {
             .is_empty(),
         "a vouched entry is checked again"
     );
+}
+
+/// `AUTHOR-045`: the local copy lands after the document is ready. Its
+/// registry entries go to the check then, since the one at the ready found
+/// none of them.
+#[test]
+fn a_copy_restored_after_the_ready_has_its_entries_checked() {
+    let mut rig = rig();
+    ready(&mut rig);
+    rig.sync.try_iter().for_each(drop);
+    rig.state
+        .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: rig.document_id,
+            doc_type: DocType::Trame,
+            snapshot: Some(snapshot_of(&[written_by(MALLORY, "folded")]).into()),
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+        });
+    let checked = rig.sync.try_iter().find_map(|cmd| match cmd {
+        SyncCommand::CheckPeers { entries, .. } => Some(entries),
+        _ => None,
+    });
+    assert_eq!(checked, Some(vec![(MALLORY, crate::test_entry(MALLORY))]));
 }

@@ -1641,6 +1641,111 @@ fn the_launcher_opens_a_created_document_only_once_the_store_answers() {
     ));
 }
 
+/// `DOCFILE-024`: the launcher hands over a Prose file that landed. Its
+/// review is claimed under the session identity and stored before the page
+/// opens. Nothing leaves for the relay, and no session is kept as owing a
+/// send.
+#[test]
+fn a_landed_prose_file_is_stored_with_its_review_claimed_before_it_opens() {
+    let mut writer = ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(1)).unwrap();
+    writer.set_user_id(Id::<User>::from_bytes([1; 16]));
+    let block_id = writer.root_blocks()[0];
+    writer.handle_command(ambre_prose::ProseCommand::InsertText {
+        block_id,
+        pos: Pos::ZERO,
+        text: "Hello".to_owned(),
+    });
+    writer.handle_command(ambre_prose::ProseCommand::AddComment {
+        block_id,
+        range: ambre_core::index::Span::new(Pos::ZERO, Pos::new(5)),
+        text: "Net or gross?".to_owned(),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(10),
+    });
+
+    let (mut state, ui, sync, store) = harness_with_store();
+    let opener = Id::<User>::from_bytes([2; 16]);
+    state.set_user(opener);
+    let landed = Id::<Document>::mint();
+    state.handle_logic_command(LogicCommand::LandFile {
+        document_id: landed,
+        doc_type: DocType::Prose,
+        payload: writer.export_snapshot(),
+    });
+    let peer = state.grant_identity(landed);
+    let writes: Vec<PersistWrite> = store.try_iter().map(|(_, write)| write).collect();
+    assert!(
+        !writes
+            .iter()
+            .any(|write| matches!(write, PersistWrite::Session { .. })),
+        "the session owes the relay nothing"
+    );
+    let stored = writes
+        .into_iter()
+        .find_map(|write| match write {
+            PersistWrite::Snapshot(bytes) => Some(bytes),
+            _ => None,
+        })
+        .expect("the claimed state goes to the store");
+    assert!(
+        !sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUpdate { .. })),
+        "opening a file sends nothing"
+    );
+    let mut reader = ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(9)).unwrap();
+    reader.import_snapshot(&stored).unwrap();
+    reader.admit_signer(peer, Some(opener), FixedBytes::from_array([0; 16]));
+    let threads = reader.comments();
+    assert_eq!(threads[0].replies.len(), 1);
+    assert_eq!(threads[0].replies[0].user_id, opener);
+
+    let opened = |ui: &Receiver<UiEvent>| {
+        ui.try_iter().any(
+            |event| matches!(event, UiEvent::Created { document_id, .. } if document_id == landed),
+        )
+    };
+    assert!(!opened(&ui), "the page waits for the store");
+    state.handle_logic_command(LogicCommand::Stored {
+        document_id: landed,
+        outcome: ambre_bus::StoreOutcome::Landed,
+    });
+    assert!(opened(&ui));
+}
+
+/// `DOCFILE-024`: a file with no review to claim, and one this build cannot
+/// read, open on the payload the store holds. Nothing is written over it.
+#[test]
+fn a_landed_file_with_nothing_to_claim_opens_as_the_store_holds_it() {
+    for (doc_type, payload) in [
+        (DocType::Toile, vec![1, 2, 3]),
+        (DocType::Trame, vec![1, 2, 3]),
+        (DocType::Prose, vec![1, 2, 3]),
+    ] {
+        let (mut state, ui, _sync, store) = harness_with_store();
+        let landed = Id::<Document>::mint();
+        state.handle_logic_command(LogicCommand::LandFile {
+            document_id: landed,
+            doc_type,
+            payload: payload.into(),
+        });
+        if doc_type == DocType::Prose {
+            state.grant_identity(landed);
+        }
+        assert!(
+            ui.try_iter().any(
+                |event| matches!(event, UiEvent::Created { document_id, .. } if document_id == landed)
+            ),
+            "{doc_type:?} did not open"
+        );
+        assert!(
+            !store
+                .try_iter()
+                .any(|(_, write)| matches!(write, PersistWrite::Snapshot(_))),
+            "{doc_type:?} was written over"
+        );
+    }
+}
+
 /// `LOCALE-017`: the reader's half reaches every open document and one
 /// opened later, and no delta leaves for it.
 #[test]

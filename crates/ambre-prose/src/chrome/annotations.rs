@@ -130,7 +130,7 @@ fn thread_card(comment_id: Id<Comment>, signals: ProseSignals) -> impl IntoView 
                         send(AnnotationIntent::Resolve { comment_id });
                     }
                 >
-                    ambre_commands::tr!("Resolve", "R\u{e9}soudre")
+                    {ambre_commands::tr!("Resolve", "R\u{e9}soudre")}
                 </button>
             </div>
         </div>
@@ -178,7 +178,7 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
                             .intent
                             .set(Some(AnnotationIntent::Accept { suggestion_id }))
                     >
-                        ambre_commands::tr!("Accept", "Accepter")
+                        {ambre_commands::tr!("Accept", "Accepter")}
                     </button>
                     <button
                         class="ambre-prose-suggestion-reject"
@@ -187,7 +187,7 @@ pub fn ProseSuggestionPopover(signals: ProseSignals) -> impl IntoView {
                             .intent
                             .set(Some(AnnotationIntent::Reject { suggestion_id }))
                     >
-                        ambre_commands::tr!("Reject", "Rejeter")
+                        {ambre_commands::tr!("Reject", "Rejeter")}
                     </button>
                 </div>
             }
@@ -254,7 +254,7 @@ pub fn ProseSpellingPopover(signals: ProseSignals) -> impl IntoView {
                             .intent
                             .set(Some(AnnotationIntent::Ignore { block_id, range }))
                     >
-                        ambre_commands::tr!("Ignore", "Ignorer")
+                        {ambre_commands::tr!("Ignore", "Ignorer")}
                     </button>
                 </div>
             }

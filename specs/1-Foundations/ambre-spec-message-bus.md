@@ -310,7 +310,8 @@ change do not read after it. The break is deliberate, not a defect.
 **A create waits for the store.** `LogicCommand::CreateDocument` makes the Logic thread mint the
 id and write the first state. A `PersistWrite::Ack` follows the copy, and Main answers
 `LogicCommand::Stored` once no write is in flight. `UiEvent::Created` then opens the document
-(`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`).
+(`BUS-047`). A lost write, or no answer in time, shows an error instead (`BUS-048`). A file
+that landed takes the same path through `LogicCommand::LandFile` (`DOCFILE-024`).
 
 **Code.** `crates/ambre-bus/src/` for the contract, `crates/ambre-logic/src/dispatch.rs` for the
 routing, `crates/ambre-logic/src/data/command.rs` for the role gate.

@@ -62,6 +62,7 @@ migrates or refuses before an application sees a payload.
 | `DOCFILE-013` | `FAIL` | A version newer than the binary's MUST be refused cleanly. | this spec section 3 | `ambre_client_core::docfile::tests::a_newer_version_is_refused_and_an_older_one_is_attempted`; `::migrating_from_a_newer_version_is_refused` | none | verified |
 | `DOCFILE-005` | `FAIL` | A malformed file MUST produce a typed error, never a panic. | this spec section 3 | `ambre_client_core::docfile::tests::truncated_header_is_rejected_at_every_length`; `::bad_magic_is_rejected`; `ambre_trame::logic::docfile::tests::a_corrupt_payload_under_a_valid_header_is_typed_not_a_panic`; cargo-fuzz -- `fuzz/fuzz_targets/docfile.rs`, run by the CI `fuzz` job | none | verified |
 | `DOCFILE-021` | `FRAME` | Opening a `.ambre` file MUST land it as a new document, and MUST NOT write the local state of the document its header names. | this spec section 4 | `ambre_app::platform::browser::tests::an_opened_file_never_lands_on_the_document_its_header_names` -- the header names a document, and the landing takes another identifier with the type and the payload of the file; `::two_opens_of_one_file_land_as_two_documents` | none | verified |
+| `DOCFILE-024` | `POST` | Opening a Prose file MUST show each reply and each suggestion it holds, under the author the file names and with the user who opens it as the one who wrote it into the document. | this spec section 4; `PROSE-IO-079`; `AUTHOR-039` | `ambre_prose::logic::landed::tests::the_review_of_an_opened_file_shows_under_its_names_as_the_openers` -- in their order, with nothing owed to the relay and nothing an undo takes back; `ambre_prose::logic::landed::tests::a_claimed_review_is_not_claimed_again`; `ambre_logic::dispatch::tests::a_landed_prose_file_is_stored_with_its_review_claimed_before_it_opens` -- the claimed state is stored before the page opens, and no update leaves; `ambre_logic::dispatch::tests::a_landed_file_with_nothing_to_claim_opens_as_the_store_holds_it` -- another kind, or a payload this build refuses, opens on the stored copy; `ambre_belt::prose::tests::a_reply_posted_from_the_panel_lands_last_in_its_thread` -- browser tier: the replies of a file show in the panel | none | verified |
 
 ### 1.3 Seal a `.ambre` file, and open one back
 
@@ -80,7 +81,7 @@ the cipher never leave the Sync worker (`DOCFILE-014`).
 * **Boundary.** the container holds no key (`DOCFILE-006`), and it keeps the bytes it produces on a
   local disk (`DOCFILE-011`). The seal is the one place a key appears, in the Sync worker for one
   call, and no application links against a cipher (`DOCFILE-014`, `ARCH-004`).
-* **Verification.** 23 `verified`. This is pure byte handling on the host tier, so a test reaches
+* **Verification.** 24 `verified`. This is pure byte handling on the host tier, so a test reaches
   every rule the container makes about bytes. What the wire must not carry is held one crate away,
   at the single seam that hands a snapshot to Sync. The fixtures gate refuses a superseded version
   with no frozen artifact, and a history gate reads the commit that froze it.
@@ -441,6 +442,23 @@ event, which leaves the download anchor, the filename rule and both engines unto
 file opens as it always did. A sealed one waits in the launcher, the prompt asks for the
 passphrase, and the worker answers with a whole plaintext container. That container walks the
 plaintext path above. So a sealed file whose *inner* container is older migrates on that second leg.
+
+**The review a file brings** (`DOCFILE-024`). A registry entry is signed over the identifier of its
+own document, and a file lands under a new one. So no reply and no suggestion of a file resolves to
+its writer. `AUTHOR-039` would hide them all, those of the user who saved it included.
+
+1. The Main thread stores the payload of the file, then hands it to the Logic thread.
+2. The Logic thread opens it once under the session identity. It writes each reply and each
+   suggestion again, as a Word import does (`PROSE-IO-079`). Each keeps the name the file gives.
+3. It stores the result over the payload, and the page opens. Nothing is sent to the relay.
+
+The name is the word of the file, and nothing proves it. The user who opened the file may edit and
+delete each reply. A file whose payload this build refuses, or a Logic thread that does not answer
+in time, opens on the stored payload as it stands. The claim runs on a landing alone: in a shared
+document, an entry that binds to nobody is a forgery and stays hidden.
+
+Toile hides the comments and the reactions of a file for the same reason. It stores no name beside
+the author, so a claim there would show a colleague's words as the opener's own.
 
 ---
 

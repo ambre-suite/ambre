@@ -122,9 +122,10 @@ impl OpenedFile {
 /// the seal comes off (`DOCFILE-014`).
 pub(crate) fn open_plaintext_container(
     container: ambre_core::Payload<ambre_core::PlaintextContainer>,
-    toasts: Toasts,
+    creator: crate::creating::Creator,
     vault: crate::vault::Vault,
 ) {
+    let toasts = creator.toasts;
     let Some(Landing {
         document_id,
         doc_type,
@@ -135,6 +136,7 @@ pub(crate) fn open_plaintext_container(
     };
     // The payload lands as every copy does, sealed under the session's key.
     let vault_for_tags = vault.clone();
+    let claimed = payload.clone();
     vault.seal(
         ambre_bus::RowPlace::Document(document_id, ambre_bus::DocumentRow::Snapshot),
         payload.into_secret(),
@@ -144,7 +146,8 @@ pub(crate) fn open_plaintext_container(
                     document_id,
                     doc_type,
                     sealed,
-                    toasts,
+                    claimed,
+                    creator,
                     vault_for_tags,
                 ));
             }
@@ -212,16 +215,18 @@ fn read_container(
     Some(landing_of(header))
 }
 
-/// Store a container's sealed payload as the document's copy, and navigate
-/// to it. The copy lands in the database of the session's user, under the
+/// Store a container's sealed payload as the document's copy, have the Logic
+/// thread claim its review (`DOCFILE-024`), and navigate to it. The copy lands in the database of the session's user, under the
 /// tag of its document (`RESID-036`, `RESID-037`).
 async fn store_container(
     document_id: Id<Document>,
     doc_type: ambre_bus::DocType,
     sealed: ambre_core::Payload<ambre_core::SealedRowBytes>,
-    toasts: Toasts,
+    payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
+    creator: crate::creating::Creator,
     vault: crate::vault::Vault,
 ) {
+    let toasts = creator.toasts;
     let labels = vec![
         ambre_bus::RowLabel::User,
         ambre_bus::RowLabel::Document(document_id),
@@ -255,8 +260,16 @@ async fn store_container(
         return;
     }
 
-    let path = crate::route::doc_path(doc_type, document_id);
-    if let Some(window) = web_sys::window() {
-        let _ = window.location().set_href(&path);
-    }
+    crate::creating::land(
+        &creator,
+        doc_type,
+        document_id,
+        payload,
+        |doc_type, document_id| {
+            let path = crate::route::doc_path(doc_type, document_id);
+            if let Some(window) = web_sys::window() {
+                let _ = window.location().set_href(&path);
+            }
+        },
+    );
 }

@@ -142,7 +142,7 @@ async fn the_popover_sits_over_the_hovered_suggestion_alone() {
     root.remove();
 }
 
-/// `PROSE-UI-052`: each popover button hands its intent, naming the hovered
+/// `PROSE-UI-052`, `PROSE-UI-412`: each popover button hands its intent, naming the hovered
 /// suggestion, back to the view. The DOM sends no command.
 #[wasm_bindgen_test]
 async fn each_popover_button_hands_its_intent_to_the_view() {
@@ -162,17 +162,17 @@ async fn each_popover_button_hands_its_intent_to_the_view() {
         mount_in_container(move || view! { <chrome::ProseSuggestionPopover signals=signals /> });
     leptos::task::tick().await;
 
-    one(&root, ".ambre-prose-suggestion-accept")
-        .unwrap()
-        .click();
+    let accept = one(&root, ".ambre-prose-suggestion-accept").unwrap();
+    assert_eq!(accept.text_content().as_deref(), Some("Accept"));
+    accept.click();
     assert_eq!(
         signals.intent.get_untracked(),
         Some(AnnotationIntent::Accept { suggestion_id })
     );
     signals.intent.set(None);
-    one(&root, ".ambre-prose-suggestion-reject")
-        .unwrap()
-        .click();
+    let reject = one(&root, ".ambre-prose-suggestion-reject").unwrap();
+    assert_eq!(reject.text_content().as_deref(), Some("Reject"));
+    reject.click();
     assert_eq!(
         signals.intent.get_untracked(),
         Some(AnnotationIntent::Reject { suggestion_id })
@@ -581,7 +581,9 @@ async fn the_spelling_popover_lists_the_corrections_and_hands_back_a_pick() {
             replacement: receive,
         })
     );
-    one(&root, ".ambre-prose-spelling-ignore").unwrap().click();
+    let ignore = one(&root, ".ambre-prose-spelling-ignore").unwrap();
+    assert_eq!(ignore.text_content().as_deref(), Some("Ignore"));
+    ignore.click();
     assert_eq!(
         signals.intent.get_untracked(),
         Some(AnnotationIntent::Ignore { block_id, range })

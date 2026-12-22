@@ -44,6 +44,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 | `PROSE-UI-049` | `OBS` | A comment highlight MUST be canvas content, painted over the characters of its range and no other. | this spec section 4 | `ambre_prose::ui::paint::tests::a_thread_the_logic_thread_sends_is_painted_over_its_range_and_no_other` -- a thread received from the Logic thread is tinted over its five characters alone; `::selections_go_under_the_glyphs_and_highlights_over_them` | none | verified |
 | `PROSE-UI-144` | `OBS` | Two threads whose spans share characters MUST both be painted, one highlight over the other. | this spec section 3 | `ambre_prose::ui::paint::tests::two_overlapping_threads_are_both_painted` | none | verified |
 | `PROSE-UI-050` | `INV` | The comment panel MUST be DOM chrome, not a canvas overlay. | this spec section 4; `ambre-spec-ui.md section 2` | structural -- `crates/ambre-prose/src/chrome/annotations.rs` renders the panel as Leptos elements, and the Prose painter holds no panel to draw; `ambre_prose::ui::annotate::tests::each_open_thread_is_lined_up_with_its_anchor` -- the heights it reads; `::the_panel_lists_open_threads_top_to_bottom`; `::two_anchors_on_one_line_are_stacked_and_the_first_stays`; `::each_intent_becomes_its_command_and_a_focus_scrolls` | none | verified |
+| `PROSE-UI-412` | `OBS` | Each button of a thread's card, of the suggestion popover and of the spelling popover MUST show its label in the language of the interface. | this spec section 4; `features/ambre-spec-prose-track-changes.md section 4` | `ambre_prose::tests::chrome_panel::each_button_of_a_card_shows_its_label`; `ambre_prose::tests::chrome_ui::each_popover_button_hands_its_intent_to_the_view`; `ambre_prose::tests::chrome_ui::the_spelling_popover_lists_the_corrections_and_hands_back_a_pick` -- wasm tier: the text of each button | none | verified |
 
 ### 1.2 Open a thread on a range
 
@@ -112,7 +113,7 @@ Two of the four match. The two that do not are the anchor itself, which is why t
 * **Boundary.** none of its own: a thread is content in the document, and `ZK-001` seals every
   payload before it leaves the client. The author field is stamped locally, a rule of this document
   rather than a boundary the relay sees.
-* **Verification.** 39 `verified`. The painted rows read a recording surface, and the panel's
+* **Verification.** 40 `verified`. The painted rows read a recording surface, and the panel's
   heights are read off the view on the host. `PROSE-FEAT-009`, `PROSE-FEAT-078` and `PROSE-FEAT-297`
   need two peers. Each frame condition reads the fields the operation may not touch, before and
   after. The reply field is mounted in headless Chrome (`PROSE-UI-231`).

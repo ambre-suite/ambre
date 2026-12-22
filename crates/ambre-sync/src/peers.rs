@@ -11,6 +11,10 @@ impl SyncState {
     /// Answer the Logic thread with the entries whose signature checks under
     /// a key the directory binds to the user they name. A document closed
     /// since answers nothing, and neither does a check no entry passes.
+    ///
+    /// A document the relay does not hold has no directory, and its one
+    /// member is the signed-in user. The key of this session answers for that
+    /// user there (`AUTHOR-044`).
     pub(crate) fn check_peers(
         &mut self,
         document_id: Id<Document>,
@@ -19,15 +23,29 @@ impl SyncState {
         let Some(doc) = self.documents.get(&document_id) else {
             return;
         };
+        let own = match (doc.existence, &self.signing_key, self.user_id) {
+            (crate::Existence::LocalOnly, Some(key), Some(user)) => Some((
+                ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
+                    key.verifying_key().to_bytes(),
+                ),
+                user,
+            )),
+            _ => None,
+        };
+        let signs = |entry: &ambre_core::PeerEntry, peer, key, user| {
+            user == entry.user && ambre_crypto::peer::entry_resolves(entry, document_id, peer, key)
+        };
         let vouched: Vec<_> = entries
             .into_iter()
             .filter(|(peer, entry)| {
                 // A user may hold several keys: any one of them that signed
                 // the entry vouches for it.
-                doc.signing_keys.iter().any(|(key, user)| {
-                    *user == entry.user
-                        && ambre_crypto::peer::entry_resolves(entry, document_id, *peer, key)
-                })
+                doc.signing_keys
+                    .iter()
+                    .any(|(key, user)| signs(entry, *peer, key, *user))
+                    || own
+                        .as_ref()
+                        .is_some_and(|(key, user)| signs(entry, *peer, key, *user))
             })
             .collect();
         if !vouched.is_empty() {

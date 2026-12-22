@@ -106,7 +106,9 @@ writer fills. The delta check above holds the PeerID of each operation, and neve
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `AUTHOR-039` | `INV` | A reader MUST bind an authored field to a user only when every write to it resolves to that user. | this spec section 3, bind an authored field | `ambre_crdt::authored::tests::a_message_binds_to_its_creator_until_another_user_writes_inside` -- a key another user rewrote or a character another user typed binds the map to no one; `ambre_crdt::authored::tests::a_message_under_another_name_binds_to_its_writer`; `ambre_crdt::authored::tests::a_message_another_user_cut_binds_to_nobody` -- characters another user deleted from a body bind it to no one, though every character left is its author's; `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and a verified signer answers; `ambre_crdt::authored::tests::the_own_session_resolves_to_its_user` | none | verified |
-| `AUTHOR-043` | `INV` | A reader MUST resolve a PeerID through its registry entry only once the Sync worker verified the entry's signature under a key the membership directory binds to the user the entry names. | this spec section 3, bind an authored field; `AUTHOR-005`, `AUTHOR-020` | `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and only the entries their own session wrote go to the check; `ambre_sync::dispatch::tests::a_check_vouches_for_a_registry_entry_only_under_its_users_key` -- an entry another key signed naming Alice, an entry naming a stranger, and the entries of a closed document are not vouched for; `ambre_logic::authorship_tests::a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it` -- an entry a snapshot folded resolves to no one, goes to the check once the document is ready, and resolves once vouched for | none | verified |
+| `AUTHOR-043` | `INV` | A reader MUST resolve a PeerID through its registry entry only once the Sync worker verified the entry's signature under a key the membership directory binds to the user the entry names, or as `AUTHOR-044` says. | this spec section 3, bind an authored field; `AUTHOR-005`, `AUTHOR-020` | `ambre_crdt::authored::tests::a_registry_entry_resolves_nobody_until_the_sync_worker_vouches_for_it` -- an entry alone resolves to no one, and only the entries their own session wrote go to the check; `ambre_sync::dispatch::tests::a_check_vouches_for_a_registry_entry_only_under_its_users_key` -- an entry another key signed naming Alice, an entry naming a stranger, and the entries of a closed document are not vouched for; `ambre_logic::authorship_tests::a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it` -- an entry a snapshot folded resolves to no one, goes to the check once the document is ready, and resolves once vouched for | none | verified |
+| `AUTHOR-044` | `INV` | In a document the relay does not hold, an entry the signed-in user's own key signed MUST resolve to that user. | this spec section 3, bind an authored field; `AUTHOR-043` | `ambre_sync::dispatch::tests::a_check_vouches_for_the_users_own_entries_in_a_document_the_relay_lacks` -- an entry another key signed under that name is refused, and a document the relay holds answers by its directory alone | none | verified |
+| `AUTHOR-045` | `INV` | The registry entries of a local copy MUST go to the check whether the copy lands before or after the document is ready. | this spec section 3, bind an authored field; `AUTHOR-043` | `ambre_logic::authorship_tests::a_copy_restored_after_the_ready_has_its_entries_checked`; `ambre_logic::authorship_tests::a_folded_registry_entry_resolves_once_the_sync_worker_vouches_for_it` -- entries held at the ready | none | verified |
 
 * **Budget.** one row of `ambre-spec-budgets.md section 1`, the check of one received delta. It
   decodes the blob metadata without importing it, and compares one PeerID per author. An
@@ -114,7 +116,7 @@ writer fills. The delta check above holds the PeerID of each operation, and neve
   comparison.
 * **Boundary.** the session nonce rides inside the sealed payload (`AUTHOR-010`), so the relay
   learns nothing beyond the `ZK-007` set. The registry is document content, sealed like the rest.
-* **Verification.** 43 `verified`. Every delta is checked, and every row on it holds by a test.
+* **Verification.** 45 `verified`. Every delta is checked, and every row on it holds by a test.
 
 ---
 
@@ -223,6 +225,8 @@ container never changes, and Loro names the last writer of each key and each cha
 1. Each PeerID resolves to a user: this session's own, or the signer of an accepted delta.
    Any other PeerID resolves once the Sync worker vouched for the entry its own session wrote,
    and to nobody before (`AUTHOR-043`).
+   A document the relay does not hold has no directory. Its one member is the signed-in user, whose
+   own key vouches there for what an earlier session of theirs wrote (`AUTHOR-044`).
 2. A map binds to the user its creating PeerID resolves to.
 3. It binds to no user once a write to one of its authored keys, or inside the container a key
    holds, resolves to another user. A deletion inside that container is such a write: the reader

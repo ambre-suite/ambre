@@ -177,6 +177,16 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
     /// works offline.
     CreateDocument { doc_type: DocType },
 
+    /// A file landed as `document_id`, and the local store holds its payload.
+    /// The Logic thread writes again what the file cannot prove the author
+    /// of, stores the result over it, and answers
+    /// [`UiEvent::Created`](crate::UiEvent::Created) (`DOCFILE-024`).
+    LandFile {
+        document_id: Id<Document>,
+        doc_type: DocType,
+        payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
+    },
+
     /// Pin the inviter that the invite link of `document_id` names
     /// (`ambre-spec-membership.md`, `SYNC-205`). Sent before the open the
     /// link drives, so the Sync worker checks that open against it. The
@@ -374,6 +384,15 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
                 doc_type,
             },
             Self::CreateDocument { doc_type } => LogicCommand::CreateDocument { doc_type },
+            Self::LandFile {
+                document_id,
+                doc_type,
+                payload,
+            } => LogicCommand::LandFile {
+                document_id,
+                doc_type,
+                payload,
+            },
             Self::PinInviter {
                 document_id,
                 inviter,
