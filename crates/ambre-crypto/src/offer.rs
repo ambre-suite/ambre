@@ -20,8 +20,8 @@ pub fn offer() -> Confidential<Passphrase> {
 }
 
 /// The most phrases one offer draws. A uniform draw of six words passes the
-/// floor all but always, so sixteen refusals in a row name a broken random
-/// source, not bad luck. The offer then ends rather than spin the worker.
+/// floor all but always. So sixteen refusals in a row name a broken random
+/// source, not bad luck, and the offer ends rather than spin the worker.
 const MAX_DRAWS: usize = 16;
 
 /// The first phrase that a `draw` spells and the floor admits. Each draw
