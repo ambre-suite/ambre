@@ -9,6 +9,12 @@ use ambre_docx::model::{
 use crate::read::parts::MAX_REPEAT;
 use crate::xml::{Element, Ns};
 
+/// The id the model names a style by, from its ODF name: each `_3a_` the
+/// writer spelled for a colon is a colon again.
+pub(super) fn model_id(name: &str) -> String {
+    name.replace(super::COLON, ":")
+}
+
 /// A display name of ODF with each `_xx_` escape read as its character: a
 /// name may spell a space as `_20_`.
 pub(super) fn decode_name(name: &str) -> String {

@@ -6213,3 +6213,6 @@ ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::
 ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::has_room() | ret | bool	generic	predicate: whether one more word fits under the cap
 ambre-client-core | src/dictionary.rs | crate::dictionary | PersonalDictionary::is_empty() | ret | bool	generic	predicate
 ambre-prose | src/ui/a11y.rs | crate::ui::a11y | ProseUiState::misspelling_announcement() | ret | Option<(AnnouncedWord,String)>	free-text	the misspelled word at the caret, and the text a screen reader hears of it
+ambre-odt | src/read/mod.rs | crate::read | COLON | const | &str	foreign-api	the escape ODF spells a colon of a style name with
+ambre-odt | src/read/values.rs | crate::read::values | model_id() | ret | String	foreign-api	the Word style id the model names a style by
+ambre-odt | src/read/values.rs | crate::read::values | model_id(name) | param | &str	foreign-api	the style:name of a style, as the file spells it

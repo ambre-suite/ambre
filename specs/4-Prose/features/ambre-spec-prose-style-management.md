@@ -61,6 +61,8 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-037` | `IO` | An edited built-in MUST read back from an OpenDocument export as a style that takes the place of that built-in. | this spec section 3, the files; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-147`) | `ambre_prose::logic::interop::apply::style_files_tests::an_edited_built_in_reads_back_in_the_place_of_its_built_in` -- host, both formats through the codec and back; `ambre_prose::logic::interop::apply::export_styles::tests::a_style_leaves_under_the_id_of_its_role_or_of_its_live_parent` -- host, the ids; `ambre_odt::tests::styles::a_style_in_the_place_of_a_role_takes_the_odf_name_of_the_role` -- host, the codec alone | none | verified |
 | `PROSE-STYLE-038` | `IO` | A Word or an OpenDocument import MUST land the next style that each style of the file names. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_style_a_user_made_reads_back_with_its_parent_next_and_fields` -- host, both formats through the codec and back; `ambre_odt::tests::styles::the_next_style_a_style_names_reads_back_with_it` -- host, the codec alone | none | verified |
 | `PROSE-STYLE-039` | `IO` | A paragraph style of a Word or an OpenDocument file that numbers its paragraphs MUST land as a paragraph style that carries that numbering. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_numbered_style_reads_back_with_its_numbering` -- host, both formats through the codec and back | none | verified |
+| `PROSE-STYLE-081` | `IO` | A style id with a colon MUST leave an OpenDocument export under a name with no colon, and an import MUST read it back under the same id. | this spec section 3, the files | `ambre_odt::tests::styles::a_style_id_with_a_colon_leaves_as_an_ncname_and_reads_back` -- host, the codec: a paragraph style, its parent and next, and a character style | none | verified |
+| `PROSE-STYLE-082` | `IO` | A Word and an OpenDocument export MUST keep the style a list item names, and an import MUST land the item back in that style. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Apply a list style
 
@@ -143,7 +145,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 80 `verified`. Every row is unbuilt and lands with its Story.
+* **Verification.** 81 `verified`, 1 `unimplemented`. Every row is unbuilt and lands with its Story.
 
 ---
 
@@ -251,6 +253,7 @@ carries a clear that removes that one property (`PROSE-STYLE-075`).
 | the numbering | `w:numPr` in the `w:pPr` of the style | `style:list-style-name` |
 | a deleted style | not written; its paragraphs leave under the style they resolve to | the same |
 | an edited built-in | the id of its role: `Normal`, `Heading1`, `Quote`, `SourceCode` | the name of its role: `Standard`, `Heading_20_1`, `Quotations`, `Preformatted_20_Text` |
+| a style a user made | its id, `u:` and the uuid | its id, the colon spelled `_3a_`: a style name is an `NCName` |
 
 **The commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md
 section 3`). Shapes alone:

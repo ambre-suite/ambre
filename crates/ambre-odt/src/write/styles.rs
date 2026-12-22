@@ -9,6 +9,7 @@ use ambre_docx::model::{
     WordStyleKind,
 };
 
+use crate::read::COLON;
 use crate::write::parts::HEADINGS;
 use crate::xml::XmlWriter;
 
@@ -75,7 +76,7 @@ impl Styles {
         if *format == RunFormat::default() && style.is_none() {
             return None;
         }
-        let key = (format.clone(), style.map(str::to_owned));
+        let key = (format.clone(), style.map(|name| odf_name(name).into_owned()));
         let at = match self.texts.iter().position(|held| *held == key) {
             Some(at) => at,
             None => {
@@ -267,7 +268,8 @@ fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Optio
 
 /// The ODF name of the style a model names by `id`. A Word role id becomes
 /// the name OpenDocument gives that role. So a style in the place of a role
-/// replaces the writer's own. Any other id is its own name.
+/// replaces the writer's own. Any other id is its own name, with each colon
+/// spelled `_3a_`: a style name is an `NCName`, which holds no colon.
 pub(super) fn odf_name(id: &str) -> std::borrow::Cow<'_, str> {
     let heading = id
         .strip_prefix("Heading")
@@ -278,6 +280,7 @@ pub(super) fn odf_name(id: &str) -> std::borrow::Cow<'_, str> {
         ("Normal", _) => std::borrow::Cow::Borrowed("Standard"),
         ("Quote", _) => std::borrow::Cow::Borrowed("Quotations"),
         ("SourceCode", _) => std::borrow::Cow::Borrowed("Preformatted_20_Text"),
+        _ if id.contains(':') => std::borrow::Cow::Owned(id.replace(':', COLON)),
         _ => std::borrow::Cow::Borrowed(id),
     }
 }

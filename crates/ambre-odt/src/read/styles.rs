@@ -206,12 +206,12 @@ impl Reader {
             _ => return None,
         };
         Some(ambre_docx::model::WordStyle {
-            id: key.1.clone(),
+            id: super::values::model_id(&key.1),
             name: def.spelled.clone(),
             kind,
-            based_on: def.parent.clone(),
+            based_on: def.parent.as_deref().map(super::values::model_id),
             linked: None,
-            next: def.next.clone(),
+            next: def.next.as_deref().map(super::values::model_id),
             // The first level of the list style the style names alone.
             numbering: def
                 .list_style

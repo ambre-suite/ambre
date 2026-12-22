@@ -126,6 +126,63 @@ fn a_numbered_style_reads_back_with_its_numbering() {
     assert_eq!(decoded.document, document.renumbered());
 }
 
+/// `PROSE-STYLE-081`: a style id with a colon leaves under a name that is
+/// an `NCName`, with the colon spelled `_3a_`. The style, the paragraph and
+/// the run that name it read back under the id with its colon.
+#[test]
+fn a_style_id_with_a_colon_leaves_as_an_ncname_and_reads_back() {
+    let document = WordDocument {
+        styles: vec![
+            style("u:lead", WordStyleKind::Paragraph),
+            WordStyle {
+                based_on: Some("u:lead".to_owned()),
+                next: Some("u:lead".to_owned()),
+                ..style("u:term", WordStyleKind::Paragraph)
+            },
+            style("u:word", WordStyleKind::Character),
+        ],
+        body: vec![named(
+            Some("u:term"),
+            Run {
+                style: Some(Redacted::new("u:word".to_owned())),
+                ..Run::plain("Term")
+            },
+        )],
+        ..WordDocument::default()
+    };
+    let bytes = ambre_odt::write(&document).expect("writes");
+    let mut package =
+        ambre_opc::odf::open(bytes.as_bytes(), ambre_opc::odf::OdfType::TEXT).expect("opens");
+    for part in ["styles.xml", "content.xml"] {
+        let name = ambre_opc::PartName::new(part).expect("a part name");
+        let xml = package.part(&name).expect("reads").expect("the part");
+        let text = String::from_utf8_lossy(xml.as_bytes()).into_owned();
+        assert!(!text.contains("style-name=\"u:"), "{part}");
+        assert!(!text.contains("style:name=\"u:"), "{part}");
+    }
+    let decoded = ambre_odt::read(bytes.as_bytes()).expect("reads");
+    let styles: Vec<(&str, Option<&str>, Option<&str>)> = decoded
+        .document
+        .styles
+        .iter()
+        .map(|s| (s.id.as_str(), s.based_on.as_deref(), s.next.as_deref()))
+        .collect();
+    assert!(
+        styles.contains(&("u:term", Some("u:lead"), Some("u:lead"))),
+        "{styles:?}"
+    );
+    assert!(styles.iter().any(|(id, ..)| *id == "u:word"), "{styles:?}");
+    let Some(Block::Paragraph(paragraph)) = decoded.document.body.first() else {
+        panic!("a paragraph");
+    };
+    assert_eq!(paragraph.style.as_ref().map(|s| s.as_str()), Some("u:term"));
+    let run = paragraph.inlines.iter().find_map(|inline| match inline {
+        Inline::Run(run) => run.style.as_ref().map(|s| s.as_str().to_owned()),
+        _ => None,
+    });
+    assert_eq!(run.as_deref(), Some("u:word"));
+}
+
 /// `PROSE-STYLE-037`: a style under the Word id of a role leaves under the
 /// OpenDocument name of that role. It replaces the writer's own, and the
 /// heading names it.

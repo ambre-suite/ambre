@@ -359,7 +359,9 @@ impl Reader {
         }
         Ok(Paragraph {
             role,
-            style: named.map(ambre_core::Redacted::new),
+            style: named
+                .map(|name| super::values::model_id(&name))
+                .map(ambre_core::Redacted::new),
             list,
             align,
             format,

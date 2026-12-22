@@ -28,6 +28,10 @@ mod values;
 pub use parts::{Parts, Pictures, read_parts};
 pub(crate) use values::points;
 
+/// How a style name spells a colon, the one character of a model id that an
+/// `NCName` holds no room for.
+pub(crate) const COLON: &str = "_3a_";
+
 /// The tests of the reader.
 #[cfg(test)]
 mod tests;
