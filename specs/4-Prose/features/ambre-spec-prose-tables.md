@@ -67,7 +67,7 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-047` | `FAIL` | A merge whose covered cells are not a solid rectangle MUST be refused. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_over_a_ragged_grid_is_refused` | none | verified |
-| `PROSE-FEAT-046` | `POST` | A merge MUST move the blocks of each covered cell that holds text into the anchor cell, after its own blocks, in reading order. | this spec section 3; `features/ambre-spec-prose-table-configuration.md section 3`, the merges | none | fails -- the merge refuses a covered cell that holds text and writes nothing; lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | failing |
+| `PROSE-FEAT-046` | `POST` | A merge MUST move the blocks of each covered cell that holds text into the anchor cell, after its own blocks, in reading order. | this spec section 3; `features/ambre-spec-prose-table-configuration.md section 3`, the merges | `ambre_prose::logic::tables::tests::a_merge_gathers_the_text_of_each_covered_cell_into_the_anchor` -- three cells of text land in the anchor in reading order, each covered cell keeps one empty paragraph, and one undo restores the grid | none | verified |
 | `PROSE-FEAT-241` | `POST` | The grid positions the command carries MUST be resolved to two corner block ids before anything is written. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_resolves_its_positions_to_two_corner_ids` | none | verified |
 | `PROSE-FEAT-242` | `POST` | Every existing region the covered set intersects MUST be removed: a merge supersedes the merges it overlaps. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_supersedes_the_regions_it_overlaps` | none | verified |
 | `PROSE-FEAT-243` | `POST` | A merge MUST write one entry, keyed on the anchor's block id. | this spec section 3 | `ambre_prose::logic::tables::tests::a_merge_writes_one_entry_keyed_on_the_anchor` | none | verified |
@@ -124,9 +124,8 @@ status values are normative in `ambre-spec-template.md`.
   measurement, and `features/ambre-spec-prose-pagination.md section 2` owns it.
 * **Boundary.** none of its own: a cell is a block like any other, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 50 `verified`, 1 `failing` and 1 `failing`: `PROSE-FEAT-046` refuses a merge the
-  owner ruled should gather the text. Otherwise every command and the painter are built and tested
-  in `crates/ambre-prose`. `PROSE-FEAT-017`, `-050` and `-230` run on two peers that merge their
+* **Verification.** 51 `verified`: every command and the painter are built and tested in
+  `crates/ambre-prose`. `PROSE-FEAT-017`, `-050` and `-230` run on two peers that merge their
   deltas; the rest a single writer reaches. `PROSE-009` also holds by the schema: a stored span
   would be a key in its table, and it has none.
 

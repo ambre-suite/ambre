@@ -30,7 +30,7 @@
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches. | implemented | 32 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 38 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 15 |  |
-| `prose-tables` | A grid of cells inside the document. | implemented | 51 | 1 |
+| `prose-tables` | A grid of cells inside the document. | implemented | 51 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 26 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 46 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
@@ -41,9 +41,9 @@
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 51 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 20 |  |
+| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | partial | 77 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
-| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | design-only | 77 |  |
 
-**30 features: 21 implemented, 7 partial, 2 design-only. 1152 contract rows, 1 loose.**
+**30 features: 21 implemented, 8 partial, 1 design-only. 1152 contract rows, 0 loose.**

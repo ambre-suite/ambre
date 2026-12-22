@@ -33,6 +33,18 @@ impl VAlign {
     }
 }
 
+/// How a merge splits the rectangle it covers into regions
+/// (`PROSE-FEAT-408`, `PROSE-FEAT-409`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MergeMode {
+    /// One region over the whole rectangle.
+    All,
+    /// One region per row of the rectangle.
+    Across,
+    /// One region per column of the rectangle.
+    Down,
+}
+
 /// One border, applied to the four edges of a cell at once.
 ///
 /// The document stores `color` as the `"#rrggbb"` record the mark registry

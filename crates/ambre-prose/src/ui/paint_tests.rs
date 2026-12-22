@@ -545,6 +545,7 @@ fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
         table_id: block_id(table),
         start: crate::logic::tables::tests::pos((0, 0)),
         end: crate::logic::tables::tests::pos((0, 1)),
+        mode: crate::message::MergeMode::All,
     });
     assert!(outcome.update.is_some(), "the merge is written");
     let covered = cell_at(&state, table, 0, 1);

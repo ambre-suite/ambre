@@ -105,7 +105,8 @@ impl fmt::Debug for ProseCommand {
                 table_id,
                 start,
                 end,
-            } => fields!("MergeTableCells", table_id, start, end),
+                mode,
+            } => fields!("MergeTableCells", table_id, start, end, mode),
             Self::UnmergeTableCell { cell_id } => fields!("UnmergeTableCell", cell_id),
             Self::SetCellStyle {
                 cell_id,

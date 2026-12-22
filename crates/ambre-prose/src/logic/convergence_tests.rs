@@ -642,6 +642,7 @@ fn merge_cells(
             table_id: crate::logic::outcome::block_id(table),
             start: crate::logic::tables::tests::pos(start),
             end: crate::logic::tables::tests::pos(end),
+            mode: crate::message::MergeMode::All,
         })
         .update
         .expect("a delta")

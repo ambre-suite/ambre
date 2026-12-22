@@ -146,9 +146,6 @@ pub enum ProseRefusal {
     /// (`PROSE-FEAT-047`).
     #[error("the cells to merge do not form a rectangle")]
     MergeNotRectangular,
-    /// A merge over a cell that still holds text (`PROSE-FEAT-046`).
-    #[error("a cell to merge still holds text")]
-    MergeOverText,
     /// A table dimension or a width the format cannot hold.
     #[error("{0} is not a value a table takes")]
     BadTableValue(TableValue),
@@ -252,7 +249,6 @@ impl fmt::Debug for ProseRefusal {
             Self::RemoteImportFailed => f.write_str("RemoteImportFailed"),
             Self::OutsideTheGrid => f.write_str("OutsideTheGrid"),
             Self::MergeNotRectangular => f.write_str("MergeNotRectangular"),
-            Self::MergeOverText => f.write_str("MergeOverText"),
             Self::BadTableValue(value) => tuple!("BadTableValue", value),
             Self::BandJustified => f.write_str("BandJustified"),
             Self::FirstPageBandOff => f.write_str("FirstPageBandOff"),

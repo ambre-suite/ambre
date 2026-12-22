@@ -104,10 +104,10 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-408` | `POST` | Merge across MUST merge the selected cells of each row into one region per row. | this spec section 3, the merges; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-409` | `POST` | Merge down MUST merge the selected cells of each column into one region per column. | this spec section 3, the merges; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-410` | `POST` | Merge across or down MUST gather the text of the cells each region covers into its anchor cell, as a merge does. | this spec section 3, the merges; `PROSE-FEAT-046` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-411` | `FRAME` | A merge across or down MUST NOT change a region outside the selection, or the text of a cell. | this spec section 3, the merges | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-408` | `POST` | Merge across MUST merge the selected cells of each row into one region per row. | this spec section 3, the merges; `CHROME-419` | `ambre_prose::logic::tables::tests::merge_across_writes_one_region_per_row_and_gathers_each_row` | none | verified |
+| `PROSE-FEAT-409` | `POST` | Merge down MUST merge the selected cells of each column into one region per column. | this spec section 3, the merges; `CHROME-419` | `ambre_prose::logic::tables::tests::merge_down_writes_one_region_per_column` | none | verified |
+| `PROSE-FEAT-410` | `POST` | Merge across or down MUST gather the text of the cells each region covers into its anchor cell, as a merge does. | this spec section 3, the merges; `PROSE-FEAT-046` | `ambre_prose::logic::tables::tests::merge_across_writes_one_region_per_row_and_gathers_each_row` -- each row gathers into its own anchor | none | verified |
+| `PROSE-FEAT-411` | `FRAME` | A merge across or down MUST NOT change a region outside the selection, or the text of a cell. | this spec section 3, the merges | `ambre_prose::logic::tables::tests::merge_across_leaves_a_region_outside_the_selection` | none | verified |
 
 ### 1.8 Insert or delete the rows or columns of the selection
 
@@ -168,8 +168,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 77 `unimplemented`: no gesture of this document is built. The table model under
-  it is held by `features/ambre-spec-prose-tables.md`.
+* **Verification.** 4 `verified`, 73 `unimplemented` and 73 `unimplemented`: the merges across and
+  down are built, and no other gesture of this document is. The table model under it is held by
+  `features/ambre-spec-prose-tables.md`.
 
 ---
 

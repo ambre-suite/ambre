@@ -647,6 +647,7 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
         table_id: table,
         start: crate::logic::tables::tests::pos((0, 0)),
         end: crate::logic::tables::tests::pos((0, 1)),
+        mode: crate::message::MergeMode::All,
     });
     let last = crate::logic::tables::tests::cell_at(state, tree_id(table), 1, 1);
     let cell = crate::logic::outcome::block_id(last);

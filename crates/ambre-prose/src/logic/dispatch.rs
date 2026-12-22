@@ -206,7 +206,8 @@ impl ProseState {
                 table_id,
                 start,
                 end,
-            } => self.merge_table_cells(&tree_id(table_id), start, end),
+                mode,
+            } => self.merge_table_cells(&tree_id(table_id), start, end, mode),
             ProseCommand::UnmergeTableCell { cell_id } => {
                 self.unmerge_table_cell(&tree_id(cell_id))
             }

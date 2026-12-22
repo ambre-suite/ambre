@@ -11,7 +11,7 @@ use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
-use super::table::{CellBorder, VAlign};
+use super::table::{CellBorder, MergeMode, VAlign};
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::{CodeLang, HeadingLevel, MarkKey};
@@ -195,10 +195,13 @@ pub enum ProseCommand {
     },
     /// Two grid positions in either order. The handler resolves them to two
     /// block ids before it writes (`PROSE-FEAT-241`).
+    /// `mode` picks one region over the rectangle, one per row or one per
+    /// column (`PROSE-FEAT-408`, `PROSE-FEAT-409`).
     MergeTableCells {
         table_id: BlockId,
         start: CellPos,
         end: CellPos,
+        mode: MergeMode,
     },
     UnmergeTableCell {
         cell_id: BlockId,

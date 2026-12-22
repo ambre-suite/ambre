@@ -2,7 +2,7 @@ use super::*;
 use crate::logic::outcome::{block_id, tree_id};
 use crate::message::DocChar;
 use crate::message::ProseCommand;
-use crate::message::{CellBorder, ProseEvent, VAlign};
+use crate::message::{CellBorder, MergeMode, ProseEvent, VAlign};
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Rgb, StepDirection};
 use loro::LoroValue;
@@ -111,6 +111,7 @@ fn merge(
         table_id: block_id(table),
         start: pos(start),
         end: pos(end),
+        mode: MergeMode::All,
     })
 }
 
@@ -467,15 +468,134 @@ fn a_merge_over_a_ragged_grid_is_refused() {
     assert!(state.regions_of(&table).is_empty());
 }
 
+/// The text of every paragraph a cell holds, in order.
+fn paragraphs_of(state: &ProseState, cell: TreeID) -> Vec<String> {
+    let tree = document::blocks(state.document());
+    document::children_of(&tree, Some(cell))
+        .into_iter()
+        .map(|block| state.text_of(&block_id(block)).unwrap_or_default())
+        .collect()
+}
+
+/// The regions that stand, as their corners.
+fn region_corners(state: &ProseState, table: TreeID) -> Vec<((usize, usize), (usize, usize))> {
+    let mut corners: Vec<_> = state
+        .merged_rects(&table)
+        .into_iter()
+        .map(|(_, rect)| {
+            (
+                (rect.top_left.row.to_usize(), rect.top_left.col.to_usize()),
+                (
+                    rect.bottom_right.row.to_usize(),
+                    rect.bottom_right.col.to_usize(),
+                ),
+            )
+        })
+        .collect();
+    corners.sort_unstable();
+    corners
+}
+
+fn merge_by(
+    state: &mut ProseState,
+    table: TreeID,
+    start: (u32, u32),
+    end: (u32, u32),
+    mode: MergeMode,
+) -> ProseOutcome {
+    state.handle_command(ProseCommand::MergeTableCells {
+        table_id: block_id(table),
+        start: pos(start),
+        end: pos(end),
+        mode,
+    })
+}
+
+/// A merge moves the blocks of each covered cell that holds text into the
+/// anchor, after its own, in reading order. Each covered cell keeps one
+/// empty paragraph, and the merge is one undo item (`PROSE-FEAT-046`).
 #[test]
-fn a_merge_over_a_cell_holding_text_is_refused_and_writes_nothing() {
+fn a_merge_gathers_the_text_of_each_covered_cell_into_the_anchor() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
-    let covered = cell_at(&state, table, 1, 0);
-    type_in(&mut state, covered, "in the way");
+    for (row, col, text) in [(0, 0, "A"), (0, 1, "B"), (1, 1, "D")] {
+        let cell = cell_at(&state, table, row, col);
+        type_in(&mut state, cell, text);
+    }
+    let before = texts(&state, table);
     let outcome = merge(&mut state, table, (0, 0), (1, 1));
-    assert_eq!(refusal(&outcome), Some(ProseRefusal::MergeOverText));
+    assert!(outcome.update.is_some());
+    let anchor = cell_at(&state, table, 0, 0);
+    assert_eq!(paragraphs_of(&state, anchor), vec!["A", "B", "D"]);
+    for (row, col) in [(0, 1), (1, 0), (1, 1)] {
+        let covered = cell_at(&state, table, row, col);
+        assert_eq!(paragraphs_of(&state, covered), vec![""], "({row}, {col})");
+    }
+    assert_eq!(region_corners(&state, table), vec![((0, 0), (1, 1))]);
+    state.handle_command(ProseCommand::Undo);
+    assert!(state.merged_rects(&table).is_empty());
+    assert_eq!(texts(&state, table), before);
+}
+
+/// Merge across writes one region per row of the selection, and gathers the
+/// text of each row into its own anchor (`PROSE-FEAT-408`, `PROSE-FEAT-410`).
+#[test]
+fn merge_across_writes_one_region_per_row_and_gathers_each_row() {
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    for (row, col, text) in [(0, 1, "a"), (1, 0, "b"), (1, 2, "c")] {
+        let cell = cell_at(&state, table, row, col);
+        type_in(&mut state, cell, text);
+    }
+    merge_by(&mut state, table, (0, 0), (1, 2), MergeMode::Across);
+    assert_eq!(
+        region_corners(&state, table),
+        vec![((0, 0), (0, 2)), ((1, 0), (1, 2))]
+    );
+    assert_eq!(
+        paragraphs_of(&state, cell_at(&state, table, 0, 0)),
+        vec!["", "a"]
+    );
+    assert_eq!(
+        paragraphs_of(&state, cell_at(&state, table, 1, 0)),
+        vec!["b", "c"]
+    );
+}
+
+/// Merge down writes one region per column of the selection
+/// (`PROSE-FEAT-409`).
+#[test]
+fn merge_down_writes_one_region_per_column() {
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    merge_by(&mut state, table, (0, 1), (2, 2), MergeMode::Down);
+    assert_eq!(
+        region_corners(&state, table),
+        vec![((0, 1), (2, 1)), ((0, 2), (2, 2))]
+    );
+}
+
+/// Merge across leaves a region outside the selection as it stands, and
+/// moves no text outside it (`PROSE-FEAT-411`).
+#[test]
+fn merge_across_leaves_a_region_outside_the_selection() {
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    merge(&mut state, table, (2, 0), (2, 2));
+    let outside = cell_at(&state, table, 0, 2);
+    type_in(&mut state, outside, "stays");
+    merge_by(&mut state, table, (0, 0), (1, 1), MergeMode::Across);
+    assert_eq!(
+        region_corners(&state, table),
+        vec![((0, 0), (0, 1)), ((1, 0), (1, 1)), ((2, 0), (2, 2))]
+    );
+    assert_eq!(paragraphs_of(&state, outside), vec!["stays"]);
+}
+
+/// A merge across of a single column writes no region: each row is one cell
+/// already.
+#[test]
+fn merge_across_one_column_writes_nothing() {
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 3, 3);
+    let outcome = merge_by(&mut state, table, (0, 1), (2, 1), MergeMode::Across);
     assert!(outcome.update.is_none());
-    assert!(state.regions_of(&table).is_empty());
+    assert!(state.merged_rects(&table).is_empty());
 }
 
 #[test]
