@@ -28,14 +28,15 @@ use ambre_core::{Commands, FontSize, Rgb, StaticKey};
 use leptos::prelude::*;
 
 use super::color::{theme_bg_default, theme_fg_default};
-use super::popovers::{
-    BorderColour, BorderStyleList, BordersPopover, ColorPopover, FontPopover, H_ALIGNS,
-    NUMBER_FORMATS, V_ALIGNS, WrapList,
-};
+use super::popovers::{ColorPopover, FontPopover, NUMBER_FORMATS, WrapList};
 use super::style::{Flip, StyleState};
+use crate::message::{BorderEdit, CellHAlign};
 use crate::ui::commands as registry;
 use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
+use ambre_chrome::cell::{
+    BorderColour, BorderGrid, BorderLineList, CellEdit, CellHAlignBar, CellVAlignBar,
+};
 
 use super::panel_axis::axis_group;
 
@@ -534,20 +535,16 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 view! { <CommandButton command=c icon=icon on_command=on_command pressed=Some(pressed) /> }
             })
         };
-        let h_place = Signal::derive(move || {
-            let at = panel::shown_h_align(style.h_align.get(), style.numeric.get());
-            H_ALIGNS
-                .iter()
-                .position(|(a, _, _)| *a == at)
-                .map(Pos::<ChoiceRow>::from_usize)
+        // The shared controls hand one neutral edit, which the sheet turns
+        // into one style patch (`CHROME-648`).
+        let on_edit = Callback::new(move |edit: CellEdit| {
+            if let Some(patch) = style_patch_of(edit) {
+                on_style.run(patch);
+            }
         });
-        let v_place = Signal::derive(move || {
-            let at = style.v_align.get();
-            V_ALIGNS
-                .iter()
-                .position(|(a, _, _)| *a == at)
-                .map(Pos::<ChoiceRow>::from_usize)
-        });
+        let h_shown =
+            Signal::derive(move || panel::shown_h_align(style.h_align.get(), style.numeric.get()));
+        let v_shown = Signal::derive(move || style.v_align.get());
         view! {
             // The family and the size in one field, as the mockup draws
             // `Noto Sans 11` (`CHROME-493`).
@@ -629,34 +626,25 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             // (`CHROME-416`, `CHROME-417`).
             <Field label=title(panel::BORDERS)>
                 <span class="ambre-kit-control" data-reach=reach(panel::BORDERS)>
-                    <BordersPopover style=style on_style=on_style />
-                    <BorderColour style=style />
-                    <BorderStyleList style=style />
+                    <BorderGrid line=style.border_line colour=style.border_color on_edit=on_edit />
+                    <BorderColour colour=style.border_color />
+                    <BorderLineList line=style.border_line />
                 </span>
             </Field>
             <Field label=ambre_commands::tr!("Alignment", "Alignement")>
-                <SegmentBar
+                <CellHAlignBar
                     label=label(panel::H_ALIGN)
-                    choices=H_ALIGNS.iter().map(|(_, i, l)| ChoiceView::icon(ambre_commands::shown(l), i)).collect()
-                    selected=h_place
-                    on_pick=Callback::new(move |p: Pos<ChoiceRow>| {
-                        if let Some((a, _, _)) = p.to_index().and_then(|i| H_ALIGNS.get(i)) {
-                            on_style.run(StylePatch { h_align: Some(*a), ..Default::default() });
-                        }
-                    })
+                    offered=&SHEET_H_ALIGNS
+                    shown=h_shown
+                    on_edit=on_edit
                     reach=Reach::Property(panel::H_ALIGN)
                 />
             </Field>
             <Field label=ambre_commands::tr!("Vertical", "Vertical")>
-                <SegmentBar
+                <CellVAlignBar
                     label=label(panel::V_ALIGN)
-                    choices=V_ALIGNS.iter().map(|(_, i, l)| ChoiceView::icon(ambre_commands::shown(l), i)).collect()
-                    selected=v_place
-                    on_pick=Callback::new(move |p: Pos<ChoiceRow>| {
-                        if let Some((a, _, _)) = p.to_index().and_then(|i| V_ALIGNS.get(i)) {
-                            on_style.run(StylePatch { v_align: Some(*a), ..Default::default() });
-                        }
-                    })
+                    shown=v_shown
+                    on_edit=on_edit
                     reach=Reach::Property(panel::V_ALIGN)
                 />
                 // The wrap is a list whose button previews the current
@@ -770,4 +758,34 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         }),
         sections,
     }
+}
+
+/// The horizontal alignments a sheet cell offers. Auto shows as the side it
+/// draws on, and a sheet cell does not justify.
+const SHEET_H_ALIGNS: [CellHAlign; 3] = [CellHAlign::Left, CellHAlign::Centre, CellHAlign::Right];
+
+/// The style patch a shared cell control asks for, or `None` for an edit the
+/// sheet writes through a command of its own (`CHROME-648`). Each patch names
+/// the one property its control names (`CHROME-649`).
+fn style_patch_of(edit: CellEdit) -> Option<StylePatch> {
+    let patch = match edit {
+        CellEdit::Fill(bg) => StylePatch {
+            bg: Some(bg),
+            ..Default::default()
+        },
+        CellEdit::Borders { preset, pen } => StylePatch {
+            border: Some(BorderEdit { preset, pen }),
+            ..Default::default()
+        },
+        CellEdit::HAlign(h_align) => StylePatch {
+            h_align: Some(h_align),
+            ..Default::default()
+        },
+        CellEdit::VAlign(v_align) => StylePatch {
+            v_align: Some(v_align),
+            ..Default::default()
+        },
+        CellEdit::Merge(_) => return None,
+    };
+    Some(patch)
 }

@@ -140,26 +140,6 @@ fn the_trash_of_each_group_reads_delete_row_or_delete_column() {
     assert_eq!(tip(cmd::DELETE_COLS), "Delete column");
 }
 
-/// `CHROME-416`: the grid of borders holds eight presets, in the order
-/// of the mockup.
-#[test]
-fn the_grid_of_borders_holds_eight_presets_in_order() {
-    use crate::message::BorderPreset as B;
-    assert_eq!(
-        BORDER_GRID,
-        [
-            B::All,
-            B::Inner,
-            B::Outline,
-            B::None,
-            B::Top,
-            B::Bottom,
-            B::Left,
-            B::Right
-        ]
-    );
-}
-
 /// `CHROME-399`, `CHROME-418`: the wrap list offers overflow, wrap,
 /// then clip, and each wrapping a cell holds is one of its choices.
 #[test]

@@ -23,6 +23,8 @@ mod actions;
 mod app_shell;
 /// A user's initials on their identity colour.
 mod avatar;
+/// The cell controls Prose and Trame share: borders, alignments, the edit.
+pub mod cell;
 /// The colour control: a toolbar button that opens a popover of swatches.
 mod color;
 /// The command-state store and the keybinding manager.
@@ -78,6 +80,8 @@ mod palette;
 mod passphrase;
 /// The phone surfaces of Prose, Trame and Toile.
 mod phone;
+/// What every popover of a panel shares: dismissal, focus, the list arrow.
+mod popover;
 /// The keybinding presentation: the `<Kbd>` component.
 mod shortcut;
 /// The conditional view of the suite, in place of the `Show` of leptos.
@@ -149,6 +153,7 @@ pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
 pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
+pub use popover::{PREVIEW_LIST_CLASS, close_outside, focus_on_open, list_arrow};
 pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};

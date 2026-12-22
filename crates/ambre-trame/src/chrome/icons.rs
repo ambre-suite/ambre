@@ -68,42 +68,8 @@ pub fn of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
 }
 
 // The glyphs of the mockup that Lucide does not carry, copied from the paths
-// of `research/mockups/shared-chrome.html`. A border glyph draws the faint
-// dotted grid of the cells under its solid edges, as the mockup does.
-
-/// The dotted grid under each border glyph: `BGRID` of the mockup.
-macro_rules! border_glyph {
-    ($name:ident, $edges:literal) => {
-        ambre_chrome::stroke_glyph!(
-            pub(crate) $name,
-            concat!(
-                r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke-width="1.3" stroke-dasharray="1.2 2.4" opacity=".5" />"#,
-                $edges
-            )
-        );
-    };
-}
-
-border_glyph!(
-    BORDER_ALL,
-    r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" />"#
-);
-border_glyph!(BORDER_INNER, r#"<path d="M4 12h16 M12 4v16" />"#);
-// The mockup draws no inner horizontal and no inner vertical preset: these two
-// take the one line of `bd_in` each.
-border_glyph!(BORDER_INNER_HORIZONTAL, r#"<path d="M4 12h16" />"#);
-border_glyph!(BORDER_INNER_VERTICAL, r#"<path d="M12 4v16" />"#);
-border_glyph!(BORDER_OUTER, r#"<path d="M4 4h16v16H4z" />"#);
-border_glyph!(BORDER_TOP, r#"<path d="M4 4h16" />"#);
-border_glyph!(BORDER_BOTTOM, r#"<path d="M4 20h16" />"#);
-border_glyph!(BORDER_LEFT, r#"<path d="M4 4v16" />"#);
-border_glyph!(BORDER_RIGHT, r#"<path d="M20 4v16" />"#);
-// No border draws the grid alone at full opacity: at half opacity it reads
-// as an empty button.
-ambre_chrome::stroke_glyph!(
-    pub(crate) BORDER_NONE,
-    r#"<path d="M4 4h16v16H4z M4 12h16 M12 4v16" stroke-width="1.3" stroke-dasharray="1.2 2.4" />"#
-);
+// of `research/mockups/shared-chrome.html`. The border glyphs live with the
+// shared cell controls (`ambre_chrome::cell`).
 
 ambre_chrome::stroke_glyph!(
     /// Group thousands: a one, a gap, then three zeros, drawn as the zeros

@@ -146,8 +146,10 @@ variant, so no stored byte moves (`CHROME-638`).
 `2-Trame/features/ambre-spec-trame-cell-styles.md section 3`. The resolver states it once for both
 applications (`CHROME-637`). A region resolves its perimeter on its whole span (`CHROME-645`).
 
-**Code:** the controls live today in `crates/ambre-trame/src/chrome/panel.rs` and
-`crates/ambre-trame/src/chrome/popovers/style.rs`. They move to the toolkit with this story.
+**Code:** the values in `crates/ambre-core/src/cell.rs`, the resolver in
+`crates/ambre-bus/src/app/grid.rs`, and the borders and alignment controls in
+`crates/ambre-chrome/src/cell/`. Trame mounts them from `crates/ambre-trame/src/chrome/panel.rs`. The
+fill and the merge rows stay in Trame until Prose mounts the section.
 
 ---
 

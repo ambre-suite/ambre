@@ -451,22 +451,6 @@ pub const SORT_FILTER_COMMANDS: [StaticKey<Commands>; 7] = [
     cmd::CLEAR_FILTER,
 ];
 
-/// The presets of the grid of borders, in order: all, inner, outer, clear,
-/// top, bottom, left and right (`CHROME-416`).
-pub const BORDER_GRID: [crate::message::BorderPreset; 8] = {
-    use crate::message::BorderPreset;
-    [
-        BorderPreset::All,
-        BorderPreset::Inner,
-        BorderPreset::Outline,
-        BorderPreset::None,
-        BorderPreset::Top,
-        BorderPreset::Bottom,
-        BorderPreset::Left,
-        BorderPreset::Right,
-    ]
-};
-
 /// The choices of the wrap list of the cell section, in order: overflow,
 /// wrap, then clip (`CHROME-399`, `CHROME-418`).
 pub const WRAPS: [ambre_core::Wrapping; 3] = [
