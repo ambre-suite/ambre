@@ -21,6 +21,7 @@ fn a_form_written_by_the_module_reads_back_through_it() {
             styled: OwnStyle::Plain,
             runs: vec![IrRun::plain("hello")],
             format: Default::default(),
+            drop_cap: None,
         }],
         ..ProseIr::default()
     };
@@ -55,6 +56,7 @@ fn a_form_written_as_an_odt_by_the_module_reads_back_through_it() {
             styled: OwnStyle::Plain,
             runs: vec![IrRun::plain("hello")],
             format: Default::default(),
+            drop_cap: None,
         }],
         ..ProseIr::default()
     };

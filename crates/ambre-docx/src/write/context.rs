@@ -236,6 +236,13 @@ impl Context {
         default_style: Option<&str>,
         mark: &dyn Fn(&mut XmlWriter),
     ) {
+        // Word frames the letter of a drop cap in a paragraph of its own,
+        // ahead of the paragraph of the rest.
+        if let Some(framed) = crate::drop_cap::framed(paragraph) {
+            self.paragraph(xml, &framed.letter, default_style, mark);
+            self.paragraph(xml, &framed.rest, default_style, &|_| {});
+            return;
+        }
         self.paragraphs += 1;
         let id = paragraph_id(self.paragraphs);
         xml.open("w:p", &[("w14:paraId", &id), ("w14:textId", &id)]);
@@ -270,12 +277,18 @@ impl Context {
             || !paragraph.tabs.is_empty()
             || formatted
             || marked
+            || paragraph.drop_cap.is_some()
         {
             xml.open("w:pPr", &[]);
             if let Some(style) = &style {
                 xml.empty("w:pStyle", &[("w:val", style)]);
             }
             super::styles::keeps(xml, &format);
+            // The schema orders `w:framePr` after the keeps and before the
+            // widow control.
+            if let Some(cap) = &paragraph.drop_cap {
+                write_frame(xml, cap);
+            }
             super::styles::widow_control(xml, &format);
             if let Some(list) = &paragraph.list {
                 self.list(xml, list);
@@ -446,4 +459,26 @@ fn write_tabs(xml: &mut XmlWriter, tabs: &[crate::model::TabStop]) {
         xml.empty("w:tab", &attrs);
     }
     xml.close("w:tabs");
+}
+
+/// The `w:framePr` of the letter of a drop cap
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
+fn write_frame(xml: &mut XmlWriter, cap: &crate::model::DropCap) {
+    let place = match cap.position {
+        crate::model::DropCapPosition::Dropped => "drop",
+        crate::model::DropCapPosition::InMargin => "margin",
+    };
+    let lines = cap.lines.get().to_string();
+    let space = twips(cap.distance);
+    xml.empty(
+        "w:framePr",
+        &[
+            ("w:dropCap", place),
+            ("w:lines", &lines),
+            ("w:hSpace", &space),
+            ("w:wrap", "around"),
+            ("w:vAnchor", "text"),
+            ("w:hAnchor", "text"),
+        ],
+    );
 }

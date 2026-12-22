@@ -9,11 +9,12 @@ use ambre_docx::model::{
 use crate::read::parts::MAX_CHAIN;
 use crate::read::points;
 use crate::read::state::{
-    Change, ChangeKind, Expansion, Family, ListLevel, Reader, RunProps, StyleDef,
+    Change, ChangeKind, DeclaredDropCap, Expansion, Family, ListLevel, Reader, RunProps, StyleDef,
 };
 use crate::read::values::{alignment, break_kind, decode_name, hex_color, odf_date};
 use crate::xml::{Element, Ns};
 use ambre_core::Flag as _;
+use ambre_core::{Bounded, PrintLength};
 
 impl Reader {
     pub(super) fn read_styles(&mut self, root: &Element) {
@@ -79,6 +80,7 @@ impl Reader {
                         .and_then(|level| level.parse().ok()),
                     align: pick("text-align").and_then(alignment),
                     tabs: paragraph.and_then(tab_stops),
+                    drop_cap: paragraph.and_then(drop_cap),
                     list_style: style
                         .attr(Ns::Style, "list-style-name")
                         .filter(|name| !name.is_empty())
@@ -262,6 +264,43 @@ impl Reader {
             author: change.author.clone(),
             date: change.date,
         }
+    }
+}
+
+/// The drop cap of a style's paragraph properties, `None` when it declares
+/// none. A letter of `style:length` past 1 is held to one letter, as Word
+/// draws one (`features/ambre-spec-prose-drop-caps.md section 3`).
+fn drop_cap(paragraph: &Element) -> Option<DeclaredDropCap> {
+    use ambre_docx::model::{DropCap, DropCapLines, DropCapPosition};
+    let declared = paragraph.child(Ns::Style, "drop-cap")?;
+    // ODF spans one line and one letter unless the style says more.
+    let spanned = declared
+        .attr(Ns::Style, "lines")
+        .map_or(Some(1), |lines| lines.trim().parse::<u32>().ok())?;
+    let letters = declared.attr(Ns::Style, "length").map(str::trim);
+    if spanned < 2 || letters == Some("0") {
+        return Some(DeclaredDropCap::Off);
+    }
+    let lines = u8::try_from(spanned)
+        .ok()
+        .and_then(Bounded::<DropCapLines>::new)
+        .unwrap_or(Bounded::<DropCapLines>::MAX);
+    let spaced = declared
+        .attr(Ns::Style, "distance")
+        .and_then(points)
+        .unwrap_or(PrintLength::ZERO);
+    let distance = ambre_docx::drop_cap::held_distance(spaced);
+    let cap = DropCap {
+        position: DropCapPosition::Dropped,
+        lines,
+        font: None,
+        distance,
+    };
+    let one_letter = letters.is_none_or(|length| length == "1");
+    if one_letter && u32::from(lines.get()) == spanned && distance == spaced {
+        Some(DeclaredDropCap::Exact(cap))
+    } else {
+        Some(DeclaredDropCap::Held(cap))
     }
 }
 

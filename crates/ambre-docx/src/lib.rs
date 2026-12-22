@@ -15,6 +15,7 @@
 
 /// The constructs a reader names in its report.
 pub mod construct;
+pub mod drop_cap;
 /// The document the reader builds and the writer walks.
 pub mod model;
 #[cfg(feature = "codec")]

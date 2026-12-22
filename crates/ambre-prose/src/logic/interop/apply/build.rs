@@ -49,6 +49,9 @@ pub(in crate::logic) enum ImportOp {
         runs: Vec<MarkedRun>,
         /// The tab stops the block carries (`PROSE-FEAT-353`).
         tabs: Vec<crate::message::TabStop>,
+        /// The drop cap the block's letter draws
+        /// (`features/ambre-spec-prose-drop-caps.md section 3`).
+        drop_cap: Option<crate::message::DropCap>,
         /// The named style the block carries (`PROSE-FEAT-020`).
         style: Option<crate::message::StyleId>,
         /// The paragraph properties the block sets of its own, written over
@@ -206,6 +209,7 @@ impl Builder<'_, '_> {
                 runs,
                 tabs,
                 format,
+                drop_cap,
             } => {
                 // A title or a quote the form flags is a look lost, and named
                 // (`PROSE-IO-087`).
@@ -217,12 +221,14 @@ impl Builder<'_, '_> {
                 let named = self.styles.paragraph(style.as_ref());
                 if let Some(ImportOp::Block {
                     tabs: held,
+                    drop_cap: cap,
                     style: carried,
                     paragraph,
                     ..
                 }) = ops.get_mut(index.to_usize())
                 {
                     held.clone_from(tabs);
+                    cap.clone_from(drop_cap);
                     *carried = named;
                     *paragraph = super::styles::paragraph_of(format);
                 }
@@ -379,6 +385,7 @@ impl Builder<'_, '_> {
             init,
             runs,
             tabs: Vec::new(),
+            drop_cap: None,
             style: None,
             paragraph: crate::message::ParagraphStyle::default(),
         });

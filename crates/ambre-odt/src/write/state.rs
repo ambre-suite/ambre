@@ -1,10 +1,12 @@
 //! The writer and its walk of the blocks: paragraphs, lists and tables.
 
 use ambre_core::{Payload, Rgb};
+use ambre_docx::WordConstruct;
 use ambre_docx::model::{
-    Block, BreakKind, Inline, ListKind, Paragraph, ParagraphRole, Revision, RowRole, Table,
-    VerticalMerge, WordDocument, WordId,
+    Block, BreakKind, DropCap, DropCapPosition, Inline, ListKind, Paragraph, ParagraphRole,
+    Revision, RowRole, Table, VerticalMerge, WordDocument, WordId,
 };
+use ambre_docx::report::{Outcome, WordReport};
 use ambre_opc::PartBytes;
 
 use crate::write::inlines::TextState;
@@ -27,6 +29,9 @@ pub(super) struct Writer<'a> {
     pub(super) pictures: Vec<(String, &'static str, Payload<PartBytes>)>,
     /// Each list written, with the Word list it holds and its `xml:id`.
     lists: Vec<(WordId<ambre_docx::model::ListInstance>, String)>,
+    /// What the format holds no place for, written as the nearest thing it
+    /// holds.
+    pub(super) report: WordReport,
 }
 
 impl<'a> Writer<'a> {
@@ -52,6 +57,7 @@ impl<'a> Writer<'a> {
             next_note: (0, 0),
             pictures: Vec::new(),
             lists: Vec::new(),
+            report: WordReport::default(),
         }
     }
 
@@ -193,7 +199,19 @@ impl<'a> Writer<'a> {
         if pieces.len() > 1 && pieces.first().is_some_and(|(_, p)| p.is_empty()) {
             pieces.remove(0);
         }
-        for (before, inlines) in pieces {
+        // OpenDocument draws a letter inside the text alone: a letter in the
+        // margin leaves as a dropped one.
+        let drop_cap = paragraph.drop_cap.clone().map(|cap| {
+            if cap.position == DropCapPosition::InMargin {
+                self.report
+                    .record(WordConstruct::DropCap, Outcome::Approximated);
+            }
+            DropCap {
+                position: DropCapPosition::Dropped,
+                ..cap
+            }
+        });
+        for (at, (before, inlines)) in pieces.into_iter().enumerate() {
             let style = self.styles.paragraph(ParagraphStyle {
                 parent: parent.clone(),
                 format: ambre_docx::model::ParagraphFormat {
@@ -201,6 +219,8 @@ impl<'a> Writer<'a> {
                     ..paragraph.format
                 },
                 tabs: paragraph.tabs.clone(),
+                // The letter opens the first piece alone.
+                drop_cap: drop_cap.clone().filter(|_| at == 0),
                 before,
             });
             let mut xml = XmlWriter::fragment();

@@ -379,6 +379,9 @@ pub enum IrBlock {
         /// The alignment, the indents, the spacing and the line spacing the
         /// paragraph sets of its own, its named style's left out.
         format: ambre_docx::model::ParagraphFormat,
+        /// The drop cap the first letter of the paragraph draws
+        /// (`features/ambre-spec-prose-drop-caps.md section 3`).
+        drop_cap: Option<crate::DropCap>,
     },
     /// The level is the stored one, unclamped (`PROSE-FEAT-091`).
     Heading {
@@ -435,6 +438,7 @@ impl std::fmt::Debug for IrBlock {
                 runs,
                 tabs,
                 format,
+                drop_cap,
             } => f
                 .debug_struct("Paragraph")
                 .field("styled", styled)
@@ -442,6 +446,7 @@ impl std::fmt::Debug for IrBlock {
                 .field("runs", runs)
                 .field("tabs", tabs)
                 .field("format", format)
+                .field("drop_cap", drop_cap)
                 .finish(),
             Self::Heading {
                 level,

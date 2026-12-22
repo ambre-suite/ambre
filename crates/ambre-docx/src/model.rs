@@ -136,9 +136,11 @@ pub struct Paragraph {
     pub tabs: Vec<TabStop>,
     /// Whether the paragraph stands in a text frame, `w:framePr`.
     pub placement: Placement,
-    /// The drop cap the frame of the paragraph draws, `w:framePr/@w:dropCap`
-    /// (`features/ambre-spec-prose-drop-caps.md section 3`). Word frames the
-    /// letter in a paragraph of its own, ahead of the text it starts.
+    /// The drop cap of the paragraph (`features/ambre-spec-prose-drop-caps.md
+    /// section 3`). In a framed paragraph it is `w:framePr/@w:dropCap`, and
+    /// the paragraph holds the letter alone, ahead of the text it starts. In
+    /// the flow, the paragraph draws its own first letter, and the Word
+    /// writer frames it ([`crate::drop_cap`]).
     pub drop_cap: Option<DropCap>,
     pub inlines: Vec<Inline>,
 }

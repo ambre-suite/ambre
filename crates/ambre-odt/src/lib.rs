@@ -34,4 +34,4 @@ mod package;
 pub use ambre_docx::model::WordDocument;
 pub use error::OdtError;
 #[cfg(feature = "codec")]
-pub use package::{Decoded, read, write};
+pub use package::{Decoded, Encoded, read, write, write_reported};

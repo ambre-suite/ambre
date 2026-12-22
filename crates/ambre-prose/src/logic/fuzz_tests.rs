@@ -11,6 +11,7 @@ fn paragraph(text: &str) -> IrBlock {
         }],
         tabs: Vec::new(),
         format: Default::default(),
+        drop_cap: None,
     }
 }
 

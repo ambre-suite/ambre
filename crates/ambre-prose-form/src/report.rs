@@ -90,6 +90,22 @@ impl FormReport {
         }
     }
 
+    /// Count each entry of a Word codec's report, in its own words.
+    pub fn absorb(&mut self, report: &ambre_docx::WordReport) {
+        for entry in report.entries() {
+            let outcome = match entry.outcome {
+                ambre_docx::Outcome::Carried => FormOutcome::Carried,
+                ambre_docx::Outcome::Approximated => FormOutcome::Approximated,
+                ambre_docx::Outcome::Dropped => FormOutcome::Dropped,
+            };
+            self.record(
+                FormConstruct::Word(entry.construct),
+                outcome,
+                Count::new(entry.count.get()),
+            );
+        }
+    }
+
     /// A construct the format has no syntax for, dropped (`PROSE-IO-004`).
     pub fn unsupported(&mut self, feature: UnsupportedFeature) {
         self.record(FormConstruct::Feature(feature), FormOutcome::Dropped, ONE);

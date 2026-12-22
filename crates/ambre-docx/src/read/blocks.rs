@@ -6,8 +6,9 @@ use ambre_core::{Bounded, Flag as _, PrintLength};
 use crate::DocxError;
 use crate::construct::WordConstruct;
 use crate::model::{
-    Alignment, Block, GridSpan, Inline, ListDepth, ListKind, ListMembership, Paragraph,
-    ParagraphRole, RowRole, Table, TableCell, TableRow, TableRules, VerticalMerge, WordId,
+    Alignment, Block, DropCap, DropCapLines, DropCapPosition, GridSpan, Inline, ListDepth,
+    ListKind, ListMembership, Paragraph, ParagraphRole, RowRole, Table, TableCell, TableRow,
+    TableRules, VerticalMerge, WordId,
 };
 use crate::opc::Package;
 use crate::read::package::PartContext;
@@ -235,7 +236,49 @@ impl Reader {
             &mut state,
             &mut paragraph.inlines,
         )?;
+        paragraph.drop_cap = properties
+            .and_then(|p| p.child(Ns::W, "framePr"))
+            .and_then(|frame| self.drop_cap(frame, &paragraph.inlines));
         Ok(paragraph)
+    }
+
+    /// The drop cap a frame draws, `w:dropCap` `drop` or `margin`, in the
+    /// family of the first run of the letter. A span of lines outside 2 to 5
+    /// and a distance outside 0 to 72 points are held to their range, and
+    /// reported approximated (`features/ambre-spec-prose-drop-caps.md
+    /// section 3`).
+    fn drop_cap(&mut self, frame: &Element, inlines: &[Inline]) -> Option<DropCap> {
+        let position = match frame.w_attr("dropCap")? {
+            "drop" => DropCapPosition::Dropped,
+            "margin" => DropCapPosition::InMargin,
+            _ => return None,
+        };
+        let spanned: i64 = frame
+            .w_attr("lines")
+            .and_then(|lines| lines.trim().parse().ok())
+            .unwrap_or(3);
+        let lines = Bounded::<DropCapLines>::new(u8::try_from(spanned).unwrap_or(u8::MAX))
+            .unwrap_or(if spanned < 2 {
+                Bounded::<DropCapLines>::MIN
+            } else {
+                Bounded::<DropCapLines>::MAX
+            });
+        let spaced = twips(frame.w_attr("hSpace")).unwrap_or(PrintLength::ZERO);
+        let distance = crate::drop_cap::held_distance(spaced);
+        if i64::from(lines.get()) != spanned || distance != spaced {
+            self.report
+                .record(WordConstruct::DropCap, Outcome::Approximated);
+        }
+        let font = inlines.iter().find_map(|inline| match inline {
+            Inline::Run(run) => Some(run.format.font.as_deref()),
+            _ => None,
+        });
+        Some(DropCap {
+            position,
+            lines,
+            font: font.flatten().map(ambre_core::FontFamily::from_label),
+            distance,
+        })
     }
 
     /// The style a paragraph names, and whether it asks for contextual

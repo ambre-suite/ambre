@@ -39,6 +39,7 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
                     runs,
                     tabs: Vec::new(),
                     format: Default::default(),
+                    drop_cap: None,
                 });
                 continue;
             }

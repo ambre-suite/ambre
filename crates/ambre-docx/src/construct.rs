@@ -67,6 +67,9 @@ pub enum WordConstruct {
     /// A date Word wrote as a wall time with no zone, read in the zone of
     /// the importing session.
     LocalDate,
+    /// A drop cap a file holds in a form the other format has none for: a
+    /// span of lines out of range, or a letter in the margin.
+    DropCap,
 }
 
 impl WordConstruct {
@@ -103,6 +106,7 @@ impl WordConstruct {
             Self::HiddenText => "hidden text",
             Self::DoubleStrike => "double strikethrough",
             Self::LocalDate => "date with no time zone",
+            Self::DropCap => "drop cap",
         }
     }
 
@@ -139,6 +143,7 @@ impl WordConstruct {
             Self::HiddenText => "hidden texts",
             Self::DoubleStrike => "double strikethroughs",
             Self::LocalDate => "dates with no time zone",
+            Self::DropCap => "drop caps",
         }
     }
 }
