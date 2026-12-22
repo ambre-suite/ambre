@@ -5848,3 +5848,8 @@ ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit |
 ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | Pickable.label | field | String	free-text	the name of a style a person reads in a list of the edit view
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | style_label() | ret | String	free-text	the name of a style a person reads: a built-in label or a name a user typed
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | refusal_words() | ret | &'static str	free-text	the reason a person reads under the name field of a style
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | level_words() | ret | String	free-text	The words a level of the format source reads as, for the panel and the screen reader.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | points() | ret | String	free-text	A length in points as a row of the format source reads it.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | property_words() | ret | &'static str	free-text	The translated words a property of the format source reads as.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | spoken() | ret | String	free-text	The line a screen reader hears for a row of the format source.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | value_words() | ret | String	free-text	The words a value of the format source reads as.

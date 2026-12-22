@@ -257,17 +257,21 @@ pub const UPDATE_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.
 pub const RENAME_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.rename");
 /// Open the edit view of the style at the caret (`PROSE-STYLE-015`).
 pub const EDIT_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.edit");
+/// Open the Format source section of the panel (`PROSE-STYLE-023`).
+pub const SHOW_FORMAT_SOURCE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.style.source");
 /// Delete the style at the caret (`PROSE-STYLE-065`).
 pub const DELETE_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.delete");
 
 /// The style commands, each homed in the context panel and reached from the
 /// palette (`PROSE-STYLE-023`). The panel resolves each against its state.
-pub const STYLE_COMMANDS: [StaticKey<Commands>; 5] = [
+pub const STYLE_COMMANDS: [StaticKey<Commands>; 6] = [
     NEW_STYLE,
     UPDATE_STYLE,
     EDIT_STYLE,
     RENAME_STYLE,
     DELETE_STYLE,
+    SHOW_FORMAT_SOURCE,
 ];
 
 /// The two marks the context panel adds to the five of the bar.

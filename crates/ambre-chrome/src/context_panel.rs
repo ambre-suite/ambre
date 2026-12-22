@@ -302,6 +302,37 @@ pub fn show_panel() {
     }
 }
 
+thread_local! {
+    /// The section the last [`show_section`] asks to unfold. The UI thread
+    /// alone runs the panel.
+    static ASKED_SECTION: std::cell::Cell<Option<StaticKey<PanelSections>>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Open the context panel and unfold section `key`, then bring it into
+/// view. A palette command that names a folded section, such as Show the
+/// format source of Prose, calls it.
+pub fn show_section(key: StaticKey<PanelSections>) {
+    // Each panel of the page reads the ask while the event runs, so the
+    // ask ends with it.
+    ASKED_SECTION.with(|asked| asked.set(Some(key)));
+    show_panel();
+    ASKED_SECTION.with(|asked| asked.set(None));
+}
+
+/// Bring section `key` into view once the panel has drawn it.
+fn reveal(panel: NodeRef<leptos::html::Aside>, key: StaticKey<PanelSections>) {
+    request_animation_frame(move || {
+        let Some(aside) = panel.get_untracked() else {
+            return;
+        };
+        let query = format!("[data-section=\"{}\"]", key.as_str());
+        if let Ok(Some(section)) = aside.query_selector(&query) {
+            section.scroll_into_view();
+        }
+    });
+}
+
 /// Whether `chord` collapses or opens the panel.
 fn is_toggle(chord: KeyBinding) -> bool {
     shared::PANEL_TOGGLE_CHORDS.contains(&chord)
@@ -359,6 +390,17 @@ pub fn ContextPanel(
     on_cleanup(move || keys.remove());
     let shows = window_event_listener_untyped(SHOW_EVENT, move |_| {
         fold.set(Fold::Open);
+        if let Some(key) = ASKED_SECTION.with(std::cell::Cell::get) {
+            // A section the panel has not shown yet must not fold on its
+            // first showing: the ask outranks its start state.
+            seen.update_value(|s| {
+                s.insert(key);
+            });
+            folded.update(|f| {
+                f.remove(&key);
+            });
+            reveal(panel_ref, key);
+        }
         if let Some(sheet) = sheet {
             // A request keeps the sheet a format button chose, and opens a
             // closed sheet on the document.

@@ -36,11 +36,11 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-016` | `OBS` | With nothing in focus, the panel MUST show a Styles section after Default styles, one row per live style. | this spec section 4, the panel; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-291`) | `ambre_prose::tests::chrome_styles::the_styles_section_shows_one_row_per_style` -- wasm tier, one row per style with Rename and Delete | none | verified |
 | `PROSE-STYLE-017` | `OBS` | The edit view MUST draw a field the style does not set in the faint ink, with the name of the style that gives it. | this spec section 4, the edit view | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-STYLE-018` | `OBS` | The edit view of an edited built-in MUST offer Reset to built-in where another style offers Delete. | this spec section 4, the edit view | `ambre_prose::tests::chrome_styles::an_edited_built_in_offers_reset_where_a_style_offers_delete` -- wasm tier | none | verified |
-| `PROSE-STYLE-019` | `OBS` | The Format source section MUST name, for each property of the text at the caret, the level of the cascade that gives it. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-020` | `OBS` | A property that a parent of the style gives MUST name that parent after the style the block names. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-021` | `OBS` | Over a selection, the Format source section MUST read the first character of the selection. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-022` | `OBS` | Each row of the Format source section MUST expose its property, its value and its level to the accessibility tree. | this spec section 4; `features/ambre-spec-prose-accessibility.md section 3` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-023` | `OBS` | The palette MUST list each command of this document under its name, homed in the context panel. | this spec section 4, the palette; `CHROME-008` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-019` | `OBS` | The Format source section MUST name, for each property of the text at the caret, the level of the cascade that gives it. | this spec section 3, the format source | `ambre_prose::logic::format_source::tests::each_property_names_the_level_that_gives_it` -- host, direct, parent style and document default; `ambre_prose::logic::format_source::tests::a_heading_reads_its_weight_and_size_from_the_built_in` -- host, the built-in level; `ambre_prose::tests::chrome_styles::the_format_source_closes_the_panel_folded_with_one_row_per_property` -- wasm tier, the rows | none | verified |
+| `PROSE-STYLE-020` | `OBS` | A property that a parent of the style gives MUST name that parent after the style the block names. | this spec section 3, the format source | `ambre_prose::logic::format_source::tests::each_property_names_the_level_that_gives_it` -- host, a parent named after Lead; `ambre_prose::ui::format_source::tests::a_row_speaks_its_property_value_and_level` -- host, the words; `ambre_prose::tests::chrome_styles::the_format_source_closes_the_panel_folded_with_one_row_per_property` -- wasm tier, Lead from Body | none | verified |
+| `PROSE-STYLE-021` | `OBS` | Over a selection, the Format source section MUST read the first character of the selection. | this spec section 3, the format source | `ambre_prose::logic::format_source::tests::each_property_names_the_level_that_gives_it` -- host, two selections that start on different characters | none | verified |
+| `PROSE-STYLE-022` | `OBS` | Each row of the Format source section MUST expose its property, its value and its level to the accessibility tree. | this spec section 4; `features/ambre-spec-prose-accessibility.md section 3` | `ambre_prose::ui::format_source::tests::a_row_speaks_its_property_value_and_level` -- host, the line each row speaks; `ambre_prose::tests::chrome_styles::the_format_source_closes_the_panel_folded_with_one_row_per_property` -- wasm tier, a table of rows with their labels | none | verified |
+| `PROSE-STYLE-023` | `OBS` | The palette MUST list each command of this document under its name, homed in the context panel. | this spec section 4, the palette; `CHROME-008` | `ambre_prose::ui::commands::tests::the_palette_lists_each_style_command_homed_in_the_panel` -- host, the six titles and their home; `ambre_prose::tests::chrome_styles::the_palette_unfolds_the_format_source` -- wasm tier, the palette opens the section | none | verified |
 | `PROSE-STYLE-024` | `OBS` | On a phone, the format sheet MUST hold the Style section, and the edit view MUST fill the sheet. | this spec section 4, the phone; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-333`) | `ambre_app::shell::prose_phone::a_phone_sheet_holds_the_style_section_and_the_edit_view` -- wasm tier, a frame of 370 px under the shell stylesheet | none | verified |
 | `PROSE-STYLE-025` | `CONC` | A deletion concurrent with an application of the same style MUST leave both peers drawing the block in the format of the parent. | this spec section 2; this spec section 3 | `ambre_prose::logic::styles::peer_tests::two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block` | none | verified |
 | `PROSE-STYLE-026` | `CONC` | Two peers setting one field of one style to two values MUST resolve the same one. | this spec section 2; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-184`) | `ambre_prose::logic::styles::peer_tests::two_values_of_one_field_resolve_alike` | none | verified |
@@ -134,14 +134,14 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-STYLE-075` | `POST` | The clear of a direct row MUST remove that one property from every character or block of the selection. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-076` | `FRAME` | The clear MUST NOT touch another property, a style, or an anchor. | this spec section 3, the format source; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-182`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-075` | `POST` | The clear of a direct row MUST remove that one property from every character or block of the selection. | this spec section 3, the format source | `ambre_prose::logic::format_source::tests::a_clear_takes_one_direct_property_off_the_selection` -- host, a mark and an indent over two blocks; `ambre_prose::tests::chrome_styles::the_clear_of_a_direct_row_asks_to_take_its_property_off` -- wasm tier, the direct row alone | none | verified |
+| `PROSE-STYLE-076` | `FRAME` | The clear MUST NOT touch another property, a style, or an anchor. | this spec section 3, the format source; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-182`) | `ambre_prose::logic::format_source::tests::a_clear_takes_one_direct_property_off_the_selection` -- host, the bold, the style, the sheet and the text stay | none | verified |
 
 * **Budget.** The named-styles row of `ambre-spec-budgets.md section 6` bounds the read
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 57 `verified`, 21 `unimplemented`. Every row is unbuilt and lands with its
+* **Verification.** 64 `verified`, 14 `unimplemented`. Every row is unbuilt and lands with its
   Story.
 
 ---
@@ -272,9 +272,9 @@ section 2`). The palette reaches each of them; the context menu gains none, so `
 
 **The panel.** Over a caret or a selection, the Paragraph style section becomes Style. It holds
 the style list, then three text actions: New style, Update to match and Edit style
-(`PROSE-STYLE-015`). A folded Format source section closes the panel. With nothing in focus, a
-Styles section follows Default styles. Each row holds a live style, its preview and a menu of
-Edit, Rename and Delete (`PROSE-STYLE-016`).
+(`PROSE-STYLE-015`). A folded Format source section closes the text sections, before the page
+of a caret. With nothing in focus, a Styles section follows Default styles. Each row holds a live
+style, its preview and a menu of Edit, Rename and Delete (`PROSE-STYLE-016`).
 
 **The style list.** A dropdown with a preview, rule 2 of the mockup. Each name is drawn in its own
 format, as Word's gallery and LibreOffice's sidebar draw it (`PROSE-STYLE-012`). Built-ins come

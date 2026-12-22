@@ -11189,3 +11189,51 @@ body {
     opacity: 0.6;
     cursor: default;
 }
+
+/* The Format source section of Prose
+   (`features/ambre-spec-prose-style-management.md section 3`): one row per
+   property, its value, the level that gives it, then the clear of a direct
+   row, an icon button of the frame. A direct level takes the accent; a style name is a quiet button that
+   opens the style. */
+.ambre-prose-source {
+    display: grid;
+    grid-template-columns: minmax(64px, auto) 1fr auto auto;
+    gap: 2px 8px;
+    align-items: center;
+    font-size: var(--font-small);
+}
+.ambre-prose-source-row {
+    display: contents;
+}
+.ambre-prose-source-row > span:first-child {
+    color: var(--text-dim);
+}
+.ambre-prose-source-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ambre-prose-source-level {
+    font: inherit;
+    font-size: var(--font-xs);
+    color: var(--text);
+    background: none;
+    border: 0;
+    padding: 0;
+    white-space: nowrap;
+    text-align: left;
+}
+button.ambre-prose-source-level {
+    cursor: pointer;
+    text-decoration: underline dotted var(--text-faint);
+}
+.ambre-prose-source-level[data-direct] {
+    color: var(--accent);
+    font-weight: 600;
+}
+.ambre-prose-style-error {
+    margin: 4px 0 0;
+    font-size: var(--font-xs);
+    color: var(--error);
+}

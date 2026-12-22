@@ -36,6 +36,8 @@ pub mod picture;
 mod presence;
 /// The refusals and errors a command answers with.
 mod refusal;
+/// The format source of the text at the caret.
+mod source;
 /// The values of the style commands.
 mod style;
 /// The vertical alignment and the border of a table cell.
@@ -72,6 +74,7 @@ pub use picture::{
 };
 pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
 pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
+pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use style::{ParagraphField, StyleEdit, StyleRefusal, StyleShown};
 pub use table::{CellBorder, VAlign};
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};

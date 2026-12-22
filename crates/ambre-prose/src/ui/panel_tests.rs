@@ -32,13 +32,15 @@ fn the_head_names_the_caret_and_its_paragraph_or_nothing_in_focus() {
 /// each kind, in order, and the two that start folded.
 #[test]
 fn each_kind_shows_its_sections_in_the_order_of_the_mockup() {
-    let text = [PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS];
+    let source = crate::ui::format_source::FORMAT_SOURCE;
+    let text = [PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, source];
     assert_eq!(PanelKind::Text.sections(), &text);
     assert_eq!(
-        PanelKind::Caret.sections()[..4],
+        PanelKind::Caret.sections()[..5],
         text,
         "a caret shows the text sections"
     );
+    assert!(PanelKind::Text.folds_first(source) && PanelKind::Caret.folds_first(source));
     assert_eq!(PanelKind::Caret.sections().last(), Some(&PAGE_AT_CARET));
     assert!(
         !PanelKind::Text.sections().contains(&PAGE)

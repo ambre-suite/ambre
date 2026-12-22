@@ -16,7 +16,7 @@ use ambre_prose::chrome::{self, ProseSignals};
 use ambre_prose::logic::document::sheet::StyleKind;
 use ambre_prose::message::{SelectionValues, StyleChoice, StyleId};
 use ambre_prose::ui::commands::{
-    BOLD, DELETE_STYLE, EDIT_STYLE, NEW_STYLE, RENAME_STYLE, UPDATE_STYLE,
+    BOLD, DELETE_STYLE, EDIT_STYLE, NEW_STYLE, RENAME_STYLE, SHOW_FORMAT_SOURCE, UPDATE_STYLE,
 };
 use ambre_prose::ui::panel::{TextSelected, TextValue};
 use ambre_prose::ui::style_list::{STYLES, StylePanel};
@@ -381,5 +381,138 @@ async fn a_taken_name_stays_in_the_field_with_its_reason() {
         .unwrap()
         .and_then(|p| p.text_content());
     assert_eq!(reason.as_deref(), Some("Another style has this name."));
+    root.remove();
+}
+
+/// A reading of the first character: a direct bold, and a space after that
+/// Body gives Lead.
+fn source_rows() -> Vec<ambre_prose::message::SourceRow> {
+    use ambre_prose::message::{
+        MarkKey, ParagraphField, ParagraphStyle, SourceLevel, SourceProperty, SourceRow,
+        SourceValue,
+    };
+    vec![
+        SourceRow {
+            property: SourceProperty::Mark(MarkKey::new("b".to_owned())),
+            value: SourceValue::Mark(None),
+            level: SourceLevel::Direct,
+        },
+        SourceRow {
+            property: SourceProperty::Paragraph(ParagraphField::SpaceAfter),
+            value: SourceValue::Paragraph(ParagraphStyle {
+                space_after: Some(ambre_core::PrintLength::<ambre_core::Pt>::new(9.0)),
+                ..ParagraphStyle::default()
+            }),
+            level: SourceLevel::ParagraphStyle {
+                style: StyleId::new("u:1".to_owned()),
+                giver: Some(StyleId::new("body".to_owned())),
+            },
+        },
+    ]
+}
+
+/// The panel over a selection whose reading carries [`source_rows`].
+fn signals_with_source() -> ProseSignals {
+    let signals = signals_over(TextSelected::Held);
+    signals.toolbar.update(|bar| {
+        bar.active = Some(ambre_prose::message::ActiveMarks {
+            source: source_rows(),
+            ..ambre_prose::message::ActiveMarks::default()
+        });
+    });
+    signals
+}
+
+fn source_section(root: &web_sys::Element) -> web_sys::Element {
+    root.query_selector("[data-section=\"prose.format_source\"]")
+        .unwrap()
+        .expect("the Format source section shows")
+}
+
+/// `PROSE-STYLE-019`, `PROSE-STYLE-020`, `PROSE-STYLE-022`: a folded Format
+/// source section closes the panel. Each row is a row of a table, which
+/// speaks its property, its value and its level. A parent that gives a
+/// property follows the style the text names.
+#[wasm_bindgen_test]
+async fn the_format_source_closes_the_panel_folded_with_one_row_per_property() {
+    let signals = signals_with_source();
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root).last().map(String::as_str),
+        Some("Format source")
+    );
+    let section = source_section(&root);
+    assert_eq!(
+        section.get_attribute("data-folded").as_deref(),
+        Some("true")
+    );
+    let table = section
+        .query_selector("[role=table]")
+        .unwrap()
+        .expect("a table");
+    let rows = table.query_selector_all("[role=row]").unwrap();
+    let spoken: Vec<_> = (0..rows.length())
+        .filter_map(|i| {
+            rows.item(i)?
+                .dyn_into::<web_sys::Element>()
+                .ok()?
+                .get_attribute("aria-label")
+        })
+        .collect();
+    assert_eq!(
+        spoken,
+        ["Bold: on, Direct", "Space after: 9 pt, Lead from Body"]
+    );
+    assert!(ambre_chrome::unreached_controls(&root).is_empty());
+    root.remove();
+}
+
+/// `PROSE-STYLE-023`: the palette's Show the format source opens the panel
+/// on the section, unfolded.
+#[wasm_bindgen_test]
+async fn the_palette_unfolds_the_format_source() {
+    let signals = signals_with_source();
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    assert!(reaches(&root, SHOW_FORMAT_SOURCE));
+    signals.style_ask.set(Some(SHOW_FORMAT_SOURCE));
+    leptos::task::tick().await;
+    assert_eq!(
+        source_section(&root)
+            .get_attribute("data-folded")
+            .as_deref(),
+        Some("false")
+    );
+    root.remove();
+}
+
+/// `PROSE-STYLE-075`: the direct row alone carries a clear, which asks to
+/// take that property off the selection.
+#[wasm_bindgen_test]
+async fn the_clear_of_a_direct_row_asks_to_take_its_property_off() {
+    let signals = signals_with_source();
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    let section = source_section(&root);
+    let clears = section
+        .query_selector_all("button.ambre-prose-source-clear")
+        .unwrap();
+    assert_eq!(clears.length(), 1, "the direct row alone");
+    clears
+        .item(0)
+        .unwrap()
+        .dyn_into::<web_sys::HtmlElement>()
+        .unwrap()
+        .click();
+    leptos::task::tick().await;
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::ClearSource(
+            ambre_prose::message::SourceProperty::Mark(ambre_prose::message::MarkKey::new(
+                "b".to_owned()
+            ))
+        ))
+    );
     root.remove();
 }

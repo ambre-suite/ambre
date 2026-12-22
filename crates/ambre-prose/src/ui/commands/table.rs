@@ -608,6 +608,16 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: SHOW_FORMAT_SOURCE,
+        title: ambre_commands::words!("Show the format source", "Afficher la source du format"),
+        icon: Some(StaticKey::<Icons>::new("style-source")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
         id: EDIT_STYLE,
         title: ambre_commands::words!("Edit style", "Modifier le style"),
         icon: Some(StaticKey::<Icons>::new("style-edit")),

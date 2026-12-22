@@ -236,6 +236,11 @@ impl fmt::Debug for ProseCommand {
             Self::RenameStyle { style, name } => fields!("RenameStyle", style, name),
             Self::DeleteStyle { style } => fields!("DeleteStyle", style),
             Self::ReadStyle { style } => fields!("ReadStyle", style),
+            Self::ClearSourceProperty {
+                anchor,
+                focus,
+                property,
+            } => fields!("ClearSourceProperty", anchor, focus, property),
             Self::IndentSelection {
                 anchor,
                 focus,
@@ -393,6 +398,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::UpdateStyleToMatch { .. }
             | Self::RenameStyle { .. }
             | Self::DeleteStyle { .. }
+            | Self::ClearSourceProperty { .. }
             | Self::ReadStyle { .. }
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
@@ -525,6 +531,7 @@ impl ProseCommand {
             Self::RetryImageLoad { .. } => "asking for the picture again",
             Self::CountWords => "counting the words",
             Self::ReadStyle { .. } => "reading the style",
+            Self::ClearSourceProperty { .. } => "clearing the property",
             Self::ShowPages { .. } => "showing the pages",
             Self::ShowBlock { .. } => "showing the block",
             Self::FlowWidth { .. } => "reflowing the view",

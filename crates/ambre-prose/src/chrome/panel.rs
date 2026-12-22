@@ -687,6 +687,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         icondata::LuALargeSmall,
                         defaults_section,
                     ),
+                    k if k == crate::ui::format_source::FORMAT_SOURCE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Format source", "Source du format"),
+                        icondata::LuLayers,
+                        move || super::panel_format_source::source_section(signals, values),
+                    ),
                     k if k == panel::SUGGESTION => PanelSection::new(
                         k,
                         ambre_commands::tr!("Suggestion", "Suggestion"),

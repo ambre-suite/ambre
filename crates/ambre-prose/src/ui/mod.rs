@@ -26,6 +26,8 @@ pub(crate) mod draft;
 pub mod fling;
 /// The flow a narrow canvas reads, its lines broken to its width.
 pub mod flow;
+/// The words of the rows of the Format source section.
+pub mod format_source;
 /// The inline highlights a block paint carries.
 mod highlight;
 /// From a point on the canvas to a place in the text.

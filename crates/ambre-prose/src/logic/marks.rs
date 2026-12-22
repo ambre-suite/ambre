@@ -248,6 +248,7 @@ impl ProseState {
         let mut marks = fold.finish();
         marks.values.styles = super::styles::style_choices(&sheet);
         marks.values.matchable = self.matchable(anchor, focus);
+        marks.source = self.format_source(anchor, focus);
         (marks.values.used_inks, marks.values.used_highlights) = self.used_colours();
         (marks.values.used_bullets, marks.values.used_numberings) = self.used_markers();
         let mut outcome = ProseOutcome::nothing();
@@ -714,6 +715,7 @@ impl MarkFold {
             subscript,
             link: self.link.flatten(),
             values: self.values.finish(),
+            source: Vec::new(),
         }
     }
 }

@@ -465,6 +465,11 @@ impl ProseUiState {
                 kind,
             }),
             TextValue::UpdateStyle => Some(ProseCommand::UpdateStyleToMatch { anchor, focus }),
+            TextValue::ClearSource(property) => Some(ProseCommand::ClearSourceProperty {
+                anchor,
+                focus,
+                property,
+            }),
             TextValue::CharacterStyle(style) => {
                 mark(MarkRoot::CharStyle, style.map(|id| id.as_str().to_owned()))
             }

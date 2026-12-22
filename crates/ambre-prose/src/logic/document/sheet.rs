@@ -211,6 +211,16 @@ impl StyleSheet {
     /// [`MAX_STYLE_DEPTH`] and at a style it met already (`PROSE-FEAT-365`).
     #[must_use]
     pub fn chain(&self, id: &StyleId) -> Vec<&NamedStyle> {
+        self.named_chain(id)
+            .into_iter()
+            .map(|(_, style)| style)
+            .collect()
+    }
+
+    /// [`Self::chain`], each style beside the id the walk named it by. The
+    /// entry that takes the place of a built-in goes by the built-in's name.
+    #[must_use]
+    pub fn named_chain(&self, id: &StyleId) -> Vec<(StyleId, &NamedStyle)> {
         let mut out = Vec::new();
         let mut seen = BTreeSet::new();
         let mut next = Some(id.clone());
@@ -219,14 +229,14 @@ impl StyleSheet {
                 break;
             }
             if let Some(built_in) = BuiltInStyle::of(&current) {
-                out.extend(self.override_of(built_in));
+                out.extend(self.override_of(built_in).map(|style| (current, style)));
                 break;
             }
             let Some(style) = self.styles.get(&current) else {
                 break;
             };
             if !style.is_deleted() {
-                out.push(style);
+                out.push((current.clone(), style));
             }
             next.clone_from(&style.based_on);
         }
@@ -341,9 +351,7 @@ pub fn styled_marks(
     paragraph: Option<&StyleId>,
     sheet: &StyleSheet,
 ) -> StyleMarks {
-    let character = inline
-        .get(crate::message::mark::MarkRoot::CharStyle.as_str())
-        .map(|value| StyleId::new(value.as_str().to_owned()));
+    let character = character_style_of(inline);
     let mut out = paragraph.map(|id| sheet.marks_of(id)).unwrap_or_default();
     if let Some(id) = character.as_ref() {
         out.extend(sheet.marks_of(id));
@@ -354,6 +362,14 @@ pub fn styled_marks(
             .map(|(key, value)| (key.clone(), value.clone())),
     );
     out
+}
+
+/// The character style a run names: the value of its `cs` mark.
+#[must_use]
+pub fn character_style_of(inline: &StyleMarks) -> Option<StyleId> {
+    inline
+        .get(crate::message::mark::MarkRoot::CharStyle.as_str())
+        .map(|value| StyleId::new(value.as_str().to_owned()))
 }
 
 /// Read every entry of `styles`. A document that never reached the root reads

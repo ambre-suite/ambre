@@ -377,6 +377,11 @@ impl ProseState {
                 self.with_style_values(outcome, &style)
             }
             ProseCommand::ReadStyle { style } => self.read_style(&style),
+            ProseCommand::ClearSourceProperty {
+                anchor,
+                focus,
+                property,
+            } => self.clear_source_property(anchor, focus, &property),
             ProseCommand::DeleteStyle { style } => self.delete_style(&style),
             ProseCommand::IndentSelection {
                 anchor,

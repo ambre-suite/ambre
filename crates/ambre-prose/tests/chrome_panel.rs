@@ -664,7 +664,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Style", "Text", "Paragraph", "Actions"].map(str::to_owned),
+        ["Style", "Text", "Paragraph", "Actions", "Format source"].map(str::to_owned),
         "a selection shows no page section"
     );
     assert_eq!(
@@ -971,7 +971,15 @@ async fn a_caret_shows_the_text_sections_then_a_folded_page() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Style", "Text", "Paragraph", "Actions", "Page"].map(str::to_owned)
+        [
+            "Style",
+            "Text",
+            "Paragraph",
+            "Actions",
+            "Format source",
+            "Page"
+        ]
+        .map(str::to_owned)
     );
     assert_eq!(folded(&root, panel::PAGE_AT_CARET), Some(true));
     assert_eq!(folded(&root, panel::ACTIONS), Some(true));

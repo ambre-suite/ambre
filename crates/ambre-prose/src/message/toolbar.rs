@@ -162,4 +162,7 @@ pub struct ActiveMarks {
     pub link: Option<ambre_core::LinkUrl>,
     /// The value of each property the context panel edits.
     pub values: SelectionValues,
+    /// For each property of the first character, the level of the cascade
+    /// that gives it (`PROSE-STYLE-019`).
+    pub source: Vec<super::SourceRow>,
 }

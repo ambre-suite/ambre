@@ -316,7 +316,7 @@ pick the sections:
 
 | State | Sections, in order | Rows |
 |---|---|---|
-| a selection of text | Paragraph style, Text, Paragraph, Actions folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
+| a selection of text | Paragraph style, Text, Paragraph, Actions folded, Format source folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
 | a caret, no selection | the same, then Page folded | `PROSE-UI-309`, `PROSE-UI-310` |
 | the caret in a suggestion | Suggestion, then the sections of the caret | `PROSE-UI-317` |
 | nothing in focus | Page, then Default styles, both open | `PROSE-UI-253`, `PROSE-UI-291` |

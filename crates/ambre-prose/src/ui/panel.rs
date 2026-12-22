@@ -22,6 +22,9 @@ use crate::logic::layout::run::Flow;
 use crate::message::Words;
 use crate::ui::commands;
 
+/// The Format source section, which closes the panel and starts folded.
+const SOURCE: StaticKey<PanelSections> = crate::ui::format_source::FORMAT_SOURCE;
+
 /// The page, with no text selected.
 pub const PAGE: StaticKey<PanelSections> = StaticKey::new("prose.page");
 /// The page under a caret, folded last (`PROSE-UI-310`). A key of its own
@@ -215,8 +218,15 @@ impl PanelKind {
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
             Self::Page => &[PAGE, DEFAULT_STYLES, crate::ui::style_list::STYLES],
-            Self::Caret => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, PAGE_AT_CARET],
-            Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS],
+            Self::Caret => &[
+                PARAGRAPH_STYLE,
+                TEXT,
+                PARAGRAPH,
+                ACTIONS,
+                SOURCE,
+                PAGE_AT_CARET,
+            ],
+            Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, SOURCE],
         }
     }
 
@@ -225,7 +235,7 @@ impl PanelKind {
     /// opens has a key of its own, and starts open (`PROSE-UI-323`).
     #[must_use]
     pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
-        section == ACTIONS || section == PAGE_AT_CARET
+        section == ACTIONS || section == PAGE_AT_CARET || section == SOURCE
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`), in the
@@ -403,6 +413,9 @@ pub enum TextValue {
     CharacterStyle(Option<crate::message::StyleId>),
     /// A write of a control of the edit view, into the style it edits.
     InStyle(crate::message::StyleId, Box<TextValue>),
+    /// The clear of a direct row of the format source over the selection
+    /// (`PROSE-STYLE-075`).
+    ClearSource(crate::message::SourceProperty),
     /// A read of the values of a style, which the edit view shows. It
     /// writes nothing and needs no selection.
     ReadStyle(crate::message::StyleId),

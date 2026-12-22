@@ -478,6 +478,14 @@ pub enum ProseCommand {
     DeleteStyle {
         style: StyleId,
     },
+    /// Remove one property that the text or the paragraphs of a selection
+    /// set themselves. The clear of a direct row of the format source sends
+    /// it (`PROSE-STYLE-075`).
+    ClearSourceProperty {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        property: super::SourceProperty,
+    },
     /// Read the values a style resolves to, as the edit view shows them. It
     /// writes nothing; the answer is [`ProseEvent::StyleValues`].
     ///

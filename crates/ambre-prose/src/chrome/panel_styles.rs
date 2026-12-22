@@ -20,7 +20,9 @@ use leptos::prelude::*;
 use super::ProseSignals;
 use crate::logic::document::sheet::StyleKind;
 use crate::message::{SelectionValues, StyleId};
-use crate::ui::commands::{DELETE_STYLE, EDIT_STYLE, NEW_STYLE, RENAME_STYLE, UPDATE_STYLE};
+use crate::ui::commands::{
+    DELETE_STYLE, EDIT_STYLE, NEW_STYLE, RENAME_STYLE, SHOW_FORMAT_SOURCE, UPDATE_STYLE,
+};
 use crate::ui::panel::{self, TextValue};
 use crate::ui::style_list::{
     STYLE_KIND, STYLE_NAME, StylePanel, StyleRow, StyleTarget, document_rows, inferred_kind,
@@ -58,6 +60,10 @@ pub(super) fn run_style_command(
         if let Some(style) = style {
             signals.style_panel.set(StylePanel::Rename(style));
         }
+    } else if id == SHOW_FORMAT_SOURCE {
+        // The style panel closes, so the section shows the selection.
+        signals.style_panel.set(StylePanel::Closed);
+        ambre_chrome::show_section(crate::ui::format_source::FORMAT_SOURCE);
     } else if id == DELETE_STYLE
         && let Some(style) = style
     {
