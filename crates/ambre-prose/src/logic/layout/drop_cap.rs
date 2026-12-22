@@ -2,9 +2,9 @@
 //! the lines beside it, and the run that holds both
 //! (`features/ambre-spec-prose-drop-caps.md section 2`).
 //!
-//! The letter is shaped on its own, at the size that sets its top on the
-//! cap height of the first line and its baseline on the baseline of the
-//! last line it spans. The rest of the text is shaped once more, its first
+//! The letter is shaped on its own. Its size sets its top on the cap height
+//! of the first line, and its baseline on the baseline of the last line it
+//! spans. The rest of the text is shaped once more, its first
 //! lines shortened by the letter's width when it stands dropped
 //! (`PROSE-FEAT-440`).
 
@@ -96,9 +96,8 @@ impl ParleyRunData {
     }
 }
 
-/// The byte past the letter a drop cap draws: the first grapheme cluster,
-/// and the one after it when the first is a quotation mark
-/// (`PROSE-FEAT-438`). `None` when the text opens on no letter to draw.
+/// The byte past the letter a drop cap draws: the first grapheme cluster.
+/// A quotation mark takes the next one along (`PROSE-FEAT-438`). `None` when the text opens on no letter to draw.
 #[must_use]
 pub fn letter_end(text: &str) -> Option<Pos<Byte>> {
     let mut graphemes = text.grapheme_indices(true);
@@ -240,9 +239,8 @@ pub(super) fn shape_with_cap(
     Some(data)
 }
 
-/// What the letter spans of a shaped text: the height from the cap height
-/// of its first line to the baseline of its last, that baseline, and the
-/// bottom of that last line. A text with fewer lines counts the missing ones
+/// What the letter spans of a shaped text. Its height runs from the cap
+/// height of the first line to the baseline of the last. A text with fewer lines counts the missing ones
 /// as tall as its last.
 struct CapSpan {
     height: f32,

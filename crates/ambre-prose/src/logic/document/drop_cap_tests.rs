@@ -1,9 +1,7 @@
 use crate::logic::ProseState;
 use crate::logic::document::{self, NodeKey};
 use crate::logic::outcome::tree_id;
-use crate::message::{
-    DropCap, DropCapEdit, DropCapLines, DropCapPlace, DropCapPosition, LetterFont,
-};
+use crate::message::{DropCap, DropCapEdit, DropCapLines, DropCapPlace, DropCapPosition};
 use ambre_core::{Bounded, FontFamily, PrintLength, Pt};
 
 fn document() -> ProseState {
@@ -65,11 +63,10 @@ fn a_drop_cap_reads_back_as_it_was_written() {
         fresh.drop_cap_of(&fresh.root_blocks()[0]),
         Some(DropCap::dropped())
     );
-    let _ = LetterFont::Paragraph;
 }
 
-/// `PROSE-FEAT-433`, `PROSE-FEAT-434`: lines outside 2 to 5 do not build, a
-/// distance outside 0 to 72 points is refused before any key moves, and a
+/// `PROSE-FEAT-433`, `PROSE-FEAT-434`: lines outside 2 to 5 do not build.
+/// A distance outside 0 to 72 points is refused before any key moves. A
 /// stored value out of range reads as the default.
 #[test]
 fn a_value_outside_its_range_is_refused() {

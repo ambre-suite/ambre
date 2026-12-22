@@ -2245,9 +2245,8 @@ fn dropped_paragraph() -> ProseState {
     state
 }
 
-/// `PROSE-FEAT-444`: the letter is one glyph run of its own, drawn in the
-/// ink of the text, its baseline on the third line's and left of the text
-/// of the first line.
+/// `PROSE-FEAT-444`: the letter is one glyph run of its own, in the ink of
+/// the text. Its baseline is the third line's, left of the first line.
 #[test]
 fn a_drop_cap_paints_its_letter_beside_its_lines() {
     let mut state = dropped_paragraph();

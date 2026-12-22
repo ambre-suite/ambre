@@ -4357,7 +4357,7 @@ fn a_drop_cap_choice_writes_over_the_selection() {
         offset: Pos::<DocChar>::new(3),
         anchor: Some((first, Pos::<DocChar>::new(1))),
     });
-    let mut write = |rig: &mut Rig, value| {
+    let write = |rig: &mut Rig, value| {
         let write = TextWrite {
             value,
             selection: rig.ui.picked_selection(),

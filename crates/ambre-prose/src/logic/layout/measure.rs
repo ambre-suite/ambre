@@ -520,7 +520,7 @@ pub fn reshape_paragraph(
 }
 
 /// Shape a whole paragraph into its run, its drop cap apart when it has one
-/// (`PROSE-FEAT-439`), as the view shapes it while the layout is on its way.
+/// (`PROSE-FEAT-439`). The view shapes so while the layout is on its way.
 pub fn shape_block(
     font_cx: &mut FontContext,
     layout_cx: &mut LayoutContext<ParleyBrush>,

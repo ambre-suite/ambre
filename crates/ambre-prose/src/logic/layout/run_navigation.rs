@@ -58,7 +58,7 @@ impl ParleyRunData {
         let mut caret = cursor.geometry(&segment.layout, 1.0);
         let line = self.line_under(index, &caret);
         // Parley sets a line's start in its hit test and its selection, and
-        // leaves it out of the caret: a line beside a drop cap starts past
+        // leaves it out of the caret. A line beside a drop cap starts past
         // the letter (`PROSE-FEAT-440`).
         let start = line
             .and_then(|at| segment.layout_line(at.local))

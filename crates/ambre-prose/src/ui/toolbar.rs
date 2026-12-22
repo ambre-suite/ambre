@@ -324,8 +324,8 @@ impl ProseUiState {
     }
 
     /// The palette's Drop cap: a dropped letter of three lines over every
-    /// paragraph of the selection, or of the caret, and none when the first
-    /// of them has one (`PROSE-UI-448`).
+    /// paragraph of the selection, or of the caret. It takes the letter off
+    /// when the first of them has one (`PROSE-UI-448`).
     fn drop_cap_toggle(&self) -> Option<ProseCommand> {
         use crate::message::{DropCapEdit, DropCapLines, DropCapPlace};
         let (anchor, focus) = self.selection().or_else(|| {

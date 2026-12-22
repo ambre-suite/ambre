@@ -70,8 +70,8 @@ status values are normative in `ambre-spec-template.md`.
   twice, and the pass that shapes it is the row of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: the drop cap is four keys of a block node, sealed with the document
   (`ZK-001`).
-* **Verification.** 25 `verified`. Host tests hold the layout on shaped text, the store on the
-  document, the controls on the view, and each file format by a write and a read.
+* **Verification.** 25 `verified`. Host tests hold the layout on shaped text and the store on the
+  document. They hold the controls on the view, and each file format by a write and a read.
 
 ---
 
@@ -133,8 +133,8 @@ never what the paragraph holds.
 **Steps, for one paragraph with a dropped letter of N lines:**
 
 1. the text after the letter is shaped and broken to the width of the paragraph;
-2. the span of the letter is the distance between the first baseline and the baseline of line N,
-   plus the cap height of the face of the first line. A paragraph of fewer lines counts the missing
+2. the span of the letter runs from the cap height of the first line down to the baseline of line
+   N. A paragraph of fewer lines counts the missing
    lines at the height of its last one;
 3. the letter is shaped in its family at the size whose cap height is that span;
 4. the text is broken again: lines 1 to N start at the advance of the letter plus the distance, and
@@ -180,7 +180,7 @@ the window of `PROSE-128` keeps no line beside the letter.
 | Home on the first line | the caret before the letter (`PROSE-UI-444`) |
 
 The home of the command is the context panel, and the palette reaches it (`ambre-spec-shell.md`
-section 2). The context menu shows no drop cap: its rows are the clipboard and the commands of the
+section 2). The context menu shows no drop cap. Its rows are the clipboard and the commands of the
 selection, and a drop cap is a setting of the paragraph.
 
 ---

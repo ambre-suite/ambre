@@ -164,7 +164,8 @@ pub enum DropCapPosition {
     InMargin,
 }
 
-/// The lines a drop cap spans: 2 to 5 (`PROSE-FEAT-433`).
+/// The lines a drop cap spans: 2 to 5
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
 pub enum DropCapLines {}
 
 impl Bounds for DropCapLines {
@@ -177,7 +178,7 @@ impl Bounds for DropCapLines {
 }
 
 /// The widest distance between a drop cap and its text: 72 points, an inch
-/// (`PROSE-FEAT-433`).
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
 pub const MAX_DROP_CAP_DISTANCE: PrintLength<Pt> = PrintLength::<Pt>::new(72.0);
 
 /// A drop cap: the first letter of a paragraph drawn across its first lines
