@@ -175,6 +175,7 @@ fn nested_lists_indent_under_their_marker() {
         children,
         format: Default::default(),
         marker: Default::default(),
+        paragraph_style: None,
     };
     let doc = ir(vec![
         item(
@@ -220,6 +221,7 @@ fn commonmark_writes_no_table_todo_or_footnote() {
             children: Vec::new(),
             format: Default::default(),
             marker: Default::default(),
+            paragraph_style: None,
         },
         para(vec![IrRun {
             footnote_ref: Some(Ordinal::<FootnoteCall>::FIRST),
@@ -333,5 +335,30 @@ fn a_filled_cell_is_reported_in_markdown() {
             )
             .get(),
         1
+    );
+}
+
+/// `PROSE-STYLE-082`: Markdown has no named style, so the style a list item
+/// names is reported as dropped, nested items included.
+#[test]
+fn the_style_a_list_item_names_is_reported_as_dropped() {
+    let item = |children| IrBlock::ListItem {
+        style: IrListStyle::Bullet,
+        runs: vec![IrRun::plain("step")],
+        children,
+        format: Default::default(),
+        marker: Default::default(),
+        paragraph_style: Some(ambre_core::Redacted::new("Steps".to_owned())),
+    };
+    let (text, report) = write(&ir(vec![item(vec![item(Vec::new())])]), MarkdownFlavor::Gfm);
+    assert!(text.contains("step"), "{text}");
+    assert_eq!(
+        report
+            .count(
+                FormConstruct::Feature(UnsupportedFeature::ParagraphFormatting),
+                FormOutcome::Dropped
+            )
+            .get(),
+        2
     );
 }

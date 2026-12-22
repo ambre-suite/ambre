@@ -248,6 +248,7 @@ impl Writer<'_> {
             children,
             format: _,
             marker,
+            paragraph_style,
         } = block
         else {
             self.warnings
@@ -281,6 +282,9 @@ impl Writer<'_> {
                 marker: *marker,
             }),
             inlines: self.inlines(runs),
+            // The numbered paragraph names the item's style: `w:pStyle` in
+            // Word, `text:style-name` in OpenDocument (`PROSE-STYLE-082`).
+            style: paragraph_style.clone(),
             ..Paragraph::default()
         }));
         for child in children {

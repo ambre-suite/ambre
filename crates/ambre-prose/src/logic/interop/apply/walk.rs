@@ -551,6 +551,9 @@ impl ProseState {
                 children: self.walk_children(tree, Some(id), maps, depth),
                 format: Default::default(),
                 marker: document::read_paragraph_style(tree, &id).list_marker,
+                // A stored style leaves named, as a paragraph's does
+                // (`PROSE-STYLE-082`).
+                paragraph_style: named_style(tree, &id, maps),
             },
             BlockType::CodeBlock => IrBlock::CodeBlock {
                 lang: self.code_lang_of(&crate::logic::outcome::block_id(id)),

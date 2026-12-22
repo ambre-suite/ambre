@@ -197,3 +197,33 @@ fn a_hide_leaves_the_channels_to_join_alone() {
         .collect();
     assert_eq!(to_join, [open]);
 }
+
+/// `MURMURE-493`. A channel the user set to the all level
+/// notifies any other message. A channel at another level, or at none set,
+/// notifies a mention alone.
+#[test]
+fn a_channel_at_the_all_level_notifies_any_other_message() {
+    use super::NoticeReason;
+    use ambre_bus::MentionState;
+    let mut busy = Busy::new();
+    let mut prefs = ChannelPrefs::default();
+    prefs.set_level(busy.busy, NotifyLevel::All);
+    prefs.set_level(busy.calm, NotifyLevel::Mentions);
+    busy.sidebar.set_prefs(prefs);
+    let reason = |channel, mention| busy.sidebar.notice_reason(channel, mention);
+    assert_eq!(
+        reason(busy.busy, MentionState::Unmentioned),
+        Some(NoticeReason::Level)
+    );
+    assert_eq!(
+        reason(busy.busy, MentionState::Mentioned),
+        Some(NoticeReason::Mention)
+    );
+    for channel in [busy.calm, busy.board] {
+        assert_eq!(reason(channel, MentionState::Unmentioned), None);
+        assert_eq!(
+            reason(channel, MentionState::Mentioned),
+            Some(NoticeReason::Mention)
+        );
+    }
+}

@@ -100,8 +100,10 @@ impl Writer {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style,
             } = block
             {
+                self.lose_named(paragraph_style.as_ref());
                 self.item(&mut run, *style, runs, children, indent);
                 continue;
             }
@@ -188,6 +190,15 @@ impl Writer {
         }
     }
 
+    /// Reports the named style of a list item as lost: the format has no
+    /// form for it (`PROSE-STYLE-082`).
+    fn lose_named(&mut self, named: Option<&ambre_core::Redacted<String>>) {
+        if named.is_some() {
+            self.report
+                .unsupported(UnsupportedFeature::ParagraphFormatting);
+        }
+    }
+
     fn item(
         &mut self,
         run: &mut ListRun,
@@ -240,8 +251,10 @@ impl Writer {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style,
             } = child
             {
+                self.lose_named(paragraph_style.as_ref());
                 // A list opening the item sits on the next line, so the
                 // parent item stays tight.
                 if index == 0 {

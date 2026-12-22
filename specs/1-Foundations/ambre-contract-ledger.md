@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6881 rows: 6479 shipped, of which 18 loose. 402 unbuilt.**
+**6882 rows: 6482 shipped, of which 18 loose. 400 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2522 | 754 | 1092 | 1329 | 764 | 6461 |
+| `verified` | 2523 | 754 | 1092 | 1330 | 765 | 6464 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 145 | 47 | 39 | 21 | 150 | 402 |
+| `unimplemented` | 144 | 47 | 39 | 20 | 150 | 400 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -85,7 +85,7 @@
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 29 | 29 | 29 |  |  |
 | `ambre-spec-user-settings.md` | 79 | 79 | 79 |  |  |
-| `ambre-spec-zero-knowledge.md` | 70 | 69 | 68 | 1 | 1 |
+| `ambre-spec-zero-knowledge.md` | 70 | 70 | 69 | 1 |  |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 34 | 34 | 34 |  |  |
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |
@@ -169,7 +169,7 @@
 | `ambre-spec-prose-selection.md` | 47 | 47 | 47 |  |  |
 | `ambre-spec-prose-slash-command.md` | 20 | 18 | 18 |  | 2 |
 | `ambre-spec-prose-spell-check.md` | 30 | 29 | 29 |  | 1 |
-| `ambre-spec-prose-style-management.md` | 82 | 81 | 81 |  | 1 |
+| `ambre-spec-prose-style-management.md` | 82 | 82 | 82 |  |  |
 | `ambre-spec-prose-table-configuration.md` | 79 | 77 | 77 |  | 2 |
 | `ambre-spec-prose-table-of-contents.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-prose-tables.md` | 51 | 51 | 51 |  |  |
@@ -193,7 +193,7 @@
 | `ambre-spec-murmure-mentions.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-murmure-message-list.md` | 49 | 48 | 48 |  | 1 |
 | `ambre-spec-murmure-messages.md` | 37 | 37 | 37 |  |  |
-| `ambre-spec-murmure-notifications.md` | 9 | 8 | 8 |  | 1 |
+| `ambre-spec-murmure-notifications.md` | 10 | 9 | 9 |  | 1 |
 | `ambre-spec-murmure-phone-measures.md` | 9 | 9 | 9 |  |  |
 | `ambre-spec-murmure-reactions.md` | 8 | 8 | 8 |  |  |
 | `ambre-spec-murmure-search.md` | 19 | 8 | 8 |  | 11 |
@@ -259,7 +259,7 @@
 | `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889 |
 | `ambre-spec-murmure-messages.md` | MURMURE-078..090,223..228,253,255..256,565,567..568,586,678..681,683,885,890,894..895,898..899 |
 | `ambre-spec-murmure-moderation.md` | MURMURE-299..300,305..312 |
-| `ambre-spec-murmure-notifications.md` | MURMURE-142..146,493..494,507..508 |
+| `ambre-spec-murmure-notifications.md` | MURMURE-142..146,493..494,507..508,925 |
 | `ambre-spec-murmure-phone-measures.md` | MURMURE-660..666,676..677 |
 | `ambre-spec-murmure-pins.md` | MURMURE-338..347 |
 | `ambre-spec-murmure-reactions.md` | MURMURE-091..097,884 |

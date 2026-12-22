@@ -200,6 +200,7 @@ proptest! {
                     children: Vec::new(),
                     format: Default::default(),
                     marker: Default::default(),
+                    paragraph_style: None,
                 },
                 IrBlock::CodeBlock { lang: None, text: code },
             ],
@@ -239,6 +240,7 @@ fn a_written_form_reads_back_as_itself() {
         children,
         format: Default::default(),
         marker: Default::default(),
+        paragraph_style: None,
     };
     let ir = ProseIr {
         blocks: vec![
@@ -325,5 +327,33 @@ fn a_filled_cell_leaves_html_with_its_fill() {
             )
             .get(),
         0
+    );
+}
+
+/// `PROSE-STYLE-082`: HTML has no named style, so the style a list item
+/// names is reported as dropped.
+#[test]
+fn the_style_a_list_item_names_is_reported_as_dropped() {
+    let ir = ProseIr {
+        blocks: vec![IrBlock::ListItem {
+            style: IrListStyle::Bullet,
+            runs: vec![IrRun::plain("step")],
+            children: Vec::new(),
+            format: Default::default(),
+            marker: Default::default(),
+            paragraph_style: Some(ambre_core::Redacted::new("Steps".to_owned())),
+        }],
+        ..ProseIr::default()
+    };
+    let (text, report) = write(&ir);
+    assert!(text.contains("<li>step</li>"), "{text}");
+    assert_eq!(
+        report
+            .count(
+                FormConstruct::Feature(UnsupportedFeature::ParagraphFormatting),
+                FormOutcome::Dropped
+            )
+            .get(),
+        1
     );
 }

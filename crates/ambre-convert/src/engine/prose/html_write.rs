@@ -224,7 +224,14 @@ impl Writer<'_> {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style,
             } => {
+                // A named style has no form in the format, so it is lost
+                // (`PROSE-STYLE-082`).
+                if paragraph_style.is_some() {
+                    self.report
+                        .unsupported(UnsupportedFeature::ParagraphFormatting);
+                }
                 self.out.push_str("<li>");
                 if let IrListStyle::Todo(mark) = style {
                     self.out.push_str(if mark.is_done() {

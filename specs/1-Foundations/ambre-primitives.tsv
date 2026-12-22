@@ -4357,6 +4357,8 @@ ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload 
 ambre-prose-form | src/ir.rs | crate::ir | IrReply.text | field | String	free-text	the body of a comment, user text
 ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Heading.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the heading, kept so the writer names it back
 ambre-prose-form | src/ir.rs | crate::ir | IrBlock::Paragraph.style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the paragraph, kept so the writer names it back
+ambre-prose-form | src/ir.rs | crate::ir | IrBlock::ListItem.paragraph_style | field | Option<ambre_core::Redacted<String>>	foreign-api	the style id a file spells for the paragraph of a list item, kept so the writer names it back
+ambre-convert | src/engine/prose/md_write.rs | crate::engine::prose::md_write | Writer::lose_named(named) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, which Markdown has no place for
 ambre-prose-form | src/ir.rs | crate::ir | IrStyles::is_empty() | ret | bool	generic	a predicate over the value
 ambre-prose-form | src/ir.rs | crate::ir | IrBandPart::Text.0 | field | String	free-text	a stretch of the text of a header or a footer, which a person wrote
 ambre-prose-form | src/word_read.rs | crate::word_read | Reader<'_>::plain(text) | param | &str	free-text	the text of a run, user text

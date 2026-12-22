@@ -258,3 +258,68 @@ fn an_edited_built_in_reads_back_in_the_place_of_its_built_in() {
         assert_eq!(reads.space_after, after, "{import_as:?}");
     }
 }
+
+/// The name of the style each list item of `state` names, in order.
+fn item_style_names(state: &ProseState) -> Vec<Option<String>> {
+    let sheet = read_sheet(&state.doc, &state.roots);
+    state
+        .root_blocks()
+        .iter()
+        .filter(|block| state.block_type_of(block) == Some(crate::message::BlockType::ListItem))
+        .map(|block| {
+            state
+                .style_of(block)
+                .and_then(|id| sheet.get(&id).and_then(|style| style.name.clone()))
+                .map(|name| name.as_str().to_owned())
+        })
+        .collect()
+}
+
+/// `PROSE-STYLE-082`. A list item keeps the style it names through a Word
+/// and an OpenDocument file. One item names a plain style, and a numbered
+/// style makes the other.
+#[test]
+fn a_list_item_reads_back_in_the_style_it_names() {
+    use crate::message::{ListStyle, OrderedStyle, ParagraphKind, StyleEdit};
+    for (export_as, import_as) in formats() {
+        let (mut state, first, second, _, _) = fresh();
+        state.set_user_id(ALICE);
+        let at = |block| {
+            (
+                block,
+                ambre_core::index::Pos::<crate::message::DocChar>::ZERO,
+            )
+        };
+        let lead = made_style(&mut state, at(first), at(first), "Lead");
+        // A change of kind sets the built-in of the kind: the style lands
+        // after it, and the item keeps its own list kind.
+        state.handle_command(ProseCommand::SetSelectionKind {
+            anchor: at(first),
+            focus: at(first),
+            kind: ParagraphKind::List(ListStyle::Bullet),
+        });
+        state.handle_command(ProseCommand::SetSelectionStyle {
+            anchor: at(first),
+            focus: at(first),
+            style: lead,
+        });
+        let steps = made_style(&mut state, at(second), at(second), "Steps");
+        state.handle_command(ProseCommand::EditStyle {
+            style: steps.clone(),
+            edit: StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::Decimal))),
+        });
+        state.handle_command(ProseCommand::SetSelectionStyle {
+            anchor: at(second),
+            focus: at(second),
+            style: steps,
+        });
+        let before = item_style_names(&state);
+        assert_eq!(
+            before,
+            [Some("Lead".to_owned()), Some("Steps".to_owned())],
+            "both blocks are items that name their style"
+        );
+        let again = imported(export(&mut state, export_as), import_as);
+        assert_eq!(item_style_names(&again), before, "{import_as:?}");
+    }
+}

@@ -207,6 +207,7 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style: _,
             } => {
                 writeln!(out, "{pad}li {style:?} {}", runs(r)).ok();
                 dump_blocks(children, depth + 1, out);

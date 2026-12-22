@@ -60,6 +60,7 @@ fn a_form_nested_past_the_bound_is_unread() {
             children: vec![block],
             format: Default::default(),
             marker: Default::default(),
+            paragraph_style: None,
         };
     }
     let ir = ProseIr {
