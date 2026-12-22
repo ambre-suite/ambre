@@ -35,7 +35,7 @@
 | `trame-function-library` | The named calls a user may write inside a formula: `SUM`, `VLOOKUP`, `IF`, `TEXT`, `PMT`. | partial | 37 |  |
 | `trame-grid-viewport` | A user scrolls a sheet of 100 000 rows. | partial | 24 |  |
 | `trame-headers` | Two fixed strips name the rows and the columns, show where the selection is, and carry the gestures that act on a whole axis. | partial | 13 |  |
-| `trame-import-export` | A user opens a table that came from somewhere else, and hands one back to someone who does not use Ambre. | partial | 89 |  |
+| `trame-import-export` | A user opens a table that came from somewhere else, and hands one back to someone who does not use Ambre. | partial | 92 |  |
 | `trame-number-formats` | A user picks Percent. | partial | 22 |  |
 | `trame-selection` | A user points at a cell, sweeps a rectangle, adds a second one with a modifier, or takes a whole column from its header. | partial | 19 |  |
 | `trame-shared-filter` | A user hides the rows of a column that fail a test. | partial | 37 |  |
@@ -43,4 +43,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 15 |  |
 
-**27 features: 9 implemented, 18 partial, 0 design-only. 713 contract rows, 0 loose.**
+**27 features: 9 implemented, 18 partial, 0 design-only. 716 contract rows, 0 loose.**

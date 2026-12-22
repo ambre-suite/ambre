@@ -42,6 +42,8 @@ const COMMENTS_REL: RelKind =
     RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments");
 const VML_REL: RelKind =
     RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing");
+const HYPERLINK_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink");
 
 /// The shared strings of a written workbook, each text once.
 #[derive(Default)]
@@ -107,7 +109,9 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
             Tab::Background
         };
         let drawing = notes_parts(&mut package, &name, sheet, n + 1, &mut report)?;
-        let xml = sheet_xml(sheet, tab, drawing, workbook, &mut strings, &mut report);
+        let links = link_rels(&mut package, &name, sheet, &mut report);
+        let related = Related { drawing, links };
+        let xml = sheet_xml(sheet, tab, &related, workbook, &mut strings, &mut report);
         package.part(
             name.clone(),
             Some(WORKSHEET_TYPE),
@@ -269,12 +273,43 @@ fn notes_parts(
     Ok(Some(id))
 }
 
-/// The worksheet part of `sheet`. `drawing` names the VML drawing of its
-/// notes, when it holds any.
+/// What a worksheet names by the id of a relationship of its part.
+struct Related {
+    /// The VML drawing of its notes, when it holds any.
+    drawing: Option<opc::RelId>,
+    /// Each link, and the relationship that holds its address.
+    links: Vec<(crate::cellref::CellRef, opc::RelId)>,
+}
+
+/// Relate the address of each link of `sheet` to its part `name`, an
+/// external target. The address leaves as the document holds it: the file
+/// carries it, and a reader of the file decides what it opens.
+fn link_rels(
+    package: &mut PackageWriter,
+    name: &PartName,
+    sheet: &Sheet,
+    report: &mut Report,
+) -> Vec<(crate::cellref::CellRef, opc::RelId)> {
+    report.record_count(
+        XlsxConstruct::Hyperlink,
+        Outcome::Carried,
+        Count::of(sheet.links.len()),
+    );
+    sheet
+        .links
+        .iter()
+        .map(|link| {
+            let target = RelTarget::External(link.address.clone());
+            (link.at, package.relate(name, HYPERLINK_REL, target))
+        })
+        .collect()
+}
+
+/// The worksheet part of `sheet`, with what it names by relationship.
 fn sheet_xml(
     sheet: &Sheet,
     tab: Tab,
-    drawing: Option<opc::RelId>,
+    related: &Related,
     workbook: &Workbook,
     strings: &mut Strings,
     report: &mut Report,
@@ -361,10 +396,17 @@ fn sheet_xml(
         }
         out.push_str("</mergeCells>");
     }
+    if !related.links.is_empty() {
+        out.push_str("<hyperlinks>");
+        for (at, id) in &related.links {
+            let _ = write!(out, "<hyperlink ref=\"{at}\" r:id=\"{}\"/>", id.as_str());
+        }
+        out.push_str("</hyperlinks>");
+    }
     out.push_str(
         "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>",
     );
-    if let Some(id) = drawing {
+    if let Some(id) = &related.drawing {
         let _ = write!(out, "<legacyDrawing r:id=\"{}\"/>", id.as_str());
     }
     out.push_str("</worksheet>");

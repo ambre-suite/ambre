@@ -221,6 +221,7 @@ impl TrameState {
                     }
                 },
                 notes: self.excel_notes(&id, &index),
+                links: self.excel_links(&id, &index),
             });
         }
         (book, title)

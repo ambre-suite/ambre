@@ -99,6 +99,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-014` | `POST` | Two cells sharing a style MUST import to a single deduplicated style entry, not to two copies. | this spec section 3; section 6 | not built | unbuilt -- lands with the `The shared style dictionary` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-IO-013` | `FRAME` | An import MUST NOT starve the frame budgets: scrolling MUST stay responsive while it runs. | this spec section 6; `ambre-spec-budgets.md`; `INTEROP-013` | `ambre_trame::logic::xlsx_tests::a_large_import_lands_one_slice_at_a_time` -- a scroll between two slices is served and the import still runs; `ambre_trame::logic::xlsx_tests::an_edit_lands_the_import_first_and_undo_removes_it_whole`; `ambre_logic::pass_tests::a_large_excel_import_lands_over_several_passes` | none | verified |
 | `TRAME-IO-125` | `POST` | An Excel import MUST land each note of a cell as one thread on that cell, its text the note's, under the name the file gives. | this spec section 3; `features/ambre-spec-trame-cell-comments.md section 3` | `ambre_trame::logic::xlsx_tests::a_note_imports_as_a_thread_under_the_name_the_file_gives` -- two notes land as two threads, the reply bound to the importer, and a session with no user reports both dropped; `ambre_xlsx::notes::tests::an_excel_note_reads_without_its_author_line` -- the runs flatten and the line Excel opens a note with goes | none | verified |
+| `TRAME-IO-132` | `POST` | An Excel import MUST land the address of each hyperlink on its cell as that cell's link, apart from its text. | this spec section 3; `features/ambre-spec-trame-cell-links.md section 3` | `ambre_trame::logic::xlsx_tests::a_link_imports_onto_its_cell_and_leaves_from_it` -- a link lands beside the text of its cell, and on an empty cell leaves it empty; `ambre_xlsx::read::tests::an_excel_hyperlink_reads_its_address_onto_its_cell` -- the address reads from the external relationship the hyperlink names | none | verified |
+| `TRAME-IO-134` | `POST` | An Excel hyperlink over a range MUST import onto the top-left cell of the range. | this spec section 3; `TRAME-IO-012` | `ambre_xlsx::read::tests::an_excel_hyperlink_reads_its_address_onto_its_cell` -- a range lands on its first cell and is reported approximated, and a link to a place inside the workbook is reported dropped | none | verified |
 | `TRAME-IO-012` | `FAIL` | Every ignored Excel feature MUST raise a typed warning; silence MUST NOT be the report. | this spec section 3; section 6; `INTEROP-003` | `ambre_trame::logic::xlsx_tests::every_ignored_excel_feature_is_named_in_the_report` -- a picture, a pivot table and a 1904 workbook: each construct the codec drops or approximates reaches the report under its own name | none | verified |
 
 ### 1.7 Hand a workbook back as Excel
@@ -115,6 +117,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-IO-109` | `POST` | The report of an XLSX export MUST name each kept formula that `TRAME-IO-106` wrote as text, as a formula approximated. | this spec section 3; `TRAME-IO-106`, `TRAME-IO-012` | `ambre_trame::logic::xlsx_tests::a_verbatim_formula_that_reaches_out_leaves_as_text` -- the call left as text counts once as approximated, and the formula kept whole once as carried; `ambre_trame::logic::xlsx_tests::an_export_of_a_sheet_fixture_names_no_loss_but_a_circular_reference` -- of every fixture, the one external reference is named | none | verified |
 | `TRAME-IO-126` | `POST` | An Excel export MUST write the threads of a cell as one note on that cell, each reply under its author, in thread order. | this spec section 3; `features/ambre-spec-trame-cell-comments.md section 3` | `ambre_trame::logic::xlsx_tests::the_threads_of_a_cell_leave_as_one_note` -- two replies leave as one note under the first author; `ambre_xlsx::notes::tests::notes_round_trip_through_the_package` -- the comments part and the VML drawing the worksheet names read back | none | verified |
 | `TRAME-IO-127` | `FRAME` | An Excel export MUST NOT write a thread whose cell is gone. | this spec section 3; `TRAME-FEAT-076` | `ambre_trame::logic::xlsx_tests::a_thread_without_a_cell_leaves_no_note` -- the thread of a deleted row leaves the file with no note | none | verified |
+| `TRAME-IO-133` | `POST` | An Excel export MUST write the link of each cell as a hyperlink on that cell. | this spec section 3; `features/ambre-spec-trame-cell-links.md section 3` | `ambre_trame::logic::xlsx_tests::a_link_imports_onto_its_cell_and_leaves_from_it` -- each link leaves on the cell an inserted row moved it to; `ambre_xlsx::read::tests::links_round_trip_through_the_package` -- each address leaves as an external relationship and reads back | none | verified |
 | `TRAME-IO-110` | `FAIL` | Given a text cell or a CSV field that opens with `=`, an import MUST land it as a text that never runs, behind the quote prefix of the stored form; an export MUST write it as that text. | this spec section 3; `ambre-spec-trame-schema.md section 7`; `TRAME-IO-105` | `ambre_trame::logic::xlsx_tests::a_text_that_opens_with_an_equals_sign_stays_text_through_an_import` -- an xlsx and an `.ods` that hold the text `=1+1`, a `HYPERLINK` call, a number as text and a text after an apostrophe: each shows its text, reads as a text, and leaves as it came; `ambre_trame::logic::tests::group12::a_csv_field_that_opens_with_an_equals_sign_lands_as_text` -- a field `=1+1` and a `HYPERLINK` call land as text, a field behind an apostrophe as the text after it, a number as a number; `ambre_trame::logic::document::schema::tests::a_version_11_text_keeps_its_apostrophe` -- a version-11 text that opens with an apostrophe still shows it; `ambre_trame::logic::xlsx_tests::every_sheet_fixture_lands_the_same_document_after_an_export_and_an_import` -- the external reference of `calamine/errors.xlsx` leaves as text and comes back as that text | none | verified |
 
 ### 1.8 Read a workbook with the xlsx codec
@@ -152,7 +155,7 @@ gesture: the rows above hold Trame's half, and the rows below hold the codec's.
 * **Boundary.** a local file, in both directions, and nothing else. Every conversion stays in the
   Main instance, no plaintext file reaches the server, no round trip and no third-party bridge
   (`TRAME-IO-001`, `TRAME-IO-033`, `TRAME-IO-002`, `TRAME-IO-030`).
-* **Verification.** 84 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
+* **Verification.** 87 `verified`, 5 `unimplemented`. The rows hold the round trip of the two
   gestures and their frame conditions. An import is one undo item, an empty file writes nothing, and
   an export or a save changes nothing. Every refusal answers, and the browser tier reads a file
   picked on a full queue land once it drains. A gate and `deny.toml` keep every conversion in the
@@ -341,6 +344,7 @@ the grid, or past the lines one write may add, is counted as a cell past the gri
 | an array formula the engine cannot run | keeps it verbatim, to re-export unchanged (`TRAME-IO-011`) |
 | a hidden sheet | keeps it, hidden (`TRAME-IO-015`) |
 | a note on a cell | keeps it as a thread on that cell, under the name the file gives (`TRAME-IO-125`). An `.ods` note is dropped and reported |
+| a hyperlink | keeps its address as the link of its cell (`TRAME-IO-132`), a range's on its top-left cell (`TRAME-IO-134`). A link to a place inside the workbook, and an `.ods` link, are dropped and reported |
 | a validation rule | keeps the kinds the write gate has, and reports the others |
 | sheet protection | drops it: Trame has no equivalent yet |
 | an image in a cell | drops it |
@@ -412,9 +416,9 @@ report (`INTEROP-003`):
 
 | Outcome | On a read | On a write |
 |---|---|---|
-| carried | sheet, cell, formula, shared formula, style, merge, column width, row height, hidden sheet, frozen pane, comment | sheet, cell, formula, style, merge, column width, row height, hidden sheet, frozen pane, comment |
-| approximated | anchored reference, formula Trame cannot run, very hidden sheet, 1904 date system, alignment, border stroke, pattern fill, double underline | currency format: Trame draws the reader's currency, and the file names the generic sign |
-| dropped | chart, chart sheet, picture, shape, pivot table, macro, data validation, conditional format, hyperlink, defined name, table, protection, filter, link to another workbook, rich text runs, diagonal border, gradient fill, font effect, text rotation, hidden row or column, data table | nothing |
+| carried | sheet, cell, formula, shared formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink | sheet, cell, formula, style, merge, column width, row height, hidden sheet, frozen pane, comment, hyperlink |
+| approximated | anchored reference, formula Trame cannot run, very hidden sheet, 1904 date system, alignment, border stroke, pattern fill, double underline, hyperlink over a range | currency format: Trame draws the reader's currency, and the file names the generic sign |
+| dropped | chart, chart sheet, picture, shape, pivot table, macro, data validation, conditional format, hyperlink to a place inside the workbook, defined name, table, protection, filter, link to another workbook, rich text runs, diagonal border, gradient fill, font effect, text rotation, hidden row or column, data table | nothing |
 
 **Code:**
 

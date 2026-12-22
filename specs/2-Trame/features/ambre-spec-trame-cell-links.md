@@ -131,5 +131,5 @@ marked invalid with its reason, and writes nothing (`TRAME-UI-247`).
 * **A link sets on the active cell alone.** A range takes no link in one gesture.
 * **A copy, a paste and a fill carry no link.** A link stays on the cell it was set on.
 * **A link to a place in the workbook.** An address names a web page alone.
-* **The Excel and OpenDocument files.** An import reports each link it drops, and an export writes
-  none, until the step that carries them lands in this story.
+* **The OpenDocument file.** An `.ods` import and export drop each link and report it. An Excel
+  file carries links both ways (`features/ambre-spec-trame-import-export.md section 3`).

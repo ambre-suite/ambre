@@ -92,6 +92,17 @@ pub struct Sheet {
     /// The notes of the sheet, at most one per cell, in the order the file
     /// lists them.
     pub notes: Vec<Note>,
+    /// The links of the sheet, at most one per cell, in row-major order.
+    pub links: Vec<Link>,
+}
+
+/// A link on a cell, what Excel calls a hyperlink: the address outside the
+/// workbook that the cell opens. The text of the cell stays in its value.
+/// Nothing checks the address: a reader of the model opens what it trusts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Link {
+    pub at: CellRef,
+    pub address: String,
 }
 
 /// A note on a cell, what Excel calls a comment: the name it was written
@@ -117,6 +128,7 @@ impl Sheet {
             row_heights: Vec::new(),
             frozen: FrozenPane::NONE,
             notes: Vec::new(),
+            links: Vec::new(),
         }
     }
 }

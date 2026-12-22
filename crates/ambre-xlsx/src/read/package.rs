@@ -139,21 +139,29 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
             cells: MAX_CELLS.minus(cells_read),
             text: MAX_TEXT_BYTES.minus(text_read),
         };
-        read_sheet(data.as_bytes(), &context, room, &mut sheet, &mut report).map_err(
-            |e| match e {
-                SheetError::Xml(e) => malformed(sheet_part, e),
-                SheetError::TooManyCells => XlsxError::TooManyCells(MAX_CELLS),
-                SheetError::TooMuchText => XlsxError::TooMuchText(MAX_TEXT_BYTES),
-            },
-        )?;
+        let links =
+            read_sheet(data.as_bytes(), &context, room, &mut sheet, &mut report).map_err(|e| {
+                match e {
+                    SheetError::Xml(e) => malformed(sheet_part, e),
+                    SheetError::TooManyCells => XlsxError::TooManyCells(MAX_CELLS),
+                    SheetError::TooMuchText => XlsxError::TooMuchText(MAX_TEXT_BYTES),
+                }
+            })?;
         cells_read = cells_read.plus(Count::of(sheet.cells.len()));
         text_read = text_read.plus(sheet.cells.iter().map(Cell::text_bytes).sum());
-        read_sheet_parts(&mut package, sheet_part, &mut sheet.notes, &mut report)?;
+        read_sheet_parts(&mut package, sheet_part, links, &mut sheet, &mut report)?;
         text_read = text_read.plus(
             sheet
                 .notes
                 .iter()
                 .map(|note| Count::of(note.author.len() + note.text.len()))
+                .sum(),
+        );
+        text_read = text_read.plus(
+            sheet
+                .links
+                .iter()
+                .map(|link| Count::of(link.address.len()))
                 .sum(),
         );
         if text_read > MAX_TEXT_BYTES {

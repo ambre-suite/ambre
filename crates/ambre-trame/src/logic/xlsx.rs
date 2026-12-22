@@ -156,6 +156,8 @@ struct ImportSheet {
     heights: Vec<(Pos<Row>, Px<Doc>)>,
     /// The notes, each a thread to open on its cell (`TRAME-IO-125`).
     notes: Vec<ImportedNote>,
+    /// The links, each an address to store on its cell (`TRAME-IO-132`).
+    links: Vec<(CellPos, String)>,
 }
 
 /// One note of a running import: its cell, the author the file names and
@@ -173,7 +175,8 @@ impl ImportSheet {
                 + self.merges.len()
                 + self.widths.len()
                 + self.heights.len()
-                + self.notes.len(),
+                + self.notes.len()
+                + self.links.len(),
         )
     }
 }
@@ -515,6 +518,19 @@ impl TrameState {
                 Outcome::Dropped,
                 Count::<Occurrences>::of(sheet.notes.len() - notes.len()),
             );
+            let links: Vec<(CellPos, String)> = sheet
+                .links
+                .iter()
+                .filter_map(|link| {
+                    let at = in_grid(link.at.row.get(), link.at.col.get())?;
+                    Some((at, link.address.clone()))
+                })
+                .collect();
+            report.record_count(
+                TrameConstruct::Excel(XlsxConstruct::Hyperlink),
+                Outcome::Dropped,
+                Count::<Occurrences>::of(sheet.links.len() - links.len()),
+            );
             sheets.push(ImportSheet {
                 id,
                 cells: cells.into_iter(),
@@ -522,6 +538,7 @@ impl TrameState {
                 widths,
                 heights,
                 notes,
+                links,
             });
         }
         report.record_count(
@@ -644,6 +661,11 @@ impl TrameState {
             Count::<Occurrences>::of(std::mem::take(&mut self.notes_dropped)),
         );
         job.report.record_count(
+            TrameConstruct::Excel(XlsxConstruct::Hyperlink),
+            Outcome::Dropped,
+            Count::<Occurrences>::of(std::mem::take(&mut self.links_dropped)),
+        );
+        job.report.record_count(
             TrameConstruct::RefusedCell,
             Outcome::Dropped,
             Count::<Occurrences>::of(refused),
@@ -750,6 +772,14 @@ impl TrameState {
             for (at, author, text) in notes {
                 if !self.import_note(at, &author, &text) {
                     self.notes_dropped = self.notes_dropped.saturating_add(1);
+                }
+            }
+            let left = room - applied;
+            let links: Vec<_> = sheet.links.drain(..sheet.links.len().min(left)).collect();
+            applied += links.len();
+            for (at, address) in links {
+                if !self.import_link(at, &address) {
+                    self.links_dropped = self.links_dropped.saturating_add(1);
                 }
             }
             if sheet.units() == Count::ZERO {

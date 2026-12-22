@@ -94,6 +94,55 @@ impl TrameState {
     }
 }
 
+impl TrameState {
+    /// Write the link an import read onto the cell `at` of the active sheet
+    /// (`TRAME-IO-132`). The text of the cell is the import's own. `false`
+    /// when the grid refused the cell. The caller commits.
+    pub(super) fn import_link(&mut self, at: CellPos, address: &str) -> bool {
+        if self.materialize(at).is_err() {
+            return false;
+        }
+        let Some(key) = self.index.key_at(at) else {
+            return false;
+        };
+        self.links_map(&self.active_sheet.clone())
+            .insert(key.as_str(), address)
+            .is_ok()
+    }
+
+    /// The links of sheet `id`, one per cell, in row-major order
+    /// (`TRAME-IO-133`). A key whose cell no longer resolves leaves none.
+    pub(super) fn excel_links(
+        &self,
+        id: &Id<Sheet>,
+        index: &SheetIndex,
+    ) -> Vec<ambre_xlsx::model::Link> {
+        let LoroValue::Map(stored) = self.links_map(id).get_value() else {
+            return Vec::new();
+        };
+        let mut links: Vec<_> = stored
+            .iter()
+            .filter_map(|(key, value)| {
+                let LoroValue::String(address) = value else {
+                    return None;
+                };
+                let (at, _) = index.place(key)?;
+                let at = ambre_xlsx::cellref::CellRef::new(
+                    ambre_core::index::Pos::new(at.row.get()),
+                    ambre_core::index::Pos::new(at.col.get()),
+                )?;
+                Some(ambre_xlsx::model::Link {
+                    at,
+                    address: address.to_string(),
+                })
+            })
+            .collect();
+        links.sort_by_key(|link| (link.at.row, link.at.col));
+        links.dedup_by_key(|link| link.at);
+        links
+    }
+}
+
 /// The unit tests of the links of a sheet.
 #[cfg(test)]
 #[path = "links_tests.rs"]

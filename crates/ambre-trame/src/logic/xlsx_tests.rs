@@ -1508,3 +1508,43 @@ fn a_thread_without_a_cell_leaves_no_note() {
     let (back, _) = export(&mut state);
     assert!(back.sheets[0].notes.is_empty());
 }
+
+/// `TRAME-IO-132`: each link of the file lands on its cell, apart from the
+/// cell's text. A link on a cell with no text keeps the cell empty.
+/// `TRAME-IO-133`: each link leaves on its cell, wherever a line moved it.
+#[test]
+fn a_link_imports_onto_its_cell_and_leaves_from_it() {
+    let link = |at: &str, address: &str| xl::Link {
+        at: cell_ref(at),
+        address: address.to_owned(),
+    };
+    let mut data = sheet("Data", vec![("B2", text("Q3 report"))]);
+    data.links = vec![
+        link("B2", "https://ambre.dev/q3"),
+        link("D4", "mailto:a@b.c"),
+    ];
+    let mut state = TrameState::new();
+    import(&mut state, file(&workbook(vec![data])));
+    let at = |row, col| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    assert_eq!(state.cell_raw(at(1, 1)).as_str(), "Q3 report");
+    assert_eq!(
+        state.cell_link(at(1, 1)).map(|l| l.as_str().to_owned()),
+        Some("https://ambre.dev/q3".to_owned())
+    );
+    assert!(state.cell_raw(at(3, 3)).as_str().is_empty());
+    assert_eq!(
+        state.cell_link(at(3, 3)).map(|l| l.as_str().to_owned()),
+        Some("mailto:a@b.c".to_owned())
+    );
+    state.handle_command(TrameCommand::InsertRow {
+        at: Pos::<Row>::new(0),
+    });
+    let (back, _) = export(&mut state);
+    assert_eq!(
+        back.sheets[0].links,
+        vec![
+            link("B3", "https://ambre.dev/q3"),
+            link("D5", "mailto:a@b.c"),
+        ]
+    );
+}
