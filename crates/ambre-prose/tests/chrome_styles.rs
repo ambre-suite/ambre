@@ -15,7 +15,9 @@ use ambre_chrome::commands::Reach;
 use ambre_prose::chrome::{self, ProseSignals};
 use ambre_prose::logic::document::sheet::StyleKind;
 use ambre_prose::message::{SelectionValues, StyleChoice, StyleId};
-use ambre_prose::ui::commands::{DELETE_STYLE, NEW_STYLE, RENAME_STYLE, UPDATE_STYLE};
+use ambre_prose::ui::commands::{
+    BOLD, DELETE_STYLE, EDIT_STYLE, NEW_STYLE, RENAME_STYLE, UPDATE_STYLE,
+};
 use ambre_prose::ui::panel::{TextSelected, TextValue};
 use ambre_prose::ui::style_list::{STYLES, StylePanel};
 use ambre_prose::ui::toolbar::ToolbarState;
@@ -78,8 +80,8 @@ fn reaches(root: &web_sys::Element, id: ambre_core::StaticKey<ambre_core::Comman
         .any(|m| reach.matches_marker(m))
 }
 
-/// Over a selection, the Style section shows the style list, then New style
-/// and Update to match. Edit style lands with the edit view.
+/// `PROSE-STYLE-015`: over a selection, the Style section shows the style
+/// list, then New style, Update to match and Edit style.
 #[wasm_bindgen_test]
 async fn the_style_section_shows_the_list_then_its_actions() {
     let signals = signals_over(TextSelected::Held);
@@ -101,7 +103,11 @@ async fn the_style_section_shows_the_list_then_its_actions() {
             .is_some(),
         "the style list"
     );
-    assert!(reaches(&section, NEW_STYLE) && reaches(&section, UPDATE_STYLE));
+    assert!(
+        [NEW_STYLE, UPDATE_STYLE, EDIT_STYLE]
+            .into_iter()
+            .all(|id| reaches(&section, id))
+    );
     assert!(ambre_chrome::unreached_controls(&root).is_empty());
     root.remove();
 }
@@ -194,5 +200,119 @@ async fn the_palette_opens_the_name_field_of_a_new_style() {
         StylePanel::New(StyleKind::Paragraph)
     );
     assert_eq!(signals.style_ask.get_untracked(), None, "the ask is taken");
+    root.remove();
+}
+
+/// The heads of the sections the panel shows, in order.
+fn section_heads(root: &web_sys::Element) -> Vec<String> {
+    let found = root
+        .query_selector_all(".ambre-ctx-section-head > span")
+        .unwrap();
+    (0..found.length())
+        .filter_map(|i| found.item(i)?.text_content())
+        .collect()
+}
+
+/// Edit style replaces the sections of the panel with the General, Text and
+/// Paragraph groups of the style, and asks for its values. A control of the
+/// view writes into the style, one field at a time (`PROSE-STYLE-051`).
+#[wasm_bindgen_test]
+async fn edit_style_opens_the_edit_view_and_its_controls_write_into_the_style() {
+    use ambre_prose::message::{ActiveMarks, StyleEdit, StyleShown};
+    let signals = signals_over(TextSelected::Held);
+    let lead = StyleId::new("u:1".to_owned());
+    signals.toolbar.update(|bar| {
+        if let Some(values) = bar.values.as_mut() {
+            values.named = ambre_chrome::commands::Reading::Uniform(Some(lead.clone()));
+        }
+    });
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    signals.style_ask.set(Some(EDIT_STYLE));
+    leptos::task::tick().await;
+    assert_eq!(
+        signals.style_panel.get_untracked(),
+        StylePanel::Edit(lead.clone())
+    );
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::ReadStyle(lead.clone())),
+        "the view asks for the values of the style"
+    );
+    signals.text_write.set(None);
+    signals.style_values.set(Some(StyleShown {
+        style: lead.clone(),
+        kind: StyleKind::Paragraph,
+        parent: None,
+        next: None,
+        stored: Some(lead.clone()),
+        marks: ActiveMarks::default(),
+    }));
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root),
+        ["General", "Text", "Paragraph"].map(str::to_owned)
+    );
+    let bold = Reach::Command(BOLD).marker();
+    let button: web_sys::HtmlElement = root
+        .query_selector(&format!("[data-reach=\"{bold}\"]"))
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    button.click();
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::EditStyle {
+            style: lead,
+            edit: StyleEdit::SetMark {
+                key: ambre_prose::logic::document::mark::MarkRoot::Bold.key(),
+                value: None,
+            },
+        })
+    );
+    assert_eq!(
+        signals.format.get_untracked(),
+        None,
+        "no selection is formatted"
+    );
+    assert!(ambre_chrome::unreached_controls(&root).is_empty());
+    root.remove();
+}
+
+/// `PROSE-STYLE-018`: the edit view of an edited built-in offers Reset to
+/// built-in where another style offers Delete. A built-in no one edited
+/// offers neither.
+#[wasm_bindgen_test]
+async fn an_edited_built_in_offers_reset_where_a_style_offers_delete() {
+    use ambre_prose::message::{ActiveMarks, StyleShown};
+    let signals = signals_over(TextSelected::Held);
+    let heading = StyleId::new("heading-1".to_owned());
+    let root = mount_panel(signals);
+    signals.style_panel.set(StylePanel::Edit(heading.clone()));
+    let words = |root: &web_sys::Element| {
+        let reach = Reach::Command(DELETE_STYLE).marker();
+        root.query_selector(&format!("[data-reach=\"{reach}\"] .ambre-action-label"))
+            .unwrap()
+            .and_then(|label| label.text_content())
+    };
+    for (stored, expected) in [
+        (
+            Some(StyleId::new("o:heading-1".to_owned())),
+            Some("Reset to built-in"),
+        ),
+        (None, None),
+    ] {
+        signals.style_values.set(Some(StyleShown {
+            style: heading.clone(),
+            kind: StyleKind::Paragraph,
+            parent: None,
+            next: None,
+            stored,
+            marks: ActiveMarks::default(),
+        }));
+        leptos::task::tick().await;
+        assert_eq!(words(&root).as_deref(), expected);
+    }
     root.remove();
 }

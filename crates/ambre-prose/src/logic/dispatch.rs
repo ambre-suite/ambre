@@ -365,11 +365,18 @@ impl ProseState {
                 name,
                 kind,
             } => self.create_style_from_selection(anchor, focus, &name, kind),
-            ProseCommand::EditStyle { style, edit } => self.edit_style(&style, &edit),
+            ProseCommand::EditStyle { style, edit } => {
+                let outcome = self.edit_style(&style, &edit);
+                self.with_style_values(outcome, &style)
+            }
             ProseCommand::UpdateStyleToMatch { anchor, focus } => {
                 self.update_style_to_match(anchor, focus)
             }
-            ProseCommand::RenameStyle { style, name } => self.rename_style(&style, &name),
+            ProseCommand::RenameStyle { style, name } => {
+                let outcome = self.rename_style(&style, &name);
+                self.with_style_values(outcome, &style)
+            }
+            ProseCommand::ReadStyle { style } => self.read_style(&style),
             ProseCommand::DeleteStyle { style } => self.delete_style(&style),
             ProseCommand::IndentSelection {
                 anchor,

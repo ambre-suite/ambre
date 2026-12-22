@@ -92,3 +92,19 @@ pub enum StyleRefusal {
     #[error("the selection sets nothing over its style")]
     NothingToMatch,
 }
+
+/// The values of a style the edit view shows: its links, and its fields
+/// folded as the panel reads a selection.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StyleShown {
+    pub style: StyleId,
+    pub kind: crate::logic::document::sheet::StyleKind,
+    /// The style it is based on, as stored.
+    pub parent: Option<StyleId>,
+    /// The style of the paragraph a split at the end opens, as stored.
+    pub next: Option<StyleId>,
+    /// The stored entry the style reads: itself, or the entry that takes
+    /// the place of a built-in. `None` for a built-in no one edited.
+    pub stored: Option<StyleId>,
+    pub marks: super::ActiveMarks,
+}

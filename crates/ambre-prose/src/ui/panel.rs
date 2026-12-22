@@ -401,6 +401,11 @@ pub enum TextValue {
     /// The character style the text of the selection takes, or `None` to
     /// take it off.
     CharacterStyle(Option<crate::message::StyleId>),
+    /// A write of a control of the edit view, into the style it edits.
+    InStyle(crate::message::StyleId, Box<TextValue>),
+    /// A read of the values of a style, which the edit view shows. It
+    /// writes nothing and needs no selection.
+    ReadStyle(crate::message::StyleId),
 }
 
 /// The line spacings the paragraph section offers. `None` is the

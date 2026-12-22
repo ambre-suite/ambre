@@ -608,6 +608,16 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: EDIT_STYLE,
+        title: ambre_commands::words!("Edit style", "Modifier le style"),
+        icon: Some(StaticKey::<Icons>::new("style-edit")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
         id: RENAME_STYLE,
         title: ambre_commands::words!("Rename style", "Renommer le style"),
         icon: Some(StaticKey::<Icons>::new("style-rename")),

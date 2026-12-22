@@ -126,3 +126,46 @@ fn each_style_write_is_one_command() {
         Some(ProseCommand::DeleteStyle { .. })
     ));
 }
+
+/// A control of the edit view writes into the style it edits, with no
+/// selection. A value sets the field, and an empty value takes it back to
+/// the parent. A write the edit view does not offer leaves nothing.
+#[test]
+fn a_control_of_the_edit_view_writes_into_its_style() {
+    use crate::logic::document::mark::MarkRoot;
+    let ui = ProseUiState::default();
+    let style = StyleId::new("u:1".to_owned());
+    let write = |value: TextValue| {
+        ui.text_write(TextWrite {
+            value: TextValue::InStyle(style.clone(), Box::new(value)),
+            selection: None,
+        })
+    };
+    let size = ambre_core::FontSize::new(14.0);
+    assert!(matches!(
+        write(TextValue::Size(size)),
+        Some(ProseCommand::EditStyle {
+            edit: StyleEdit::SetMark { value: Some(_), .. },
+            ..
+        })
+    ));
+    assert_eq!(
+        write(TextValue::Size(None)),
+        Some(ProseCommand::EditStyle {
+            style: style.clone(),
+            edit: StyleEdit::ResetMark(MarkRoot::FontSize.key()),
+        })
+    );
+    assert_eq!(write(TextValue::UpdateStyle), None);
+    assert_eq!(
+        ui.text_write(TextWrite {
+            value: TextValue::ReadStyle(style.clone()),
+            selection: None,
+        }),
+        Some(ProseCommand::ReadStyle { style })
+    );
+    assert_eq!(
+        super::mark_toggle_of(MarkRoot::Bold, crate::message::TriState::On),
+        StyleEdit::ResetMark(MarkRoot::Bold.key())
+    );
+}

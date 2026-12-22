@@ -652,7 +652,7 @@ impl KeySeen {
 
 /// What the selected runs carry, run by run.
 #[derive(Default)]
-struct MarkFold {
+pub(super) struct MarkFold {
     /// Per bar key: whether the runs carry it.
     seen: [KeySeen; 7],
     /// The link every run carries so far: `None` before the first run, and
@@ -665,7 +665,7 @@ struct MarkFold {
 impl MarkFold {
     /// Take in one block of the selection: its paragraph properties and
     /// its kind.
-    fn take_block(
+    pub(super) fn take_block(
         &mut self,
         paragraph: &crate::message::ParagraphStyle,
         lone_lines: crate::message::LoneLines,
@@ -686,7 +686,7 @@ impl MarkFold {
         v.list_marker = std::mem::take(&mut v.list_marker).with(paragraph.list_marker);
     }
 
-    fn take(&mut self, marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>) {
+    pub(super) fn take(&mut self, marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>) {
         let get = |root: MarkRoot| marks.get(root.as_str()).map(Opaque::as_str);
         let v = &mut self.values;
         v.font_family = std::mem::take(&mut v.font_family).with(
@@ -713,7 +713,7 @@ impl MarkFold {
         };
     }
 
-    fn finish(self) -> ActiveMarks {
+    pub(super) fn finish(self) -> ActiveMarks {
         let [
             bold,
             italic,

@@ -174,12 +174,22 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     // What the Logic thread read for this selection. While its answer is on
     // its way, what it read last (`PROSE-UI-409`). Before any answer, the
     // defaults (`PROSE-UI-258`).
-    let values = Memo::new(move |_| {
-        signals
+    // The edit view shows the values of its style in the same controls, and
+    // their writes go into that style.
+    let editing = super::panel_style_edit::editing(signals);
+    let active = super::panel_style_edit::active_marks(signals, editing);
+    let values = Memo::new(move |_| match editing.get() {
+        Some(_) => active
+            .with(|m| m.as_ref().map(|m| m.values.clone()))
+            .unwrap_or_default(),
+        None => signals
             .toolbar
-            .with(|bar| bar.values.clone().unwrap_or_default())
+            .with(|bar| bar.values.clone().unwrap_or_default()),
     });
-    let text_write = move |value: TextValue| signals.pick_text_write(value);
+    let text_write = move |value: TextValue| match editing.get_untracked() {
+        Some(style) => signals.pick_text_write(TextValue::InStyle(style, Box::new(value))),
+        None => signals.pick_text_write(value),
+    };
     let paragraph = move |style: ParagraphStyle| text_write(TextValue::Paragraph(style));
     let command_buttons = move |ids: &'static [ambre_core::StaticKey<ambre_core::Commands>],
                                 labelled: Labelled| {
@@ -189,10 +199,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     let mark = crate::ui::commands::mark_key(id);
                     let pressed = mark.map(|key| {
                         Signal::derive(move || {
-                            match signals
-                                .toolbar
-                                .with(|bar| bar.active.as_ref().map(|m| state_of(m, key)))
-                            {
+                            match active.with(|m| m.as_ref().map(|m| state_of(m, key))) {
                                 Some(TriState::On) => Pressed::On,
                                 Some(TriState::Mixed) => Pressed::Mixed,
                                 _ => Pressed::Off,
@@ -202,7 +209,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     // The link and the comment open their field in the bar;
                     // every other id reaches the view.
                     let on_command = Callback::new(move |id| {
-                        if signals.open_prompt(id).is_none() {
+                        if let (Some(style), Some(key)) = (editing.get_untracked(), mark) {
+                            let shown = active
+                                .with_untracked(|m| m.as_ref().map(|m| state_of(m, key)))
+                                .unwrap_or(TriState::Off);
+                            let edit = crate::ui::style_list::mark_toggle_of(key, shown);
+                            signals.pick_text_write(TextValue::EditStyle { style, edit });
+                        } else if signals.open_prompt(id).is_none() {
                             signals.format.set(Some(id));
                         }
                     });
@@ -619,8 +632,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             CaretSuggestion::Outside
         }
     });
+    let general_section = move || super::panel_style_edit::general_section(signals);
     let sections = Signal::derive(move || {
-        panel::sections(kind.get(), at_caret.get())
+        super::panel_style_edit::edit_sections(editing.get())
+            .unwrap_or_else(|| panel::sections(kind.get(), at_caret.get()))
             .into_iter()
             .filter_map(|key| {
                 Some(match key {
@@ -647,6 +662,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         ambre_commands::tr!("Style", "Style"),
                         icondata::LuHeading,
                         style_section,
+                    ),
+                    k if k == crate::ui::style_list::GENERAL => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("General", "G\u{e9}n\u{e9}ral"),
+                        icondata::LuSlidersHorizontal,
+                        general_section,
                     ),
                     k if k == crate::ui::style_list::STYLES => PanelSection::new(
                         k,
@@ -685,10 +706,15 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .collect::<Vec<_>>()
     });
     PanelContent {
-        title: Signal::derive(move || kind.get().title().to_owned()),
-        subtitle: Signal::derive(move || {
-            kind.get()
-                .subtitle(signals.selection_words.get(), signals.caret.get())
+        title: Signal::derive(move || match editing.get() {
+            Some(_) => ambre_commands::tr!("Edit style", "Modifier le style").to_owned(),
+            None => kind.get().title().to_owned(),
+        }),
+        subtitle: Signal::derive(move || match editing.get() {
+            Some(style) => super::panel_style_edit::name_of(signals, &style),
+            None => kind
+                .get()
+                .subtitle(signals.selection_words.get(), signals.caret.get()),
         }),
         sections,
     }

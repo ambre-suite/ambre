@@ -5844,3 +5844,6 @@ ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow.label | fi
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow::spoken() | ret | String	free-text	the words a screen reader says for a row
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | folded() | ret | String	free-text	a style name with no case, as the name check compares it
 ambre-prose | src/chrome/panel_styles.rs | crate::chrome::panel_styles | kind_tag() | ret | Option<String>	free-text	the tag a person reads at the end of the row of a character style
+ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | name_of() | ret | String	free-text	the name of a style a person reads in the head of the edit view
+ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | Pickable.label | field | String	free-text	the name of a style a person reads in a list of the edit view
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | style_label() | ret | String	free-text	the name of a style a person reads: a built-in label or a name a user typed

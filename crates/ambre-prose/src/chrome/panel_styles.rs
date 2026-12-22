@@ -20,7 +20,7 @@ use leptos::prelude::*;
 use super::ProseSignals;
 use crate::logic::document::sheet::StyleKind;
 use crate::message::{SelectionValues, StyleId};
-use crate::ui::commands::{DELETE_STYLE, NEW_STYLE, RENAME_STYLE, UPDATE_STYLE};
+use crate::ui::commands::{DELETE_STYLE, EDIT_STYLE, NEW_STYLE, RENAME_STYLE, UPDATE_STYLE};
 use crate::ui::panel::{self, TextValue};
 use crate::ui::style_list::{
     STYLE_KIND, STYLE_NAME, StylePanel, StyleRow, StyleTarget, document_rows, inferred_kind,
@@ -34,10 +34,7 @@ fn command(id: StaticKey<Commands>) -> Option<&'static ambre_commands::Command> 
 
 /// The style the selection names: its stored style, else its built-in.
 fn style_at(values: &SelectionValues) -> Option<StyleId> {
-    match &values.named {
-        Reading::Uniform(Some(id)) => Some(id.clone()),
-        _ => None,
-    }
+    crate::ui::style_list::style_of_reading(values)
 }
 
 /// Act on a style command of the panel or of the palette. A new style and a
@@ -53,6 +50,10 @@ pub(super) fn run_style_command(
         signals.style_panel.set(StylePanel::New(kind));
     } else if id == UPDATE_STYLE {
         signals.pick_text_write(TextValue::UpdateStyle);
+    } else if id == EDIT_STYLE {
+        if let Some(style) = style {
+            super::panel_style_edit::open_edit(signals, style);
+        }
     } else if id == RENAME_STYLE {
         if let Some(style) = style {
             signals.style_panel.set(StylePanel::Rename(style));
@@ -145,7 +146,7 @@ pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>
         let style = values.with_untracked(style_at);
         run_style_command(signals, id, style);
     });
-    let buttons = [NEW_STYLE, UPDATE_STYLE]
+    let buttons = [NEW_STYLE, UPDATE_STYLE, EDIT_STYLE]
         .into_iter()
         .filter_map(|id| {
             let command = command(id)?;
@@ -166,7 +167,7 @@ pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>
 /// style shows its kind beside the name, inferred from the selection.
 fn name_form(signals: ProseSignals) -> Option<AnyView> {
     let open = signals.style_panel.get();
-    if open == StylePanel::Closed {
+    if matches!(open, StylePanel::Closed | StylePanel::Edit(_)) {
         return None;
     }
     let property = panel::property(STYLE_NAME);
@@ -188,7 +189,7 @@ fn name_form(signals: ProseSignals) -> Option<AnyView> {
             StylePanel::Rename(style) => {
                 signals.pick_text_write(TextValue::RenameStyle { style, name });
             }
-            StylePanel::Closed => {}
+            StylePanel::Closed | StylePanel::Edit(_) => {}
         }
         signals.style_panel.set(StylePanel::Closed);
     };
@@ -267,6 +268,7 @@ fn style_row(signals: ProseSignals, row: StyleRow) -> impl IntoView {
         let style = style.clone();
         move |ev: web_sys::KeyboardEvent| {
             let id = match ev.key().as_str() {
+                "Enter" => EDIT_STYLE,
                 "F2" => RENAME_STYLE,
                 "Delete" => DELETE_STYLE,
                 _ => return,
@@ -275,7 +277,7 @@ fn style_row(signals: ProseSignals, row: StyleRow) -> impl IntoView {
             run_style_command(signals, id, style.clone());
         }
     };
-    let buttons = [RENAME_STYLE, DELETE_STYLE]
+    let buttons = [EDIT_STYLE, RENAME_STYLE, DELETE_STYLE]
         .into_iter()
         .filter_map(|id| {
             let command = command(id)?;

@@ -478,6 +478,13 @@ pub enum ProseCommand {
     DeleteStyle {
         style: StyleId,
     },
+    /// Read the values a style resolves to, as the edit view shows them. It
+    /// writes nothing; the answer is [`ProseEvent::StyleValues`].
+    ///
+    /// [`ProseEvent::StyleValues`]: super::ProseEvent::StyleValues
+    ReadStyle {
+        style: StyleId,
+    },
     /// Move every block a selection covers one step in or out, in one
     /// commit (`PROSE-UI-267`). A list item changes level, and any other
     /// block moves its left indent one step.

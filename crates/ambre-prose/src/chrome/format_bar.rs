@@ -354,6 +354,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "style-new" => icondata::LuPlus,
         "style-update" => icondata::LuRefreshCw,
         "style-rename" => icondata::LuPencil,
+        "style-edit" => icondata::LuSlidersHorizontal,
         "style-delete" => icondata::LuTrash2,
         _ => return None,
     })

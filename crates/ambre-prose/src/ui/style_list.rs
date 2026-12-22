@@ -70,6 +70,52 @@ impl StyleRow {
     }
 }
 
+/// The built-in a paragraph kind reads as, or `None` for a list item.
+fn built_in_of(
+    kind: crate::message::ParagraphKind,
+) -> Option<crate::logic::document::BuiltInStyle> {
+    use crate::logic::document::BuiltInStyle;
+    use crate::message::ParagraphKind;
+    match kind {
+        ParagraphKind::Body => Some(BuiltInStyle::Body),
+        ParagraphKind::Heading(level) => Some(BuiltInStyle::Heading(level)),
+        ParagraphKind::Quote => Some(BuiltInStyle::Quote),
+        ParagraphKind::List(_) => None,
+    }
+}
+
+/// The style a style command of the panel acts on: the stored style the
+/// selection names, else the built-in its kind reads as. `None` for a mixed
+/// reading or a list item.
+#[must_use]
+pub fn style_of_reading(values: &crate::message::SelectionValues) -> Option<StyleId> {
+    use ambre_commands::Reading::Uniform;
+    match (&values.named, values.kind) {
+        (Uniform(Some(id)), _) => Some(id.clone()),
+        (Uniform(None), Uniform(Some(kind))) => {
+            built_in_of(kind).map(|style| StyleId::new(style.name().to_owned()))
+        }
+        _ => None,
+    }
+}
+
+/// The name a person reads for style `id`: the label of a built-in, else
+/// the name of the document style, else the id.
+#[must_use]
+pub fn style_label(styles: &[StyleChoice], id: &StyleId) -> String {
+    if let Some(built_in) = crate::logic::document::BuiltInStyle::of(id) {
+        let label = crate::ui::panel::KINDS
+            .iter()
+            .find(|(kind, _)| built_in_of(*kind) == Some(built_in))
+            .map(|(_, label)| ambre_commands::shown(label));
+        return label.unwrap_or(built_in.name()).to_owned();
+    }
+    styles.iter().find(|style| style.id == *id).map_or_else(
+        || id.as_str().to_owned(),
+        |style| style.name.as_str().to_owned(),
+    )
+}
+
 /// The rows of the style list: the built-ins, then the live styles of the
 /// document (`PROSE-STYLE-013`).
 #[must_use]
@@ -130,15 +176,41 @@ pub fn document_rows(styles: &[StyleChoice]) -> Vec<StyleRow> {
 /// (`PROSE-STYLE-016`). It follows the default styles.
 pub const STYLES: ambre_core::StaticKey<ambre_core::PanelSections> =
     ambre_core::StaticKey::new("prose.styles");
+/// The General group of the edit view: the name, the parent, the next
+/// style (`features/ambre-spec-prose-style-management.md section 4`).
+pub const GENERAL: ambre_core::StaticKey<ambre_core::PanelSections> =
+    ambre_core::StaticKey::new("prose.style.general");
 /// The name field of a new style or of a rename.
 pub const STYLE_NAME: ambre_core::StaticKey<ambre_core::Properties> =
     ambre_core::StaticKey::new("prose.style.name");
+/// The style a style is based on, in the edit view.
+pub const STYLE_PARENT: ambre_core::StaticKey<ambre_core::Properties> =
+    ambre_core::StaticKey::new("prose.style.parent");
+/// The style of the paragraph a split at the end opens, in the edit view.
+pub const STYLE_NEXT: ambre_core::StaticKey<ambre_core::Properties> =
+    ambre_core::StaticKey::new("prose.style.next");
 /// Whether a new style formats a paragraph or a run.
 pub const STYLE_KIND: ambre_core::StaticKey<ambre_core::Properties> =
     ambre_core::StaticKey::new("prose.style.kind");
 
 /// The properties the style controls edit, described once.
-pub const STYLE_PROPERTIES: [ambre_commands::Property; 2] = [
+pub const STYLE_PROPERTIES: [ambre_commands::Property; 4] = [
+    ambre_commands::Property {
+        id: STYLE_PARENT,
+        title: ambre_commands::TitleWords {
+            en: "Based on",
+            fr: "Bas\u{e9} sur",
+        },
+        icon: None,
+    },
+    ambre_commands::Property {
+        id: STYLE_NEXT,
+        title: ambre_commands::TitleWords {
+            en: "Next style",
+            fr: "Style suivant",
+        },
+        icon: None,
+    },
     ambre_commands::Property {
         id: STYLE_NAME,
         title: ambre_commands::TitleWords {
@@ -167,6 +239,52 @@ pub enum StylePanel {
     New(StyleKind),
     /// The name field of a rename of a style (`PROSE-STYLE-062`).
     Rename(StyleId),
+    /// The edit view of a style, in place of the sections of the panel.
+    Edit(StyleId),
+}
+
+/// The edit of a style a write of a control of the text or paragraph
+/// section makes, when the edit view shows those controls. An empty value
+/// takes the field back to the parent. `None` for a write the edit view
+/// does not offer.
+#[must_use]
+pub fn style_edit_of(value: crate::ui::panel::TextValue) -> Option<crate::message::StyleEdit> {
+    use crate::logic::document::mark::{self, MarkRoot};
+    use crate::message::StyleEdit;
+    use crate::ui::panel::TextValue;
+    let set = |root: MarkRoot, raw: Option<String>| match raw {
+        Some(raw) => Some(StyleEdit::SetMark {
+            key: root.key(),
+            value: Some(mark::validate_value(&root.key(), Some(&raw)).ok()?),
+        }),
+        None => Some(StyleEdit::ResetMark(root.key())),
+    };
+    match value {
+        TextValue::Font(family) => set(MarkRoot::FontFamily, family.map(|f| f.label().to_owned())),
+        TextValue::Size(size) => set(MarkRoot::FontSize, size.map(mark::canonical_number)),
+        TextValue::Colour(rgb) => set(MarkRoot::Ink, rgb.map(mark::canonical_color)),
+        TextValue::Highlight(rgb) => set(MarkRoot::Highlight, rgb.map(mark::canonical_color)),
+        TextValue::Paragraph(style) => Some(StyleEdit::SetParagraph(style)),
+        TextValue::List(style, _) => Some(StyleEdit::SetNumbering(Some(style))),
+        _ => None,
+    }
+}
+
+/// The edit an on-or-off mark control makes in the edit view. A mark the
+/// style shows on goes back to the parent, and any other is set.
+#[must_use]
+pub fn mark_toggle_of(
+    root: crate::logic::document::mark::MarkRoot,
+    shown: crate::message::TriState,
+) -> crate::message::StyleEdit {
+    if shown == crate::message::TriState::On {
+        crate::message::StyleEdit::ResetMark(root.key())
+    } else {
+        crate::message::StyleEdit::SetMark {
+            key: root.key(),
+            value: None,
+        }
+    }
 }
 
 /// The kind a new style takes first: a character style for a range inside

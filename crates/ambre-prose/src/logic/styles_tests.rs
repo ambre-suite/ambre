@@ -707,3 +707,42 @@ fn a_range_takes_a_live_character_style() {
         "a deleted style"
     );
 }
+
+/// The values of a style read as the panel reads a selection. Each local
+/// edit of the style sends them again, so the edit view follows it.
+#[test]
+fn a_style_reads_its_values_and_an_edit_sends_them_again() {
+    let (mut state, _, _, anchor, _) = fresh();
+    create(&mut state, anchor, anchor, "Lead", StyleKind::Paragraph);
+    let lead = sheet(&state)
+        .live()
+        .next()
+        .map(|(id, _)| id.clone())
+        .expect("a style");
+    let read = |outcome: &ProseOutcome| {
+        outcome.display.iter().find_map(|event| match event {
+            ProseEvent::StyleValues(shown) => Some((shown.style.clone(), shown.marks.clone())),
+            _ => None,
+        })
+    };
+    edit(&mut state, &lead, StyleEdit::SetParagraph(centred()));
+    let (style, marks) = read(&state.handle_command(ProseCommand::ReadStyle {
+        style: lead.clone(),
+    }))
+    .expect("the values of the style");
+    assert_eq!(style, lead);
+    assert_eq!(
+        marks.values.align,
+        ambre_commands::Reading::Uniform(Align::Center)
+    );
+    assert_eq!(
+        marks.values.named,
+        ambre_commands::Reading::Uniform(Some(lead.clone()))
+    );
+    let after = edit(&mut state, &lead, StyleEdit::SetParagraph(spaced(6.0)));
+    assert!(read(&after).is_some(), "an edit sends the values again");
+    let unknown = state.handle_command(ProseCommand::ReadStyle {
+        style: StyleId::new("u:none".to_owned()),
+    });
+    assert_eq!(style_refusal(&unknown), Some(StyleRefusal::NoSuchStyle));
+}

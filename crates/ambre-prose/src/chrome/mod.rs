@@ -14,6 +14,8 @@ mod panel;
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
+/// The edit view of a style in the context panel.
+mod panel_style_edit;
 /// The Style and the Styles sections of the context panel.
 mod panel_styles;
 /// The phone text bar that rests on the on-screen keyboard.

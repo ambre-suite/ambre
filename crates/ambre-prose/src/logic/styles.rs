@@ -555,6 +555,60 @@ impl ProseState {
     }
 }
 
+impl ProseState {
+    /// The values style `style` resolves to, folded as the panel reads a
+    /// selection, so the edit view feeds them to the same controls. It
+    /// writes nothing.
+    pub(super) fn read_style(&self, style: &StyleId) -> ProseOutcome {
+        let sheet = read_sheet(&self.doc, &self.roots);
+        let Some(kind) = kind_of(&sheet, style) else {
+            return ProseOutcome::refused(ProseRefusal::Style(StyleRefusal::NoSuchStyle));
+        };
+        let entry =
+            BuiltInStyle::of(style).map_or_else(|| sheet.get(style), |b| sheet.override_of(b));
+        let paragraph = sheet.paragraph_of(style);
+        let mut fold = super::marks::MarkFold::default();
+        fold.take_block(
+            &paragraph,
+            paragraph.lone_lines.unwrap_or_default(),
+            None,
+            Some(style.clone()),
+        );
+        fold.take(&sheet.marks_of(style));
+        let marks = fold.finish();
+        let mut outcome = ProseOutcome::nothing();
+        outcome
+            .display
+            .push(crate::message::ProseEvent::StyleValues(Box::new(
+                crate::message::StyleShown {
+                    style: style.clone(),
+                    kind,
+                    parent: entry.and_then(|e| e.based_on.clone()),
+                    next: entry.and_then(|e| e.next.clone()),
+                    stored: match BuiltInStyle::of(style) {
+                        Some(built_in) => sheet.override_entry(built_in).map(|(id, _)| id.clone()),
+                        None => Some(style.clone()),
+                    },
+                    marks,
+                },
+            )));
+        outcome
+    }
+
+    /// `outcome`, with the values of `style` after it when it wrote: the
+    /// edit view then reads what the edit made.
+    pub(super) fn with_style_values(
+        &self,
+        mut outcome: ProseOutcome,
+        style: &StyleId,
+    ) -> ProseOutcome {
+        if outcome.update.is_some() {
+            outcome.display.extend(self.read_style(style).display);
+        }
+        outcome
+    }
+}
+
 /// The unit tests of the style commands.
 #[cfg(test)]
 #[path = "styles_tests.rs"]

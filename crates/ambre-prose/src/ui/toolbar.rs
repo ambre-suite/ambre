@@ -393,6 +393,11 @@ impl ProseUiState {
                 return Some(ProseCommand::RenameStyle { style, name });
             }
             TextValue::DeleteStyle(style) => return Some(ProseCommand::DeleteStyle { style }),
+            TextValue::ReadStyle(style) => return Some(ProseCommand::ReadStyle { style }),
+            TextValue::InStyle(style, value) => {
+                let edit = crate::ui::style_list::style_edit_of(*value)?;
+                return Some(ProseCommand::EditStyle { style, edit });
+            }
             other => other,
         };
         let PickedSelection { anchor, focus } = selection?;
@@ -466,7 +471,9 @@ impl ProseUiState {
             TextValue::DefaultFont(..)
             | TextValue::EditStyle { .. }
             | TextValue::RenameStyle { .. }
-            | TextValue::DeleteStyle(..) => None,
+            | TextValue::DeleteStyle(..)
+            | TextValue::InStyle(..)
+            | TextValue::ReadStyle(..) => None,
         }
     }
 
