@@ -655,7 +655,9 @@ jobs:
   # since the run-level group queues the second. A pull request whose head
   # `main` holds builds nothing: `on-main` reads it before the lanes start,
   # and the first step of a lane reads it again once the job leaves its
-  # group. The nightly and a dispatch on `main` take a group of their run.
+  # group. The nightly and every dispatch take a group of their run: a
+  # dispatch on a branch is the check before a merge, and `main` never
+  # cancels it.
   # ---------------------------------------------------------------------------
   on-main:
     if: github.event_name == 'pull_request'
@@ -682,7 +684,7 @@ jobs:
       always() && (github.event_name != 'push' || github.ref == 'refs/heads/main')
       && needs.on-main.outputs.held != 'true'
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' && format('browser-run-{0}-{1}-{2}', github.run_id, matrix.engine, matrix.part) || format('browser-{0}-{1}', matrix.engine, matrix.part) }}
+      group: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && format('browser-run-{0}-{1}-{2}', github.run_id, matrix.engine, matrix.part) || format('browser-{0}-{1}', matrix.engine, matrix.part) }}
       cancel-in-progress: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
