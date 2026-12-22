@@ -107,6 +107,9 @@ pub struct StyleShown {
     /// the place of a built-in. `None` for a built-in no one edited.
     pub stored: Option<StyleId>,
     pub marks: super::ActiveMarks,
+    /// For each property, the level that gives it. A row the style sets
+    /// itself names no parent (`PROSE-STYLE-017`).
+    pub sources: Vec<super::SourceRow>,
 }
 
 /// What a local deletion of a style changed, for the notice that offers its

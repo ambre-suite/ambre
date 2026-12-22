@@ -136,6 +136,43 @@ pub fn spoken(row: &SourceRow, styles: &[StyleChoice]) -> String {
     )
 }
 
+/// The name of what gives a field of the edit view, or `None` when the style
+/// sets one of `properties` itself (`PROSE-STYLE-017`). The field then reads
+/// faint, after that name: the parent, the built-in or the document default.
+#[must_use]
+pub fn inherited_from(
+    sources: &[SourceRow],
+    properties: &[SourceProperty],
+    styles: &[StyleChoice],
+) -> Option<String> {
+    let rows: Vec<&SourceRow> = properties
+        .iter()
+        .filter_map(|property| sources.iter().find(|row| row.property == *property))
+        .collect();
+    let own = rows.iter().any(|row| {
+        matches!(
+            row.level,
+            SourceLevel::ParagraphStyle { giver: None, .. }
+                | SourceLevel::CharacterStyle { giver: None, .. }
+        )
+    });
+    if own {
+        return None;
+    }
+    Some(match rows.first().map(|row| &row.level) {
+        Some(
+            SourceLevel::ParagraphStyle {
+                giver: Some(giver), ..
+            }
+            | SourceLevel::CharacterStyle {
+                giver: Some(giver), ..
+            },
+        ) => crate::ui::style_list::style_label(styles, giver),
+        Some(level) => level_words(level, styles),
+        None => level_words(&SourceLevel::Default, styles),
+    })
+}
+
 /// The unit tests of the `format_source` module.
 #[cfg(test)]
 #[path = "format_source_tests.rs"]

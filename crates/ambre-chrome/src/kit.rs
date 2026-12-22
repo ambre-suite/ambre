@@ -44,12 +44,22 @@ fn mixed_hint(mixed: bool) -> impl IntoView {
     mixed.then(|| view! { <span class="ambre-kit-mixed">"Mixed"</span> })
 }
 
-/// A label before a control, on one line of a section.
+/// A label before a control, on one line of a section. With `from`, a value
+/// the field takes from elsewhere reads faint, after the name of what gives
+/// it, such as the parent of a style.
 #[component]
-pub fn Field(label: &'static str, children: Children) -> impl IntoView {
+pub fn Field(
+    label: &'static str,
+    #[prop(optional, into)] from: Option<Signal<Option<String>>>,
+    children: Children,
+) -> impl IntoView {
+    let from = from.unwrap_or_else(|| Signal::stored(None));
     view! {
-        <div class="ambre-kit-field">
-            <span class="ambre-kit-label">{label}</span>
+        <div class="ambre-kit-field" data-inherited=move || from.with(Option::is_some).then_some("true")>
+            <span class="ambre-kit-label">
+                {label}
+                {move || from.get().map(|name| view! { <span class="ambre-kit-from">{name}</span> })}
+            </span>
             <div class="ambre-kit-control">{children()}</div>
         </div>
     }

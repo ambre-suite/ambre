@@ -5857,3 +5857,6 @@ ambre-chrome | src/toast.rs | crate::toast | ToastAction.label | field | String	
 ambre-chrome | src/toast.rs | crate::toast | Toasts::add(message) | param | String	free-text	text, label or user content
 ambre-chrome | src/toast.rs | crate::toast | Toasts::raise_with_action(message) | param | impl Into<String>	free-text	text, label or user content
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | deleted_notice() | ret | String	free-text	The translated words of the notice of a deleted style.
+ambre-chrome | src/kit.rs | crate::kit | Field(from) | param | Option<Signal<Option<String>>>	free-text	The name of what gives a field its value, shown under its label.
+ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | inherited() | ret | Signal<Option<String>>	free-text	The name of what gives a field of the edit view, as the field shows it.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | inherited_from() | ret | Option<String>	free-text	The name of what gives a field of the edit view, as a person reads it.

@@ -118,6 +118,96 @@ fn built_in_gives(
     }
 }
 
+/// What the cascade reads for one point: the marks and the paragraph fields
+/// set there, the character style, the paragraph style and the built-in.
+struct Cascade<'a> {
+    sheet: &'a StyleSheet,
+    defaults: &'a document::DocDefaults,
+    direct: &'a StyleMarks,
+    own: &'a ParagraphStyle,
+    char_style: Option<StyleId>,
+    named: Option<StyleId>,
+    built_in: Option<BuiltInStyle>,
+}
+
+impl Cascade<'_> {
+    /// One row per property the cascade gives, with the level that gives it.
+    fn rows(&self) -> Vec<SourceRow> {
+        let mut rows = Vec::new();
+        for root in SOURCE_MARKS {
+            let key = root.key();
+            let found = |style: &document::sheet::NamedStyle| style.marks.get(&key).cloned();
+            let (value, level) = if let Some(stored) = self.direct.get(&key) {
+                (mark_value(root, stored), SourceLevel::Direct)
+            } else if let Some((style, (giver, stored))) = self
+                .char_style
+                .as_ref()
+                .and_then(|style| Some((style.clone(), chain_level(self.sheet, style, found)?)))
+            {
+                (
+                    mark_value(root, &stored),
+                    SourceLevel::CharacterStyle { style, giver },
+                )
+            } else if let Some((style, (giver, stored))) = self
+                .named
+                .as_ref()
+                .and_then(|style| Some((style.clone(), chain_level(self.sheet, style, found)?)))
+            {
+                (
+                    mark_value(root, &stored),
+                    SourceLevel::ParagraphStyle { style, giver },
+                )
+            } else if let Some(value) = self
+                .built_in
+                .and_then(|b| built_in_gives(b, root, self.defaults))
+            {
+                let id = StyleId::new(self.built_in.map_or("", BuiltInStyle::name).to_owned());
+                (value, SourceLevel::BuiltIn(id))
+            } else if matches!(root, MarkRoot::FontFamily | MarkRoot::FontSize) {
+                (SourceValue::Default, SourceLevel::Default)
+            } else {
+                continue;
+            };
+            rows.push(SourceRow {
+                property: SourceProperty::Mark(key),
+                value,
+                level,
+            });
+        }
+        for field in SOURCE_FIELDS {
+            let found = |style: &document::sheet::NamedStyle| only(field, &style.paragraph);
+            let (value, level) = if let Some(value) = only(field, self.own) {
+                (value, SourceLevel::Direct)
+            } else if let Some((style, (giver, value))) = self
+                .named
+                .as_ref()
+                .and_then(|style| Some((style.clone(), chain_level(self.sheet, style, found)?)))
+            {
+                (value, SourceLevel::ParagraphStyle { style, giver })
+            } else if field == ParagraphField::IndentLeft
+                && self.built_in == Some(BuiltInStyle::Quote)
+            {
+                let value = ParagraphStyle {
+                    indent_left: Some(document::QUOTE_INDENT),
+                    ..ParagraphStyle::default()
+                };
+                (
+                    value,
+                    SourceLevel::BuiltIn(StyleId::new(BuiltInStyle::Quote.name().to_owned())),
+                )
+            } else {
+                continue;
+            };
+            rows.push(SourceRow {
+                property: SourceProperty::Paragraph(field),
+                value: SourceValue::Paragraph(value),
+                level,
+            });
+        }
+        rows
+    }
+}
+
 impl ProseState {
     /// The rows of the format source for the first character of a selection
     /// (`PROSE-STYLE-019`, `PROSE-STYLE-020`, `PROSE-STYLE-021`). It writes
@@ -141,71 +231,44 @@ impl ProseState {
             (document::block_type_of(&tree, &tree_id(block)) == Some(BlockType::CodeBlock))
                 .then_some(BuiltInStyle::Code)
         });
-        let mut rows = Vec::new();
-        for root in SOURCE_MARKS {
-            let key = root.key();
-            let found = |style: &document::sheet::NamedStyle| style.marks.get(&key).cloned();
-            let (value, level) = if let Some(stored) = direct.get(&key) {
-                (mark_value(root, stored), SourceLevel::Direct)
-            } else if let Some((style, (giver, stored))) = char_style
-                .as_ref()
-                .and_then(|style| Some((style.clone(), chain_level(&sheet, style, found)?)))
-            {
-                (
-                    mark_value(root, &stored),
-                    SourceLevel::CharacterStyle { style, giver },
-                )
-            } else if let Some((style, (giver, stored))) = named
-                .as_ref()
-                .and_then(|style| Some((style.clone(), chain_level(&sheet, style, found)?)))
-            {
-                (
-                    mark_value(root, &stored),
-                    SourceLevel::ParagraphStyle { style, giver },
-                )
-            } else if let Some(value) = built_in.and_then(|b| built_in_gives(b, root, &defaults)) {
-                let id = StyleId::new(built_in.map_or("", BuiltInStyle::name).to_owned());
-                (value, SourceLevel::BuiltIn(id))
-            } else if matches!(root, MarkRoot::FontFamily | MarkRoot::FontSize) {
-                (SourceValue::Default, SourceLevel::Default)
-            } else {
-                continue;
-            };
-            rows.push(SourceRow {
-                property: SourceProperty::Mark(key),
-                value,
-                level,
-            });
-        }
         let own = document::read_paragraph_style(&tree, &tree_id(block));
-        for field in SOURCE_FIELDS {
-            let found = |style: &document::sheet::NamedStyle| only(field, &style.paragraph);
-            let (value, level) = if let Some(value) = only(field, &own) {
-                (value, SourceLevel::Direct)
-            } else if let Some((style, (giver, value))) = named
-                .as_ref()
-                .and_then(|style| Some((style.clone(), chain_level(&sheet, style, found)?)))
-            {
-                (value, SourceLevel::ParagraphStyle { style, giver })
-            } else if field == ParagraphField::IndentLeft && built_in == Some(BuiltInStyle::Quote) {
-                let value = ParagraphStyle {
-                    indent_left: Some(document::QUOTE_INDENT),
-                    ..ParagraphStyle::default()
-                };
-                (
-                    value,
-                    SourceLevel::BuiltIn(StyleId::new(BuiltInStyle::Quote.name().to_owned())),
-                )
-            } else {
-                continue;
-            };
-            rows.push(SourceRow {
-                property: SourceProperty::Paragraph(field),
-                value: SourceValue::Paragraph(value),
-                level,
-            });
+        Cascade {
+            sheet: &sheet,
+            defaults: &defaults,
+            direct: &direct,
+            own: &own,
+            char_style,
+            named,
+            built_in,
         }
-        rows
+        .rows()
+    }
+
+    /// The rows of the cascade for style `style` alone, as its edit view
+    /// reads them (`PROSE-STYLE-017`). A row the style itself gives names no
+    /// parent; a row of a parent, the built-in or the default names it.
+    pub(super) fn style_sources(&self, style: &StyleId) -> Vec<SourceRow> {
+        let sheet = read_sheet(&self.doc, &self.roots);
+        let defaults = document::read_defaults(&self.doc, &self.roots);
+        let character = BuiltInStyle::of(style).is_none()
+            && sheet
+                .get(style)
+                .is_some_and(|s| s.kind == document::sheet::StyleKind::Character);
+        let (char_style, named) = if character {
+            (Some(style.clone()), None)
+        } else {
+            (None, Some(style.clone()))
+        };
+        Cascade {
+            sheet: &sheet,
+            defaults: &defaults,
+            direct: &StyleMarks::new(),
+            own: &ParagraphStyle::default(),
+            char_style,
+            named,
+            built_in: BuiltInStyle::of(style),
+        }
+        .rows()
     }
 
     /// The marks of the first character of `span` in `block`. A caret reads

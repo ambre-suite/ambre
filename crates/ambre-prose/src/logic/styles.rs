@@ -672,6 +672,7 @@ impl ProseState {
                         None => Some(style.clone()),
                     },
                     marks,
+                    sources: self.style_sources(style),
                 },
             )));
         outcome

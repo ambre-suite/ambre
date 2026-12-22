@@ -17,7 +17,7 @@ use leptos::prelude::*;
 use super::ProseSignals;
 use crate::logic::document::BuiltInStyle;
 use crate::logic::document::sheet::StyleKind;
-use crate::message::{ActiveMarks, StyleEdit, StyleId, StyleShown};
+use crate::message::{ActiveMarks, SourceProperty, StyleEdit, StyleId, StyleShown};
 use crate::ui::commands::{DELETE_STYLE, EDIT_STYLE};
 use crate::ui::panel::{self, TextValue};
 use crate::ui::style_list::{
@@ -56,6 +56,74 @@ pub(super) fn active_marks(
     Memo::new(move |_| match editing.get() {
         Some(style) => shown(signals, &style).map(|shown| shown.marks),
         None => signals.toolbar.with(|bar| bar.active.clone()),
+    })
+}
+
+/// A field of the Text and Paragraph groups that can take its value from
+/// a parent (`PROSE-STYLE-017`).
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Inheritable {
+    Font,
+    Size,
+    Marks,
+    Colour,
+    Align,
+    LineSpacing,
+    Indents,
+}
+
+impl Inheritable {
+    /// The properties of the format source the field shows.
+    fn properties(self) -> Vec<SourceProperty> {
+        use crate::logic::document::mark::MarkRoot;
+        use crate::message::ParagraphField as F;
+        let marks = |roots: &[MarkRoot]| {
+            roots
+                .iter()
+                .map(|root| SourceProperty::Mark(root.key()))
+                .collect()
+        };
+        let fields = |fields: &[F]| {
+            fields
+                .iter()
+                .map(|f| SourceProperty::Paragraph(*f))
+                .collect()
+        };
+        match self {
+            Self::Font => marks(&[MarkRoot::FontFamily]),
+            Self::Size => marks(&[MarkRoot::FontSize]),
+            Self::Marks => marks(&[
+                MarkRoot::Bold,
+                MarkRoot::Italic,
+                MarkRoot::Underline,
+                MarkRoot::Strike,
+            ]),
+            Self::Colour => marks(&[MarkRoot::Ink, MarkRoot::Highlight]),
+            Self::Align => fields(&[F::Align]),
+            Self::LineSpacing => fields(&[F::LineHeight]),
+            Self::Indents => fields(&[F::IndentLeft, F::IndentFirst, F::IndentRight]),
+        }
+    }
+}
+
+/// What gives field `field` of the edit view, while the style does not set
+/// it: the name the field shows in the faint ink (`PROSE-STYLE-017`). Over a
+/// selection, `None`.
+pub(super) fn inherited(
+    signals: ProseSignals,
+    editing: Memo<Option<StyleId>>,
+    field: Inheritable,
+) -> Signal<Option<String>> {
+    Signal::derive(move || {
+        let style = editing.get()?;
+        let shown = shown(signals, &style)?;
+        let styles = signals.toolbar.with(|bar| {
+            bar.values
+                .as_ref()
+                .map(|v| v.styles.clone())
+                .unwrap_or_default()
+        });
+        crate::ui::format_source::inherited_from(&shown.sources, &field.properties(), &styles)
     })
 }
 

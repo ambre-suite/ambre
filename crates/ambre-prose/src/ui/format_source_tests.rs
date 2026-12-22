@@ -42,3 +42,46 @@ fn a_row_speaks_its_property_value_and_level() {
     assert_eq!(value_words(&SourceValue::Default), "default");
     assert_eq!(level_words(&SourceLevel::Direct, &styles), "Direct");
 }
+
+/// `PROSE-STYLE-017`: a field the style does not set names what gives it: a
+/// parent, the built-in or the document default. A field it sets names
+/// nothing.
+#[test]
+fn a_field_the_style_does_not_set_names_what_gives_it() {
+    use super::inherited_from;
+    let styles = [lead()];
+    let lead_id = StyleId::new("u:1".to_owned());
+    let row = |property, level| SourceRow {
+        property,
+        value: SourceValue::Default,
+        level,
+    };
+    let align = SourceProperty::Paragraph(ParagraphField::Align);
+    let after = SourceProperty::Paragraph(ParagraphField::SpaceAfter);
+    let bold = SourceProperty::Mark(MarkRoot::Bold.key());
+    let sources = [
+        row(
+            align.clone(),
+            SourceLevel::ParagraphStyle {
+                style: lead_id.clone(),
+                giver: None,
+            },
+        ),
+        row(
+            after.clone(),
+            SourceLevel::ParagraphStyle {
+                style: lead_id,
+                giver: Some(StyleId::new("body".to_owned())),
+            },
+        ),
+    ];
+    assert_eq!(inherited_from(&sources, &[align], &styles), None, "its own");
+    assert_eq!(
+        inherited_from(&sources, &[after], &styles).as_deref(),
+        Some("Body")
+    );
+    assert_eq!(
+        inherited_from(&sources, &[bold], &styles).as_deref(),
+        Some("Document default")
+    );
+}

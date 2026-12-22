@@ -4040,6 +4040,23 @@ body {
     white-space: nowrap;
 }
 
+/* A field that takes its value from elsewhere, such as the parent of a
+   style: the name of the giver under the label, and the control in the
+   faint ink until the user sets it (`PROSE-STYLE-017`). */
+.ambre-kit-from {
+    display: block;
+    font-size: var(--font-xs);
+    color: var(--text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ambre-kit-field[data-inherited] > .ambre-kit-control {
+    opacity: 0.7;
+}
+.ambre-kit-field[data-inherited] > .ambre-kit-control:focus-within {
+    opacity: 1;
+}
+
 /* A row with no label starts in the control column, under the controls of
    the fields above it. A text button spans the whole section. */
 .ambre-kit-row {
@@ -8258,7 +8275,7 @@ body {
 
 .ambre-sign-out:disabled {
     cursor: default;
-    opacity: 0.6;
+    opacity: 0.7;
 }
 
 /* -- Delete confirmation dialog ------------------------------------------- */
@@ -11213,7 +11230,7 @@ body {
 }
 
 .murmure-request-answers button[disabled] {
-    opacity: 0.6;
+    opacity: 0.7;
     cursor: default;
 }
 

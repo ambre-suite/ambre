@@ -21,6 +21,7 @@ use leptos::prelude::*;
 use super::ProseSignals;
 use super::panel_lengths::{Centimetres, Inches};
 use super::panel_markers::{MarkerMenu, marker_menu};
+use super::panel_style_edit::Inheritable;
 use crate::logic::document::{Orientation, PageFormat};
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
@@ -186,6 +187,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .toolbar
             .with(|bar| bar.values.clone().unwrap_or_default()),
     });
+    let from = move |field| super::panel_style_edit::inherited(signals, editing, field);
     let text_write = move |value: TextValue| match editing.get_untracked() {
         Some(style) => signals.pick_text_write(TextValue::InStyle(style, Box::new(value))),
         None => signals.pick_text_write(value),
@@ -248,7 +250,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 .map(|own| own.unwrap_or_else(|| defaults().size))
         });
         view! {
-            <Field label=ambre_commands::tr!("Font", "Police")>
+            <Field label=ambre_commands::tr!("Font", "Police") from=from(Inheritable::Font)>
                 <FontField
                     property=prop(panel::FONT)
                     value=Signal::derive(move || {
@@ -260,7 +262,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     on_write=Callback::new(move |f| text_write(TextValue::Font(f)))
                 />
             </Field>
-            <Field label=ambre_commands::tr!("Size", "Taille")>
+            <Field label=ambre_commands::tr!("Size", "Taille") from=from(Inheritable::Size)>
                 <div class="ambre-prose-pair">
                     // The size names its unit, as the mockup's `11 pt`
                     // (`PROSE-UI-348`).
@@ -281,12 +283,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     </div>
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("Style", "Style")>
+            <Field label=ambre_commands::tr!("Style", "Style") from=from(Inheritable::Marks)>
                 {command_buttons(marks, Labelled::Icon)}
             </Field>
             // The swatches of the text colour, then the highlight as an icon
             // (`PROSE-UI-301`, `PROSE-UI-316`).
-            <Field label=ambre_commands::tr!("Colour", "Couleur")>
+            <Field label=ambre_commands::tr!("Colour", "Couleur") from=from(Inheritable::Colour)>
                 <div class="ambre-prose-chips">
                     <ColourField
                         property=prop(panel::COLOUR)
@@ -456,7 +458,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         view! {
             // One joined group, the chosen side on the soft accent
             // (`CHROME-495`).
-            <Field label=ambre_commands::tr!("Alignment", "Alignement")>
+            <Field label=ambre_commands::tr!("Alignment", "Alignement") from=from(Inheritable::Align)>
                 <div class="ambre-prose-align">
                     <Segmented
                         property=prop(panel::ALIGN)
@@ -486,7 +488,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     </JoinedGroup>
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("Line spacing", "Interligne")>
+            <Field label=ambre_commands::tr!("Line spacing", "Interligne") from=from(Inheritable::LineSpacing)>
                 <SelectField
                     property=prop(panel::LINE_SPACING)
                     choices=spacings
@@ -516,7 +518,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     })
                 />
             </Field>
-            <Field label=ambre_commands::tr!("Indents", "Retraits")>
+            <Field label=ambre_commands::tr!("Indents", "Retraits") from=from(Inheritable::Indents)>
                 <div class="ambre-prose-minis ambre-prose-minis-2">
                     {indent(panel::INDENT_LEFT, ambre_commands::tr!("Left", "Gauche"), |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
                     {indent(panel::INDENT_FIRST, ambre_commands::tr!("First line", "Premi\u{e8}re ligne"), |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}

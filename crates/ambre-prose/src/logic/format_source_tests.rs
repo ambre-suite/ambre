@@ -209,3 +209,33 @@ fn a_clear_takes_one_direct_property_off_the_selection() {
     assert_eq!(state.style_of(&first), Some(lead));
     assert_eq!(read_sheet(&state.doc, &state.roots), sheet_before);
 }
+
+/// `PROSE-STYLE-017`: the edit view reads, for each property of a style,
+/// whether the style sets it or which parent gives it.
+#[test]
+fn the_sources_of_a_style_name_its_own_fields_and_its_parent() {
+    let (state, _, _, base, lead) = styled();
+    let read = state.style_sources(&lead);
+    assert_eq!(
+        level_of(
+            &read,
+            &SourceProperty::Paragraph(ParagraphField::SpaceAfter)
+        ),
+        Some(SourceLevel::ParagraphStyle {
+            style: lead.clone(),
+            giver: None,
+        })
+    );
+    assert_eq!(
+        level_of(&read, &SourceProperty::Paragraph(ParagraphField::Align)),
+        Some(SourceLevel::ParagraphStyle {
+            style: lead,
+            giver: Some(base),
+        })
+    );
+    assert_eq!(
+        level_of(&read, &mark(MarkRoot::Bold)),
+        None,
+        "no direct mark"
+    );
+}

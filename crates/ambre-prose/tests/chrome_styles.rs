@@ -247,6 +247,7 @@ async fn edit_style_opens_the_edit_view_and_its_controls_write_into_the_style() 
         next: None,
         stored: Some(lead.clone()),
         marks: ActiveMarks::default(),
+        sources: Vec::new(),
     }));
     leptos::task::tick().await;
     assert_eq!(
@@ -310,6 +311,7 @@ async fn an_edited_built_in_offers_reset_where_a_style_offers_delete() {
             next: None,
             stored,
             marks: ActiveMarks::default(),
+            sources: Vec::new(),
         }));
         leptos::task::tick().await;
         assert_eq!(words(&root).as_deref(), expected);
@@ -585,5 +587,79 @@ async fn a_closed_edit_view_stops_reading_its_style() {
         signals.text_write.get_untracked().map(|w| w.value),
         Some(TextValue::StopReadingStyle)
     );
+    root.remove();
+}
+
+/// `PROSE-STYLE-017`: in the edit view, a field the style does not set reads
+/// faint, after the name of what gives it. A field it sets reads in the ink.
+#[wasm_bindgen_test]
+async fn an_inherited_field_reads_faint_with_its_source() {
+    use ambre_prose::message::{
+        ActiveMarks, ParagraphField, SourceLevel, SourceProperty, SourceRow, SourceValue,
+        StyleShown,
+    };
+    let signals = signals_over(TextSelected::Held);
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    let lead = StyleId::new("u:1".to_owned());
+    signals.style_panel.set(StylePanel::Edit(lead.clone()));
+    signals.style_values.set(Some(StyleShown {
+        style: lead.clone(),
+        kind: StyleKind::Paragraph,
+        parent: Some(StyleId::new("body".to_owned())),
+        next: None,
+        stored: Some(lead.clone()),
+        marks: ActiveMarks::default(),
+        sources: vec![
+            SourceRow {
+                property: SourceProperty::Paragraph(ParagraphField::Align),
+                value: SourceValue::Default,
+                level: SourceLevel::ParagraphStyle {
+                    style: lead.clone(),
+                    giver: None,
+                },
+            },
+            SourceRow {
+                property: SourceProperty::Paragraph(ParagraphField::LineHeight),
+                value: SourceValue::Default,
+                level: SourceLevel::ParagraphStyle {
+                    style: lead,
+                    giver: Some(StyleId::new("body".to_owned())),
+                },
+            },
+        ],
+    }));
+    leptos::task::tick().await;
+    let field = |label: &str| {
+        let found = root.query_selector_all(".ambre-kit-field").unwrap();
+        (0..found.length())
+            .filter_map(|i| found.item(i)?.dyn_into::<web_sys::Element>().ok())
+            .find(|f| {
+                f.query_selector(".ambre-kit-label")
+                    .unwrap()
+                    .and_then(|l| l.first_child()?.text_content())
+                    .as_deref()
+                    == Some(label)
+            })
+            .expect("the field shows")
+    };
+    let from = |f: &web_sys::Element| {
+        f.query_selector(".ambre-kit-from")
+            .unwrap()
+            .and_then(|s| s.text_content())
+    };
+    let align = field("Alignment");
+    assert_eq!(
+        align.get_attribute("data-inherited"),
+        None,
+        "the style sets it"
+    );
+    let spacing = field("Line spacing");
+    assert_eq!(
+        spacing.get_attribute("data-inherited").as_deref(),
+        Some("true")
+    );
+    assert_eq!(from(&spacing).as_deref(), Some("Body"));
+    assert_eq!(from(&field("Font")).as_deref(), Some("Document default"));
     root.remove();
 }

@@ -417,6 +417,7 @@ async fn a_phone_sheet_holds_the_style_section_and_the_edit_view() {
         next: None,
         stored: Some(lead),
         marks: ActiveMarks::default(),
+        sources: Vec::new(),
     }));
     leptos::task::tick().await;
     assert_eq!(heads(&inner).first().map(String::as_str), Some("General"));
