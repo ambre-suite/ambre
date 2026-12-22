@@ -567,7 +567,6 @@ fn message_parts(
 
 /// Compresses, encrypts and signs `payload` into an [`Update`] of its exact
 /// size, as the tests build one.
-
 #[cfg(test)]
 pub fn seal_update(
     payload: &UpdateFrame,
