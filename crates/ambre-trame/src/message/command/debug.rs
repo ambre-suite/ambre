@@ -197,6 +197,8 @@ impl std::fmt::Debug for TrameCommand {
             Self::LeaveFilterView { sheet_id } => fields!("LeaveFilterView", sheet_id),
             Self::DeleteFilterView { view_id } => fields!("DeleteFilterView", view_id),
             Self::RequestFilterViews { sheet_id } => fields!("RequestFilterViews", sheet_id),
+            Self::RequestDataRules { scope } => fields!("RequestDataRules", scope),
+            Self::RequestCellList => f.write_str("RequestCellList"),
             Self::SortRangeMulti {
                 sheet_id,
                 rect,

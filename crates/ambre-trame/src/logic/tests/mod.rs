@@ -40,6 +40,7 @@ mod group19;
 /// The undo history and the structural edits it records.
 mod group2;
 mod group20;
+mod group21;
 /// The merges, and two peers through the Sync test double.
 mod group3;
 /// The sort of a range or a sheet, by one key or several.

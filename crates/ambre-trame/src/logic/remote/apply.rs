@@ -59,6 +59,9 @@ pub(in crate::logic) struct Imported {
     sizes: HashSet<Id<Sheet>>,
     /// The sheets whose filter or hidden-row map changed.
     filters: HashSet<Id<Sheet>>,
+    /// The sheets whose validations or conditional formats changed, whose
+    /// panel lists them again (`TRAME-FEAT-117`).
+    rules: HashSet<Id<Sheet>>,
     /// Whether a cell key arrived that no build writes (`TRAME-248`).
     keys: LineRead,
     reach: Reach,
@@ -80,6 +83,7 @@ impl Default for Imported {
             styled: HashMap::default(),
             sizes: HashSet::default(),
             filters: HashSet::default(),
+            rules: HashSet::default(),
             keys: LineRead::Clean,
             reach: Reach::Placed,
             hidden: HashMap::default(),
@@ -88,6 +92,11 @@ impl Default for Imported {
 }
 
 impl Imported {
+    /// Whether the validations or the conditional formats of `sheet` moved.
+    pub(in crate::logic) fn rules_of(&self, sheet: &Id<Sheet>) -> bool {
+        self.rules.contains(sheet)
+    }
+
     /// The cell keys of `sheet` the batch gained, changed or lost.
     pub(in crate::logic) fn cells_of(&self, sheet: &Id<Sheet>) -> Vec<CellKey> {
         self.cells
@@ -234,15 +243,23 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
             imported.filters.insert(sheet);
         }
         // No cache holds the page setup: an export reads it from the
-        // document when it starts (`TRAME-IO-022`). Nor the validations: a
-        // write reads them when it reaches the gate.
-        SheetRoot::PageSetup | SheetRoot::Validations => {}
+        // document when it starts (`TRAME-IO-022`).
+        SheetRoot::PageSetup => {}
+        // Nor the validations: a write reads them when it reaches the gate.
+        // The panel lists them again.
+        SheetRoot::Validations => {
+            imported.rules.insert(sheet);
+        }
         // A frozen pane moves where every cell is drawn: the window
         // re-fetches, and its answer carries the new pane (`TRAME-UI-029`).
         // A conditional format moves no cache but what the window draws:
         // the window re-fetches with the new overrides (`TRAME-FEAT-018`).
-        SheetRoot::Frozen | SheetRoot::CondFormats => {
+        SheetRoot::Frozen => {
             imported.sizes.insert(sheet);
+        }
+        SheetRoot::CondFormats => {
+            imported.sizes.insert(sheet.clone());
+            imported.rules.insert(sheet);
         }
         // The axis module alone names a line list (`TRAME-275`).
         other => match axis_list(other) {

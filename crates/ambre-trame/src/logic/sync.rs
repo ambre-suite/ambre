@@ -322,6 +322,7 @@ impl TrameState {
         }
         let imported = self.take_imported();
         let written = imported.cells_of(&self.active_sheet);
+        let rules_moved = imported.rules_of(&self.active_sheet);
         let mut events = if self.carries(&imported) {
             tracing::info!("[Logic] {origin} merged, carried");
             self.carry_after_merge(&imported)
@@ -337,6 +338,10 @@ impl TrameState {
         // A peer's write stays applied whatever local rule it breaks, and
         // the reader is told (`TRAME-FEAT-022`, `TRAME-FEAT-050`).
         events.extend(self.remote_validation_warning(&written));
+        // A peer's rule change reaches the panel (`TRAME-FEAT-117`).
+        if rules_moved {
+            events.push(self.data_rules_event());
+        }
         // A peer's write re-tests the view this reader is in (`TRAME-FEAT-112`).
         // A row it hides or shows moves every row below it.
         if !written.is_empty() {

@@ -47,6 +47,9 @@ mod clipboard;
 mod commands;
 /// The conditional formats: the store, and the override a window draws.
 mod cond_formats;
+/// The shared filter: apply, clear and recompute.
+/// What the panel lists of the data rules, and the values of a list.
+mod data_rules;
 /// The `.ambre` native container, Trame side (`ambre-spec-docfile.md`).
 pub mod docfile;
 /// The CRDT document: its layout, schema, stable line identities and the reads derived from them.
@@ -55,7 +58,6 @@ pub mod document;
 mod edit_anchor;
 /// The fill handle: series and copies over a range (`trame-autofill`).
 mod fill;
-/// The shared filter: apply, clear and recompute.
 /// The personal filter views: kept in the session, never in the document.
 mod filter_views;
 mod filters;

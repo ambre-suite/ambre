@@ -47,14 +47,14 @@ pub use command::{
     WorkbookImport,
 };
 pub use event::{
-    CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, Merge,
+    CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, ListArrow, Merge,
     NumericStats, RowFilter, SheetTab, SheetVisibility, TabStrip, TrameConstruct, TrameEvent,
     TrameRefusal, TrameReport,
 };
 pub use features::{
-    CondFormatKind, CondStyle, FillMode, FilterViewEntry, HeaderRow, InvalidNumberBounds,
-    NumberBounds, Percent, RangeBounds, Ranks, SortKey, SortOrder, ValidationKind,
-    ValidationOnInvalid,
+    CondFormatEntry, CondFormatKind, CondStyle, FillMode, FilterViewEntry, HeaderRow,
+    InvalidNumberBounds, NumberBounds, Percent, RangeBounds, Ranks, RuleScope, SortKey, SortOrder,
+    ValidationEntry, ValidationKind, ValidationOnInvalid,
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use style::{

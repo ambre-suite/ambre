@@ -189,9 +189,13 @@ impl TrameState {
     /// event that re-fetches the window with the new overrides.
     fn cond_formats_written(&mut self) -> TrameOutcome {
         TrameOutcome {
-            display: vec![TrameEvent::CondFormatsUpdated {
-                version: self.served_version,
-            }],
+            display: vec![
+                TrameEvent::CondFormatsUpdated {
+                    version: self.served_version,
+                },
+                // The panel lists the rules again (`TRAME-FEAT-117`).
+                self.data_rules_event(),
+            ],
             update: self.flush_delta(),
             ephemeral: None,
         }

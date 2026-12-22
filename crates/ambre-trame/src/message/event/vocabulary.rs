@@ -309,6 +309,27 @@ pub enum TrameEvent {
     /// `trame-shared-filter`). `view_id` is its stable local id.
     FilterViewSaved { view_id: Id<FilterView> },
 
+    /// The data rules over the tracked selection, replying to
+    /// [`RequestDataRules`](super::super::TrameCommand::RequestDataRules),
+    /// and sent again after a rule changes (`TRAME-FEAT-117`).
+    DataRules {
+        /// The validation that rules the selection, if any.
+        validation: Option<super::super::ValidationEntry>,
+        /// The conditional formats of the scope asked, in the order they apply.
+        cond_formats: Vec<super::super::CondFormatEntry>,
+        /// Whether a list rule covers the active cell, whose arrow the grid
+        /// then shows.
+        list_arrow: ListArrow,
+    },
+
+    /// The values the list rule over the active cell offers, in its order,
+    /// replying to [`RequestCellList`](super::super::TrameCommand::RequestCellList).
+    CellList {
+        row: Pos<Row>,
+        col: Pos<Col>,
+        values: Vec<String>,
+    },
+
     /// The personal filter views of `sheet_id`, in the order they were
     /// saved, and the one active, if any (`TRAME-FEAT-114`).
     FilterViews {
@@ -525,6 +546,15 @@ ambre_core::define_flag! {
         Shown,
         /// The row is collapsed; its values still count in an aggregate.
         Filtered,
+    }
+
+    /// Whether the active cell shows the arrow of a list rule
+    /// (`trame-cell-editing`).
+    pub enum ListArrow {
+        /// No list rule covers the cell.
+        Hidden,
+        /// A list rule covers the cell: its arrow opens the values.
+        Shown,
     }
 
     /// What a cell's computed value is, before any format renders it.

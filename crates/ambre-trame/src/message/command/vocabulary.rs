@@ -667,6 +667,17 @@ pub enum TrameCommand {
     /// (`trame-shared-filter`). Local, no delta. A no-op if unknown.
     DeleteFilterView { view_id: Id<FilterView> },
 
+    /// Ask for the data rules over the tracked selection: the validation
+    /// and the conditional formats of `scope`. Answered with
+    /// [`TrameEvent::DataRules`](super::super::TrameEvent::DataRules). A
+    /// read-only query.
+    RequestDataRules { scope: RuleScope },
+
+    /// Ask for the values the list rule over the active cell offers.
+    /// Answered with [`TrameEvent::CellList`](super::super::TrameEvent::CellList),
+    /// empty when no list rule covers the cell. A read-only query.
+    RequestCellList,
+
     /// Ask for the personal filter views of `sheet_id`, answered with
     /// [`TrameEvent::FilterViews`](super::super::TrameEvent::FilterViews).
     /// A read-only query.

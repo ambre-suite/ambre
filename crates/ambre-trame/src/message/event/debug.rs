@@ -108,6 +108,18 @@ impl std::fmt::Debug for TrameEvent {
             Self::PasteRejected => f.write_str("PasteRejected"),
             Self::Clipboard(payload) => f.debug_tuple("Clipboard").field(payload).finish(),
             Self::FilterViewSaved { view_id } => fields!("FilterViewSaved", view_id),
+            Self::DataRules {
+                validation,
+                cond_formats,
+                list_arrow,
+            } => fields!("DataRules", validation, cond_formats, list_arrow),
+            // A value of the list is cell content: its count alone prints.
+            Self::CellList { row, col, values } => f
+                .debug_struct("CellList")
+                .field("row", row)
+                .field("col", col)
+                .field("values", &values.len())
+                .finish(),
             Self::FilterViews {
                 sheet_id,
                 views,

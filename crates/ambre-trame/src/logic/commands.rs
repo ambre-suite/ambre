@@ -419,6 +419,8 @@ impl TrameState {
             TrameCommand::ActivateFilterView { view_id } => self.activate_filter_view(&view_id),
             TrameCommand::LeaveFilterView { sheet_id } => self.leave_filter_view(&sheet_id),
             TrameCommand::DeleteFilterView { view_id } => self.delete_filter_view(&view_id),
+            TrameCommand::RequestDataRules { scope } => self.data_rules(scope),
+            TrameCommand::RequestCellList => self.cell_list(),
             TrameCommand::RequestFilterViews { sheet_id } => {
                 TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
             }

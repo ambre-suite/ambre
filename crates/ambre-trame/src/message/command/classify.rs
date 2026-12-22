@@ -14,7 +14,9 @@ impl ambre_bus::Mutation for TrameCommand {
     /// exhaustive, so a new command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
-            Self::ScrollViewport { .. } | Self::RequestSelectionStats => ambre_bus::Traffic::Lossy,
+            Self::ScrollViewport { .. }
+            | Self::RequestSelectionStats
+            | Self::RequestDataRules { .. } => ambre_bus::Traffic::Lossy,
             Self::SetActiveCell { .. }
             | Self::SetCellText { .. }
             | Self::BeginCellEdit { .. }
@@ -84,6 +86,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::LeaveFilterView { .. }
             | Self::DeleteFilterView { .. }
             | Self::RequestFilterViews { .. }
+            | Self::RequestCellList
             | Self::SortRangeMulti { .. }
             | Self::AddCondFormat { .. }
             | Self::UpdateCondFormat { .. }
@@ -148,6 +151,8 @@ impl TrameCommand {
                 | Self::LeaveFilterView { .. }
                 | Self::DeleteFilterView { .. }
                 | Self::RequestFilterViews { .. }
+                | Self::RequestDataRules { .. }
+                | Self::RequestCellList
                 // The reader's half lives on the device (`LOCALE-017`).
                 | Self::SetReaderLocale { .. }
                 // Read-only queries: they reply with data, emit no CRDT delta.

@@ -132,7 +132,8 @@ impl TrameState {
         }
         self.doc.commit();
         TrameOutcome {
-            display: vec![],
+            // The panel lists the rules again (`TRAME-FEAT-117`).
+            display: vec![self.data_rules_event()],
             update: self.flush_delta(),
             ephemeral: None,
         }
@@ -191,7 +192,8 @@ impl TrameState {
         }
         self.doc.commit();
         TrameOutcome {
-            display: vec![],
+            // The panel lists the rules again (`TRAME-FEAT-117`).
+            display: vec![self.data_rules_event()],
             update: self.flush_delta(),
             ephemeral: None,
         }

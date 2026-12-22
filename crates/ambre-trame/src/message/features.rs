@@ -241,8 +241,9 @@ impl NumberBounds {
 }
 
 /// A data-validation predicate (`trame-cell-editing`). The Logic thread
-/// stores `List`, `NumberRange`, `NumberInteger` and `TextLength`; the other
-/// kinds wait for the second pass of the data tools, and are refused.
+/// stores the lists, the number ranges, the date range and the text length.
+/// A pattern and a formula wait for the second pass of the data tools, and
+/// are refused.
 #[derive(Clone)]
 pub enum ValidationKind {
     /// Dropdown over a fixed value set.
@@ -362,4 +363,50 @@ impl std::fmt::Debug for FilterViewEntry {
             .field("name", &ambre_core::RedactedChars::of(&self.name))
             .finish()
     }
+}
+
+/// Which conditional formats the panel lists: those over the selection, or
+/// every one of the sheet, as Excel's rule manager offers (`trame-cell-styles`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RuleScope {
+    /// The rules whose range meets the selection.
+    #[default]
+    Selection,
+    /// Every rule of the active sheet.
+    Sheet,
+}
+
+/// The validation over the selection, as the panel shows it
+/// (`trame-cell-editing`).
+#[derive(Clone)]
+pub struct ValidationEntry {
+    /// The range the rule covers.
+    pub range: CellRect,
+    pub kind: ValidationKind,
+    pub on_invalid: ValidationOnInvalid,
+    /// The help text the user wrote, empty when none.
+    pub message: String,
+}
+
+// The help text a person typed prints its length alone.
+impl std::fmt::Debug for ValidationEntry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ValidationEntry")
+            .field("range", &self.range)
+            .field("kind", &self.kind)
+            .field("on_invalid", &self.on_invalid)
+            .field("message", &ambre_core::RedactedChars::of(&self.message))
+            .finish()
+    }
+}
+
+/// One conditional format, as the panel lists it (`trame-cell-styles`).
+#[derive(Clone, Debug)]
+pub struct CondFormatEntry {
+    pub id: Id<ambre_core::id::CondFormat>,
+    /// The range the rule covers.
+    pub range: CellRect,
+    /// The condition; its operands print redacted.
+    pub rule: CondFormatKind,
+    pub style: CondStyle,
 }
