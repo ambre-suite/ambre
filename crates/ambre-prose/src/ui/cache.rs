@@ -16,6 +16,7 @@ use ambre_core::{Doc, Px, Seq, SeqKind};
 use loro::TreeID;
 
 use crate::logic::layout::run::{ParleyRunData, RunLine, ShapedRun};
+use crate::ui::paint_marks::{FormattingMark, marks_of};
 
 /// How many runs hold drawing state, or may.
 pub enum CachedRuns {}
@@ -123,6 +124,9 @@ static NO_GLYPHS: RunDrawState = RunDrawState {
 struct Entry {
     run: ShapedRun,
     draw: RunDrawState,
+    /// The formatting marks of the run, built on the first paint that shows
+    /// them (`PROSE-UI-439`).
+    marks: Option<Vec<FormattingMark>>,
     used: Seq<PaintTick>,
 }
 
@@ -185,6 +189,28 @@ impl RunCache {
     /// The drawing state of a run about to be painted: built on its first
     /// paint, reused after.
     pub fn draw_state(&mut self, key: RunKey, run: &ShapedRun) -> &RunDrawState {
+        self.touch(key, run);
+        self.entries
+            .get(&key)
+            .map_or(&NO_GLYPHS, |entry| &entry.draw)
+    }
+
+    /// The formatting marks of a run about to be painted with them: built
+    /// on the first paint that shows them, reused after (`PROSE-UI-439`).
+    pub(crate) fn marks(&mut self, key: RunKey, run: &ShapedRun) -> &[FormattingMark] {
+        self.touch(key, run);
+        match self.entries.get_mut(&key) {
+            Some(entry) => entry
+                .marks
+                .get_or_insert_with(|| marks_of(entry.run.data()))
+                .as_slice(),
+            None => &[],
+        }
+    }
+
+    /// Mark `key` painted now, and build its drawing state when it holds
+    /// none for this very run.
+    fn touch(&mut self, key: RunKey, run: &ShapedRun) {
         self.tick = self.tick.next();
         let now = self.tick;
         let hit = match self.entries.get_mut(&key) {
@@ -199,15 +225,13 @@ impl RunCache {
             let entry = Entry {
                 run: run.clone(),
                 draw: RunDrawState::build(run.data()),
+                marks: None,
                 used: now,
             };
             self.entries.insert(key, entry);
             // The run just inserted is the most recent, so it survives.
             self.evict();
         }
-        self.entries
-            .get(&key)
-            .map_or(&NO_GLYPHS, |entry| &entry.draw)
     }
 
     /// Drop the least recently painted runs until the cache fits.

@@ -80,6 +80,10 @@ pub struct ProseSignals {
     /// the account keeps (`PROSE-UI-284`, `PROSE-UI-307`). Hidden until the
     /// host reads the choice.
     pub ruler_shown: RwSignal<RulerShown>,
+    /// Whether this user shows the formatting marks: view state the status
+    /// bar toggles and the account keeps (`PROSE-UI-442`, `PROSE-UI-443`).
+    /// Hidden until the account answers.
+    pub formatting_marks: RwSignal<ambre_client_core::FormattingMarks>,
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles; view state alone (`PROSE-UI-297`).
     pub page_breaks: RwSignal<crate::ui::column::PageBreaks>,
@@ -171,6 +175,7 @@ impl ProseSignals {
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
             ruler_shown: RwSignal::new(RulerShown::default()),
+            formatting_marks: RwSignal::new(ambre_client_core::FormattingMarks::default()),
             page_breaks: RwSignal::new(crate::ui::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             scroll_bar: RwSignal::new(None),

@@ -100,6 +100,7 @@ fn palette() -> crate::ui::paint::PagePalette {
         warning: Color::from_rgba8(230, 160, 0, 255),
         success: Color::from_rgba8(0, 160, 60, 255),
         error: Color::from_rgba8(200, 30, 30, 255),
+        muted: Color::from_rgba8(111, 103, 92, 255),
     }
 }
 

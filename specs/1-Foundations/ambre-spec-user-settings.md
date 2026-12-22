@@ -40,6 +40,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-024` | `INV` | The interface language MUST be a setting of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-056` | `INV` | The ruler of Prose MUST be a setting of the account, hidden by default. | this spec section 3, the catalogue; `features/ambre-spec-prose-ruler.md`, `PROSE-UI-307` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as hidden | none | verified |
 | `SETTINGS-069` | `INV` | The snap of Toile MUST be a setting of the account, off by default. | this spec section 3, the catalogue; `3-Toile/features/ambre-spec-toile-viewport.md`, `TOILE-UI-434` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as off; `ambre_logic::settings::tests::the_snap_of_toile_follows_the_account_to_another_device`; `ambre_app::shell::toile_snap::tests::the_snap_follows_the_account` -- wasm tier, a press reaches the account; `ambre_toile::ui::view::driver::view_tests::the_view_adopts_the_snap_the_account_keeps` | none | verified |
+| `SETTINGS-070` | `INV` | The formatting marks of Prose MUST be a setting of the account, hidden by default. | this spec section 3, the catalogue; `features/ambre-spec-prose-formatting-marks.md`, `PROSE-UI-443` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as hidden | none | verified |
 | `SETTINGS-044` | `INV` | Every command and property title MUST carry its words in each interface language that ships. | this spec section 3, the catalogue | type-level -- `ambre_commands::TitleWords` holds one field per language, so a table that omits one does not compile; `ambre_commands::tests::a_table_names_each_missing_part_of_a_description` -- a blank language is a defect | none | verified |
 | `SETTINGS-025` | `INV` | The side of the context panel MUST be a setting of the account. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-026` | `INV` | The fold of the context panel MUST be a setting of the account, one value per application. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
@@ -116,7 +117,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 69 `verified`.
+* **Verification.** 70 `verified`.
 
 ---
 
@@ -272,6 +273,7 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | snap of the gestures on a board | `toile` | `off`, `on` | `off` | `3-Toile/features/ambre-spec-toile-viewport.md` |
 | notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `MURMURE-267` | `features/ambre-spec-murmure-notifications.md` |
 | visibility of a channel in the sidebar, one per channel | `murmure` | `shown`, `hidden` | `shown` | `features/ambre-spec-murmure-sidebar.md` |
+| formatting marks over the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-formatting-marks.md` |
 | the rest of the Murmure layout, the macro approvals, the personal dictionary | `murmure`, `macros`, `prose` | the rule of each owner | the rule of each owner | the owner of each section |
 | no entry yet | `trame` | -- | -- | the Trame engine |
 
@@ -332,6 +334,7 @@ pub enum ThemeChoice { System, Light, Dark }
 pub enum PanelSide { Left, Right }
 pub enum PanelFold { Open, Folded }
 pub enum RulerShown { Hidden, Shown }
+pub enum FormattingMarks { Hidden, Shown }
 
 /// What the shell reads: every setting, read whole (`SETTINGS-010`).
 pub struct UserSettings { pub theme: ThemeChoice, pub panel_side: PanelSide, /* one field per setting */ }

@@ -200,7 +200,7 @@ deletion is the ordinary cross-paragraph one
 (`features/ambre-spec-prose-text-editing.md section 3`).
 
 A payload opens with four bytes of its own, so bytes another Ambre application wrote under the
-same clipboard type paste as their plain text. Only the formatting marks travel: a comment or a
+same clipboard type paste as their plain text. Only the inline formatting travels: a comment or a
 suggestion anchor stays in the document it was copied from.
 
 Any page can write those bytes, so a paste reads them as untrusted. It keeps a mark only when its

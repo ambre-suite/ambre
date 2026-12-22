@@ -37,6 +37,9 @@ pub(crate) const PRINT_PALETTE: PagePalette = PagePalette::on_paper(ThemeInks {
     warning: Color::from_rgba8(230, 160, 0, 255),
     success: Color::from_rgba8(0, 140, 60, 255),
     error: Color::from_rgba8(200, 30, 30, 255),
+    // A print draws no formatting mark (`PROSE-UI-437`): the ink is only
+    // here to fill the palette.
+    muted: Color::from_rgba8(111, 103, 92, 255),
 });
 
 /// A block a printed page drew text for: its id, its run, and where the

@@ -128,6 +128,11 @@ pub(super) const FIT_WINDOW_TITLE: ambre_commands::TitleWords = ambre_commands::
     fr: "Ajuster \u{e0} la fen\u{ea}tre",
 };
 
+pub(super) const FORMATTING_MARKS_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
+    en: "Formatting marks",
+    fr: "Marques de mise en forme",
+};
+
 pub(super) const ZOOM_TO_SELECTION_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
     en: "Zoom to selection",
     fr: "Zoomer sur la s\u{e9}lection",

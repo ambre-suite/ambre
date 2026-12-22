@@ -289,6 +289,21 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .pagelabel{position:absolute;right:20px;bottom:6px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
 .page{width:794px;height:1123px;background:#fffdf9;color:#000;outline:1px solid var(--sheet-border);padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.5;transform-origin:top center;flex:none;position:relative}
 :root[data-theme="dark"] .page{background:#fbf8f2}
+/* formatting marks (PROSE-UI-430..457): drawn over the text in the muted ink of the light theme in
+   both themes, since the paper is the same; each mark takes no room, so no line moves; aria-hidden */
+.page .fm-sp,.page .fm-nb{position:relative}
+.page .fm-pil,.page .fm-br{display:inline-block;width:0;overflow:visible}
+.page .tb{display:inline-block;width:1.25cm;position:relative}
+.page .fm-empty{min-height:1.5em}
+.page .fm-break{height:1.5em;margin:0 0 9pt;position:relative;background:inherit}
+.page.marks .fm-sp::after,.page.marks .fm-nb::after{position:absolute;left:50%;transform:translateX(-50%);color:#6f675c}
+.page.marks .fm-sp::after{content:"\00B7" / ""}
+.page.marks .fm-nb::after{content:"\00B0" / ""}
+.page.marks .fm-pil::after{content:"\00B6" / "";color:#6f675c}
+.page.marks .fm-br::after{content:"\21B5" / "";color:#6f675c}
+.page.marks .tb::after{content:"\2192" / "";position:absolute;top:0;left:0;right:0;text-align:center;color:#6f675c}
+.page.marks .fm-break::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dotted #6f675c}
+.page.marks .fm-break::after{content:"Page break" / "";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0 6px;background:inherit;font:11px var(--font-ui);color:#6f675c}
 .page h2{font-family:var(--font-content);font-size:21px;margin:0 0 14px;letter-spacing:-.01em;color:#1f1b16}
 .page p{margin:0 0 9pt}
 .margins{position:absolute;inset:44px 46px;border:1px dashed #b4530b55;pointer-events:none}
@@ -481,7 +496,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       <div class="tbl"><table>
         <thead><tr><th>Region</th><th>What it holds</th><th>Criterion</th></tr></thead>
         <tbody>
-          <tr><td><span class="dot" style="background:var(--role-view)"></span>Status bar</td><td>zoom, ruler, gridlines, page breaks, statistics, sheet tabs, the Editing or Suggesting mode of Prose</td><td><b>My view</b>: writes nothing to the document</td></tr>
+          <tr><td><span class="dot" style="background:var(--role-view)"></span>Status bar</td><td>zoom, ruler, gridlines, page breaks, formatting marks, statistics, sheet tabs, the Editing or Suggesting mode of Prose</td><td><b>My view</b>: writes nothing to the document</td></tr>
           <tr><td><span class="dot" style="background:var(--role-doc)"></span>Context panel</td><td>formatting, merge, sort, filter; with no selection: margins, format, background</td><td><b>The document</b>: writes to the CRDT; the home of every command of the selection</td></tr>
           <tr><td><span class="dot" style="background:var(--role-near)"></span>Context bar</td><td>the 5 or 6 most frequent actions, near the selection</td><td><b>Frequency</b>: a shortcut to the panel, nothing the panel lacks</td></tr>
           <tr><td><span class="dot" style="background:var(--role-ctx)"></span>Context menu</td><td>right click: cut, copy, paste, then the panel commands that apply under the pointer</td><td><b>The clipboard first</b>, then panel commands: nothing the panel lacks, except the clipboard</td></tr>
@@ -527,7 +542,7 @@ const P={
  sigma:"M18 7V4H6l6 8-6 8h12v-3",filter:"M22 3H2l8 9.5V19l4 2v-8.5z",merge:"M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2",mergev:"M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2",unmerge:"M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2",
  sort:"M3 6h12 M3 12h8 M3 18h4 M18 4v16 M15 17l3 3 3-3",search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",
  share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
- plus:"M12 5v14 M5 12h14",minus:"M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",
+ plus:"M12 5v14 M5 12h14",minus:"M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",pilcrow:"M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13",
  pagebreak:"M5 3v6h14V3 M5 21v-6h14v6 M3 12h2 M8 12h2 M14 12h2 M19 12h2",grid:"M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16",
  home:"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",up:"M12 15V3 M7 8l5-5 5 5 M5 21h14",down:"M12 3v12 M7 10l5 5 5-5 M5 21h14",
  print:"M6 9V3h12v6 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v7H6z",
@@ -568,7 +583,7 @@ const ic=(n)=>{const [d,f]=(P[n]||"").split("||");
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
-  zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,grid:true,heads:true,snap:false},
+  zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,marks:false,grid:true,heads:true,snap:false},
   phoneSheet:null,kb:true,folds:{},lim:"none",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
@@ -581,7 +596,7 @@ def("Context menu","ctx",[["cut","cut","Cut","Ctrl+X"],["copy","copy","Copy","Ct
 def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…"],["print","print","Print","Ctrl+P"],
  ["history","history","Version history"],["pagesetup","sliders","Page setup…","","Opens the context panel on the page: format, orientation, margins"],["present","play","Start presentation","F5","Shows the frames of the board one by one"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
 def("Status bar","view",[["mode","pen","Editing or Suggesting","Ctrl+Alt+Shift+Z","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","minus","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
- ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
+ ["ruler","ruler","Show the ruler"],["marks","pilcrow","Formatting marks","Ctrl+Shift+8","Shows the spaces, tabs, line ends and page breaks; writes nothing to the document"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
  ["addsheet","plus","Add a sheet","Shift+F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
 def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","Italic","Ctrl+I"],["underline","underline","Underline","Ctrl+U"],
  ["link","link","Link","Ctrl+K K","Links the text to an address or to another document"],["comment","comment","Comment","Ctrl+Alt+M","Opens a discussion thread in the margin"],
@@ -651,7 +666,7 @@ const APP={
   tools:[["ptext",1],"pimage","ptable","psep","addcomment"],
   stats:()=>`<span class="stat">Prose</span><span class="stat">312 words</span><span class="stat">1,840 characters</span><span class="stat">page 1 of 2</span>`,
   mode:()=>`<button class="mode${S.mode==="sug"?" sug":""}" data-act="mode" ${tipAttrs("mode")} aria-pressed="${S.mode==="sug"}">${ic("pen")}${S.mode==="sug"?"Suggesting":"Editing"}</button>`,
-  views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"]],
+  views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"],["marks","pilcrow","Formatting marks"]],
   selTitle:"Selection",selCtx:"3 words",docTitle:"Document",docCtx:"nothing in focus",
   /* the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
@@ -980,12 +995,12 @@ function proseCanvas(phone){
   const sys=`<span class="sysmenu" aria-hidden="true" ${roleAttr("cat","System menu")}><span>Cut</span><span>Copy</span><span>Paste</span><span>Select all</span></span>`;
   const selSpan=S.sel?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
   const ruled=S.view.ruler&&!phone;
-  return `${ruled?rulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px"':""}><div class="page" style="transform:scale(${phone?1:z})">
+  return `${ruled?rulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px"':""}><div class="page${S.view.marks?" marks":""}" style="transform:scale(${phone?1:z})">
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
-    <h2>Meeting of 12 December</h2>
+    <h2>Meeting of 12<span class="fm-nb">&nbsp;</span>December</h2>
     <p>Dear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
     <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
-    ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee</p>`}
+    ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee<span class="fm-br" aria-hidden="true"></span><br>Secretary<span class="tb">&nbsp;</span>A. Martin</p><p class="fm-empty"></p><div class="fm-break" aria-hidden="true"></div>`}
   </div>${!phone&&S.view.breaks?`<span class="pagelabel" role="status" aria-live="polite" aria-label="Page 1 of 2">1</span>`:""}</div>`;
 }
 function trameCanvas(phone){
@@ -1161,12 +1176,25 @@ function render(){
   const ln=document.getElementById("lim-note");ln.hidden=S.lim==="none";ln.innerHTML=LIM_NOTES[S.lim]||"";
   stage.className="stage"+(S.dev==="phone"?" phone":"");
   stage.innerHTML=S.dev==="phone"?phone():desktop();
+  markPage(stage.querySelector(".page.marks"));
   placeCtx();
   if(S.focusPage){S.focusPage=false;const f=stage.querySelector("[data-pagefirst]");if(f)f.focus();}
   if(S.palette){const q=document.getElementById("palq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
   save();
 }
 function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();});}
+/* the marks of the spaces and paragraph ends, added over the text of the page: a span per space, a
+   zero-width pilcrow after each paragraph, empty ones included; the menus that float in it are left.
+   A space keeps its text for a screen reader; the sign drawn over it has an empty alternative */
+function markPage(page){
+  if(!page)return;
+  const w=document.createTreeWalker(page,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".sysmenu,.float,.fm-nb,.tb")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const texts=[];while(w.nextNode())texts.push(w.currentNode);
+  texts.forEach(t=>{if(!t.data.includes(" ")||!t.data.trim())return;const fr=document.createDocumentFragment();
+    t.data.split(" ").forEach((part,i)=>{if(i){const sp=document.createElement("span");sp.className="fm-sp";sp.textContent=" ";fr.append(sp);}if(part)fr.append(part);});
+    t.replaceWith(fr);});
+  page.querySelectorAll("h2,p").forEach(b=>{const m=document.createElement("span");m.className="fm-pil";m.setAttribute("aria-hidden","true");b.append(m);});
+}
 /* keep the open context menu inside the mock: flip left or up like a native menu */
 function placeCtx(){
   if(!S.ctx||S.dev!=="desktop")return;

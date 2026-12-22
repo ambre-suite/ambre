@@ -91,6 +91,7 @@ impl CommandHandler for ProseHandler {
         // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
             || id == FIT_WINDOW
+            || id == crate::ui::commands::FORMATTING_MARKS
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::toolbar::BarPrompt::of(id).is_some()

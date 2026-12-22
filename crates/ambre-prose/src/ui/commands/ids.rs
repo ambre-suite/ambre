@@ -53,6 +53,16 @@ pub const FIT_WINDOW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.vi
 pub const ZOOM_TO_SELECTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.view.zoom_to_selection");
 
+/// Show or hide the formatting marks over the text: view state alone, a
+/// setting of the account (`PROSE-UI-440`, `PROSE-UI-442`). Its home is the
+/// status bar.
+pub const FORMATTING_MARKS: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.view.formatting_marks");
+/// The chord of the formatting marks, `Ctrl+Shift+8`, as in Word
+/// (`PROSE-UI-440`). The digit is read from the key, so a layout that types
+/// another character under it keeps the chord.
+pub const FORMATTING_MARKS_CHORD: KeyBinding = KeyBinding::primary_shift(KeyChar::new('8'));
+
 /// Showing the document to this user alone: the zoom, the page breaks.
 pub(super) const VIEW: StaticKey<Categories> = StaticKey::<Categories>::new("view");
 

@@ -590,6 +590,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             account_settings,
             to_logic.clone(),
         );
+        // The formatting marks follow the account the same way
+        // (`features/ambre-spec-prose-formatting-marks.md section 3`).
+        super::super::prose_status::bind_marks(
+            prose_signals.formatting_marks,
+            account_settings,
+            to_logic.clone(),
+        );
     }
     // The snap of this user follows the account, and boots from the word
     // this device kept (`SETTINGS-069`).

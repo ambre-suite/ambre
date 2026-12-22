@@ -29,6 +29,7 @@ pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, 
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
+use super::paint_marks::BreakLine;
 use super::paint_sheet::{Outline, Touching, paint_sheet};
 
 /// The width of the local caret and of a remote one.
@@ -41,7 +42,7 @@ pub(super) struct ScreenBlock {
     pub(super) run: ShapedRun,
     pub(super) placed: Placed,
     /// The top of its page down the column.
-    top: Px<Surface>,
+    pub(super) top: Px<Surface>,
     /// Whether the local caret and selection show in it.
     pub(super) local: LocalCaret,
     /// Whether the other peers' carets show in it: body text only.
@@ -89,10 +90,13 @@ struct GhostCaret {
 #[derive(Default)]
 pub(super) struct Frame {
     pub(super) pages: Vec<PagePaint>,
-    blocks: Vec<ScreenBlock>,
+    pub(super) blocks: Vec<ScreenBlock>,
     /// The caret of the paragraph a split opens, before the document names
     /// its block.
     ghost_carets: Vec<GhostCaret>,
+    /// The page breaks the pages show, for their formatting mark
+    /// (`PROSE-UI-434`).
+    pub(super) breaks: Vec<BreakLine>,
 }
 
 /// Where a run is drawn: from the left of the content box, at the top of
@@ -209,6 +213,7 @@ impl ProseUiState {
     ) {
         self.shape_provisional(font_cx, layout_cx);
         self.shape_markers(font_cx, layout_cx);
+        self.shape_break_label(font_cx, layout_cx);
         // The composition is shaped apart: it sits at the caret, wherever the
         // draft is (`PROSE-UI-142`).
         let compose = self
@@ -400,6 +405,11 @@ impl ProseUiState {
         };
         walk.walk(&view, region, surface);
         self.highlights_walked = self.highlights_walked.plus(walk.highlights_walked);
+        // Over the glyphs and under the carets, so a caret is never hidden
+        // under a mark.
+        if self.formatting_marks == ambre_client_core::FormattingMarks::Shown {
+            self.paint_formatting_marks(surface, palette, &frame);
+        }
 
         for block in &frame.blocks {
             self.page_frame = camera * Affine::translate((0.0, block.top.get()));
@@ -518,6 +528,17 @@ impl ProseUiState {
                 items.push(PageItem::Picture(picture_paint(
                     content, &picture, fragment,
                 )));
+                continue;
+            }
+            // A page break holds no text: its mark is a line across the
+            // column where it stands (`PROSE-UI-434`).
+            if block.block_type == crate::message::BlockType::PageBreak {
+                frame.breaks.push(BreakLine {
+                    top,
+                    x0: left,
+                    x1: right,
+                    y: body_top + f64::from(fragment.top.get()),
+                });
                 continue;
             }
             let Some(run) = piece.run else {

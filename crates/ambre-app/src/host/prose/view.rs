@@ -1,4 +1,4 @@
-//! The Prose view, its wiring and its page palette.
+//! The Prose view and its wiring.
 
 use ambre_bus::{Feed, Outbox, Port, SendOutcome, UiEvent};
 use ambre_canvas::theme::{Theme, ThemeControl};
@@ -14,39 +14,13 @@ use ambre_prose::chrome::ProseSignals;
 use ambre_prose::message::BlockId;
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
 use ambre_prose::ui::input::ProseInput;
-use ambre_prose::ui::paint::{Ground, PagePalette, ThemeInks};
 use ambre_prose::ui::probe::{Answer, KeyProbe, Measure, ProbeName};
 use ambre_prose::ui::state::{ProseUiState, send_edit, send_request, status_figures};
 use leptos::prelude::*;
 use parley::{FontContext, LayoutContext};
 
 use super::download::download;
-
-/// The page palette, read from the theme tokens (`PROSE-UI-014`).
-///
-/// The ink and the rules are the paper's, the set the print reads too, so
-/// no theme reaches them (`PROSE-UI-255`). The dark ground shows the sheet a
-/// shade darker, as the mockup does, and no print reads it (`PROSE-UI-302`).
-/// The shadow falls on the ground of the theme. The accent and the three
-/// statuses are the chrome's own, so a page and the control beside it agree.
-pub(crate) fn page_palette(theme: Theme) -> PagePalette {
-    let canvas = theme.palette();
-    let chrome = theme.chrome_palette();
-    let ground = match theme {
-        Theme::Dark => Ground::Dark,
-        Theme::Light => Ground::Light,
-    };
-    PagePalette::on_screen(
-        ThemeInks {
-            sheet_border: canvas.sheet_border,
-            accent: chrome.accent,
-            warning: chrome.warning,
-            success: chrome.success,
-            error: chrome.error,
-        },
-        ground,
-    )
-}
+use super::palette::page_palette;
 
 /// Where the canvas's top-left corner sits on the page. The chrome moves the
 /// view's positions onto the page by it. A canvas pixel is a CSS pixel
@@ -250,6 +224,7 @@ impl ProseView {
         self.take_slash_pick();
         self.sync_page_breaks();
         self.sync_ruler_shown();
+        self.sync_formatting_marks();
         self.sync_zoom();
         self.publish_toolbar();
         // The input held behind a structural command goes out once the
@@ -290,6 +265,16 @@ impl ProseView {
         let shown = self.annotations.ruler_shown.get_untracked();
         if self.state.ruler_shown != shown {
             self.state.ruler_shown = shown;
+            self.dirty = true;
+        }
+    }
+
+    /// Draw the formatting marks while the status bar toggle shows them:
+    /// view state alone, nothing is sent (`PROSE-UI-442`).
+    fn sync_formatting_marks(&mut self) {
+        let shown = self.annotations.formatting_marks.get_untracked();
+        if self.state.formatting_marks != shown {
+            self.state.formatting_marks = shown;
             self.dirty = true;
         }
     }
@@ -354,6 +339,12 @@ impl ProseView {
         if let Some(change) = self.state.view_command(id) {
             if change == ambre_prose::ui::zoom::ZoomChange::Moved {
                 self.dirty = true;
+            }
+            // The palette and the chord flip the marks in the view; the
+            // toggle of the band and the account follow it (`PROSE-UI-442`).
+            let marks = self.state.formatting_marks;
+            if self.annotations.formatting_marks.get_untracked() != marks {
+                self.annotations.formatting_marks.set(marks);
             }
             return;
         }

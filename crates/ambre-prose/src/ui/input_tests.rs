@@ -3102,6 +3102,7 @@ fn paint_caret(rig: &mut Rig) -> Option<ambre_draw::Rect> {
         warning: ink,
         success: ink,
         error: ink,
+        muted: ink,
     };
     let mut surface = ambre_draw::testing::RecordingSurface::new();
     rig.ui.paint(&mut surface, &palette);
@@ -3396,6 +3397,7 @@ fn handle_palette() -> crate::ui::paint::PagePalette {
         warning: ink,
         success: ink,
         error: ink,
+        muted: ink,
     }
 }
 

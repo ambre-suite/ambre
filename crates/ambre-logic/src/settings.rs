@@ -335,6 +335,7 @@ impl SettingsDoc {
             sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
             toile_snap: self.read(catalogue::TOILE_SNAP),
             murmure_channels: self.channel_prefs(),
+            prose_marks: self.read(catalogue::PROSE_MARKS),
         }
     }
 
@@ -365,6 +366,7 @@ impl SettingsDoc {
             SettingChange::ChannelVisibility(channel, visibility) => {
                 self.write_channel(channels::CHANNEL_VISIBILITY, *channel, visibility)
             }
+            SettingChange::ProseMarks(marks) => self.write(catalogue::PROSE_MARKS, marks),
         }
     }
 
@@ -785,6 +787,7 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
                 .murmure_channels
                 .set_visibility(*channel, *visibility);
         }
+        SettingChange::ProseMarks(marks) => settings.prose_marks = *marks,
     }
 }
 
