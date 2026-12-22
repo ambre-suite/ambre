@@ -194,6 +194,12 @@ ambre_core::crdt_names! {
         /// container, so two regions written at once are two keys rather than
         /// one value overwritten.
         Merged = "merged",
+        /// Where a table sits in the text column: 0 left, 1 centre, 2 right
+        /// (`PROSE-FEAT-421`). Absent reads left.
+        TablePlace = "ta",
+        /// How many rows at the top of a table repeat on each page
+        /// (`PROSE-FEAT-416`). Absent reads none.
+        HeaderRows = "hr",
         /// A cell's background, as `"#rrggbb"`.
         CellBg = "bg",
         /// The four border widths of a cell, in points.
@@ -203,6 +209,14 @@ ambre_core::crdt_names! {
         EdgeRight = "br",
         /// The border colour of a cell, as `"#rrggbb"`.
         EdgeColor = "bc",
+        /// One edge of a cell each: its width in points, its line and its
+        /// colour, in one string value, as `0.5 dashed #1f4e79`
+        /// (`PROSE-FEAT-382`). A peer reads it before the four widths above,
+        /// which stay written for an older peer (`PROSE-FEAT-383`).
+        EdgePenTop = "et",
+        EdgePenBottom = "eb",
+        EdgePenLeft = "el",
+        EdgePenRight = "er",
         /// A cell's padding, in points.
         Padding = "pad",
         /// A cell's vertical alignment: 0 top, 1 middle, 2 bottom.

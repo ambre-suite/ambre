@@ -11,7 +11,7 @@ use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
-use super::table::{CellBorder, MergeMode, VAlign};
+use super::table::{CellBorder, MergeMode, TablePlace, VAlign};
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::{CodeLang, HeadingLevel, MarkKey};
@@ -19,6 +19,7 @@ use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{self, Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
+use ambre_core::{BorderPen, BorderPreset};
 
 // =============================================================================
 // Commands -- the content plane, UI thread -> Logic thread
@@ -213,6 +214,34 @@ pub enum ProseCommand {
         valign: Option<VAlign>,
         border: Option<CellBorder>,
         padding: Option<PrintLength<Pt>>,
+    },
+    /// A border preset over the rectangle between two cells, drawn with
+    /// `pen` on each edge the shared resolver names (`PROSE-FEAT-399`).
+    DrawTableBorders {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        preset: BorderPreset,
+        pen: BorderPen,
+    },
+    /// Scale every column so the table is `width` wide, each keeping its
+    /// share. `None` fills the text column (`PROSE-FEAT-419`,
+    /// `PROSE-FEAT-420`).
+    SetTableWidth {
+        table_id: BlockId,
+        width: Option<PrintLength<Pt>>,
+    },
+    /// Where the table sits in the text column (`PROSE-FEAT-421`).
+    SetTablePlace {
+        table_id: BlockId,
+        place: TablePlace,
+    },
+    /// Repeat header rows over a selection whose last row is `through`. It
+    /// marks the rows from the first to it (`PROSE-FEAT-416`). Over a header
+    /// row it marks none (`PROSE-FEAT-417`).
+    RepeatHeaderRows {
+        table_id: BlockId,
+        through: Pos<Row>,
     },
     /// Tab and Shift-Tab: the next or the previous stop in reading order.
     /// Past the last cell, a row is appended (`PROSE-FEAT-251`).

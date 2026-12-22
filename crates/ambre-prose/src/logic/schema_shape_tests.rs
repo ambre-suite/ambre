@@ -661,6 +661,24 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
         }),
         padding: Some(PrintLength::<Pt>::new(4.0)),
     });
+    state.handle_command(ProseCommand::DrawTableBorders {
+        table_id: table,
+        start: crate::logic::tables::tests::pos((1, 0)),
+        end: crate::logic::tables::tests::pos((1, 0)),
+        preset: ambre_core::BorderPreset::All,
+        pen: ambre_core::BorderPen {
+            line: ambre_core::BorderLine::Dashed,
+            colour: Some(ambre_core::Rgb::from_bits(0x001f_4e79)),
+        },
+    });
+    state.handle_command(ProseCommand::SetTablePlace {
+        table_id: table,
+        place: crate::message::TablePlace::Centre,
+    });
+    state.handle_command(ProseCommand::RepeatHeaderRows {
+        table_id: table,
+        through: ambre_core::index::Pos::new(0),
+    });
 }
 
 /// The mark key written for each registered root.
@@ -775,6 +793,17 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
+            doc.commit();
+            doc
+        }
+        // Version 5: a document with no edge pen, no table place and no header
+        // count. The step to 6 rewrites nothing but the register.
+        5 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 5_i64);
             doc.commit();
             doc
         }

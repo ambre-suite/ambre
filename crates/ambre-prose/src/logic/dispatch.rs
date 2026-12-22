@@ -211,6 +211,22 @@ impl ProseState {
             ProseCommand::UnmergeTableCell { cell_id } => {
                 self.unmerge_table_cell(&tree_id(cell_id))
             }
+            ProseCommand::SetTableWidth { table_id, width } => {
+                self.set_table_width(&tree_id(table_id), width)
+            }
+            ProseCommand::SetTablePlace { table_id, place } => {
+                self.set_table_place(&tree_id(table_id), place)
+            }
+            ProseCommand::RepeatHeaderRows { table_id, through } => {
+                self.repeat_header_rows(&tree_id(table_id), through)
+            }
+            ProseCommand::DrawTableBorders {
+                table_id,
+                start,
+                end,
+                preset,
+                pen,
+            } => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
             ProseCommand::SetCellStyle {
                 cell_id,
                 bg,

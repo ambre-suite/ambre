@@ -1238,3 +1238,42 @@ fn two_peers_placing_at_one_position_converge_on_one_stop() {
     assert_eq!(stops.len(), 1);
     assert_eq!(stops, bob.tab_stops_of(&block));
 }
+
+/// Two peers draw one edge of one cell at the same moment. Both end on the
+/// width, the line and the colour of one write, never a blend
+/// (`PROSE-FEAT-382`).
+#[test]
+fn two_pens_on_one_edge_at_once_end_on_one_whole_pen() {
+    use ambre_core::{BorderLine, BorderPen, BorderPreset, Rgb};
+    let (mut alice, mut bob, table) = two_peers_with_table(1, 1);
+    let draw = |state: &mut ProseState, line, colour| {
+        state
+            .handle_command(ProseCommand::DrawTableBorders {
+                table_id: crate::logic::outcome::block_id(table),
+                start: crate::logic::tables::tests::pos((0, 0)),
+                end: crate::logic::tables::tests::pos((0, 0)),
+                preset: BorderPreset::Top,
+                pen: BorderPen {
+                    line,
+                    colour: Some(Rgb::from_bits(colour)),
+                },
+            })
+            .update
+            .expect("a delta")
+    };
+    let from_alice = draw(&mut alice, BorderLine::Thick, 0xff_0000);
+    let from_bob = draw(&mut bob, BorderLine::Dotted, 0x00_00ff);
+    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+    let top = |state: &ProseState| {
+        let cell = crate::logic::tables::tests::cell_at(state, table, 0, 0);
+        crate::logic::document::cell_edges(&crate::logic::document::blocks(state.document()), &cell)
+            .top
+    };
+    let seen = top(&alice);
+    assert_eq!(seen, top(&bob));
+    let whole = [
+        crate::message::CellEdge::of_pen(BorderLine::Thick, Some(Rgb::from_bits(0xff_0000))),
+        crate::message::CellEdge::of_pen(BorderLine::Dotted, Some(Rgb::from_bits(0x00_00ff))),
+    ];
+    assert!(seen.is_some_and(|edge| whole.contains(&edge)), "{seen:?}");
+}

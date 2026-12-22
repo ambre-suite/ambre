@@ -463,6 +463,15 @@ impl ProseState {
             None => tree.mov_to(row, *table, 0),
         };
         moved.map_err(Self::err_write)?;
+        // A row above the last header row is a header row (`PROSE-FEAT-432`).
+        let at = after_row
+            .and_then(|after| grid.rows.iter().position(|r| *r == after))
+            .map_or(0, |index| index + 1);
+        let headers = document::header_rows(&tree, table);
+        if at < headers.to_usize() {
+            self.write_header_rows(table, headers + Len::<Row>::ONE)
+                .map_err(Self::err_write)?;
+        }
         Ok(row)
     }
 
@@ -491,6 +500,14 @@ impl ProseState {
             *row
         };
         if let Err(e) = self.drop_regions_cornered_in(&grid, |at| at.row == index) {
+            return Self::err_write(e);
+        }
+        // A deleted header row lowers the count (`PROSE-FEAT-431`).
+        let headers = document::header_rows(&tree, &grid.table);
+        if index.to_usize() < headers.to_usize()
+            && let Err(e) =
+                self.write_header_rows(&grid.table, headers.saturating_sub(Len::<Row>::ONE))
+        {
             return Self::err_write(e);
         }
         if let Err(e) = document::hide_block(&self.doc, &tree, &doomed) {

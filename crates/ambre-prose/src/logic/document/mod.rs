@@ -10,6 +10,8 @@
 mod anchors;
 /// The header and footer configuration, and the text a band shows on one page.
 pub mod band;
+/// The four edges of a table cell, one stored value each.
+mod cell_edge;
 /// The comment threads as the view lists them.
 pub mod comment;
 /// The containers a read or a write opens, and the body key of a block.
@@ -65,6 +67,7 @@ pub(crate) use anchors::{Anchors, MAX_ANCHORS};
 pub use anchors::{CARRIER, body_keeps};
 pub use band::{Band, Bands, read_bands};
 pub(crate) use band::{BandAlign, is_aside, is_band, is_note};
+pub(crate) use cell_edge::{Side, cell_edges, encode as encode_edge};
 #[cfg(any(test, feature = "fixtures"))]
 pub(crate) use containers::root_map_read;
 pub use containers::{BodyKey, get_block_text, parse_body_key};
@@ -93,7 +96,7 @@ pub(crate) use style::{
 pub use table::DEFAULT_COLUMN_WIDTH;
 #[cfg(test)]
 pub(crate) use table::merged_read;
-pub(crate) use table::{Region, col_widths, col_widths_read, regions};
+pub(crate) use table::{Region, col_widths, col_widths_read, header_rows, regions, table_place};
 pub(crate) use tabs::write_tab_stop;
 pub use tabs::{MAX_TAB_POSITION, read_tab_stops};
 #[cfg(test)]

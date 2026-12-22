@@ -115,6 +115,18 @@ impl fmt::Debug for ProseCommand {
                 border,
                 padding,
             } => fields!("SetCellStyle", cell_id, bg, valign, border, padding),
+            Self::DrawTableBorders {
+                table_id,
+                start,
+                end,
+                preset,
+                pen,
+            } => fields!("DrawTableBorders", table_id, start, end, preset, pen),
+            Self::SetTableWidth { table_id, width } => fields!("SetTableWidth", table_id, width),
+            Self::SetTablePlace { table_id, place } => fields!("SetTablePlace", table_id, place),
+            Self::RepeatHeaderRows { table_id, through } => {
+                fields!("RepeatHeaderRows", table_id, through)
+            }
             Self::StepTableCell { cell_id, direction } => {
                 fields!("StepTableCell", cell_id, direction)
             }
@@ -345,6 +357,10 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::MergeTableCells { .. }
             | Self::UnmergeTableCell { .. }
             | Self::SetCellStyle { .. }
+            | Self::DrawTableBorders { .. }
+            | Self::SetTableWidth { .. }
+            | Self::SetTablePlace { .. }
+            | Self::RepeatHeaderRows { .. }
             | Self::StepTableCell { .. }
             | Self::InsertToc { .. }
             | Self::UpdateTocConfig { .. }
@@ -493,6 +509,10 @@ impl ProseCommand {
             Self::MergeTableCells { .. } => "merging the cells",
             Self::UnmergeTableCell { .. } => "unmerging the cells",
             Self::SetCellStyle { .. } => "styling the cell",
+            Self::DrawTableBorders { .. } => "drawing the borders",
+            Self::SetTableWidth { .. } => "sizing the table",
+            Self::SetTablePlace { .. } => "placing the table",
+            Self::RepeatHeaderRows { .. } => "repeating the header rows",
             Self::StepTableCell { .. } => "moving to another cell",
             Self::InsertToc { .. } => "inserting a table of contents",
             Self::UpdateTocConfig { .. } => "changing the table of contents",

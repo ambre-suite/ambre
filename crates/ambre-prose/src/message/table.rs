@@ -1,7 +1,7 @@
 //! The values a table cell carries: its vertical alignment and its border
 //! (`features/ambre-spec-prose-tables.md`).
 
-use ambre_core::{PrintLength, Pt, Rgb};
+use ambre_core::{BorderLine, PrintLength, Pt, Rgb};
 
 // =============================================================================
 // Tables, the table of contents and the word count
@@ -53,4 +53,68 @@ pub enum MergeMode {
 pub struct CellBorder {
     pub width: PrintLength<Pt>,
     pub color: Rgb,
+}
+
+/// One edge of a table cell: its width, its line and its colour
+/// (`PROSE-FEAT-382`). The document stores the three in one value, so a
+/// concurrent write wins whole.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CellEdge {
+    pub width: PrintLength<Pt>,
+    pub line: BorderLine,
+    pub colour: Rgb,
+}
+
+impl CellEdge {
+    /// The edge the borders row draws with `line` and `colour`. The line sets
+    /// the width, as Word's three common weights. A thin line is half a
+    /// point, Medium one and a half, Thick two and a quarter.
+    #[must_use]
+    pub fn of_pen(line: BorderLine, colour: Option<Rgb>) -> Self {
+        let width = match line {
+            BorderLine::Medium => 1.5,
+            BorderLine::Thick => 2.25,
+            BorderLine::Solid | BorderLine::Dashed | BorderLine::Dotted | BorderLine::Double => 0.5,
+        };
+        Self {
+            width: PrintLength::<Pt>::new(width),
+            line,
+            colour: colour.unwrap_or(Rgb::from_bits(0)),
+        }
+    }
+}
+
+/// The four edges of a table cell. `None` is no edge.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CellEdges {
+    pub top: Option<CellEdge>,
+    pub bottom: Option<CellEdge>,
+    pub left: Option<CellEdge>,
+    pub right: Option<CellEdge>,
+}
+
+/// Where a table sits in the text column (`PROSE-FEAT-421`). The variant is
+/// the stored byte; an absent one reads [`Left`](Self::Left).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TablePlace {
+    Left = 0,
+    Centre = 1,
+    Right = 2,
+}
+
+impl TablePlace {
+    #[must_use]
+    pub fn code(self) -> u8 {
+        self as u8
+    }
+
+    #[must_use]
+    pub fn from_code(code: u8) -> Option<Self> {
+        Some(match code {
+            0 => Self::Left,
+            1 => Self::Centre,
+            2 => Self::Right,
+            _ => return None,
+        })
+    }
 }

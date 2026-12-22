@@ -20,8 +20,8 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-380` | `INV` | A selection of cells MUST NOT be written to the document. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-381` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-382` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-383` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-382` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | `ambre_prose::logic::convergence_tests::two_pens_on_one_edge_at_once_end_on_one_whole_pen` | none | verified |
+| `PROSE-FEAT-383` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::table_borders::tests::an_older_peer_reads_the_width_and_the_colour_of_each_edge` | none | verified |
 | `PROSE-UI-416` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-417` | `OBS` | Over a selection of cells, the panel MUST show Cell and Rows and columns, open, then Table, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-418` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -32,7 +32,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-423` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-424` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-425` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-UI-426` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-426` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | `ambre_prose::logic::table_frame::tests::a_table_is_drawn_at_its_place` | none | verified |
 | `PROSE-UI-427` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-173` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-IO-174` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -83,9 +83,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-399` | `POST` | A preset MUST write the width, the line and the colour of the pen on each edge it names. | this spec section 3, the stored edge; `CHROME-644` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-401` | `POST` | Clear borders MUST remove the four edges of each selected cell. | this spec section 3, the stored edge; `CHROME-644` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-399` | `POST` | A preset MUST write the width, the line and the colour of the pen on each edge it names. | this spec section 3, the stored edge; `CHROME-644` | `ambre_prose::logic::table_borders::tests::all_borders_write_the_whole_pen_on_each_edge` | none | verified |
+| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | `ambre_prose::logic::table_borders::tests::an_inner_edge_is_written_on_both_cells` | none | verified |
+| `PROSE-FEAT-401` | `POST` | Clear borders MUST remove the four edges of each selected cell. | this spec section 3, the stored edge; `CHROME-644` | `ambre_prose::logic::table_borders::tests::clear_borders_removes_the_four_edges` | none | verified |
 
 **Frame:** `CHROME-647`; `PROSE-FEAT-398`
 
@@ -117,8 +117,8 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-FEAT-413` | `POST` | An insert left or right MUST insert one column for each column the selection spans. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-414` | `POST` | Delete row MUST delete every row the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-FEAT-415` | `POST` | Delete column MUST delete every column the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-431` | `POST` | A delete of a header row MUST lower the count of header rows by one. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-432` | `POST` | A row inserted above the last header row MUST raise the count of header rows by one. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-431` | `POST` | A delete of a header row MUST lower the count of header rows by one. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::a_header_row_inserted_or_deleted_moves_the_count` | none | verified |
+| `PROSE-FEAT-432` | `POST` | A row inserted above the last header row MUST raise the count of header rows by one. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::a_header_row_inserted_or_deleted_moves_the_count` | none | verified |
 
 **Frame:** `PROSE-FEAT-234`; `PROSE-FEAT-238`
 
@@ -126,19 +126,19 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-416` | `POST` | Repeat header rows MUST mark as header rows every row from the first of the table to the last the selection spans. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-417` | `POST` | The same command over a header row MUST mark no header row. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-418` | `FRAME` | Marking the header rows MUST NOT change the text, the format or the grid of a cell. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-416` | `POST` | Repeat header rows MUST mark as header rows every row from the first of the table to the last the selection spans. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
+| `PROSE-FEAT-417` | `POST` | The same command over a header row MUST mark no header row. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
+| `PROSE-FEAT-418` | `FRAME` | Marking the header rows MUST NOT change the text, the format or the grid of a cell. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::repeat_header_rows_marks_the_top_rows_through_the_selection` | none | verified |
 
 ### 1.10 Set the width and the place of the table
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-419` | `POST` | A table width MUST scale every column to it, each keeping its share. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-420` | `POST` | Full width MUST scale every column so that the table fills the text column. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-421` | `POST` | A place MUST store the table at the left, the centre or the right of the text column. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-422` | `FAIL` | Given a width past the text column, the field MUST refuse it, keep the stored widths and name the widest width. | this spec section 3, the bounds; `PROSE-IO-151` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-423` | `FRAME` | A width or a place MUST NOT change the text, the format of a cell or the merge map. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-419` | `POST` | A table width MUST scale every column to it, each keeping its share. | this spec section 3, the width | `ambre_prose::logic::table_frame::tests::a_table_width_scales_every_column_and_keeps_its_share` | none | verified |
+| `PROSE-FEAT-420` | `POST` | Full width MUST scale every column so that the table fills the text column. | this spec section 3, the width | `ambre_prose::logic::table_frame::tests::full_width_fills_the_text_column` | none | verified |
+| `PROSE-FEAT-421` | `POST` | A place MUST store the table at the left, the centre or the right of the text column. | this spec section 3, the place | `ambre_prose::logic::table_frame::tests::a_place_is_stored_and_moves_no_width` | none | verified |
+| `PROSE-FEAT-422` | `FAIL` | Given a width past the text column, the field MUST refuse it, keep the stored widths and name the widest width. | this spec section 3, the bounds; `PROSE-IO-151` | `ambre_prose::logic::table_frame::tests::a_width_past_the_text_column_is_refused` | none | verified |
+| `PROSE-FEAT-423` | `FRAME` | A width or a place MUST NOT change the text, the format of a cell or the merge map. | this spec section 3, the width | `ambre_prose::logic::table_frame::tests::a_width_or_a_place_moves_no_text_and_no_merge`; `ambre_prose::logic::table_frame::tests::a_place_is_stored_and_moves_no_width` | none | verified |
 
 ### 1.11 Delete the table
 
@@ -168,8 +168,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 4 `verified`, 73 `unimplemented` and 73 `unimplemented`: the merges across and
-  down are built, and no other gesture of this document is. The table model under it is held by
+* **Verification.** 20 `verified`, 57 `unimplemented` and 57 `unimplemented`: the merges, the
+  borders, the width, the place and the header rows are built as commands. The panel, the bar and
+  the two formats are not. The table model under it is held by
   `features/ambre-spec-prose-tables.md`.
 
 ---

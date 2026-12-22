@@ -73,8 +73,15 @@ pub(super) fn table_metrics(
         Len::<Col>::of(cols),
         content_width,
     );
+    // The place moves the whole grid within the text column (`PROSE-UI-426`).
+    let spare = (content_width - widths.iter().copied().sum::<Px<Doc>>()).max(Px::<Doc>::ZERO);
+    let start = match document::table_place(tree, table) {
+        crate::message::TablePlace::Left => Px::<Doc>::ZERO,
+        crate::message::TablePlace::Centre => spare * 0.5,
+        crate::message::TablePlace::Right => spare,
+    };
     let mut col_x = Vec::with_capacity(cols + 1);
-    col_x.push(Px::<Doc>::ZERO);
+    col_x.push(start);
     for width in &widths {
         col_x.push(col_x.last().copied().unwrap_or(Px::<Doc>::ZERO) + *width);
     }
@@ -338,12 +345,13 @@ pub(crate) fn cell_style(tree: &LoroTree, cell: &TreeID) -> CellStyle {
     let colour = |key| {
         string_at(&attrs, key).and_then(|raw| crate::logic::document::mark::parse_color(&raw).ok())
     };
-    let edges = [
-        length(document::AttrKey::EdgeTop),
-        length(document::AttrKey::EdgeBottom),
-        length(document::AttrKey::EdgeLeft),
-        length(document::AttrKey::EdgeRight),
-    ];
+    // The pen of an edge wins over its older width (`PROSE-FEAT-383`). A
+    // stored width of zero still marks a cell that draws no line.
+    let stored = document::cell_edges(tree, cell);
+    let edges = document::Side::ALL.map(|side| match side.of(&stored) {
+        Some(edge) => Some(edge.width.to_doc_px()),
+        None => length(side.width_key()),
+    });
     let [top, bottom, left, right] = edges;
     let border = edges.iter().any(Option::is_some).then(|| CellBorderPx {
         top: top.unwrap_or(Px::<Doc>::ZERO),

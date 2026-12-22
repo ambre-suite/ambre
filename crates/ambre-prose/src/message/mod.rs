@@ -70,7 +70,7 @@ pub use picture::{
 };
 pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
 pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
-pub use table::{CellBorder, MergeMode, VAlign};
+pub use table::{CellBorder, CellEdge, CellEdges, MergeMode, TablePlace, VAlign};
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
     ActiveMarks, DefaultFont, IndentStep, MarkAction, ParagraphKind, SelectionValues, StyleChoice,

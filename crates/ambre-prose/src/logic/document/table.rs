@@ -5,7 +5,11 @@ use super::FieldValues;
 use super::containers::map_read;
 use super::keys::{AttrKey, RegionKey};
 use super::tree::attrs_read;
+use ambre_bus::app::grid::Row;
+use ambre_core::index::Len;
 use ambre_core::{PrintLength, Pt, StoredAsI64};
+
+use crate::message::TablePlace;
 use loro::{LoroMap, LoroMovableList, LoroTree, LoroValue, TreeID};
 
 /// The width a column takes when the command that makes it names none
@@ -91,4 +95,33 @@ pub(crate) fn regions(tree: &LoroTree, table: &TreeID) -> Vec<Region> {
     });
     out.sort_by_key(|region| region.anchor);
     out
+}
+
+/// A small count or code a table attribute holds, whichever number shape it
+/// was written in.
+fn small_number(tree: &LoroTree, table: &TreeID, key: AttrKey) -> Option<i64> {
+    match attrs_read(tree, table)?.get(key)?.into_value().ok()? {
+        LoroValue::I64(n) => Some(n),
+        LoroValue::Double(n) if n.is_finite() => Some(n as i64),
+        _ => None,
+    }
+}
+
+/// Where a table sits in the text column. An absent or unknown code reads
+/// left (`PROSE-FEAT-421`).
+#[must_use]
+pub(crate) fn table_place(tree: &LoroTree, table: &TreeID) -> TablePlace {
+    small_number(tree, table, AttrKey::TablePlace)
+        .and_then(|code| u8::try_from(code).ok())
+        .and_then(TablePlace::from_code)
+        .unwrap_or(TablePlace::Left)
+}
+
+/// How many rows at the top of a table repeat on each page. An absent or
+/// negative count reads none (`PROSE-FEAT-416`).
+#[must_use]
+pub(crate) fn header_rows(tree: &LoroTree, table: &TreeID) -> Len<Row> {
+    small_number(tree, table, AttrKey::HeaderRows)
+        .and_then(|count| u32::try_from(count).ok())
+        .map_or(Len::<Row>::ZERO, Len::<Row>::new)
 }
