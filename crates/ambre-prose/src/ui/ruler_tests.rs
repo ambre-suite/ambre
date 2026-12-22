@@ -182,10 +182,11 @@ fn a_handle_stays_inside_the_column_and_short_of_the_other() {
     assert!(left + ruler.indent_right <= column_width - short);
     let right = ruler.points_at(RulerHandle::IndentRight, far_left);
     assert!(right + ruler.indent_left <= column_width - short);
-    // The first line counts from the left indent, and stops as short.
+    // The first line counts from the left indent, stops on the left margin
+    // (`PROSE-UI-414`), and stops as short of the right indent.
     assert_eq!(
         ruler.points_at(RulerHandle::IndentFirst, far_left),
-        PrintLength::<Pt>::ZERO
+        -ruler.indent_left
     );
     let first = ruler.points_at(RulerHandle::IndentFirst, far_right);
     assert!(first + ruler.indent_left + ruler.indent_right <= column_width - short);
@@ -370,7 +371,7 @@ fn a_value_reads_to_five_hundredths_of_its_unit() {
 }
 
 /// `PROSE-UI-384`: the hanging key moves the left indent and leaves the
-/// first line where it is, and it stops at the first line.
+/// first line where it is, and past the first line it leaves it hanging.
 #[test]
 fn the_hanging_key_moves_the_rest_and_keeps_the_first_line() {
     let (_, ui, quoted) = ruler_on_quoted();
@@ -390,12 +391,105 @@ fn the_hanging_key_moves_the_rest_and_keeps_the_first_line() {
     );
     assert_eq!(left, release.points);
     assert!(((left + first) - first_at).abs().get() < 1e-3);
-    // Past the first line, the key stops on it.
-    let far = ruler.points_at(
-        RulerHandle::Hanging,
-        ruler.page_left + on_canvas(&ruler, 300.0),
+    // Past the first line, the rest moves on and the first line hangs.
+    let mut drag = RulerDrag::press(RulerHandle::Hanging, ruler.handle_x(RulerHandle::Hanging));
+    drag.move_to(ruler.page_left + on_canvas(&ruler, 108.0));
+    let release = drag.release(&ruler, TabAlignment::Left);
+    assert!(release.points > first_at);
+    let Some(ProseCommand::SetParagraphStyle { style, .. }) = ui.ruler_release(release) else {
+        panic!("one paragraph write");
+    };
+    let (left, first) = (
+        style.indent_left.expect("the left indent"),
+        style.indent_first.expect("the first line"),
     );
-    assert!(far <= first_at);
+    assert!(
+        first < PrintLength::<Pt>::ZERO,
+        "the first line hangs: {first:?}"
+    );
+    assert!(((left + first) - first_at).abs().get() < 1e-3);
+}
+
+/// A view of a paragraph whose first line hangs 18 pt left of the rest, set
+/// 36 pt in: a bibliography entry.
+fn hanging() -> (ProseState, ProseUiState, crate::message::BlockId) {
+    let (mut state, _) = laid_out(0, 0);
+    let entry = append(
+        &mut state,
+        BlockInit::Paragraph,
+        "Author, A. A title. 2026.",
+    );
+    state.handle_command(ProseCommand::SetParagraphStyle {
+        block_id: entry,
+        style: ParagraphStyle {
+            indent_first: Some(PrintLength::<Pt>::new(-18.0)),
+            indent_left: Some(PrintLength::<Pt>::new(36.0)),
+            ..ParagraphStyle::default()
+        },
+    });
+    let mut ui = ProseUiState::default();
+    ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+    ui.apply_layout(state.shaped_layout());
+    caret_in(&mut ui, entry);
+    (state, ui, entry)
+}
+
+/// `PROSE-UI-413`: a first line laid out left of the rest shows its key
+/// that far left of the left block.
+#[test]
+fn a_hanging_first_line_shows_its_key_left_of_the_block() {
+    let (_, ui, _) = hanging();
+    let ruler = ui.ruler();
+    assert!((ruler.indent_first.get() + 18.0).abs() < 1e-3);
+    let gap = ruler.handle_x(RulerHandle::IndentLeft) - ruler.handle_x(RulerHandle::IndentFirst);
+    assert!((gap - on_canvas(&ruler, 18.0)).abs().get() < 1e-3);
+}
+
+/// `PROSE-UI-414`: the first-line key drags left of the left block and
+/// writes a negative first-line indent, down to the left margin.
+#[test]
+fn the_first_line_key_hangs_left_of_the_block_down_to_the_margin() {
+    let (_, ui, quoted) = ruler_on_quoted();
+    let ruler = ui.ruler();
+    let mut drag = RulerDrag::press(
+        RulerHandle::IndentFirst,
+        ruler.handle_x(RulerHandle::IndentFirst),
+    );
+    drag.move_to(ruler.page_left + on_canvas(&ruler, 18.0));
+    let command = ui.ruler_release(drag.release(&ruler, TabAlignment::Left));
+    let first = snapped(PrintLength::<Pt>::new(18.0), ruler.measure) - ruler.indent_left;
+    assert!(first < PrintLength::<Pt>::ZERO);
+    assert_eq!(
+        command,
+        Some(ProseCommand::SetParagraphStyle {
+            block_id: quoted,
+            style: ParagraphStyle {
+                indent_first: Some(first),
+                ..ParagraphStyle::default()
+            },
+        })
+    );
+    // Past the margin, the first line stops on it.
+    let far_left = ruler.page_left - ruler.content_width;
+    assert_eq!(
+        ruler.points_at(RulerHandle::IndentFirst, far_left),
+        -ruler.indent_left
+    );
+}
+
+/// `PROSE-UI-415`: the left block carries a hanging first line with it,
+/// and stops where that first line meets the left margin.
+#[test]
+fn the_left_block_keeps_a_hanging_first_line_on_the_column() {
+    let (_, ui, _) = hanging();
+    let ruler = ui.ruler();
+    let far_left = ruler.page_left - ruler.content_width;
+    let left = ruler.points_at(RulerHandle::IndentLeft, far_left);
+    assert!(
+        (left.get() - 18.0).abs() < 1e-3,
+        "the block stops at 18 pt: {left:?}"
+    );
+    assert!(left + ruler.indent_first >= PrintLength::<Pt>::ZERO);
 }
 
 /// `PROSE-UI-385`: the left block moves the whole paragraph: the write

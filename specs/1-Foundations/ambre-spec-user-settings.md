@@ -26,7 +26,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-003` | `INV` | Each setting MUST belong to exactly one section, and each section to one owning document. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::each_setting_belongs_to_one_section_under_one_key` | none | verified |
 | `SETTINGS-004` | `INV` | A setting MUST be one last-writer-wins entry, keyed by what it configures. | this spec section 3, the merge | `ambre_logic::settings::tests::two_devices_converge_after_writing_apart` | none | verified |
 | `SETTINGS-005` | `INV` | The settings document MUST stay pinned while its user is signed in. | this spec section 3, the store; `RESID-003` | structural -- the Logic thread holds the settings session beside the document table that residency evicts, and no eviction reads it | none | verified |
-| `SETTINGS-006` | `INV` | The settings document MUST stay within its byte budget. | this spec section 3, the store; `ambre-spec-budgets.md section 6` | `ambre_logic::settings::tests::the_whole_catalogue_stays_within_its_byte_budget` -- every setting of the catalogue at its longest word | none | verified |
+| `SETTINGS-006` | `INV` | The settings document MUST stay within its byte budget. | this spec section 3, the store; `ambre-spec-budgets.md section 6` | `ambre_logic::settings::tests::the_whole_catalogue_stays_within_its_byte_budget` -- every setting of the catalogue at its longest word; `ambre_logic::settings::tests::a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget` -- the entries of a thousand channels | none | verified |
 | `SETTINGS-009` | `CONC` | Two devices signing in for the first time at once MUST converge on one settings document. | this spec section 3, the store; `SETTINGS-002` | `ambre_server::routes::tests::handler_tests::two_first_claims_at_once_converge_on_one_document` | none | verified |
 | `SETTINGS-016` | `CONC` | Two devices that change one setting, one of them offline, MUST converge on one value once both reach the relay. | this spec section 3, the merge; `ambre-spec-delta-order.md` | `ambre_logic::settings::tests::two_devices_converge_after_writing_apart` | none | verified |
 | `SETTINGS-017` | `INV` | The key of the settings document MUST be wrapped for the exchange key of its user, as the key of any document. | this spec section 3, the key; `ambre-spec-membership.md section 3` | `ambre_sync::settings::tests::an_account_with_none_claims_one_and_opens_the_relay_answer` -- the self-wrap of the creation rides the claim | none | verified |
@@ -34,7 +34,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-018` | `INV` | The settings document MUST declare its kind inside its sealed content. | this spec section 3, the store | `ambre_logic::settings::tests::a_created_document_names_its_kind_in_its_first_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` -- the first delta names the kind | none | verified |
 | `SETTINGS-019` | `INV` | Every setting MUST declare a default value. | this spec section 3, the catalogue | type-level -- `SettingValue` requires `Default`, and `Setting::read` falls back on it | none | verified |
 | `SETTINGS-020` | `INV` | A setting whose meaning or type changes MUST take a new key, and never reuse the old one. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
-| `SETTINGS-021` | `INV` | A setting whose stored value a client cannot decode MUST read as its default on that client. | this spec section 3, the merge | `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default`; `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client` | none | verified |
+| `SETTINGS-021` | `INV` | A setting whose stored value a client cannot decode MUST read as its default on that client. | this spec section 3, the merge | `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default`; `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client`; `ambre_logic::settings::tests::an_unknown_channel_word_reads_as_unset_and_survives` -- an entry per channel too | none | verified |
 | `SETTINGS-022` | `INV` | The width of the context panel MUST stay on the device, outside the settings document. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` -- the frozen catalogue holds no width | none | verified |
 | `SETTINGS-023` | `INV` | The theme MUST be a setting of the account. | this spec section 3, the catalogue; `ambre-spec-design-tokens.md section 2` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-024` | `INV` | The interface language MUST be a setting of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
@@ -43,7 +43,8 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-025` | `INV` | The side of the context panel MUST be a setting of the account. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-026` | `INV` | The fold of the context panel MUST be a setting of the account, one value per application. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-027` | `INV` | The number convention of a reader and their own locale MUST be settings of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
-| `SETTINGS-059` | `INV` | The held changes MUST number at most one per setting of the catalogue, the later change of a setting replacing the earlier. | this spec section 3, a change before the name; `SETTINGS-004` | `ambre_logic::settings::tests::held_changes_keep_one_entry_per_setting_in_the_order_of_the_last` -- every setting changed fifty times leaves one entry each, in the order of the last change | none | verified |
+| `SETTINGS-068` | `INV` | The notification level and the sidebar visibility of each channel MUST be settings of the account, one entry per channel in the Murmure section. | this spec section 3, the catalogue; `5-Murmure/features/ambre-spec-murmure-sidebar.md section 3`, mute and hide | `ambre_client_core::channel_settings::tests::each_channel_entry_takes_its_own_key_under_a_frozen_prefix` -- one key per channel under a frozen prefix, which no static key of the section starts with; `ambre_logic::settings::tests::two_devices_that_mute_and_hide_two_channels_apart_keep_both`; `ambre_logic::settings::tests::a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget` | none | verified |
+| `SETTINGS-059` | `INV` | The held changes MUST number at most one per setting of the catalogue, the later change of a setting replacing the earlier. | this spec section 3, a change before the name; `SETTINGS-004` | `ambre_logic::settings::tests::held_changes_keep_one_entry_per_setting_in_the_order_of_the_last` -- every setting changed fifty times leaves one entry each, in the order of the last change; `ambre_logic::settings::tests::held_changes_keep_one_entry_per_channel_and_kind` -- one entry per channel and kind | none | verified |
 | `SETTINGS-028` | `INV` | The boot hint MUST carry the theme and the interface language, and no other setting. | this spec section 3, the boot | type-level -- `BootHint` holds the theme and the interface language alone | none | verified |
 
 ### 1.2 Open the settings on a device
@@ -98,7 +99,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-063` | `POST` | Once the settings document is loaded, the view MUST show each change still held over the value the document stores. | this spec section 3, a change before the name; `SETTINGS-055` | `ambre_logic::settings_flow::tests::a_change_before_the_name_leaves_in_the_first_delta_after` -- a light theme held before the name shows over the dark theme of the local copy; `ambre_logic::settings_flow::tests::a_change_before_the_identity_shows_at_once_and_lands_after` | none | verified |
 | `SETTINGS-062` | `POST` | A change of the interface language MUST reload the page only once a local copy that holds it is written. | this spec section 3, a change before the name; `SETTINGS-048` | `ambre_logic::settings_flow::tests::a_held_language_change_reloads_once_the_copy_holds_it` -- no reload before the identity, then one reload after a copy that holds the language; `ambre_logic::settings_flow::tests::a_language_change_reloads_the_page_after_its_copy` | none | verified |
 | `SETTINGS-013` | `FRAME` | Changing a setting MUST NOT change a setting of another section. | this spec section 3, the catalogue; `SETTINGS-003` | `ambre_logic::settings::tests::a_write_changes_no_other_section` | none | verified |
-| `SETTINGS-038` | `FRAME` | Changing a setting MUST NOT remove or rewrite a setting the client does not know. | this spec section 3, the merge; `SETTINGS-021` | `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client` | none | verified |
+| `SETTINGS-038` | `FRAME` | Changing a setting MUST NOT remove or rewrite a setting the client does not know. | this spec section 3, the merge; `SETTINGS-021` | `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client`; `ambre_logic::settings::tests::an_unknown_channel_word_reads_as_unset_and_survives` -- a channel write keeps it | none | verified |
 
 ### 1.5 Sign out
 
@@ -114,7 +115,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 67 `verified`.
+* **Verification.** 68 `verified`.
 
 ---
 
@@ -267,7 +268,9 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | the reader's own locale | `locale` | a BCP 47 tag, or none | the browser's language at the first run | `ambre-spec-locale.md` |
 | number convention | `locale` | `document`, `type-mine`, `all-mine` | `type-mine` | `ambre-spec-locale.md` |
 | ruler above the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-ruler.md` |
-| the Murmure layout and levels, the macro approvals, the personal dictionary | `murmure`, `macros`, `prose` | the rule of each owner | the rule of each owner | the owner of each section |
+| notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `MURMURE-267` | `features/ambre-spec-murmure-notifications.md` |
+| visibility of a channel in the sidebar, one per channel | `murmure` | `shown`, `hidden` | `shown` | `features/ambre-spec-murmure-sidebar.md` |
+| the rest of the Murmure layout, the macro approvals, the personal dictionary | `murmure`, `macros`, `prose` | the rule of each owner | the rule of each owner | the owner of each section |
 | no entry yet | `trame`, `toile` | -- | -- | the Trame engine, the Toile engine |
 
 Each application has a section, even one that holds no setting yet. A section with no entry is an
@@ -301,6 +304,14 @@ device (`SETTINGS-022`).
 
 **A new setting.** An owner adds one declaration: a section, a key, a type and a default
 (`SETTINGS-019`). A key is frozen. A new meaning or a new type takes a new key (`SETTINGS-020`).
+
+**A setting per channel.** A family of settings names one entry per channel (`SETTINGS-068`). Its
+declaration is a section, a frozen prefix and a type. The key of an entry is the prefix, then the
+hyphenated identifier of the channel, so each channel is its own last-writer-wins entry. An unset
+entry carries a meaning the owner states, so a family declares no default.
+
+No static key of the section starts with a prefix, which a test holds. The budget row bounds the
+entries: a thousand channels muted and hidden stay under it.
 
 ```rust
 pub enum SettingsSection { Shell, Locale, Prose, Trame, Toile, Murmure, Macros }
@@ -347,6 +358,7 @@ metadata `ambre-spec-zero-knowledge.md` accepts (`ZK-055`).
 **Code.**
 
 * `crates/ambre-client-core/src/settings.rs` -- the catalogue, the values, the boot hint;
+* `crates/ambre-client-core/src/channel_settings.rs` -- the settings per channel;
 * `crates/ambre-logic/src/settings.rs` -- the document, its checks and the coalescing delay;
 * `crates/ambre-logic/src/settings_flow.rs` -- the open, the imports, the writes, the copy and the view;
 * `crates/ambre-logic/src/persistence/store.rs` and `crates/ambre-app/src/persist.rs` -- the kept identifier;

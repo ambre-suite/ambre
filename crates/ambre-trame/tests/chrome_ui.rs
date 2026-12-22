@@ -36,8 +36,8 @@ use ambre_trame::chrome::{
     StyleState, UNDO,
 };
 use ambre_trame::message::{
-    BorderStyle, CellFormat, CellStyle, HAlign, SheetName, SheetTab, TrameCommand, TrameEvent,
-    VAlign,
+    BorderStyle, CellFormat, CellStyle, HAlign, SheetName, SheetTab, SheetVisibility, TrameCommand,
+    TrameEvent, VAlign,
 };
 use ambre_trame::ui::commands as registry;
 use leptos::mount::mount_to;
@@ -518,11 +518,13 @@ fn the_sheet_tabs_sit_in_the_status_bar_before_the_zoom() {
                 tabs=move || view! {
                     <SheetTabs
                         sheets=sheets
+                        hidden=RwSignal::new(Vec::new())
                         active=active
                         on_activate=Callback::new(move |id| activated.set(Some(id)))
                         on_create=Callback::new(move |()| created.update(|n| *n += 1))
                         on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
                         on_delete=Callback::new(move |_: Id<Sheet>| {})
+                        on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                         on_reorder=Callback::new(move |_: ReorderSheet| {})
                     />
                 }
@@ -735,7 +737,13 @@ fn cell_menu_has_clipboard_and_merge() {
     let entries =
         chrome::context_entries_for(chrome::CtxScope::Cell, chrome::SheetFilter::Unfiltered);
     let cmds = item_commands(&entries);
-    for expected in [chrome::CUT, chrome::COPY, chrome::PASTE, chrome::MERGE] {
+    for expected in [
+        chrome::CUT,
+        chrome::COPY,
+        chrome::PASTE,
+        chrome::PASTE_PLAIN,
+        chrome::MERGE,
+    ] {
         assert!(cmds.contains(&expected), "cell menu must list {expected:?}");
     }
     assert!(
@@ -865,11 +873,13 @@ fn sheet_tabs_render_active_and_emit_intents() {
         view! {
             <SheetTabs
                 sheets=sheets
+                hidden=RwSignal::new(Vec::new())
                 active=active
                 on_activate=Callback::new(move |id| activated.set(Some(id)))
                 on_create=Callback::new(move |()| created.update(|n| *n += 1))
                 on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
                 on_delete=Callback::new(move |_: Id<Sheet>| {})
+                on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                 on_reorder=Callback::new(move |_: ReorderSheet| {})
             />
         }
@@ -905,6 +915,81 @@ fn sheet_tabs_render_active_and_emit_intents() {
     container.remove();
 }
 
+/// The menu of a tab offers to hide its sheet, and to show each hidden sheet
+/// by its name (`TRAME-UI-215`).
+#[wasm_bindgen_test]
+async fn the_tab_menu_hides_a_sheet_and_shows_a_hidden_one() {
+    let asked = RwSignal::new(Vec::<(Id<Sheet>, SheetVisibility)>::new());
+    let container = mount_in_container(move || {
+        let tab = |id: &str, name: &str| SheetTab {
+            id: Id::<Sheet>::from_text(id.to_owned()),
+            name: SheetName::new(name).unwrap(),
+        };
+        let sheets = RwSignal::new(vec![tab("s0", "One"), tab("s1", "Two")]);
+        let hidden = RwSignal::new(vec![tab("s2", "Secret")]);
+        view! {
+            <SheetTabs
+                sheets=sheets
+                hidden=hidden
+                active=RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()))
+                on_activate=Callback::new(move |_: Id<Sheet>| {})
+                on_create=Callback::new(move |()| {})
+                on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
+                on_delete=Callback::new(move |_: Id<Sheet>| {})
+                on_visibility=Callback::new(move |pair| asked.update(|a| a.push(pair)))
+                on_reorder=Callback::new(move |_: ReorderSheet| {})
+            />
+        }
+    });
+    // Open the menu of the second tab, as a right-click does.
+    let open_menu = || {
+        let tabs = container.query_selector_all(".tab").unwrap();
+        let second: web_sys::Element = tabs.item(1).unwrap().dyn_into().unwrap();
+        // The listener sits on the tab itself, so the event needs no bubbling.
+        let ev = web_sys::MouseEvent::new("contextmenu").unwrap();
+        second.dispatch_event(&ev).unwrap();
+    };
+    let item = |selector: &str| -> web_sys::HtmlElement {
+        document()
+            .query_selector(selector)
+            .unwrap()
+            .expect("the menu holds the entry")
+            .dyn_into()
+            .unwrap()
+    };
+
+    open_menu();
+    settle().await;
+    let show = item(".ambre-tab-menu .ambre-tab-show");
+    assert_eq!(show.text_content().unwrap_or_default(), "Show Secret");
+    item(".ambre-tab-menu .ambre-tab-hide").click();
+    settle().await;
+    assert!(
+        document()
+            .query_selector(".ambre-tab-menu")
+            .unwrap()
+            .is_none(),
+        "the menu stayed open"
+    );
+    open_menu();
+    settle().await;
+    item(".ambre-tab-menu .ambre-tab-show").click();
+    assert_eq!(
+        asked.get_untracked(),
+        vec![
+            (
+                Id::<Sheet>::from_text("s1".to_owned()),
+                SheetVisibility::Hidden
+            ),
+            (
+                Id::<Sheet>::from_text("s2".to_owned()),
+                SheetVisibility::Shown
+            ),
+        ]
+    );
+    container.remove();
+}
+
 /// A rename to a name the rule refuses keeps the editor open, its reason on
 /// the field, and sends nothing. A valid name is sent (`TRAME-234`).
 #[wasm_bindgen_test]
@@ -918,11 +1003,13 @@ async fn sheet_tabs_refuse_a_name_the_rule_refuses() {
         view! {
             <SheetTabs
                 sheets=sheets
+                hidden=RwSignal::new(Vec::new())
                 active=RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()))
                 on_activate=Callback::new(move |_: Id<Sheet>| {})
                 on_create=Callback::new(move |()| {})
                 on_rename=Callback::new(move |pair| renamed.set(Some(pair)))
                 on_delete=Callback::new(move |_: Id<Sheet>| {})
+                on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                 on_reorder=Callback::new(move |_: ReorderSheet| {})
             />
         }
@@ -1942,6 +2029,7 @@ fn relay() -> chrome::TrameRelay {
         filter_popover: RwSignal::new(None),
         filter_values: RwSignal::new(Vec::new()),
         sheets: RwSignal::new(Vec::new()),
+        hidden_sheets: RwSignal::new(Vec::new()),
         sel_stats: RwSignal::new(None),
         locale: RwSignal::new(None),
     }
@@ -2386,11 +2474,13 @@ async fn the_sheet_tabs_take_the_look_of_the_mockup() {
                     tabs=move || view! {
                         <SheetTabs
                             sheets=sheets
+                            hidden=RwSignal::new(Vec::new())
                             active=active
                             on_activate=Callback::new(move |_: Id<Sheet>| {})
                             on_create=Callback::new(move |()| {})
                             on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
                             on_delete=Callback::new(move |_: Id<Sheet>| {})
+                            on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                             on_reorder=Callback::new(move |_: ReorderSheet| {})
                         />
                     }

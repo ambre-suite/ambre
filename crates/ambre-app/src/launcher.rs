@@ -284,6 +284,10 @@ pub fn main() {
     // and a follow the board cannot perform comes back up to the shell.
     let toile_set_link = RwSignal::new(None::<toile_chrome::LinkEdit>);
     let toile_followed_link = RwSignal::new(None::<toile_chrome::ShellNav>);
+    // A followed cell link (`UI-THREAD-017`): the sheet hands the address up,
+    // and the shell opens it through the host. A sheet embedded in a board
+    // hands it to the same signal.
+    let trame_followed = RwSignal::new(None::<ambre_core::LinkUrl>);
     // Each set the shell shares with one view, handed to both.
     let trame_signals = ambre_trame::ui::TrameSignals {
         formula_ref,
@@ -301,6 +305,7 @@ pub fn main() {
         find_result,
         view_cmd: RwSignal::new(None),
         cover: shell_cover,
+        followed: trame_followed,
     };
     let toile_signals = ambre_toile::ui::ToileSignals {
         ctx_scope: toile_ctx_scope,
@@ -1266,6 +1271,7 @@ pub fn main() {
                         find_result: ch_tr_find_result,
                         view_cmd: RwSignal::new(None),
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
+                        followed: trame_followed,
                     },
                 },
             )),

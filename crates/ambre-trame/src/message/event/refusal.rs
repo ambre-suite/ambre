@@ -17,6 +17,8 @@ pub enum TrameRefusal {
     SheetNameTaken(SheetName),
     /// A workbook keeps at least one sheet.
     LastSheet,
+    /// A workbook keeps at least one sheet shown (`TRAME-345`).
+    LastShownSheet,
     /// The session minted its last sheet id. A reopened document mints
     /// under a new PeerID.
     SheetIdsExhausted,
@@ -58,6 +60,7 @@ impl std::fmt::Display for TrameRefusal {
             Self::NotAReference => f.write_str(ambre_commands::tr!("the definition is not a cell or range reference", "la d\u{e9}finition n'est pas une r\u{e9}f\u{e9}rence de cellule ou de plage")),
             Self::SheetNameTaken(name) => f.write_str(&ambre_commands::trf!("a sheet named \"{name}\" already exists", "une feuille nomm\u{e9}e \u{ab}\u{a0}{name}\u{a0}\u{bb} existe d\u{e9}j\u{e0}")),
             Self::LastSheet => f.write_str(ambre_commands::tr!("a workbook must keep at least one sheet", "un classeur doit garder au moins une feuille")),
+            Self::LastShownSheet => f.write_str(ambre_commands::tr!("a workbook must keep at least one sheet shown", "un classeur doit garder au moins une feuille affich\u{e9}e")),
             Self::SheetIdsExhausted => f.write_str(ambre_commands::tr!(
                 "this session has no fresh sheet id; reopen the document to add a sheet",
                 "cette session n'a plus d'identifiant de feuille libre\u{a0}; rouvrez le document pour ajouter une feuille"
