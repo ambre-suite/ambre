@@ -362,11 +362,13 @@ fn marks_of(format: &RunFormat) -> StyleMarks {
         .collect()
 }
 
-/// The Word model of each style `sheet` holds, sorted by id. An export
-/// writes them, so a file keeps its styles (`PROSE-IO-134`).
+/// The Word model of each live style `sheet` holds, sorted by id. An export
+/// writes them, so a file keeps its styles (`PROSE-IO-134`). A deleted
+/// style stays out, and a parent that is deleted reads as the live style it
+/// resolves to (`PROSE-STYLE-031`, `PROSE-STYLE-032`).
 pub(super) fn word_styles(sheet: &StyleSheet) -> Vec<WordStyle> {
     sheet
-        .iter()
+        .live()
         .map(|(id, style)| WordStyle {
             id: id.as_str().to_owned(),
             name: style
@@ -377,10 +379,13 @@ pub(super) fn word_styles(sheet: &StyleSheet) -> Vec<WordStyle> {
                 StyleKind::Paragraph => WordStyleKind::Paragraph,
                 StyleKind::Character => WordStyleKind::Character,
             },
-            based_on: style
-                .based_on
-                .as_ref()
-                .map(|parent| parent.as_str().to_owned()),
+            based_on: style.based_on.as_ref().and_then(|parent| {
+                if BuiltInStyle::of(parent).is_some() {
+                    Some(parent.as_str().to_owned())
+                } else {
+                    sheet.live_of(parent).map(|p| p.as_str().to_owned())
+                }
+            }),
             linked: None,
             paragraph: format_of(&style.paragraph),
             run: run_format_of(&style.marks),

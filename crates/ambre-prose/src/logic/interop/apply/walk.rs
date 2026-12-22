@@ -201,14 +201,16 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
     }
 }
 
-/// The stored style the block `id` names, as the form names it.
+/// The stored style the block `id` names, as the form names it. A deleted
+/// style leaves as the live style it resolves to (`PROSE-STYLE-077`,
+/// `PROSE-STYLE-078`).
 fn named_style(
     tree: &loro::LoroTree,
     id: &TreeID,
     maps: &WalkMaps,
 ) -> Option<ambre_core::Redacted<String>> {
     document::style_of(tree, id)
-        .filter(|style| maps.sheet.get(style).is_some())
+        .and_then(|style| maps.sheet.live_of(&style))
         .map(|style| ambre_core::Redacted::new(style.as_str().to_owned()))
 }
 
@@ -242,7 +244,7 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
         }
         _ => None,
     });
-    if let Some(id) = character.filter(|id| maps.sheet.get(id).is_some()) {
+    if let Some(id) = character.and_then(|id| maps.sheet.live_of(&id)) {
         let flags = [
             MarkRoot::Bold,
             MarkRoot::Italic,

@@ -24,3 +24,9 @@ pub(in crate::logic) use write::{ImportAnnotations, ImportWriter};
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod tests;
+
+/// The styles a user made, through a file and back.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "style_files_tests.rs"]
+mod style_files_tests;

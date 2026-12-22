@@ -1,0 +1,126 @@
+//! The styles a user made, through a Word or an OpenDocument file and back
+//! (`features/ambre-spec-prose-style-management.md section 3`, the files).
+
+use crate::logic::ProseState;
+use crate::logic::document::sheet::{StyleKind, read_sheet};
+use crate::logic::styles::tests::{fresh, made_style};
+use crate::message::{
+    ExportFormat, ImportFormat, ProseCommand, ProseEvent, ProseImport, ReviewExport, TimeZone,
+    WordExport,
+};
+use ambre_bus::interop::{InteropAnswer, InteropRequest};
+use ambre_core::Opaque;
+use ambre_core::id::{Id, User};
+use ambre_prose_form::IrBlock;
+
+const ALICE: Id<User> = Id::from_bytes([1; 16]);
+
+/// The two formats a style crosses, each beside the format of its import.
+fn formats() -> [(ExportFormat, ImportFormat); 2] {
+    let options = WordExport {
+        review: ReviewExport::Omitted,
+        zone: TimeZone::UTC,
+    };
+    [
+        (ExportFormat::Word(options.clone()), ImportFormat::Word),
+        (
+            ExportFormat::OpenDocument(options),
+            ImportFormat::OpenDocument,
+        ),
+    ]
+}
+
+/// The bytes of the file `format` writes of `state`.
+fn export(state: &mut ProseState, format: ExportFormat) -> Vec<u8> {
+    let outcome =
+        state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Export(format)));
+    match outcome.display.into_iter().next() {
+        Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) => {
+            file.data.into_bytes()
+        }
+        other => panic!("an export answers with a file: {other:?}"),
+    }
+}
+
+/// A fresh document that imported `bytes` as `format`.
+fn imported(bytes: Vec<u8>, format: ImportFormat) -> ProseState {
+    let mut state = ProseState::new().expect("a document is built");
+    state.set_user_id(ALICE);
+    let outcome = state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Import(
+        ProseImport {
+            format,
+            data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(bytes),
+            now: ambre_core::Instant::new(1_700_000_000_000),
+            zone: TimeZone::UTC,
+        },
+    )));
+    let shown = format!("{:?}", outcome.display);
+    assert!(
+        outcome.display.iter().any(|event| matches!(
+            event,
+            ProseEvent::Interop(InteropAnswer::ImportCompleted { .. })
+        )),
+        "the import completes: {shown}"
+    );
+    state
+}
+
+/// The style each paragraph of `state` names, in order, as a file would.
+fn paragraph_styles(state: &ProseState) -> Vec<Option<String>> {
+    state
+        .walk()
+        .blocks
+        .iter()
+        .filter_map(|block| match block {
+            IrBlock::Paragraph { style, .. } => Some(style.as_ref().map(|s| s.as_str().to_owned())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `PROSE-STYLE-031`, `PROSE-STYLE-032`, `PROSE-STYLE-077`,
+/// `PROSE-STYLE-078`: a deleted style stays out of a Word and an
+/// OpenDocument file. A paragraph that names it leaves under its parent.
+#[test]
+fn a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent() {
+    for (export_as, import_as) in formats() {
+        let (mut state, first, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let lead = made_style(&mut state, anchor, focus, "Lead");
+        state.handle_command(ProseCommand::CreateStyleFromSelection {
+            anchor,
+            focus: anchor,
+            name: Opaque::new("Aside".to_owned()),
+            kind: StyleKind::Paragraph,
+        });
+        let aside = state.style_of(&first).expect("the first block names Aside");
+        assert_ne!(aside, lead);
+        state.handle_command(ProseCommand::DeleteStyle {
+            style: aside.clone(),
+        });
+        let again = imported(export(&mut state, export_as), import_as);
+        let sheet = read_sheet(&again.doc, &again.roots);
+        let names: Vec<String> = sheet
+            .iter()
+            .filter_map(|(_, style)| style.name.as_ref().map(|n| n.as_str().to_owned()))
+            .collect();
+        assert!(
+            names.iter().any(|n| n == "Lead"),
+            "{import_as:?}: {names:?}"
+        );
+        assert!(
+            !names.iter().any(|n| n == "Aside"),
+            "{import_as:?}: {names:?}"
+        );
+        let lead_again = sheet
+            .iter()
+            .find(|(_, style)| style.name.as_ref().map(Opaque::as_str) == Some("Lead"))
+            .map(|(id, _)| id.as_str().to_owned());
+        let shown = paragraph_styles(&again);
+        assert_eq!(
+            shown.first().cloned().flatten(),
+            lead_again,
+            "{import_as:?}"
+        );
+    }
+}

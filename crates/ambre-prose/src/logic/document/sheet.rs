@@ -243,6 +243,31 @@ impl StyleSheet {
         out
     }
 
+    /// The live stored style that `id` stands for in a file
+    /// (`PROSE-STYLE-077`, `PROSE-STYLE-078`). It is `id` while it is live,
+    /// else the nearest live parent of a deleted style. A walk that ends on
+    /// a built-in name, a missing entry or a loop gives `None`. So does one
+    /// past [`MAX_STYLE_DEPTH`]. The block then leaves under its built-in.
+    #[must_use]
+    pub fn live_of(&self, id: &StyleId) -> Option<StyleId> {
+        let mut seen = BTreeSet::new();
+        let mut next = Some(id.clone());
+        while let Some(current) = next.take() {
+            if seen.len() == MAX_STYLE_DEPTH || !seen.insert(current.clone()) {
+                return None;
+            }
+            if BuiltInStyle::of(&current).is_some() {
+                return None;
+            }
+            let style = self.styles.get(&current)?;
+            if !style.is_deleted() {
+                return Some(current);
+            }
+            next.clone_from(&style.based_on);
+        }
+        None
+    }
+
     /// The paragraph fields style `id` resolves to: each field from the
     /// nearest style of its chain that sets it.
     #[must_use]
