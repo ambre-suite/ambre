@@ -1961,6 +1961,138 @@ fn a_marker_is_shaped_again_with_its_item() {
     );
 }
 
+/// The left edge of the text and of the marker each list item of the
+/// first page is drawn at, by block.
+fn item_edges(
+    ui: &ProseUiState,
+) -> (
+    std::collections::HashMap<loro::TreeID, f64>,
+    std::collections::HashMap<loro::TreeID, f64>,
+) {
+    let mut frame = super::Frame::default();
+    ui.resolve_page(
+        &mut frame,
+        Pos::<crate::message::Page>::ZERO,
+        Px::<Surface>::ZERO,
+    );
+    let (mut texts, mut markers) = (
+        std::collections::HashMap::new(),
+        std::collections::HashMap::new(),
+    );
+    for item in frame.pages.iter().flat_map(|page| page.items.iter()) {
+        if let super::PageItem::Block(block) = item {
+            match block.key {
+                RunKey::Block(id) => texts.insert(id, block.placed.origin.x),
+                RunKey::Marker(id) => markers.insert(id, block.placed.origin.x),
+                RunKey::Note(_) => None,
+            };
+        }
+    }
+    (texts, markers)
+}
+
+/// `PROSE-FEAT-375`, `PROSE-FEAT-379`: a list item hangs its text one step
+/// in per level, its own level included. It draws its marker in the step
+/// before its text. A paragraph draws no marker.
+#[test]
+fn a_list_item_hangs_one_step_per_level_with_its_marker_before_it() {
+    use crate::message::ListStyle;
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let body = append(&mut state, BlockInit::Paragraph, "body");
+    let bullet = BlockInit::ListItem {
+        style: ListStyle::Bullet,
+    };
+    let items: Vec<BlockId> = ["one", "two", "three"]
+        .iter()
+        .map(|text| append(&mut state, bullet.clone(), text))
+        .collect();
+    // `two` nests under `one`, then `three` under `two`.
+    for (item, times) in items.iter().zip([0, 1, 2]) {
+        for _ in 0..times {
+            state.handle_command(ProseCommand::IndentList { block_id: *item });
+        }
+    }
+    let mut ui = view_of(&mut state);
+    shape(&mut ui);
+    let (texts, markers) = item_edges(&ui);
+    let text = |block: BlockId| texts[&tree_id(block)];
+    let step = f64::from(crate::logic::layout::markers::LIST_STEP.to_doc_px().get());
+    let scale = (text(items[0]) - text(body)) / step;
+    assert!(scale > 0.0, "the first level is indented");
+    let mut left = text(body);
+    for item in &items {
+        assert!(
+            (text(*item) - left - step * scale).abs() < 0.01,
+            "each level hangs one step past the one above it"
+        );
+        let marker = markers
+            .get(&tree_id(*item))
+            .expect("the item draws its marker");
+        assert!(
+            (text(*item) - marker - step * scale).abs() < 0.01,
+            "the marker stands in the step before the text"
+        );
+        left = text(*item);
+    }
+    assert!(
+        !markers.contains_key(&tree_id(body)),
+        "a paragraph draws no marker"
+    );
+}
+
+/// `PROSE-FEAT-376`: the marker takes the face, the size and the colour of the first
+/// character of its item. It never takes its underline, its strike or its
+/// highlight, nor the look of a later character.
+#[test]
+fn a_marker_takes_the_look_of_the_first_character() {
+    use crate::message::{ListStyle, OrderedStyle};
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let item = append(
+        &mut state,
+        BlockInit::ListItem {
+            style: ListStyle::Ordered(OrderedStyle::Decimal),
+        },
+        "Red then plain",
+    );
+    for (key, value, range) in [
+        ("fg", Some("#c81e1e"), 0..1),
+        ("fs", Some("20"), 0..1),
+        ("b", None, 0..1),
+        ("u", None, 0..1),
+        ("s", None, 0..1),
+        ("bg", Some("#ffff00"), 0..1),
+        ("fs", Some("8"), 1..14),
+    ] {
+        let outcome = state.handle_command(ProseCommand::ApplyMark {
+            block_id: item,
+            range: Span::<DocChar>::from_usize_range(range),
+            key: key.into(),
+            value: value.map(crate::logic::document::mark::test_value),
+        });
+        assert!(outcome.update.is_some(), "the mark {key} is written");
+    }
+    let mut ui = view_of(&mut state);
+    shape(&mut ui);
+    let first = ui.shaped.blocks[&tree_id(item)]
+        .data()
+        .marks_before(Pos::<RunChar>::from_usize(1));
+    assert!(first.ink.is_some() && first.size.is_some() && first.bold.is_some());
+    let marker = ui.marker_shapes[&tree_id(item)].run.data().marks().to_vec();
+    let [look] = marker.as_slice() else {
+        panic!("the marker is one span: {marker:?}");
+    };
+    assert_eq!(
+        (look.ink, look.size, look.bold, look.family),
+        (first.ink, first.size, first.bold, first.family),
+        "the marker takes the colour, the size and the face of the first character"
+    );
+    assert_eq!(look.underline, ambre_core::Underline::default());
+    assert_eq!(look.strike, ambre_core::Strikethrough::default());
+    assert_eq!(look.highlight, None);
+}
+
 /// `PROSE-FEAT-369`: a row taller than a page is cut between two lines of
 /// its cells. So the table runs on to the next page instead of moving there
 /// whole and running past its foot. The table is drawn on every page it
