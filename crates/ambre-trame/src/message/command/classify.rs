@@ -84,7 +84,9 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::Interop(_)
             | Self::SaveFilterView { .. }
             | Self::ActivateFilterView { .. }
+            | Self::OpenTemporaryView { .. }
             | Self::LeaveFilterView { .. }
+            | Self::RenameFilterView { .. }
             | Self::DeleteFilterView { .. }
             | Self::RequestFilterViews { .. }
             | Self::RequestCellList
@@ -146,15 +148,15 @@ impl TrameCommand {
         !matches!(
             self,
             // Local view state: selection and scrolling are never persisted
-            // (`trame-selection`), and switching sheet or personal filter view
-            // only rebuilds derived caches.
+            // (`trame-selection`), and switching sheet or opening a filter
+            // view only rebuilds derived caches. Saving, renaming and deleting
+            // a view write the workbook, so they are not listed.
             Self::ScrollViewport { .. }
                 | Self::SetActiveCell { .. }
                 | Self::ActivateSheet { .. }
-                | Self::SaveFilterView { .. }
                 | Self::ActivateFilterView { .. }
+                | Self::OpenTemporaryView { .. }
                 | Self::LeaveFilterView { .. }
-                | Self::DeleteFilterView { .. }
                 | Self::RequestFilterViews { .. }
                 | Self::RequestDataRules { .. }
                 | Self::RequestCellList

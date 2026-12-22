@@ -33,9 +33,9 @@ use ambre_core::crdt::CrdtName as _;
 
 pub(crate) use super::comment_keys::{ReplyKey, ThreadKey};
 use super::schema_steps::{
-    clip_v8, comments_v13, currency_v11, data_tools_v15, document_locale_v3, frozen_v7,
-    grouping_v10, hidden_lines_v5, hidden_sheets_v4, line_elements_v2, links_v14, middle_base_v9,
-    page_setup_v6, quote_prefix_v12,
+    clip_v8, comments_v13, currency_v11, data_tools_v15, document_locale_v3, filter_views_v16,
+    frozen_v7, grouping_v10, hidden_lines_v5, hidden_sheets_v4, line_elements_v2, links_v14,
+    middle_base_v9, page_setup_v6, quote_prefix_v12,
 };
 
 /// Stable id of the implicit default sheet created by [`TrameState::new`].
@@ -205,6 +205,12 @@ ambre_core::crdt_names! {
         /// top-left cell key, the extent, the priority, the predicate and the
         /// style. It is postcard-encoded whole: a rule converges as one unit.
         CondFormats = "cond_formats",
+        /// The saved filter views of the sheet (`trame-shared-filter`): one
+        /// register per view, keyed by its minted id. The value is a
+        /// [`FilterViewRecord`], postcard-encoded whole, so a view converges
+        /// as one unit. Which view a user has open is never stored
+        /// (`TRAME-FEAT-014`).
+        FilterViews = "filter_views",
     }
 }
 
@@ -348,6 +354,18 @@ pub(crate) struct FilterRecord {
     pub kind: FilterKind,
 }
 
+/// One saved filter view (`trame-shared-filter`), postcard-encoded whole
+/// under its id in `filter_views_{sheet}`. Its column is named by identity,
+/// so the view follows an insert or a sort, as the shared filter does.
+#[derive(Serialize, Deserialize)]
+pub(crate) struct FilterViewRecord {
+    /// The name its author gave it.
+    pub name: String,
+    /// The filtered column's stable id, stored as its 25-char key part.
+    pub col: Uid,
+    pub kind: FilterKind,
+}
+
 pub(crate) use crate::{
     COL_WIDTH, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
 };
@@ -405,7 +423,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(15);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(16);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -529,6 +547,11 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         from: Version::new(14),
         to: Version::new(15),
         apply: data_tools_v15,
+    },
+    SchemaMigration {
+        from: Version::new(15),
+        to: Version::new(16),
+        apply: filter_views_v16,
     },
 ];
 

@@ -6051,7 +6051,6 @@ ambre-xlsx | src/read/validation.rs | crate::read::validation | reference(text) 
 ambre-xlsx | src/rules.rs | crate::rules | ValidationRule::ListRef.0 | field | String	foreign-api	an Excel reference as the file spells it
 ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | FILTER_VIEW_MAX | const | usize	generic	the cap on the personal filter views of a sheet, a count of list entries
 ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | FilterViews::leave() | ret | bool	generic	predicate
-ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | SavedView.name | field | String	free-text	the name of a personal filter view, which a person typed
 ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | TrameState::save_filter_view(name) | param | String	free-text	the name of a personal filter view, which a person typed
 ambre-trame | src/message/features.rs | crate::message::features | FilterViewEntry.name | field | String	free-text	the name of a personal filter view, which a person typed
 ambre-trame | src/logic/data_rules.rs | crate::logic::data_rules | is_list() | ret | bool	generic	predicate
@@ -6061,3 +6060,8 @@ ambre-trame | src/message/features.rs | crate::message::features | ValidationEnt
 ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | Condition::operands() | ret | usize	generic	count of the value fields a condition reads, zero to two
 ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | build_condition(values) | param | &[String]	free-text	the values a person typed into a rule
 ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | preset_of() | ret | Option<usize>	generic	index into STYLE_PRESETS, the row a list selects
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | FilterViewRecord.name | field | String	free-text	the name of a filter view, which a person typed
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | filter_views_v16() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | TrameState::rename_filter_view(name) | param | String	free-text	the new name of a filter view, which a person typed
+ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | Imported::views_of() | ret | bool	generic	predicate
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::RenameFilterView.name | field | String	free-text	the new name of a filter view, which a person typed

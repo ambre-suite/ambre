@@ -4,8 +4,8 @@ use crate::logic::TrameState;
 use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
 use crate::logic::document::Uid;
 use crate::logic::document::schema::{
-    FilterKey, FilterRecord, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION, SheetContainer,
-    SheetRoot, default_sheet,
+    FilterKey, FilterRecord, FilterViewRecord, FrozenKey, PageSetupKey, Root, SCHEMA_VERSION,
+    SheetContainer, SheetRoot, default_sheet,
 };
 use crate::logic::styles::StyleRecord;
 use crate::logic::validations::{StoredEnds, StoredOnInvalid, StoredRule, ValidationRecord};
@@ -302,6 +302,14 @@ fn postcard_layouts() -> Vec<(String, String)> {
             hex_of(&condition),
         ),
         (format!("filters_{ANY}/active#values"), hex_of(&values)),
+        (
+            format!("filter_views_{ANY}/{ANY}"),
+            hex_of(&FilterViewRecord {
+                name: "n".to_owned(),
+                col,
+                kind: FilterKind::Values(vec!["v".to_owned()]),
+            }),
+        ),
     ];
     let cond = |rule| CondFormatRecord {
         top_left: "k".to_owned(),
@@ -523,6 +531,12 @@ pub(in crate::logic::document) fn workbook_of_every_key() -> TrameState {
             op: FilterOp::Eq,
             value: "hello".to_owned(),
         },
+    });
+    // The shared filter, saved as a view of the workbook (`TRAME-FEAT-114`).
+    state.handle_command(TrameCommand::SaveFilterView {
+        name: "greetings".to_owned(),
+        sheet_id: default_sheet(),
+        criterion: None,
     });
     state.handle_command(TrameCommand::CreateSheet {
         name: crate::logic::test_support::sheet("Two"),

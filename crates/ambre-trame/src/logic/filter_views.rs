@@ -1,200 +1,279 @@
 // ambre-trame/src/logic/filter_views.rs
-// The personal filter views (`trame-shared-filter`, section 3).
+// The filter views of a sheet (`trame-shared-filter`, section 3).
 //
-// A view is a filter one user keeps for themselves, held in the Logic state
-// and never in the document. No command of a view emits a CRDT delta or
-// enters the undo history (`TRAME-FEAT-014`, `TRAME-FEAT-016`). While active,
-// it replaces the shared filter in what its user sees (`TRAME-FEAT-111`).
+// A saved view belongs to the workbook, as in Google Sheets. Saving, renaming
+// and deleting one is a document write: one delta, one undo item, and every
+// member sees it (`TRAME-FEAT-114`). Which view a user has open is theirs
+// alone. It lives in the Logic state, never in the document, and opening or
+// leaving one emits no delta and no undo item (`TRAME-FEAT-014`,
+// `TRAME-FEAT-016`). While open, a view replaces the shared filter in what
+// its user sees (`TRAME-FEAT-111`). A temporary view is open and never
+// saved, so a member who cannot write may still filter for themselves.
 
 use super::*;
-use crate::message::{FilterViewEntry, TrameRefusal};
+use crate::message::{FilterViewEntry, TrameRefusal, ViewCriterion};
 use ambre_core::id::{FilterView, Id, Sheet};
 use ambre_core::index::{Len, Pos, Span};
 
-/// The most personal filter views a sheet keeps. A view costs one predicate
-/// pass over the rows when it is activated, and nothing while it waits.
+/// The most saved views a sheet keeps. A view costs one predicate pass over
+/// the rows when it is opened, and nothing while it waits. A peer writes the
+/// map, so a read stops at the same bound on every peer.
 pub(super) const FILTER_VIEW_MAX: usize = 64;
 
-/// The personal filter views of the session, and the one active per sheet.
+/// The view each sheet has open for this user, in this session.
 #[derive(Default)]
 pub(super) struct FilterViews {
-    saved: Vec<SavedView>,
-    active: HashMap<Id<Sheet>, Id<FilterView>>,
+    open: HashMap<Id<Sheet>, OpenView>,
 }
 
-/// One saved view. Its column is named by identity, so the view follows an
-/// insert or a sort.
-struct SavedView {
-    id: Id<FilterView>,
-    name: String,
-    sheet: Id<Sheet>,
-    col: Uid,
-    kind: FilterKind,
+/// A view open on one sheet.
+enum OpenView {
+    /// A view the workbook keeps, named by its id: a rename or a delete by
+    /// any member reaches it.
+    Saved(Id<FilterView>),
+    /// A view never saved. Its column is named by identity, so it follows an
+    /// insert or a sort.
+    Temporary { col: Uid, kind: FilterKind },
 }
 
 impl FilterViews {
-    fn find(&self, id: &Id<FilterView>) -> Option<&SavedView> {
-        self.saved.iter().find(|v| v.id == *id)
-    }
-
-    /// The view active on `sheet`, if any.
-    fn active_on(&self, sheet: &Id<Sheet>) -> Option<&SavedView> {
-        self.find(self.active.get(sheet)?)
-    }
-
-    /// Leave the view active on `sheet`; whether one was.
+    /// Leave the view open on `sheet`; whether one was.
     pub(super) fn leave(&mut self, sheet: &Id<Sheet>) -> bool {
-        self.active.remove(sheet).is_some()
+        self.open.remove(sheet).is_some()
     }
 }
 
 impl TrameState {
-    /// Save a personal view of column `col` of the active sheet
-    /// (`TRAME-FEAT-014`). It is kept, not entered.
+    /// Save a view of the active sheet into the workbook (`TRAME-FEAT-114`).
+    /// It is kept, not opened. Without a criterion, it keeps what the sheet
+    /// shows: the open view, else the shared filter (`TRAME-FEAT-121`).
     pub(super) fn save_filter_view(
         &mut self,
         name: String,
         sheet_id: &Id<Sheet>,
-        col: Pos<Col>,
-        kind: FilterKind,
+        criterion: Option<ViewCriterion>,
     ) -> TrameOutcome {
         if *sheet_id != self.active_sheet {
             return refused(TrameRefusal::FilterOffScreen);
         }
-        let Some(col) = self.index.col_id(col) else {
+        let shown = match criterion {
+            Some(c) => self.index.col_id(c.col).map(|col| (col, c.kind)),
+            None => self
+                .open_criterion(sheet_id)
+                .or_else(|| self.load_active_filter()),
+        };
+        let Some((col, kind)) = shown else {
             return refused(TrameRefusal::NothingToFilter);
         };
-        let held = self
-            .filter_views
-            .saved
-            .iter()
-            .filter(|v| v.sheet == *sheet_id)
-            .count();
-        if held >= FILTER_VIEW_MAX {
+        if self.saved_views(sheet_id).len() >= FILTER_VIEW_MAX {
             return refused(TrameRefusal::TooManyFilterViews);
         }
         let Some(uid) = self.mint_uid() else {
             return TrameOutcome::display_only(vec![super::cells::ids_exhausted()]);
         };
         let id = Id::<FilterView>::mint_from(uid.peer, uid.counter);
-        self.filter_views.saved.push(SavedView {
-            id: id.clone(),
-            name,
-            sheet: sheet_id.clone(),
-            col,
-            kind,
-        });
-        TrameOutcome::display_only(vec![
-            TrameEvent::FilterViewSaved { view_id: id },
-            self.filter_view_list(sheet_id),
-        ])
+        self.write_view(sheet_id, &id, &FilterViewRecord { name, col, kind });
+        self.doc.commit();
+        TrameOutcome {
+            display: vec![
+                TrameEvent::FilterViewSaved { view_id: id },
+                self.filter_view_list(sheet_id),
+            ],
+            update: self.flush_delta(),
+            ephemeral: None,
+        }
     }
 
-    /// Enter the view `id` on its sheet, its rows tested against the
+    /// Open the saved view `id` on its sheet, its rows tested against the
     /// document as it stands (`TRAME-FEAT-015`). An unknown view changes
     /// nothing. A view of another sheet, or whose column is gone, is refused
     /// (`TRAME-FEAT-113`).
     pub(super) fn activate_filter_view(&mut self, id: &Id<FilterView>) -> TrameOutcome {
-        let Some(view) = self.filter_views.find(id) else {
+        let Some((sheet, record)) = self.find_view(id) else {
             return TrameOutcome::display_only(vec![]);
         };
-        if view.sheet != self.active_sheet {
+        if sheet != self.active_sheet {
             return refused(TrameRefusal::FilterOffScreen);
         }
-        let Some(col) = self.index.col_pos(&view.col) else {
+        if self.index.col_pos(&record.col).is_none() {
+            return refused(TrameRefusal::NothingToFilter);
+        }
+        self.filter_views
+            .open
+            .insert(sheet.clone(), OpenView::Saved(id.clone()));
+        self.entered_view(&sheet, record.col)
+    }
+
+    /// Open a view of the active sheet that is never saved
+    /// (`TRAME-FEAT-122`). Local: a member who cannot write may filter for
+    /// themselves.
+    pub(super) fn open_temporary_view(
+        &mut self,
+        sheet_id: &Id<Sheet>,
+        criterion: ViewCriterion,
+    ) -> TrameOutcome {
+        if *sheet_id != self.active_sheet {
+            return refused(TrameRefusal::FilterOffScreen);
+        }
+        let Some(col) = self.index.col_id(criterion.col) else {
             return refused(TrameRefusal::NothingToFilter);
         };
-        let sheet = view.sheet.clone();
-        self.filter_views.active.insert(sheet.clone(), id.clone());
+        self.filter_views.open.insert(
+            sheet_id.clone(),
+            OpenView::Temporary {
+                col,
+                kind: criterion.kind,
+            },
+        );
+        self.entered_view(sheet_id, col)
+    }
+
+    /// The answer to a view just opened on `sheet`, the active one.
+    fn entered_view(&mut self, sheet: &Id<Sheet>, col: Uid) -> TrameOutcome {
         self.overlay_filter_view();
         TrameOutcome::display_only(vec![
             TrameEvent::FilterApplied {
                 hidden_row_count: Len::<Row>::of(self.hidden_rows.len()),
-                col,
+                col: self.index.col_pos(&col).unwrap_or(Pos::<Col>::ZERO),
             },
             TrameEvent::DataReset,
-            self.filter_view_list(&sheet),
+            self.filter_view_list(sheet),
         ])
     }
 
-    /// Leave the view active on `sheet_id`: the shared filter shows again
-    /// (`TRAME-FEAT-111`). A no-op when none is active.
+    /// Leave the view open on `sheet_id`: the shared filter shows again
+    /// (`TRAME-FEAT-111`). A no-op when none is open.
     pub(super) fn leave_filter_view(&mut self, sheet_id: &Id<Sheet>) -> TrameOutcome {
         if !self.filter_views.leave(sheet_id) {
             return TrameOutcome::display_only(vec![self.filter_view_list(sheet_id)]);
         }
-        let mut display = Vec::new();
-        if *sheet_id == self.active_sheet {
-            self.rebuild_filter();
-            display.push(match self.load_active_filter() {
-                Some((col, _)) => TrameEvent::FilterApplied {
-                    hidden_row_count: Len::<Row>::of(self.hidden_rows.len()),
-                    col: self.index.col_pos(&col).unwrap_or(Pos::<Col>::ZERO),
-                },
-                None => TrameEvent::FilterCleared,
-            });
-            display.push(TrameEvent::DataReset);
-        }
+        let mut display = self.shared_filter_shown(sheet_id);
         display.push(self.filter_view_list(sheet_id));
         TrameOutcome::display_only(display)
     }
 
-    /// Forget the view `id`, leaving it first when active. A no-op when
-    /// unknown.
-    pub(super) fn delete_filter_view(&mut self, id: &Id<FilterView>) -> TrameOutcome {
-        let Some(sheet) = self.filter_views.find(id).map(|v| v.sheet.clone()) else {
-            return TrameOutcome::display_only(vec![]);
+    /// What the grid shows once its user left a view of `sheet`: the shared
+    /// filter again, when `sheet` is the active one.
+    fn shared_filter_shown(&mut self, sheet: &Id<Sheet>) -> Vec<TrameEvent> {
+        if *sheet != self.active_sheet {
+            return Vec::new();
+        }
+        self.rebuild_filter();
+        let filter = match self.load_active_filter() {
+            Some((col, _)) => TrameEvent::FilterApplied {
+                hidden_row_count: Len::<Row>::of(self.hidden_rows.len()),
+                col: self.index.col_pos(&col).unwrap_or(Pos::<Col>::ZERO),
+            },
+            None => TrameEvent::FilterCleared,
         };
-        let mut out = if self.filter_views.active.get(&sheet) == Some(id) {
-            self.leave_filter_view(&sheet)
-        } else {
-            TrameOutcome::display_only(vec![])
-        };
-        self.filter_views.saved.retain(|v| v.id != *id);
-        out.display
-            .retain(|e| !matches!(e, TrameEvent::FilterViews { .. }));
-        out.display.push(self.filter_view_list(&sheet));
-        out
+        vec![filter, TrameEvent::DataReset]
     }
 
-    /// The views of `sheet_id` and the one active (`TRAME-FEAT-114`).
-    pub(super) fn filter_view_list(&self, sheet_id: &Id<Sheet>) -> TrameEvent {
-        TrameEvent::FilterViews {
-            sheet_id: sheet_id.clone(),
-            views: self
-                .filter_views
-                .saved
-                .iter()
-                .filter(|v| v.sheet == *sheet_id)
-                .map(|v| FilterViewEntry {
-                    id: v.id.clone(),
-                    name: v.name.clone(),
-                })
-                .collect(),
-            active: self.filter_views.active.get(sheet_id).cloned(),
+    /// Rename the saved view `id` (`TRAME-FEAT-114`). A no-op when unknown.
+    pub(super) fn rename_filter_view(&mut self, id: &Id<FilterView>, name: String) -> TrameOutcome {
+        let Some((sheet, record)) = self.find_view(id) else {
+            return TrameOutcome::display_only(vec![]);
+        };
+        self.write_view(&sheet, id, &FilterViewRecord { name, ..record });
+        self.doc.commit();
+        TrameOutcome {
+            display: vec![self.filter_view_list(&sheet)],
+            update: self.flush_delta(),
+            ephemeral: None,
         }
     }
 
-    /// Replace the hidden rows of the active sheet with those its active
-    /// view hides, tested now (`TRAME-FEAT-111`, `TRAME-FEAT-112`). The
-    /// engine keeps the shared marks, so no formula reads the view
+    /// Delete the saved view `id` from the workbook, leaving it first when
+    /// open (`TRAME-FEAT-114`). A no-op when unknown.
+    pub(super) fn delete_filter_view(&mut self, id: &Id<FilterView>) -> TrameOutcome {
+        let Some((sheet, _)) = self.find_view(id) else {
+            return TrameOutcome::display_only(vec![]);
+        };
+        let _ = self.view_map(&sheet).delete(id.as_str());
+        self.doc.commit();
+        let mut display = self.leave_vanished_view(&sheet);
+        display.push(self.filter_view_list(&sheet));
+        TrameOutcome {
+            display,
+            update: self.flush_delta(),
+            ephemeral: None,
+        }
+    }
+
+    /// What a member's save, rename or delete of a view of the active sheet
+    /// shows, after a merge or an undo (`TRAME-FEAT-123`). A user whose open
+    /// view is gone sees the shared filter again.
+    pub(super) fn filter_views_moved(&mut self) -> Vec<TrameEvent> {
+        let sheet = self.active_sheet.clone();
+        let mut display = self.leave_vanished_view(&sheet);
+        display.push(self.filter_view_list(&sheet));
+        display
+    }
+
+    /// Leave the saved view open on `sheet` when the workbook no longer
+    /// holds it, and say what the sheet shows then.
+    fn leave_vanished_view(&mut self, sheet: &Id<Sheet>) -> Vec<TrameEvent> {
+        let Some(OpenView::Saved(id)) = self.filter_views.open.get(sheet) else {
+            return Vec::new();
+        };
+        if self.view_record(sheet, id).is_some() {
+            return Vec::new();
+        }
+        self.filter_views.leave(sheet);
+        self.shared_filter_shown(sheet)
+    }
+
+    /// The saved views of `sheet_id` and the one open (`TRAME-FEAT-114`).
+    pub(super) fn filter_view_list(&self, sheet_id: &Id<Sheet>) -> TrameEvent {
+        let criterion = |col: &Uid, kind: &FilterKind| {
+            self.index.col_pos(col).map(|col| ViewCriterion {
+                col,
+                kind: kind.clone(),
+            })
+        };
+        let (active, temporary) = match self.filter_views.open.get(sheet_id) {
+            Some(OpenView::Saved(id)) => (Some(id.clone()), None),
+            Some(OpenView::Temporary { col, kind }) => (None, criterion(col, kind)),
+            None => (None, None),
+        };
+        TrameEvent::FilterViews {
+            sheet_id: sheet_id.clone(),
+            views: self
+                .saved_views(sheet_id)
+                .into_iter()
+                .map(|(id, record)| FilterViewEntry {
+                    criterion: criterion(&record.col, &record.kind),
+                    id,
+                    name: record.name,
+                })
+                .collect(),
+            active,
+            temporary,
+        }
+    }
+
+    /// Replace the hidden rows of the active sheet with those its open view
+    /// hides, tested now (`TRAME-FEAT-111`, `TRAME-FEAT-112`). The engine
+    /// keeps the shared marks, so no formula reads the view
     /// (`TRAME-FEAT-116`). A view whose column is gone is left. The formula
-    /// cache is brought up to date first, and only when a view is active.
+    /// cache is brought up to date first, and only when a view is open.
     pub(super) fn overlay_filter_view(&mut self) {
-        if self.filter_views.active_on(&self.active_sheet).is_none() {
+        let sheet = self.active_sheet.clone();
+        if !self.filter_views.open.contains_key(&sheet) {
             return;
         }
         let indices = self.engine_indices();
         self.engine.compute_all_dirty(&indices);
-        let Some(view) = self.filter_views.active_on(&self.active_sheet) else {
-            return;
-        };
-        let Some(col) = self.index.col_pos(&view.col) else {
-            let sheet = self.active_sheet.clone();
+        let Some((col, kind)) = self
+            .open_criterion(&sheet)
+            .and_then(|(col, kind)| Some((self.index.col_pos(&col)?, kind)))
+        else {
+            // Its column, or the view itself, is gone: the shared filter
+            // shows again.
             self.filter_views.leave(&sheet);
+            self.rebuild_filter();
             return;
         };
-        let kind = view.kind.clone();
         self.hidden_rows = Span::<Row>::from_len(Pos::<Row>::ZERO, self.index.row_len())
             .into_iter()
             .filter(|&row| {
@@ -205,6 +284,89 @@ impl TrameState {
                 !filter_pass(&kind, &value)
             })
             .collect();
+    }
+
+    /// The column and the condition of the view open on `sheet`, if any.
+    fn open_criterion(&self, sheet: &Id<Sheet>) -> Option<(Uid, FilterKind)> {
+        match self.filter_views.open.get(sheet)? {
+            OpenView::Saved(id) => self
+                .view_record(sheet, id)
+                .map(|record| (record.col, record.kind)),
+            OpenView::Temporary { col, kind } => Some((*col, kind.clone())),
+        }
+    }
+
+    /// The map of the saved views of `sheet`.
+    fn view_map(&self, sheet: &Id<Sheet>) -> loro::LoroMap {
+        self.doc
+            .get_map(SheetContainer::of(SheetRoot::FilterViews, sheet).as_str())
+    }
+
+    /// Write `record` under `id`, uncommitted.
+    fn write_view(&self, sheet: &Id<Sheet>, id: &Id<FilterView>, record: &FilterViewRecord) {
+        let Ok(bytes) = postcard::to_allocvec(record) else {
+            return;
+        };
+        let _ = self
+            .view_map(sheet)
+            .insert(id.as_str(), LoroValue::Binary(bytes.into()));
+    }
+
+    /// The saved views of `sheet`, in ascending id order, the first
+    /// [`FILTER_VIEW_MAX`] alone. An entry no build writes is said and
+    /// skipped (`SCHEMA-003`).
+    fn saved_views(&self, sheet: &Id<Sheet>) -> Vec<(Id<FilterView>, FilterViewRecord)> {
+        let LoroValue::Map(entries) = self.view_map(sheet).get_value() else {
+            return Vec::new();
+        };
+        let mut keys: Vec<&String> = entries.keys().collect();
+        keys.sort_unstable();
+        keys.into_iter()
+            .take(FILTER_VIEW_MAX)
+            .filter_map(|key| {
+                let record = self.decode_view(entries.get(key)?)?;
+                Some((Id::<FilterView>::from_text(key.clone()), record))
+            })
+            .collect()
+    }
+
+    /// The name, the grid column and the condition of the saved view `key`
+    /// of `sheet`, as the reading belt reads them back.
+    #[cfg(test)]
+    pub(in crate::logic) fn saved_view_reading(
+        &self,
+        sheet: &Id<Sheet>,
+        key: &str,
+    ) -> Option<(String, Pos<Col>, FilterKind)> {
+        let record = self.view_record(sheet, &Id::<FilterView>::from_text(key.to_owned()))?;
+        Some((record.name, self.index.col_pos(&record.col)?, record.kind))
+    }
+
+    /// The saved view `id` of `sheet`, if the workbook holds it.
+    fn view_record(&self, sheet: &Id<Sheet>, id: &Id<FilterView>) -> Option<FilterViewRecord> {
+        let LoroValue::Map(entries) = self.view_map(sheet).get_value() else {
+            return None;
+        };
+        self.decode_view(entries.get(id.as_str())?)
+    }
+
+    /// The sheet and the record of the saved view `id`, wherever it is.
+    fn find_view(&self, id: &Id<FilterView>) -> Option<(Id<Sheet>, FilterViewRecord)> {
+        self.sheet_order_ids()
+            .into_iter()
+            .find_map(|sheet| Some((sheet.clone(), self.view_record(&sheet, id)?)))
+    }
+
+    /// One register of the map, decoded.
+    fn decode_view(&self, value: &LoroValue) -> Option<FilterViewRecord> {
+        let LoroValue::Binary(bytes) = value else {
+            return None;
+        };
+        let record = postcard::from_bytes(bytes).ok();
+        if record.is_none() {
+            self.note_undecodable(bytes);
+        }
+        record
     }
 }
 

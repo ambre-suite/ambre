@@ -11,6 +11,20 @@ use loro::{LoroDoc, LoroValue};
 
 use super::schema::{DefaultsKey, Root, SheetContainer, SheetRoot, stamp};
 
+/// Version 15 to 16: each sheet may hold saved filter views in
+/// `filter_views_{sheet}` (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. No version-15 workbook holds a
+/// saved view: a view lived in one session, and an absent map holds none
+/// (`TRAME-376`). A peer of version 15 would drop each view on its next
+/// export. The raised version keeps such a peer from opening the workbook
+/// (`TRAME-377`).
+pub(super) fn filter_views_v16(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
 /// Version 14 to 15: each sheet may hold data validations in
 /// `validations_{sheet}` and conditional formats in `cond_formats_{sheet}`
 /// (`ambre-spec-trame-schema.md section 7`).

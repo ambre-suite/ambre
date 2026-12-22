@@ -314,9 +314,9 @@ pub enum TrameEvent {
     // views / conditional formatting -> Phase 2/3, validation -> Phase 2/3,
     // range protection -> Post-MVP).
     // -------------------------------------------------------------------------
-    /// A personal filter view was persisted to local storage
+    /// A filter view was saved into the workbook
     /// ([`SaveFilterView`](super::super::TrameCommand::SaveFilterView),
-    /// `trame-shared-filter`). `view_id` is its stable local id.
+    /// `trame-shared-filter`). `view_id` is its minted id.
     FilterViewSaved { view_id: Id<FilterView> },
 
     /// The data rules over the tracked selection, replying to
@@ -340,12 +340,15 @@ pub enum TrameEvent {
         values: Vec<String>,
     },
 
-    /// The personal filter views of `sheet_id`, in the order they were
-    /// saved, and the one active, if any (`TRAME-FEAT-114`).
+    /// The saved filter views of `sheet_id`, in the order of their ids, and
+    /// the one this user has open, if any (`TRAME-FEAT-114`). Sent again when
+    /// a member saves, renames or deletes one.
     FilterViews {
         sheet_id: Id<Sheet>,
         views: Vec<super::super::FilterViewEntry>,
         active: Option<Id<FilterView>>,
+        /// The filter view open and never saved, if any.
+        temporary: Option<super::super::ViewCriterion>,
     },
 
     /// The sheet's conditional-formatting rules changed

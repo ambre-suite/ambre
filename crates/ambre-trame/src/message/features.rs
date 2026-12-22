@@ -14,7 +14,7 @@
 use super::{CellFloat, CellRect, Col, SourceForm};
 use crate::message::CellText;
 use ambre_core::id::{FilterView, Id, Sheet};
-use ambre_core::index::Len;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Bounded, Bounds, Count, Instant, Refusal, Rgb, SheetDateTime};
 
 /// How [`TrameCommand::FillRange`](super::TrameCommand::FillRange) fills `dest \ src`
@@ -348,11 +348,13 @@ mod tests;
 
 /// One saved personal filter view, as the list names it
 /// (`trame-shared-filter`).
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq)]
 pub struct FilterViewEntry {
     pub id: Id<FilterView>,
     /// The name the user gave it.
     pub name: String,
+    /// The column and the condition, or `None` once the column is gone.
+    pub criterion: Option<ViewCriterion>,
 }
 
 // A view name the user typed prints its length alone.
@@ -361,8 +363,18 @@ impl std::fmt::Debug for FilterViewEntry {
         f.debug_struct("FilterViewEntry")
             .field("id", &self.id)
             .field("name", &ambre_core::RedactedChars::of(&self.name))
+            .field("criterion", &self.criterion)
             .finish()
     }
+}
+
+/// What a filter view keeps: the column it tests and the condition
+/// (`trame-shared-filter`). The condition's `Debug` redacts what was typed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ViewCriterion {
+    /// The grid column, 0-based.
+    pub col: Pos<Col>,
+    pub kind: super::FilterKind,
 }
 
 /// Which conditional formats the panel lists: those over the selection, or

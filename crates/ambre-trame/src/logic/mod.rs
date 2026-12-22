@@ -191,9 +191,9 @@ use cells::Unmaterialized;
 #[cfg(test)]
 pub(super) use document::schema::SCHEMA_VERSION;
 pub(super) use document::schema::{
-    Axis, COL_WIDTH, FieldValues, Fields, FilterKey, FilterRecord, MATERIALIZE_COLS,
-    MATERIALIZE_ROWS, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
-    Root, SheetContainer, SheetLine, SheetRoot, default_sheet,
+    Axis, COL_WIDTH, FieldValues, Fields, FilterKey, FilterRecord, FilterViewRecord,
+    MATERIALIZE_COLS, MATERIALIZE_ROWS, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH,
+    MIN_ROW_HEIGHT, ROW_HEIGHT, Root, SheetContainer, SheetLine, SheetRoot, default_sheet,
 };
 use formula_ctx::TrameCtx;
 #[cfg(test)]

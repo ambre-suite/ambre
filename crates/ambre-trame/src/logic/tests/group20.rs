@@ -1,9 +1,10 @@
 // ambre-trame/src/logic/tests/group20.rs
-// TrameState unit tests (group 20): the personal filter views. A view is kept
-// in the session, hides its own rows and leaves the document alone.
+// TrameState unit tests (group 20): the filter views. A saved view belongs to
+// the workbook. The view a user has open hides its own rows, for that user
+// alone, and leaves the document alone.
 
 use super::*;
-use crate::message::FilterViewEntry;
+use crate::message::{FilterViewEntry, ViewCriterion};
 use ambre_core::id::FilterView;
 
 fn set(state: &mut TrameState, row: u32, col: u32, text: &str) -> TrameOutcome {
@@ -30,10 +31,12 @@ fn save(state: &mut TrameState, name: &str, col: u32, kind: FilterKind) -> Id<Fi
     let out = state.handle_command(TrameCommand::SaveFilterView {
         name: name.to_owned(),
         sheet_id: sheet(),
-        filter_col: Pos::<Col>::new(col),
-        kind,
+        criterion: Some(ViewCriterion {
+            col: Pos::<Col>::new(col),
+            kind,
+        }),
     });
-    assert!(out.update.is_none(), "a save writes no delta");
+    assert!(out.update.is_some(), "a save writes the workbook");
     out.display
         .iter()
         .find_map(|e| match e {
@@ -185,8 +188,7 @@ fn a_view_whose_column_is_gone_is_refused() {
     let out = state.handle_command(TrameCommand::SaveFilterView {
         name: "o".to_owned(),
         sheet_id: other,
-        filter_col: Pos::<Col>::new(0),
-        kind: above("1"),
+        criterion: None,
     });
     assert!(out.display.iter().any(|e| matches!(
         e,
@@ -217,11 +219,11 @@ fn each_view_command_answers_with_the_list() {
     let out = state.handle_command(TrameCommand::RequestFilterViews { sheet_id: sheet() });
     assert_eq!(listed(&out).1, Some(second.clone()));
 
-    // Deleting the active view leaves it, then forgets it.
+    // Deleting the open view leaves it, then removes it from the workbook.
     let out = state.handle_command(TrameCommand::DeleteFilterView {
         view_id: second.clone(),
     });
-    assert!(out.update.is_none());
+    assert!(out.update.is_some());
     let (views, active) = listed(&out);
     assert_eq!(
         views.iter().map(|v| v.id.clone()).collect::<Vec<_>>(),

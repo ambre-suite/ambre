@@ -65,6 +65,8 @@ pub(in crate::logic) struct Imported {
     /// The sheets whose validations or conditional formats changed, whose
     /// panel lists them again (`TRAME-FEAT-117`).
     rules: HashSet<Id<Sheet>>,
+    /// The sheets whose saved filter views changed (`TRAME-FEAT-123`).
+    views: HashSet<Id<Sheet>>,
     /// Whether a cell key arrived that no build writes (`TRAME-248`).
     keys: LineRead,
     reach: Reach,
@@ -91,6 +93,7 @@ impl Default for Imported {
             sizes: HashSet::default(),
             filters: HashSet::default(),
             rules: HashSet::default(),
+            views: HashSet::default(),
             keys: LineRead::Clean,
             reach: Reach::Placed,
             hidden: HashMap::default(),
@@ -103,6 +106,11 @@ impl Imported {
     /// Whether the validations or the conditional formats of `sheet` moved.
     pub(in crate::logic) fn rules_of(&self, sheet: &Id<Sheet>) -> bool {
         self.rules.contains(sheet)
+    }
+
+    /// Whether the saved filter views of `sheet` moved.
+    pub(in crate::logic) fn views_of(&self, sheet: &Id<Sheet>) -> bool {
+        self.views.contains(sheet)
     }
 
     /// The cell keys of `sheet` the batch gained, changed or lost.
@@ -279,6 +287,10 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         // The panel lists them again.
         SheetRoot::Validations => {
             imported.rules.insert(sheet);
+        }
+        // No cache holds a saved view: the tail lists them again.
+        SheetRoot::FilterViews => {
+            imported.views.insert(sheet);
         }
         // A frozen pane moves where every cell is drawn: the window
         // re-fetches, and its answer carries the new pane (`TRAME-UI-029`).

@@ -425,11 +425,17 @@ impl TrameState {
             TrameCommand::SaveFilterView {
                 name,
                 sheet_id,
-                filter_col,
-                kind,
-            } => self.save_filter_view(name, &sheet_id, filter_col, kind),
+                criterion,
+            } => self.save_filter_view(name, &sheet_id, criterion),
             TrameCommand::ActivateFilterView { view_id } => self.activate_filter_view(&view_id),
+            TrameCommand::OpenTemporaryView {
+                sheet_id,
+                criterion,
+            } => self.open_temporary_view(&sheet_id, criterion),
             TrameCommand::LeaveFilterView { sheet_id } => self.leave_filter_view(&sheet_id),
+            TrameCommand::RenameFilterView { view_id, name } => {
+                self.rename_filter_view(&view_id, name)
+            }
             TrameCommand::DeleteFilterView { view_id } => self.delete_filter_view(&view_id),
             TrameCommand::RequestDataRules { scope } => self.data_rules(scope),
             TrameCommand::RequestCellList => self.cell_list(),
@@ -539,6 +545,14 @@ impl TrameState {
         } else {
             self.after_structural(None)
         };
+        // An undone rule or view reaches the panel (`TRAME-FEAT-117`,
+        // `TRAME-FEAT-123`).
+        if written.rules_of(&self.active_sheet) {
+            outcome.display.push(self.data_rules_event());
+        }
+        if written.views_of(&self.active_sheet) {
+            outcome.display.extend(self.filter_views_moved());
+        }
         outcome.display.push(self.sheet_list_event());
         outcome.display.push(self.style_state_event());
         outcome.display.push(self.undo_state_event());

@@ -1077,3 +1077,83 @@ fn a_version_14_build_refuses_a_workbook_that_holds_a_conditional_format() {
     reader.import_snapshot(&bytes).expect("version 15 reads it");
     assert_eq!(reader.cond_formats().len(), 1);
 }
+
+/// `TRAME-376`: a version-15 workbook kept no saved view, which lived in a
+/// session. It reads under version 16 with its cell, and lists no view.
+#[test]
+fn a_version_15_workbook_reads_with_no_saved_view() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 15_i64)
+        .expect("version 15");
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "kept")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 16 migrates a version-15 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).text, "kept");
+    let sheet_id = reader.active_sheet.clone();
+    let listed =
+        reader.handle_command(crate::message::TrameCommand::RequestFilterViews { sheet_id });
+    assert!(listed.display.iter().any(|e| matches!(
+        e,
+        crate::message::TrameEvent::FilterViews { views, .. } if views.is_empty()
+    )));
+}
+
+/// `TRAME-377`: a build of version 15 would drop each saved view on its
+/// next export. It refuses the workbook whole, and the build of version 16
+/// reads the same bytes with the view.
+#[test]
+fn a_version_15_build_refuses_a_workbook_that_holds_a_saved_view() {
+    use crate::message::{FilterKind, FilterOp, TrameCommand, TrameEvent, ViewCriterion};
+    let mut st = TrameState::new();
+    let sheet_id = st.active_sheet.clone();
+    st.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "2".to_owned(),
+    });
+    st.handle_command(TrameCommand::SaveFilterView {
+        name: "big".to_owned(),
+        sheet_id: sheet_id.clone(),
+        criterion: Some(ViewCriterion {
+            col: Pos::<Col>::new(0),
+            kind: FilterKind::Condition {
+                op: FilterOp::Gt,
+                value: "1".to_owned(),
+            },
+        }),
+    });
+    let bytes = st.export_snapshot();
+    let version_15 = Version::<Schema>::new(15);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..14], version_15, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_15,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 16 reads it");
+    let listed = reader.handle_command(TrameCommand::RequestFilterViews { sheet_id });
+    assert!(listed.display.iter().any(|e| matches!(
+        e,
+        TrameEvent::FilterViews { views, .. } if views.len() == 1
+    )));
+}

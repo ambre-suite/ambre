@@ -649,30 +649,45 @@ pub enum TrameCommand {
     // conditional formatting and validation in Phase 2/3, range protection Post-MVP.
     // -------------------------------------------------------------------------
     //
-    /// Persist a personal (non-shared) filter view in local storage only
-    /// (`trame-shared-filter`). Never touches the `LoroDoc`, so it
-    /// emits no CRDT delta. Replies with
+    /// Save a filter view of `sheet_id` into the workbook
+    /// (`trame-shared-filter`): a document write, one undo item, which every
+    /// member sees. `criterion` is the column and the condition; `None`
+    /// saves what the sheet shows now: the open view, else the shared
+    /// filter. Replies with
     /// [`TrameEvent::FilterViewSaved`](super::super::TrameEvent::FilterViewSaved).
     SaveFilterView {
         name: String,
         sheet_id: Id<Sheet>,
-        /// Grid column the personal view filters on (0-based).
-        filter_col: Pos<Col>,
-        kind: FilterKind,
+        criterion: Option<ViewCriterion>,
     },
 
-    /// Activate a previously saved personal filter view (`trame-shared-filter`). Loads it
-    /// from local storage, recomputes its hidden rows against the current doc state, and
-    /// re-sends the viewport without them. A purely local view change, no CRDT delta. A
-    /// no-op if `view_id` is unknown.
+    /// Open a saved filter view for this user alone (`trame-shared-filter`).
+    /// Its hidden rows are tested against the document now. Local, no
+    /// delta, no undo item. A no-op if `view_id` is unknown.
     ActivateFilterView { view_id: Id<FilterView> },
 
-    /// Leave the personal filter view active on `sheet_id`, if any: the
+    /// Open a filter view of `sheet_id` that is never saved, for this user
+    /// alone (`trame-shared-filter`). A member who cannot write filters
+    /// this way. Local, no delta; leaving it forgets it.
+    OpenTemporaryView {
+        sheet_id: Id<Sheet>,
+        criterion: ViewCriterion,
+    },
+
+    /// Leave the filter view open on `sheet_id`, saved or temporary: the
     /// shared filter shows again (`trame-shared-filter`). Local, no delta.
     LeaveFilterView { sheet_id: Id<Sheet> },
 
-    /// Forget a saved personal filter view, leaving it first when active
-    /// (`trame-shared-filter`). Local, no delta. A no-op if unknown.
+    /// Rename a saved filter view (`trame-shared-filter`): a document
+    /// write, one undo item. A no-op if unknown.
+    RenameFilterView {
+        view_id: Id<FilterView>,
+        name: String,
+    },
+
+    /// Delete a saved filter view from the workbook (`trame-shared-filter`):
+    /// a document write, one undo item. A member who has it open leaves
+    /// it. A no-op if unknown.
     DeleteFilterView { view_id: Id<FilterView> },
 
     /// Ask for the data rules over the tracked selection: the validation

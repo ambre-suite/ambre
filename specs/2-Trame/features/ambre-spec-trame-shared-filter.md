@@ -5,7 +5,8 @@
 > A hidden row keeps its value and still counts in every formula: a filter is a view over the data,
 > never a change to it.
 
-The personal views over it are the same predicate for one user alone. They are not built.
+A filter view is the same predicate, saved in the workbook for every member to open. The view a
+user has open hides its rows for that user alone, as a filter view does in Google Sheets.
 
 ---
 
@@ -72,15 +73,18 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-015` | `POST` | Activating a personal filter view MUST recompute its hidden rows against the current document, never trust the stored set. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- a value written after the save is tested on activation | none | verified |
-| `TRAME-FEAT-111` | `POST` | While a personal filter view is active on a sheet, the rows hidden from its user MUST be those the view hides, whatever the shared filter hides. Leaving the view MUST show the shared filter again. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_replaces_the_shared_filter_until_it_is_left` -- a peer's shared filter under the view, then the view left | none | verified |
-| `TRAME-FEAT-112` | `POST` | A personal filter view MUST keep its rows tested against each edit while it is active. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- a write into the view's column hides its row | none | verified |
-| `TRAME-FEAT-113` | `FAIL` | Activating a view whose column is gone, or that names another sheet, MUST change nothing and say why. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_whose_column_is_gone_is_refused` | none | verified |
-| `TRAME-FEAT-114` | `POST` | Saving, activating, leaving and deleting a view MUST each answer with the views of the sheet and the one active. | this spec section 4 | `ambre_trame::logic::tests::group20::each_view_command_answers_with_the_list` | none | verified |
-| `TRAME-FEAT-115` | `POST` | A personal filter view MUST survive a reload on the device that saved it. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6); where a view persists waits on the owner's ruling | unimplemented |
-| `TRAME-FEAT-014` | `FRAME` | A personal filter view MUST NOT emit any CRDT delta: it is local state, and no peer receives it. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- no command of a view carries an update | none | verified |
-| `TRAME-FEAT-016` | `FRAME` | Activating a personal filter view MUST NOT be an undo item. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- an undo after the activation reverts the edit before it | none | verified |
-| `TRAME-FEAT-116` | `FRAME` | A personal filter view MUST NOT change the value of a formula: a total that skips hidden rows reads the shared filter alone. | this spec section 3; `TRAME-061` | `ambre_trame::logic::tests::group20::a_view_replaces_the_shared_filter_until_it_is_left` -- a `SUBTOTAL` reads one value inside and outside the view | none | verified |
+| `TRAME-FEAT-015` | `POST` | Opening a filter view MUST recompute its hidden rows against the current document, never trust a stored set. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- a value written after the save is tested on opening | none | verified |
+| `TRAME-FEAT-111` | `POST` | While a filter view is open on a sheet, the rows hidden from its user MUST be those the view hides, whatever the shared filter hides. Leaving the view MUST show the shared filter again. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_replaces_the_shared_filter_until_it_is_left` | none | verified |
+| `TRAME-FEAT-112` | `POST` | An open filter view MUST keep its rows tested against each edit. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- a write into the view's column hides its row | none | verified |
+| `TRAME-FEAT-113` | `FAIL` | Opening a view whose column is gone, or that names another sheet, MUST change nothing and say why. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_whose_column_is_gone_is_refused` | none | verified |
+| `TRAME-FEAT-114` | `POST` | Saving, renaming and deleting a filter view MUST each be one write of the workbook and one undo item. Each command of a view MUST answer with the views of the sheet and the one open. | this spec section 3; section 4 | `ambre_trame::logic::tests::group22::each_write_of_a_view_is_one_undo_item`; `ambre_trame::logic::tests::group20::each_view_command_answers_with_the_list` | none | verified |
+| `TRAME-FEAT-115` | `POST` | A saved filter view MUST reach every member and survive a reload. | this spec section 3 | `ambre_trame::logic::tests::group22::a_saved_view_reaches_every_member_and_survives_a_reload` | none | verified |
+| `TRAME-FEAT-121` | `POST` | A filter view saved without a column and a condition MUST keep what the sheet shows: the view open, else the shared filter. With neither, the save MUST change nothing and say why. | this spec section 3 | `ambre_trame::logic::tests::group22::a_save_without_a_criterion_keeps_what_the_sheet_shows` | none | verified |
+| `TRAME-FEAT-122` | `POST` | A member MUST be able to open a filter view that is never saved, for themselves alone, even without the right to write; leaving it MUST forget it. | this spec section 3 | `ambre_trame::logic::tests::group22::a_temporary_view_filters_without_a_write` -- it writes nothing, the role gate lets it pass, and the writes of a view are gated | none | verified |
+| `TRAME-FEAT-123` | `POST` | A member's rename of a view MUST reach the list of every member. A member's delete of the view another user has open MUST show that user the shared filter again. | this spec section 3 | `ambre_trame::logic::tests::group22::a_members_delete_closes_the_view_another_has_open` | none | verified |
+| `TRAME-FEAT-014` | `FRAME` | Opening or leaving a filter view MUST NOT emit any CRDT delta: which view a user has open is theirs alone, and no member receives it. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- the document's version does not move; `ambre_trame::logic::tests::group22::a_saved_view_reaches_every_member_and_survives_a_reload` -- the member who saved it does not see it open | none | verified |
+| `TRAME-FEAT-016` | `FRAME` | Opening a filter view MUST NOT be an undo item. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- an undo after the opening reverts the edit before it | none | verified |
+| `TRAME-FEAT-116` | `FRAME` | A filter view MUST NOT change the value of a formula: a total that skips hidden rows reads the shared filter alone. | this spec section 3; `TRAME-061` | `ambre_trame::logic::tests::group20::a_view_replaces_the_shared_filter_until_it_is_left` -- a `SUBTOTAL` reads one value inside and outside the view | none | verified |
 
 ### 1.6 Reach the views from the panel
 
@@ -92,7 +96,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 39 `verified`, 5 `unimplemented`. The definition is one register, so a
+* **Verification.** 43 `verified`, 4 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.
@@ -177,46 +181,50 @@ DisplayCell { is_filtered: true, /* the value and the style are unchanged */ }
 **Code:**
 
 * `crates/ambre-trame/src/logic/filters.rs` -- apply, clear, recompute, the value list;
-* `logic/filter_views.rs` -- the personal views: save, enter, leave, delete, the overlay;
+* `logic/filter_views.rs` -- the filter views: save, rename, delete, open, leave, the overlay;
 * `logic/helpers.rs` -- `filter_pass`, the predicate for one row;
 * `ui/grid/` -- the hidden-row set, the button geometry, the collapsed axis;
 * `ui/renderer/` -- the buttons and the funnel glyph;
 * `chrome/commands.rs` -- the two context-menu entries.
 
-**Personal filter views.** Local state, held outside the document:
+**Filter views.** A saved view is a register of the workbook, in `filter_views_{sheet}`
+(`ambre-spec-trame-schema.md section 7`). Which view a user has open is session state, held outside
+the document:
 
 | Shape | Direction | Carries |
 |---|---|---|
-| `TrameCommand::SaveFilterView { name, sheet_id, filter_col, kind }` | UI to Logic | one definition, kept locally (`TRAME-FEAT-014`) |
-| `TrameCommand::ActivateFilterView { view_id }` | UI to Logic | the view to apply; an unknown identity is a no-op |
+| `TrameCommand::SaveFilterView { name, sheet_id, criterion }` | UI to Logic | one view, written to the workbook; no criterion keeps what the sheet shows (`TRAME-FEAT-121`) |
+| `TrameCommand::RenameFilterView { view_id, name }` | UI to Logic | a new name, written to the workbook |
+| `TrameCommand::DeleteFilterView { view_id }` | UI to Logic | the view to delete from the workbook; its user leaves it |
+| `TrameCommand::ActivateFilterView { view_id }` | UI to Logic | the view to open; an unknown identity is a no-op |
+| `TrameCommand::OpenTemporaryView { sheet_id, criterion }` | UI to Logic | a view opened and never saved (`TRAME-FEAT-122`) |
 | `TrameCommand::LeaveFilterView { sheet_id }` | UI to Logic | the sheet whose view the user leaves |
-| `TrameCommand::DeleteFilterView { view_id }` | UI to Logic | the view to forget; leaving it first when active |
 | `TrameCommand::RequestFilterViews { sheet_id }` | UI to Logic | a read-only query for the list |
 | `TrameEvent::FilterViewSaved { view_id }` | Logic to UI | the identity minted for the saved view |
-| `TrameEvent::FilterViews { sheet_id, views, active }` | Logic to UI | each view of the sheet, by id and name, and the one active (`TRAME-FEAT-114`) |
+| `TrameEvent::FilterViews { sheet_id, views, active, temporary }` | Logic to UI | each view of the sheet with its criterion, the one open and the temporary one (`TRAME-FEAT-114`) |
 
 ```rust
-pub struct FilterView {
-    pub id:          String,
-    pub name:        String,
-    pub sheet_id:    Id<Sheet>,
-    pub filter_col:  Uid,
-    pub kind:        FilterKind,   // the same predicate the shared filter stores
-    pub hidden_rows: HashSet<Uid>, // a cache, recomputed on each activation
+pub struct FilterViewRecord {   // postcard-encoded whole, under the view's minted id
+    pub name: String,
+    pub col:  Uid,               // the column's identity, so the view follows a sort
+    pub kind: FilterKind,        // the same predicate the shared filter stores
 }
 ```
 
-A view names its column by the column's identity, so it follows an insert or a sort. At most
-`FILTER_VIEW_MAX` views are kept per sheet. Activating one re-tests the rows, then sends the
-viewport without those that fail (`TRAME-FEAT-015`). An edit re-tests them while the view is active
-(`TRAME-FEAT-112`).
+The save, the rename and the delete are document writes, so each is one delta and one undo item.
+The role gate refuses them to a member who cannot write. Opening and leaving are local, so a
+reader opens a saved view or a temporary one (`TRAME-FEAT-122`).
+
+At most `FILTER_VIEW_MAX` views are
+read per sheet. Opening one re-tests the rows, then sends the viewport without those that fail
+(`TRAME-FEAT-015`). An edit re-tests them while the view is open (`TRAME-FEAT-112`). A member's
+delete of the view another user has open shows that user the shared filter (`TRAME-FEAT-123`).
 
 An active view replaces the shared filter in what its user sees (`TRAME-FEAT-111`). A peer that
 applies or clears the shared filter changes nothing under the view. Leaving the view shows the shared
 filter again. A shared filter applied or cleared by the user in a view leaves the view first. A
 total that skips hidden rows reads the shared filter alone, so every peer computes one value and an
-export holds it (`TRAME-FEAT-116`). Where a view persists across a reload is not ruled yet
-(`TRAME-FEAT-115`).
+export holds it (`TRAME-FEAT-116`).
 
 ---
 
@@ -257,8 +265,8 @@ The list arrives through a read-only round trip -- `RequestActiveColumnValues`, 
 * vertical navigation steps over it;
 * hit-testing uses the geometry the drawing uses, so a click lands on the row the user sees.
 
-**A personal view** carries a badge while it is active: the hidden rows are hidden for this user
-alone.
+**An open filter view** tints the frame and shows a slim bar with its name, its menu and a close.
+Its hidden rows are hidden for this user alone.
 
 **Events reaching the user.** `FilterApplied` and `FilterCleared` are chrome-only: the canvas tracks
 the filtered column for the glyph, and the chrome relay turns each into a notice.
@@ -273,14 +281,15 @@ the filtered column for the glyph, and the chrome relay turns each into a notice
 | A filter hides rows and changes no value | excluding them from every formula | a user filters to read a subset, and expects the totals to hold |
 | The author evaluates the rows, and the others apply the result | every peer re-tests the rows against its own state | one evaluation gives one answer; two peers evaluating a formula at different moments can disagree |
 | The hidden set is keyed by row identity | marking a row by its position | a single insert invalidates it. An identity follows its row through a sort, an insert and a delete, with no recompute |
-| The definition is stored in the document | keeping the filter in the local session, like a personal view | the filter is shared, so it must survive a reload and reach a peer that connects later |
+| The definition is stored in the document | keeping the filter in the local session, like the open filter view | the filter is shared, so it must survive a reload and reach a peer that connects later |
 | A filter is an ordinary change to the sheet | making a filter non-undoable, as Google Sheets does | the user then carries an exception in mind: one gesture on the sheet that the undo key does not answer |
 | A filter is an ordinary change to the sheet | a separate history for view changes | two stacks have to be ordered against each other on every undo, and the ordinary path already undoes, redoes and converges |
 | An edit recomputes the hidden set, a structural change does not | recomputing after every change | it costs one pass over the column for nothing: only an edit can change the outcome of the test, and a move changes positions alone |
 | The buttons show only while the sheet holds a filter | drawing them on the first row of every data block | a row of headers then reads as a filter nobody set, and each button covers the end of a header text |
 | The buttons sit on the data's first row | the funnel badge on the column letter alone | it sits far from the values it describes; the affordance belongs where the data is, as it does in Excel |
-| A personal view writes nothing to the document | a per-user container in the document | every peer would then merge and undo it. A personal view is one user's reading of shared data, so it must reach no collaborator and enter no history, and local storage is the only store that gives both |
-| A personal view re-tests the rows on each activation | trusting the persisted set | it shows a stale view of live data: the document changed since the view was saved, so a stored hidden set names rows that may now pass. The predicate is cheap and the set is not a fact |
+| A saved view is a register of the workbook | keeping each view on the device of the user who saved it | a view is often made for others: a manager saves "my team", and each member opens it. Google Sheets and Excel keep views in the file for that reason. The open view stays personal, so no member's reading moves another's |
+| Which view a user has open is session state | a per-user container in the document | every peer would merge and undo the switch of one reader. Opening a view is a reading gesture, so it reaches no collaborator and enters no history |
+| A view re-tests the rows on each opening | trusting the persisted set | it shows a stale view of live data: the document changed since the view was saved, so a stored hidden set names rows that may now pass. The predicate is cheap and the set is not a fact |
 | The value list excludes hidden rows | listing every value of the column, including those the active filter hides | the list shows what the current view holds, so a second filter narrows the first |
 | The popover is DOM chrome anchored under its column | drawing the popover on the `DrawSurface`, beside the cells it filters | it needs a scrolling list, a search field and checkboxes, which the chrome toolkit already gives; a canvas overlay would reimplement all three and take the keyboard from the grid |
 
@@ -293,6 +302,6 @@ the filtered column for the glyph, and the chrome relay turns each into a notice
 * **`SUBTOTAL`** is not built: no function excludes the hidden rows today (`TRAME-FEAT-003` is the
   reason a user needs one).
 * **Colour filters** are not built: the kinds are values and condition.
-* **A personal view does not survive a reload** (`TRAME-FEAT-115`). The views live in the Logic
-  state of the session. Whether they persist on the device or in the settings document waits on
-  the owner. The badge and the list of saved views have no surface yet.
+* **The view a user has open does not survive a reload.** A saved view does; reopening the last
+  one is not ruled.
+* **The tint and the bar of an open view** have no surface yet, nor the list of views in the panel.

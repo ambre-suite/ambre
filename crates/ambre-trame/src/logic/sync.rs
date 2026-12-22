@@ -324,6 +324,7 @@ impl TrameState {
         let threads = self.moves_threads(&imported);
         let written = imported.cells_of(&self.active_sheet);
         let rules_moved = imported.rules_of(&self.active_sheet);
+        let views_moved = imported.views_of(&self.active_sheet);
         let mut events = if self.carries(&imported) {
             tracing::info!("[Logic] {origin} merged, carried");
             self.carry_after_merge(&imported)
@@ -352,6 +353,12 @@ impl TrameState {
         // A row it hides or shows moves every row below it.
         if !written.is_empty() {
             self.overlay_filter_view();
+        }
+        // A member's save, rename or delete of a view reaches the panel. A
+        // view this reader had open and lost shows the shared filter
+        // (`TRAME-FEAT-123`).
+        if views_moved {
+            events.extend(self.filter_views_moved());
         }
         if self.hidden_rows != hidden && !events.iter().any(|e| matches!(e, TrameEvent::DataReset))
         {

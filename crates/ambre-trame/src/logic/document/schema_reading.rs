@@ -489,6 +489,13 @@ fn sheet_reading(
                 rule.rule
             ))
         }
+        SheetRoot::FilterViews => {
+            let (name, col, kind) = reader.saved_view_reading(sheet, key)?;
+            Some(format!(
+                "view {name:?} keeps column {} where {kind:?}",
+                ordinal(col.get())
+            ))
+        }
         SheetRoot::Frozen => {
             let pane = reader.frozen_pane(sheet);
             match FrozenKey::parse(key)? {

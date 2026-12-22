@@ -152,7 +152,8 @@ the test of `TRAME-286` alone, as the reference model.
 | inserting a row, a column, or a sort | one each |
 | applying or clearing a shared filter | one (`TRAME-FEAT-007`) |
 | replacing every match in the sheet | one (`ambre-spec-find.md`, `FIND-006`) |
-| activating a personal filter view | none: it changes no document (`TRAME-FEAT-016`) |
+| opening or leaving a filter view | none: it changes no document (`TRAME-FEAT-016`) |
+| saving, renaming or deleting a filter view | one each: the view is in the workbook (`TRAME-FEAT-114`) |
 | adding or removing a validation or a protection | none: a rule over the cells is configuration, not data (`features/ambre-spec-trame-cell-editing.md section 3`) |
 | deleting a selection of five rows | one (`TRAME-088`) |
 
@@ -192,7 +193,7 @@ document. Trame's own:
 | :--- | :--- | :--- |
 | One value or one style over a whole selection is one item | one item per cell written | a user who styles a thousand cells means one gesture, and pressing `Ctrl+Z` a thousand times to take it back is not an undo. The selection is what the user acted on, so the selection is what the item holds |
 | A validation and a protection stay outside the history | recording them like any other write | a rule over the cells is configuration, not data. An undo that removes the protection a user just set takes back a decision rather than a change, and the two live at different speeds |
-| A personal filter view enters no history | recording the activation | it writes no document, so there is nothing to revert and nothing a peer would receive. What it changes is what this user looks at, and `TRAME-FEAT-016` keeps that local |
+| Opening a filter view enters no history | recording the opening | it writes no document, so there is nothing to revert and nothing a peer would receive. What it changes is what this user looks at, and `TRAME-FEAT-016` keeps that local |
 | Every edit records its own step | the undo manager's item, as for every other edit | on a sheet of 10k formulas, the manager spends about 336 million instructions undoing one line delete and 288 million redoing it, measured on 2026-11-07 under `callgrind`. On 2026-11-08 it spent 247 030 884 undoing one cell write, 299 192 706 for a second undo and 199 521 206 for a redo, 99.9 % of it in the checkout. The cost grows with the maps the item wrote, not with what it changed. The recorded step undoes that write in 231 789 |
 | One history | two, the undo manager for most edits and a step of Trame's own for the line edits the manager replays too slowly | kept in step by counting items, the two disagreed on a list element. The manager names an element by its identity, a recorded step by its value, and an undo of a recorded delete puts back a new element. A later undo of an older move, sort or insert then revived or missed the old one, on origin/main, measured on 2026-11-08. A recorded insert failed the same way on its redo. Two histories stay sound only when every list write is recorded, and then the manager still spends about 250 million on each undo of a cell write |
 | The inverse is recorded by Trame | a fix of the checkout inside Loro, on a fork | a fork of the CRDT engine is a second engine to keep, and every upstream release must be merged into it. The checkout rebuilds a map at a version by design, and the step of one edit is a few keys |

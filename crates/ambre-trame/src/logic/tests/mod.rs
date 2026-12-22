@@ -41,6 +41,7 @@ mod group19;
 mod group2;
 mod group20;
 mod group21;
+mod group22;
 /// The merges, and two peers through the Sync test double.
 mod group3;
 /// The sort of a range or a sheet, by one key or several.

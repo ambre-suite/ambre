@@ -126,7 +126,8 @@ impl std::fmt::Debug for TrameEvent {
                 sheet_id,
                 views,
                 active,
-            } => fields!("FilterViews", sheet_id, views, active),
+                temporary,
+            } => fields!("FilterViews", sheet_id, views, active, temporary),
             Self::CondFormatsUpdated { version } => fields!("CondFormatsUpdated", version),
             Self::ValidationError {
                 version,
