@@ -89,6 +89,10 @@ pub struct WordStyle {
     /// The `w:styleId` of the style the paragraph after this one takes:
     /// `w:next`.
     pub next: Option<String>,
+    /// What the first level of the numbering the style gives its paragraphs
+    /// shows: `w:numPr` in the `w:pPr` of the style. `None` for a style that
+    /// numbers nothing.
+    pub numbering: Option<crate::model::ListKind>,
     pub paragraph: ParagraphFormat,
     /// The run format the style sets, its parents left out.
     pub run: RunFormat,
@@ -103,6 +107,7 @@ impl fmt::Debug for WordStyle {
             .field("based_on", &self.based_on.as_ref().map(Redacted::new))
             .field("linked", &self.linked.as_ref().map(Redacted::new))
             .field("next", &self.next.as_ref().map(Redacted::new))
+            .field("numbering", &self.numbering)
             .field("paragraph", &self.paragraph)
             .field("run", &self.run)
             .finish()

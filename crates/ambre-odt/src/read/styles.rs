@@ -187,6 +187,11 @@ impl Reader {
             based_on: def.parent.clone(),
             linked: None,
             next: def.next.clone(),
+            // The first level of the list style the style names alone.
+            numbering: def
+                .list_style
+                .as_ref()
+                .and_then(|name| self.lists.get(name)?.first()?.kind),
             paragraph: if kind == ambre_docx::model::WordStyleKind::Paragraph {
                 def.format
             } else {

@@ -99,6 +99,33 @@ fn the_next_style_a_style_names_reads_back_with_it() {
     assert_eq!(decoded.document, document.renumbered());
 }
 
+/// `PROSE-STYLE-036`: a style that numbers its paragraphs reads back with
+/// the kind of that numbering.
+#[test]
+fn a_numbered_style_reads_back_with_its_numbering() {
+    use ambre_docx::model::{ListKind, NumberFormat};
+    let document = WordDocument {
+        styles: vec![
+            WordStyle {
+                numbering: Some(ListKind::Bullet),
+                ..style("Dots", WordStyleKind::Paragraph)
+            },
+            WordStyle {
+                numbering: Some(ListKind::Numbered(NumberFormat::LowerLetter)),
+                ..style("Steps", WordStyleKind::Paragraph)
+            },
+        ],
+        body: vec![
+            named(Some("Dots"), Run::plain("Dot")),
+            named(Some("Steps"), Run::plain("Step")),
+        ],
+        ..WordDocument::default()
+    };
+    let bytes = ambre_odt::write(&document).expect("writes");
+    let decoded = ambre_odt::read(bytes.as_bytes()).expect("reads");
+    assert_eq!(decoded.document, document.renumbered());
+}
+
 /// `PROSE-IO-145`: a style the text names inside a note alone stays out of
 /// the list, and the note's paragraph names none. The form keeps the runs of
 /// a note alone.

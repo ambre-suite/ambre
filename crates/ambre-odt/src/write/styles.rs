@@ -114,42 +114,7 @@ impl Styles {
             xml.close("style:style");
         }
         for (at, levels) in self.lists.iter().enumerate() {
-            let name = format!("L{}", at + 1);
-            xml.open("text:list-style", &[("style:name", &name)]);
-            for (level, held) in levels.iter().enumerate() {
-                let number = (level + 1).to_string();
-                // A list of no marker of its own draws the plain one
-                // (`ambre-spec-prose-import-export.md section 3`).
-                let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
-                let marker = held
-                    .and_then(|(_, marker)| marker)
-                    .unwrap_or(MarkerText::plain(kind));
-                let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
-                match kind {
-                    ListKind::Numbered(format) => {
-                        let (prefix, suffix) = (spelled(marker.before), spelled(marker.after));
-                        let mut attrs = vec![
-                            ("text:level", number.as_str()),
-                            ("style:num-format", number_format(format)),
-                        ];
-                        if !prefix.is_empty() {
-                            attrs.push(("style:num-prefix", &prefix));
-                        }
-                        if !suffix.is_empty() {
-                            attrs.push(("style:num-suffix", &suffix));
-                        }
-                        xml.empty("text:list-level-style-number", &attrs);
-                    }
-                    ListKind::Bullet => {
-                        let bullet = marker.before.unwrap_or('\u{2022}').to_string();
-                        xml.empty(
-                            "text:list-level-style-bullet",
-                            &[("text:level", &number), ("text:bullet-char", &bullet)],
-                        );
-                    }
-                }
-            }
-            xml.close("text:list-style");
+            list_style(&mut xml, &format!("L{}", at + 1), levels);
         }
         for (at, (columns, fills, rules)) in self.tables.iter().enumerate() {
             let ruled = *rules == ambre_docx::model::TableRules::Drawn;
@@ -196,6 +161,46 @@ impl Styles {
     }
 }
 
+/// One `text:list-style` under `name`, each level showing what `levels`
+/// holds, the plain bullet where it holds nothing.
+fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Option<MarkerText>)>]) {
+    xml.open("text:list-style", &[("style:name", name)]);
+    for (level, held) in levels.iter().enumerate() {
+        let number = (level + 1).to_string();
+        // A list of no marker of its own draws the plain one
+        // (`ambre-spec-prose-import-export.md section 3`).
+        let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
+        let marker = held
+            .and_then(|(_, marker)| marker)
+            .unwrap_or(MarkerText::plain(kind));
+        let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
+        match kind {
+            ListKind::Numbered(format) => {
+                let (prefix, suffix) = (spelled(marker.before), spelled(marker.after));
+                let mut attrs = vec![
+                    ("text:level", number.as_str()),
+                    ("style:num-format", number_format(format)),
+                ];
+                if !prefix.is_empty() {
+                    attrs.push(("style:num-prefix", &prefix));
+                }
+                if !suffix.is_empty() {
+                    attrs.push(("style:num-suffix", &suffix));
+                }
+                xml.empty("text:list-level-style-number", &attrs);
+            }
+            ListKind::Bullet => {
+                let bullet = marker.before.unwrap_or('\u{2022}').to_string();
+                xml.empty(
+                    "text:list-level-style-bullet",
+                    &[("text:level", &number), ("text:bullet-char", &bullet)],
+                );
+            }
+        }
+    }
+    xml.close("text:list-style");
+}
+
 /// The named styles of `document`, each with its parent, its paragraph
 /// fields and its run format, as `office:styles` holds them.
 pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
@@ -214,6 +219,19 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
         }
         if let Some(next) = &style.next {
             attrs.push(("style:next-style-name", next));
+        }
+        let list = style.numbering.map(|kind| {
+            // The list style a numbered paragraph style names.
+            let name = format!("{}_numbering", style.id);
+            let mut levels = vec![None; 9];
+            if let Some(first) = levels.first_mut() {
+                *first = Some((kind, None));
+            }
+            list_style(xml, &name, &levels);
+            name
+        });
+        if let Some(list) = &list {
+            attrs.push(("style:list-style-name", list));
         }
         xml.open("style:style", &attrs);
         if style.kind == WordStyleKind::Paragraph {

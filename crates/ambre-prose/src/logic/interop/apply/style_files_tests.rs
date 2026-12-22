@@ -140,11 +140,12 @@ fn named_styles(state: &ProseState) -> Vec<String> {
         .filter(|(_, style)| style.overrides.is_none())
         .map(|(id, style)| {
             format!(
-                "{} {:?} parent={:?} next={:?} {:?} {:?}",
+                "{} {:?} parent={:?} next={:?} numbering={:?} {:?} {:?}",
                 name_of(id),
                 style.kind,
                 style.based_on.as_ref().map(name_of),
                 style.next.as_ref().map(name_of),
+                style.numbering,
                 style.paragraph,
                 style.marks,
             )
@@ -193,6 +194,31 @@ fn a_style_a_user_made_reads_back_with_its_parent_next_and_fields() {
         }
         let before = named_styles(&state);
         assert!(before.iter().any(|s| s.contains("next=Some(\"Aside\")")));
+        let again = imported(export(&mut state, export_as), import_as);
+        assert_eq!(named_styles(&again), before, "{import_as:?}");
+    }
+}
+
+/// `PROSE-STYLE-035`, `PROSE-STYLE-036`, `PROSE-STYLE-039`. A paragraph
+/// style that numbers its paragraphs reads back from a Word and an
+/// OpenDocument file with that numbering.
+#[test]
+fn a_numbered_style_reads_back_with_its_numbering() {
+    use crate::message::{ListStyle, OrderedStyle, StyleEdit};
+    for (export_as, import_as) in formats() {
+        let (mut state, _, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let steps = made_style(&mut state, anchor, focus, "Steps");
+        state.handle_command(ProseCommand::EditStyle {
+            style: steps,
+            edit: StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::LowerRoman))),
+        });
+        let before = named_styles(&state);
+        assert!(
+            before
+                .iter()
+                .any(|s| s.contains("numbering=Some(Ordered(LowerRoman))"))
+        );
         let again = imported(export(&mut state, export_as), import_as);
         assert_eq!(named_styles(&again), before, "{import_as:?}");
     }

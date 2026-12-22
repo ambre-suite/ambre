@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use ambre_core::Flag as _;
 use ambre_core::{Alpha, FontFamily, Opaque};
 use ambre_prose_form::style_model::{
-    Alignment, KeepLines, KeepNext, ParagraphFormat, RunFormat, VerticalPosition, WidowControl,
-    WordStyle, WordStyleKind,
+    Alignment, KeepLines, KeepNext, ListKind, NumberFormat, ParagraphFormat, RunFormat,
+    VerticalPosition, WidowControl, WordStyle, WordStyleKind,
 };
 use loro::LoroValue;
 
@@ -23,8 +23,8 @@ use crate::logic::document::{BuiltInStyle, WriteError};
 use crate::logic::interop::{IrLook, IrRun, Warnings};
 use crate::logic::text::MarkedRun;
 use crate::message::{
-    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineSpacingMultiple, LoneLines,
-    MarkKey, ParagraphStyle, StyleId, UnsupportedFeature,
+    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineSpacingMultiple, ListStyle,
+    LoneLines, MarkKey, OrderedStyle, ParagraphStyle, StyleId, UnsupportedFeature,
 };
 use ambre_prose_form::style_model::LineSpacing;
 use ambre_prose_form::{IrStyles, Subscript, Superscript};
@@ -269,6 +269,12 @@ fn entry_of(style: &WordStyle) -> NamedStyle {
             .flatten(),
         paragraph: paragraph_of(&style.paragraph),
         marks: marks_of(&style.run),
+        // A paragraph style of the file that numbers its paragraphs lands
+        // with that numbering (`PROSE-STYLE-039`).
+        numbering: (kind == StyleKind::Paragraph)
+            .then_some(style.numbering)
+            .flatten()
+            .map(list_style_of),
         ..NamedStyle::default()
     }
 }
@@ -398,10 +404,41 @@ pub(super) fn word_styles(sheet: &StyleSheet) -> Vec<WordStyle> {
                     sheet.live_of(next).map(|n| n.as_str().to_owned())
                 }
             }),
+            numbering: style.numbering.map(list_kind_of),
             paragraph: format_of(&style.paragraph),
             run: run_format_of(&style.marks),
         })
         .collect()
+}
+
+/// The list kind of the numbering a file gives a style.
+fn list_style_of(kind: ListKind) -> ListStyle {
+    match kind {
+        ListKind::Bullet => ListStyle::Bullet,
+        ListKind::Numbered(format) => ListStyle::Ordered(match format {
+            NumberFormat::Decimal => OrderedStyle::Decimal,
+            NumberFormat::LowerLetter => OrderedStyle::LowerAlpha,
+            NumberFormat::UpperLetter => OrderedStyle::UpperAlpha,
+            NumberFormat::LowerRoman => OrderedStyle::LowerRoman,
+            NumberFormat::UpperRoman => OrderedStyle::UpperRoman,
+        }),
+    }
+}
+
+/// The numbering a file gives a style of a list kind: the inverse of
+/// [`list_style_of`]. A file has no checkbox, so a to-do style numbers
+/// with a bullet, as a to-do item of the text does.
+fn list_kind_of(style: ListStyle) -> ListKind {
+    match style {
+        ListStyle::Bullet | ListStyle::Todo(_) => ListKind::Bullet,
+        ListStyle::Ordered(ordered) => ListKind::Numbered(match ordered {
+            OrderedStyle::Decimal => NumberFormat::Decimal,
+            OrderedStyle::LowerAlpha => NumberFormat::LowerLetter,
+            OrderedStyle::UpperAlpha => NumberFormat::UpperLetter,
+            OrderedStyle::LowerRoman => NumberFormat::LowerRoman,
+            OrderedStyle::UpperRoman => NumberFormat::UpperRoman,
+        }),
+    }
 }
 
 /// The Word paragraph format of the paragraph fields of a style or of a
