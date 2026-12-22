@@ -113,7 +113,6 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A security pre-audit of the call path | MVP | once every other MVP story is ticked but the release and provenance of the relay images, which follow the MVP by the owner's ruling of 2026-12-17, AI reviewers working apart audit the code and the specs the row above left out: the call chunks and sender keys, the call worker of `ambre-call`, the video path of `ambre-murmure` and `ambre-canvas`, and `ambre-sfu`. It comes before the external `Call crypto review`, and never replaces it: a reviewer of the same kind as the one that wrote the code shares its blind spots. Done when each finding is fixed or answered in writing, and each high finding is a contract row that reads `verified` |
 
 ### Foundations: platform and architecture
 
