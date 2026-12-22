@@ -644,8 +644,7 @@ fn the_page_of_the_document_leaves_as_itself() {
 }
 
 /// `PROSE-IO-181`: a drop cap leaves as a framed paragraph of the letter,
-/// with its place, its lines and its distance, then the paragraph of the
-/// rest. A quotation mark before the letter leaves with it.
+/// with its place, lines and distance. The paragraph of the rest follows. A quotation mark before the letter leaves with it.
 #[test]
 fn a_drop_cap_leaves_as_a_framed_letter() {
     use ambre_docx::model::{DropCap, DropCapLines, DropCapPosition, Placement};

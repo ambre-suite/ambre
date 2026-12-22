@@ -2,8 +2,8 @@ use super::*;
 use crate::message::{DropCap, DropCapLines, DropCapPosition};
 use ambre_prose_form::{IrBlock, IrRun, OwnStyle};
 
-/// `PROSE-IO-184`: the letter of a drop cap leaves in a span floated left,
-/// as high as the lines it spans, at its distance from the text, in its
+/// `PROSE-IO-184`: the letter of a drop cap leaves in a span floated left.
+/// The span is as high as the lines it spans, at its distance, in its
 /// family. The rest of the text follows it in the same paragraph.
 #[test]
 fn a_drop_cap_leaves_as_a_floated_letter() {

@@ -76,8 +76,7 @@ pub fn write(document: &WordDocument) -> Result<Payload<FileBytes>, OdtError> {
 }
 
 /// The bytes of `document` as an `.odt` package, and the report of what the
-/// writer approximated, such as a letter in the margin written as a dropped
-/// one.
+/// writer approximated. A letter in the margin leaves as a dropped one.
 ///
 /// # Errors
 ///

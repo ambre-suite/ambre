@@ -277,9 +277,8 @@ impl Writer<'_> {
         let _ = writeln!(self.out, "</{tag}>");
     }
 
-    /// A paragraph whose letter is a drop cap: the letter in a span floated
-    /// left, as high as the lines it spans at the line height of the text
-    /// (`features/ambre-spec-prose-drop-caps.md section 3`). HTML holds no
+    /// A paragraph whose letter is a drop cap. The letter goes in a span
+    /// floated left, as high as the lines it spans (`features/ambre-spec-prose-drop-caps.md section 3`). HTML holds no
     /// letter in the margin, so one leaves dropped, and the report names it.
     fn dropped(&mut self, runs: &[IrRun], cap: &DropCap) {
         let at = runs.iter().position(|run| !run.text.is_empty());

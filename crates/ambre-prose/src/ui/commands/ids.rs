@@ -230,7 +230,7 @@ pub fn paragraph_align(id: StaticKey<Commands>) -> Option<crate::message::Align>
 }
 
 /// Give every paragraph of the selection a dropped letter of three lines,
-/// or take it off when the first of them has one (`PROSE-UI-448`).
+/// or take it off when the first of them has one (`PROSE-UI-474`).
 pub const DROP_CAP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.paragraph.drop_cap");
 
 /// The three marks the floating bar shows, in the mockup's order. The bar

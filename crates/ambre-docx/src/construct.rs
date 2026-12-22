@@ -67,8 +67,8 @@ pub enum WordConstruct {
     /// A date Word wrote as a wall time with no zone, read in the zone of
     /// the importing session.
     LocalDate,
-    /// A drop cap a file holds in a form the other format has none for: a
-    /// span of lines out of range, or a letter in the margin.
+    /// A drop cap the other format cannot hold as it is. Its lines are out of
+    /// range, or its letter stands in the margin.
     DropCap,
 }
 

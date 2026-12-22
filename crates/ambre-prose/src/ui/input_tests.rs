@@ -4390,7 +4390,7 @@ fn a_drop_cap_choice_writes_over_the_selection() {
     assert_eq!(rig.logic.drop_cap_of(&first), None);
 }
 
-/// `PROSE-UI-448`: the palette's Drop cap gives the caret's paragraph a
+/// `PROSE-UI-474`: the palette's Drop cap gives the caret's paragraph a
 /// dropped letter of three lines, and takes it off on the next press. With
 /// no caret it sends nothing.
 #[test]

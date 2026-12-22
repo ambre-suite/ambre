@@ -191,8 +191,7 @@ fn a_footnote_keeps_its_paragraph_format_and_its_paragraphs() {
 }
 
 /// `PROSE-IO-180`: a framed letter lands on the paragraph after it, its text
-/// put back at the start, with its place, its lines, its font and its
-/// distance. A letter that no paragraph follows keeps its drop cap.
+/// put back at the start. It keeps its place, lines, font and distance. A letter that no paragraph follows keeps its drop cap.
 #[test]
 fn a_framed_drop_cap_lands_on_the_paragraph_after_it() {
     use ambre_core::{FontFamily, PrintLength, Pt};
