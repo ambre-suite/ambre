@@ -373,24 +373,12 @@ impl Context {
                         VerticalMerge::Continue => xml.empty("w:vMerge", &[]),
                     }
                     if let Some(border) = cell.border {
-                        #[expect(
-                            clippy::cast_possible_truncation,
-                            reason = "a border width in eighths of a point fits"
-                        )]
-                        let eighths = (border.width.get() * 8.0).round() as i64;
-                        let size = eighths.to_string();
-                        let color = border.color.map_or_else(|| "auto".to_owned(), hex);
                         xml.open("w:tcBorders", &[]);
-                        for edge in ["w:top", "w:left", "w:bottom", "w:right"] {
-                            xml.empty(
-                                edge,
-                                &[
-                                    ("w:val", "single"),
-                                    ("w:sz", &size),
-                                    ("w:space", "0"),
-                                    ("w:color", &color),
-                                ],
-                            );
+                        for (name, edge) in ["w:top", "w:left", "w:bottom", "w:right"]
+                            .into_iter()
+                            .zip(border.edges())
+                        {
+                            edge_element(xml, name, edge);
                         }
                         xml.close("w:tcBorders");
                     }
@@ -446,4 +434,37 @@ fn write_tabs(xml: &mut XmlWriter, tabs: &[crate::model::TabStop]) {
         xml.empty("w:tab", &attrs);
     }
     xml.close("w:tabs");
+}
+
+/// One edge of `w:tcBorders`: its line, its width in eighths of a point and
+/// its colour, or `nil` for an edge that draws nothing. Word draws a medium
+/// and a thick line as a single line of their width.
+fn edge_element(xml: &mut XmlWriter, name: &str, edge: Option<crate::model::CellEdge>) {
+    let Some(edge) = edge else {
+        xml.empty(name, &[("w:val", "nil")]);
+        return;
+    };
+    let val = match edge.line {
+        ambre_core::BorderLine::Solid
+        | ambre_core::BorderLine::Medium
+        | ambre_core::BorderLine::Thick => "single",
+        ambre_core::BorderLine::Dashed => "dashed",
+        ambre_core::BorderLine::Dotted => "dotted",
+        ambre_core::BorderLine::Double => "double",
+    };
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a border width in eighths of a point fits"
+    )]
+    let eighths = (edge.width.get() * 8.0).round() as i64;
+    let color = edge.color.map_or_else(|| "auto".to_owned(), hex);
+    xml.empty(
+        name,
+        &[
+            ("w:val", val),
+            ("w:sz", &eighths.to_string()),
+            ("w:space", "0"),
+            ("w:color", &color),
+        ],
+    );
 }

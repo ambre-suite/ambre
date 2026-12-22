@@ -1294,3 +1294,154 @@ fn a_word_marker_is_carried_or_named_approximated() {
         "the report names the marker it approximated"
     );
 }
+
+/// The cells of the first table of a package, row by row, and the report.
+/// The main part holds `body`, and the styles part `styles`.
+fn table_cells(body: &str, styles: &str) -> (Vec<Vec<ambre_docx::model::TableCell>>, WordReport) {
+    let styles = format!(
+        "<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\
+         {styles}</w:styles>"
+    );
+    let bytes = package_with(body, |writer| {
+        writer.relate(
+            &part("word/document.xml"),
+            rel::STYLES,
+            RelTarget::Part(part("word/styles.xml")),
+        );
+        writer.part(
+            part("word/styles.xml"),
+            None,
+            Payload::new(styles.into_bytes()),
+        );
+    });
+    let decoded = read(&bytes).expect("reads");
+    let cells = match decoded.document.body.first() {
+        Some(Block::Table(table)) => table.rows.iter().map(|row| row.cells.clone()).collect(),
+        other => panic!("a table, not {other:?}"),
+    };
+    (cells, decoded.report)
+}
+
+/// A table of `rows` rows of two cells, with `properties` on the table and
+/// `first` on the cell at the top left.
+fn grid_table(properties: &str, rows: usize, first: &str) -> String {
+    let cell = |props: &str| format!("<w:tc><w:tcPr>{props}</w:tcPr><w:p/></w:tc>");
+    let mut body = format!(
+        "<w:tbl><w:tblPr>{properties}</w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/>\
+         <w:gridCol w:w=\"2000\"/></w:tblGrid>"
+    );
+    for row in 0..rows {
+        let head = if row == 0 { first } else { "" };
+        body.push_str(&format!("<w:tr>{}{}</w:tr>", cell(head), cell("")));
+    }
+    body.push_str("</w:tbl><w:p/>");
+    body
+}
+
+/// `PROSE-IO-178`: a Word table style lands as the direct format of each
+/// cell it reaches. Its outer edges reach the outer cells and its inside
+/// edges the cells within. A style it is based on fills what it leaves.
+/// The first row takes its own fill when the table looks for it. A cell's
+/// own edge wins.
+#[test]
+fn a_word_table_style_lands_as_the_format_of_each_cell() {
+    use ambre_core::{BorderLine, PrintLength, Rgb};
+    use ambre_docx::model::CellEdge;
+    let styles = "<w:style w:type=\"table\" w:styleId=\"Base\"><w:name w:val=\"Base\"/>\
+        <w:tblPr><w:tblBorders><w:insideV w:val=\"dotted\" w:sz=\"4\" w:color=\"00FF00\"/>\
+        </w:tblBorders></w:tblPr><w:tcPr><w:shd w:val=\"clear\" w:fill=\"EEEEEE\"/></w:tcPr></w:style>\
+        <w:style w:type=\"table\" w:styleId=\"Grid\"><w:name w:val=\"Grid\"/>\
+        <w:basedOn w:val=\"Base\"/><w:tblPr><w:tblBorders>\
+        <w:top w:val=\"single\" w:sz=\"12\" w:color=\"FF0000\"/>\
+        <w:left w:val=\"single\" w:sz=\"4\"/><w:bottom w:val=\"double\" w:sz=\"4\"/>\
+        <w:right w:val=\"single\" w:sz=\"4\"/><w:insideH w:val=\"dashed\" w:sz=\"8\"/>\
+        </w:tblBorders></w:tblPr>\
+        <w:tblStylePr w:type=\"firstRow\"><w:tcPr><w:shd w:val=\"clear\" w:fill=\"1F4E79\"/>\
+        </w:tcPr></w:tblStylePr></w:style>";
+    let body = grid_table(
+        "<w:tblStyle w:val=\"Grid\"/><w:tblLook w:val=\"04A0\" w:firstRow=\"1\"/>",
+        2,
+        "<w:tcBorders><w:top w:val=\"nil\"/></w:tcBorders>",
+    );
+    let (cells, _) = table_cells(&body, styles);
+    let edge = |eighths: f32, line, color: Option<u32>| {
+        Some(CellEdge {
+            width: PrintLength::new(eighths / 8.0),
+            line,
+            color: color.map(Rgb::from_bits),
+        })
+    };
+    let cell = |row: usize, col: usize| {
+        cells
+            .get(row)
+            .and_then(|cells| cells.get(col))
+            .expect("the cell")
+    };
+    let border = |row: usize, col: usize| cell(row, col).border.expect("a border lands");
+    let red = edge(12.0, BorderLine::Medium, Some(0x00FF_0000));
+    let dashed = edge(8.0, BorderLine::Dashed, None);
+    let dotted = edge(4.0, BorderLine::Dotted, Some(0x0000_FF00));
+    assert_eq!(border(0, 0).top, None, "the cell's own nil wins");
+    assert_eq!(border(0, 1).top, red, "an outer edge reaches the first row");
+    assert_eq!(
+        border(0, 0).bottom,
+        dashed,
+        "an inside edge reaches between rows"
+    );
+    assert_eq!(border(0, 0).right, dotted, "the base style's inside edge");
+    assert_eq!(border(0, 0).left, edge(4.0, BorderLine::Solid, None));
+    assert_eq!(border(1, 1).bottom, edge(4.0, BorderLine::Double, None));
+    assert_eq!(
+        cell(0, 1).fill,
+        Some(Rgb::from_bits(0x001F_4E79)),
+        "the first row"
+    );
+    assert_eq!(
+        cell(1, 0).fill,
+        Some(Rgb::from_bits(0x00EE_EEEE)),
+        "the base fill"
+    );
+}
+
+/// `PROSE-IO-179`: a border line Prose cannot draw lands as a solid line
+/// of its width, and the report names it.
+#[test]
+fn a_line_prose_cannot_draw_lands_as_a_solid_line_of_its_width() {
+    use ambre_core::{BorderLine, PrintLength};
+    let body = grid_table(
+        "",
+        1,
+        "<w:tcBorders><w:top w:val=\"wave\" w:sz=\"6\"/><w:left w:val=\"triple\" w:sz=\"4\"/>\
+         <w:bottom w:val=\"single\" w:sz=\"4\"/></w:tcBorders>",
+    );
+    let (cells, report) = table_cells(&body, "");
+    let border = cells
+        .first()
+        .and_then(|cells| cells.first())
+        .and_then(|cell| cell.border)
+        .expect("a border lands");
+    let top = border.top.expect("the wave lands");
+    assert_eq!(
+        (top.line, top.width),
+        (BorderLine::Solid, PrintLength::new(0.75))
+    );
+    assert_eq!(border.left.map(|edge| edge.line), Some(BorderLine::Solid));
+    assert_eq!(
+        border.right, None,
+        "an edge the cell does not name draws none"
+    );
+    assert!(
+        report.entries().iter().any(|entry| {
+            entry.construct == WordConstruct::BorderLine && entry.outcome == Outcome::Approximated
+        }),
+        "the report names the line"
+    );
+    let (_, plain) = table_cells(&grid_table("", 1, ""), "");
+    assert!(
+        plain
+            .entries()
+            .iter()
+            .all(|entry| entry.construct != WordConstruct::BorderLine),
+        "a table of no odd line reports none"
+    );
+}

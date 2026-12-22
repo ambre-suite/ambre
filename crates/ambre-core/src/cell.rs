@@ -69,6 +69,18 @@ impl BorderLine {
             Self::Double => "double",
         }
     }
+
+    /// The solid line a file draws at `width`, as Word weighs them. A
+    /// point and a half is the medium line. Two and a quarter is the thick
+    /// one, and any other width the thin one.
+    #[must_use]
+    pub fn solid_of(width: crate::PrintLength<crate::Pt>) -> Self {
+        match width.get() {
+            1.5 => Self::Medium,
+            2.25 => Self::Thick,
+            _ => Self::Solid,
+        }
+    }
 }
 
 /// The pen one edge of a cell is drawn with: its line and its colour.

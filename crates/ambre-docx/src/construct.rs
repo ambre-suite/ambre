@@ -67,6 +67,9 @@ pub enum WordConstruct {
     /// A date Word wrote as a wall time with no zone, read in the zone of
     /// the importing session.
     LocalDate,
+    /// A border line Prose does not draw, a wave or a triple line, read
+    /// as a solid line of its width.
+    BorderLine,
 }
 
 impl WordConstruct {
@@ -103,6 +106,7 @@ impl WordConstruct {
             Self::HiddenText => "hidden text",
             Self::DoubleStrike => "double strikethrough",
             Self::LocalDate => "date with no time zone",
+            Self::BorderLine => "border line",
         }
     }
 
@@ -139,6 +143,7 @@ impl WordConstruct {
             Self::HiddenText => "hidden texts",
             Self::DoubleStrike => "double strikethroughs",
             Self::LocalDate => "dates with no time zone",
+            Self::BorderLine => "border lines",
         }
     }
 }

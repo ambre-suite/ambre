@@ -265,13 +265,28 @@ impl Reader {
                 if chain.iter().find_map(|def| def.rules) == drawn {
                     grid.rules = drawn;
                 }
+                // Each cell lands with its four edges, as a Word cell does.
+                // An edge no style names draws nothing
+                // (`ambre-spec-prose-table-configuration.md section 3`).
+                let edge = |side: usize| {
+                    chain
+                        .iter()
+                        .find_map(|def| def.edges.get(side).copied().flatten())
+                        .flatten()
+                };
+                let border = Some(ambre_docx::model::CellBorder {
+                    top: edge(0),
+                    left: edge(1),
+                    bottom: edge(2),
+                    right: edge(3),
+                });
                 let blocks = self.blocks(cell, &mut Scope::default(), pictures)?;
                 row.cells.push(TableCell {
                     span: Bounded::<GridSpan>::saturating_from(i64::from(span)),
                     merge,
                     fill,
+                    border,
                     blocks,
-                    ..TableCell::default()
                 });
                 skip = span.saturating_sub(1);
                 column += 1;

@@ -253,6 +253,48 @@ fn tabs() -> impl Strategy<Value = Vec<TabStop>> {
     })
 }
 
+/// One edge of a cell, or none. Word spells a width in eighths of a point,
+/// and a medium or a thick line as a single line of its width.
+fn cell_edge() -> impl Strategy<Value = Option<ambre_docx::model::CellEdge>> {
+    use ambre_core::BorderLine;
+    option::of(
+        (
+            prop::sample::select(vec![
+                BorderLine::Solid,
+                BorderLine::Dashed,
+                BorderLine::Dotted,
+                BorderLine::Medium,
+                BorderLine::Thick,
+                BorderLine::Double,
+            ]),
+            1_u8..12,
+            color(),
+        )
+            .prop_map(|(line, eighths, color)| ambre_docx::model::CellEdge {
+                width: PrintLength::<Pt>::new(match line {
+                    BorderLine::Medium => 1.5,
+                    BorderLine::Thick => 2.25,
+                    _ => f32::from(eighths) / 8.0,
+                }),
+                line,
+                color,
+            }),
+    )
+}
+
+/// The four edges of a cell. A cell names each of them, so the style of
+/// the table reaches none.
+fn cell_border() -> impl Strategy<Value = ambre_docx::model::CellBorder> {
+    (cell_edge(), cell_edge(), cell_edge(), cell_edge()).prop_map(|(top, left, bottom, right)| {
+        ambre_docx::model::CellBorder {
+            top,
+            left,
+            bottom,
+            right,
+        }
+    })
+}
+
 fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
     (
         vec(twips(), 0..4),
@@ -270,7 +312,7 @@ fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
                             VerticalMerge::Continue,
                         ]),
                         color(),
-                        prop::option::of((1_u8..13, color())),
+                        cell_border(),
                         cell,
                     ),
                     1..3,
@@ -294,11 +336,7 @@ fn table(cell: BoxedStrategy<Vec<Block>>) -> impl Strategy<Value = Table> {
                             span: Bounded::<GridSpan>::new(span).expect("a span"),
                             merge,
                             fill,
-                            // Word spells a width in eighths of a point.
-                            border: border.map(|(eighths, color)| ambre_docx::model::CellBorder {
-                                width: PrintLength::<Pt>::new(f32::from(eighths) / 8.0),
-                                color,
-                            }),
+                            border: Some(border),
                             blocks,
                         })
                         .collect(),

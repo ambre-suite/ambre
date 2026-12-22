@@ -553,7 +553,6 @@ ambre-odt | src/write/styles.rs | crate::write::styles | number_format() | ret |
 ambre-odt | src/write/styles.rs | crate::write::styles | ParagraphStyle.parent | field | String	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles.texts | field | Vec<(RunFormat,Option<String>)>	foreign-api	an ODF style name as the file spells it
 ambre-odt | src/write/styles.rs | crate::write::styles | Styles::text(style) | param | Option<&str>	foreign-api	an ODF style name as the file spells it
-ambre-odt | src/write/styles.rs | crate::write::styles | Styles::write::BORDER | const | &str	foreign-api	the fo:border value of a cell that draws its lines, as the writer spells it into the package
 ambre-odt | src/write/styles.rs | crate::write::styles | paragraph_props() | ret | Vec<(&'static str,String)>	foreign-api	the attributes of an ODF paragraph style, name and value, as the writer spells them into the package
 ambre-odt | src/write/parts.rs | crate::write::parts | root_attrs() | ret | Vec<(&'static str,&'static str)>	foreign-api	an XML name, a style name or an attribute value of ODF the writer spells into a part
 ambre-odt | src/write/parts.rs | crate::write::parts | NAMED_STYLES | const | [(&str,&str);14]	foreign-api	an ODF style name and the XML the writer spells into a part
@@ -5852,3 +5851,9 @@ ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::ALL | const |
 ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a set of edges holds its four bits in, the inside of Flags
 ambre-core | src/cell.rs | crate::cell | BorderLine::css_word() | ret | &'static str	newtype-inner	the spelling of a fieldless enum that the stylesheet matches back, as the class of the preview of each border line
 ambre-prose | src/chrome/table_picker.rs | crate::chrome::table_picker | stepper(label) | param | &'static str	free-text	the name a stepper of the size picker reads aloud, from the words of the interface
+ambre-docx | src/read/table_look.rs | crate::read::table_look | MOST_BASES | const | usize	generic	a bound of the reader, compared against the length of a chain of table styles
+ambre-docx | src/read/table_look.rs | crate::read::table_look | Reader::table_look(id) | param | &str	foreign-api	the styleId a table names, as the file spells it, the key of the styles the reader read
+ambre-docx | src/read/table_look.rs | crate::read::table_look | line_of(val) | param | &str	foreign-api	the w:val of a border element, as the file spells it, around its parse into a line
+ambre-docx | src/write/context.rs | crate::write::context | edge_element(name) | param | &str	foreign-api	the name of a border element, w:top and its twins, as the writer spells it into the part
+ambre-odt | src/read/borders.rs | crate::read::borders | edge_of(value) | param | &str	foreign-api	the fo:border value of a cell, as the file spells it, around its parse into an edge
+ambre-odt | src/write/styles.rs | crate::write::styles | edge_value() | ret | String	foreign-api	the fo:border value of one edge of a cell, as the writer spells it into the package

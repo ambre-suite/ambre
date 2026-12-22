@@ -4,7 +4,7 @@
 //! A table is a grid of rows and cells. A cell may span grid columns, and
 //! may join the cell above it. Each cell holds blocks, as the body does.
 
-use ambre_core::{Bounded, Bounds, PrintLength, Pt, Refusal, Rgb, Saturates};
+use ambre_core::{BorderLine, Bounded, Bounds, PrintLength, Pt, Refusal, Rgb, Saturates};
 use serde::{Deserialize, Serialize};
 
 use crate::model::Block;
@@ -54,12 +54,42 @@ pub struct TableRow {
     pub cells: Vec<TableCell>,
 }
 
-/// The line drawn around a cell: the widest of its four edges, and its
-/// colour, `None` for the automatic one (`ambre-spec-prose-import-export.md section 3`).
+/// One edge of a cell: its width, its line and its colour, `None` for the
+/// automatic one (`ambre-spec-prose-table-configuration.md section 3`).
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct CellBorder {
+pub struct CellEdge {
     pub width: PrintLength<Pt>,
+    pub line: BorderLine,
     pub color: Option<Rgb>,
+}
+
+/// The four edges a cell names, from `w:tcBorders`. `None` is an edge the
+/// cell names as drawing nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CellBorder {
+    pub top: Option<CellEdge>,
+    pub left: Option<CellEdge>,
+    pub bottom: Option<CellEdge>,
+    pub right: Option<CellEdge>,
+}
+
+impl CellBorder {
+    /// The four edges drawn alike with `edge`.
+    #[must_use]
+    pub const fn uniform(edge: CellEdge) -> Self {
+        Self {
+            top: Some(edge),
+            left: Some(edge),
+            bottom: Some(edge),
+            right: Some(edge),
+        }
+    }
+
+    /// The edges in the order Word writes them: top, left, bottom, right.
+    #[must_use]
+    pub const fn edges(&self) -> [Option<CellEdge>; 4] {
+        [self.top, self.left, self.bottom, self.right]
+    }
 }
 
 /// Whether a row repeats as the table's header.

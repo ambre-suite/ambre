@@ -327,7 +327,8 @@ impl Writer<'_> {
         for row in rows {
             self.out.push_str("<tr>");
             for cell in &row.cells {
-                if cell.styled == OwnStyle::Styled {
+                // The format carries no edge either.
+                if cell.styled == OwnStyle::Styled || cell.border.is_some() {
                     self.report.unsupported(UnsupportedFeature::CellFormatting);
                 }
                 self.out.push_str("<td>\n");

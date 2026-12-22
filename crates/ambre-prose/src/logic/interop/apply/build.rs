@@ -450,22 +450,10 @@ impl Builder<'_, '_> {
     }
 }
 
-/// A cell stores a look of its own: a fill, a border, a padding or a
-/// vertical alignment (`PROSE-IO-004`).
-/// In a table that draws no lines, the borders of no width are the table's
-/// rules, which leave with it. So hidden `rules` leave the edges out
-/// (`PROSE-IO-154`).
-pub(super) fn cell_styled(
-    tree: &loro::LoroTree,
-    cell: &TreeID,
-    rules: ambre_prose_form::TableRules,
-) -> bool {
-    const EDGES: [document::AttrKey; 4] = [
-        document::AttrKey::EdgeTop,
-        document::AttrKey::EdgeBottom,
-        document::AttrKey::EdgeLeft,
-        document::AttrKey::EdgeRight,
-    ];
+/// A cell stores a look the form carries no field for: a fill, a padding
+/// or a vertical alignment (`PROSE-IO-004`). Its edges leave in its border
+/// (`PROSE-IO-173`).
+pub(super) fn cell_styled(tree: &loro::LoroTree, cell: &TreeID) -> bool {
     document::attrs_read(tree, cell).is_some_and(|attrs| {
         [
             document::AttrKey::CellBg,
@@ -473,11 +461,6 @@ pub(super) fn cell_styled(
             document::AttrKey::VAlign,
         ]
         .iter()
-        .chain(if rules == ambre_prose_form::TableRules::Hidden {
-            &[][..]
-        } else {
-            &EDGES[..]
-        })
         .any(|key| attrs.contains(*key))
     })
 }

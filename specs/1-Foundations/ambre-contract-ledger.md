@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6546 rows: 6102 shipped, of which 18 loose. 444 unbuilt.**
+**6546 rows: 6106 shipped, of which 18 loose. 440 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2460 | 638 | 1060 | 1166 | 760 | 6084 |
+| `verified` | 2460 | 638 | 1060 | 1170 | 760 | 6088 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 156 | 64 | 33 | 31 | 160 | 444 |
+| `unimplemented` | 156 | 64 | 33 | 27 | 160 | 440 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -164,7 +164,7 @@
 | `ambre-spec-prose-selection.md` | 47 | 47 | 47 |  |  |
 | `ambre-spec-prose-slash-command.md` | 20 | 18 | 18 |  | 2 |
 | `ambre-spec-prose-spell-check.md` | 20 | 18 | 18 |  | 2 |
-| `ambre-spec-prose-table-configuration.md` | 77 | 65 | 65 |  | 12 |
+| `ambre-spec-prose-table-configuration.md` | 77 | 69 | 69 |  | 8 |
 | `ambre-spec-prose-table-of-contents.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-prose-tables.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-prose-tabs.md` | 26 | 26 | 26 |  |  |

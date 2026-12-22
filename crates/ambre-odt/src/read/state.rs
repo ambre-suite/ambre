@@ -69,6 +69,8 @@ pub(super) struct StyleDef {
     /// Whether a cell of the style draws a border, or `None` when the
     /// style names none.
     pub(super) rules: Option<ambre_docx::model::TableRules>,
+    /// The edges a cell of the style names: top, left, bottom, right.
+    pub(super) edges: [crate::read::borders::NamedEdge; 4],
     /// The display name as the file spells it, decoded.
     pub(super) spelled: String,
     /// The paragraph fields a named style carries into the model.

@@ -583,8 +583,8 @@ impl ProseState {
                             cells: cells
                                 .iter()
                                 .map(|cell| IrTableCell {
-                                    styled: OwnStyle::from_bool(cell_styled(tree, cell, rules)),
-                                    border: None,
+                                    styled: OwnStyle::from_bool(cell_styled(tree, cell)),
+                                    border: cell_border(tree, cell, rules),
                                     blocks: self.walk_children(tree, Some(*cell), maps, depth),
                                 })
                                 .collect(),
@@ -625,4 +625,35 @@ impl ProseState {
             }
         }
     }
+}
+
+/// The edges a cell of a table that draws lines stores, each with its width,
+/// its line and its colour (`PROSE-IO-173`). A cell that stores none leaves
+/// with none, so the table's own lines draw it.
+fn cell_border(
+    tree: &loro::LoroTree,
+    cell: &TreeID,
+    rules: ambre_prose_form::TableRules,
+) -> Option<ambre_prose_form::CellBorder> {
+    if rules == ambre_prose_form::TableRules::Hidden
+        || crate::logic::layout::pass::cell_style(tree, cell)
+            .border
+            .is_none()
+    {
+        return None;
+    }
+    let edges = document::cell_edges(tree, cell);
+    let edge = |edge: Option<crate::message::CellEdge>| {
+        edge.map(|edge| ambre_prose_form::CellEdge {
+            width: edge.width,
+            line: edge.line,
+            color: Some(edge.colour),
+        })
+    };
+    Some(ambre_prose_form::CellBorder {
+        top: edge(edges.top),
+        left: edge(edges.left),
+        bottom: edge(edges.bottom),
+        right: edge(edges.right),
+    })
 }

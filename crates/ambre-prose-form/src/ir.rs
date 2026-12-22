@@ -510,9 +510,11 @@ pub struct IrTableRow {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableCell {
-    /// The cell carries a fill, a border, a padding or a vertical alignment.
+    /// The cell carries a fill, a padding or a vertical alignment, which no
+    /// other field carries.
     pub styled: OwnStyle,
-    /// The border the source draws around the cell (`PROSE-IO-171`).
+    /// The four edges of the cell, each with its width, its line and its
+    /// colour (`PROSE-IO-173`).
     #[serde(default)]
     pub border: Option<ambre_docx::model::CellBorder>,
     pub blocks: Vec<IrBlock>,

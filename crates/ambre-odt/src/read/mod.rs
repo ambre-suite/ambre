@@ -8,8 +8,10 @@
 //! report. It keeps the text under an element it does not recognise. It never reads a macro, and fetches no address a link or a
 //! picture names.
 
-/// The blocks of the body: paragraphs, headings and lists.
 mod blocks;
+/// The blocks of the body: paragraphs, headings and lists.
+/// The edges of a table cell.
+mod borders;
 /// The frames, tables and master pages.
 mod frames;
 /// The runs of a paragraph.

@@ -188,8 +188,7 @@ impl ProseState {
                             }
                         }
                     }
-                    // A row keeps its height, and a cell its border
-                    // (`PROSE-IO-171`).
+                    // A row keeps its height (`PROSE-IO-171`).
                     let tree = document::blocks(&self.doc);
                     for (row, height) in grid.rows.iter().zip(heights) {
                         let Some(height) = height else { continue };
@@ -217,32 +216,27 @@ impl ProseState {
                             return Err(Self::err_write(e));
                         }
                     }
+                    // Each edge lands with its width, its line and its
+                    // colour; Word's automatic colour is black
+                    // (`PROSE-IO-173`).
                     for (cells, row_borders) in grid.cells.iter().zip(borders) {
                         for (cell, border) in cells.iter().zip(row_borders) {
                             let Some(border) = border else { continue };
-                            let Some(attrs) =
-                                document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
-                            else {
-                                continue;
-                            };
-                            let width = f64::from(border.width.get());
-                            for key in [
-                                document::AttrKey::EdgeTop,
-                                document::AttrKey::EdgeBottom,
-                                document::AttrKey::EdgeLeft,
-                                document::AttrKey::EdgeRight,
-                            ] {
-                                if let Err(e) = attrs.insert(key, width) {
+                            let edges = [
+                                (document::Side::Top, border.top),
+                                (document::Side::Left, border.left),
+                                (document::Side::Bottom, border.bottom),
+                                (document::Side::Right, border.right),
+                            ];
+                            for (side, edge) in edges {
+                                let edge = edge.map(|edge| crate::message::CellEdge {
+                                    width: edge.width,
+                                    line: edge.line,
+                                    colour: edge.color.unwrap_or(ambre_core::Rgb::from_bits(0)),
+                                });
+                                if let Err(e) = self.write_edges(cell, &[side], edge) {
                                     return Err(Self::err_write(e));
                                 }
-                            }
-                            if let Some(color) = border.color
-                                && let Err(e) = attrs.insert(
-                                    document::AttrKey::EdgeColor,
-                                    format!("#{:06x}", color.bits()),
-                                )
-                            {
-                                return Err(Self::err_write(e));
                             }
                         }
                     }

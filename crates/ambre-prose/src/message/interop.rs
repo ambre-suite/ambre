@@ -357,6 +357,9 @@ const fn word_words(c: ambre_prose_form::WordConstruct) -> ambre_commands::Title
         ambre_prose_form::WordConstruct::LocalDate => {
             ambre_commands::words!("date with no time zone", "date sans fuseau horaire")
         }
+        ambre_prose_form::WordConstruct::BorderLine => {
+            ambre_commands::words!("border line", "trait de bordure")
+        }
     }
 }
 /// The words of several of one construct of a Word file.
@@ -440,6 +443,9 @@ const fn word_plural(c: ambre_prose_form::WordConstruct) -> ambre_commands::Titl
         }
         ambre_prose_form::WordConstruct::LocalDate => {
             ambre_commands::words!("dates with no time zone", "dates sans fuseau horaire")
+        }
+        ambre_prose_form::WordConstruct::BorderLine => {
+            ambre_commands::words!("border lines", "traits de bordure")
         }
     }
 }

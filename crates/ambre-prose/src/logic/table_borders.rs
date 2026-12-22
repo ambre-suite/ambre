@@ -56,7 +56,7 @@ impl ProseState {
 
     /// Write `edge` on each of `sides` of `cell`: the whole edge, then the
     /// width and the colour an older peer reads. The caller commits.
-    fn write_edges(
+    pub(crate) fn write_edges(
         &self,
         cell: &TreeID,
         sides: &[Side],
