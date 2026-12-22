@@ -469,9 +469,8 @@ impl ProseUiState {
             .into_iter()
             .next()?;
         let top = Px::<Doc>::new(first.y0 as f32);
-        let (page, piece) = self.fragment_at(start, top)?;
         let corner = Point::new(Px::<Doc>::new(first.x1 as f32), top);
-        let at = self.to_screen(start, page, piece, corner);
+        let at = self.run_to_screen(start, corner)?;
         Some(Point::new(at.x + ambre_commands::shared::MENU_GAP, at.y))
     }
 
@@ -499,9 +498,7 @@ impl ProseUiState {
                 (caret.x0 as f32, caret.x0 as f32, caret.y0 as f32)
             }
         };
-        let top = Px::<Doc>::new(y0);
-        let (page, piece) = self.fragment_at(start, top)?;
-        let centre = Point::new(Px::<Doc>::new((x0 + x1) / 2.0), top);
-        Some(self.to_screen(start, page, piece, centre))
+        let centre = Point::new(Px::<Doc>::new((x0 + x1) / 2.0), Px::<Doc>::new(y0));
+        self.run_to_screen(start, centre)
     }
 }

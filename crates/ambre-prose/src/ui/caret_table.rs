@@ -9,13 +9,13 @@
 use ambre_bus::app::grid::Row;
 use ambre_core::StepDirection;
 use ambre_core::index::{Len, Pos};
-use ambre_core::{Doc, Px};
+use ambre_core::{Doc, Point, Px, View};
 use loro::TreeID;
 
 use crate::logic::layout::run::{CellBlock, CellShape, Flow, ShapeCell, TableShape};
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::BlockId;
-use crate::ui::hit::cell_frame;
+use crate::message::{BlockId, Page};
+use crate::ui::hit::{Fragment, cell_frame};
 use crate::ui::state::ProseUiState;
 
 /// The place of a text block in the reading order of the document. It is the
@@ -119,6 +119,48 @@ impl ProseUiState {
         let frame = cell_frame(shape, held)?;
         let (_, top, _) = held.blocks.get(at)?;
         Some((table, frame.text_y + *top))
+    }
+
+    /// The page that shows `y`, a height down the flow block at `index`, and
+    /// the fragment there. A height past the last fragment falls on the last
+    /// page.
+    pub(crate) fn flow_piece(&self, index: Pos<Flow>, y: Px<Doc>) -> Option<(Pos<Page>, Fragment)> {
+        let block = self.shaped.block(index)?;
+        let last = block.last_page();
+        block.page_span().into_iter().find_map(|page| {
+            let (pieces, _) = self.pieces(page);
+            let piece = pieces.iter().find(|piece| piece.index == index)?.fragment;
+            (page == last || y < piece.run_top + piece.height).then_some((page, piece))
+        })
+    }
+
+    /// A point of the run of `block` on the canvas. A cell block counts from
+    /// the top of its table, as the caret does (`PROSE-UI-419`). So a menu
+    /// or a bar anchored to text inside a cell stands beside that text.
+    pub(crate) fn run_to_screen(
+        &self,
+        block: BlockId,
+        at: Point<Px<Doc>>,
+    ) -> Option<Point<Px<View>>> {
+        let Some((table, top)) = self.cell_top(block) else {
+            let (page, piece) = self.fragment_at(block, at.y)?;
+            return Some(self.to_screen(block, page, piece, at));
+        };
+        let y = top + at.y;
+        let (page, piece) = self.flow_piece(self.flow_index(&table)?, y)?;
+        let layout = &self.shaped.layout;
+        let indent = self
+            .run_of(block)
+            .map_or(Px::<Doc>::ZERO, |run| run.indent());
+        let page_x = layout.margin_left + self.text_left(block) + indent + at.x;
+        let page_y = layout.body_top() + piece.top - piece.run_top + y;
+        let scale = self.viewport.scale();
+        Some(Point::new(
+            self.column.left(&self.viewport) + Px::<View>::new(page_x.get() * scale),
+            Px::<View>::new(
+                (self.column.page_top_y(page) + page_y - self.viewport.scroll_y).get() * scale,
+            ),
+        ))
     }
 
     /// The left edge of the text of `block`, from the left of the column:
