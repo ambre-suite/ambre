@@ -33,7 +33,10 @@ fails on each of these:
 * a release with no job that refuses a commit `main` does not hold, or a job
   that runs before it (`SRV-404`);
 * a job of a release that writes the release or the registry outside the
-  environment `release` (`SRV-405`).
+  environment `release` (`SRV-405`);
+* a release with no job, after the chart job, that installs the pushed chart
+  from the archive of `chart-pull`, or a node that does not pull each image
+  from the registry itself (`SRV-450`).
 
 `verify LIST --source-ref REF --source-digest SHA` verifies each image of LIST,
 one `registry/repository/name@sha256:...` per line, as `ambre-images.txt` on a
@@ -56,6 +59,13 @@ store, so a plain `docker save` is its fallback.
 The verification is `gh attestation verify`, against this repository, the
 release workflow, the ref and the commit of the release. It reads the bundle
 from the registry, so the check proves the attestation travels with the image.
+
+`chart-pull LIST --source-ref REF --source-digest SHA --version V --dest DIR`
+runs after the chart is pushed (`SRV-450`). LIST holds the images and the one
+line of `ambre-chart.txt`. It verifies every line first, then pulls the chart
+at version V into DIR with `helm pull`. The digest that `helm pull` reports
+must be the digest of the verified line: a chart replaced in the registry
+between the push and the pull then fails, and its archive is deleted.
 
 Run: `just image-provenance` for the gate. It writes nothing.
 """
@@ -110,12 +120,21 @@ MANIFEST_FETCH = "--pattern ambre-client.manifest"
 ANCESTRY = 'git merge-base --is-ancestor "$GITHUB_SHA" origin/main'
 ENVIRONMENT = "release"
 PUBLISHING = ("contents", "packages")
+# The install of the pushed chart from the registry (`SRV-450`).
+REGISTRY_RECIPE = "chart-test-registry"
+CHART_PULL = "scripts/image_provenance.py chart-pull"
+CHART_FETCH = "--pattern ambre-chart.txt"
+CHART_REF = re.compile(r"^(?P<repo>[a-z0-9.-]+(?:/[a-z0-9._-]+)*/charts/ambre)@(?P<digest>sha256:[0-9a-f]{64})$")
+VERSION = re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$")
+PULLED_DIGEST = re.compile(r"^Digest: (sha256:[0-9a-f]{64})\s*$", re.M)
 
 IMAGE = re.compile(r"^(?P<repo>[a-z0-9.-]+(?::[0-9]+)?(?:/[a-z0-9._-]+)+?)/(?P<name>[a-z0-9-]+)@sha256:[0-9a-f]{64}$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 GIT_REF = re.compile(r"^refs/tags/v[0-9A-Za-z.+-]+$")
 
 Run = Callable[[list[str]], int]
+# A runner that also returns what the command printed, on both streams.
+Capture = Callable[[list[str]], tuple[int, str]]
 
 
 def steps(job: dict) -> list[dict]:
@@ -289,6 +308,46 @@ def check_publishing(release: dict) -> list[str]:
     return faults
 
 
+def check_registry_install(release: dict, justfile: str) -> list[str]:
+    """The faults of the install of the pushed chart against `SRV-450`."""
+    faults = []
+    jobs = {name: job for name, job in (release.get("jobs") or {}).items() if isinstance(job, dict)}
+    testers = [
+        name for name, job in jobs.items() if any(f"just {REGISTRY_RECIPE}" in str(s.get("run", "")) for s in steps(job))
+    ]
+    if not testers:
+        faults.append(f"{RELEASE}: no job runs `just {REGISTRY_RECIPE}`, so no cluster installs the pushed chart")
+    for name in testers:
+        if "chart" not in needs_of(jobs[name]):
+            faults.append(f"{RELEASE} job {name}: installs the chart before the chart job pushes it")
+        if not any(CHART_FETCH in str(s.get("run", "")) for s in steps(jobs[name])):
+            faults.append(f"{RELEASE} job {name}: fetches no `ambre-chart.txt` of the release")
+        for s in steps(jobs[name]):
+            run = str(s.get("run", ""))
+            if any(load in run for load in (*LOADS, "helm pull")):
+                faults.append(f"{RELEASE} job {name}: a step installs or pulls outside `just {REGISTRY_RECIPE}`")
+    body = recipe(justfile, REGISTRY_RECIPE)
+    if not body:
+        return faults + [f"justfile: no recipe `{REGISTRY_RECIPE}`"]
+    pull = next((i for i, line in enumerate(body) if CHART_PULL in line), None)
+    if pull is None:
+        faults.append(f"justfile: `{REGISTRY_RECIPE}` never runs `{CHART_PULL}`")
+    installs = [i for i, line in enumerate(body) if "helm " in line and " install " in line]
+    if not installs:
+        faults.append(f"justfile: `{REGISTRY_RECIPE}` installs no chart")
+    for i in installs:
+        if pull is None or i < pull:
+            faults.append(f"justfile: `{REGISTRY_RECIPE}` installs the chart before `{CHART_PULL}` verifies it")
+        if "oci://" in body[i] or ".tgz" not in body[i]:
+            faults.append(f"justfile: `{REGISTRY_RECIPE}` installs a chart other than the archive `{CHART_PULL}` wrote")
+    for line in body:
+        if "helm pull" in line:
+            faults.append(f"justfile: `{REGISTRY_RECIPE}` pulls the chart outside `{CHART_PULL}`")
+        if "kind load" in line:
+            faults.append(f"justfile: `{REGISTRY_RECIPE}` loads an image the node must pull from the registry")
+    return faults
+
+
 def check() -> int:
     """Runs the gate."""
     faults = []
@@ -298,7 +357,8 @@ def check() -> int:
     release = WORKFLOWS / RELEASE
     if release.exists():
         parsed = yaml.safe_load(release.read_text()) or {}
-        faults += check_install(parsed, JUSTFILE.read_text()) + check_publishing(parsed)
+        justfile = JUSTFILE.read_text()
+        faults += check_install(parsed, justfile) + check_publishing(parsed) + check_registry_install(parsed, justfile)
     else:
         faults.append(f"no {RELEASE} under {WORKFLOWS}")
     for fault in faults:
@@ -374,12 +434,45 @@ def pull(refs: list[tuple[str, str]], source_ref: str, source_digest: str, archi
     return 0
 
 
+def chart_pull(
+    refs: list[tuple[str, str]], source_ref: str, source_digest: str, version: str, dest: Path, run: Run, capture: Capture
+) -> int:
+    """Verifies every line, then pulls the chart and checks the digest the pull reports."""
+    charts = [m for m in (CHART_REF.match(ref) for ref, _ in refs) if m]
+    if len(charts) != 1:
+        raise SystemExit(f"image-provenance: the list names {len(charts)} charts, not one")
+    if not VERSION.match(version):
+        raise SystemExit(f"image-provenance: {version} is no semantic version")
+    if verify(refs, source_ref, source_digest, run) != 0:
+        return 1
+    chart = charts[0]
+    dest.mkdir(parents=True, exist_ok=True)
+    status, out = capture(["helm", "pull", f"oci://{chart['repo']}", "--version", version, "--destination", str(dest)])
+    if status != 0:
+        print(f"image-provenance: oci://{chart['repo']} {version} did not pull", file=sys.stderr)
+        return 1
+    pulled = PULLED_DIGEST.search(out)
+    if pulled is None or pulled.group(1) != chart["digest"]:
+        (dest / f"ambre-{version}.tgz").unlink(missing_ok=True)
+        named = pulled.group(1) if pulled else "no digest"
+        print(f"image-provenance: the pull named {named}, the attestation {chart['digest']}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def captured(cmd: list[str]) -> tuple[int, str]:
+    done = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    sys.stdout.write(done.stdout)
+    sys.stderr.write(done.stderr)
+    return done.returncode, done.stdout + done.stderr
+
+
 def system(cmd: list[str]) -> int:
     """Runs one command and returns its exit code."""
     return subprocess.run(cmd, check=False).returncode
 
 
-def main(argv: list[str], run: Run = system) -> int:
+def main(argv: list[str], run: Run = system, capture: Capture = captured) -> int:
     if argv[:1] == ["check"]:
         return check()
     sourced = len(argv) >= 6 and argv[2] == "--source-ref" and argv[4] == "--source-digest"
@@ -387,6 +480,8 @@ def main(argv: list[str], run: Run = system) -> int:
         return verify(images(Path(argv[1]).read_text()), argv[3], argv[5], run)
     if argv[:1] == ["pull"] and sourced and len(argv) == 8 and argv[6] == "--archives":
         return pull(images(Path(argv[1]).read_text()), argv[3], argv[5], Path(argv[7]), run)
+    if argv[:1] == ["chart-pull"] and sourced and len(argv) == 10 and argv[6] == "--version" and argv[8] == "--dest":
+        return chart_pull(images(Path(argv[1]).read_text()), argv[3], argv[5], argv[7], Path(argv[9]), run, capture)
     print(__doc__, file=sys.stderr)
     return 2
 
