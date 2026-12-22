@@ -53,7 +53,8 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         None => None,
     };
     let palette = Palette::new(theme, styles_root.as_ref());
-    let by_xf = styles::read(styles_root.as_ref(), &palette, &mut report).by_xf;
+    let read_styles = styles::read(styles_root.as_ref(), &palette, &mut report);
+    let (by_xf, dxfs) = (read_styles.by_xf, read_styles.dxfs);
     let (styles, xf_to_style) = dedupe_styles(by_xf);
 
     let strings = match related(&rels, "sharedStrings") {
@@ -81,6 +82,7 @@ pub(crate) fn read(bytes: &Payload<FileBytes>) -> Result<Imported, XlsxError> {
         xf_to_style: &xf_to_style,
         styles: &styles,
         dates,
+        dxfs: &dxfs,
     };
     let mut sheets = Vec::new();
     let mut cells_read: Count<Cells> = Count::ZERO;

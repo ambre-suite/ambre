@@ -919,3 +919,71 @@ fn a_version_12_build_refuses_a_workbook_that_holds_a_validation() {
     reader.import_snapshot(&bytes).expect("version 13 reads it");
     assert_eq!(reader.validations().len(), 1);
 }
+
+/// `TRAME-374`: a version-13 workbook holds no conditional format. It opens
+/// under version 14 with its cell in place and no rule.
+#[test]
+fn a_version_13_workbook_reads_with_no_conditional_format() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 13_i64)
+        .expect("version 13");
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "kept")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 14 migrates a version-13 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).text, "kept");
+    assert!(reader.cond_formats().is_empty());
+}
+
+/// `TRAME-375`: a build of version 13 would draw each cell without its rule.
+/// It refuses the workbook whole, and the build of version 14 reads the same
+/// bytes with the rule.
+#[test]
+fn a_version_13_build_refuses_a_workbook_that_holds_a_conditional_format() {
+    use crate::message::{CondFormatKind, CondStyle, TrameCommand};
+    let mut st = TrameState::new();
+    let sheet_id = st.active_sheet.clone();
+    st.handle_command(TrameCommand::AddCondFormat {
+        sheet_id,
+        range: crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+            crate::CellPos::new(Pos::<Row>::new(9), Pos::<Col>::new(0)),
+        ),
+        rule: CondFormatKind::IsEmpty,
+        style: CondStyle {
+            fg: None,
+            bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+            bold: ambre_core::Weight::Regular,
+        },
+        priority: ambre_core::Rank::new(0),
+    });
+    let bytes = st.export_snapshot();
+    let version_13 = Version::<Schema>::new(13);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..12], version_13, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_13,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 14 reads it");
+    assert_eq!(reader.cond_formats().len(), 1);
+}

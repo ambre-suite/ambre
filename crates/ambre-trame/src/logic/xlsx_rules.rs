@@ -207,7 +207,7 @@ const fn single(op: CompareOp, first: f64) -> Comparison {
 
 /// The grid rectangle of an Excel range, its far corner clipped to the grid.
 /// `None` for a range that starts past it.
-fn clipped(range: CellRange) -> Option<CellRect> {
+pub(super) fn clipped(range: CellRange) -> Option<CellRect> {
     let (first, last) = (range.first(), range.last());
     if first.row.get() >= TOTAL_ROWS.get() || first.col.get() >= TOTAL_COLS.get() {
         return None;

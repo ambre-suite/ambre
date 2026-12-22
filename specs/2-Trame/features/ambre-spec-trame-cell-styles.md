@@ -57,20 +57,24 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-017` | `POST` | Conditional formatting MUST apply every matching rule in ascending priority order, a higher rule winning a conflicting format, until a rule marked to stop matches. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
-| `TRAME-FEAT-018` | `POST` | A conditional format MUST produce a display-time override of the cell's style. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-019` | `POST` | A `Formula` conditional rule MUST resolve its relative references from the cell being evaluated, not from the rule's anchor. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-028` | `FRAME` | A conditional format MUST NOT change the cell's stored style. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6). It is the half `TRAME-FEAT-018` was carrying, and the one the "a style is stored, a conditional format is not" decision rests on | unimplemented |
+| `TRAME-FEAT-018` | `POST` | A conditional format MUST produce a display-time override of the cell's style. | this spec section 3 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none`; `::each_rule_kind_matches_what_it_names`; `::the_first_rule_in_priority_draws_the_cell` -- the fill and the weight a viewport read draws, per kind, and through an update, a removal and an undo | none | verified |
+| `TRAME-FEAT-019` | `POST` | A `Formula` conditional rule MUST resolve its relative references from the cell being evaluated, not from the rule's anchor. | this spec section 3 | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- three rows, then again after a row inserted above them | none | verified |
+| `TRAME-376` | `POST` | A value write MUST repaint every cell a rule that reads another cell colours. | this spec section 3; `TRAME-FEAT-019` | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- the write to column A repaints the cell of column B its rule colours | none | verified |
+| `TRAME-377` | `FAIL` | Given a scale, a bar or a ranking, adding a conditional format MUST be refused with `RuleNotSupported`. | this spec section 3; section 6 | `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer_and_a_gradient_is_refused` -- no delta, and the refusal named | none | verified |
+| `TRAME-FEAT-028` | `FRAME` | A conditional format MUST NOT change the cell's stored style. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none` -- the cell draws the rule's fill while the sheet holds no style register | none | verified |
 
 * **Budget.** none: a restyle is one LWW register write, and `ambre-spec-budgets.md`
   budgets no style operation. What the styles add to memory sits inside the `LoroDoc` holder of
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 26 `verified`, 4 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 31 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its
   range, unrounded.
+* **Verification of the rules.** A conditional format draws per kind, reads from the cell it tests,
+  and stores no style. Its merge of every matching rule waits on `TRAME-FEAT-017`.
 
 ---
 
@@ -167,9 +171,11 @@ A colour, a font, a size and a decimal count each carry three intents: `None` le
 `style_state_event`; `logic/packing.rs` -- `apply_patch_to_style`; `chrome/bars.rs` -- the toolbar;
 `render/content.rs` -- the border pass.
 
-**Conditional formatting, decided and not built.** Its container is `cond_formats_{sheet}`, declared
-in `ambre-spec-trame-schema.md section 3`: an ordered list of rules, each carrying a range, a
-priority, a kind and the style it applies.
+**Conditional formatting.** Its container is `cond_formats_{sheet}`, declared in
+`ambre-spec-trame-schema.md section 3`: a map of registers keyed by each rule's minted id. A register
+holds the key of the rule's top-left cell, its extent, its priority, its kind and the style it applies.
+A rule therefore converges as one LWW unit. A formula operand is stored in the form a cell keeps, written
+for the top-left cell, so its references follow their lines.
 
 ```rust
 pub enum CondFormatKind {
@@ -193,13 +199,23 @@ pub enum CondFormatKind {
 | `IsEmpty`, `IsNotEmpty`, `IsError` | the cached value directly | -- |
 | the scales, the bar, the top-N | the whole range's extent or ranking, computed once per rule | -- |
 
-The result is an override merged over the stored style, field by field, with the first matching rule
-in ascending priority order winning (`TRAME-FEAT-017`, `TRAME-FEAT-018`).
+The result is an override merged over the stored style, field by field. The first matching rule in
+ascending priority wins, the id breaking a tie the same way on every peer (`TRAME-FEAT-018`). The
+merge of every matching rule is `TRAME-FEAT-017`, unbuilt. A formula operand moves by the offset of
+the tested cell from the top-left cell before it runs (`TRAME-FEAT-019`). It runs as a cell no other
+cell reads: no bytecode kept, no dependency noted, no value cached.
 
-**When a rule runs.** Every recompute of the dirty set is followed by a pass over the rules
-covering the visible cells. A value change and the colour it triggers therefore reach the user in
-one frame. A cell whose override changed while its value did not is still packed into the viewport.
-The UI holds no rule and cannot derive the change (`TRAME-UI-001`).
+**When a rule runs.** A rule runs when the window is packed, over the cells it covers there. Each
+formula is parsed once per pack.
+
+A write repaints the range it changed. That range widens to every
+rule whose result can move with another cell: a `Formula`, or an operand that is a formula
+(`TRAME-376`). A value change and the colour it triggers therefore reach the user in one frame. An
+added, updated or removed rule answers `CondFormatsUpdated`, a peer's rule re-fetches the window, and
+the UI holds no rule (`TRAME-UI-001`).
+
+**Code.** `logic/cond_formats.rs` -- the store, `cond_tests` and `style_at`;
+`logic/formula/engine.rs` -- `evaluate_detached`; `logic/commands.rs` -- `pack_cells`.
 
 ---
 
@@ -256,10 +272,12 @@ segments, because the shared surface carries no dash parameter.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Conditional formatting is decided and unbuilt** (`TRAME-FEAT-017`, `-018`, `-019`). The rules,
-  the kinds and the override are section 3; no handler evaluates one. The three gradient kinds --
-  colour scales, data bars and top-N -- need a pass over the whole range rather than one cell. They
-  wait a Story longer, on "Data tools, second pass".
+* **The gradient kinds of a conditional format are unbuilt.** Colour scales, data bars and top-N
+  need a pass over the whole range rather than one cell. An add of one is refused (`TRAME-377`), and
+  they wait on "Data tools, second pass".
+* **A rule's cost grows with the rules over the window.** A pack tests each cell against each rule
+  that covers it, and a formula operand compiles once per cell. No budget row holds it yet.
+* **A conditional format has no authoring surface.** The commands exist; no menu sends them.
 * **A user fill colour is not a palette colour, and `TRAME-UI-012` says every fill must be.** That
   row is `verified`, by a test whose fixture holds one unstyled cell. The rule needs the exception
   written into it: a colour the *user* chose is not a hardcoded product colour.

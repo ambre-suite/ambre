@@ -91,6 +91,8 @@ pub struct Sheet {
     pub frozen: FrozenPane,
     /// The data validations, in the order the file holds them.
     pub validations: Vec<crate::rules::DataValidation>,
+    /// The conditional formats, in the order the file holds them.
+    pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
 }
 
 impl Sheet {
@@ -106,6 +108,7 @@ impl Sheet {
             row_heights: Vec::new(),
             frozen: FrozenPane::NONE,
             validations: Vec::new(),
+            conditional_formats: Vec::new(),
         }
     }
 }

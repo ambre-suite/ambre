@@ -492,6 +492,30 @@ impl FormulaEngine {
         self.formula_cache.borrow().get(&cell).cloned()
     }
 
+    /// The value of `ast`, a positional formula of `sheet`, over the values
+    /// the engine holds. It runs as a cell no other cell reads: no bytecode is
+    /// kept, no dependency is noted and no value is cached. A conditional
+    /// format tests a cell this way, its references already moved to that
+    /// cell (`TRAME-FEAT-019`). A name or a sheet no tab carries reads as the
+    /// parse error a cell would show.
+    pub fn evaluate_detached(
+        &self,
+        ast: super::types::Expr,
+        sheet: Pos<EngineSheet>,
+        indices: &HashMap<Pos<EngineSheet>, SheetIndex>,
+        resolve: &dyn FormulaCtx,
+    ) -> CellValue {
+        let resolved = match super::parser::resolve_refs(ast, sheet, resolve) {
+            Ok(resolved) => resolved,
+            Err(why) => return CellValue::Error(super::types::FormulaError::ParseError(why)),
+        };
+        let bytecode = super::compile::compile(&resolved, indices);
+        let cache = self.formula_cache.borrow();
+        let mut ctx = EvalContext::new(&self.bytecode, &cache, indices, now_serial());
+        ctx.filtered = Some(&self.filtered);
+        ctx.execute(&bytecode)
+    }
+
     /// Whether `cell` has a formula (as opposed to plain text).
     pub fn is_formula_cell(&self, cell: CellId) -> bool {
         self.bytecode.get(&cell).is_some()

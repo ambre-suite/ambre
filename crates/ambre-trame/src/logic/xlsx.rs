@@ -155,6 +155,7 @@ struct ImportSheet {
     widths: Vec<(Pos<Col>, Px<Doc>)>,
     heights: Vec<(Pos<Row>, Px<Doc>)>,
     validations: Vec<super::validations::Validation>,
+    conditions: Vec<super::xlsx_conditions::ImportedCondition>,
 }
 
 /// One cell of a running import: where it lands, the text it is written
@@ -164,7 +165,8 @@ type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>)
 impl ImportSheet {
     fn units(&self) -> Count<XlsxUnits> {
         let lines = self.widths.len() + self.heights.len();
-        Count::of(self.cells.len() + self.merges.len() + lines + self.validations.len())
+        let rules = self.validations.len() + self.conditions.len();
+        Count::of(self.cells.len() + self.merges.len() + lines + rules)
     }
 }
 
@@ -499,6 +501,10 @@ impl TrameState {
                 widths,
                 heights,
                 validations: super::xlsx_rules::sheet_validations(&sheet.validations, &mut report),
+                conditions: super::xlsx_conditions::sheet_conditions(
+                    &sheet.conditional_formats,
+                    &mut report,
+                ),
             });
         }
         report.record_count(
@@ -724,6 +730,11 @@ impl TrameState {
             applied += rules.len();
             for rule in rules {
                 self.import_validation(rule);
+            }
+            let take = sheet.conditions.len().min(room - applied);
+            applied += take;
+            for rule in sheet.conditions.drain(..take) {
+                self.import_cond_format(rule);
             }
             if sheet.units() == Count::ZERO {
                 self.rebuild_merges();

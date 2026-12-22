@@ -5,8 +5,9 @@ use super::*;
 
 /// The styles part for `styles`, whose order gives the cell format indexes:
 /// the cell format of `styles[i]` is index `i`. Equal fonts, fills, borders
-/// and codes are written once.
-pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
+/// and codes are written once. The differential formats `dxfs` follow the
+/// cell formats: the place of each is its `dxfId`.
+pub(crate) fn write(styles: &[CellStyle], dxfs: &[Highlight], report: &mut Report) -> String {
     let default_font = written_default_font();
     let mut fonts: Vec<String> = vec![font_xml(&CellStyle::default(), &default_font)];
     // The format requires the first two fills: none, and the grey pattern.
@@ -118,9 +119,42 @@ pub(crate) fn write(styles: &[CellStyle], report: &mut Report) -> String {
         styles.len().max(1)
     );
     out.push_str(
-        "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>\
-         </styleSheet>",
+        "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>",
     );
+    if !dxfs.is_empty() {
+        let _ = write!(out, "<dxfs count=\"{}\">", dxfs.len());
+        for dxf in dxfs {
+            out.push_str(&dxf_xml(dxf));
+        }
+        out.push_str("</dxfs>");
+    }
+    out.push_str("</styleSheet>");
+    out
+}
+
+/// One differential format: the font's weight and colour, then the fill,
+/// as the schema orders them. A differential fill states its colour as the
+/// background.
+fn dxf_xml(dxf: &Highlight) -> String {
+    let mut out = String::from("<dxf>");
+    if dxf.weight == Weight::Bold || dxf.fg.is_some() {
+        out.push_str("<font>");
+        if dxf.weight == Weight::Bold {
+            out.push_str("<b/>");
+        }
+        if let Some(fg) = dxf.fg {
+            let _ = write!(out, "<color rgb=\"FF{:06X}\"/>", fg.bits());
+        }
+        out.push_str("</font>");
+    }
+    if let Some(bg) = dxf.bg {
+        let _ = write!(
+            out,
+            "<fill><patternFill patternType=\"solid\"><bgColor rgb=\"FF{:06X}\"/></patternFill></fill>",
+            bg.bits()
+        );
+    }
+    out.push_str("</dxf>");
     out
 }
 

@@ -221,6 +221,7 @@ pub fn book_of(workbook: &Workbook, report: &mut Report) -> Book {
                 row_heights,
                 frozen: sheet.frozen,
                 validations: sheet.validations.clone(),
+                conditional_formats: sheet.conditional_formats.clone(),
             }
         })
         .collect();
@@ -331,6 +332,7 @@ pub fn workbook_of(book: &Book, report: &mut Report) -> Workbook {
             out.row_heights = heights;
             out.frozen = sheet.frozen;
             out.validations = sheet.validations.clone();
+            out.conditional_formats = sheet.conditional_formats.clone();
             out
         })
         .collect();

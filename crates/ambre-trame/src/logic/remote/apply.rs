@@ -239,7 +239,9 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         SheetRoot::PageSetup | SheetRoot::Validations => {}
         // A frozen pane moves where every cell is drawn: the window
         // re-fetches, and its answer carries the new pane (`TRAME-UI-029`).
-        SheetRoot::Frozen => {
+        // A conditional format moves no cache but what the window draws:
+        // the window re-fetches with the new overrides (`TRAME-FEAT-018`).
+        SheetRoot::Frozen | SheetRoot::CondFormats => {
             imported.sizes.insert(sheet);
         }
         // The axis module alone names a line list (`TRAME-275`).

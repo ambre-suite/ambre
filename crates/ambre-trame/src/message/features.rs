@@ -175,12 +175,13 @@ impl ambre_core::NarrowCount for Ranks {
 
 /// Style applied when a conditional-formatting rule matches
 /// (`trame-cell-styles`). Layered on
-/// top of the base style; absent fields leave the base intact. Colours are
-/// packed `0xRRGGBB`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// top of the base style; absent fields leave the base intact, so a rule may
+/// recolour the text alone, as Excel's often do. Colours are packed
+/// `0xRRGGBB`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct CondStyle {
     pub fg: Option<Rgb>,
-    pub bg: Rgb,
+    pub bg: Option<Rgb>,
     pub bold: super::Weight,
 }
 

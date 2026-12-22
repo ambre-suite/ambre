@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 use ambre_core::{Count, Payload};
 
 use crate::cellref::CellRef;
+use crate::conditional::{Condition, ConditionalFormat, Highlight};
 use crate::formula::Formula;
 use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook};
 use crate::opc::{self, PackageWriter, PartName, RelKind, RelTarget};
@@ -92,6 +93,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     let active = first_visible.unwrap_or(0);
 
     let mut strings = Strings::default();
+    let mut dxfs: Vec<Highlight> = Vec::new();
     let mut sheet_entries = String::new();
     for (n, sheet) in workbook.sheets.iter().enumerate() {
         let name = part(&format!("xl/worksheets/sheet{}.xml", n + 1))?;
@@ -100,7 +102,11 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         } else {
             Tab::Background
         };
-        let xml = sheet_xml(sheet, tab, workbook, &mut strings, &mut report);
+        let written = Written {
+            strings: &mut strings,
+            dxfs: &mut dxfs,
+        };
+        let xml = sheet_xml(sheet, tab, workbook, written, &mut report);
         package.part(
             name.clone(),
             Some(WORKSHEET_TYPE),
@@ -130,7 +136,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     package.part(
         styles_part.clone(),
         Some(STYLES_TYPE),
-        Payload::new(styles::write(&styles, &mut report).into_bytes()),
+        Payload::new(styles::write(&styles, &dxfs, &mut report).into_bytes()),
     );
     package.relate(&main, STYLES_REL, RelTarget::Part(styles_part));
     report.record_count(
@@ -227,14 +233,23 @@ fn sheet_view_xml(out: &mut String, frozen: FrozenPane, tab: Tab, report: &mut R
     report.record(XlsxConstruct::FrozenPane, Outcome::Carried);
 }
 
+/// What the sheets of one workbook gather for the parts written after them.
+struct Written<'a> {
+    strings: &'a mut Strings,
+    /// The styles of the conditional formats, each once: its place is its
+    /// `dxfId`.
+    dxfs: &'a mut Vec<Highlight>,
+}
+
 /// The worksheet part of `sheet`.
 fn sheet_xml(
     sheet: &Sheet,
     tab: Tab,
     workbook: &Workbook,
-    strings: &mut Strings,
+    written: Written<'_>,
     report: &mut Report,
 ) -> String {
+    let Written { strings, dxfs } = written;
     let mut out = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
          <worksheet xmlns=\"{MAIN_NS}\" xmlns:r=\"{REL_NS}\">"
@@ -317,12 +332,89 @@ fn sheet_xml(
         }
         out.push_str("</mergeCells>");
     }
+    conditional_xml(&mut out, &sheet.conditional_formats, dxfs, report);
     validations_xml(&mut out, &sheet.validations, report);
     out.push_str(
         "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>\
          </worksheet>",
     );
     out
+}
+
+/// The `conditionalFormatting` elements of a sheet, after its merges, as the
+/// schema orders them. Each rule stops the rules after it when it holds:
+/// Trame draws the first rule that matches. Each style joins `dxfs` once. A
+/// rule with no range is dropped and counted.
+fn conditional_xml(
+    out: &mut String,
+    rules: &[ConditionalFormat],
+    dxfs: &mut Vec<Highlight>,
+    report: &mut Report,
+) {
+    for rule in rules {
+        let Some(anchor) = rule.ranges.first().map(|r| r.first()) else {
+            report.record(XlsxConstruct::ConditionalFormat, Outcome::Dropped);
+            continue;
+        };
+        let dxf = dxfs
+            .iter()
+            .position(|d| *d == rule.highlight)
+            .unwrap_or_else(|| {
+                dxfs.push(rule.highlight);
+                dxfs.len() - 1
+            });
+        let sqref: Vec<String> = rule.ranges.iter().map(ToString::to_string).collect();
+        let (kind, formulas): (&str, Vec<String>) = match &rule.test {
+            Condition::Compare { op, first, second } => {
+                let mut operands = vec![first.clone()];
+                if op.is_range() {
+                    operands.push(second.clone());
+                }
+                ("cellIs", operands)
+            }
+            Condition::Contains(_) => ("containsText", Vec::new()),
+            Condition::BeginsWith(_) => ("beginsWith", Vec::new()),
+            Condition::Expression(formula) => ("expression", vec![formula.clone()]),
+            Condition::Blank => ("containsBlanks", Vec::new()),
+            Condition::NotBlank => ("notContainsBlanks", Vec::new()),
+            Condition::Error => ("containsErrors", Vec::new()),
+        };
+        let _ = write!(
+            out,
+            "<conditionalFormatting sqref=\"{}\"><cfRule type=\"{kind}\" dxfId=\"{dxf}\" priority=\"{}\" stopIfTrue=\"1\"",
+            sqref.join(" "),
+            rule.priority
+        );
+        match &rule.test {
+            Condition::Compare { op, .. } => {
+                let _ = write!(out, " operator=\"{}\"", op.word());
+            }
+            Condition::Contains(text) => {
+                let _ = write!(
+                    out,
+                    " operator=\"containsText\" text=\"{}\"",
+                    xml::escape(text)
+                );
+            }
+            Condition::BeginsWith(text) => {
+                let _ = write!(
+                    out,
+                    " operator=\"beginsWith\" text=\"{}\"",
+                    xml::escape(text)
+                );
+            }
+            _ => {}
+        }
+        out.push('>');
+        for formula in formulas
+            .iter()
+            .chain(rule.test.implied_formula(anchor).iter())
+        {
+            let _ = write!(out, "<formula>{}</formula>", xml::escape(formula));
+        }
+        out.push_str("</cfRule></conditionalFormatting>");
+        report.record(XlsxConstruct::ConditionalFormat, Outcome::Carried);
+    }
 }
 
 /// The `dataValidations` element of a sheet, after its merges, as the

@@ -5882,3 +5882,56 @@ ambre-xlsx | src/rules.rs | crate::rules | list_formula(values) | param | &[Stri
 ambre-xlsx | src/rules.rs | crate::rules | list_values() | ret | Option<Vec<String>>	free-text	the values a list rule admits, as an Excel author typed them
 ambre-xlsx | src/rules.rs | crate::rules | list_values(formula) | param | &str	foreign-api	the formula1 text of a list rule, the values in quotes
 ambre-xlsx | src/write.rs | crate::write | validations_xml(out) | param | &mut String	generic	parser, renderer, lexer or freeze tooling over text or bytes
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | COND_FORMAT_MAX_ENTRIES | const | usize	local	the most entries of a rule map a read walks, a bound on what a peer can make it read
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatKind::reads_other_cells() | ret | bool	local	whether a rule can change colour with another cell than the one it tests
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatRecord.priority | field | i64	foreign-api	the i64 repr of the bus rank a rule carries, stored as the record encodes it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondFormatRecord.top_left | field | String	foreign-api	the cell key text of the rule top-left cell, as the register stores it
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches() | ret | bool	local	whether one rule holds for one cell
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::matches(shown) | param | &str	free-text	the text a cell shows, which a text test searches
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | CondTests<'_>::style_at(shown) | param | &str	free-text	the text a cell shows, which a text test searches
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::Between.high | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::Between.low | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::Contains.0 | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::Equal.0 | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::Formula.0 | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::GreaterThan.0 | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::LessThan.0 | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | StoredCondRule::StartsWith.0 | field | String	free-text	an operand an author typed: a literal or a formula text in its stored form
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | fold() | ret | String	free-text	a shown text folded for a search whatever the case
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | fold(text) | param | &str	free-text	a shown text or an operand to fold for a search
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | literal_operand(text) | param | &str	free-text	a literal operand an author typed
+ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | text_of() | ret | Option<String>	free-text	the text an operand searches for
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | cond_formats_v14() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | excel_condition(excel_formula) | param | &dyn Fn(&str)->Option<String>	local	the export of a stored formula text to its Excel text, lent by the caller
+ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | excel_condition(rank) | param | u32	foreign-api	the priority attribute of an Excel cfRule
+ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | literal() | ret | String	free-text	a literal operand with its quote prefix when it needs one
+ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | literal(text) | param | &str	free-text	a literal text an Excel rule carries
+ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | trame_formula() | ret | Option<String>	free-text	the Trame text of an Excel formula
+ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | trame_formula(excel) | param | &str	foreign-api	the text of an Excel formula as the file holds it
+ambre-xlsx | src/conditional.rs | crate::conditional | CellIs::is_range() | ret | bool	generic	whether an Excel operator takes two operands
+ambre-xlsx | src/conditional.rs | crate::conditional | CellIs::parse(word) | param | &str	foreign-api	the operator attribute of a cfRule element
+ambre-xlsx | src/conditional.rs | crate::conditional | CellIs::word() | ret | &'static str	foreign-api	the operator attribute of a cfRule element
+ambre-xlsx | src/conditional.rs | crate::conditional | Condition::BeginsWith.0 | field | String	foreign-api	the text of an Excel formula or of a text attribute, as the file holds it
+ambre-xlsx | src/conditional.rs | crate::conditional | Condition::Compare.first | field | String	foreign-api	the text of an Excel formula or of a text attribute, as the file holds it
+ambre-xlsx | src/conditional.rs | crate::conditional | Condition::Compare.second | field | String	foreign-api	the text of an Excel formula or of a text attribute, as the file holds it
+ambre-xlsx | src/conditional.rs | crate::conditional | Condition::Contains.0 | field | String	foreign-api	the text of an Excel formula or of a text attribute, as the file holds it
+ambre-xlsx | src/conditional.rs | crate::conditional | Condition::Expression.0 | field | String	foreign-api	the text of an Excel formula or of a text attribute, as the file holds it
+ambre-xlsx | src/conditional.rs | crate::conditional | Condition::implied_formula() | ret | Option<String>	foreign-api	the formula Excel evaluates beside a text or blank test
+ambre-xlsx | src/conditional.rs | crate::conditional | ConditionalFormat.priority | field | u32	foreign-api	the priority attribute of an Excel cfRule
+ambre-xlsx | src/conditional.rs | crate::conditional | quoted() | ret | String	foreign-api	an Excel string literal
+ambre-xlsx | src/conditional.rs | crate::conditional | quoted(text) | param | &str	free-text	a text to spell as an Excel string literal
+ambre-xlsx | src/conditional.rs | crate::conditional | unquoted() | ret | Option<String>	free-text	the text an Excel string literal spells
+ambre-xlsx | src/conditional.rs | crate::conditional | unquoted(formula) | param | &str	foreign-api	the text of an Excel formula as the file holds it
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | MAX_RULE_TEXT | const | usize	local	the most bytes the formula text of a cfRule holds, the cap the reader compares against
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition.dxf | field | Option<usize>	foreign-api	the dxfId attribute of a cfRule, an index into the dxfs of the styles part
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition.formulas | field | Vec<String>	generic	the texts of the formula elements of a cfRule being read
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition.in_formula | field | bool	local	whether the reader stands in a formula element of the rule
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition.kind | field | Option<String>	foreign-api	the type attribute of a cfRule element, parsed once the element ends
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition.op | field | Option<String>	foreign-api	the operator attribute of a cfRule element, parsed once the element ends
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition.priority | field | Option<u32>	foreign-api	the priority attribute of a cfRule element
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition.text | field | Option<String>	foreign-api	the text attribute of a text test, as the file holds it
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition::finish(sqref) | param | &str	foreign-api	the sqref attribute of a conditionalFormatting element
+ambre-xlsx | src/read/conditional.rs | crate::read::conditional | PendingCondition::push(text) | param | &str	generic	a run of text the XML reader hands over
+ambre-xlsx | src/read/sheet.rs | crate::read::sheet | finish_condition(sqref) | param | Option<&str>	foreign-api	the sqref attribute of the conditionalFormatting element the reader stands in
+ambre-xlsx | src/styles/write.rs | crate::styles::write | dxf_xml() | ret | String	generic	the XML text of one dxf element
+ambre-xlsx | src/write.rs | crate::write | conditional_xml(out) | param | &mut String	generic	the worksheet XML being written

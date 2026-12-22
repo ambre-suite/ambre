@@ -4,6 +4,8 @@
 //! -- read as a tree. The worksheets and the shared strings stream, so a large
 //! sheet costs its cells and never a tree of its XML.
 
+/// The conditional formats of a sheet.
+mod conditional;
 /// The frozen pane, the columns, the rows and the drawings of a sheet.
 mod layout;
 /// The package and its workbook part.

@@ -51,6 +51,8 @@ pub struct BookSheet {
     pub frozen: FrozenPane,
     /// The data validations, as the model holds them.
     pub validations: Vec<crate::rules::DataValidation>,
+    /// The conditional formats, as the model holds them.
+    pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
 }
 
 /// One cell: where it is, what it holds, and the place of its style in

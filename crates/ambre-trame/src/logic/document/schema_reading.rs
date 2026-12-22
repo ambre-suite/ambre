@@ -469,6 +469,20 @@ fn sheet_reading(
                 rule.on_invalid
             ))
         }
+        SheetRoot::CondFormats => {
+            let rule = reader
+                .cond_formats_of(sheet, index)
+                .into_iter()
+                .find(|rule| rule.id.as_str() == key)?;
+            Some(format!(
+                "{}:{} at priority {} draws {:?} on {:?}",
+                cell(rule.rect.top_left),
+                cell(rule.rect.bottom_right),
+                rule.priority.get(),
+                rule.style,
+                rule.rule
+            ))
+        }
         SheetRoot::Frozen => {
             let pane = reader.frozen_pane(sheet);
             match FrozenKey::parse(key)? {

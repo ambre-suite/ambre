@@ -1502,3 +1502,119 @@ fn a_text_that_opens_with_an_equals_sign_stays_text_through_an_import() {
         }
     }
 }
+
+/// A conditional format over `ranges` as Excel states it, filled red.
+fn condition(
+    ranges: &str,
+    priority: u32,
+    test: ambre_xlsx::conditional::Condition,
+) -> ambre_xlsx::conditional::ConditionalFormat {
+    ambre_xlsx::conditional::ConditionalFormat {
+        ranges: ranges
+            .split(' ')
+            .map(|r| CellRange::parse(r).unwrap())
+            .collect(),
+        priority,
+        test,
+        highlight: ambre_xlsx::conditional::Highlight {
+            fg: None,
+            bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+            weight: ambre_core::Weight::Bold,
+        },
+    }
+}
+
+/// The fill the cell `at` of the active sheet is drawn with.
+fn fill_at(state: &TrameState, at: &str) -> Option<ambre_core::Rgb> {
+    let at = cell_ref(at);
+    let pos = CellPos::new(Pos::new(at.row.get()), Pos::new(at.col.get()));
+    state.pack_cells(CellRect::spanning(pos, pos))[0].bg
+}
+
+/// `TRAME-IO-132`, `TRAME-IO-133`: a conditional format survives an import
+/// and an export, and draws on the grid between them. A formula written for
+/// the first range reads from the second range's own cells. An operator
+/// Trame has no kind for lands as the formula it stands for. A ranking is
+/// dropped and reported.
+#[test]
+fn conditional_formats_survive_an_import_and_an_export() {
+    use ambre_xlsx::conditional::{CellIs, Condition};
+    let mut data = sheet(
+        "Data",
+        vec![
+            ("A1", num(9.0)),
+            ("A2", num(1.0)),
+            ("C1", num(1.0)),
+            ("C2", num(9.0)),
+            ("E1", text("Total due")),
+        ],
+    );
+    let greater = Condition::Compare {
+        op: CellIs::Greater,
+        first: "5".into(),
+        second: String::new(),
+    };
+    data.conditional_formats = vec![
+        condition("A1:A2", 1, greater.clone()),
+        condition("B1:B2 D1:D2", 2, Condition::Expression("A1>5".into())),
+        condition(
+            "F1",
+            3,
+            Condition::Compare {
+                op: CellIs::GreaterOrEqual,
+                first: "0".into(),
+                second: String::new(),
+            },
+        ),
+        condition("E1", 4, Condition::Contains("DUE".into())),
+    ];
+    let mut ranked = data.clone();
+    ranked
+        .conditional_formats
+        .push(condition("G1", 5, Condition::Error));
+    ranked.conditional_formats[4].test = Condition::Compare {
+        op: CellIs::Greater,
+        first: "[1]Other!A1".into(),
+        second: String::new(),
+    };
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![ranked])));
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
+                Outcome::Dropped
+            )
+            .get(),
+        1,
+        "the rule on another workbook is dropped"
+    );
+    let red = Some(ambre_core::Rgb::from_bits(0xff_00_00));
+    assert_eq!(fill_at(&state, "A1"), red);
+    assert_eq!(fill_at(&state, "A2"), None);
+    assert_eq!(fill_at(&state, "B1"), red, "B1 reads A1");
+    assert_eq!(fill_at(&state, "D1"), None, "D1 reads C1");
+    assert_eq!(fill_at(&state, "D2"), red, "D2 reads C2");
+    assert_eq!(fill_at(&state, "E1"), red);
+    let (back, _) = export(&mut state);
+    let rules = &back.sheets.last().unwrap().conditional_formats;
+    let tests: Vec<(String, &Condition)> = rules
+        .iter()
+        .map(|r| (r.ranges[0].to_string(), &r.test))
+        .collect();
+    assert_eq!(
+        tests,
+        vec![
+            ("A1:A2".to_owned(), &greater),
+            ("B1:B2".to_owned(), &Condition::Expression("A1>5".into())),
+            ("D1:D2".to_owned(), &Condition::Expression("C1>5".into())),
+            ("F1".to_owned(), &Condition::Expression("F1>=0".into())),
+            ("E1".to_owned(), &Condition::Contains("DUE".into())),
+        ]
+    );
+    assert_eq!(
+        rules.iter().map(|r| r.priority).collect::<Vec<_>>(),
+        [1, 2, 3, 4, 5]
+    );
+    assert_eq!(rules[0].highlight, data.conditional_formats[0].highlight);
+}

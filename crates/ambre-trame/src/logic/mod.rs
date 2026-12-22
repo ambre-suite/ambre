@@ -45,6 +45,8 @@ mod cells;
 mod clipboard;
 /// The command dispatch and the undo and redo history.
 mod commands;
+/// The conditional formats: the store, and the override a window draws.
+mod cond_formats;
 /// The `.ambre` native container, Trame side (`ambre-spec-docfile.md`).
 pub mod docfile;
 /// The CRDT document: its layout, schema, stable line identities and the reads derived from them.
@@ -121,6 +123,8 @@ pub mod test_support;
 mod validations;
 /// The Excel import.
 mod xlsx;
+/// The conditional formats across the Excel import and export.
+mod xlsx_conditions;
 /// The Excel export.
 mod xlsx_export;
 /// The data validations across the Excel import and export.

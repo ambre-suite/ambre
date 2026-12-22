@@ -466,3 +466,254 @@ fn an_unstored_kind_or_an_off_screen_sheet_is_refused() {
     });
     assert!(out.update.is_none());
 }
+
+/// A red fill on a bold face, the style a test rule applies.
+const ALERT: crate::message::CondStyle = crate::message::CondStyle {
+    fg: None,
+    bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+    bold: ambre_core::Weight::Bold,
+};
+
+/// Add a conditional format over rows `first..=last` of column `col`.
+fn format_rule(
+    state: &mut TrameState,
+    col: u32,
+    (first, last): (u32, u32),
+    rule: crate::message::CondFormatKind,
+    style: crate::message::CondStyle,
+    priority: i64,
+) -> TrameOutcome {
+    state.handle_command(TrameCommand::AddCondFormat {
+        sheet_id: default_sheet(),
+        range: CellRect::spanning(
+            CellPos::new(Pos::<Row>::new(first), Pos::<Col>::new(col)),
+            CellPos::new(Pos::<Row>::new(last), Pos::<Col>::new(col)),
+        ),
+        rule,
+        style,
+        priority: ambre_core::Rank::new(priority),
+    })
+}
+
+/// The fill each cell of rows `0..rows` of column `col` is drawn with.
+fn fills(state: &TrameState, col: u32, rows: u32) -> Vec<Option<ambre_core::Rgb>> {
+    state
+        .pack_cells(CellRect::spanning(
+            CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(col)),
+            CellPos::new(Pos::<Row>::new(rows - 1), Pos::<Col>::new(col)),
+        ))
+        .into_iter()
+        .map(|cell| cell.bg)
+        .collect()
+}
+
+const RED: Option<ambre_core::Rgb> = Some(ambre_core::Rgb::from_bits(0xff_00_00));
+
+/// A matching rule draws its fill and its weight over the cell. It stores
+/// nothing in the cell's style: the override lives at display time alone
+/// (`TRAME-FEAT-018`, `TRAME-FEAT-028`).
+#[test]
+fn a_matching_rule_overrides_the_drawn_style_and_stores_none() {
+    use crate::message::CondFormatKind;
+    let mut state = TrameState::new();
+    for (row, text) in [(0, "10"), (1, "3"), (2, "word"), (3, "5")] {
+        set(&mut state, row, 0, text);
+    }
+    let out = format_rule(
+        &mut state,
+        0,
+        (0, 9),
+        CondFormatKind::GreaterThan("5".to_owned()),
+        ALERT,
+        0,
+    );
+    assert!(out.update.is_some(), "the rule is a delta");
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, TrameEvent::CondFormatsUpdated { .. }))
+    );
+    assert_eq!(fills(&state, 0, 5), vec![RED, None, None, None, None]);
+    let drawn = state.pack_cells(CellRect::spanning(CellPos::ORIGIN, CellPos::ORIGIN));
+    assert_eq!(drawn[0].bold, ambre_core::Weight::Bold);
+    assert!(state.styles.is_empty(), "no stored style");
+    let styles = state
+        .doc
+        .get_map(
+            crate::logic::SheetContainer::of(crate::logic::SheetRoot::CellStyle, &default_sheet())
+                .as_str(),
+        )
+        .len();
+    assert_eq!(styles, 0, "no style register");
+    // A value that stops matching is drawn plain again.
+    set(&mut state, 0, 0, "1");
+    assert_eq!(fills(&state, 0, 1), vec![None]);
+}
+
+/// Each kind tests what it names: the comparisons, the text searches and
+/// the emptiness tests.
+#[test]
+fn each_rule_kind_matches_what_it_names() {
+    use crate::message::CondFormatKind;
+    let cases: Vec<(CondFormatKind, [bool; 4])> = vec![
+        (
+            CondFormatKind::LessThan("5".into()),
+            [false, true, false, false],
+        ),
+        (
+            CondFormatKind::Between {
+                low: "10".into(),
+                high: "3".into(),
+            },
+            [true, true, false, false],
+        ),
+        (
+            CondFormatKind::Equal("APPLE".into()),
+            [false, false, true, false],
+        ),
+        (
+            CondFormatKind::Contains("pl".into()),
+            [false, false, true, false],
+        ),
+        (
+            CondFormatKind::StartsWith("ap".into()),
+            [false, false, true, false],
+        ),
+        (CondFormatKind::IsEmpty, [false, false, false, true]),
+        (CondFormatKind::IsNotEmpty, [true, true, true, false]),
+    ];
+    for (rule, expected) in cases {
+        let mut state = TrameState::new();
+        for (row, text) in [(0, "10"), (1, "3"), (2, "apple")] {
+            set(&mut state, row, 0, text);
+        }
+        format_rule(&mut state, 0, (0, 3), rule.clone(), ALERT, 0);
+        let drawn: Vec<bool> = fills(&state, 0, 4).iter().map(Option::is_some).collect();
+        assert_eq!(drawn, expected, "{rule:?}");
+    }
+    let mut state = TrameState::new();
+    set(&mut state, 0, 0, "=1/0");
+    format_rule(&mut state, 0, (0, 1), CondFormatKind::IsError, ALERT, 0);
+    assert_eq!(fills(&state, 0, 2), vec![RED, None]);
+}
+
+/// A formula rule reads from the cell it tests: `A1` written for the rule's
+/// top-left cell reads column A of each row. It still does after a row is
+/// inserted above, and a write to A repaints the cells it colours
+/// (`TRAME-FEAT-019`).
+#[test]
+fn a_formula_rule_reads_from_the_cell_tested() {
+    use crate::logic::formula::text::{CellText, SourceForm};
+    use crate::message::CondFormatKind;
+    let mut state = TrameState::new();
+    for (row, text) in [(0, "10"), (1, "1"), (2, "7")] {
+        set(&mut state, row, 0, text);
+    }
+    format_rule(
+        &mut state,
+        1,
+        (0, 2),
+        CondFormatKind::Formula(CellText::<SourceForm>::new("=A1>5".to_owned())),
+        ALERT,
+        0,
+    );
+    assert_eq!(fills(&state, 1, 3), vec![RED, None, RED]);
+    state.handle_command(TrameCommand::InsertRow {
+        at: Pos::<Row>::new(0),
+    });
+    assert_eq!(fills(&state, 1, 4), vec![None, RED, None, RED]);
+    let out = state.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(2),
+        col: Pos::<Col>::new(0),
+        text: "9".to_owned(),
+    });
+    let repainted = out.display.iter().find_map(|e| match e {
+        TrameEvent::CellsChanged { range, .. } => Some(*range),
+        _ => None,
+    });
+    let b4 = CellPos::new(Pos::<Row>::new(3), Pos::<Col>::new(1));
+    assert!(repainted.is_some_and(|r| r.contains(b4)), "{repainted:?}");
+    assert_eq!(fills(&state, 1, 4), vec![None, RED, RED, RED]);
+}
+
+/// Of two rules that match one cell, the first in priority draws it. An
+/// update replaces a rule and a removal drops it.
+#[test]
+fn the_first_rule_in_priority_draws_the_cell() {
+    use crate::message::{CondFormatKind, CondStyle};
+    let blue = CondStyle {
+        fg: None,
+        bg: Some(ambre_core::Rgb::from_bits(0x00_00_ff)),
+        bold: ambre_core::Weight::Regular,
+    };
+    let mut state = TrameState::new();
+    set(&mut state, 0, 0, "10");
+    format_rule(&mut state, 0, (0, 0), CondFormatKind::IsNotEmpty, blue, 2);
+    format_rule(
+        &mut state,
+        0,
+        (0, 0),
+        CondFormatKind::GreaterThan("5".into()),
+        ALERT,
+        1,
+    );
+    assert_eq!(fills(&state, 0, 1), vec![RED]);
+    let first = state.cond_formats()[0].id.clone();
+    state.handle_command(TrameCommand::UpdateCondFormat {
+        sheet_id: default_sheet(),
+        id: first.clone(),
+        range: CellRect::spanning(CellPos::ORIGIN, CellPos::ORIGIN),
+        rule: CondFormatKind::GreaterThan("5".into()),
+        style: ALERT,
+        priority: ambre_core::Rank::new(3),
+    });
+    assert_eq!(fills(&state, 0, 1), vec![blue.bg]);
+    let blue_id = state.cond_formats()[0].id.clone();
+    state.handle_command(TrameCommand::RemoveCondFormat {
+        sheet_id: default_sheet(),
+        id: blue_id,
+    });
+    assert_eq!(fills(&state, 0, 1), vec![RED]);
+    assert_eq!(state.cond_formats().len(), 1);
+    // An undo of the removal restores the rule, and the window re-fetches.
+    let out = state.handle_command(TrameCommand::Undo);
+    assert_eq!(state.cond_formats().len(), 2);
+    assert!(
+        out.display.iter().any(|e| matches!(
+            e,
+            TrameEvent::DataReset | TrameEvent::CondFormatsUpdated { .. }
+        )),
+        "{:?}",
+        out.display
+    );
+}
+
+/// A rule a peer adds reaches the other peer, which draws it; a gradient
+/// kind waits for the second pass and is refused.
+#[test]
+fn a_rule_reaches_a_peer_and_a_gradient_is_refused() {
+    use crate::message::CondFormatKind;
+    let mut base = TrameState::new();
+    set(&mut base, 0, 0, "10");
+    let (mut a, mut b) = two_peers(&base);
+    let out = format_rule(&mut b, 0, (0, 0), CondFormatKind::IsNotEmpty, ALERT, 0);
+    a.apply_remote(&out.update.expect("a delta"));
+    assert_eq!(fills(&a, 0, 1), vec![RED]);
+    let out = format_rule(
+        &mut a,
+        0,
+        (0, 0),
+        CondFormatKind::DataBar {
+            color: ambre_core::Rgb::from_bits(1),
+        },
+        ALERT,
+        0,
+    );
+    assert!(out.update.is_none());
+    assert!(out.display.iter().any(|e| matches!(
+        e,
+        TrameEvent::Error {
+            refusal: crate::message::TrameRefusal::RuleNotSupported
+        }
+    )));
+}

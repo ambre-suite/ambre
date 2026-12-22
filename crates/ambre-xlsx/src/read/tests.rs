@@ -17,6 +17,7 @@ fn a_sheet_past_its_room_is_refused_before_the_next_cell() {
         xf_to_style: &[],
         styles: &[],
         dates: DateSystem::From1900,
+        dxfs: &[],
     };
     let name = Validated::<crate::model::SheetName>::parse("S".to_owned());
     let Ok(name) = name else {
@@ -66,6 +67,7 @@ fn sheet_context() -> SheetContext<'static> {
         xf_to_style: &[],
         styles: &[],
         dates: DateSystem::From1900,
+        dxfs: &[],
     }
 }
 
@@ -87,6 +89,7 @@ fn a_shared_string_copied_past_the_text_room_is_refused() {
         xf_to_style: &[],
         styles: &[],
         dates: DateSystem::From1900,
+        dxfs: &[],
     };
     let rows: String = (1..=20)
         .map(|r| format!("<row r=\"{r}\"><c r=\"A{r}\" t=\"s\"><v>0</v></c></row>"))
@@ -191,4 +194,65 @@ fn a_whole_pixel_width_survives_the_round_trip_through_digit_widths() {
     // with its padding and draws 64 pixels wide.
     assert_eq!(column_width_px("9.140625").map(Px::get), Some(64.0));
     assert_eq!(column_width_px("-1"), None);
+}
+
+/// A sheet's conditional formats read with the style each
+/// `dxfId` names. A ranking, a scale and a rule of an extension, which
+/// states its ranges in a child, are dropped and counted. A style that loses
+/// its italic is counted approximated.
+#[test]
+fn a_conditional_format_reads_or_is_counted_dropped() {
+    use crate::conditional::{CellIs, Condition, Highlight};
+    let xml = b"<worksheet><sheetData/>\
+        <conditionalFormatting sqref=\"A1:A9 C1\"><cfRule type=\"cellIs\" dxfId=\"0\" \
+        priority=\"2\" operator=\"between\"><formula>1</formula><formula>$B$1</formula>\
+        </cfRule><cfRule type=\"top10\" dxfId=\"0\" priority=\"3\" rank=\"5\"/>\
+        </conditionalFormatting><conditionalFormatting sqref=\"B1\"><cfRule \
+        type=\"containsText\" dxfId=\"1\" priority=\"1\" operator=\"containsText\" \
+        text=\"a&amp;b\"><formula>NOT(ISERROR(SEARCH(\"a&amp;b\",B1)))</formula></cfRule>\
+        <cfRule type=\"colorScale\" priority=\"4\"><colorScale/></cfRule>\
+        </conditionalFormatting><extLst><ext><x14:conditionalFormattings>\
+        <x14:conditionalFormatting><x14:cfRule type=\"dataBar\" id=\"x\"/>\
+        <xm:sqref>D1</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings>\
+        </ext></extLst></worksheet>";
+    let red = Highlight {
+        fg: None,
+        bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+        weight: ambre_core::Weight::Bold,
+    };
+    let dxfs = [
+        (red, crate::report::Outcome::Carried),
+        (red, crate::report::Outcome::Approximated),
+    ];
+    let context = SheetContext {
+        dxfs: &dxfs,
+        ..sheet_context()
+    };
+    let mut sheet = empty_sheet();
+    let mut report = Report::default();
+    let read = read_sheet(xml, &context, WHOLE, &mut sheet, &mut report);
+    assert!(read.is_ok());
+    let tests: Vec<&Condition> = sheet.conditional_formats.iter().map(|c| &c.test).collect();
+    assert_eq!(
+        tests,
+        [
+            &Condition::Compare {
+                op: CellIs::Between,
+                first: "1".into(),
+                second: "$B$1".into(),
+            },
+            &Condition::Contains("a&b".into()),
+        ]
+    );
+    assert_eq!(sheet.conditional_formats[0].ranges.len(), 2);
+    assert_eq!(sheet.conditional_formats[0].priority, 2);
+    assert_eq!(sheet.conditional_formats[1].highlight, red);
+    let count = |outcome| {
+        report
+            .count(crate::report::XlsxConstruct::ConditionalFormat, outcome)
+            .get()
+    };
+    assert_eq!(count(crate::report::Outcome::Carried), 1);
+    assert_eq!(count(crate::report::Outcome::Approximated), 1);
+    assert_eq!(count(crate::report::Outcome::Dropped), 3);
 }

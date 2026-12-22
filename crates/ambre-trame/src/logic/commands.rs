@@ -388,11 +388,26 @@ impl TrameState {
             TrameCommand::RemoveValidation { sheet_id, range } => {
                 self.remove_validation(&sheet_id, range)
             }
+            TrameCommand::AddCondFormat {
+                sheet_id,
+                range,
+                rule,
+                style,
+                priority,
+            } => self.add_cond_format(&sheet_id, range, &rule, style, priority),
+            TrameCommand::UpdateCondFormat {
+                sheet_id,
+                id,
+                range,
+                rule,
+                style,
+                priority,
+            } => self.update_cond_format(&sheet_id, &id, range, &rule, style, priority),
+            TrameCommand::RemoveCondFormat { sheet_id, id } => {
+                self.remove_cond_format(&sheet_id, &id)
+            }
             TrameCommand::SaveFilterView { .. }
             | TrameCommand::ActivateFilterView { .. }
-            | TrameCommand::AddCondFormat { .. }
-            | TrameCommand::UpdateCondFormat { .. }
-            | TrameCommand::RemoveCondFormat { .. }
             | TrameCommand::SetProtection { .. }
             | TrameCommand::RemoveProtection { .. } => TrameOutcome::display_only(vec![]),
         }
@@ -577,6 +592,8 @@ impl TrameState {
         let lines = self.sheet_lines();
         // The forms this reader sees, read once for the window.
         let forms = self.shown_forms();
+        // The conditional formats that meet the window, each parsed once.
+        let conditions = self.cond_tests(window);
 
         for at in window.cells() {
             let CellPos { row, col } = at;
@@ -599,6 +616,12 @@ impl TrameState {
                 // (`trame-number-formats`): a `General` cell is verbatim.
                 self.format_display(at, self.cell_text(at), &style, &forms)
             };
+            // A matching rule overrides the stored style at display time
+            // alone (`TRAME-FEAT-018`, `TRAME-FEAT-028`).
+            let condition = (!is_covered)
+                .then(|| conditions.style_at(at, &text))
+                .flatten();
+            let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
             cells.push(DisplayCell {
                 row,
                 col,
@@ -616,7 +639,7 @@ impl TrameState {
                     ))
                     .into_string()
                 },
-                bold: Weight::from_bool(self.bold.contains(&at)),
+                bold: Weight::from_bool(bold),
                 italic: Slant::from_bool(self.italic.contains(&at)),
                 underline: style.underline,
                 strikethrough: style.strikethrough,
@@ -624,8 +647,8 @@ impl TrameState {
                 numeric: CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at)),
                 v_align: style.v_align,
                 wrap: style.wrap,
-                fg: style.fg,
-                bg: style.bg,
+                fg: condition.and_then(|c| c.fg).or(style.fg),
+                bg: condition.and_then(|c| c.bg).or(style.bg),
                 font: style.font.clone(),
                 size: style.size,
                 borders: style.borders,

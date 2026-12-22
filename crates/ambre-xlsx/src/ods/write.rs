@@ -86,6 +86,11 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
             Outcome::Dropped,
             Count::of(sheet.validations.len()),
         );
+        report.record_count(
+            XlsxConstruct::ConditionalFormat,
+            Outcome::Dropped,
+            Count::of(sheet.conditional_formats.len()),
+        );
     }
     report.record_count(
         XlsxConstruct::Sheet,

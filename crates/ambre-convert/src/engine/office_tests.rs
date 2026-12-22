@@ -107,6 +107,7 @@ fn a_book_written_by_the_module_reads_back_through_it() {
         row_heights: Vec::new(),
         frozen: ambre_xlsx::model::FrozenPane::NONE,
         validations: Vec::new(),
+        conditional_formats: Vec::new(),
     };
     let book = Book {
         sheets: vec![
@@ -135,6 +136,7 @@ fn a_book_written_by_the_module_reads_back_through_it() {
                 row_heights: Vec::new(),
                 frozen: ambre_xlsx::model::FrozenPane::NONE,
                 validations: Vec::new(),
+                conditional_formats: Vec::new(),
             },
         ],
         styles: vec![Payload::new(Vec::new())],

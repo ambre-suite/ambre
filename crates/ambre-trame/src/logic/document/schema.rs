@@ -183,6 +183,11 @@ ambre_core::crdt_names! {
         /// the extent, the predicate, what a failure does and the message,
         /// postcard-encoded whole, so a rule converges as one LWW unit.
         Validations = "validations",
+        /// The conditional formats of the sheet (`trame-cell-styles`): one
+        /// register per rule, keyed by its minted id. The value holds the
+        /// top-left cell key, the extent, the priority, the predicate and the
+        /// style. It is postcard-encoded whole: a rule converges as one unit.
+        CondFormats = "cond_formats",
     }
 }
 
@@ -383,7 +388,7 @@ impl SheetLine for Col {
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing workbook across it (`SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(13);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(14);
 
 /// Write the current version into a workbook's `meta` register.
 ///
@@ -498,7 +503,26 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(13),
         apply: validations_v13,
     },
+    SchemaMigration {
+        from: Version::new(13),
+        to: Version::new(14),
+        apply: cond_formats_v14,
+    },
 ];
+
+/// Version 13 to 14: each sheet may hold conditional formats in
+/// `cond_formats_{sheet}` (`ambre-spec-trame-schema.md section 7`).
+///
+/// The step rewrites nothing but the register. No version-13 workbook holds a
+/// conditional format, and an absent map holds none (`TRAME-374`). A peer of
+/// version 13 would draw each cell without its rule and drop each rule on
+/// its next export. The raised version keeps such a peer from opening the
+/// workbook (`TRAME-375`).
+fn cond_formats_v14(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
 
 /// Version 12 to 13: each sheet may hold data validations in
 /// `validations_{sheet}` (`ambre-spec-trame-schema.md section 7`).

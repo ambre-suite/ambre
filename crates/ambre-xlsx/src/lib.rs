@@ -23,6 +23,8 @@ pub mod model;
 /// OpenDocument package in its `odf` module.
 #[cfg(feature = "codec")]
 pub use ambre_opc as opc;
+/// The conditional formats of a sheet.
+pub mod conditional;
 /// The OpenDocument spreadsheet codec.
 #[cfg(feature = "codec")]
 mod ods;
