@@ -3767,6 +3767,44 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     assert_eq!(free_large.x, free.x + 10.0);
 }
 
+/// `TOILE-UI-463`: a write of the board section reaches the view with no
+/// re-cull. The panel turns the snap on, and the next frame carries it.
+/// The panel then reads On, and a gesture lands on the grid. The ground
+/// takes the same path. Before the fix the write answered
+/// no frame, so the view kept the snap off until a pan or a zoom.
+#[test]
+fn a_board_write_reaches_the_view_without_a_recull() {
+    use crate::message::{BoardEdit, BoardGround, GridSnap};
+    let mut wired = Wired::selecting(1);
+    wired.pump();
+    assert_eq!(wired.rig.view.board_look().snap, GridSnap::Free);
+    assert!(
+        wired
+            .rig
+            .view
+            .send_edit(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)))
+    );
+    assert!(wired.pump(), "the snap is a write of the board");
+    assert_eq!(
+        wired.rig.view.board_look().snap,
+        GridSnap::Snapped,
+        "the panel reads the snap it wrote"
+    );
+    assert!(
+        wired.rig.view.snap_step().is_some(),
+        "a gesture lands on the grid"
+    );
+    let tint = BoardGround::Tint(ambre_core::Rgba::from_bits(0xFFFF_FFFF));
+    assert!(
+        wired
+            .rig
+            .view
+            .send_edit(ToileCommand::EditBoard(BoardEdit::Ground(tint)))
+    );
+    assert!(wired.pump(), "the ground is a write of the board");
+    assert_eq!(wired.rig.view.board_look().ground, tint);
+}
+
 /// `TOILE-UI-434`, `CHROME-277`: the Snap toggle of the status bar turns
 /// the snap off for this user and writes nothing; the board still snaps.
 /// A second press turns it back on.

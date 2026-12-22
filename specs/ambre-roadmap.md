@@ -144,6 +144,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The snap of a board takes effect when the panel turns it on | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
 
 ### Prose
 
