@@ -5870,3 +5870,9 @@ ambre-docx | src/write/style_lists.rs | crate::write::style_lists | StyleLists |
 ambre-docx | src/write/style_lists.rs | crate::write::style_lists | style_lists() | ret | (StyleLists,BTreeMap<WordId<ListInstance>,ListLevels>)	foreign-api	the list of each numbered style, keyed by the style id the file spells, and the levels of each list
 ambre-docx | src/write/styles.rs | crate::write::styles | styles(lists) | param | &crate::write::style_lists::StyleLists	foreign-api	the list of each numbered style, keyed by the style id the file spells
 ambre-odt | src/write/styles.rs | crate::write::styles | list_style(name) | param | &str	foreign-api	the style:name of a list style, as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | odf_name() | ret | std::borrow::Cow<'_,str>	foreign-api	the style:name of a style, as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | odf_name(id) | param | &str	foreign-api	the Word style id the model names a style by
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | file_id() | ret | Option<String>	foreign-api	the style id a file names a style by, as the format spells it
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | heading_number() | ret | &'static str	foreign-api	the digit of a heading level in a Word style id
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | role_id() | ret | String	foreign-api	the style id Word gives the style of a role
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | role_name() | ret | String	foreign-api	the name Word gives the style of a role

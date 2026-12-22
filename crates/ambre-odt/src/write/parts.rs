@@ -103,7 +103,11 @@ pub fn write_parts(document: &WordDocument) -> WrittenParts {
     styles.open("office:document-styles", &root_attrs());
     styles.open("office:styles", &[]);
     for (name, xml) in NAMED_STYLES {
-        if !document.styles.iter().any(|style| style.id == name) {
+        if !document
+            .styles
+            .iter()
+            .any(|style| super::styles::odf_name(&style.id) == name)
+        {
             styles.raw(xml);
         }
     }

@@ -126,6 +126,42 @@ fn a_numbered_style_reads_back_with_its_numbering() {
     assert_eq!(decoded.document, document.renumbered());
 }
 
+/// `PROSE-STYLE-037`: a style under the Word id of a role leaves under the
+/// OpenDocument name of that role. It replaces the writer's own, and the
+/// heading names it.
+#[test]
+fn a_style_in_the_place_of_a_role_takes_the_odf_name_of_the_role() {
+    let document = WordDocument {
+        styles: vec![WordStyle {
+            paragraph: ParagraphFormat {
+                space_after: Some(PrintLength::<Pt>::new(30.0)),
+                ..ParagraphFormat::default()
+            },
+            ..style("Heading1", WordStyleKind::Paragraph)
+        }],
+        body: vec![Block::Paragraph(Paragraph {
+            role: ParagraphRole::Heading(Bounded::new(1).expect("a level")),
+            inlines: vec![Inline::Run(Run::plain("Head"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let bytes = ambre_odt::write(&document).expect("writes");
+    let decoded = ambre_odt::read(bytes.as_bytes()).expect("reads");
+    let ids: Vec<&str> = decoded
+        .document
+        .styles
+        .iter()
+        .map(|style| style.id.as_str())
+        .collect();
+    assert_eq!(ids, ["Heading_20_1"]);
+    let named = decoded.document.body.first().and_then(|block| match block {
+        Block::Paragraph(paragraph) => paragraph.style.as_ref().map(|s| s.as_str().to_owned()),
+        Block::Table(_) => None,
+    });
+    assert_eq!(named.as_deref(), Some("Heading_20_1"));
+}
+
 /// `PROSE-IO-145`: a style the text names inside a note alone stays out of
 /// the list, and the note's paragraph names none. The form keeps the runs of
 /// a note alone.

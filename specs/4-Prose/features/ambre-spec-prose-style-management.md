@@ -57,7 +57,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-034` | `IO` | A style a user made MUST read back from an OpenDocument export with its name, its parent, its next style and its fields. | this spec section 3, the files; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-144`) | `ambre_prose::logic::interop::apply::style_files_tests::a_style_a_user_made_reads_back_with_its_parent_next_and_fields` -- host, both formats through the codec and back; `ambre_odt::tests::styles::the_next_style_a_style_names_reads_back_with_it` -- host, the codec alone | none | verified |
 | `PROSE-STYLE-035` | `IO` | A paragraph style that carries a numbering MUST read back from a Word export with that numbering. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_numbered_style_reads_back_with_its_numbering` -- host, both formats through the codec and back; `ambre_docx::tests::style_numbering::a_numbered_style_reads_back_with_its_numbering` -- host, the codec alone | none | verified |
 | `PROSE-STYLE-036` | `IO` | A paragraph style that carries a numbering MUST read back from an OpenDocument export with that numbering. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_numbered_style_reads_back_with_its_numbering` -- host, both formats through the codec and back; `ambre_odt::tests::styles::a_numbered_style_reads_back_with_its_numbering` -- host, the codec alone | none | verified |
-| `PROSE-STYLE-037` | `IO` | An edited built-in MUST read back from an OpenDocument export as a style that takes the place of that built-in. | this spec section 3, the files; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-147`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-037` | `IO` | An edited built-in MUST read back from an OpenDocument export as a style that takes the place of that built-in. | this spec section 3, the files; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-147`) | `ambre_prose::logic::interop::apply::style_files_tests::an_edited_built_in_reads_back_in_the_place_of_its_built_in` -- host, both formats through the codec and back; `ambre_prose::logic::interop::apply::export_styles::tests::a_style_leaves_under_the_id_of_its_role_or_of_its_live_parent` -- host, the ids; `ambre_odt::tests::styles::a_style_in_the_place_of_a_role_takes_the_odf_name_of_the_role` -- host, the codec alone | none | verified |
 | `PROSE-STYLE-038` | `IO` | A Word or an OpenDocument import MUST land the next style that each style of the file names. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_style_a_user_made_reads_back_with_its_parent_next_and_fields` -- host, both formats through the codec and back; `ambre_odt::tests::styles::the_next_style_a_style_names_reads_back_with_it` -- host, the codec alone | none | verified |
 | `PROSE-STYLE-039` | `IO` | A paragraph style of a Word or an OpenDocument file that numbers its paragraphs MUST land as a paragraph style that carries that numbering. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_numbered_style_reads_back_with_its_numbering` -- host, both formats through the codec and back | none | verified |
 
@@ -142,7 +142,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 78 `verified`, 1 `unimplemented`. Every row is unbuilt and lands with its Story.
+* **Verification.** 79 `verified`. Every row is unbuilt and lands with its Story.
 
 ---
 
@@ -249,6 +249,7 @@ carries a clear that removes that one property (`PROSE-STYLE-075`).
 | the parent | `w:basedOn` | `style:parent-style-name` |
 | the numbering | `w:numPr` in the `w:pPr` of the style | `style:list-style-name` |
 | a deleted style | not written; its paragraphs leave under the style they resolve to | the same |
+| an edited built-in | the id of its role: `Normal`, `Heading1`, `Quote`, `SourceCode` | the name of its role: `Standard`, `Heading_20_1`, `Quotations`, `Preformatted_20_Text` |
 
 **The commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md
 section 3`). Shapes alone:

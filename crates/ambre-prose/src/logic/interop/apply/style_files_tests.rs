@@ -223,3 +223,38 @@ fn a_numbered_style_reads_back_with_its_numbering() {
         assert_eq!(named_styles(&again), before, "{import_as:?}");
     }
 }
+
+/// `PROSE-STYLE-037`: an edited built-in reads back from an OpenDocument
+/// file, and from a Word file, as a style in the place of that built-in.
+/// The heading reads its fields again.
+#[test]
+fn an_edited_built_in_reads_back_in_the_place_of_its_built_in() {
+    use crate::logic::document::BuiltInStyle;
+    use crate::message::{HeadingLevel, ParagraphKind, ParagraphStyle, StyleEdit, StyleId};
+    let after = Some(ambre_core::PrintLength::new(30.0));
+    for (export_as, import_as) in formats() {
+        let (mut state, _, _, anchor, _) = fresh();
+        state.set_user_id(ALICE);
+        state.handle_command(ProseCommand::SetSelectionKind {
+            anchor,
+            focus: anchor,
+            kind: ParagraphKind::Heading(HeadingLevel::H1),
+        });
+        state.handle_command(ProseCommand::EditStyle {
+            style: StyleId::new(BuiltInStyle::Heading(HeadingLevel::H1).name().to_owned()),
+            edit: StyleEdit::SetParagraph(ParagraphStyle {
+                space_after: after,
+                ..ParagraphStyle::default()
+            }),
+        });
+        let again = imported(export(&mut state, export_as), import_as);
+        let sheet = read_sheet(&again.doc, &again.roots);
+        let heading = BuiltInStyle::Heading(HeadingLevel::H1);
+        let placed = sheet
+            .override_of(heading)
+            .expect("an entry takes its place");
+        assert_eq!(placed.paragraph.space_after, after, "{import_as:?}");
+        let reads = sheet.paragraph_of(&StyleId::new(heading.name().to_owned()));
+        assert_eq!(reads.space_after, after, "{import_as:?}");
+    }
+}

@@ -9,6 +9,7 @@ use ambre_docx::model::{
     WordStyleKind,
 };
 
+use crate::write::parts::HEADINGS;
 use crate::xml::XmlWriter;
 
 /// The kind and the marker of one level of a list, as its first paragraph
@@ -201,6 +202,23 @@ fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Optio
     xml.close("text:list-style");
 }
 
+/// The ODF name of the style a model names by `id`. A Word role id becomes
+/// the name OpenDocument gives that role. So a style in the place of a role
+/// replaces the writer's own. Any other id is its own name.
+pub(super) fn odf_name(id: &str) -> std::borrow::Cow<'_, str> {
+    let heading = id
+        .strip_prefix("Heading")
+        .and_then(|level| level.parse::<usize>().ok())
+        .and_then(|level| HEADINGS.get(level.checked_sub(1)?));
+    match (id, heading) {
+        (_, Some(name)) => std::borrow::Cow::Borrowed(name),
+        ("Normal", _) => std::borrow::Cow::Borrowed("Standard"),
+        ("Quote", _) => std::borrow::Cow::Borrowed("Quotations"),
+        ("SourceCode", _) => std::borrow::Cow::Borrowed("Preformatted_20_Text"),
+        _ => std::borrow::Cow::Borrowed(id),
+    }
+}
+
 /// The named styles of `document`, each with its parent, its paragraph
 /// fields and its run format, as `office:styles` holds them.
 pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
@@ -209,15 +227,18 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
             WordStyleKind::Paragraph => "paragraph",
             WordStyleKind::Character => "text",
         };
+        let name = odf_name(&style.id);
+        let parent = style.based_on.as_deref().map(odf_name);
+        let next = style.next.as_deref().map(odf_name);
         let mut attrs = vec![
-            ("style:name", style.id.as_str()),
+            ("style:name", name.as_ref()),
             ("style:display-name", style.name.as_str()),
             ("style:family", family),
         ];
-        if let Some(parent) = &style.based_on {
+        if let Some(parent) = &parent {
             attrs.push(("style:parent-style-name", parent));
         }
-        if let Some(next) = &style.next {
+        if let Some(next) = &next {
             attrs.push(("style:next-style-name", next));
         }
         let list = style.numbering.map(|kind| {

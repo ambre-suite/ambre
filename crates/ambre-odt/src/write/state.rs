@@ -173,10 +173,10 @@ impl<'a> Writer<'a> {
         };
         // The file's own style wins over the style of the role, so a style
         // of the file reaches its paragraphs again.
-        let parent = paragraph
-            .style
-            .as_ref()
-            .map_or_else(|| role.to_owned(), |style| style.as_str().to_owned());
+        let parent = paragraph.style.as_ref().map_or_else(
+            || role.to_owned(),
+            |style| super::styles::odf_name(style.as_str()).into_owned(),
+        );
         let mut pieces: Vec<(Option<BreakKind>, &[Inline])> = Vec::new();
         let mut before = None;
         let mut start = 0;
