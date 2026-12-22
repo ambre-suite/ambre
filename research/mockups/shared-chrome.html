@@ -357,6 +357,18 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .rulecard .what{flex:1;min-width:0}
 .rulecard .what small{display:block;color:var(--faint);font-size:11.5px}
 .info{display:inline-grid;place-items:center;width:14px;height:14px;font-size:12px;color:var(--faint);cursor:help;vertical-align:-1px}
+.lrow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:13px;cursor:default}
+.lrow:hover,.lrow:focus-within{background:var(--sunken)}
+.lrow.on{color:var(--accent)}
+.lrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .pv{width:26px;height:18px;border-radius:4px;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.lrow .ops{display:flex;gap:2px;visibility:hidden}
+.lrow:hover .ops,.lrow:focus-within .ops,.phone-frame .lrow .ops{visibility:visible}
+@media (hover:none){.lrow .ops{visibility:visible}}
+.subh{margin:12px 0 4px;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.addrow{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;border-top:1px solid var(--line);font-size:12.5px}
+.addrow button{color:var(--muted)}
+.addrow button:hover{color:var(--accent)}
 details.adv{margin-top:10px}
 details.adv summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 .sheet.inview{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -497,7 +509,7 @@ select.field{appearance:auto;width:100%;font:inherit}
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
-  <div class="banner" role="note"><b>Data tools (Trame).</b> Three sections of the context panel, folded by default, after Sort and filter: <b>Data validation</b>, <b>Conditional formatting</b> and <b>Filter views</b>. The context menu and the palette reach the first two; the palette also saves and leaves a view. The control <code>Data tools</code> draws the two states of the canvas. <code>List on a cell</code> puts the active cell on G2, which a list rule covers: the cell shows its arrow, and the list opens under it. <code>In a filter view</code> shows a saved view opened by this user, as Sheets draws one: the headers and the frame of the sheet take a tint, and a slim bar names the view, opens its menu (rename, duplicate, delete) and closes it with ✕. The rows it hides are gone for this user alone, and a total still counts what the shared filter counts. The panel carries labels only: each explanation sits in the tooltip of an ⓘ, and the 10,000-cell cap of a list range shows as the error of a range above it. The behaviour on an invalid entry folds under Advanced options. A conditional format picks a preset style, or Custom… for the controls, and lists the rules of the selection or of the whole sheet. Saved views are part of the workbook: every member sees the list, and an editor saves, renames and deletes them, each an undoable change. Which view is open stays with each user and changes nothing for others. <code>A reader's views</code> draws a member who cannot write: the list without its edit buttons, and <code>Open a temporary view</code>, which filters for this user until they leave and saves nothing. A rule of validation offers the six kinds the engine stores: a list, a list from a range, a number range, a whole-number range, a text length and a date range. The pattern and the custom formula wait for the second pass. A conditional format offers the kinds the engine stores; colour scales, data bars and top-N wait.</div>
+  <div class="banner" role="note"><b>Data tools (Trame).</b> Three sections of the context panel, folded by default, after Sort and filter: <b>Data validation</b>, <b>Conditional formatting</b> and <b>Filter views</b>. The context menu and the palette reach the first two; the palette also saves and leaves a view. The control <code>Data tools</code> draws the two states of the canvas. <code>List on a cell</code> puts the active cell on G2, which a list rule covers: the cell shows its arrow, and the list opens under it. <code>In a filter view</code> shows a saved view opened by this user, as Sheets draws one: the headers and the frame of the sheet take a tint, and a slim bar names the view, opens its menu (rename, duplicate, delete) and closes it with ✕. The rows it hides are gone for this user alone, and a total still counts what the shared filter counts. For a selection, the views sit under the filter controls in Sort and filter. Data validation, Conditional formatting and Comments show only when the selection holds a rule or a thread; a last row before Sheet, <code>+ Validation · + Conditional formatting · + Comment</code>, opens the empty section. Sheet and Print stay last and folded; a click on the sheet tab opens them. The panel carries labels only: each explanation sits in the tooltip of an ⓘ, and the 10,000-cell cap of a list range shows as the error of a range above it. The behaviour on an invalid entry folds under Advanced options. A conditional format picks a preset style, or Custom… for the controls, and lists the rules of the selection or of the whole sheet. Saved views are part of the workbook: every member sees the list, and an editor saves, renames and deletes them, each an undoable change. Which view is open stays with each user and changes nothing for others. <code>A reader's views</code> draws a member who cannot write: the list without its edit buttons, and <code>Open a temporary view</code>, which filters for this user until they leave and saves nothing. A rule of validation offers the six kinds the engine stores: a list, a list from a range, a number range, a whole-number range, a text length and a date range. The pattern and the custom formula wait for the second pass. A conditional format offers the kinds the engine stores; colour scales, data bars and top-N wait.</div>
   <div class="banner" role="note"><b>Version history.</b> The Ambre menu draws the target state: the entry opens the history. The app shows the entry disabled until its Story ships (<code>specs/ambre-roadmap.md</code>).</div>
   <div class="banner" role="note" id="lim-note" hidden></div>
   <div class="stage" id="stage"></div>
@@ -596,7 +608,7 @@ const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,grid:true,heads:true,snap:false},
-  phoneSheet:null,kb:true,folds:{},lim:"none",data:"none",vkind:"list",cfscope:"sel",cfstyle:"red",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
+  phoneSheet:null,kb:true,folds:{},lim:"none",data:"none",vkind:"list",cfscope:"sel",cfstyle:"red",add:{},docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
@@ -711,7 +723,7 @@ const APP={
   near:["bold","fill",["numfmt",0,1],"|","merge","sort"],
   ctx:["rowup","rowdn","colins","rowdel","coldel","|","sort","sortd","filter","merge","|","validate","condfmt"],
   tools:["fx","chart","pimage","addcomment"],
-  stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 12,580</span><span class="stat">Average 1,048.33</span>`:""}`,
+  stats:()=>`<div class="tabs"><span class="tab on" data-act="sheettab" title="Opens the sheet and print settings in the panel" style="cursor:pointer">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 12,580</span><span class="stat">Average 1,048.33</span>`:""}`,
   views:[["grid","grid","Gridlines"],["heads","table","Headers"]],
   selTitle:"Cells",selCtx:"B2:D5 · 12 cells",docTitle:"Cell B2",docCtx:"sheet “Expenses”",
   /* one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
@@ -719,8 +731,8 @@ const APP={
   sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}${iconBtn("grp","")}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
    +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec(tr("rows"),rowsCols(),true,"Rows and columns")
-   +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
-   +validationSec(range)+condFmtSec(range)+filterViewSec()
+   +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"])+filterViewBlock(),!(S.data==="view"||S.data==="reader"),"Sort and filter")
+   +(hasRule(range)?validationSec(range):"")+(hasCf(range)?condFmtSec(range):"")+(S.add.comment?commentSec():"")+addRow(range)
    +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
    +sec("Print",row("Paper",field("A4 ▾"))+row("Orientation",segIcons("Orientation",["portrait","landscape"],"portrait"))+row("Margins",field("Normal ▾")),true),
   selPanel:()=>APP.trame.sheetPanel(true),
@@ -749,7 +761,16 @@ const VKINDS=[["list","List of values"],["listrange","List from a range"],["numb
 const pick=(label,opts,on)=>`<div class="chips" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button class="chip${v===on?" on":""}" aria-pressed="${v===on}">${t}</button>`).join("")}</div>`;
 const sw=c=>`<span class="sw" style="background:${c}"></span>`;
 /* labels only, as Sheets: an explanation lives in the tooltip of an (i) beside its label */
-const info=t=>`<span class="info" tabindex="0" role="img" aria-label="${t}" title="${t}">ⓘ</span>`;
+/* inside a section head (a button) the mark is not focusable: the head carries the text as its description */
+const info=(t,inHead)=>`<span class="info"${inHead?"":` tabindex="0"`} role="img" aria-label="${t}" title="${t}">ⓘ</span>`;
+/* a section of data shows only when the selection holds one; the "+" row opens it empty. Here a list rule covers G2:G6, a format C2:E6 */
+const hasRule=range=>S.data==="list"||!!S.add.validation;
+const hasCf=range=>range||!!S.add.cf;
+function addRow(range){
+  const it=[[!hasRule(range),"validation","Validation"],[!hasCf(range),"cf","Conditional formatting"],[!S.add.comment,"comment","Comment"]].filter(x=>x[0]);
+  return it.length?`<div class="addrow">${it.map(([,k,t])=>`<button data-act="addsec" data-k="${k}">+ ${t}</button>`).join("")}</div>`:"";
+}
+function commentSec(){return sec("Comments",field(`<span style="color:var(--faint)">Add a comment…</span>`),false,"Comments");}
 /* one rule per range; the kind picks the fields below it; the behaviour on an invalid entry folds under Advanced options */
 function validationSec(range){
   const k=S.vkind, at=S.data==="list"?"G2:G6":range?"B2:D5":"B2";
@@ -761,44 +782,47 @@ function validationSec(range){
     length:`<div class="grid2">${mini("Fewest characters","1")}${mini("Most characters","40")}</div>`,
     date:`<div class="grid2">${mini("From","01/01/2027")}${mini("To","31/12/2027")}</div>`
   }[k];
-  return sec("Data validation",
+  return sec(`Data validation ${info("A paste, a fill and a replace obey the rule. A collaborator's edit stays, and you are told it breaks the rule.",true)}`,
     row("Applies to",field(at))
-    +row(`Rule ${info("A paste, a fill and a replace obey the rule. A collaborator's edit stays, and you are told it breaks the rule.")}`,`<select class="field" data-vkind aria-label="Kind of rule">${VKINDS.map(([v,t])=>`<option value="${v}"${v===k?" selected":""}>${t}</option>`).join("")}</select>`)
+    +row("Rule",`<select class="field" data-vkind aria-label="Kind of rule">${VKINDS.map(([v,t])=>`<option value="${v}"${v===k?" selected":""}>${t}</option>`).join("")}</select>`)
     +fields
     +`<details class="adv"><summary>Advanced options</summary>`
       +row("If invalid",pick("If invalid",[["reject","Reject"],["warn","Warn"],["info","Inform"]],"reject"))
       +row("Help text",field(`<span style="color:var(--faint)">Choose Paid, Due or Late</span>`))
     +`</details>`
-    +acts(["vremove"]),S.data!=="list","Data validation");
+    +acts(["vremove"]),false,"Data validation");
 }
 /* Excel's presets, then Custom… which shows the controls */
 const CFSTYLES=[["red","Light red fill, dark red text","background:#fde2df;color:#9c1c12"],["yellow","Yellow fill, dark yellow text","background:#fff3a8;color:#7a5d00"],
   ["green","Green fill, dark green text","background:#dff0e3;color:#1f6b35"],["redtext","Red text","color:#b42318"],["bold","Bold","font-weight:700"],["custom","Custom…",""]];
+/* a rule is one line: its style chip and its condition; the range is in the tooltip, the delete shows on hover or focus */
+const lrow=(lead,name,tip,ops,on)=>`<div class="lrow${on?" on":""}" tabindex="0" title="${tip}">${lead}<span class="nm">${name}</span><span class="ops">${ops}</span></div>`;
 /* Excel's Manage Rules: the rules of the selection by default, or of the whole sheet */
 function condFmtSec(range){
-  const card=(pv,what,where,on)=>`<div class="rulecard${on?" on":""}"><span class="pv" style="${pv}">Aa</span><span class="what">${what}<small>${where}</small></span>${iconBtn("cfremove","")}</div>`;
   const all=S.cfscope==="sheet";
   const st=CFSTYLES.find(x=>x[0]===S.cfstyle);
+  const chip=css=>`<span class="pv" style="${css}">Aa</span>`;
   return sec("Conditional formatting",
     row("Rules for",`<select class="field" data-cfscope aria-label="Rules for"><option value="sel"${all?"":" selected"}>Selection</option><option value="sheet"${all?" selected":""}>This sheet</option></select>`)
-    +card(st[2]||"background:#fde2df;color:#9c1c12","Value greater than 1,000","B2:E6",true)
-    +(all?card("color:#b42318","Formula =F2&gt;AVERAGE(F2:F6)","F2:F6",false):"")
-    +row("Applies to",field(range?"B2:D5":"B2:E6"))
+    +`<div style="margin-top:6px">`
+    +lrow(chip(st[2]||"background:#fde2df;color:#9c1c12"),"Value greater than 1,000","Applies to C2:E6",iconBtn("cfremove",""),true)
+    +(all?lrow(chip("color:#b42318"),"Formula =F2&gt;AVERAGE(F2:F6)","Applies to F2:F6",iconBtn("cfremove",""),false):"")
+    +`</div>`
+    +row("Applies to",field(range?"B2:D5":"C2:E6"))
     +row("Condition",`<select class="field" aria-label="Condition">${["Greater than","Less than","Between","Equal to","Text contains","Text starts with","Is empty","Is not empty","Is an error","Formula is"].map((t,i)=>`<option${i===0?" selected":""}>${t}</option>`).join("")}</select>`)
     +row("Value",field("1000"))
     +row("Style",`<select class="field" data-cfstyle aria-label="Style">${CFSTYLES.map(([v,t])=>`<option value="${v}"${v===S.cfstyle?" selected":""}>${t}</option>`).join("")}</select>`)
     +(S.cfstyle==="custom"?row("Fill",`<div class="chips">${sw("#fde2df")}${sw("#dff0e3")}${sw("#dbe9f7")}${sw("#fff3a8")}${sw("transparent")}</div>`)+row("Text",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("tcolor")}</div>`):"")
-    +acts(["cfadd"]),true,"Conditional formatting");
+    +acts(["cfadd"]),false,"Conditional formatting");
 }
-/* saved views belong to the workbook; which one is open belongs to each user. A reader opens them and may filter for themselves */
-function filterViewSec(){
+/* the views sit under the filter controls: saved views belong to the workbook, the open one to each user; a reader opens them and may filter for themselves */
+function filterViewBlock(){
   const inView=S.data==="view", reader=S.data==="reader";
-  const item=(name,what,on)=>`<div class="rulecard${on?" on":""}"><span class="pv" style="color:var(--accent)">${ic(on?"check2":"filter")}</span><span class="what">${name}<small>${what}</small></span>${reader?"":iconBtn("fvrename","")+iconBtn("fvdelete","")}</div>`;
-  return sec("Filter views",
-    row(`Views ${info("Saved views are part of the workbook. The view you open is yours alone and changes nothing for others.")}`,"")
-    +item("Large items","Total greater than 2,000",inView)
-    +item("Workshops only","Item equal to Workshops",false)
-    +acts(reader?["fvtemp"]:inView?["fvleave","fvsave"]:["fvsave"]),!(inView||reader),"Filter views");
+  const ops=reader?"":iconBtn("fvrename","")+iconBtn("fvdelete","");
+  return `<div class="subh">Filter views ${info("Saved views are part of the workbook. The view you open is yours alone and changes nothing for others.")}</div>`
+    +lrow(ic(inView?"check2":"filter"),"Large items","Total greater than 2,000",ops,inView)
+    +lrow(ic("filter"),"Workshops only","Item equal to Workshops",ops,false)
+    +acts(reader?["fvtemp"]:inView?["fvleave","fvsave"]:["fvsave"]);
 }
 /* the head of the panel: a multiple selection of Toile names its count */
 const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
@@ -1099,7 +1123,7 @@ function trameCanvas(phone){
     const gap=fvHidden.includes(r-1), on=r===2;
     h+=`<tr class="${r===1||r===7?"h":""}" style="height:${rh}px">${S.view.heads?`<th class="${on?"hd-on":""}${gap?" gap":""}">${r}</th>`:""}`;
     cols.forEach((c,ci)=>{let v=(data[r-1]||[])[ci]||"";if(c==="G"&&r<=6)v=status[r-1];
-      const cf=r>1&&r<7&&ci>=1&&ci<=4&&num(v)>1000?" cf":r>1&&r<7&&ci===5&&num(v)>3780?" cf2":"";
+      const cf=r>1&&r<7&&ci>=2&&ci<=4&&num(v)>1000?" cf":r>1&&r<7&&ci===5&&num(v)>3780?" cf2":"";
       h+=`<td class="${ci>0&&c!=="G"?"n":""}${cf}" style="position:relative;${S.view.grid?"":"border-color:transparent"}">${v}${list&&c==="G"&&r===2?`<span class="vdrop" aria-hidden="true">${ic("chev")}</span>`:""}</td>`;});
     h+=`</tr>`;
   }
@@ -1313,7 +1337,7 @@ function runCtx(label,clip){
 document.getElementById("seg-lim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   S.lim=b.dataset.v;S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.pop=null;S.pageView=false;
   S.menu=S.lim==="cap"||S.lim==="room"||S.lim==="full"?"account":null;render();});
-seg("seg-data",v=>{S.data=v;if(v==="list")S.sel=false;});
+seg("seg-data",v=>{S.data=v;S.add={};if(v==="list")S.sel=false;});
 stage.addEventListener("change",e=>{const t=e.target;
   if(t.closest("[data-vkind]"))S.vkind=t.value;else if(t.closest("[data-cfscope]"))S.cfscope=t.value;else if(t.closest("[data-cfstyle]"))S.cfstyle=t.value;else return;render();});
 seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.caret=v==="caret";S.kb=true;});
@@ -1340,6 +1364,8 @@ stage.addEventListener("click",e=>{
     if(act==="closepal"&&t.closest(".palette"))return;
     if(act==="pagesetup"){pageSetup();return;}
     if(act==="pop"){S.pop=S.pop===a.dataset.pop?null:a.dataset.pop;render();return;}
+    if(act==="addsec"){S.add[a.dataset.k]=true;render();return;}
+    if(act==="sheettab"){S.folds["trame:Sheet"]=false;S.folds["trame:Print"]=false;render();const pb=document.querySelector(".panel-body");if(pb)pb.scrollTop=pb.scrollHeight;return;}
     if(act==="fold"){const k=a.dataset.sec;const cur=k in S.folds?S.folds[k]:a.dataset.def==="1";S.folds[k]=!cur;render();return;}
     if(act==="panel")S.panel=!S.panel;
     else if(act==="palette"){S.palette=true;S.q="";S.hl=0;S.menu=null;}
