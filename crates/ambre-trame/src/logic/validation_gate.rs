@@ -15,7 +15,7 @@ use crate::logic::formula::types::{RangeDep, SheetQualifier};
 use crate::message::{ValidationKind, ValidationOnInvalid, literal_of};
 use std::cell::OnceCell;
 
-/// The most cells the range of a `ListRange` rule covers (`TRAME-FEAT-110`).
+/// The most cells the range of a `ListRange` rule covers (`TRAME-FEAT-086`).
 /// A test reads every one of them, once per batch of writes.
 pub(super) const LIST_RANGE_MAX_CELLS: u64 = 10_000;
 
@@ -109,8 +109,8 @@ impl TrameState {
 
     /// Judge one cell of a paste, a fill or a replace-all, and say whether
     /// to write it. A `Reject` rule keeps the cell as it was and records the
-    /// refusal (`TRAME-FEAT-105`). A `Warn` rule writes it, and the first
-    /// warning of the batch is kept (`TRAME-FEAT-106`).
+    /// refusal (`TRAME-FEAT-081`). A `Warn` rule writes it, and the first
+    /// warning of the batch is kept (`TRAME-FEAT-082`).
     pub(super) fn pass_gate(&mut self, gate: &Gate, at: CellPos, text: &str) -> bool {
         if gate.is_open() {
             return true;
@@ -132,7 +132,7 @@ impl TrameState {
     }
 
     /// The values the cells of `range` on `sheet` show, as the engine
-    /// computes them, blanks left out (`TRAME-FEAT-108`).
+    /// computes them, blanks left out (`TRAME-FEAT-084`).
     pub(super) fn list_values(&self, sheet: &Id<Sheet>, range: CellRect) -> Vec<CellValue> {
         let indices = self.engine_indices();
         let ctx = super::formula_ctx::TrameCtx {
@@ -150,9 +150,9 @@ impl TrameState {
     }
 
     /// The canonical text a `ListRange` rule stores: the reference with its
-    /// sheet id and the lines of both corners (`TRAME-FEAT-109`). `None` for
+    /// sheet id and the lines of both corners (`TRAME-FEAT-085`). `None` for
     /// a sheet no tab carries or a range past `LIST_RANGE_MAX_CELLS`
-    /// (`TRAME-FEAT-110`).
+    /// (`TRAME-FEAT-086`).
     pub(super) fn list_source(&self, sheet: &Id<Sheet>, range: CellRect) -> Option<String> {
         let cells = u64::from(range.row_count().get()) * u64::from(range.col_count().get());
         if !self.engine_sheet_by_id.contains_key(sheet) || cells > LIST_RANGE_MAX_CELLS {

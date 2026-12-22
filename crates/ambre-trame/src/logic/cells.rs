@@ -537,7 +537,7 @@ impl TrameState {
         let spent = refusals.contains(&WriteRefusal::IdsExhausted);
         let unwritten_lines = refusals.contains(&WriteRefusal::Unwritten);
         let past_largest = refusals.contains(&WriteRefusal::PastLargestNumber);
-        // The first cell a rule refused names that rule (`TRAME-FEAT-105`).
+        // The first cell a rule refused names that rule (`TRAME-FEAT-081`).
         let invalid = refusals.iter().find_map(|r| match r {
             WriteRefusal::Invalid { at, message } => Some(TrameEvent::ValidationError {
                 version: self.served_version,

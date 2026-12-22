@@ -145,6 +145,7 @@ impl TrameState {
                 self.finish_cell_writes()
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
+            TrameCommand::SetCellLink { link } => self.set_cell_link(link),
             TrameCommand::ScrollViewport {
                 version,
                 row_start,
@@ -202,6 +203,9 @@ impl TrameState {
                     self.sheet_list_sent = true;
                     display.push(self.sheet_list_event());
                 }
+                // A sort, a move, a sheet switch or a peer's change moves
+                // the threads with the window it refreshes (`TRAME-UI-223`).
+                display.extend(self.sheet_comments_if_moved());
                 TrameOutcome::display_only(display)
             }
             TrameCommand::InsertRow { at } => self.insert_axis(at),
@@ -268,6 +272,14 @@ impl TrameState {
             TrameCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
             TrameCommand::SetPageSetup { sheet_id, patch } => self.set_page_setup(sheet_id, patch),
             TrameCommand::Freeze(intent) => self.freeze(intent),
+            TrameCommand::AddComment { text, now } => self.add_comment(&text, now),
+            TrameCommand::ReplyComment { thread, text, now } => {
+                self.reply_comment(&thread, &text, now)
+            }
+            TrameCommand::SetCommentState { thread, state } => {
+                self.set_comment_state(&thread, state)
+            }
+            TrameCommand::DeleteComment { thread } => self.delete_comment(&thread),
             TrameCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
             TrameCommand::MoveSheet { sheet_id, to_index } => self.move_sheet(&sheet_id, to_index),
             TrameCommand::DeleteSheet { sheet_id } => self.delete_sheet(&sheet_id),
@@ -611,6 +623,8 @@ impl TrameState {
         let lines = self.sheet_lines();
         // The forms this reader sees, read once for the window.
         let forms = self.shown_forms();
+        // The link map, reached once for the window (`trame-cell-links`).
+        let links = self.links_map(&self.active_sheet);
         // The conditional formats that meet the window, each parsed once.
         let conditions = self.cond_tests(window);
 
@@ -674,6 +688,11 @@ impl TrameState {
                 is_merged: Merge::from_bool(merge_span.is_some() || is_covered),
                 merge_span,
                 is_filtered: RowFilter::from_bool(self.hidden_rows.contains(&row)),
+                link: if is_covered {
+                    None
+                } else {
+                    Self::link_in(&links, &self.index, at)
+                },
             });
         }
         cells

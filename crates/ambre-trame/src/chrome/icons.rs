@@ -38,6 +38,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "sort-descending" => SORT_DESCENDING,
         "sort" => SORT_DESCENDING,
         "sort-variant" => icondata::LuArrowDownUp,
+        // The bubble Toile's comment tool draws (`TRAME-UI-225`).
+        "comment-outline" => icondata::LuMessageSquare,
         "filter" => icondata::LuFunnel,
         "filter-off" => icondata::LuFunnelX,
         "filter-plus" => icondata::LuFunnelPlus,
@@ -56,6 +58,9 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "export" => icondata::LuArrowDownToLine,
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
+        // The link of a cell: follow it, or take it off (`TRAME-UI-228`).
+        "open-in-new" => icondata::LuExternalLink,
+        "link-off" => icondata::LuUnlink,
         // The `+` of the tab strip, which Add a sheet shares.
         "plus" => icondata::LuPlus,
         _ => return None,

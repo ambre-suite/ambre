@@ -34,6 +34,8 @@ mod highlight;
 pub mod hit;
 /// The key, press and typed-text handlers of the view.
 pub mod input;
+/// The page in view, and the label at the bottom right of the canvas.
+pub mod page_label;
 /// The paint of the pages.
 pub mod paint;
 /// What the context panel of the page shows, and what its controls write.
@@ -70,7 +72,7 @@ pub use highlight::{Highlight, HighlightKind};
 mod paint_caret;
 /// The dashed outline of the margins of a sheet, while the ruler shows.
 mod paint_margins;
-/// The sheets of the pages and their soft shadow.
+/// The sheets of the pages and the line around them.
 mod paint_sheet;
 /// The layout the view holds and the scroll over its pages.
 mod scroll;

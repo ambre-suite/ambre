@@ -59,15 +59,15 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-017` | `POST` | Conditional formatting MUST apply every matching rule in ascending priority order, a higher rule winning a conflicting format, until a rule marked to stop matches. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TRAME-FEAT-018` | `POST` | A conditional format MUST produce a display-time override of the cell's style. | this spec section 3 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none`; `::each_rule_kind_matches_what_it_names`; `::the_first_rule_in_priority_draws_the_cell` -- the fill and the weight a viewport read draws, per kind, and through an update, a removal and an undo | none | verified |
 | `TRAME-FEAT-019` | `POST` | A `Formula` conditional rule MUST resolve its relative references from the cell being evaluated, not from the rule's anchor. | this spec section 3 | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- three rows, then again after a row inserted above them | none | verified |
-| `TRAME-376` | `POST` | A value write MUST repaint every cell a rule that reads another cell colours. | this spec section 3; `TRAME-FEAT-019` | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- the write to column A repaints the cell of column B its rule colours | none | verified |
-| `TRAME-377` | `FAIL` | Given a scale, a bar or a ranking, adding a conditional format MUST be refused with `RuleNotSupported`. | this spec section 3; section 6 | `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer_and_a_gradient_is_refused` -- no delta, and the refusal named | none | verified |
+| `TRAME-357` | `POST` | A value write MUST repaint every cell a rule that reads another cell colours. | this spec section 3; `TRAME-FEAT-019` | `ambre_trame::logic::tests::group18::a_formula_rule_reads_from_the_cell_tested` -- the write to column A repaints the cell of column B its rule colours | none | verified |
+| `TRAME-358` | `FAIL` | Given a scale, a bar or a ranking, adding a conditional format MUST be refused with `RuleNotSupported`. | this spec section 3; section 6 | `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer_and_a_gradient_is_refused` -- no delta, and the refusal named | none | verified |
 | `TRAME-FEAT-028` | `FRAME` | A conditional format MUST NOT change the cell's stored style. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none` -- the cell draws the rule's fill while the sheet holds no style register | none | verified |
 
 ### 1.4 Write a rule from the panel
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-252` | `OBS` | Each condition the panel offers MUST build the rule it names from as many values as it reads, and refuse a missing value. | this spec section 3; `TRAME-377` | `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows` | none | verified |
+| `TRAME-UI-252` | `OBS` | Each condition the panel offers MUST build the rule it names from as many values as it reads, and refuse a missing value. | this spec section 3; `TRAME-358` | `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows` | none | verified |
 | `TRAME-UI-253` | `OBS` | The panel MUST offer Excel's five style presets with Excel's colours, then Custom, and show a stored style as the preset it matches. | this spec section 3 | `ambre_trame::ui::data_tools::tests::a_preset_is_found_again_from_its_style` | none | verified |
 
 * **Budget.** none: a restyle is one LWW register write, and `ambre-spec-budgets.md`
@@ -217,7 +217,7 @@ formula is parsed once per pack.
 
 A write repaints the range it changed. That range widens to every
 rule whose result can move with another cell: a `Formula`, or an operand that is a formula
-(`TRAME-376`). A value change and the colour it triggers therefore reach the user in one frame. An
+(`TRAME-357`). A value change and the colour it triggers therefore reach the user in one frame. An
 added, updated or removed rule answers `CondFormatsUpdated`, a peer's rule re-fetches the window, and
 the UI holds no rule (`TRAME-UI-001`).
 
@@ -280,7 +280,7 @@ segments, because the shared surface carries no dash parameter.
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **The gradient kinds of a conditional format are unbuilt.** Colour scales, data bars and top-N
-  need a pass over the whole range rather than one cell. An add of one is refused (`TRAME-377`), and
+  need a pass over the whole range rather than one cell. An add of one is refused (`TRAME-358`), and
   they wait on "Data tools, second pass".
 * **A rule's cost grows with the rules over the window.** A pack tests each cell against each rule
   that covers it, and a formula operand compiles once per cell. No budget row holds it yet.

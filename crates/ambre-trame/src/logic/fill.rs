@@ -118,7 +118,7 @@ impl TrameState {
         // A source tiled by equal merged blocks (one block or a uniform grid of
         // them) fills block by block, not cell by cell. Every tile is re-merged
         // (Excel behaviour, `trame-autofill`).
-        // The rules are read once for the fill (`TRAME-FEAT-105`).
+        // The rules are read once for the fill (`TRAME-FEAT-081`).
         let gate = self.gate();
         if let Some(block) = self.merged_source_block(src) {
             return self.fill_merged(src, dest, mode, block, &gate);

@@ -357,7 +357,7 @@ impl TrameState {
 
     /// Hand the formula engine the rows the shared filter hides on every
     /// sheet, for the totals that skip them (`TRAME-061`). The marks are
-    /// document state, so every peer reads the same total (`TRAME-379`).
+    /// document state, so every peer reads the same total (`TRAME-360`).
     /// The sheet indices are built only when the marks changed, so a rebuild
     /// with no filter anywhere costs one read per sheet.
     pub(super) fn sync_engine_filter(&mut self) {

@@ -45,7 +45,7 @@ impl TrameState {
             }
         }
 
-        // The rules are read once for the paste (`TRAME-FEAT-105`).
+        // The rules are read once for the paste (`TRAME-FEAT-081`).
         let gate = self.gate();
         for cell in &payload.cells {
             let at = land(cell);

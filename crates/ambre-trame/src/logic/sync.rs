@@ -321,6 +321,7 @@ impl TrameState {
             return Vec::new();
         }
         let imported = self.take_imported();
+        let threads = self.moves_threads(&imported);
         let written = imported.cells_of(&self.active_sheet);
         let rules_moved = imported.rules_of(&self.active_sheet);
         let mut events = if self.carries(&imported) {
@@ -334,6 +335,11 @@ impl TrameState {
         if self.document_locale() != locale {
             events.push(self.locale_state_event());
             events.push(TrameEvent::DataReset);
+        }
+        // A peer's thread, or a peer's move of a commented line, reaches the
+        // view with the batch (`TRAME-UI-223`).
+        if threads {
+            events.push(self.sheet_comments_event());
         }
         // A peer's write stays applied whatever local rule it breaks, and
         // the reader is told (`TRAME-FEAT-022`, `TRAME-FEAT-050`).

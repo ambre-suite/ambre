@@ -7,6 +7,8 @@
 // the workbook, one slice of cells per pass. `xlsx_export` maps the workbook
 // back onto the model. No plaintext file ever reaches the relay (`ZK-001`).
 
+use super::comments::{ImportedNote, sheet_notes};
+use super::links::{ImportedLink, sheet_links};
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::functions::is_builtin;
@@ -122,8 +124,8 @@ pub(super) fn break_dangling(expr: Expr, live: &HashSet<Id<Sheet>>) -> Expr {
     }
 }
 
-/// How many units an import applies per call. A unit is one cell, one merge,
-/// one column width, one row height or one data validation.
+/// How many units an import applies per call. A unit is one cell, merge,
+/// column width, row height, note, link, validation or conditional format.
 pub enum XlsxUnits {}
 
 impl ambre_core::NarrowCount for XlsxUnits {
@@ -154,6 +156,10 @@ struct ImportSheet {
     merges: Vec<CellRect>,
     widths: Vec<(Pos<Col>, Px<Doc>)>,
     heights: Vec<(Pos<Row>, Px<Doc>)>,
+    /// The notes, each a thread to open on its cell (`TRAME-IO-111`).
+    notes: Vec<ImportedNote>,
+    /// The links, each an address to store on its cell (`TRAME-IO-114`).
+    links: Vec<ImportedLink>,
     validations: Vec<super::validations::Validation>,
     conditions: Vec<super::xlsx_conditions::ImportedCondition>,
 }
@@ -165,8 +171,9 @@ type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>)
 impl ImportSheet {
     fn units(&self) -> Count<XlsxUnits> {
         let lines = self.widths.len() + self.heights.len();
-        let rules = self.validations.len() + self.conditions.len();
-        Count::of(self.cells.len() + self.merges.len() + lines + rules)
+        let marks =
+            self.notes.len() + self.links.len() + self.validations.len() + self.conditions.len();
+        Count::of(self.cells.len() + self.merges.len() + lines + marks)
     }
 }
 
@@ -495,13 +502,15 @@ impl TrameState {
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
             let (validations, conditions) =
-                super::xlsx_rules::sheet_rules(sheet, &id, &name_to_id, &mut report);
+                xlsx_rules::sheet_rules(sheet, &id, &name_to_id, &mut report);
             sheets.push(ImportSheet {
                 id,
                 cells: cells.into_iter(),
                 merges,
                 widths,
                 heights,
+                notes: sheet_notes(&sheet.notes, &mut report),
+                links: sheet_links(&sheet.links, &mut report),
                 validations,
                 conditions,
             });
@@ -620,6 +629,7 @@ impl TrameState {
         }
         let refused = self.write_refusals.len();
         self.write_refusals.clear();
+        self.report_unwritten_marks(&mut job.report);
         job.report.record_count(
             TrameConstruct::RefusedCell,
             Outcome::Dropped,
@@ -721,20 +731,10 @@ impl TrameState {
                         .insert(&uid.to_key_part(), f64::from(height.get()));
                 }
             }
+            applied += self.import_notes(&mut sheet.notes, room - applied);
+            applied += self.import_links(&mut sheet.links, room - applied);
             let left = room - applied;
-            let rules: Vec<_> = sheet
-                .validations
-                .drain(..sheet.validations.len().min(left))
-                .collect();
-            applied += rules.len();
-            for rule in rules {
-                self.import_validation(rule);
-            }
-            let take = sheet.conditions.len().min(room - applied);
-            applied += take;
-            for rule in sheet.conditions.drain(..take) {
-                self.import_cond_format(rule);
-            }
+            applied += self.import_rules(&mut sheet.validations, &mut sheet.conditions, left);
             if sheet.units() == Count::ZERO {
                 self.rebuild_merges();
                 self.reseed_metrics();

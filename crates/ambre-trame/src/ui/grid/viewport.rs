@@ -223,6 +223,20 @@ impl TrameUiState {
         })
     }
 
+    /// Adopt the threads of the active sheet: each cell that holds an open
+    /// one takes a mark, and every other cell loses its mark
+    /// (`TRAME-UI-221`). A thread without a cell marks nothing.
+    pub fn on_sheet_comments(&mut self, threads: &[crate::message::CellThread]) {
+        let mut marks: Vec<CellPos> = threads
+            .iter()
+            .filter(|thread| !thread.state.is_resolved())
+            .filter_map(|thread| thread.at)
+            .collect();
+        marks.sort_unstable_by_key(|at| (at.row, at.col));
+        marks.dedup();
+        self.comment_marks = marks;
+    }
+
     /// Merge a `ViewportData` batch into the local cache.
     ///
     /// Older responses (stale version) are silently dropped.

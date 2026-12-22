@@ -23,14 +23,15 @@ use super::icons;
 use crate::ui::commands as registry;
 
 pub use crate::ui::commands::{
-    ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, DELETE_COLS, DELETE_ROWS, EXPORT_CSV,
-    FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
-    IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE,
-    INSERT_ROW_BELOW, ITALIC, MERGE, MERGE_ACROSS, MERGE_DOWN, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI,
-    SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE, ZOOM_TO_SELECTION, command_to_app,
+    ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COMMENT, COPY, CUT, DELETE_COLS, DELETE_ROWS,
+    EXPORT_CSV, FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV,
+    IMPORT_ODS, IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE,
+    INSERT_ROW_BELOW, ITALIC, MERGE, MERGE_ACROSS, MERGE_DOWN, OPEN_LINK, PALETTE, PASTE,
+    PASTE_PLAIN, REDO, REMOVE_LINK, REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC,
+    SORT_RANGE_DESC, SORT_RANGE_MULTI, SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE,
+    ZOOM_TO_SELECTION, command_to_app,
 };
-pub use crate::ui::grid::{CtxScope, MenuScope};
+pub use crate::ui::grid::{CtxScope, MenuLink, MenuScope};
 
 /// Bind Trame's command chords into the launcher's keymap.
 ///
@@ -67,6 +68,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::SelectRange { .. }
             | TrameEvent::MergeRejected { .. }
             | TrameEvent::MergeConflictDetected { .. }
+            | TrameEvent::SheetComments(_)
             | TrameEvent::SheetList { .. }
             | TrameEvent::LocaleState { .. }
             | TrameEvent::Error { .. }
@@ -228,6 +230,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::CellsChanged { .. }
         | TrameEvent::SelectRange { .. }
         | TrameEvent::UndoState { .. }
+        | TrameEvent::SheetComments(_)
         | TrameEvent::SheetList { .. }
         | TrameEvent::LocaleState { .. }
         | TrameEvent::EditTargetMoved { .. }
@@ -271,10 +274,15 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
 
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
 /// separated (`trame-context-menu`). `scope` and `filter` select the
-/// layout; see [`registry::context_layout`]. A cell or a header is always
+/// layout, and `link` the entries of a cell's link; see
+/// [`registry::context_layout`]. A cell or a header is always
 /// selected, so the menu ends on the note of a selection (`CHROME-355`).
-pub fn context_entries_for(scope: CtxScope, filter: super::SheetFilter) -> Vec<MenuEntry> {
-    registry::context_layout(scope, filter)
+pub fn context_entries_for(
+    scope: CtxScope,
+    filter: super::SheetFilter,
+    link: crate::ui::grid::MenuLink,
+) -> Vec<MenuEntry> {
+    registry::context_layout(scope, filter, link)
         .into_iter()
         .filter_map(entry)
         .chain([MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard)])
@@ -285,7 +293,11 @@ pub fn context_entries_for(scope: CtxScope, filter: super::SheetFilter) -> Vec<M
 /// the launcher's initial layout; a header right-click swaps in
 /// [`context_entries_for`] with the resolved scope and live filter state.
 pub fn context_entries() -> Vec<MenuEntry> {
-    context_entries_for(CtxScope::Cell, super::SheetFilter::Unfiltered)
+    context_entries_for(
+        CtxScope::Cell,
+        super::SheetFilter::Unfiltered,
+        crate::ui::grid::MenuLink::None,
+    )
 }
 
 /// The status-bar label for a Trame document.

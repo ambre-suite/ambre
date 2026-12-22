@@ -1,6 +1,6 @@
 // ambre-trame/src/logic/xlsx_rules_tests.rs
 // The mapping of a data validation between Excel's operators and Trame's
-// ranges, each way (`TRAME-IO-128` to `TRAME-IO-130`).
+// ranges, each way (`TRAME-IO-117` to `TRAME-IO-119`).
 
 use super::*;
 
@@ -28,7 +28,7 @@ fn placed(kind: ValidationKind) -> Validation {
     }
 }
 
-/// `TRAME-IO-128`: every operator Trame keeps maps onto a range, and maps
+/// `TRAME-IO-117`: every operator Trame keeps maps onto a range, and maps
 /// back onto itself.
 #[test]
 fn each_operator_maps_onto_a_range_and_back() {
@@ -49,7 +49,7 @@ fn each_operator_maps_onto_a_range_and_back() {
     }
 }
 
-/// `TRAME-IO-128`: a length holds whole characters, so a strict bound moves
+/// `TRAME-IO-117`: a length holds whole characters, so a strict bound moves
 /// to the next whole one, and a length no text has is dropped.
 #[test]
 fn a_length_bound_lands_on_whole_characters() {
@@ -61,7 +61,7 @@ fn a_length_bound_lands_on_whole_characters() {
     assert_eq!(length_range(cmp(CompareOp::Between, 4.0, 2.0)), None);
 }
 
-/// `TRAME-IO-130`: an exclusive range closed on both sides leaves as
+/// `TRAME-IO-119`: an exclusive range closed on both sides leaves as
 /// Excel's `between`, its ends admitted, and says so.
 #[test]
 fn an_exclusive_closed_range_leaves_with_its_ends_admitted() {
@@ -78,7 +78,7 @@ fn an_exclusive_closed_range_leaves_with_its_ends_admitted() {
     assert_eq!(fidelity, Fidelity::EndsAdmitted);
 }
 
-/// `TRAME-IO-139`: a date comparison maps onto a date range, a strict
+/// `TRAME-IO-125`: a date comparison maps onto a date range, a strict
 /// operator in whole days, and the range maps back onto Excel's `date`.
 #[test]
 fn a_date_comparison_maps_onto_a_date_range_and_back() {
@@ -102,7 +102,7 @@ fn a_date_comparison_maps_onto_a_date_range_and_back() {
     }
 }
 
-/// `TRAME-IO-140`: a list reference reads its sheet name and its range,
+/// `TRAME-IO-126`: a list reference reads its sheet name and its range,
 /// anchors dropped, and leaves anchored and quoted.
 #[test]
 fn a_list_reference_reads_its_sheet_and_leaves_anchored() {

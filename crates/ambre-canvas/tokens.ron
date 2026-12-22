@@ -170,6 +170,10 @@ Tokens(
             ground:          "#efece6",
             grid_dot:        "#cfc7ba",
             shadow:          "#1f1b16",
+            // The line around a sheet, as Word and Google Docs draw a page: a
+            // shade under the grid line, so it reads on the sunken ground and
+            // on the paper.
+            sheet_border:    "#d6d0c4",
         ),
         dark: (
             content_bg:      "#1d1a16",
@@ -188,6 +192,9 @@ Tokens(
             ground:          "#171511",
             grid_dot:        "#453e35",
             shadow:          "#000000",
+            // Lighter than the ground and far under the cream sheet, so the
+            // edge of the page reads as a line and not as a glow.
+            sheet_border:    "#5a5348",
         ),
     ),
 

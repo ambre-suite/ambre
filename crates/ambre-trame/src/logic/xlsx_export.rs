@@ -222,14 +222,16 @@ impl TrameState {
                         cols: Len::new(pane.cols.get()),
                     }
                 },
+                notes: self.excel_notes(&id, &index),
+                links: self.excel_links(&id, &index),
             });
         }
         (book, title)
     }
 
-    /// The data validations of `id` as Excel states them (`TRAME-IO-129`).
+    /// The data validations of `id` as Excel states them (`TRAME-IO-118`).
     /// An exclusive range closed on both sides leaves with its ends admitted,
-    /// and is reported approximated (`TRAME-IO-130`).
+    /// and is reported approximated (`TRAME-IO-119`).
     fn excel_validations(
         &self,
         id: &Id<Sheet>,
@@ -260,7 +262,7 @@ impl TrameState {
 
     /// The conditional formats of `sheet` as Excel states them, ranked in
     /// the order Trame applies them. A rule a formula of which no longer
-    /// parses is dropped and counted (`TRAME-IO-137`).
+    /// parses is dropped and counted (`TRAME-IO-123`).
     fn excel_conditions(
         &self,
         sheet: &ExportSheet<'_, '_>,
@@ -346,6 +348,48 @@ impl TrameState {
 
     /// The column widths `col_widths_{sheet}` stores for the sheet `id`, one
     /// entry per column.
+    /// The notes of sheet `id`, one per cell that holds a thread
+    /// (`TRAME-IO-112`). Each reply is a line under its author, the threads of
+    /// one cell in id order. A thread without a cell leaves no note
+    /// (`TRAME-IO-113`).
+    fn excel_notes(&self, id: &Id<Sheet>, index: &SheetIndex) -> Vec<xl::Note> {
+        let mut notes: Vec<xl::Note> = Vec::new();
+        for thread in self.threads_of(id, index) {
+            let Some(at) = thread.at.and_then(excel_ref) else {
+                continue;
+            };
+            let name = |reply: &crate::message::CellReply| {
+                reply
+                    .author
+                    .as_ref()
+                    .map(|n| n.as_str().to_owned())
+                    .unwrap_or_default()
+            };
+            let lines: Vec<String> = thread
+                .replies
+                .iter()
+                .map(|reply| format!("{}:\n{}", name(reply), reply.text))
+                .collect();
+            if lines.is_empty() {
+                continue;
+            }
+            let text = lines.join("\n");
+            match notes.iter_mut().find(|note| note.at == at) {
+                Some(note) => {
+                    note.text.push_str("\n\n");
+                    note.text.push_str(&text);
+                }
+                None => {
+                    // The note names the author of its first reply. Excel
+                    // opens a note with that line, and an import strips it.
+                    let author = thread.replies.first().map(name).unwrap_or_default();
+                    notes.push(xl::Note { at, author, text });
+                }
+            }
+        }
+        notes
+    }
+
     fn excel_widths(&self, id: &Id<Sheet>, index: &SheetIndex) -> Vec<xl::ColumnWidth> {
         let LoroValue::Map(widths) = self
             .doc

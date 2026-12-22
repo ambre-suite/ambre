@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 use crate::cellref::{CellRange, CellRef};
 use crate::formula::{AmbreFormula, ExcelFormula};
 use crate::model::{
-    Borders, ColumnWidth, Decimals, FrozenPane, HAlign, RowHeight, StyleId, VAlign, Value,
-    Visibility,
+    Borders, ColumnWidth, Decimals, FrozenPane, HAlign, Link, Note, RowHeight, StyleId, VAlign,
+    Value, Visibility,
 };
 
 /// A workbook in Trame's terms: its sheets in tab order, and the styles
@@ -49,6 +49,10 @@ pub struct BookSheet {
     /// The leading rows and columns that stay on screen while the rest
     /// scrolls.
     pub frozen: FrozenPane,
+    /// The notes of the sheet, at most one per cell.
+    pub notes: Vec<Note>,
+    /// The links of the sheet, at most one per cell.
+    pub links: Vec<Link>,
     /// The data validations, as the model holds them.
     pub validations: Vec<crate::rules::DataValidation>,
     /// The conditional formats, as the model holds them.

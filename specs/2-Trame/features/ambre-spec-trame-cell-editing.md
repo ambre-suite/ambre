@@ -28,7 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-055` | `INV` | The formula bar and the in-cell editor MUST show one buffer, never two. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_bar_and_the_cell_show_one_buffer` -- without the focus the bar reads the buffer, and with it the buffer reads the bar | none | verified |
 | `TRAME-UI-155` | `INV` | An edit session MUST open on a user gesture alone. | this spec section 4 | `ambre_trame::ui::view::tests::only_a_typed_text_opens_an_edit_from_the_formula_bar` -- the decision; `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- the frame sync feeding it: the focus alone opens nothing | none | verified |
 | `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `TRAME-FEAT-109` | `INV` | A `ListRange` validation MUST name its range by the lines and the sheet id it covers, so an insert, a delete and a rename keep it on the same cells. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_follows_its_lines_and_its_sheet` -- a row inserted inside the range, then the source sheet renamed | none | verified |
+| `TRAME-FEAT-085` | `INV` | A `ListRange` validation MUST name its range by the lines and the sheet id it covers, so an insert, a delete and a rename keep it on the same cells. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_follows_its_lines_and_its_sheet` -- a row inserted inside the range, then the source sheet renamed | none | verified |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
 | `TRAME-UI-200` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
@@ -101,11 +101,11 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-105` | `FAIL` | A paste, a fill and a replace-all MUST leave as it was each cell whose value a `Reject` validation refuses, write every other cell, and name the first rule broken. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the refused cells keep their value, the others land, and one error names the rule | none | verified |
-| `TRAME-FEAT-106` | `POST` | A paste, a fill and a replace-all MUST write each value a `Warn` validation refuses, and warn once. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the paste over a `Warn` rule lands whole, with one warning | none | verified |
-| `TRAME-FEAT-107` | `POST` | A `DateRange` validation MUST admit a value whose date serial lies between its bounds, each end admitted, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_date_rule_admits_the_dates_between_its_bounds` -- a typed date in range, one past each end, an open end, and a text | none | verified |
-| `TRAME-FEAT-108` | `POST` | A `ListRange` validation MUST admit a value equal, the case folded, to the value a cell of its range shows, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_from_a_range_admits_what_the_range_shows` -- a text, a number, a formula result, and a value the range lacks | none | verified |
-| `TRAME-FEAT-110` | `FAIL` | A `ListRange` validation over more than `LIST_RANGE_MAX_CELLS` cells, or over a sheet no tab carries, MUST be refused as not supported. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_too_large_or_off_the_workbook_is_refused` -- a whole column, and an unknown sheet id | none | verified |
+| `TRAME-FEAT-081` | `FAIL` | A paste, a fill and a replace-all MUST leave as it was each cell whose value a `Reject` validation refuses, write every other cell, and name the first rule broken. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the refused cells keep their value, the others land, and one error names the rule | none | verified |
+| `TRAME-FEAT-082` | `POST` | A paste, a fill and a replace-all MUST write each value a `Warn` validation refuses, and warn once. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the paste over a `Warn` rule lands whole, with one warning | none | verified |
+| `TRAME-FEAT-083` | `POST` | A `DateRange` validation MUST admit a value whose date serial lies between its bounds, each end admitted, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_date_rule_admits_the_dates_between_its_bounds` -- a typed date in range, one past each end, an open end, and a text | none | verified |
+| `TRAME-FEAT-084` | `POST` | A `ListRange` validation MUST admit a value equal, the case folded, to the value a cell of its range shows, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_from_a_range_admits_what_the_range_shows` -- a text, a number, a formula result, and a value the range lacks | none | verified |
+| `TRAME-FEAT-086` | `FAIL` | A `ListRange` validation over more than `LIST_RANGE_MAX_CELLS` cells, or over a sheet no tab carries, MUST be refused as not supported. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_too_large_or_off_the_workbook_is_refused` -- a whole column, and an unknown sheet id | none | verified |
 | `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the peer's value stays applied | none | verified |
 | `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the receiving peer is warned | none | verified |
 | `TRAME-FEAT-049` | `FRAME` | Taking in a remote delta MUST NOT refuse it, whatever local rule it breaks. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the delta merges whole, whatever rule it breaks | none | verified |
@@ -260,12 +260,12 @@ The store keeps `List`, `ListRange`, `NumberRange`, `NumberInteger`, `DateRange`
 refused as not supported.
 
 A `DateRange` reads the value as a date serial, which is how a typed date is stored. A missing
-bound leaves that end open (`TRAME-FEAT-107`). A `ListRange` stores its range as the canonical text
+bound leaves that end open (`TRAME-FEAT-083`). A `ListRange` stores its range as the canonical text
 of a reference. That text names the sheet id and the lines of both corners, as a formula does
-(`TRAME-FEAT-109`).
+(`TRAME-FEAT-085`).
 
 A `ListRange` admits a value that a cell of the range shows, as the engine computes it
-(`TRAME-FEAT-108`). The range holds at most `LIST_RANGE_MAX_CELLS` cells, so a test costs a bounded
+(`TRAME-FEAT-084`). The range holds at most `LIST_RANGE_MAX_CELLS` cells, so a test costs a bounded
 read. A deleted corner line leaves a reference that reads `#REF!`, and the rule then reads as no
 rule.
 
@@ -280,8 +280,8 @@ rule.
    text and a formula pass: the rule reads what the user types;
 6. on a paste, a fill or a replace-all, take each cell through steps 3 to 5 against the rules read
    once for the batch. A refused cell keeps its value and the rest land, in one undo item. One error
-   names the first rule broken, and one warning the first rule warned (`TRAME-FEAT-105`,
-   `TRAME-FEAT-106`);
+   names the first rule broken, and one warning the first rule warned (`TRAME-FEAT-081`,
+   `TRAME-FEAT-082`);
 7. continue into the ordinary path: mutate, recompute, broadcast.
 
 **Steps, when a remote delta arrives:** the delta is applied first and tested afterwards. The

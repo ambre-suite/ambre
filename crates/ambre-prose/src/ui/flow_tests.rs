@@ -93,8 +93,8 @@ fn a_narrow_canvas_reads_the_text_reflowed_at_its_printed_size() {
 fn palette() -> crate::ui::paint::PagePalette {
     crate::ui::paint::PagePalette {
         sheet: Color::from_rgba8(255, 253, 249, 255),
-        sheet_border: Color::from_rgba8(200, 200, 200, 255),
-        shadow: Color::from_rgba8(0, 0, 0, 40),
+        rule: Color::from_rgba8(200, 200, 200, 255),
+        sheet_border: Color::from_rgba8(190, 180, 170, 255),
         text: Color::from_rgba8(20, 20, 20, 255),
         accent: Color::from_rgba8(0, 90, 200, 255),
         warning: Color::from_rgba8(230, 160, 0, 255),
@@ -163,7 +163,7 @@ fn a_flow_shows_each_footnote_after_the_block_that_calls_it() {
     assert!(ui.runs.holds(RunKey::Note(note.footnote_id), number));
     let body = &ui.shaped.blocks[&note.block_id];
     assert!(ui.runs.holds(RunKey::Block(note.block_id), body));
-    let rule = palette().sheet_border;
+    let rule = palette().rule;
     let rules =
         surface.count(|op| matches!(op, DrawOp::StrokeLine { color, .. } if *color == rule));
     assert_eq!(rules.get(), 1, "one separator above the note");

@@ -22,8 +22,8 @@ use crate::ui::{Highlight, HighlightKind};
 fn palette() -> PagePalette {
     PagePalette {
         sheet: Color::from_rgba8(255, 255, 255, 255),
-        sheet_border: Color::from_rgba8(200, 200, 200, 255),
-        shadow: Color::from_rgba8(0, 0, 0, 40),
+        rule: Color::from_rgba8(200, 200, 200, 255),
+        sheet_border: Color::from_rgba8(190, 180, 170, 255),
         text: Color::from_rgba8(20, 20, 20, 255),
         accent: Color::from_rgba8(0, 90, 200, 255),
         warning: Color::from_rgba8(230, 160, 0, 255),
@@ -404,8 +404,8 @@ fn every_colour_comes_from_the_palette_or_a_peer() {
     let peer = ambre_draw::peer_color(&user);
     let mut allowed = vec![
         pal.sheet,
+        pal.rule,
         pal.sheet_border,
-        super::shadow_ring(&pal),
         pal.text,
         pal.accent,
         pal.error,
@@ -470,8 +470,8 @@ fn a_page_carries_its_bands_and_its_footnotes_below_a_separator() {
     }
     let note = *ui.shaped.notes.keys().next().expect("a shaped note");
     assert!(ui.runs.holds(RunKey::Note(note), &ui.shaped.notes[&note]));
-    let separator = surface
-        .count(|op| matches!(op, DrawOp::StrokeLine { color, .. } if *color == pal.sheet_border));
+    let separator =
+        surface.count(|op| matches!(op, DrawOp::StrokeLine { color, .. } if *color == pal.rule));
     assert_eq!(separator.get(), 1);
 }
 
@@ -563,7 +563,7 @@ fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
     );
 
     let surface = paint(&mut ui);
-    let border = palette().sheet_border;
+    let border = palette().rule;
     let page_width = f64::from(ui.shaped.layout.page_width.get());
     let widths: Vec<f64> = surface
         .ops()
@@ -671,7 +671,7 @@ fn a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline() {
         .iter()
         .filter(|op| {
             matches!(op, DrawOp::StrokeRect { rect, color, .. }
-                if *color == palette().sheet_border && rect.width() < page_width)
+                if *color == palette().rule && rect.width() < page_width)
         })
         .count();
     assert_eq!(hairlines, 1, "the plain cell alone keeps the hairline");
@@ -2208,7 +2208,7 @@ fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
             DrawOp::PopClip => {
                 clips.pop();
             }
-            DrawOp::StrokeRect { rect, color, .. } if *color == palette().sheet_border => {
+            DrawOp::StrokeRect { rect, color, .. } if *color == palette().rule => {
                 let Some(clip) = clips.last() else { continue };
                 if rect.width() >= f64::from(ui.shaped.layout.page_width.get()) {
                     continue;
@@ -2223,4 +2223,179 @@ fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
         }
     }
     assert_eq!(checked, 2, "two plain cells");
+}
+
+/// Each fill of `colour`, in pixels of the canvas: the transforms the
+/// paint pushed around it applied.
+fn fills_on_canvas(surface: &RecordingSurface, colour: Color) -> Vec<ambre_draw::Rect> {
+    let mut stack = vec![ambre_draw::Affine::IDENTITY];
+    let mut out = Vec::new();
+    for op in surface.ops() {
+        let top = stack
+            .last()
+            .copied()
+            .unwrap_or(ambre_draw::Affine::IDENTITY);
+        match op {
+            DrawOp::PushTransform { transform } => stack.push(top * *transform),
+            DrawOp::PopTransform => {
+                stack.pop();
+            }
+            DrawOp::FillRect { rect, color } if *color == colour => {
+                out.push(top.transform_rect_bbox(*rect));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The sheets on the canvas, each one a box in pixels of the canvas.
+fn sheets_on_canvas(surface: &RecordingSurface) -> Vec<ambre_draw::Rect> {
+    fills_on_canvas(surface, palette().sheet)
+}
+
+/// Whether `line` is a band one pixel thick that touches `sheet` from
+/// outside on the side `side` names.
+fn edge_of(sheet: ambre_draw::Rect, line: ambre_draw::Rect) -> Option<&'static str> {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+    let thin_x = near(line.width(), 1.0);
+    let thin_y = near(line.height(), 1.0);
+    let along_y = line.y0 <= sheet.y0 + 1e-6 && line.y1 >= sheet.y1 - 1e-6;
+    let along_x = line.x0 <= sheet.x0 + 1e-6 && line.x1 >= sheet.x1 - 1e-6;
+    if thin_x && along_y && near(line.x1, sheet.x0) {
+        Some("left")
+    } else if thin_x && along_y && near(line.x0, sheet.x1) {
+        Some("right")
+    } else if thin_y && along_x && near(line.y1, sheet.y0) {
+        Some("top")
+    } else if thin_y && along_x && near(line.y0, sheet.y1) {
+        Some("bottom")
+    } else {
+        None
+    }
+}
+
+/// The sides of `sheet` the lines outline, in the order left, right, top,
+/// bottom.
+fn outlined(sheet: ambre_draw::Rect, lines: &[ambre_draw::Rect]) -> Vec<&'static str> {
+    let found: Vec<_> = lines
+        .iter()
+        .filter_map(|line| edge_of(sheet, *line))
+        .collect();
+    ["left", "right", "top", "bottom"]
+        .into_iter()
+        .filter(|side| found.contains(side))
+        .collect()
+}
+
+/// `PROSE-UI-425`: each sheet is outlined by a line one canvas pixel wide,
+/// in the theme's `sheet_border`, at 100 % and at 200 %. Nothing else is
+/// filled past the edge of a sheet: no shadow falls on the ground.
+#[test]
+fn a_sheet_is_outlined_by_one_pixel_of_the_theme_and_casts_no_shadow() {
+    let (_, shaped) = laid_out(120, 60);
+    let mut ui = ProseUiState::default();
+    ui.resize(Px::<View>::new(1800.0), Px::<View>::new(900.0));
+    ui.apply_layout(shaped);
+    assert!(ui.column.page_count.get() > 2, "several pages");
+    for zoom in [1.0, 2.0] {
+        let factor = ambre_core::Scale::<Doc, View>::new(zoom).expect("a zoom");
+        let _ = ui.zoom_to(factor);
+        let surface = paint(&mut ui);
+        let sheets = sheets_on_canvas(&surface);
+        let lines = fills_on_canvas(&surface, palette().sheet_border);
+        assert!(!sheets.is_empty(), "a sheet at {zoom}");
+        for sheet in &sheets {
+            assert_eq!(
+                outlined(*sheet, &lines),
+                ["left", "right", "top", "bottom"],
+                "the four sides of {sheet:?} at {zoom}"
+            );
+        }
+        assert_eq!(lines.len(), sheets.len() * 4, "no other line at {zoom}");
+        // Nothing but the line lands past a sheet: no ring of a shadow.
+        let mut stack = vec![ambre_draw::Affine::IDENTITY];
+        for op in surface.ops() {
+            let top = stack
+                .last()
+                .copied()
+                .unwrap_or(ambre_draw::Affine::IDENTITY);
+            match op {
+                DrawOp::PushTransform { transform } => stack.push(top * *transform),
+                DrawOp::PopTransform => {
+                    stack.pop();
+                }
+                DrawOp::FillRect { rect, color } if *color != palette().sheet_border => {
+                    let on_canvas = top.transform_rect_bbox(*rect);
+                    assert!(
+                        sheets.iter().any(|sheet| on_canvas.x0 >= sheet.x0 - 1e-6
+                            && on_canvas.x1 <= sheet.x1 + 1e-6
+                            && on_canvas.y0 >= sheet.y0 - 1e-6
+                            && on_canvas.y1 <= sheet.y1 + 1e-6),
+                        "a fill past the sheet at {zoom}: {on_canvas:?}"
+                    );
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// `PROSE-UI-426`: with the page breaks hidden, the sheets touch and read
+/// as one sheet. No line and no shadow cross the seam between two sheets.
+/// The line runs down the sides of each, over the first and under the last.
+#[test]
+fn hidden_page_breaks_draw_no_line_and_no_shadow_between_the_sheets() {
+    use crate::ui::column::PageBreaks;
+    let (_, shaped) = laid_out(70, 60);
+    let mut ui = ProseUiState::default();
+    ui.resize(Px::<View>::new(1200.0), Px::<View>::new(8000.0));
+    ui.apply_layout(shaped);
+    let _ = ui.set_page_breaks(PageBreaks::Hidden);
+    let count = ui.column.page_count.get() as usize;
+    assert!(count >= 3, "{count} pages");
+    let surface = paint(&mut ui);
+    let sheets = sheets_on_canvas(&surface);
+    assert_eq!(sheets.len(), count, "every sheet on the tall canvas");
+    for pair in sheets.windows(2) {
+        assert!((pair[0].y1 - pair[1].y0).abs() < 1e-3, "the sheets touch");
+    }
+    let lines = fills_on_canvas(&surface, palette().sheet_border);
+    for (at, sheet) in sheets.iter().enumerate() {
+        let mut want = vec!["left", "right"];
+        if at == 0 {
+            want.push("top");
+        }
+        if at + 1 == count {
+            want.push("bottom");
+        }
+        assert_eq!(outlined(*sheet, &lines), want, "sheet {at}");
+    }
+    assert_eq!(lines.len(), count * 2 + 2, "no line between two sheets");
+    // Nothing is filled across the seam but the two sheets themselves.
+    let seam = sheets[0].y1;
+    let mut stack = vec![ambre_draw::Affine::IDENTITY];
+    for op in surface.ops() {
+        let top = stack
+            .last()
+            .copied()
+            .unwrap_or(ambre_draw::Affine::IDENTITY);
+        match op {
+            DrawOp::PushTransform { transform } => stack.push(top * *transform),
+            DrawOp::PopTransform => {
+                stack.pop();
+            }
+            DrawOp::FillRect { rect, color } if *color != palette().sheet => {
+                let on_canvas = top.transform_rect_bbox(*rect);
+                assert!(
+                    !(on_canvas.y0 < seam
+                        && on_canvas.y1 > seam
+                        && on_canvas.x0 < sheets[0].x1
+                        && on_canvas.x1 > sheets[0].x0),
+                    "a fill across the seam: {on_canvas:?}"
+                );
+            }
+            _ => {}
+        }
+    }
 }

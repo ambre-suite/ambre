@@ -55,7 +55,7 @@ pub(in crate::logic) enum StoredRule {
         max: Option<Instant<SheetDateTime>>,
     },
     /// The values of a range, named by the canonical text of its reference:
-    /// the sheet id and the lines of both corners (`TRAME-FEAT-109`).
+    /// the sheet id and the lines of both corners (`TRAME-FEAT-085`).
     ListRange {
         source: String,
     },
@@ -140,7 +140,7 @@ impl TrameState {
     }
 
     /// Write `rule` over `range` of the active sheet, uncommitted, in place
-    /// of every rule it overlaps (`TRAME-IO-128`). A kind the store cannot
+    /// of every rule it overlaps (`TRAME-IO-117`). A kind the store cannot
     /// hold, or a cell past the materialize bound, writes nothing.
     pub(super) fn import_validation(&mut self, rule: Validation) {
         let Some(stored) = self.stored_rule(&rule.kind) else {
@@ -355,7 +355,7 @@ impl Validation {
                 let len = Len::<Char>::of(text.chars().count());
                 min.is_none_or(|min| len >= min) && max.is_none_or(|max| len <= max)
             }
-            // A typed date is stored as its serial (`TRAME-FEAT-107`).
+            // A typed date is stored as its serial (`TRAME-FEAT-083`).
             ValidationKind::DateRange { min, max } => number.is_some_and(|n| {
                 min.is_none_or(|min| n >= min.get()) && max.is_none_or(|max| n <= max.get())
             }),
@@ -468,7 +468,7 @@ impl TrameState {
     /// The stored form of `kind`, or `None` for a kind this build does not
     /// store. A pattern and a formula wait for the second pass of the data
     /// tools. A list from a range stores the canonical text of its reference
-    /// (`TRAME-FEAT-109`), and is refused past its bound (`TRAME-FEAT-110`).
+    /// (`TRAME-FEAT-085`), and is refused past its bound (`TRAME-FEAT-086`).
     fn stored_rule(&self, kind: &ValidationKind) -> Option<StoredRule> {
         Some(match kind {
             ValidationKind::ListRange { sheet, range } => StoredRule::ListRange {

@@ -1,15 +1,15 @@
 // ambre-trame/src/logic/xlsx_rules.rs
 // The data validations across the Excel import and export
-// (`trame-import-export`, `TRAME-IO-128` to `TRAME-IO-130`).
+// (`trame-import-export`, `TRAME-IO-117` to `TRAME-IO-119`).
 //
 // Excel states a rule as an operator and one or two operands; Trame stores a
 // range with its two limits. Each direction maps one onto the other, and says
 // what it could not keep. A list from a reference names its sheet by its
-// display name in the file and by its id in Trame (`TRAME-IO-140`).
+// display name in the file and by its id in Trame (`TRAME-IO-126`).
 
 use super::validations::{ListPlace, Validation};
 use super::xlsx_export::excel_ref;
-use super::{CellPos, CellRect};
+use super::{CellPos, CellRect, TrameState};
 use crate::message::SheetName;
 use crate::message::{NumberBounds, RangeBounds, ValidationKind, ValidationOnInvalid};
 use crate::message::{TrameConstruct, TrameReport};
@@ -24,6 +24,31 @@ use ambre_xlsx::cellref::CellRange;
 use ambre_xlsx::report::XlsxConstruct;
 use ambre_xlsx::rules::{CompareOp, Comparison, DataValidation, ErrorStyle, ValidationRule};
 
+impl TrameState {
+    /// Write up to `room` of the validations of a running import, then of
+    /// its conditional formats with the room left. Answers how many it took.
+    /// The caller commits.
+    pub(super) fn import_rules(
+        &mut self,
+        validations: &mut Vec<Validation>,
+        conditions: &mut Vec<super::xlsx_conditions::ImportedCondition>,
+        room: usize,
+    ) -> usize {
+        let rules: Vec<_> = validations.drain(..validations.len().min(room)).collect();
+        let formats: Vec<_> = conditions
+            .drain(..conditions.len().min(room - rules.len()))
+            .collect();
+        let count = rules.len() + formats.len();
+        for rule in rules {
+            self.import_validation(rule);
+        }
+        for rule in formats {
+            self.import_cond_format(rule);
+        }
+        count
+    }
+}
+
 /// How an exported rule reached the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Fidelity {
@@ -34,8 +59,8 @@ pub(super) enum Fidelity {
 }
 
 /// The data validations and the conditional formats of the Excel sheet
-/// `sheet`, read into Trame as the sheet `own` (`TRAME-IO-128`,
-/// `TRAME-IO-136`).
+/// `sheet`, read into Trame as the sheet `own` (`TRAME-IO-117`,
+/// `TRAME-IO-122`).
 pub(super) fn sheet_rules(
     sheet: &ambre_xlsx::book::BookSheet,
     own: &Id<Sheet>,
@@ -56,8 +81,8 @@ pub(super) fn sheet_rules(
 /// becomes one per range of its `sqref`, clipped to the grid. A range that
 /// starts past the grid is dropped, and so is every range of a rule whose
 /// operands state no range Trame stores. The report counts each one
-/// (`TRAME-IO-128`). `place` reads the reference of a list from a range
-/// (`TRAME-IO-140`).
+/// (`TRAME-IO-117`). `place` reads the reference of a list from a range
+/// (`TRAME-IO-126`).
 pub(super) fn sheet_validations(
     rules: &[DataValidation],
     place: ListPlace<'_>,
@@ -104,7 +129,7 @@ pub(super) fn sheet_validations(
 
 /// The Excel validation a Trame validation leaves as, and how faithfully.
 /// `None` for a rule that admits every value, which Excel need not carry
-/// (`TRAME-IO-129`). `sheet_name` names the sheet of a list from a range.
+/// (`TRAME-IO-118`). `sheet_name` names the sheet of a list from a range.
 pub(super) fn excel_validation(
     rule: &Validation,
     sheet_name: &dyn Fn(&Id<Sheet>) -> Option<String>,

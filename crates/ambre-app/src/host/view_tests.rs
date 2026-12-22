@@ -15,7 +15,7 @@ use ambre_draw::testing::{DrawOp, RecordingSurface};
 use ambre_draw::{Affine, Color, Rect};
 use ambre_toile::message::{
     BoardGround, DisplayElement, DisplayGeom, DisplayNode, DisplayViewport, ElementKind,
-    ElementStyle, FontSizeChoice, GridSnap, LockState, PresentMode,
+    ElementStyle, FontSizeChoice, LockState, PresentMode,
 };
 use ambre_toile::ui::ViewportTransform;
 use ambre_toile::ui::grid::GridShown;
@@ -88,7 +88,6 @@ fn body_runs(
     let vp = DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: ambre_toile::ui::grid::BASE_GRID,
-        snap: GridSnap::Free,
         ground: BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),

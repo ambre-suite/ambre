@@ -38,6 +38,7 @@ use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
 
 use super::panel_axis::axis_group;
+use super::panel_link::link_field;
 
 /// What the sheet's panel reads and where its controls write.
 #[derive(Clone, Copy)]
@@ -50,6 +51,9 @@ pub struct TramePanelSignals {
     pub on_command: Callback<StaticKey<Commands>>,
     /// The style patch sink.
     pub on_style: Callback<StylePatch>,
+    /// The link sink: the link of the active cell, or `None` to take it off
+    /// (`TRAME-UI-227`).
+    pub on_link: Callback<Option<ambre_core::LinkUrl>>,
     /// The reference of the selection and the cells it spans, which the
     /// header names and counts.
     pub selection: RwSignal<PanelSelection>,
@@ -64,24 +68,28 @@ pub struct TramePanelSignals {
         ambre_core::Id<ambre_core::id::Sheet>,
         crate::message::SheetName,
     )>,
+    /// The threads of the active sheet, as the Logic thread last sent them.
+    pub threads: RwSignal<Vec<crate::message::CellThread>>,
+    /// The comment sink: each press of the comments section.
+    pub on_comment: Callback<crate::ui::comments::CommentIntent>,
 }
 
 /// The `data-reach` word of a property.
-fn reach(id: StaticKey<ambre_core::Properties>) -> String {
+pub(super) fn reach(id: StaticKey<ambre_core::Properties>) -> String {
     Reach::Property(id).marker()
 }
 
 /// The label of the property `id`, from its description.
 /// The title of the property `id` in the interface language, which a field
 /// shows as its label: the field reads the words of its property.
-fn title(id: StaticKey<ambre_core::Properties>) -> &'static str {
+pub(super) fn title(id: StaticKey<ambre_core::Properties>) -> &'static str {
     panel::PROPERTIES
         .iter()
         .find(|p| p.id == id)
         .map_or("", |p| ambre_commands::shown(&p.title))
 }
 
-fn label(id: StaticKey<ambre_core::Properties>) -> String {
+pub(super) fn label(id: StaticKey<ambre_core::Properties>) -> String {
     panel::PROPERTIES
         .iter()
         .find(|p| p.id == id)
@@ -227,11 +235,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         theme,
         on_command,
         on_style,
+        on_link,
         selection,
         sheet,
         sheets,
         active_sheet,
         on_rename,
+        threads,
+        on_comment,
     } = signals;
     // The shape of the selection picks the sort commands and the reach of the
     // merge, never the content of the cells (`CHROME-253`).
@@ -665,6 +676,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     <WrapList style=style on_style=on_style />
                 </span>
             </Field>
+            {link_field(style, on_link)}
             {merge_row()}
         }
         .into_any()
@@ -741,6 +753,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Print", "Imprimer"),
                         icondata::LuPrinter,
                         print_section,
+                    ),
+                    k if k == panel::COMMENTS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Comments", "Commentaires"),
+                        icondata::LuMessageSquare,
+                        move || super::comments::comments_section(threads, selection, on_comment),
                     ),
                     _ => return None,
                 };

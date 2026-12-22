@@ -1,6 +1,6 @@
 //! The event vocabulary of Trame and its display types.
 
-use super::super::{CellPos, CellRect, Col, EditSession, MergeSpan, Row, SheetName};
+use super::super::{CellPos, CellRect, CellThread, Col, EditSession, MergeSpan, Row, SheetName};
 use super::construct::TrameConstruct;
 use super::refusal::TrameRefusal;
 use super::stats::NumericStats;
@@ -82,6 +82,10 @@ pub enum TrameEvent {
         /// numbers right and text left. The alignment control then reflects the de-facto
         /// alignment of an `Auto` cell.
         numeric: CellValueKind,
+        /// The link the active cell stores, which the link field of the
+        /// panel shows (`trame-cell-links`). Boxed: the event crosses the
+        /// bus by move, and most cells store none.
+        link: Option<Box<ambre_core::LinkUrl>>,
     },
 
     /// The document's content was replaced wholesale (local snapshot restore at
@@ -112,6 +116,12 @@ pub enum TrameEvent {
     /// because the covered cell `at` is non-empty (`trame-cell-merges`). The
     /// chrome words the refusal; no CRDT mutation was produced.
     MergeRejected { at: CellPos },
+
+    /// Every comment thread of the active sheet, each with its cell or none
+    /// (`trame-cell-comments`). It replaces whatever the view held: the
+    /// marks and the panel show this answer and keep nothing of their own
+    /// (`TRAME-UI-223`).
+    SheetComments(Vec<CellThread>),
 
     /// A merge ended up covering a non-empty cell after a concurrent edit
     /// converged (`trame-cell-merges`). The covered value is masked (not
@@ -500,6 +510,10 @@ pub struct DisplayCell {
     /// rows; the value is still present, and the aggregates such as `=SUM` still
     /// count it.
     pub is_filtered: RowFilter,
+    /// The link the cell stores, apart from its text (`trame-cell-links`).
+    /// `None` on a covered cell and on a cell with no stored link. A peer
+    /// wrote it, so the view checks it before the host opens it.
+    pub link: Option<ambre_core::LinkUrl>,
 }
 
 impl std::fmt::Debug for DisplayCell {
@@ -525,6 +539,8 @@ impl std::fmt::Debug for DisplayCell {
             .field("is_merged", &self.is_merged)
             .field("merge_span", &self.merge_span)
             .field("is_filtered", &self.is_filtered)
+            // A `LinkUrl` prints its length alone.
+            .field("link", &self.link)
             .finish()
     }
 }

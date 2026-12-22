@@ -333,6 +333,7 @@ impl SettingsDoc {
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
             prose_ruler: self.read(catalogue::PROSE_RULER),
             sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
+            toile_snap: self.read(catalogue::TOILE_SNAP),
             murmure_channels: self.channel_prefs(),
         }
     }
@@ -357,6 +358,7 @@ impl SettingsDoc {
                 self.write(catalogue::NUMBER_CONVENTION, convention)
             }
             SettingChange::ProseRuler(ruler) => self.write(catalogue::PROSE_RULER, ruler),
+            SettingChange::ToileSnap(snap) => self.write(catalogue::TOILE_SNAP, snap),
             SettingChange::ChannelLevel(channel, level) => {
                 self.write_channel(channels::CHANNEL_LEVEL, *channel, level)
             }
@@ -774,6 +776,7 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
         SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
         SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
         SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
+        SettingChange::ToileSnap(snap) => settings.toile_snap = *snap,
         SettingChange::ChannelLevel(channel, level) => {
             settings.murmure_channels.set_level(*channel, *level);
         }

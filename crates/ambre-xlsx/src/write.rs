@@ -37,6 +37,15 @@ const STYLES_REL: RelKind =
 const STRINGS_REL: RelKind = RelKind::new(
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings",
 );
+const COMMENTS_TYPE: &str =
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml";
+const VML_TYPE: &str = "application/vnd.openxmlformats-officedocument.vmlDrawing";
+const COMMENTS_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments");
+const VML_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing");
+const HYPERLINK_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink");
 
 /// The shared strings of a written workbook, each text once.
 #[derive(Default)]
@@ -102,11 +111,14 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         } else {
             Tab::Background
         };
+        let drawing = notes_parts(&mut package, &name, sheet, n + 1, &mut report)?;
+        let links = link_rels(&mut package, &name, sheet, &mut report);
+        let related = Related { drawing, links };
         let written = Written {
             strings: &mut strings,
             dxfs: &mut dxfs,
         };
-        let xml = sheet_xml(sheet, tab, workbook, written, &mut report);
+        let xml = sheet_xml(sheet, tab, &related, workbook, written, &mut report);
         package.part(
             name.clone(),
             Some(WORKSHEET_TYPE),
@@ -233,6 +245,73 @@ fn sheet_view_xml(out: &mut String, frozen: FrozenPane, tab: Tab, report: &mut R
     report.record(XlsxConstruct::FrozenPane, Outcome::Carried);
 }
 
+/// Add the comments part and the VML drawing of the notes of `sheet`, the
+/// sheet numbered `number`, related to its part `name`. Answers the id the
+/// worksheet names its drawing by, `None` for a sheet with no note.
+fn notes_parts(
+    package: &mut PackageWriter,
+    name: &PartName,
+    sheet: &Sheet,
+    number: usize,
+    report: &mut Report,
+) -> Result<Option<opc::RelId>, XlsxError> {
+    if sheet.notes.is_empty() {
+        return Ok(None);
+    }
+    let comments = part(&format!("xl/comments{number}.xml"))?;
+    let vml = part(&format!("xl/drawings/vmlDrawing{number}.vml"))?;
+    package.part(
+        comments.clone(),
+        Some(COMMENTS_TYPE),
+        Payload::new(crate::notes::comments_xml(&sheet.notes).into_bytes()),
+    );
+    package.part(
+        vml.clone(),
+        Some(VML_TYPE),
+        Payload::new(crate::notes::vml_xml(&sheet.notes, number).into_bytes()),
+    );
+    package.relate(name, COMMENTS_REL, RelTarget::Part(comments));
+    let id = package.relate(name, VML_REL, RelTarget::Part(vml));
+    report.record_count(
+        XlsxConstruct::Comment,
+        Outcome::Carried,
+        Count::of(sheet.notes.len()),
+    );
+    Ok(Some(id))
+}
+
+/// What a worksheet names by the id of a relationship of its part.
+struct Related {
+    /// The VML drawing of its notes, when it holds any.
+    drawing: Option<opc::RelId>,
+    /// Each link, and the relationship that holds its address.
+    links: Vec<(crate::cellref::CellRef, opc::RelId)>,
+}
+
+/// Relate the address of each link of `sheet` to its part `name`, an
+/// external target. The address leaves as the document holds it: the file
+/// carries it, and a reader of the file decides what it opens.
+fn link_rels(
+    package: &mut PackageWriter,
+    name: &PartName,
+    sheet: &Sheet,
+    report: &mut Report,
+) -> Vec<(crate::cellref::CellRef, opc::RelId)> {
+    report.record_count(
+        XlsxConstruct::Hyperlink,
+        Outcome::Carried,
+        Count::of(sheet.links.len()),
+    );
+    sheet
+        .links
+        .iter()
+        .map(|link| {
+            let target = RelTarget::External(link.address.clone());
+            (link.at, package.relate(name, HYPERLINK_REL, target))
+        })
+        .collect()
+}
+
 /// What the sheets of one workbook gather for the parts written after them.
 struct Written<'a> {
     strings: &'a mut Strings,
@@ -241,10 +320,11 @@ struct Written<'a> {
     dxfs: &'a mut Vec<Highlight>,
 }
 
-/// The worksheet part of `sheet`.
+/// The worksheet part of `sheet`, with what it names by relationship.
 fn sheet_xml(
     sheet: &Sheet,
     tab: Tab,
+    related: &Related,
     workbook: &Workbook,
     written: Written<'_>,
     report: &mut Report,
@@ -334,10 +414,20 @@ fn sheet_xml(
     }
     conditional_xml(&mut out, &sheet.conditional_formats, dxfs, report);
     validations_xml(&mut out, &sheet.validations, report);
+    if !related.links.is_empty() {
+        out.push_str("<hyperlinks>");
+        for (at, id) in &related.links {
+            let _ = write!(out, "<hyperlink ref=\"{at}\" r:id=\"{}\"/>", id.as_str());
+        }
+        out.push_str("</hyperlinks>");
+    }
     out.push_str(
-        "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>\
-         </worksheet>",
+        "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>",
     );
+    if let Some(id) = &related.drawing {
+        let _ = write!(out, "<legacyDrawing r:id=\"{}\"/>", id.as_str());
+    }
+    out.push_str("</worksheet>");
     out
 }
 

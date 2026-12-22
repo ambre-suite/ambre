@@ -86,6 +86,7 @@ fn the_plus_row_offers_the_hidden_data_sections() {
     let menu = crate::ui::commands::context_layout(
         crate::ui::grid::CtxScope::Cell,
         SheetFilter::Unfiltered,
+        crate::ui::grid::MenuLink::None,
     );
     for id in [cmd::DATA_VALIDATION, cmd::COND_FORMAT] {
         assert!(menu.contains(&cmd::MenuRow::Command(id)));

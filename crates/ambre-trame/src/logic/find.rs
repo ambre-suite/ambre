@@ -124,7 +124,7 @@ impl TrameState {
         let needle = fold_needle(query, options.case);
 
         // Active sheet first, through the regular write path (engine-aware).
-        // The rules of each sheet are read once (`TRAME-FEAT-105`).
+        // The rules of each sheet are read once (`TRAME-FEAT-081`).
         let gate = self.gate();
         let mut replaced = self.replace_in_active(&needle, replacement, options, &gate);
 

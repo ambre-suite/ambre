@@ -278,25 +278,28 @@ fn every_layout_row_resolves_in_the_registry() {
     ];
     for scope in scopes {
         for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
-            for row in context_layout(scope, filter) {
-                let MenuRow::Command(id) = row else { continue };
-                assert!(
-                    title(id, &Locale::En).is_some(),
-                    "{scope:?} lists {id:?}, which the registry does not declare"
-                );
+            for link in LINKS {
+                for row in context_layout(scope, filter, link) {
+                    let MenuRow::Command(id) = row else { continue };
+                    assert!(
+                        title(id, &Locale::En).is_some(),
+                        "{scope:?} lists {id:?}, which the registry does not declare"
+                    );
+                }
             }
         }
     }
 }
 
-/// `CHROME-215`: the cell menu lists the rows of the mockup in its
-/// groups. The clipboard comes first, then the rows and columns, then the
-/// sort, the filter and the merge, then the data tools.
+/// `CHROME-215`, `TRAME-UI-225`: the cell menu lists the rows of the
+/// mockup in its groups. The clipboard comes first, then the rows and
+/// columns, then the sort, the filter and the merge, then the data tools,
+/// then the comment.
 #[test]
 fn the_cell_menu_lists_the_rows_of_the_mockup() {
     use MenuRow::{Command as C, Separator as S};
     assert_eq!(
-        context_layout(CtxScope::Cell, SheetFilter::Unfiltered),
+        context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::None),
         [
             C(CUT),
             C(COPY),
@@ -316,7 +319,45 @@ fn the_cell_menu_lists_the_rows_of_the_mockup() {
             S,
             C(DATA_VALIDATION),
             C(COND_FORMAT),
+            S,
+            C(COMMENT),
         ]
+    );
+}
+
+/// Every state of the link of a cell a menu may offer.
+const LINKS: [MenuLink; 4] = [
+    MenuLink::None,
+    MenuLink::Shown,
+    MenuLink::Stored,
+    MenuLink::Unopenable,
+];
+
+/// `TRAME-UI-228`: the cell menu opens a link the host opens, and removes a
+/// link the cell stores. A header menu offers neither, and a cell with no
+/// link adds no row.
+#[test]
+fn the_cell_menu_offers_what_the_link_of_its_cell_allows() {
+    let entries = |link| {
+        let rows = context_layout(CtxScope::Cell, SheetFilter::Unfiltered, link);
+        (
+            rows.contains(&MenuRow::Command(OPEN_LINK)),
+            rows.contains(&MenuRow::Command(REMOVE_LINK)),
+        )
+    };
+    assert_eq!(entries(MenuLink::None), (false, false));
+    assert_eq!(entries(MenuLink::Shown), (true, false));
+    assert_eq!(entries(MenuLink::Stored), (true, true));
+    assert_eq!(entries(MenuLink::Unopenable), (false, true));
+    for scope in [CtxScope::Column, CtxScope::Row, CtxScope::Corner] {
+        let rows = context_layout(scope, SheetFilter::Unfiltered, MenuLink::Stored);
+        assert!(!rows.contains(&MenuRow::Command(OPEN_LINK)), "{scope:?}");
+        assert!(!rows.contains(&MenuRow::Command(REMOVE_LINK)), "{scope:?}");
+    }
+    assert_eq!(
+        context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::None).len() + 3,
+        context_layout(CtxScope::Cell, SheetFilter::Unfiltered, MenuLink::Stored).len(),
+        "two entries and their separator"
     );
 }
 
@@ -325,7 +366,7 @@ fn the_cell_menu_lists_the_rows_of_the_mockup() {
 fn the_filter_entry_switches_with_the_filter_state() {
     assert_eq!(filter_command(SheetFilter::Unfiltered), FILTER_COLUMN);
     assert_eq!(filter_command(SheetFilter::Filtered), CLEAR_FILTER);
-    let cell = context_layout(CtxScope::Cell, SheetFilter::Filtered);
+    let cell = context_layout(CtxScope::Cell, SheetFilter::Filtered, MenuLink::None);
     assert!(cell.contains(&MenuRow::Command(CLEAR_FILTER)));
     assert!(!cell.contains(&MenuRow::Command(FILTER_COLUMN)));
 }
@@ -443,7 +484,7 @@ fn each_page_entry_patches_one_field_of_the_active_sheet() {
 #[test]
 fn a_row_menu_never_offers_to_filter() {
     for filter in [SheetFilter::Unfiltered, SheetFilter::Filtered] {
-        let rows = context_layout(CtxScope::Row, filter);
+        let rows = context_layout(CtxScope::Row, filter, MenuLink::None);
         assert!(!rows.contains(&MenuRow::Command(FILTER_COLUMN)), "{rows:?}");
         assert_eq!(
             rows.contains(&MenuRow::Command(CLEAR_FILTER)),
@@ -451,6 +492,6 @@ fn a_row_menu_never_offers_to_filter() {
         );
     }
     // The column menu, by contrast, offers it.
-    let cols = context_layout(CtxScope::Column, SheetFilter::Unfiltered);
+    let cols = context_layout(CtxScope::Column, SheetFilter::Unfiltered, MenuLink::None);
     assert!(cols.contains(&MenuRow::Command(FILTER_COLUMN)));
 }

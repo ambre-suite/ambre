@@ -1,6 +1,6 @@
 //! The data validations of a sheet through the xlsx writer and reader, and
-//! the OpenDocument writer, which has no place for them (`TRAME-IO-129`,
-//! `TRAME-IO-131`).
+//! the OpenDocument writer, which has no place for them (`TRAME-IO-118`,
+//! `TRAME-IO-120`).
 
 #![expect(
     clippy::expect_used,
@@ -62,7 +62,7 @@ fn workbook() -> Workbook {
     }
 }
 
-/// `TRAME-IO-129`: each data validation reads back as the xlsx writer wrote
+/// `TRAME-IO-118`: each data validation reads back as the xlsx writer wrote
 /// it, and both halves count it as carried.
 #[test]
 fn a_data_validation_reads_back_as_it_was_written() {
@@ -82,7 +82,7 @@ fn a_data_validation_reads_back_as_it_was_written() {
     assert_eq!(carried(&read.report), 6);
 }
 
-/// `TRAME-IO-131`: an OpenDocument file holds no data validation, so its
+/// `TRAME-IO-120`: an OpenDocument file holds no data validation, so its
 /// writer drops each one and counts it.
 #[test]
 fn an_ods_write_reports_each_data_validation_dropped() {

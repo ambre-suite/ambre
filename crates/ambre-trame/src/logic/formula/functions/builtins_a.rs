@@ -645,7 +645,7 @@ pub(crate) fn subtotal(args: &[CellValue]) -> CellValue {
         Some(SubtotalOp::Sum) => sum(refs),
         Some(SubtotalOp::Var) => variance(refs),
         Some(SubtotalOp::VarP) => population_variance(refs),
-        // A number outside both sets names no aggregate (`TRAME-380`).
+        // A number outside both sets names no aggregate (`TRAME-361`).
         None => CellValue::Error(FormulaError::TypeError),
     }
 }

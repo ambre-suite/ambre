@@ -304,7 +304,7 @@ pub enum Op {
     EvalRange(RangeId),
     /// As [`Op::EvalRange`], but a row the shared filter hides, and a cell
     /// that holds a total of shown rows itself, read as blank. Only a range
-    /// argument of `SUBTOTAL` compiles to it (`TRAME-061`, `TRAME-378`).
+    /// argument of `SUBTOTAL` compiles to it (`TRAME-061`, `TRAME-359`).
     EvalShownRange(RangeId),
 
     // -- Binary arithmetic -----------------------------------------------------

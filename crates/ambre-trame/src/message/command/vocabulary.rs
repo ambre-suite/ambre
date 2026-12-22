@@ -3,10 +3,10 @@
 use super::super::*;
 use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
 use super::names::{DefinedName, SheetName};
-use ambre_core::id::{CondFormat, FilterView, Sheet};
+use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::id::{Id, User};
 use ambre_core::index::{Len, Pos};
-use ambre_core::{Rank, Validated};
+use ambre_core::{Authored, Instant, Rank, ThreadState, Validated};
 
 // -----------------------------------------------------------------------------
 // Trame (spreadsheet) -- commands (UI -> Logic)
@@ -162,6 +162,14 @@ pub enum TrameCommand {
     ///
     /// [`DataReset`]: super::super::TrameEvent::DataReset
     SetCellStyle { patch: StylePatch },
+
+    /// Set the link of the active cell to `link`, or take it off with `None`
+    /// (`trame-cell-links`). A merged block's master carries it. The cell
+    /// keeps its text: the link lives in its own map. A cell with no text
+    /// shows the address. One undo item. It replies with a
+    /// [`TrameEvent::StyleApplied`](super::super::TrameEvent::StyleApplied)
+    /// that carries the new link.
+    SetCellLink { link: Option<ambre_core::LinkUrl> },
 
     /// Insert a blank row at grid position `at`, shifting existing rows at
     /// `>= at` down by one. One `LoroMovableList` op; cells keyed by stable id
@@ -771,6 +779,32 @@ pub enum TrameCommand {
         sheet_id: Id<Sheet>,
         range: CellRect,
     },
+
+    /// Open a thread on the active cell, seeded with a first reply holding
+    /// `text` (`TRAME-FEAT-058`). The engine stamps the author from the
+    /// session; `now` is the writer's clock, shown and never ordered by.
+    AddComment {
+        text: String,
+        now: Instant<Authored>,
+    },
+
+    /// Append a reply holding `text` to `thread` of the active sheet, which
+    /// reopens it (`TRAME-FEAT-061`).
+    ReplyComment {
+        thread: Id<Thread>,
+        text: String,
+        now: Instant<Authored>,
+    },
+
+    /// Resolve or reopen `thread` of the active sheet (`TRAME-FEAT-063`).
+    SetCommentState {
+        thread: Id<Thread>,
+        state: ThreadState,
+    },
+
+    /// Remove `thread` of the active sheet with its replies
+    /// (`TRAME-FEAT-064`).
+    DeleteComment { thread: Id<Thread> },
 }
 
 /// The unit tests of the command module.

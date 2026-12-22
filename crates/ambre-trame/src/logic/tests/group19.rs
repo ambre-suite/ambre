@@ -77,7 +77,7 @@ fn fill(state: &mut TrameState, src: (u32, u32), dest: (u32, u32)) -> TrameOutco
 
 /// A paste, a fill and a replace-all leave each cell a `Reject` rule refuses
 /// as it was and write the rest, with one error. Over a `Warn` rule the
-/// paste lands whole, with one warning (`TRAME-FEAT-105`, `TRAME-FEAT-106`).
+/// paste lands whole, with one warning (`TRAME-FEAT-081`, `TRAME-FEAT-082`).
 #[test]
 fn a_paste_a_fill_and_a_replace_pass_the_gate() {
     let mut state = TrameState::new();
@@ -156,7 +156,7 @@ fn a_paste_a_fill_and_a_replace_pass_the_gate() {
 }
 
 /// A date rule admits the serials between its bounds, a typed date
-/// included, and refuses a text (`TRAME-FEAT-107`).
+/// included, and refuses a text (`TRAME-FEAT-083`).
 #[test]
 fn a_date_rule_admits_the_dates_between_its_bounds() {
     let mut state = TrameState::new();
@@ -212,7 +212,7 @@ fn a_date_rule_admits_the_dates_between_its_bounds() {
 }
 
 /// A list from a range admits what the range shows, a formula result
-/// included, with the case folded (`TRAME-FEAT-108`).
+/// included, with the case folded (`TRAME-FEAT-084`).
 #[test]
 fn a_list_from_a_range_admits_what_the_range_shows() {
     let mut state = TrameState::new();
@@ -240,7 +240,7 @@ fn a_list_from_a_range_admits_what_the_range_shows() {
 }
 
 /// A list range follows a row inserted inside it, and the rename of the
-/// sheet it reads (`TRAME-FEAT-109`).
+/// sheet it reads (`TRAME-FEAT-085`).
 #[test]
 fn a_list_range_follows_its_lines_and_its_sheet() {
     let mut state = TrameState::new();
@@ -298,7 +298,7 @@ fn a_list_range_follows_its_lines_and_its_sheet() {
 }
 
 /// A list range past its bound, or on a sheet no tab carries, is refused
-/// and stores nothing (`TRAME-FEAT-110`).
+/// and stores nothing (`TRAME-FEAT-086`).
 #[test]
 fn a_list_range_too_large_or_off_the_workbook_is_refused() {
     let mut state = TrameState::new();

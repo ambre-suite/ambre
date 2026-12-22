@@ -412,6 +412,11 @@ fn sheet_reading(
             ))
         }
         SheetRoot::LineGen => crate::logic::document::generation_owner(index, key),
+        SheetRoot::Links => {
+            let place = at()?;
+            let link = reader.cell_link(place)?;
+            Some(format!("{} links to {:?}", cell(place), link.as_str()))
+        }
         SheetRoot::Merges => {
             let master = at()?;
             let end = reader.merges.get(&master)?;
@@ -450,6 +455,7 @@ fn sheet_reading(
                 PageSetupKey::MarginLeft => Some(format!("left margin {} mm", m.left.get())),
             }
         }
+        SheetRoot::Comments => comment_reading(reader, stored, sheet),
         SheetRoot::Validations => {
             let top_left = at()?;
             let rule = reader
@@ -494,6 +500,49 @@ fn sheet_reading(
     }
 }
 
+/// The reading of a value of a comment thread, as the thread list the panel
+/// shows reads it (`trame-cell-comments`). A reply reads only once it binds to
+/// the user it names (`TRAME-FEAT-054`).
+fn comment_reading(reader: &TrameState, stored: &Stored, sheet: &Id<Sheet>) -> Option<String> {
+    use super::schema::{ReplyKey, ThreadKey};
+    use ambre_core::StoredAsI64 as _;
+    let (id, below) = stored.keys.split_first()?;
+    let thread = reader
+        .threads_of(sheet, &reader.index)
+        .into_iter()
+        .find(|thread| thread.id.as_str() == id.as_str())?;
+    match below {
+        [field] => match ThreadKey::parse(field)? {
+            ThreadKey::Anchor => Some(match thread.at {
+                Some(at) => format!("a thread on {}", cell(at)),
+                None => "a thread without a cell".to_owned(),
+            }),
+            ThreadKey::Resolved => Some(format!("the thread is {:?}", thread.state)),
+            ThreadKey::Replies => None,
+        },
+        [list, at, field] if ThreadKey::parse(list)? == ThreadKey::Replies => {
+            let at: usize = at.parse().ok()?;
+            let reply = thread.replies.get(at)?;
+            let n = at.saturating_add(1);
+            Some(match ReplyKey::parse(field)? {
+                ReplyKey::Author => format!(
+                    "reply {n} signed {:?}",
+                    reply.author.as_ref().map(|name| name.as_str())?
+                ),
+                ReplyKey::User => format!("reply {n} by user {}", reply.user),
+                ReplyKey::Created => {
+                    format!(
+                        "reply {n} written at {} ms",
+                        reply.created_at.to_i64_saturating()
+                    )
+                }
+                ReplyKey::Text => format!("reply {n} reads {:?}", reply.text),
+            })
+        }
+        _ => None,
+    }
+}
+
 /// A workbook opened from `state`'s snapshot, through the full-state read
 /// every reload takes.
 fn reopened(state: &TrameState) -> TrameState {
@@ -502,6 +551,15 @@ fn reopened(state: &TrameState) -> TrameState {
         .export(ExportMode::Snapshot)
         .expect("a workbook exports its snapshot");
     let mut reader = TrameState::with_peer(ambre_core::PeerId::new(2));
+    // The scenario writes as peer 1 under one user, whom the Logic thread
+    // resolves from the peer registry before the import (`AUTHOR-039`).
+    reader.admit_signer(
+        ambre_core::PeerId::new(1),
+        Some(ambre_core::id::Id::<ambre_core::id::User>::from_bytes(
+            [1; 16],
+        )),
+        ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]),
+    );
     reader
         .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
             snapshot.to_vec(),

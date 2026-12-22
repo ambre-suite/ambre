@@ -25,6 +25,9 @@ pub(crate) struct Joining {
     target: CallTarget,
     opening: Opening,
     port: CallPort,
+    /// The latest choice of videos the page posted while the join waits, which the call takes
+    /// (`CALL-132`).
+    choice: Option<VideoChoice>,
 }
 
 /// What the host build records in the place of the two sockets.
@@ -132,6 +135,7 @@ impl SyncState {
             target,
             opening,
             port,
+            choice: None,
         });
         self.send_to_logic(LogicEvent::CallMetaAsked {
             call: target.call,
@@ -149,7 +153,12 @@ impl SyncState {
             return;
         };
         match meta {
-            Some(meta) => self.join_call(joining.target, meta, joining.port, joining.opening),
+            Some(meta) => {
+                self.join_call(joining.target, meta, joining.port, joining.opening);
+                if let Some(choice) = joining.choice {
+                    self.handle_choose_videos(choice);
+                }
+            }
             None => {
                 crate::log::warning!("Sync: the Logic thread holds no meta of the call's channel");
                 self.send_to_logic(LogicEvent::Call(CallSignal::Ended));
@@ -190,9 +199,13 @@ impl SyncState {
 
     /// The page chose the videos it receives. The choice goes to the socket of the SFU alone,
     /// with the other frames, and never to the relay (`CALL-132`, `ZK-044`). Before the first
-    /// offer of the page, the latest choice waits for it.
+    /// offer of the page, the latest choice waits for it. A join that waits for the `meta` of its
+    /// channel holds the latest choice too, so a call that starts with no video starts so.
     pub(crate) fn handle_choose_videos(&mut self, choice: VideoChoice) {
         let Some(link) = self.call.as_mut() else {
+            if let Some(joining) = self.call_joining.as_mut() {
+                joining.choice = Some(choice);
+            }
             return;
         };
         match &mut link.choosing {
@@ -1292,6 +1305,43 @@ mod tests {
             Some(link.sent.relay.len()),
             relay_before,
             "the choice reached the relay"
+        );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    /// `CALL-132`: a choice the page posts while its join waits for the `meta` of the channel
+    /// waits too, then leaves after the first offer. A page whose audio-only switch is on posts
+    /// its choice of no video right behind its join.
+    #[test]
+    fn a_choice_while_the_join_waits_for_its_meta_leaves_after_the_offer() {
+        let alice = Person::new(1);
+        let (mut state, _handed, port, _rx) = worker_heard(&alice);
+        state.call_ports.offer(port);
+        state.handle_command(SyncCommand::JoinCall {
+            call: TARGET.call,
+            channel: TARGET.channel,
+        });
+        state.handle_command(SyncCommand::ChooseVideos(VideoChoice::none()));
+        assert!(state.call.is_none(), "the join waits for its meta");
+        state.call_channel(TARGET.call, Some(META));
+        state.call_log(META, Some(log_of(&alice)));
+        state.call_relay(CallServerMsg::Admitted {
+            call: TARGET.call,
+            admission: ambre_core::Credential::new("admission".to_owned()),
+            sfu: Some(Validated::parse("wss://sfu.example/call").expect("an address")),
+            sender: ambre_core::Seq::new(3),
+            roster: Vec::new(),
+        });
+        state.call_sfu(SfuMsg::Ice(Vec::new()));
+        state.handle_command(SyncCommand::CallDescription(
+            ambre_bus::PageDescription::Offer(Validated::parse("v=0".to_owned()).expect("sdp")),
+        ));
+        let link = state.call.as_ref().expect("the call");
+        assert!(matches!(link.sent.sfu.get(1), Some(SfuMsg::Offer(_))));
+        assert!(
+            matches!(link.sent.sfu.get(2), Some(SfuMsg::Videos(c)) if *c == VideoChoice::none()),
+            "the choice of no video follows the offer: {:?}",
+            link.sent.sfu
         );
     }
 

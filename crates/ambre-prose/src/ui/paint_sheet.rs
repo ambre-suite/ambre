@@ -1,79 +1,72 @@
-//! The sheets of the pages and their soft shadow. A page is the sheet, so
-//! the walk never draws one. The screen paints each sheet before the walk.
+//! The sheets of the pages and the line around them. A page is the sheet,
+//! so the walk never draws one. The screen paints each sheet before the walk.
 
 use super::walk::PagePalette;
+use crate::message::Page;
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Px, Surface};
 use ambre_draw::{Affine, DrawSurface, Rect};
 
-/// How far the shadow falls below the sheet.
-const SHADOW_DROP: Px<Surface> = Px::<Surface>::new(2.0);
-/// How far the shadow spreads past the sheet, in rings of one pixel. The
-/// rings overlap, so the shadow is darkest at the sheet's edge and fades out.
-const SHADOW_SPREAD: Px<Surface> = Px::<Surface>::new(6.0);
-/// How far the shadow reaches past the sheet, on any side.
-pub(super) const SHADOW_REACH: Px<Surface> =
-    Px::<Surface>::new(SHADOW_SPREAD.get() + SHADOW_DROP.get());
-
-/// The colour of one ring of a sheet's shadow.
-pub(crate) fn shadow_ring(palette: &PagePalette) -> ambre_draw::Color {
-    // One ring at three hundredths: six of them reach about a sixth.
-    palette.shadow.multiply_alpha(0.03)
+/// Which edges of a sheet meet the ground, and so take the line
+/// (`PROSE-UI-426`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Outline {
+    /// The sheet stands apart: the line runs round it.
+    Round,
+    /// The first of sheets that touch: no line under it.
+    OpenBelow,
+    /// The last of sheets that touch: no line over it.
+    OpenAbove,
+    /// A sheet between two it touches: its two sides alone.
+    Sides,
 }
 
-/// A sheet and its soft shadow, at `top` down the column. The page itself is
-/// the sheet, so the walk never draws one. The sheet is paper on the ground:
-/// the shadow alone sets it off, with no outline.
+impl Outline {
+    /// The outline of `page` among `count` pages. Sheets that touch read as
+    /// one sheet, so the line runs over the first and under the last alone.
+    pub(super) fn of(page: Pos<Page>, count: Len<Page>, touching: Touching) -> Self {
+        let first = page == Pos::<Page>::ZERO;
+        let last = count.last().is_none_or(|last| page >= last);
+        match (touching, first, last) {
+            (Touching::Apart, ..) | (Touching::Touch, true, true) => Self::Round,
+            (Touching::Touch, true, false) => Self::OpenBelow,
+            (Touching::Touch, false, true) => Self::OpenAbove,
+            (Touching::Touch, false, false) => Self::Sides,
+        }
+    }
+}
+
+/// Whether the sheets of the column stand apart or touch.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Touching {
+    /// A gutter of ground between two sheets.
+    Apart,
+    /// No gutter: hidden page breaks, or the slices of a flow.
+    Touch,
+}
+
+/// A sheet and the line around it, at `top` down the column. The page
+/// itself is the sheet, so the walk never draws one. The line lies outside
+/// the sheet, `hair` wide: one pixel of the canvas at the zoom in force
+/// (`PROSE-UI-425`). No shadow falls on the ground or on the next sheet.
 pub(super) fn paint_sheet<S: DrawSurface>(
     surface: &mut S,
     palette: &PagePalette,
-    top: Px<Surface>,
-    width: Px<Surface>,
-    height: Px<Surface>,
+    (top, width, height): (Px<Surface>, Px<Surface>, Px<Surface>),
+    outline: Outline,
+    hair: Px<Surface>,
 ) {
-    let sheet = Rect::new(0.0, 0.0, width.get(), height.get());
+    let (w, h, hair) = (width.get(), height.get(), hair.get());
     surface.push_transform(Affine::translate((0.0, top.get())));
-    let ring = shadow_ring(palette);
-    let drop = SHADOW_DROP.get();
-    let mut spread = 1.0;
-    while spread <= SHADOW_SPREAD.get() {
-        surface.fill_rect(
-            Rect::new(
-                -spread,
-                drop - spread,
-                width.get() + spread,
-                height.get() + drop + spread,
-            ),
-            ring,
-        );
-        spread += 1.0;
+    surface.fill_rect(Rect::new(0.0, 0.0, w, h), palette.sheet);
+    let line = palette.sheet_border;
+    surface.fill_rect(Rect::new(-hair, 0.0, 0.0, h), line);
+    surface.fill_rect(Rect::new(w, 0.0, w + hair, h), line);
+    if matches!(outline, Outline::Round | Outline::OpenBelow) {
+        surface.fill_rect(Rect::new(-hair, -hair, w + hair, 0.0), line);
     }
-    surface.fill_rect(sheet, palette.sheet);
-    surface.pop_transform();
-}
-
-/// One slice of the sheet of a flow, at `top` down the column
-/// (`PROSE-UI-354`). The slices touch, so the sheet reads as one: the shadow
-/// falls on its two sides alone, and no margin is outlined.
-pub(super) fn paint_flow_slice<S: DrawSurface>(
-    surface: &mut S,
-    palette: &PagePalette,
-    top: Px<Surface>,
-    width: Px<Surface>,
-    height: Px<Surface>,
-) {
-    surface.push_transform(Affine::translate((0.0, top.get())));
-    let ring = shadow_ring(palette);
-    let mut spread = 1.0;
-    while spread <= SHADOW_SPREAD.get() {
-        surface.fill_rect(
-            Rect::new(-spread, 0.0, width.get() + spread, height.get()),
-            ring,
-        );
-        spread += 1.0;
+    if matches!(outline, Outline::Round | Outline::OpenAbove) {
+        surface.fill_rect(Rect::new(-hair, h, w + hair, h + hair), line);
     }
-    surface.fill_rect(
-        Rect::new(0.0, 0.0, width.get(), height.get()),
-        palette.sheet,
-    );
     surface.pop_transform();
 }

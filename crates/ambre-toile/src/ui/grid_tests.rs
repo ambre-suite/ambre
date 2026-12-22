@@ -197,53 +197,33 @@ fn the_background_fills_the_canvas_first() {
     }
 }
 
-/// The rule the owner replaced. A gesture lands on the step the grid draws, and on
-/// none while the board lands free or this user hides the grid.
+/// `TOILE-UI-434`, `TOILE-UI-428`: a gesture lands on the step the grid
+/// draws while this user keeps the snap on and shows the grid. With the snap
+/// off, or the grid hidden, it lands free. The board takes no part.
 #[test]
-fn the_snap_step_is_the_drawn_step() {
-    use crate::message::GridSnap;
+fn the_snap_of_this_user_lands_a_gesture_on_the_drawn_step() {
     let unit = Px::<Board>::new(32.0);
     for z in [0.1, 0.5, 1.0, 3.0, 10.0] {
         let zoom = ambre_core::Scale::<Board, ambre_core::View>::positive(z);
         let drawn = grid_step(zoom, GridUnit::of_register(unit));
-        let on = UserSnap::On;
         assert_eq!(
-            snap_step(GridSnap::Snapped, GridShown::Shown, on, zoom, unit),
+            snap_step(GridShown::Shown, SnapToGrid::On, zoom, unit),
             Some(drawn)
         );
         assert_eq!(
-            snap_step(GridSnap::Free, GridShown::Shown, on, zoom, unit),
+            snap_step(GridShown::Shown, SnapToGrid::Off, zoom, unit),
             None
         );
         assert_eq!(
-            snap_step(GridSnap::Snapped, GridShown::Hidden, on, zoom, unit),
-            None
+            snap_step(GridShown::Hidden, SnapToGrid::On, zoom, unit),
+            None,
+            "a hidden grid holds back the snap"
         );
     }
-}
-
-/// `TOILE-UI-434`: a user who turns the snap off lands free on a board
-/// that snaps. Turned back on, the gesture lands on the drawn step.
-#[test]
-fn a_user_snap_off_holds_back_the_snap_of_the_board() {
-    use crate::message::GridSnap;
-    let unit = Px::<Board>::new(32.0);
-    let zoom = ambre_core::Scale::<Board, ambre_core::View>::positive(1.0);
-    let off = UserSnap::On.toggled();
-    assert_eq!(off, UserSnap::Off);
     assert_eq!(
-        snap_step(GridSnap::Snapped, GridShown::Shown, off, zoom, unit),
-        None
-    );
-    assert_eq!(
-        snap_step(
-            GridSnap::Snapped,
-            GridShown::Shown,
-            off.toggled(),
-            zoom,
-            unit
-        ),
-        Some(grid_step(zoom, GridUnit::of_register(unit)))
+        SnapToGrid::default(),
+        SnapToGrid::Off,
+        "the snap starts off"
     );
 }
 

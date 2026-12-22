@@ -29,7 +29,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-099` | `OBS` | A vertical alignment MUST NOT lift text above the top of its cell. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | `ambre_trame::render::tests::a_vertical_alignment_never_lifts_text_above_the_top` | none | verified |
 | `TRAME-UI-100` | `OBS` | Glyphs MUST scale with the zoom, like the row heights and column widths. | this spec section 3 | `ambre_trame::render::tests::glyphs_scale_with_the_zoom` | none | verified |
 | `TRAME-UI-177` | `OBS` | A cell's size MUST be read in points, so one size draws at one height in Trame and in Prose. | this spec section 3 | `ambre_trame::render::tests::a_cell_size_in_points_lays_out_as_prose_lays_it_out` -- a sized cell and the body default, against `FontSize::to_px` | none | verified |
-| `TRAME-UI-216` | `OBS` | A cell whose shown text is a web address MUST draw that text underlined, whatever its style. | this spec section 3, a link; `UI-THREAD-017` | `ambre_trame::render::tests::a_cell_that_shows_a_web_address_draws_underlined` -- a web address draws an underline, and a bare host or another scheme draws none | none | verified |
+| `TRAME-UI-216` | `OBS` | A cell whose shown text is a web address, or that stores one as its link, MUST draw its text underlined, whatever its style. | this spec section 3, a link; `UI-THREAD-017` | `ambre_trame::render::tests::a_cell_that_shows_or_stores_a_web_address_draws_underlined` -- a web address shown or stored draws an underline, and a bare host or another scheme draws none | none | verified |
 | `TRAME-UI-139` | `OBS` | A fill and a border MUST be cut at the cell's own edge, whatever its text does. | this spec section 3 | `ambre_trame::render::tests::a_fill_and_a_border_stop_at_the_cell_edge` | none | verified |
 | `TRAME-UI-020` | `INV` | A sparkline MUST be derived on the UI thread from the viewport data alone, with no round trip to the Logic thread. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-UI-021` | `OBS` | A chart MUST be clipped to the cell range that hosts it. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
@@ -136,9 +136,12 @@ A fill and a border are always cut to the owning cell: only glyphs ever cross a 
 (`TRAME-UI-139`).
 
 **A link.** A cell whose shown text is a web address is a link, and its text draws underlined
-(`TRAME-UI-216`). A web address is `http` or `https`, with a host, and no blank inside. That is the
-rule of the host's one opener, so what reads as a link is what the host opens (`UI-THREAD-017`).
-The screen and the printed page read the same decoration. Following a link is
+(`TRAME-UI-216`). So is a cell that stores a web address as its link, whatever its text shows
+(`features/ambre-spec-trame-cell-links.md`).
+
+A web address is `http` or `https`, with a host, and no blank inside. That is the rule of the
+host's one opener, so what reads as a link is what the host opens (`UI-THREAD-017`). The screen and
+the printed page read the same decoration. Following a link is
 `features/ambre-spec-trame-selection.md section 4`.
 
 **Zoom** scales the glyph size the same way the per-axis metrics scale the column widths and row

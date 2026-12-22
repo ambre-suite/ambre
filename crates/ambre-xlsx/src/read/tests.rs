@@ -2,10 +2,12 @@ use ambre_core::{Count, Instant, Px, Validated};
 
 use super::*;
 use crate::model::{CellStyle, Content, Sheet};
+use crate::opc::PartName;
 use crate::read::layout::column_width_px;
 use crate::read::package::dedupe_styles;
 use crate::read::sheet::{DateSystem, Room, SheetContext, SheetError, read_sheet};
 use crate::read::strings::read_shared_strings;
+use crate::report::{Outcome, XlsxConstruct};
 use crate::{MAX_CELLS, MAX_TEXT_BYTES, Report};
 
 #[test]
@@ -194,6 +196,149 @@ fn a_whole_pixel_width_survives_the_round_trip_through_digit_widths() {
     // with its padding and draws 64 pixels wide.
     assert_eq!(column_width_px("9.140625").map(Px::get), Some(64.0));
     assert_eq!(column_width_px("-1"), None);
+}
+
+/// An xlsx package of one sheet, its worksheet part `sheet`, whose part
+/// relates each of `links` as an external hyperlink, `rId1` first.
+fn package_with_links(
+    sheet: &str,
+    links: &[&str],
+) -> ambre_core::Payload<ambre_client_core::FileBytes> {
+    use crate::opc::{PackageWriter, RelKind, RelTarget, root};
+    let part = |name: &str| PartName::new(name).expect("a part name");
+    let (main, sheet_part) = (part("xl/workbook.xml"), part("xl/worksheets/sheet1.xml"));
+    let ns = "http://schemas.openxmlformats.org";
+    let mut writer = PackageWriter::new();
+    writer.relate(
+        &root(),
+        RelKind::OFFICE_DOCUMENT,
+        RelTarget::Part(main.clone()),
+    );
+    let workbook = format!(
+        "<workbook xmlns=\"{ns}/spreadsheetml/2006/main\" \
+         xmlns:r=\"{ns}/officeDocument/2006/relationships\">\
+         <sheets><sheet name=\"S\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>"
+    );
+    writer.part(
+        main.clone(),
+        Some("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"),
+        ambre_core::Payload::new(workbook.into_bytes()),
+    );
+    writer.relate(
+        &main,
+        RelKind::new(
+            "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet",
+        ),
+        RelTarget::Part(sheet_part.clone()),
+    );
+    writer.part(
+        sheet_part.clone(),
+        Some("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"),
+        ambre_core::Payload::new(sheet.as_bytes().to_vec()),
+    );
+    for address in links {
+        writer.relate(
+            &sheet_part,
+            RelKind::new(
+                "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+            ),
+            RelTarget::External((*address).to_owned()),
+        );
+    }
+    writer.finish().expect("the archive").into_role()
+}
+
+/// A hyperlink reads its address from the relationship it names, onto its
+/// cell, apart from the cell's text. A link
+/// over a range lands on its top-left cell, approximated. A link to a place
+/// inside the workbook, one whose relationship is missing, and a second
+/// link on one cell are dropped and reported.
+#[test]
+fn an_excel_hyperlink_reads_its_address_onto_its_cell() {
+    let sheet = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" \
+        xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">\
+        <sheetData><row r=\"2\"><c r=\"B2\" t=\"inlineStr\"><is><t>Report</t></is></c></row></sheetData>\
+        <hyperlinks>\
+        <hyperlink ref=\"B2\" r:id=\"rId1\" display=\"Report\"/>\
+        <hyperlink ref=\"C3\" location=\"S!A1\" display=\"Top\"/>\
+        <hyperlink ref=\"D4:E5\" r:id=\"rId2\"/>\
+        <hyperlink ref=\"B2\" r:id=\"rId2\"/>\
+        <hyperlink ref=\"F6\" r:id=\"rId9\"/>\
+        <hyperlink ref=\"nowhere\" r:id=\"rId1\"/>\
+        </hyperlinks></worksheet>";
+    let file = package_with_links(sheet, &["https://ambre.dev/report", " mailto:a@b.c "]);
+    let read = crate::read(&file).expect("the workbook reads");
+    let sheet = &read.workbook.sheets[0];
+    let link = |at: &str, address: &str| crate::model::Link {
+        at: crate::cellref::CellRef::parse(at).expect("a cell"),
+        address: address.to_owned(),
+    };
+    assert_eq!(
+        sheet.links,
+        vec![
+            link("B2", "https://ambre.dev/report"),
+            link("D4", "mailto:a@b.c"),
+        ]
+    );
+    let count = |outcome| read.report.count(XlsxConstruct::Hyperlink, outcome).get();
+    assert_eq!(count(Outcome::Carried), 1);
+    assert_eq!(count(Outcome::Approximated), 1);
+    assert_eq!(count(Outcome::Dropped), 4);
+    assert!(
+        matches!(&sheet.cells[0].content, Content::Value(crate::model::Value::Text(t)) if t == "Report"),
+        "the text stays the cell's value"
+    );
+}
+
+/// Each link of a workbook leaves as a hyperlink whose relationship is an
+/// external target, and reads back as it was. A sheet
+/// with no link writes no `hyperlinks` element.
+#[test]
+fn links_round_trip_through_the_package() {
+    let mut first = empty_sheet();
+    first.links = vec![
+        crate::model::Link {
+            at: crate::cellref::CellRef::parse("A1").expect("a cell"),
+            address: "https://ambre.dev/?a=1&b=2".to_owned(),
+        },
+        crate::model::Link {
+            at: crate::cellref::CellRef::parse("C5").expect("a cell"),
+            address: "mailto:a@b.c".to_owned(),
+        },
+    ];
+    let second = Sheet::named(Validated::parse("T".to_owned()).expect("a name"));
+    let workbook = crate::model::Workbook {
+        sheets: vec![first.clone(), second],
+        styles: vec![CellStyle::default()],
+    };
+    let written = crate::write(&workbook).expect("the workbook writes");
+    assert_eq!(
+        written
+            .report
+            .count(XlsxConstruct::Hyperlink, Outcome::Carried)
+            .get(),
+        2
+    );
+    let read = crate::read(&written.bytes).expect("the workbook reads");
+    assert_eq!(read.workbook.sheets[0].links, first.links);
+    assert!(read.workbook.sheets[1].links.is_empty());
+    let mut package = crate::opc::Package::open(written.bytes.as_bytes()).expect("a package");
+    let sheet =
+        |n: usize| PartName::new(&format!("/xl/worksheets/sheet{n}.xml")).expect("a part name");
+    let rels = package.relationships(&sheet(1)).expect("the relationships");
+    assert!(rels.iter().all(
+        |rel| matches!(rel.target, crate::opc::RelTarget::External(_))
+            && rel.kind.as_str().ends_with("/hyperlink")
+    ));
+    let xml = |package: &mut crate::opc::Package<'_>, n| {
+        let data = package.part(&sheet(n)).expect("the part").expect("a part");
+        String::from_utf8_lossy(data.as_bytes()).into_owned()
+    };
+    // The schema orders the links after the merges and before the margins.
+    assert!(xml(&mut package, 1).contains(
+        "<hyperlinks><hyperlink ref=\"A1\" r:id=\"rId1\"/><hyperlink ref=\"C5\" r:id=\"rId2\"/></hyperlinks><pageMargins"
+    ));
+    assert!(!xml(&mut package, 2).contains("hyperlink"));
 }
 
 /// A sheet's conditional formats read with the style each

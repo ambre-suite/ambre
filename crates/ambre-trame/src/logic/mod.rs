@@ -45,6 +45,8 @@ mod cells;
 mod clipboard;
 /// The command dispatch and the undo and redo history.
 mod commands;
+/// The comment threads of a sheet (`trame-cell-comments`).
+mod comments;
 /// The conditional formats: the store, and the override a window draws.
 mod cond_formats;
 /// The shared filter: apply, clear and recompute.
@@ -82,6 +84,8 @@ mod history;
 mod interop;
 /// The cells of each line, kept by a subscription to the document.
 mod line_cells;
+/// The link a cell stores, apart from its text.
+mod links;
 /// The locale of the workbook and the reader's half.
 mod locale;
 /// The merge, the unmerge and the merge rebuild.

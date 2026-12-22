@@ -110,7 +110,7 @@ fn each_subtotal_number_folds_the_shown_rows() {
 }
 
 /// A `SUBTOTAL` inside the range of another reads as blank, so a grand
-/// total counts each row once (`TRAME-378`).
+/// total counts each row once (`TRAME-359`).
 #[test]
 fn a_nested_subtotal_counts_once() {
     let mut state = TrameState::new();
@@ -127,7 +127,7 @@ fn a_nested_subtotal_counts_once() {
 }
 
 /// A function number outside 1 to 11 and 101 to 111, or a call with no
-/// range, answers `#VALUE!` (`TRAME-380`).
+/// range, answers `#VALUE!` (`TRAME-361`).
 #[test]
 fn a_subtotal_number_that_names_no_aggregate_answers_value() {
     let mut state = TrameState::new();
@@ -146,7 +146,7 @@ fn a_subtotal_number_that_names_no_aggregate_answers_value() {
 }
 
 /// The filter marks are document state: a peer that takes the filter
-/// through a delta reads the same total, filtered and cleared (`TRAME-379`).
+/// through a delta reads the same total, filtered and cleared (`TRAME-360`).
 #[test]
 fn two_peers_read_one_subtotal_under_a_filter() {
     let mut base = TrameState::new();

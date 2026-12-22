@@ -1,7 +1,7 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::icon_of;
-use super::board::{css_of, grid_select, grounds, snap_select};
+use super::board::{css_of, grid_select, grounds};
 use crate::message::{ElementStyle, FontFamily, FontSizeChoice};
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
@@ -270,9 +270,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         view! { <div class="ambre-kit-row">{list}</div> }.into_any()
     };
 
-    // The ground, the grid and the snap of the board, as the mockup draws
-    // them (`CHROME-334`). The snap is document state, so it lives here and
-    // never in the status bar (`CHROME-163`, `TOILE-UI-429`).
+    // The ground and the grid of the board, as the mockup draws them
+    // (`CHROME-334`). The snap is a setting of the user, so it lives in the
+    // status bar alone (`TOILE-UI-429`, `TOILE-UI-434`).
     // The Grid row names the unit the board holds now: the first frame
     // brings it after the mount, and a peer can rewrite it (`CHROME-365`).
     let unit = Memo::new(move |_| look.with(|l| l.unit));
@@ -283,7 +283,6 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             <Field label=ambre_commands::tr!("Grid", "Grille")>
                 {move || grid_select(look, on_command, unit.get(), grid.get())}
             </Field>
-            <Field label=ambre_commands::tr!("Snap", "Aimanter")>{snap_select(look)}</Field>
             <ActionFlow>{further()}</ActionFlow>
         }
         .into_any()
