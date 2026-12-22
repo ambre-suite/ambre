@@ -44,3 +44,6 @@ pub use ruler::{ProseRuler, ProseRulerProps};
 /// The scroll bar over the right edge of the canvas.
 mod scroll_bar;
 pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};
+/// The label that names the page in view, at the bottom right of the canvas.
+mod page_label;
+pub use page_label::{ProsePageLabel, ProsePageLabelProps};
