@@ -90,6 +90,12 @@ pub enum TableValue {
     Border(PrintLength<Pt>),
     /// A cell's padding.
     Padding(PrintLength<Pt>),
+    /// A column narrower than the narrowest a column may be
+    /// (`PROSE-FEAT-406`).
+    NarrowColumn {
+        asked: PrintLength<Pt>,
+        narrowest: PrintLength<Pt>,
+    },
     /// A table width past the text column, and the widest it may be
     /// (`PROSE-FEAT-422`).
     TableWidth {
@@ -105,6 +111,12 @@ impl fmt::Display for TableValue {
             Self::Width(width) => write!(f, "a width of {} pt", width.get()),
             Self::Border(width) => write!(f, "a border of {} pt", width.get()),
             Self::Padding(padding) => write!(f, "a padding of {} pt", padding.get()),
+            Self::NarrowColumn { asked, narrowest } => write!(
+                f,
+                "a column of {} pt, narrower than the {} pt a column needs",
+                asked.get(),
+                narrowest.get()
+            ),
             Self::TableWidth { asked, widest } => write!(
                 f,
                 "a table width of {} pt, past the text column of {} pt",

@@ -1040,7 +1040,7 @@ annots/*/anchor_block = "14@13572870558523783032" => on block 1
 annots/*/anchor_end = 2 => to character 2
 annots/*/anchor_start = 1 => from character 1
 annots/*/author = "" => suggested by ""
-annots/*/block_id = "164@1" => note reads "A note."
+annots/*/block_id = "166@1" => note reads "A note."
 annots/*/kind = "comment" => a comment thread
 annots/*/kind = "footnote" => footnote None
 annots/*/kind = "suggestion" => a suggested Deletion
@@ -1091,6 +1091,7 @@ blocks/*/a/merged/*/e = "94@1" => block 3 merges block 3.1.1 through block 3.1.2
 blocks/*/a/merged/*/n = 126 => block 3 merge stamped 126
 blocks/*/a/numbered = true => block 2 lists headings to level 3, numbered true
 blocks/*/a/pad = 4 => block 3.2.2 padded 5.3333335 px
+blocks/*/a/rh = 24 => block 3.2 at least 24 pt high
 blocks/*/a/ta = 1 => block 3 placed Centre
 blocks/*/a/tc = true => block 7 marked Todo(true)
 blocks/*/a/va = 1 => block 3.2.2 set Middle
@@ -1148,13 +1149,13 @@ meta/defaults/font_size_pt = 11 => body set at 14.666667 px
 meta/defaults/heading_font_family = "Serif" => headings set in "Serif"
 meta/defaults/line_height = 1.100000023841858 => body lines FontSizeRelative(1.1)
 meta/different_first_page = true => first page has its own bands true
-meta/footer/block_id = "147@1" => footer drawn from block 13
+meta/footer/block_id = "149@1" => footer drawn from block 13
 meta/footer/enabled = true => footer shown true
-meta/footer_first/block_id = "152@1" => footer_first drawn from block 14
+meta/footer_first/block_id = "154@1" => footer_first drawn from block 14
 meta/header/align = "center" => header aligned Center
-meta/header/block_id = "136@1" => header drawn from block 11
+meta/header/block_id = "138@1" => header drawn from block 11
 meta/header/enabled = true => header shown true
-meta/header_first/block_id = "141@1" => header_first drawn from block 12
+meta/header_first/block_id = "143@1" => header_first drawn from block 12
 meta/locale = "fr" => in "fr"
 meta/page/height_mm = 297 => height_mm is 1122.5198 px
 meta/page/margin_bottom_mm = 20 => margin_bottom_mm is 75.590515 px

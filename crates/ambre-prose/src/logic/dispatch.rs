@@ -211,6 +211,42 @@ impl ProseState {
             ProseCommand::UnmergeTableCell { cell_id } => {
                 self.unmerge_table_cell(&tree_id(cell_id))
             }
+            ProseCommand::FormatTableCells {
+                table_id,
+                start,
+                end,
+                format,
+            } => self.format_table_cells(&tree_id(table_id), start, end, format),
+            ProseCommand::InsertTableLines {
+                table_id,
+                start,
+                end,
+                side,
+            } => self.insert_table_lines(&tree_id(table_id), start, end, side),
+            ProseCommand::DeleteTableLines {
+                table_id,
+                start,
+                end,
+                axis,
+            } => self.delete_table_lines(&tree_id(table_id), start, end, axis),
+            ProseCommand::DeleteTable { table_id } => self.delete_table(&tree_id(table_id)),
+            ProseCommand::ClearTableCells {
+                table_id,
+                start,
+                end,
+            } => self.clear_table_cells(&tree_id(table_id), start, end),
+            ProseCommand::SizeTableCols {
+                table_id,
+                first,
+                last,
+                size,
+            } => self.size_table_cols(&tree_id(table_id), first, last, size),
+            ProseCommand::ResizeTableRows {
+                table_id,
+                first,
+                last,
+                height,
+            } => self.resize_table_rows(&tree_id(table_id), first, last, height),
             ProseCommand::SetTableWidth { table_id, width } => {
                 self.set_table_width(&tree_id(table_id), width)
             }

@@ -1,16 +1,15 @@
 //! The borders of a selection of cells: a preset drawn with one pen, on each
 //! edge the shared resolver names (`features/ambre-spec-prose-table-configuration.md`).
 
-use ambre_bus::app::grid::{CellPos, CellRect, Col, preset_edges};
-use ambre_core::index::Len;
+use ambre_bus::app::grid::{CellPos, preset_edges};
 use ambre_core::{BorderPen, BorderPreset, CellEdges as Edges};
 use loro::{LoroValue, TreeID};
 
 use super::ProseState;
-use super::tables::{Grid, surviving_regions};
+use super::table_selection::CellSelection;
 use crate::logic::document::{self, AttrKey, RefusalCause, Side, WriteError};
 use crate::logic::outcome::ProseOutcome;
-use crate::message::{CellEdge, ProseRefusal};
+use crate::message::CellEdge;
 
 impl ProseState {
     /// Draw `preset` with `pen` over the rectangle between two cells, grown
@@ -28,38 +27,15 @@ impl ProseState {
         pen: BorderPen,
     ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
-        let Some(grid) = Grid::read(&tree, table) else {
-            return Self::err_no_block(table);
+        let selection = match CellSelection::read(&tree, table, start, end) {
+            None => return Self::err_no_block(table),
+            Some(Err(refusal)) => return ProseOutcome::refused(refusal),
+            Some(Ok(selection)) => selection,
         };
-        let cols = Len::<Col>::of(document::col_widths(&tree, table).len());
-        let rect = CellRect::spanning(start, end);
-        if rect.bottom_right.row >= grid.row_count().as_end()
-            || rect.bottom_right.col >= cols.as_end()
-        {
-            return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
-        }
-        let (standing, _) = surviving_regions(&grid, &document::regions(&tree, table));
-        let rect = grown(rect, standing.iter().map(|(_, region)| *region));
         let edge = (preset != BorderPreset::None).then(|| CellEdge::of_pen(pen.line, pen.colour));
-        let mut units: Vec<(TreeID, CellRect)> = Vec::new();
-        for position in rect.cells() {
-            let unit = match standing
-                .iter()
-                .find(|(_, covered)| covered.contains(position))
-            {
-                Some((region, covered)) => (region.anchor, *covered),
-                None => match grid.cell(position) {
-                    Some(cell) => (cell, CellRect::cell(position)),
-                    None => continue,
-                },
-            };
-            if !units.contains(&unit) {
-                units.push(unit);
-            }
-        }
         let mut wrote = false;
-        for (cell, span) in units {
-            let reached = preset_edges(preset, rect, span);
+        for (cell, span) in selection.units {
+            let reached = preset_edges(preset, selection.rect, span);
             let sides: Vec<Side> = Side::ALL
                 .into_iter()
                 .filter(|side| reached.contains(side_edge(*side)))
@@ -110,21 +86,6 @@ fn side_edge(side: Side) -> ambre_core::Flags<Edges> {
         Side::Bottom => Edges::BOTTOM,
         Side::Left => Edges::LEFT,
         Side::Right => Edges::RIGHT,
-    }
-}
-
-/// `rect` grown until it holds each region it touches.
-fn grown(rect: CellRect, regions: impl Iterator<Item = CellRect> + Clone) -> CellRect {
-    let mut rect = rect;
-    loop {
-        let next = regions
-            .clone()
-            .filter(|region| region.overlaps(rect))
-            .fold(rect, CellRect::union);
-        if next == rect {
-            return rect;
-        }
-        rect = next;
     }
 }
 

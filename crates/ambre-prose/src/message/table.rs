@@ -3,6 +3,8 @@
 
 use ambre_core::{BorderLine, PrintLength, Pt, Rgb};
 
+use super::paragraph::Align;
+
 // =============================================================================
 // Tables, the table of contents and the word count
 // =============================================================================
@@ -117,4 +119,46 @@ impl TablePlace {
             _ => return None,
         })
     }
+}
+
+/// One format of the cell section, written over a selection of cells
+/// (`PROSE-FEAT-395`, `PROSE-FEAT-396`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CellFormat {
+    /// The fill of each cell; `None` clears it.
+    Fill(Option<Rgb>),
+    /// The vertical alignment of each cell.
+    VAlign(VAlign),
+    /// The padding of each cell, on its four sides.
+    Padding(PrintLength<Pt>),
+    /// The alignment of each paragraph of each cell.
+    HAlign(Align),
+}
+
+/// How the columns a selection spans are sized (`PROSE-FEAT-402`,
+/// `PROSE-FEAT-405`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ColSize {
+    /// Each column takes this width.
+    Width(PrintLength<Pt>),
+    /// Each column takes the mean of their widths.
+    Distribute,
+}
+
+/// Where an insert over a selection of cells puts its lines
+/// (`PROSE-FEAT-412`, `PROSE-FEAT-413`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineSide {
+    Above,
+    Below,
+    Left,
+    Right,
+}
+
+/// Which lines a delete over a selection of cells removes
+/// (`PROSE-FEAT-414`, `PROSE-FEAT-415`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LineAxis {
+    Rows,
+    Cols,
 }

@@ -663,6 +663,7 @@ blocks/*/a/merged/*: map
 blocks/*/a/merged: map
 blocks/*/a/numbered: bool
 blocks/*/a/pad: f64
+blocks/*/a/rh: f64
 blocks/*/a/ta: i64
 blocks/*/a/tc: bool
 blocks/*/a/va: i64

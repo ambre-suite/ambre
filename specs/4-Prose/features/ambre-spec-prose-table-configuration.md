@@ -72,10 +72,10 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-395` | `POST` | A fill, a vertical alignment or a padding MUST be written on each selected cell that no region covers. | this spec section 3; `CHROME-211` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-396` | `POST` | A horizontal alignment MUST be written on each paragraph of each selected cell. | this spec section 3, the alignment | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-397` | `POST` | A gesture of the cell section over a selection of cells MUST be one undo item. | this spec section 3; `features/ambre-spec-prose-undo.md section 2` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-398` | `FRAME` | A format MUST NOT write a cell outside the selection. | this spec section 3; `CHROME-649` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-395` | `POST` | A fill, a vertical alignment or a padding MUST be written on each selected cell that no region covers. | this spec section 3; `CHROME-211` | `ambre_prose::logic::table_format::tests::a_cell_format_is_written_on_each_selected_cell_no_region_covers` | none | verified |
+| `PROSE-FEAT-396` | `POST` | A horizontal alignment MUST be written on each paragraph of each selected cell. | this spec section 3, the alignment | `ambre_prose::logic::table_format::tests::a_horizontal_alignment_is_written_on_each_paragraph_of_each_cell` | none | verified |
+| `PROSE-FEAT-397` | `POST` | A gesture of the cell section over a selection of cells MUST be one undo item. | this spec section 3; `features/ambre-spec-prose-undo.md section 2` | `ambre_prose::logic::table_format::tests::a_format_over_many_cells_is_one_undo_item` | none | verified |
+| `PROSE-FEAT-398` | `FRAME` | A format MUST NOT write a cell outside the selection. | this spec section 3; `CHROME-649` | `ambre_prose::logic::table_format::tests::a_format_writes_no_cell_outside_the_selection` | none | verified |
 
 **Frame:** `PROSE-FEAT-249`
 
@@ -93,12 +93,12 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-402` | `POST` | A width typed in the column field MUST be written on each column the selection spans. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-403` | `POST` | A drag on the bottom edge of a row MUST write the height the row keeps at least. | this spec section 3, the height | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-404` | `POST` | A height typed in the row field MUST be written on each row the selection spans. | this spec section 3, the height | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-405` | `POST` | Distribute columns MUST give each column the selection spans the mean of their widths. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-406` | `FAIL` | Given a width under 0.5 cm, the field MUST refuse it, keep the stored width and say why. | this spec section 3, the bounds | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-407` | `FRAME` | A size MUST NOT change the text of a cell, the merge map or a column or row the selection does not span. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-402` | `POST` | A width typed in the column field MUST be written on each column the selection spans. | this spec section 3, the width | `ambre_prose::logic::table_format::tests::a_typed_width_is_written_on_each_column_the_selection_spans` | none | verified |
+| `PROSE-FEAT-403` | `POST` | A drag on the bottom edge of a row MUST write the height the row keeps at least. | this spec section 3, the height | `ambre_prose::logic::table_format::tests::a_row_height_is_written_on_each_row_the_selection_spans` | none | verified |
+| `PROSE-FEAT-404` | `POST` | A height typed in the row field MUST be written on each row the selection spans. | this spec section 3, the height | `ambre_prose::logic::table_format::tests::a_row_height_is_written_on_each_row_the_selection_spans` | none | verified |
+| `PROSE-FEAT-405` | `POST` | Distribute columns MUST give each column the selection spans the mean of their widths. | this spec section 3, the width | `ambre_prose::logic::table_format::tests::distribute_gives_each_column_the_mean_of_their_widths` | none | verified |
+| `PROSE-FEAT-406` | `FAIL` | Given a width under 0.5 cm, the field MUST refuse it, keep the stored width and say why. | this spec section 3, the bounds | `ambre_prose::logic::table_format::tests::a_width_under_half_a_centimetre_is_refused` | none | verified |
+| `PROSE-FEAT-407` | `FRAME` | A size MUST NOT change the text of a cell, the merge map or a column or row the selection does not span. | this spec section 3, the width | `ambre_prose::logic::table_format::tests::a_size_moves_no_text_no_merge_and_no_other_line` | none | verified |
 
 ### 1.7 Merge across or down
 
@@ -113,10 +113,10 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-412` | `POST` | An insert above or below MUST insert one row for each row the selection spans. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-413` | `POST` | An insert left or right MUST insert one column for each column the selection spans. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-414` | `POST` | Delete row MUST delete every row the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-415` | `POST` | Delete column MUST delete every column the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-412` | `POST` | An insert above or below MUST insert one row for each row the selection spans. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::an_insert_puts_one_row_for_each_row_the_selection_spans` | none | verified |
+| `PROSE-FEAT-413` | `POST` | An insert left or right MUST insert one column for each column the selection spans. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::an_insert_puts_one_column_for_each_column_the_selection_spans` | none | verified |
+| `PROSE-FEAT-414` | `POST` | Delete row MUST delete every row the selection spans, in one undo item. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_row_removes_every_row_the_selection_spans_in_one_undo_item` | none | verified |
+| `PROSE-FEAT-415` | `POST` | Delete column MUST delete every column the selection spans, in one undo item. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_column_removes_every_column_the_selection_spans_in_one_undo_item` | none | verified |
 | `PROSE-FEAT-431` | `POST` | A delete of a header row MUST lower the count of header rows by one. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::a_header_row_inserted_or_deleted_moves_the_count` | none | verified |
 | `PROSE-FEAT-432` | `POST` | A row inserted above the last header row MUST raise the count of header rows by one. | this spec section 3, the header rows | `ambre_prose::logic::table_frame::tests::a_header_row_inserted_or_deleted_moves_the_count` | none | verified |
 
@@ -144,16 +144,16 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
+| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::after_a_delete_the_caret_lands_beside_the_table` | none | verified |
+| `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::delete_table_removes_it_and_no_other_block` | none | verified |
 
 ### 1.12 Clear the selected cells
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-428` | `FRAME` | Clearing cells MUST NOT change the grid, the widths, the merge map or the format of a cell. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest` | none | verified |
+| `PROSE-FEAT-428` | `FRAME` | Clearing cells MUST NOT change the grid, the widths, the merge map or the format of a cell. | this spec section 3, the structure | `ambre_prose::logic::table_lines::tests::clearing_cells_leaves_one_empty_paragraph_and_keeps_the_rest` | none | verified |
 
 ### 1.13 Move between the cells with the keyboard
 
@@ -168,10 +168,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 20 `verified`, 57 `unimplemented` and 57 `unimplemented`: the merges, the
-  borders, the width, the place and the header rows are built as commands. The panel, the bar and
-  the two formats are not. The table model under it is held by
-  `features/ambre-spec-prose-tables.md`.
+* **Verification.** 39 `verified`, 38 `unimplemented`. Every gesture of section 3 is built as a
+  command. The panel, the bar, the selection and the two file formats are not. The table model
+  under it is held by `features/ambre-spec-prose-tables.md`.
 
 ---
 
@@ -219,17 +218,20 @@ table are the same shape with one corner at an edge of the grid.
 | `FormatTableCells { table_id, start, end, format }` | a fill, a vertical alignment, a padding or a horizontal alignment, on each cell of the rectangle |
 | `DrawTableBorders { table_id, start, end, preset, pen }` | each edge the shared resolver names (`CHROME-637`), on both cells of an inner edge |
 | `MergeTableCells { table_id, start, end, mode }` | `mode` reads All, Across or Down; All is the merge of `features/ambre-spec-prose-tables.md` |
-| `ResizeTableRow { row_id, height }` | the height the row keeps at least |
+| `SizeTableCols { table_id, first, last, size }` | one width on each column, or the mean of their widths |
+| `ResizeTableRows { table_id, first, last, height }` | the height each row keeps at least |
 | `SetTableWidth { table_id, width }` | scales every column; `None` fills the text column |
 | `SetTablePlace { table_id, place }` | left, centre or right |
-| `SetHeaderRows { table_id, count }` | the count of header rows |
+| `RepeatHeaderRows { table_id, through }` | the rows from the first to `through`, or none when `through` is a header row |
 | `DeleteTable { table_id }` | the table and every block under it |
+| `InsertTableLines { table_id, start, end, side }` | one row for each row the rectangle spans, above or below, or one column for each column, left or right |
+| `DeleteTableLines { table_id, start, end, axis }` | every row or every column the rectangle spans |
 | `ClearTableCells { table_id, start, end }` | one empty paragraph in each cell |
 
 `format`, `preset` and `pen` take the values of `ambre-core` that the shared controls write
-(`1-Foundations/ambre-spec-cell-controls.md section 2`). The row and column inserts and deletes stay
-the commands of `features/ambre-spec-prose-tables.md section 3`. A gesture over several rows sends
-one per row in one commit (`PROSE-FEAT-412` to `PROSE-FEAT-415`).
+(`1-Foundations/ambre-spec-cell-controls.md section 2`). A gesture over several rows or columns
+is one command and one commit (`PROSE-FEAT-412` to `PROSE-FEAT-415`). It reuses the write half of
+each command of `features/ambre-spec-prose-tables.md section 3`.
 
 **The alignment.** Word and OpenDocument align the paragraph, never the cell. So the horizontal
 alignment of a cell is the alignment of each paragraph in it (`PROSE-FEAT-396`). The panel reads it

@@ -679,6 +679,12 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
         table_id: table,
         through: ambre_core::index::Pos::new(0),
     });
+    state.handle_command(ProseCommand::ResizeTableRows {
+        table_id: table,
+        first: ambre_core::index::Pos::new(1),
+        last: ambre_core::index::Pos::new(1),
+        height: PrintLength::<Pt>::new(24.0),
+    });
 }
 
 /// The mark key written for each registered root.

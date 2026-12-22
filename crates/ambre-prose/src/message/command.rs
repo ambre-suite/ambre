@@ -11,7 +11,9 @@ use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
-use super::table::{CellBorder, MergeMode, TablePlace, VAlign};
+use super::table::{
+    CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TablePlace, VAlign,
+};
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::{CodeLang, HeadingLevel, MarkKey};
@@ -223,6 +225,58 @@ pub enum ProseCommand {
         end: CellPos,
         preset: BorderPreset,
         pen: BorderPen,
+    },
+    /// One format of the cell section over the rectangle between two cells
+    /// (`PROSE-FEAT-395`, `PROSE-FEAT-396`).
+    FormatTableCells {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        format: CellFormat,
+    },
+    /// One row for each row the rectangle spans, above or below it, or one
+    /// column for each column, left or right (`PROSE-FEAT-412`,
+    /// `PROSE-FEAT-413`).
+    InsertTableLines {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        side: LineSide,
+    },
+    /// Every row or every column the rectangle spans, in one commit
+    /// (`PROSE-FEAT-414`, `PROSE-FEAT-415`).
+    DeleteTableLines {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        axis: LineAxis,
+    },
+    /// The table and every block under it (`PROSE-FEAT-424`).
+    DeleteTable {
+        table_id: BlockId,
+    },
+    /// One empty paragraph in each cell of the rectangle
+    /// (`PROSE-FEAT-427`).
+    ClearTableCells {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+    },
+    /// The width of each column from `first` to `last` (`PROSE-FEAT-402`,
+    /// `PROSE-FEAT-405`).
+    SizeTableCols {
+        table_id: BlockId,
+        first: Pos<Col>,
+        last: Pos<Col>,
+        size: ColSize,
+    },
+    /// The height each row from `first` to `last` keeps at least
+    /// (`PROSE-FEAT-403`, `PROSE-FEAT-404`).
+    ResizeTableRows {
+        table_id: BlockId,
+        first: Pos<Row>,
+        last: Pos<Row>,
+        height: PrintLength<Pt>,
     },
     /// Scale every column so the table is `width` wide, each keeping its
     /// share. `None` fills the text column (`PROSE-FEAT-419`,

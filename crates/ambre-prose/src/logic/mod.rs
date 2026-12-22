@@ -75,8 +75,14 @@ mod sweep;
 mod table_borders;
 /// The merged regions, the look and the steps of the cells of a table.
 mod table_cells;
+/// The formats and the sizes of a selection of cells.
+mod table_format;
 /// The width, the place and the header rows of a table.
 mod table_frame;
+/// The inserts and the deletes of lines, the delete of a table, the clear of cells.
+mod table_lines;
+/// A selection of cells, cut into the cells and the regions it holds.
+mod table_selection;
 /// The grid, its column widths and its merged regions.
 pub(crate) mod tables;
 /// Typing, deleting, the cross-paragraph join and the split.

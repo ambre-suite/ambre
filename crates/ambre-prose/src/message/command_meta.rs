@@ -122,6 +122,42 @@ impl fmt::Debug for ProseCommand {
                 preset,
                 pen,
             } => fields!("DrawTableBorders", table_id, start, end, preset, pen),
+            Self::FormatTableCells {
+                table_id,
+                start,
+                end,
+                format,
+            } => fields!("FormatTableCells", table_id, start, end, format),
+            Self::InsertTableLines {
+                table_id,
+                start,
+                end,
+                side,
+            } => fields!("InsertTableLines", table_id, start, end, side),
+            Self::DeleteTableLines {
+                table_id,
+                start,
+                end,
+                axis,
+            } => fields!("DeleteTableLines", table_id, start, end, axis),
+            Self::DeleteTable { table_id } => fields!("DeleteTable", table_id),
+            Self::ClearTableCells {
+                table_id,
+                start,
+                end,
+            } => fields!("ClearTableCells", table_id, start, end),
+            Self::SizeTableCols {
+                table_id,
+                first,
+                last,
+                size,
+            } => fields!("SizeTableCols", table_id, first, last, size),
+            Self::ResizeTableRows {
+                table_id,
+                first,
+                last,
+                height,
+            } => fields!("ResizeTableRows", table_id, first, last, height),
             Self::SetTableWidth { table_id, width } => fields!("SetTableWidth", table_id, width),
             Self::SetTablePlace { table_id, place } => fields!("SetTablePlace", table_id, place),
             Self::RepeatHeaderRows { table_id, through } => {
@@ -358,6 +394,13 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::UnmergeTableCell { .. }
             | Self::SetCellStyle { .. }
             | Self::DrawTableBorders { .. }
+            | Self::FormatTableCells { .. }
+            | Self::InsertTableLines { .. }
+            | Self::DeleteTableLines { .. }
+            | Self::DeleteTable { .. }
+            | Self::ClearTableCells { .. }
+            | Self::SizeTableCols { .. }
+            | Self::ResizeTableRows { .. }
             | Self::SetTableWidth { .. }
             | Self::SetTablePlace { .. }
             | Self::RepeatHeaderRows { .. }
@@ -510,6 +553,13 @@ impl ProseCommand {
             Self::UnmergeTableCell { .. } => "unmerging the cells",
             Self::SetCellStyle { .. } => "styling the cell",
             Self::DrawTableBorders { .. } => "drawing the borders",
+            Self::FormatTableCells { .. } => "formatting the cells",
+            Self::InsertTableLines { .. } => "inserting the lines",
+            Self::DeleteTableLines { .. } => "deleting the lines",
+            Self::DeleteTable { .. } => "deleting the table",
+            Self::ClearTableCells { .. } => "clearing the cells",
+            Self::SizeTableCols { .. } => "sizing the columns",
+            Self::ResizeTableRows { .. } => "sizing the rows",
             Self::SetTableWidth { .. } => "sizing the table",
             Self::SetTablePlace { .. } => "placing the table",
             Self::RepeatHeaderRows { .. } => "repeating the header rows",

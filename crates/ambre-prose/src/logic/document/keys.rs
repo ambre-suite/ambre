@@ -222,7 +222,8 @@ ambre_core::crdt_names! {
         /// A cell's vertical alignment: 0 top, 1 middle, 2 bottom.
         VAlign = "va",
         /// The height a table row keeps at least, in points: an imported
-        /// Word row's `w:trHeight` (`PROSE-IO-171`).
+        /// Word row's `w:trHeight` (`PROSE-IO-171`), or a typed height
+        /// (`PROSE-FEAT-404`).
         RowHeight = "rh",
         /// Whether a table row moves to the next page whole rather than
         /// break across two: an imported Word row's `w:cantSplit`
@@ -249,10 +250,9 @@ ambre_core::crdt_names! {
 }
 
 /// The attributes the schema declares and the schema scenario does not write.
-/// A row's height and whether it splits come from an import alone: no
-/// command sets them yet.
+/// Whether a row splits comes from an import alone: no command sets it yet.
 #[cfg(test)]
-pub(crate) const UNWRITTEN_ATTRS: [AttrKey; 2] = [AttrKey::RowHeight, AttrKey::RowWhole];
+pub(crate) const UNWRITTEN_ATTRS: [AttrKey; 1] = [AttrKey::RowWhole];
 
 ambre_core::crdt_names! {
     /// The keys of a merged region's record.
