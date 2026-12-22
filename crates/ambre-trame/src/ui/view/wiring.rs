@@ -56,7 +56,7 @@ pub struct TrameSignals {
     /// itself. A zoom to the selection reads it (`ZOOM-011`).
     pub cover: RwSignal<ambre_client_core::cover::Cover>,
     /// The address of a followed link, which the shell opens through the
-    /// host and clears (`TRAME-UI-216`).
+    /// host and clears (`TRAME-UI-239`).
     pub followed: RwSignal<Option<ambre_core::LinkUrl>>,
 }
 

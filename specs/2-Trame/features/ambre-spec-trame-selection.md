@@ -49,15 +49,15 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-217` | `OBS` | A pointer resting over a link cell MUST show the link cursor, over a covered cell of a merged link too. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::the_pointer_shows_the_link_cursor_over_a_link_alone` -- the link cursor over the link and over a cell its merge covers, the default one over plain text | none | verified |
+| `TRAME-UI-240` | `OBS` | A pointer resting over a link cell MUST show the link cursor, over a covered cell of a merged link too. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::the_pointer_shows_the_link_cursor_over_a_link_alone` -- the link cursor over the link and over a cell its merge covers, the default one over plain text | none | verified |
 
 ### 1.5 Follow a link
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-216` | `POST` | A press with the primary modifier on a link cell MUST hand its address to the host's one opener. | this spec section 4, following a link; `UI-THREAD-017`; `UI-THREAD-052` | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the address reaches the shell; type-level -- the view writes the address into the `followed` signal alone, and the one reader of it opens it through `ambre_app::host::open_address` | none | verified |
-| `TRAME-UI-219` | `FRAME` | Following a link MUST leave the selection and the document as they were. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the selection is unchanged, and no command leaves for the Logic thread | none | verified |
-| `TRAME-UI-218` | `FAIL` | Given a cell whose shown text is no web address, a press with the primary modifier MUST add the cell to the selection, as on any cell. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_cell_that_is_no_link_adds_it` -- another scheme, a bare host and an address with a blank each join the selection, and nothing reaches the shell | none | verified |
+| `TRAME-UI-239` | `POST` | A press with the primary modifier on a link cell MUST hand its address to the host's one opener. | this spec section 4, following a link; `UI-THREAD-017`; `UI-THREAD-052` | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the address reaches the shell; type-level -- the view writes the address into the `followed` signal alone, and the one reader of it opens it through `ambre_app::host::open_address` | none | verified |
+| `TRAME-UI-242` | `FRAME` | Following a link MUST leave the selection and the document as they were. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing` -- the selection is unchanged, and no command leaves for the Logic thread | none | verified |
+| `TRAME-UI-241` | `FAIL` | Given a cell whose shown text is no web address, a press with the primary modifier MUST add the cell to the selection, as on any cell. | this spec section 4, following a link | `ambre_trame::ui::view::view_tests::a_press_with_the_modifier_on_a_cell_that_is_no_link_adds_it` -- another scheme, a bare host and an address with a blank each join the selection, and nothing reaches the shell | none | verified |
 
 * **Budget.** none: the selection is view state, and `ambre-spec-budgets.md` budgets
   no selection operation. Painting it sits in the frame phases of
@@ -202,7 +202,7 @@ an empty list, and it does not even receive the resolved author. Toile ships the
 | press on a cell | collapses the selection onto it and arms a sweep, the active cell of a range included (`TRAME-UI-210`); a press on an already active lone cell opens the editor instead |
 | drag | moves the far corner, never the anchor, which stays the active cell (`TRAME-UI-030`) |
 | `Shift` and press | extends the live rectangle to that cell |
-| `Ctrl` or `Cmd` and press | commits the live rectangle and starts a new one, so the selection becomes several rectangles. Only the live one reaches the Logic thread (`TRAME-UI-129`). On a link cell, it follows the link instead (`TRAME-UI-216`) |
+| `Ctrl` or `Cmd` and press | commits the live rectangle and starts a new one, so the selection becomes several rectangles. Only the live one reaches the Logic thread (`TRAME-UI-129`). On a link cell, it follows the link instead (`TRAME-UI-239`) |
 | press on a column or row header | takes the whole axis as a band (`TRAME-UI-033`); a drag along the strip sweeps the band, and `Shift` extends it |
 | press on a header already inside the band | grabs it for a reorder instead of reselecting (`features/ambre-spec-trame-headers.md section 4`) |
 | press on the top-left corner | takes the whole sheet, as a band over every column |
@@ -230,12 +230,12 @@ modifier.
 | the active cell | announced to the accessibility tree on every move |
 
 **Following a link.** A link cell is a cell that shows a web address
-(`features/ambre-spec-trame-cell-rendering.md section 3`, `TRAME-UI-215`). A press with `Ctrl` or
-`Cmd` on it hands the address to the shell (`TRAME-UI-216`). The shell opens it in a fresh tab
+(`features/ambre-spec-trame-cell-rendering.md section 3`, `TRAME-UI-238`). A press with `Ctrl` or
+`Cmd` on it hands the address to the shell (`TRAME-UI-239`). The shell opens it in a fresh tab
 through the host's one opener (`UI-THREAD-017`). The selection stays as it was, and nothing is
-written (`TRAME-UI-219`). The pointer shows the link cursor over a link cell (`TRAME-UI-217`).
+written (`TRAME-UI-242`). The pointer shows the link cursor over a link cell (`TRAME-UI-240`).
 
-Any other cell takes the modifier as a second rectangle, as before (`TRAME-UI-218`). Prose follows
+Any other cell takes the modifier as a second rectangle, as before (`TRAME-UI-241`). Prose follows
 a link with the same modifier (`PROSE-UI-071`).
 
 **The marks of the selection.** A rectangle takes a 2 px outline, as Excel draws it, the width of
@@ -276,7 +276,7 @@ enumeration is read (`TRAME-UI-031`).
   holds the requested window alone. On a large sheet the key therefore lands short of the real last
   cell. The Logic thread knows the used range and is not asked.
 * **A link cell cannot join a disjoint selection by a press.** The modifier follows the link
-  instead (`TRAME-UI-216`). No rule says whether a press on the text alone should follow, and a
+  instead (`TRAME-UI-239`). No rule says whether a press on the text alone should follow, and a
   press on the rest of the cell add it.
 * **A touch screen cannot follow a link.** A touch carries no modifier, and no menu entry opens the
   link of the active cell. Its address is still readable in the formula bar.

@@ -183,7 +183,7 @@ fn draw_cells_on_fills_each_and_counts_nonempty_text() {
 }
 
 /// A cell that shows a web address draws its text underlined, and a cell
-/// that shows anything else draws none (`TRAME-UI-215`).
+/// that shows anything else draws none (`TRAME-UI-238`).
 #[test]
 fn a_cell_that_shows_a_web_address_draws_underlined() {
     let l = layout();
