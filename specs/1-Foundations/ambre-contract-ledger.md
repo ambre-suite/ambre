@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6414 rows: 5988 shipped, of which 18 loose. 426 unbuilt.**
+**6414 rows: 5989 shipped, of which 18 loose. 425 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2454 | 624 | 1059 | 1089 | 744 | 5970 |
+| `verified` | 2454 | 625 | 1059 | 1089 | 744 | 5971 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 144 | 61 | 33 | 19 | 169 | 426 |
+| `unimplemented` | 144 | 60 | 33 | 19 | 169 | 425 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -91,7 +91,7 @@
 | `ambre-spec-trame-cell-merges.md` | 45 | 43 | 43 |  | 2 |
 | `ambre-spec-trame-cell-rendering.md` | 15 | 10 | 10 |  | 5 |
 | `ambre-spec-trame-cell-styles.md` | 30 | 26 | 26 |  | 4 |
-| `ambre-spec-trame-clipboard.md` | 10 | 8 | 8 |  | 2 |
+| `ambre-spec-trame-clipboard.md` | 10 | 9 | 9 |  | 1 |
 | `ambre-spec-trame-context-menu.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-engine.md` | 30 | 27 | 27 |  | 3 |
 | `ambre-spec-trame-find-replace.md` | 6 | 6 | 6 |  |  |
