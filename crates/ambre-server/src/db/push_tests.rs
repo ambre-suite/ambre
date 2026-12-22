@@ -148,3 +148,45 @@ async fn a_dropped_subscription_wakes_its_device_no_more(pool: PgPool) {
     let (_, targets) = push_targets(&pool, &channel, &alice).await.unwrap();
     assert!(targets.is_empty());
 }
+
+/// `ZK-016`: the relay keeps the endpoint of each device and the level each
+/// member set on a channel, and no column more. No table of the schema keeps
+/// the members or the channel a message names.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn the_push_tables_hold_the_endpoint_and_the_level_alone(pool: PgPool) {
+    let columns: Vec<(String, String)> = sqlx::query_as(
+        "SELECT table_name::text, column_name::text FROM information_schema.columns \
+         WHERE table_schema = current_schema() AND table_name LIKE 'push%' \
+         ORDER BY table_name, column_name",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("query");
+    let held: Vec<(&str, &str)> = columns
+        .iter()
+        .map(|(table, column)| (table.as_str(), column.as_str()))
+        .collect();
+    assert_eq!(
+        held,
+        [
+            ("push_levels", "channel_id"),
+            ("push_levels", "level"),
+            ("push_levels", "user_id"),
+            ("push_subscriptions", "created_at"),
+            ("push_subscriptions", "endpoint"),
+            ("push_subscriptions", "id"),
+            ("push_subscriptions", "user_id"),
+        ]
+    );
+    let routes: Vec<String> = sqlx::query_scalar(
+        "SELECT table_name::text || '.' || column_name::text FROM information_schema.columns \
+         WHERE table_schema = current_schema() \
+         AND (column_name LIKE '%mention%' OR column_name LIKE '%route%' \
+              OR column_name LIKE '%named%')",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("query");
+    assert!(routes.is_empty(), "a table keeps a route: {routes:?}");
+}

@@ -3708,8 +3708,16 @@ msgid "new line"
 msgstr "nouvelle ligne"
 
 #: crates/ambre-murmure/src/chrome/relay/absorb.rs
+msgid "New message"
+msgstr "Nouveau message"
+
+#: crates/ambre-murmure/src/chrome/relay/absorb.rs
 msgid "New message from {}"
 msgstr "Nouveau message de {}"
+
+#: crates/ambre-murmure/src/chrome/relay/absorb.rs
+msgid "New message in {}"
+msgstr "Nouveau message dans {}"
 
 #: crates/ambre-murmure/src/chrome/channel_list.rs crates/ambre-murmure/src/chrome/spaces.rs
 msgid "New messages"

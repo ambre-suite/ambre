@@ -5,8 +5,8 @@ use crate::chrome::{MurmureRelay, PageVisibility};
 use crate::message::LogicCommand;
 use crate::message::{DirectMessageEvent, MurmureEvent, SpaceEvent};
 use crate::ui::commands::AskedAll;
+use crate::ui::sidebar::quiet::NoticeReason;
 use crate::{MessageRef, MurmurePane};
-use ambre_bus::MentionState;
 use ambre_bus::RestEvent;
 use ambre_core::id::{Channel, Id, Space};
 use ambre_core::index::Len;
@@ -42,7 +42,7 @@ impl std::fmt::Debug for Notice {
 impl MurmureRelay {
     /// The notification an event calls for, if any (`MURMURE-143`). A
     /// message that names the user notifies, and so does any message of a
-    /// direct message. The channel the user is reading notifies nothing
+    /// direct message or of a channel at the all level (`MURMURE-493`). The channel the user is reading notifies nothing
     /// (`MURMURE-146`). A hidden page shows none to read.
     pub fn notice<S>(
         &self,
@@ -66,18 +66,25 @@ impl MurmureRelay {
             return None;
         }
         self.sidebar.with_untracked(|s| {
-            let direct = s.is_direct(channel_id);
+            let reason = s.notice_reason(channel_id, mention)?;
             let name = s.name_of(channel_id);
-            let title = match (direct, mention, name) {
-                (true, _, Some(name)) => ambre_commands::trf!("New message from {}", name.as_str()),
-                (true, _, None) => ambre_commands::tr!("New direct message").to_owned(),
-                (false, MentionState::Mentioned, Some(name)) => {
+            let title = match (reason, name) {
+                (NoticeReason::Direct, Some(name)) => {
+                    ambre_commands::trf!("New message from {}", name.as_str())
+                }
+                (NoticeReason::Direct, None) => {
+                    ambre_commands::tr!("New direct message").to_owned()
+                }
+                (NoticeReason::Mention, Some(name)) => {
                     ambre_commands::trf!("You were mentioned in {}", name.as_str())
                 }
-                (false, MentionState::Mentioned, None) => {
+                (NoticeReason::Mention, None) => {
                     ambre_commands::tr!("You were mentioned").to_owned()
                 }
-                (false, MentionState::Unmentioned, _) => return None,
+                (NoticeReason::Level, Some(name)) => {
+                    ambre_commands::trf!("New message in {}", name.as_str())
+                }
+                (NoticeReason::Level, None) => ambre_commands::tr!("New message").to_owned(),
             };
             Some(Notice {
                 channel_id,

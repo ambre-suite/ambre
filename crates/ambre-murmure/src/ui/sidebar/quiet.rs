@@ -3,8 +3,9 @@
 //! neither touches the membership of the channel.
 
 use super::{Activity, Sidebar, SidebarEntry, SpaceActivity};
+use ambre_bus::MentionState;
 use ambre_bus::{Mentions, Unread};
-use ambre_client_core::{ChannelPrefs, ChannelVisibility, Muting};
+use ambre_client_core::{ChannelPrefs, ChannelVisibility, Muting, NotifyLevel};
 use ambre_core::id::{Channel, Id};
 
 impl Sidebar {
@@ -36,11 +37,44 @@ impl Sidebar {
         }
     }
 
+    /// Why a message of another member in `channel` raises a notification,
+    /// or `None` when it raises none. A direct message and a mention notify
+    /// (`MURMURE-143`). A channel the user set to the all level notifies any
+    /// other message (`MURMURE-493`).
+    #[must_use]
+    pub fn notice_reason(
+        &self,
+        channel: Id<Channel>,
+        mention: MentionState,
+    ) -> Option<NoticeReason> {
+        if self.is_direct(channel) {
+            Some(NoticeReason::Direct)
+        } else if mention == MentionState::Mentioned {
+            Some(NoticeReason::Mention)
+        } else if self.prefs.level(channel) == Some(NotifyLevel::All) {
+            Some(NoticeReason::Level)
+        } else {
+            None
+        }
+    }
+
     /// Whether the sidebar lists `entry`, a channel of the user: a hidden one
     /// shows while a mention waits (`MURMURE-280`, `MURMURE-281`).
     pub(super) fn drawn(&self, entry: &SidebarEntry) -> ChannelVisibility {
         drawn(self.prefs.visibility(entry.channel), entry.activity)
     }
+}
+
+/// Why a message raises a notification: the title of the notification
+/// follows from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoticeReason {
+    /// The message is in a direct message.
+    Direct,
+    /// The message names the user.
+    Mention,
+    /// The user set the channel to the all level.
+    Level,
 }
 
 /// The activity a channel shows under its muting. A muted channel counts its
