@@ -5,7 +5,7 @@ version the workspace lockfile holds.
 `fuzz/` is a workspace of its own, so its lockfile drifts unless something
 holds it. A drifted Loro fuzzes a CRDT the client does not ship: on
 2026-12-17 the fuzz lockfile carried Loro 1.16, whose import panics on a root
-name Loro 1.13 takes (`AUTHOR-044`). The check reads both lockfiles and names
+name Loro 1.13 takes (`AUTHOR-046`). The check reads both lockfiles and names
 each shared crate whose fuzz version the workspace does not hold.
 
 Run: `just fuzz-lock`. Repair: `cp Cargo.lock fuzz/Cargo.lock`, then any cargo

@@ -309,7 +309,7 @@ came of it; the version risk stands in writing here.
   2026-12-17). Loro 1.13.6, which the workspace ships, writes and imports such a root without a
   panic, and so does a snapshot under Loro 1.16. A delta under Loro 1.16 panics at `loro-common`
   `lib.rs:1001` during the import, in the receiver. The decoder refuses nothing first, so one
-  delta from any member would end the Logic thread of every reader. Today `AUTHOR-044` holds:
+  delta from any member would end the Logic thread of every reader. Today `AUTHOR-046` holds:
   three such deltas, signed, reach the import and end nothing. Its test fails the day the
   workspace takes a Loro that panics there, so that upgrade needs a refusal before the import.
   Trame also escaped its sheet roots (`TRAME-343`), which a peer names through a sheet id.

@@ -1036,7 +1036,7 @@ fn an_earlier_session_the_relay_holds_whole_is_forgotten() {
     );
 }
 
-/// `AUTHOR-043`: an entry a snapshot folded resolves nobody until the Sync
+/// `AUTHOR-043`, `AUTHOR-045`: an entry a snapshot folded resolves nobody until the Sync
 /// worker vouches for it. Once ready, the document sends the entries no
 /// signer answers for, and an answer admits them (audit `W700`).
 #[test]
@@ -1087,7 +1087,7 @@ const HOSTILE_ROOTS: [&str; 3] = [
     "6c6f726f000000000000000000000000fdcb74cc00044c000200020110010700000000000000010100000000000501000001000b02040100000204010200040b016b0361006204626f6479001001040303000202040003030b05020401000403010178",
 ];
 
-/// `AUTHOR-044`: a signed delta names an empty root, or one that holds `/` or `\0`. It
+/// `AUTHOR-046`: a signed delta names an empty root, or one that holds `/` or `\0`. It
 /// reaches Logic and ends nothing: the workbook still takes an edit and sends it.
 #[test]
 fn a_delta_naming_a_root_loro_refuses_ends_no_thread() {
@@ -1112,4 +1112,27 @@ fn a_delta_naming_a_root_loro_refuses_ends_no_thread() {
         "no hostile delta reached the import"
     );
     assert_eq!(authors(&edit(&mut rig, "after")), vec![rig.peer]);
+}
+
+/// `AUTHOR-045`: the local copy lands after the document is ready. Its
+/// registry entries go to the check then, since the one at the ready found
+/// none of them.
+#[test]
+fn a_copy_restored_after_the_ready_has_its_entries_checked() {
+    let mut rig = rig();
+    ready(&mut rig);
+    rig.sync.try_iter().for_each(drop);
+    rig.state
+        .handle_logic_command(LogicCommand::RestoreLocalSnapshot {
+            document_id: rig.document_id,
+            doc_type: DocType::Trame,
+            snapshot: Some(snapshot_of(&[written_by(MALLORY, "folded")]).into()),
+            deltas: Vec::new(),
+            sessions: Vec::new(),
+        });
+    let checked = rig.sync.try_iter().find_map(|cmd| match cmd {
+        SyncCommand::CheckPeers { entries, .. } => Some(entries),
+        _ => None,
+    });
+    assert_eq!(checked, Some(vec![(MALLORY, crate::test_entry(MALLORY))]));
 }

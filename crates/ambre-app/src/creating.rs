@@ -39,6 +39,9 @@ struct Waiting {
     open: Box<dyn FnOnce(DocType, Id<Document>)>,
     /// Cleared when the create ends with no open (`CHROME-592`).
     pending: RwSignal<Option<DocType>>,
+    /// Whether the store holds the document already, as it holds a file that
+    /// landed. A wait that ends then opens it as it stands (`DOCFILE-024`).
+    stored: Option<(DocType, Id<Document>)>,
     /// Compared by address, so a late timer never ends a newer create.
     token: Rc<()>,
 }
@@ -55,6 +58,48 @@ pub(crate) fn ask(
     doc_type: DocType,
     open: impl FnOnce(DocType, Id<Document>) + 'static,
 ) {
+    wait(
+        creator,
+        doc_type,
+        LogicCommand::CreateDocument { doc_type },
+        None,
+        open,
+    );
+}
+
+/// Hand the Logic thread a file that landed as `document_id`. The store holds
+/// its payload. `open` runs once the review the file brings is claimed
+/// (`DOCFILE-024`). With no answer in time, `open` runs on the stored
+/// payload, so a file always opens.
+pub(crate) fn land(
+    creator: &Creator,
+    doc_type: DocType,
+    document_id: Id<Document>,
+    payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
+    open: impl FnOnce(DocType, Id<Document>) + 'static,
+) {
+    let command = LogicCommand::LandFile {
+        document_id,
+        doc_type,
+        payload,
+    };
+    wait(
+        creator,
+        doc_type,
+        command,
+        Some((doc_type, document_id)),
+        open,
+    );
+}
+
+/// Send `command`, and hold `open` until the Logic thread answers.
+fn wait(
+    creator: &Creator,
+    doc_type: DocType,
+    command: LogicCommand,
+    stored: Option<(DocType, Id<Document>)>,
+    open: impl FnOnce(DocType, Id<Document>) + 'static,
+) {
     let token = Rc::new(());
     let toasts = creator.toasts;
     creator.pending.set(Some(doc_type));
@@ -62,14 +107,11 @@ pub(crate) fn ask(
         *w.borrow_mut() = Some(Waiting {
             open: Box::new(open),
             pending: creator.pending,
+            stored,
             token: Rc::clone(&token),
         });
     });
-    if !creator
-        .to_logic
-        .send(LogicCommand::CreateDocument { doc_type })
-        .accepted()
-    {
+    if !creator.to_logic.send(command).accepted() {
         give_up(toasts);
         return;
     }
@@ -108,8 +150,14 @@ pub(crate) fn failed() {
     }
 }
 
-/// End the waiting create with an error, and open nothing.
+/// End the waiting create with an error, and open nothing. A file the store
+/// holds already opens instead.
 fn give_up(toasts: Toasts) {
+    let stored = WAITING.with(|w| w.borrow().as_ref().and_then(|waiting| waiting.stored));
+    if let Some((doc_type, document_id)) = stored {
+        created(doc_type, document_id);
+        return;
+    }
     failed();
     let notice = crate::switchboard::create_failure();
     toasts.raise(notice.kind, notice.voice, notice.text);

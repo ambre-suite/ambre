@@ -288,6 +288,7 @@ impl LogicState {
                 // The sessions that wrote the restored operations, so what they
                 // left unsent travels (`AUTHOR-028`).
                 self.note_earlier_sessions(document_id, sessions);
+                self.check_restored_peers(document_id);
             }
 
             // -- P3 -- Service plane: forward verbatim, with state hooks --------
@@ -397,6 +398,11 @@ impl LogicState {
             // The launcher's create path: the one place a document takes
             // the defaults of a new document (the Prose page rendering spec).
             LogicCommand::CreateDocument { doc_type } => self.create_document(doc_type),
+            LogicCommand::LandFile {
+                document_id,
+                doc_type,
+                payload,
+            } => self.land_file(document_id, doc_type, payload),
             LogicCommand::Stored {
                 document_id,
                 outcome,

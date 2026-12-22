@@ -22,7 +22,7 @@
 | `commands` | Everything the user can ask for has one name. | implemented | 20 |  |
 | `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 24 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | implemented | 13 |  |
-| `docfile` | The file a user saves a document into, and opens back. | implemented | 23 |  |
+| `docfile` | The file a user saves a document into, and opens back. | implemented | 24 |  |
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
 | `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 41 |  |
@@ -30,7 +30,7 @@
 | `kinetic-scroll` | A finger moves the view the same way in every editor. | implemented | 15 |  |
 | `locale` | A document carries one language tag, so two collaborators on differently configured machines read the same number, the same currency and the same date. | implemented | 23 |  |
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
-| `op-authorship` | Who wrote each operation of a document. | implemented | 44 |  |
+| `op-authorship` | Who wrote each operation of a document. | implemented | 46 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
 | `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 45 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
@@ -66,4 +66,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**50 features: 26 implemented, 22 partial, 2 design-only. 2610 contract rows, 18 loose.**
+**50 features: 26 implemented, 22 partial, 2 design-only. 2613 contract rows, 18 loose.**

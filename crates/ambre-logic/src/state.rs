@@ -27,6 +27,8 @@ pub(super) enum Creation {
     /// The document waits for its session identity, which its first state
     /// is written under.
     Opening(DocType),
+    /// The same wait, for a file that landed (`DOCFILE-024`).
+    Landing(DocType),
     /// The first state left for the local store, which has yet to answer.
     Storing(DocType),
 }

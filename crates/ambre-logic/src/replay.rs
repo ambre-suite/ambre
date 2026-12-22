@@ -132,6 +132,18 @@ impl LogicState {
         }
     }
 
+    /// A local copy landed. The check at the ready reads what the document
+    /// held then, so a copy that lands later asks for its own (`AUTHOR-045`).
+    pub(crate) fn check_restored_peers(&mut self, document_id: Id<Document>) {
+        if self
+            .docs
+            .get(&document_id)
+            .is_some_and(|doc| doc.ready == Readiness::Ready)
+        {
+            self.check_peers(document_id);
+        }
+    }
+
     /// The Sync worker vouched for these registry entries: each resolves its
     /// PeerID from now on, and what reads authors is drawn again
     /// (`AUTHOR-043`).

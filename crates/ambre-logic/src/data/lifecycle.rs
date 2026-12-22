@@ -132,11 +132,83 @@ impl LogicState {
         });
     }
 
+    /// Take in a file that landed as `document_id` (`DOCFILE-024`). The store
+    /// holds its payload already. A Prose document is opened once here, so
+    /// its review is claimed under the session identity. No other kind claims
+    /// anything, so its page opens at once.
+    pub(crate) fn land_file(
+        &mut self,
+        document_id: Id<Document>,
+        doc_type: DocType,
+        payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
+    ) {
+        let state = match doc_type {
+            DocType::Prose => self.fresh_state(doc_type),
+            _ => None,
+        };
+        let Some(state) = state else {
+            self.send_to_ui(UiEvent::Created {
+                document_id,
+                doc_type,
+            });
+            return;
+        };
+        let mut doc = crate::LiveDoc::new(state);
+        doc.held_restores.push(crate::live_doc::HeldRestore {
+            snapshot: Some(payload),
+            deltas: Vec::new(),
+        });
+        self.docs.insert(document_id, doc);
+        self.creating
+            .insert(document_id, crate::Creation::Landing(doc_type));
+        self.send_to_sync(SyncCommand::OpenDocument {
+            document_id,
+            doc_type,
+            meta: None,
+        });
+    }
+
+    /// Import the payload of a file under its session identity, and claim its
+    /// review. No delta carries the claim, as none carries the rest of the file.
+    /// So the session is not kept as one that owes a send (`AUTHOR-028`).
+    ///
+    /// A payload this build refuses leaves the stored copy as the file wrote
+    /// it: the page opens on it and names the refusal.
+    fn claim_landed(
+        &mut self,
+        document_id: Id<Document>,
+        doc_type: DocType,
+        peer: ambre_core::PeerId,
+        entry: ambre_core::PeerEntry,
+    ) {
+        let claimed = self.docs.get_mut(&document_id).is_some_and(|doc| {
+            let payload = std::mem::take(&mut doc.held_restores)
+                .into_iter()
+                .find_map(|held| held.snapshot);
+            doc.state.adopt_session(peer, entry)
+                && payload.is_some_and(|payload| doc.state.import_snapshot(&payload).is_ok())
+        });
+        if claimed && let Some(doc) = self.docs.get_mut(&document_id) {
+            doc.identity = Some(peer);
+            doc.state.claim_landed_review();
+            return;
+        }
+        self.creating.remove(&document_id);
+        self.docs.remove(&document_id);
+        self.send_to_sync(SyncCommand::CloseDocument { document_id });
+        self.send_to_ui(UiEvent::Created {
+            document_id,
+            doc_type,
+        });
+    }
+
     /// Store the first state of a document the launcher asked for, once its
     /// session identity wrote it (`BUS-047`). The document leaves memory
     /// whole, and the store answers once the copy landed (`BUS-048`).
     pub(crate) fn store_created(&mut self, document_id: Id<Document>) {
-        let Some(&crate::Creation::Opening(doc_type)) = self.creating.get(&document_id) else {
+        let Some(&(crate::Creation::Opening(doc_type) | crate::Creation::Landing(doc_type))) =
+            self.creating.get(&document_id)
+        else {
             return;
         };
         self.creating
@@ -226,6 +298,9 @@ impl LogicState {
         };
         if doc.identity == Some(peer) {
             return;
+        }
+        if let Some(&crate::Creation::Landing(doc_type)) = self.creating.get(&document_id) {
+            return self.claim_landed(document_id, doc_type, peer, entry);
         }
         let rebuilt = if doc.held_restores.is_empty() {
             None

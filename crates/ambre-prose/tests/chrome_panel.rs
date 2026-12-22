@@ -140,6 +140,28 @@ async fn a_reply_being_typed_survives_its_thread_moving() {
     root.remove();
 }
 
+/// `PROSE-UI-412`: each button of a card shows its label. A macro call left
+/// outside its braces reached the page as source text.
+#[wasm_bindgen_test]
+fn each_button_of_a_card_shows_its_label() {
+    let owner = Owner::new();
+    owner.set();
+    let signals = ProseSignals::new();
+    signals.threads.set(vec![PanelThread {
+        thread: thread(Id::<Comment>::mint(), &["Is this right?"]),
+        y: ambre_core::Px::<ambre_core::View>::new(100.0),
+    }]);
+    let root = mount_in_container(move || view! { <ProseCommentsPanel signals=signals /> });
+    for (class, label) in [
+        (".ambre-prose-thread-send", "Send"),
+        (".ambre-prose-thread-resolve", "Resolve"),
+    ] {
+        let button = root.query_selector(class).unwrap().expect(class);
+        assert_eq!(button.text_content().as_deref(), Some(label));
+    }
+    root.remove();
+}
+
 /// `PROSE-UI-232`: a peer deletes the thread whose field holds text. The
 /// draft goes, and the user is told the reply was not posted.
 #[wasm_bindgen_test]

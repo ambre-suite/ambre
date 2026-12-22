@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `prose-comments` | A discussion attached to a passage of the text. | implemented | 39 |  |
+| `prose-comments` | A discussion attached to a passage of the text. | implemented | 40 |  |
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 17 |  |
 | `prose-find-replace` | Searching the document, walking the matches, and replacing one or all of them. | implemented | 15 |  |
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
@@ -45,4 +45,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**29 features: 21 implemented, 7 partial, 1 design-only. 1061 contract rows, 0 loose.**
+**29 features: 21 implemented, 7 partial, 1 design-only. 1062 contract rows, 0 loose.**
