@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6461 rows: 6043 shipped, of which 18 loose. 418 unbuilt.**
+**6466 rows: 6059 shipped, of which 18 loose. 407 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2479 | 638 | 1060 | 1101 | 747 | 6025 |
+| `verified` | 2482 | 638 | 1060 | 1101 | 760 | 6041 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 143 | 60 | 33 | 19 | 163 | 418 |
+| `unimplemented` | 143 | 60 | 33 | 19 | 152 | 407 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -69,7 +69,7 @@
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
 | `ambre-spec-profile.md` | 10 | 2 | 2 |  | 8 |
-| `ambre-spec-push.md` | 24 | 23 | 23 |  | 1 |
+| `ambre-spec-push.md` | 26 | 25 | 25 |  | 1 |
 | `ambre-spec-render-assets.md` | 37 | 34 | 34 |  | 3 |
 | `ambre-spec-residency.md` | 45 | 45 | 45 |  |  |
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |
@@ -83,7 +83,7 @@
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 29 | 29 | 29 |  |  |
-| `ambre-spec-user-settings.md` | 67 | 67 | 67 |  |  |
+| `ambre-spec-user-settings.md` | 68 | 68 | 68 |  |  |
 | `ambre-spec-zero-knowledge.md` | 70 | 69 | 68 | 1 | 1 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 24 | 24 | 24 |  |  |
@@ -186,12 +186,12 @@
 | `ambre-spec-murmure-mentions.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-murmure-message-list.md` | 49 | 48 | 48 |  | 1 |
 | `ambre-spec-murmure-messages.md` | 37 | 37 | 37 |  |  |
-| `ambre-spec-murmure-notifications.md` | 13 | 8 | 8 |  | 5 |
+| `ambre-spec-murmure-notifications.md` | 11 | 8 | 8 |  | 3 |
 | `ambre-spec-murmure-phone-measures.md` | 9 | 9 | 9 |  |  |
 | `ambre-spec-murmure-reactions.md` | 8 | 8 | 8 |  |  |
 | `ambre-spec-murmure-search.md` | 19 | 8 | 8 |  | 11 |
 | `ambre-spec-murmure-segments.md` | 33 | 33 | 33 |  |  |
-| `ambre-spec-murmure-sidebar.md` | 22 | 5 | 5 |  | 17 |
+| `ambre-spec-murmure-sidebar.md` | 26 | 18 | 18 |  | 8 |
 | `ambre-spec-murmure-spaces.md` | 61 | 56 | 56 |  | 5 |
 | `ambre-spec-murmure-threads.md` | 45 | 39 | 39 |  | 6 |
 | `ambre-spec-murmure-typing-presence.md` | 16 | 14 | 14 |  | 2 |
@@ -251,14 +251,14 @@
 | `ambre-spec-murmure-message-list.md` | MURMURE-182..192,205..209,218..221,417..427,504..506,509..513,590,742..744,747..751,889 |
 | `ambre-spec-murmure-messages.md` | MURMURE-078..090,223..228,253,255..256,565,567..568,586,678..681,683,885,890,894..895,898..899 |
 | `ambre-spec-murmure-moderation.md` | MURMURE-299..300,305..312 |
-| `ambre-spec-murmure-notifications.md` | MURMURE-142..146,265..266,268..269,493..494,507..508 |
+| `ambre-spec-murmure-notifications.md` | MURMURE-142..146,265..266,493..494,507..508 |
 | `ambre-spec-murmure-phone-measures.md` | MURMURE-660..666,676..677 |
 | `ambre-spec-murmure-pins.md` | MURMURE-338..347 |
 | `ambre-spec-murmure-reactions.md` | MURMURE-091..097,884 |
 | `ambre-spec-murmure-schema.md` | MURMURE-001..020,157,437,566,582,770 |
 | `ambre-spec-murmure-search.md` | MURMURE-147..151,313..316,318..322,336..337,478,496,736 |
 | `ambre-spec-murmure-segments.md` | MURMURE-062..077,153,222,238..239,263,435..436,481..483,876,878,881..883,886..887 |
-| `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725 |
+| `ambre-spec-murmure-sidebar.md` | MURMURE-275..289,298,720..725,917..920 |
 | `ambre-spec-murmure-spaces.md` | MURMURE-031..045,234..237,247..250,254,258,301..304,317,466,479..480,487,583..585,635,671..673,764..769,771..774,776,841..842,847..848,870,877,879,892..893 |
 | `ambre-spec-murmure-threads.md` | MURMURE-105..112,260..261,290..295,415,484..485,497,532..533,538..539,545..548,588,732..735,737..741,806..807,858,891,914..916 |
 | `ambre-spec-murmure-typing-presence.md` | MURMURE-121..127,296..297,515..518,521,536..537 |
@@ -300,7 +300,7 @@
 | `ambre-spec-prose-undo.md` | PROSE-133..135; PROSE-UI-045,073..074 |
 | `ambre-spec-prose-viewport.md` | PROSE-UI-007,021..026,123..132,211..212,217..218,250..251,256,297..299,399..405 |
 | `ambre-spec-prose-word-count.md` | PROSE-FEAT-018,038..040,119..127,312,336,339 |
-| `ambre-spec-push.md` | PUSH-001..024 |
+| `ambre-spec-push.md` | PUSH-001..026 |
 | `ambre-spec-render-assets.md` | CANVAS-006..007,017..024,051..054,067..069,073,081,084,086..090,097,100..110 |
 | `ambre-spec-residency.md` | RESID-001..045 |
 | `ambre-spec-schema-version.md` | SCHEMA-001..020 |
@@ -372,6 +372,6 @@
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..029 |
-| `ambre-spec-user-settings.md` | SETTINGS-001..067 |
+| `ambre-spec-user-settings.md` | SETTINGS-001..068 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..070 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

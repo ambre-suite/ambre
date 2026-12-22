@@ -39,21 +39,14 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-507` | `POST` | A click on a notification of an open channel MUST open the channel at its message. | this spec section 3; `MURMURE-150` | `ambre_murmure::logic::channel_tests::a_remote_delta_names_the_message_it_brought_once` -- the engine names the message a remote delta created, once, and none for the user's own; `ambre_logic::channels::tests::a_message_of_another_member_is_news_and_names_a_mention` -- the news names the segment of its message; `ambre_murmure::tests::chrome_relay::a_notice_opens_its_channel_at_its_message` -- browser tier, the notice carries the message and the click rests the list on it, a closed channel's notice on the latest one | none | verified |
 | `MURMURE-508` | `FRAME` | A click on a notification MUST NOT move the read cursor of another channel. | this spec section 3 | `ambre_murmure::tests::chrome_relay::a_notice_asks_nothing_of_another_channel` -- browser tier, the click asks Logic to open its own channel and nothing else | none | verified |
 
-### 1.4 Set the level of a channel
-
-| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
-|---|---|---|---|---|---|---|
-| `MURMURE-268` | `POST` | Changing the level of a channel MUST write the setting, then its copy on the relay. | this spec section 3; `SETTINGS-004` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `MURMURE-269` | `FRAME` | Changing the level of a channel MUST NOT change the level of another. | this spec section 3 | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
-
-The subscription of a device, its removal at a sign-out, and the route a message names to the
-relay are `1-Foundations/ambre-spec-push.md`.
+The relay's copy of a level, the subscription of a device and the route of a message are
+`1-Foundations/ambre-spec-push.md`.
 
 * **Budget.** none of its own: a notification reads a summary the client already opened.
 * **Boundary.** in an open tab the client decides from the sealed summary (`SYNC-113`), so the
   relay learns nothing. A push is the one path that tells the relay the levels and the members a
   message names, and `ZK-016` bounds it to those.
-* **Verification.** 8 `verified`, 5 `unimplemented`. Logic reads the news off the summaries, a host
+* **Verification.** 8 `verified`, 3 `unimplemented`. Logic reads the news off the summaries, a host
   test. The view decides which news notifies, and the page raises it: browser-tier tests. The levels
   and the client side of the push are not built.
 
@@ -99,7 +92,10 @@ A hidden tab gets no animation frame, so a timer runs the relay instead (`CANVAS
    (`MURMURE-265`). It names no channel and no text: the push carries no payload (`MURMURE-266`).
 4. A click opens or focuses the client, which syncs and shows its badges.
 
-**The level has two copies.** The user settings hold the level the interface reads (`MURMURE-268`).
+**The level has two copies.** The user settings hold the level the interface reads (`PUSH-025`).
+It is the entry `notify.` and the channel of the `murmure` section, read as
+`ChannelPrefs::level` (`SETTINGS-068`). An unset entry takes the default of `PUSH-001`, and a
+mute writes `mentions` (`features/ambre-spec-murmure-sidebar.md`, `MURMURE-278`).
 The relay holds a copy, since it alone decides which push to send (`PUSH-010`). A large channel
 starts at mentions, so a busy room wakes nobody for every line (`PUSH-001`).
 

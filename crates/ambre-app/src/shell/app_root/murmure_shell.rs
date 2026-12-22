@@ -28,6 +28,14 @@ pub(crate) fn MurmureShell(
     /// unset.
     #[prop(optional)]
     panel_side: Option<Signal<ambre_client_core::PanelSide>>,
+    /// The level and the visibility of each channel, as the account keeps them
+    /// (`SETTINGS-068`). The sidebar mutes and hides nothing when unset.
+    #[prop(optional)]
+    channel_prefs: Option<Signal<ambre_client_core::ChannelPrefs>>,
+    /// Carries a mute, a hide or a show to the account. The header offers none
+    /// when unset (the Murmure sidebar spec, mute and hide).
+    #[prop(optional)]
+    on_setting: Option<Callback<ambre_client_core::SettingChange>>,
     /// The window the shell lays out in, whose width the channel header reads. The page's own
     /// when unset.
     #[prop(optional)]
@@ -47,6 +55,14 @@ pub(crate) fn MurmureShell(
     let panel_side = panel_side.unwrap_or_else(|| Signal::stored(Default::default()));
     let pane = relay.pane;
     let sidebar_open = sidebar_open.unwrap_or_else(|| RwSignal::new(ambre_chrome::Openness::Open));
+    // The sidebar reads each mute and hide as the account answers them: the view writes none
+    // back (`MURMURE-275`, `MURMURE-280`).
+    if let Some(prefs) = channel_prefs {
+        Effect::new(move |_| {
+            let prefs = prefs.get();
+            relay.sidebar.update(|s| s.set_prefs(prefs));
+        });
+    }
     // The page holds the call, and the header reads its phase (the Murmure calls spec).
     let call_phase = Signal::from(crate::call::phase());
     view! {
@@ -59,6 +75,9 @@ pub(crate) fn MurmureShell(
             <Toolbar slot>
                 <ChannelHeader pane=pane relay=relay width=width>
                     <CallBar pane=pane phase=call_phase relay=relay />
+                    {on_setting.map(|on_setting| view! {
+                        <ChannelQuiet relay=relay send=send on_setting=on_setting />
+                    })}
                 </ChannelHeader>
                 <RingAlert relay=relay />
                 <InviteControl relay=relay send=send />
