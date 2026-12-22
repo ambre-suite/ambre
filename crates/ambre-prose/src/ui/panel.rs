@@ -138,7 +138,11 @@ const UNNAMED: Property = Property {
 /// The property of `id`, as the panel's controls take it.
 #[must_use]
 pub fn property(id: StaticKey<Properties>) -> &'static Property {
-    PROPERTIES.iter().find(|p| p.id == id).unwrap_or(&UNNAMED)
+    PROPERTIES
+        .iter()
+        .chain(crate::ui::style_list::STYLE_PROPERTIES.iter())
+        .find(|p| p.id == id)
+        .unwrap_or(&UNNAMED)
 }
 
 /// What holds the focus, as the panel reads it.
@@ -210,7 +214,7 @@ impl PanelKind {
     #[must_use]
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
-            Self::Page => &[PAGE, DEFAULT_STYLES],
+            Self::Page => &[PAGE, DEFAULT_STYLES, crate::ui::style_list::STYLES],
             Self::Caret => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, PAGE_AT_CARET],
             Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS],
         }
@@ -394,6 +398,9 @@ pub enum TextValue {
     },
     /// A style marked deleted. It needs no selection.
     DeleteStyle(crate::message::StyleId),
+    /// The character style the text of the selection takes, or `None` to
+    /// take it off.
+    CharacterStyle(Option<crate::message::StyleId>),
 }
 
 /// The line spacings the paragraph section offers. `None` is the

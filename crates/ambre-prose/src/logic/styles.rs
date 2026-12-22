@@ -559,3 +559,8 @@ impl ProseState {
 #[cfg(test)]
 #[path = "styles_tests.rs"]
 mod tests;
+
+/// The style commands over two peers.
+#[cfg(test)]
+#[path = "styles_peer_tests.rs"]
+mod peer_tests;

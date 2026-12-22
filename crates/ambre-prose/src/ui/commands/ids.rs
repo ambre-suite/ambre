@@ -247,6 +247,22 @@ pub const FORMAT_BAR: [(StaticKey<Commands>, MarkRoot); 5] = [
     (CODE, MarkRoot::Code),
 ];
 
+/// Make a style of the selection (`PROSE-STYLE-043`). The press opens the
+/// name field of the Style section of the context panel.
+pub const NEW_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.new");
+/// Give the style of the first block of the selection what that block sets
+/// over it (`PROSE-STYLE-057`).
+pub const UPDATE_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.update");
+/// Open the name of the style at the caret in a field (`PROSE-STYLE-061`).
+pub const RENAME_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.rename");
+/// Delete the style at the caret (`PROSE-STYLE-065`).
+pub const DELETE_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.delete");
+
+/// The style commands, each homed in the context panel and reached from the
+/// palette (`PROSE-STYLE-023`). The panel resolves each against its state.
+pub const STYLE_COMMANDS: [StaticKey<Commands>; 4] =
+    [NEW_STYLE, UPDATE_STYLE, RENAME_STYLE, DELETE_STYLE];
+
 /// The two marks the context panel adds to the five of the bar.
 pub const PANEL_MARKS: [(StaticKey<Commands>, MarkRoot); 2] = [
     (SUPERSCRIPT, MarkRoot::Superscript),

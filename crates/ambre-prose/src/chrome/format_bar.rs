@@ -351,6 +351,10 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "content-save" => icondata::LuSave,
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
+        "style-new" => icondata::LuPlus,
+        "style-update" => icondata::LuRefreshCw,
+        "style-rename" => icondata::LuPencil,
+        "style-delete" => icondata::LuTrash2,
         _ => return None,
     })
 }

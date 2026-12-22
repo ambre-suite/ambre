@@ -581,6 +581,52 @@ pub const COMMANDS: &[Command] = &[
         home: Home::AmbreMenu,
         description: None,
     },
+    Command {
+        id: NEW_STYLE,
+        title: ambre_commands::words!(
+            "New style from selection",
+            "Nouveau style \u{e0} partir de la s\u{e9}lection"
+        ),
+        icon: Some(StaticKey::<Icons>::new("style-new")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: UPDATE_STYLE,
+        title: ambre_commands::words!(
+            "Update style to match selection",
+            "Mettre \u{e0} jour le style selon la s\u{e9}lection"
+        ),
+        icon: Some(StaticKey::<Icons>::new("style-update")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: RENAME_STYLE,
+        title: ambre_commands::words!("Rename style", "Renommer le style"),
+        icon: Some(StaticKey::<Icons>::new("style-rename")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: DELETE_STYLE,
+        title: ambre_commands::words!("Delete style", "Supprimer le style"),
+        icon: Some(StaticKey::<Icons>::new("style-delete")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: FORMAT,
+        home: Home::ContextPanel,
+        description: None,
+    },
 ];
 
 /// Bind the chords the shell routes for Prose.

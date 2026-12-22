@@ -20,6 +20,7 @@ fn handler() -> ProseHandler {
         at_caret: RwSignal::new(None),
         intent: RwSignal::new(None),
         page_setup: RwSignal::new(ambre_prose::ui::panel::PageSetup::Closed),
+        style_ask: RwSignal::new(None),
         now: || ambre_core::Instant::<ambre_core::Authored>::new(0),
         zone: || ambre_prose::message::TimeZone::UTC,
     }

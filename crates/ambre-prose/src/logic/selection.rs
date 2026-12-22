@@ -62,12 +62,13 @@ impl Changed {
 /// The keys a value mark of the context panel writes: a colour, a
 /// highlight, a size, a font and a link. Each needs a value, which the
 /// presence marks of the format bar do not.
-const VALUE_KEYS: [MarkRoot; 5] = [
+const VALUE_KEYS: [MarkRoot; 6] = [
     MarkRoot::Ink,
     MarkRoot::Highlight,
     MarkRoot::FontSize,
     MarkRoot::FontFamily,
     MarkRoot::Link,
+    MarkRoot::CharStyle,
 ];
 
 /// The block type a kind writes.
@@ -109,6 +110,19 @@ impl ProseState {
             },
             None => None,
         };
+        // A run names a live character style of the document, or none
+        // (`PROSE-STYLE-010`).
+        if key.as_str() == MarkRoot::CharStyle.as_str()
+            && let Some(id) = &stored
+        {
+            let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
+            let named = crate::message::StyleId::new(id.as_str().to_owned());
+            if sheet.get(&named).is_none_or(|style| {
+                style.kind != document::sheet::StyleKind::Character || style.is_deleted()
+            }) {
+                return Self::err_bad_range();
+            }
+        }
         let spans: Vec<_> = self
             .selected_spans(anchor, focus)
             .into_iter()

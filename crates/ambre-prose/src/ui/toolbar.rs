@@ -460,6 +460,9 @@ impl ProseUiState {
                 kind,
             }),
             TextValue::UpdateStyle => Some(ProseCommand::UpdateStyleToMatch { anchor, focus }),
+            TextValue::CharacterStyle(style) => {
+                mark(MarkRoot::CharStyle, style.map(|id| id.as_str().to_owned()))
+            }
             TextValue::DefaultFont(..)
             | TextValue::EditStyle { .. }
             | TextValue::RenameStyle { .. }

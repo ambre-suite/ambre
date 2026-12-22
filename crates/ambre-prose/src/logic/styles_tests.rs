@@ -484,74 +484,6 @@ fn a_split_at_the_end_opens_a_paragraph_of_the_next_style() {
     assert_eq!(state.style_of(&gone), Some(lead));
 }
 
-/// Two peers over one seeded document.
-fn two_peers() -> (ProseState, ProseState, BlockId) {
-    let alice = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
-    let block = alice.root_blocks()[0];
-    let seed = alice.export_snapshot();
-    let mut bob = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
-    bob.import_snapshot(&seed).expect("the seed imports");
-    (alice, bob, block)
-}
-
-fn exchange(
-    alice: &mut ProseState,
-    bob: &mut ProseState,
-    from_alice: &ProseOutcome,
-    from_bob: &ProseOutcome,
-) {
-    bob.apply_remote(from_alice.update.as_ref().expect("a delta from alice"));
-    alice.apply_remote(from_bob.update.as_ref().expect("a delta from bob"));
-}
-
-/// `PROSE-STYLE-027`: two peers that edit one built-in for the first time
-/// write into one entry, and both fields hold.
-#[test]
-fn two_first_edits_of_one_built_in_merge_into_one_override() {
-    let (mut alice, mut bob, _) = two_peers();
-    let heading = StyleId::new("heading-2".to_owned());
-    let from_alice = edit(&mut alice, &heading, StyleEdit::SetParagraph(centred()));
-    let from_bob = edit(&mut bob, &heading, StyleEdit::SetParagraph(spaced(8.0)));
-    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
-    for state in [&alice, &bob] {
-        let read = sheet(state);
-        assert_eq!(read.live().count(), 1, "one override");
-        let paragraph = read.paragraph_of(&heading);
-        assert_eq!(paragraph.align, Some(Align::Center));
-        assert_eq!(paragraph.space_after, Some(PrintLength::<Pt>::new(8.0)));
-    }
-}
-
-/// `PROSE-STYLE-030`, `PROSE-STYLE-025`. Two peers that make one name keep
-/// two styles. A delete against a peer that applies the style keeps the
-/// block naming it, and the cascade reads through.
-#[test]
-fn two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block() {
-    let (mut alice, mut bob, block) = two_peers();
-    let at = (block, Pos::<DocChar>::ZERO);
-    let from_alice = create(&mut alice, at, at, "Note", StyleKind::Paragraph);
-    let from_bob = create(&mut bob, at, at, "Note", StyleKind::Paragraph);
-    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
-    assert_eq!(sheet(&alice).live().count(), 2);
-    assert_eq!(sheet(&alice), sheet(&bob));
-    let named = alice.style_of(&block).expect("the block names one");
-    assert_eq!(bob.style_of(&block), Some(named.clone()));
-    let from_alice = alice.handle_command(ProseCommand::DeleteStyle {
-        style: named.clone(),
-    });
-    let from_bob = bob.handle_command(ProseCommand::SetSelectionStyle {
-        anchor: at,
-        focus: at,
-        style: named.clone(),
-    });
-    assert!(from_bob.update.is_none(), "the block already names it");
-    bob.apply_remote(from_alice.update.as_ref().expect("a delta"));
-    for state in [&alice, &bob] {
-        assert_eq!(state.style_of(&block), Some(named.clone()));
-        assert!(sheet(state).get(&named).is_some_and(NamedStyle::is_deleted));
-    }
-}
-
 /// What a frame row holds still: the text, the style name and the own
 /// paragraph fields of every root block.
 fn blocks_held(state: &ProseState) -> Vec<(String, Option<StyleId>, ParagraphStyle)> {
@@ -627,69 +559,6 @@ fn several_overrides_resolve_to_the_one_of_least_id() {
         sheet(&state).paragraph_of(&quote).space_after,
         Some(PrintLength::<Pt>::new(3.0))
     );
-}
-
-/// Two peers that both hold a style alice made.
-fn two_peers_with_a_style() -> (ProseState, ProseState, StyleId) {
-    let (mut alice, mut bob, block) = two_peers();
-    let at = (block, Pos::<DocChar>::ZERO);
-    let made = create(&mut alice, at, at, "Shared", StyleKind::Paragraph);
-    bob.apply_remote(made.update.as_ref().expect("a delta"));
-    let id = alice.style_of(&block).expect("the block names the style");
-    (alice, bob, id)
-}
-
-/// `PROSE-STYLE-026`: two values of one field resolve to one on both peers.
-#[test]
-fn two_values_of_one_field_resolve_alike() {
-    let (mut alice, mut bob, id) = two_peers_with_a_style();
-    let from_alice = edit(&mut alice, &id, StyleEdit::SetParagraph(spaced(6.0)));
-    let from_bob = edit(&mut bob, &id, StyleEdit::SetParagraph(spaced(9.0)));
-    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
-    let resolved = sheet(&alice).paragraph_of(&id).space_after;
-    assert!(resolved.is_some());
-    assert_eq!(resolved, sheet(&bob).paragraph_of(&id).space_after);
-}
-
-/// `PROSE-STYLE-028`: two parents set into a cycle resolve every property of
-/// both styles alike on both peers.
-#[test]
-fn two_parents_set_into_a_cycle_resolve_alike() {
-    let (mut alice, mut bob, block) = two_peers();
-    let at = (block, Pos::<DocChar>::ZERO);
-    // Each peer makes its style before it sees the other's, so neither is
-    // based on the other yet.
-    let made_a = create(&mut alice, at, at, "A", StyleKind::Paragraph);
-    let made_b = create(&mut bob, at, at, "B", StyleKind::Paragraph);
-    let a = alice.style_of(&block).expect("the block names A");
-    let b = bob.style_of(&block).expect("the block names B");
-    exchange(&mut alice, &mut bob, &made_a, &made_b);
-    let centre = edit(&mut alice, &a, StyleEdit::SetParagraph(centred()));
-    bob.apply_remote(centre.update.as_ref().expect("a delta"));
-    let from_alice = edit(&mut alice, &a, StyleEdit::SetParent(b.clone()));
-    let from_bob = edit(&mut bob, &b, StyleEdit::SetParent(a.clone()));
-    assert!(from_alice.update.is_some() && from_bob.update.is_some());
-    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
-    for id in [&a, &b] {
-        assert_eq!(sheet(&alice).paragraph_of(id), sheet(&bob).paragraph_of(id));
-        assert_eq!(sheet(&alice).marks_of(id), sheet(&bob).marks_of(id));
-    }
-}
-
-/// `PROSE-STYLE-029`: a rename concurrent with a deletion leaves the style
-/// deleted on both peers.
-#[test]
-fn a_rename_against_a_deletion_leaves_the_style_deleted() {
-    let (mut alice, mut bob, id) = two_peers_with_a_style();
-    let from_alice = alice.handle_command(ProseCommand::RenameStyle {
-        style: id.clone(),
-        name: Opaque::new("Renamed".to_owned()),
-    });
-    let from_bob = bob.handle_command(ProseCommand::DeleteStyle { style: id.clone() });
-    exchange(&mut alice, &mut bob, &from_alice, &from_bob);
-    for state in [&alice, &bob] {
-        assert!(sheet(state).get(&id).is_some_and(NamedStyle::is_deleted));
-    }
 }
 
 /// `PROSE-STYLE-008`, `PROSE-STYLE-040`. A style that numbers makes each
@@ -783,4 +652,58 @@ fn a_style_with_no_numbering_makes_paragraphs_of_items_without_a_kind() {
     assert_eq!(state.text_of(&first).as_deref(), Some("hello"));
     assert_eq!(state.text_of(&second).as_deref(), Some("world"));
     assert_eq!(blocks_held(&state)[2], held);
+}
+
+/// A run takes a live character style through the value write of the
+/// panel, and a paragraph style or a deleted one is refused.
+#[test]
+fn a_range_takes_a_live_character_style() {
+    let (mut state, first, second, _, _) = fresh();
+    let range = |block| {
+        (
+            (block, Pos::<DocChar>::ZERO),
+            (block, Pos::<DocChar>::new(3)),
+        )
+    };
+    let (anchor, focus) = range(first);
+    state.handle_command(ProseCommand::FormatSelection {
+        anchor,
+        focus,
+        key: MarkRoot::Bold.key(),
+        action: MarkAction::Apply,
+    });
+    create(&mut state, anchor, focus, "Strong", StyleKind::Character);
+    let strong = sheet(&state)
+        .live()
+        .next()
+        .map(|(id, _)| id.clone())
+        .expect("a character style");
+    let apply = |state: &mut ProseState, style: &StyleId| {
+        let (anchor, focus) = range(second);
+        state.handle_command(ProseCommand::MarkSelection {
+            anchor,
+            focus,
+            key: MarkRoot::CharStyle.key(),
+            value: crate::logic::document::mark::validate_value(
+                &MarkRoot::CharStyle.key(),
+                Some(style.as_str()),
+            )
+            .ok(),
+        })
+    };
+    assert!(apply(&mut state, &strong).update.is_some());
+    let text = state.body_of(&tree_id(second)).expect("a body");
+    let runs = crate::logic::text::marked_runs(&text, Span::<DocChar>::from_usize_range(0..3));
+    assert!(
+        runs.iter()
+            .all(|run| run.marks.iter().any(|(key, _)| key.as_str() == "cs"))
+    );
+    assert!(apply(&mut state, &body()).update.is_none());
+    state.handle_command(ProseCommand::DeleteStyle {
+        style: strong.clone(),
+    });
+    assert!(
+        apply(&mut state, &strong).update.is_none(),
+        "a deleted style"
+    );
 }

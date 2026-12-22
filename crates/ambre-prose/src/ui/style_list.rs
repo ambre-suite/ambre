@@ -126,6 +126,62 @@ pub fn document_rows(styles: &[StyleChoice]) -> Vec<StyleRow> {
     rows
 }
 
+/// The live styles of the document, one row each, with nothing in focus
+/// (`PROSE-STYLE-016`). It follows the default styles.
+pub const STYLES: ambre_core::StaticKey<ambre_core::PanelSections> =
+    ambre_core::StaticKey::new("prose.styles");
+/// The name field of a new style or of a rename.
+pub const STYLE_NAME: ambre_core::StaticKey<ambre_core::Properties> =
+    ambre_core::StaticKey::new("prose.style.name");
+/// Whether a new style formats a paragraph or a run.
+pub const STYLE_KIND: ambre_core::StaticKey<ambre_core::Properties> =
+    ambre_core::StaticKey::new("prose.style.kind");
+
+/// The properties the style controls edit, described once.
+pub const STYLE_PROPERTIES: [ambre_commands::Property; 2] = [
+    ambre_commands::Property {
+        id: STYLE_NAME,
+        title: ambre_commands::TitleWords {
+            en: "Style name",
+            fr: "Nom du style",
+        },
+        icon: None,
+    },
+    ambre_commands::Property {
+        id: STYLE_KIND,
+        title: ambre_commands::TitleWords {
+            en: "Style kind",
+            fr: "Type de style",
+        },
+        icon: None,
+    },
+];
+
+/// What the style controls of the panel show beside their list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum StylePanel {
+    /// The list and its actions alone.
+    #[default]
+    Closed,
+    /// The name field of a new style, with the kind it takes.
+    New(StyleKind),
+    /// The name field of a rename of a style (`PROSE-STYLE-062`).
+    Rename(StyleId),
+}
+
+/// The kind a new style takes first: a character style for a range inside
+/// one paragraph, a paragraph style otherwise. The toggle beside the name
+/// changes it.
+#[must_use]
+pub fn inferred_kind(selection: Option<crate::ui::panel::PickedSelection>) -> StyleKind {
+    match selection {
+        Some(picked) if picked.anchor.0 == picked.focus.0 && picked.anchor.1 != picked.focus.1 => {
+            StyleKind::Character
+        }
+        _ => StyleKind::Paragraph,
+    }
+}
+
 /// The name of a style with no case and no space at either end, as the name
 /// check compares it.
 fn folded(style: &StyleChoice) -> String {

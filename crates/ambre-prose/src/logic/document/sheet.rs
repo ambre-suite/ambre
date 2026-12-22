@@ -424,7 +424,7 @@ fn read_numbering(entry: &Fields<StyleKey>) -> Option<crate::message::ListStyle>
         0 => Some(ListStyle::Bullet),
         1 => OrderedStyle::from_code(u8::try_from(read_i64(entry, StyleKey::ListOrder)?).ok()?)
             .map(ListStyle::Ordered),
-        2 => Some(ListStyle::Todo(TodoMark::done_if(false))),
+        2 => Some(ListStyle::Todo(TodoMark::Open)),
         _ => None,
     }
 }

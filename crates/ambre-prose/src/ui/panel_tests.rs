@@ -45,7 +45,11 @@ fn each_kind_shows_its_sections_in_the_order_of_the_mockup() {
             && !PanelKind::Text.sections().contains(&PAGE_AT_CARET),
         "a selection shows no page"
     );
-    assert_eq!(PanelKind::Page.sections(), &[PAGE, DEFAULT_STYLES]);
+    // The Styles section follows the default styles.
+    assert_eq!(
+        PanelKind::Page.sections(),
+        &[PAGE, DEFAULT_STYLES, crate::ui::style_list::STYLES]
+    );
     for kind in PanelKind::ALL {
         assert!(kind.folds_first(ACTIONS), "{kind:?}");
         assert!(!kind.folds_first(TEXT), "{kind:?}");
@@ -241,7 +245,9 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
         .filter(|c| c.category.as_str() == "format")
     {
         assert!(
-            TEXT_COMMANDS.contains(&command.id) || ACTION_COMMANDS.contains(&command.id),
+            TEXT_COMMANDS.contains(&command.id)
+                || ACTION_COMMANDS.contains(&command.id)
+                || commands::STYLE_COMMANDS.contains(&command.id),
             "{:?} is in the panel",
             command.id
         );

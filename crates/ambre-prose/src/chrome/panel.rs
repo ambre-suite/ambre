@@ -39,7 +39,6 @@ enum Pick {
     Orientation(Orientation),
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
-    Kind(Option<ParagraphKind>),
     Lone(crate::message::LoneLines),
 }
 
@@ -182,11 +181,6 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     });
     let text_write = move |value: TextValue| signals.pick_text_write(value);
     let paragraph = move |style: ParagraphStyle| text_write(TextValue::Paragraph(style));
-    let write_kind = move |pick: Pick| {
-        if let Pick::Kind(Some(kind)) = pick {
-            text_write(TextValue::Kind(kind));
-        }
-    };
     let command_buttons = move |ids: &'static [ambre_core::StaticKey<ambre_core::Commands>],
                                 labelled: Labelled| {
         ids.iter()
@@ -532,30 +526,9 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         .into_any()
     };
 
-    let kind_section = move || {
-        let kinds = panel::KINDS
-            .into_iter()
-            .map(|(kind, label)| Choice {
-                value: Pick::Kind(Some(kind)),
-                label: ambre_commands::shown(&label),
-                icon: None,
-            })
-            .collect::<Vec<_>>();
-        // The paragraph style is one list in text: the styles are named
-        // concepts with no icon (`PROSE-UI-331`, `CHROME-400`).
-        view! {
-            <SelectField
-                property=prop(panel::KIND)
-                choices=kinds
-                value=Signal::derive(move || match values.with(|v| v.kind) {
-                    Reading::Uniform(kind) => Reading::Uniform(Pick::Kind(panel::kind_chip(kind))),
-                    Reading::Mixed => Reading::Mixed,
-                })
-                on_write=Callback::new(write_kind)
-            />
-        }
-        .into_any()
-    };
+    let style_section = move || super::panel_styles::style_section(signals, values);
+    let styles_section = move || super::panel_styles::styles_section(signals, values);
+    super::panel_styles::answer_palette(signals, values);
 
     // The link, the comment and clearing the formatting, each a text action
     // that leads with its icon; the tooltip names the chord
@@ -671,9 +644,15 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     ),
                     k if k == panel::PARAGRAPH_STYLE => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Paragraph style", "Style de paragraphe"),
+                        ambre_commands::tr!("Style", "Style"),
                         icondata::LuHeading,
-                        kind_section,
+                        style_section,
+                    ),
+                    k if k == crate::ui::style_list::STYLES => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Styles", "Styles"),
+                        icondata::LuPalette,
+                        styles_section,
                     ),
                     k if k == panel::ACTIONS => PanelSection::new(
                         k,

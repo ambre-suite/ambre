@@ -5843,3 +5843,4 @@ ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | has_
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow.label | field | String	free-text	the name a user gave a style, as the list shows it
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow::spoken() | ret | String	free-text	the words a screen reader says for a row
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | folded() | ret | String	free-text	a style name with no case, as the name check compares it
+ambre-prose | src/chrome/panel_styles.rs | crate::chrome::panel_styles | kind_tag() | ret | Option<String>	free-text	the tag a person reads at the end of the row of a character style

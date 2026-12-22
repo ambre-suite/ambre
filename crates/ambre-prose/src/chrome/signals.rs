@@ -130,6 +130,11 @@ pub struct ProseSignals {
     /// caret leaves it closed; `Aa`, the properties of the document and
     /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
     pub sheet: RwSignal<ambre_chrome::PhoneSheet>,
+    /// What the style controls of the panel show beside their list.
+    pub style_panel: RwSignal<crate::ui::style_list::StylePanel>,
+    /// A style command the palette invoked, until the panel resolves it
+    /// against its state (`PROSE-STYLE-023`).
+    pub style_ask: RwSignal<Option<StaticKey<Commands>>>,
 }
 
 /// What the local history holds, as the Logic thread last reported it. A
@@ -183,6 +188,8 @@ impl ProseSignals {
             caret: RwSignal::new(None),
             page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
             sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
+            style_panel: RwSignal::new(crate::ui::style_list::StylePanel::Closed),
+            style_ask: RwSignal::new(None),
         }
     }
 
