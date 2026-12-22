@@ -101,3 +101,51 @@ pub fn line_glyph(line: BorderLine) -> icondata::Icon {
         BorderLine::Double => DOUBLE_LINE,
     }
 }
+
+// The glyphs of the rows and columns section and of the merge, which the
+// mockup draws in its own paths (`CHROME-449`, `CHROME-643`).
+crate::stroke_glyph!(
+    /// Delete row: `rowdel` of the mockup, a band between two short rules.
+    pub ROW_DELETE,
+    r#"<path d="M3 9h18v6H3z M9 4l6 0 M9 20h6" />"#
+);
+crate::stroke_glyph!(
+    /// Delete column: `coldel` of the mockup, an upright band.
+    pub COLUMN_DELETE,
+    r#"<path d="M9 3h6v18H9z" />"#
+);
+crate::stroke_glyph!(
+    /// Insert a row above: a band, then the plus above it.
+    pub ROW_ABOVE,
+    r#"<path d="M3 13h18v7H3z M12 3v7 M9 6.5h6" />"#
+);
+crate::stroke_glyph!(
+    /// Insert a row below: a band, then the plus under it.
+    pub ROW_BELOW,
+    r#"<path d="M3 4h18v7H3z M12 14v7 M9 17.5h6" />"#
+);
+crate::stroke_glyph!(
+    /// Insert a column to the left.
+    pub COLUMN_LEFT,
+    r#"<path d="M13 3h7v18h-7z M3 12h7 M6.5 9v6" />"#
+);
+crate::stroke_glyph!(
+    /// Insert a column to the right.
+    pub COLUMN_RIGHT,
+    r#"<path d="M4 3h7v18H4z M14 12h7 M17.5 9v6" />"#
+);
+crate::stroke_glyph!(
+    /// Merge across: two arrows that meet in a row.
+    pub MERGE_ACROSS,
+    r#"<path d="M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2" />"#
+);
+crate::stroke_glyph!(
+    /// Merge down: two arrows that meet in a column.
+    pub MERGE_DOWN,
+    r#"<path d="M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2" />"#
+);
+crate::stroke_glyph!(
+    /// Unmerge: two arrows that part in a row.
+    pub UNMERGE,
+    r#"<path d="M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2" />"#
+);

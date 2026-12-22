@@ -5,7 +5,8 @@
 //! holds what the panel draws. It names neither application (`CHROME-635`).
 
 mod controls;
-mod glyphs;
+/// The glyphs of the borders, the lines, the rows, the columns and the merge.
+pub mod glyphs;
 mod model;
 
 pub use controls::{BorderColour, BorderGrid, BorderLineList, CellHAlignBar, CellVAlignBar};

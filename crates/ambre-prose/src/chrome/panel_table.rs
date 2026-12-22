@@ -1,0 +1,288 @@
+//! The sections of a table in the context panel: Cell, Rows and columns,
+//! and Table (`features/ambre-spec-prose-table-configuration.md section 4`).
+//!
+//! The cell section mounts the shared cell controls (`CHROME-634`). Every
+//! control hands a write over the cells the view shows, and the view turns
+//! it into one command (`PROSE-FEAT-397`).
+
+use ambre_chrome::cell::{
+    BorderColour, BorderGrid, BorderLineList, CellEdit, CellHAlignBar, CellVAlignBar, MergeGesture,
+};
+use ambre_chrome::commands::{Reach, Reading};
+use ambre_chrome::{
+    ActionButton, ActionFace, ActionFlow, ActionGroup, Choice, ColourField, Field, IconButton,
+    LengthField, Pressed, Segmented,
+};
+use ambre_core::{CellHAlign, Mm, PrintLength, Pt, Rgb, StaticKey};
+use leptos::prelude::*;
+
+use super::ProseSignals;
+use super::panel::Pick;
+use super::panel_lengths::{Centimetres, Inches};
+use crate::message::{MergeMode, TablePlace};
+use crate::ui::commands as registry;
+use crate::ui::panel::property;
+use crate::ui::panel_table::{
+    CELL_BORDERS, CELL_FILL, CELL_H_ALIGN, CELL_PADDING, CELL_V_ALIGN, COL_WIDTH, ROW_HEIGHT,
+    TABLE_PLACE, TABLE_WIDTH,
+};
+use crate::ui::table_write::{CellReading, TableEdit};
+
+/// The horizontal alignments Prose offers: a paragraph has no automatic one.
+const H_ALIGNS: [CellHAlign; 4] = [
+    CellHAlign::Left,
+    CellHAlign::Centre,
+    CellHAlign::Right,
+    CellHAlign::Justify,
+];
+
+/// The fill a cell shows with none of its own.
+const NO_FILL: Rgb = Rgb::from_bits(0xff_ffff);
+
+/// The button of a command of a table, with the icon it declares.
+fn command_button(id: StaticKey<ambre_core::Commands>, signals: ProseSignals) -> Option<AnyView> {
+    let command = ambre_chrome::commands::find(registry::COMMANDS, id)?;
+    let on_command = Callback::new(move |id| signals.format.set(Some(id)));
+    Some(
+        view! { <ActionButton command=command icon_of=super::icon_of on_command=on_command /> }
+            .into_any(),
+    )
+}
+
+/// A length field of a table section, in the measure of the document locale
+/// (`PROSE-UI-293`).
+fn length_field(
+    signals: ProseSignals,
+    id: StaticKey<ambre_core::Properties>,
+    get: fn(&CellReading) -> PrintLength<Pt>,
+    edit: fn(PrintLength<Pt>) -> TableEdit,
+) -> AnyView {
+    let reading = move || signals.cell_reading.get().map(|r| get(&r));
+    let write = move |pt| signals.pick_table_write(edit(pt));
+    match signals.ruler.with(|r| r.measure) {
+        ambre_client_core::MeasureSystem::Metric => view! {
+            <LengthField
+                property=property(id)
+                value=Signal::derive(move || reading().map_or(Reading::Mixed, |pt| {
+                    Reading::Uniform(Centimetres::new(pt.in_unit::<Mm>()))
+                }))
+                on_write=Callback::new(move |cm: Centimetres| write(cm.get().in_unit::<Pt>()))
+            />
+        }
+        .into_any(),
+        ambre_client_core::MeasureSystem::UsCustomary => view! {
+            <LengthField
+                property=property(id)
+                value=Signal::derive(move || reading().map_or(Reading::Mixed, |pt| {
+                    Reading::Uniform(Inches::new(pt))
+                }))
+                on_write=Callback::new(move |inches: Inches| write(inches.get()))
+            />
+        }
+        .into_any(),
+    }
+}
+
+/// The Cell section: fill, borders, alignments, merge, then padding
+/// (`CHROME-634`, `CHROME-640`).
+pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
+    let on_edit = Callback::new(move |edit: CellEdit| {
+        signals.pick_table_write(match edit {
+            CellEdit::Fill(fill) => TableEdit::Fill(fill),
+            CellEdit::Borders { preset, pen } => TableEdit::Borders { preset, pen },
+            CellEdit::HAlign(align) => TableEdit::HAlign(align),
+            CellEdit::VAlign(align) => TableEdit::VAlign(align),
+            CellEdit::Merge(MergeGesture::Merge) => TableEdit::Merge(MergeMode::All),
+            CellEdit::Merge(MergeGesture::Across) => TableEdit::Merge(MergeMode::Across),
+            CellEdit::Merge(MergeGesture::Down) => TableEdit::Merge(MergeMode::Down),
+            CellEdit::Merge(MergeGesture::Unmerge) => TableEdit::Unmerge,
+        });
+    });
+    let reading = move || signals.cell_reading.get();
+    // The alignment the paragraph of the caret shows, as the paragraph
+    // section reads it.
+    let h_shown = Signal::derive(move || {
+        let align = signals
+            .toolbar
+            .with(|bar| bar.values.as_ref().and_then(|v| v.align.uniform()));
+        match align {
+            Some(crate::message::Align::Center) => CellHAlign::Centre,
+            Some(crate::message::Align::Right) => CellHAlign::Right,
+            Some(crate::message::Align::Justify) => CellHAlign::Justify,
+            _ => CellHAlign::Left,
+        }
+    });
+    let v_shown =
+        Signal::derive(move || reading().map_or(ambre_core::CellVAlign::Top, |r| r.valign));
+    let label = |id| {
+        property(id)
+            .title
+            .pick(&ambre_chrome::language())
+            .into_string()
+    };
+    let merges = [
+        registry::TABLE_MERGE,
+        registry::TABLE_MERGE_ACROSS,
+        registry::TABLE_MERGE_DOWN,
+        registry::TABLE_UNMERGE,
+    ]
+    .into_iter()
+    .filter_map(|id| command_button(id, signals))
+    .collect_view();
+    view! {
+        <Field label=ambre_commands::tr!("Fill", "Remplissage")>
+            <ColourField
+                property=property(CELL_FILL)
+                icon=icondata::LuPaintBucket
+                value=Signal::derive(move || Reading::Uniform(reading().and_then(|r| r.fill)))
+                default=Signal::stored(NO_FILL)
+                reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
+                on_write=Callback::new(move |fill: Option<Rgb>| on_edit.run(CellEdit::Fill(fill)))
+                face=ambre_chrome::ColourFace::Strip
+            />
+        </Field>
+        <Field label=ambre_commands::tr!("Borders", "Bordures")>
+            <span class="ambre-kit-control" data-reach=Reach::Property(CELL_BORDERS).marker()>
+                <BorderGrid line=signals.pen_line colour=signals.pen_colour on_edit=on_edit />
+                <BorderColour colour=signals.pen_colour />
+                <BorderLineList line=signals.pen_line />
+            </span>
+        </Field>
+        <Field label=ambre_commands::tr!("Alignment", "Alignement")>
+            <CellHAlignBar
+                label=label(CELL_H_ALIGN)
+                offered=&H_ALIGNS
+                shown=h_shown
+                on_edit=on_edit
+                reach=Reach::Property(CELL_H_ALIGN)
+            />
+        </Field>
+        <Field label=ambre_commands::tr!("Vertical", "Vertical")>
+            <CellVAlignBar
+                label=label(CELL_V_ALIGN)
+                shown=v_shown
+                on_edit=on_edit
+                reach=Reach::Property(CELL_V_ALIGN)
+            />
+        </Field>
+        <Field label=ambre_commands::tr!("Merge", "Fusionner")>
+            <ActionFlow>{merges}</ActionFlow>
+        </Field>
+        <Field label=ambre_commands::tr!("Padding", "Marge int\u{e9}rieure")>
+            {length_field(signals, CELL_PADDING, |r| r.padding, TableEdit::Padding)}
+        </Field>
+    }
+    .into_any()
+}
+
+/// The Rows and columns section: the Row group and the Column group, then
+/// the Size group (`CHROME-643`, `CHROME-650`).
+pub(super) fn lines_section(signals: ProseSignals) -> AnyView {
+    let group = |caption, ids: [StaticKey<ambre_core::Commands>; 3]| {
+        let buttons = ids
+            .into_iter()
+            .filter_map(|id| command_button(id, signals))
+            .collect_view();
+        view! { <ActionGroup caption=caption>{buttons}</ActionGroup> }
+    };
+    view! {
+        {group(
+            ambre_commands::words!("Row", "Ligne"),
+            [registry::TABLE_INSERT_ABOVE, registry::TABLE_INSERT_BELOW, registry::TABLE_DELETE_ROWS],
+        )}
+        {group(
+            ambre_commands::words!("Column", "Colonne"),
+            [registry::TABLE_INSERT_LEFT, registry::TABLE_INSERT_RIGHT, registry::TABLE_DELETE_COLS],
+        )}
+        <Field label=ambre_commands::tr!("Column width", "Largeur de colonne")>
+            {length_field(signals, COL_WIDTH, |r| r.col_width, TableEdit::ColWidth)}
+        </Field>
+        <Field label=ambre_commands::tr!("Row height", "Hauteur de ligne")>
+            {length_field(signals, ROW_HEIGHT, |r| r.row_height, TableEdit::RowHeight)}
+        </Field>
+        <ActionFlow>{command_button(registry::TABLE_DISTRIBUTE, signals)}</ActionFlow>
+    }
+    .into_any()
+}
+
+/// The Table section: width, place, header rows, the selects, then the
+/// delete of the table (`features/ambre-spec-prose-table-configuration.md
+/// section 4`).
+pub(super) fn table_section(signals: ProseSignals) -> AnyView {
+    let place = Signal::derive(move || {
+        signals
+            .cell_reading
+            .get()
+            .map_or(Reading::Mixed, |r| Reading::Uniform(Pick::Place(r.place)))
+    });
+    let places = vec![
+        Choice {
+            value: Pick::Place(TablePlace::Left),
+            label: ambre_commands::tr!("Left", "\u{c0} gauche"),
+            icon: Some(icondata::LuAlignStartVertical),
+        },
+        Choice {
+            value: Pick::Place(TablePlace::Centre),
+            label: ambre_commands::tr!("Centre", "Centr\u{e9}"),
+            icon: Some(icondata::LuAlignCenterVertical),
+        },
+        Choice {
+            value: Pick::Place(TablePlace::Right),
+            label: ambre_commands::tr!("Right", "\u{c0} droite"),
+            icon: Some(icondata::LuAlignEndVertical),
+        },
+    ];
+    let repeated = Signal::derive(move || {
+        let on = signals
+            .cell_reading
+            .get()
+            .is_some_and(|r| r.header_rows.get() > 0);
+        if on { Pressed::On } else { Pressed::Off }
+    });
+    let repeat = ambre_chrome::commands::find(registry::COMMANDS, registry::TABLE_REPEAT_HEADER)
+        .map(|command| {
+            let on_command = Callback::new(move |id| signals.format.set(Some(id)));
+            view! {
+                <ActionButton command=command icon_of=super::icon_of on_command=on_command pressed=Some(repeated) />
+            }
+        });
+    let selects = [
+        registry::TABLE_SELECT_ROW,
+        registry::TABLE_SELECT_COL,
+        registry::TABLE_SELECT_TABLE,
+    ]
+    .into_iter()
+    .filter_map(|id| command_button(id, signals))
+    .collect_view();
+    let delete = ambre_chrome::commands::find(registry::COMMANDS, registry::TABLE_DELETE).map(|c| {
+        let on_command = Callback::new(move |id| signals.format.set(Some(id)));
+        view! { <ActionButton command=c icon_of=super::icon_of on_command=on_command face=ActionFace::Icon /> }
+    });
+    view! {
+        <Field label=ambre_commands::tr!("Width", "Largeur")>
+            {length_field(signals, TABLE_WIDTH, |r| r.table_width, |pt| TableEdit::Width(Some(pt)))}
+            <IconButton
+                icon=icondata::LuMoveHorizontal
+                label=ambre_commands::tr!("Full width", "Pleine largeur")
+                reach=Some(Reach::Property(TABLE_WIDTH))
+                on_press=Callback::new(move |()| signals.pick_table_write(TableEdit::Width(None)))
+            />
+        </Field>
+        <Field label=ambre_commands::tr!("Place", "Position")>
+            <Segmented
+                property=property(TABLE_PLACE)
+                choices=places
+                value=place
+                on_write=Callback::new(move |pick| {
+                    if let Pick::Place(place) = pick {
+                        signals.pick_table_write(TableEdit::Place(place));
+                    }
+                })
+            />
+        </Field>
+        <ActionFlow>{repeat}</ActionFlow>
+        <ActionFlow>{selects}</ActionFlow>
+        <ActionFlow>{delete}</ActionFlow>
+    }
+    .into_any()
+}

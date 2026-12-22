@@ -34,13 +34,14 @@ use crate::ui::toolbar::state_of;
 /// type gives one instance of each generic control, which keeps Main
 /// small (`ambre-spec-budgets.md` section 5).
 #[derive(Clone, Copy, PartialEq)]
-enum Pick {
+pub(super) enum Pick {
     Paper(Paper),
     Orientation(Orientation),
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
     Kind(Option<ParagraphKind>),
     Lone(crate::message::LoneLines),
+    Place(crate::message::TablePlace),
 }
 
 /// A reading of one property, as the value the panel's controls take.
@@ -697,6 +698,24 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         ambre_commands::tr!("Suggestion", "Suggestion"),
                         icondata::LuFilePen,
                         suggestion_section,
+                    ),
+                    k if k == panel::CELL => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Cell", "Cellule"),
+                        icondata::LuSquare,
+                        move || super::panel_table::cell_section(signals),
+                    ),
+                    k if k == panel::ROWS_COLS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Rows and columns", "Lignes et colonnes"),
+                        icondata::LuRows3,
+                        move || super::panel_table::lines_section(signals),
+                    ),
+                    k if k == panel::TABLE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Table", "Tableau"),
+                        icondata::LuTable,
+                        move || super::panel_table::table_section(signals),
                     ),
                     _ => return None,
                 })

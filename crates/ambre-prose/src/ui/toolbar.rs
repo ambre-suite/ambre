@@ -277,6 +277,10 @@ impl ProseUiState {
     /// of the creation bar resolves at the caret, with no selection.
     #[must_use]
     pub fn format(&self, id: StaticKey<Commands>) -> Option<ProseCommand> {
+        if crate::ui::table_write::table_command(id).is_some() {
+            // A command of a table writes over the cells it scopes.
+            return self.table_edit(id);
+        }
         if let Some(item) = crate::ui::slash::inserted(id) {
             // A command of the creation bar lands after the block the caret
             // sits in, as the slash menu's item does (`CHROME-254`).

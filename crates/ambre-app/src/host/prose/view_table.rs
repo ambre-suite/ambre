@@ -1,0 +1,44 @@
+//! What the context panel reads of a table, published each frame, and the
+//! writes its controls ask for (`features/ambre-spec-prose-table-configuration.md
+//! section 4`).
+
+use ambre_canvas::BusyLevel;
+use ambre_prose::ui::state::send_edit;
+use leptos::prelude::*;
+
+use super::ProseView;
+
+impl ProseView {
+    /// Publish what of a table holds the focus, the cells a control would
+    /// write over and what the sections show of them (`PROSE-UI-425` to
+    /// `PROSE-UI-428`).
+    pub(super) fn publish_table(&self) {
+        let focus = self.state.table_focus();
+        if self.annotations.table_focus.get_untracked() != focus {
+            self.annotations.table_focus.set(focus);
+        }
+        let scope = self.state.cell_scope();
+        if self.annotations.cell_scope.get_untracked() != scope {
+            self.annotations.cell_scope.set(scope);
+        }
+        let reading = self.state.cell_reading();
+        if self.annotations.cell_reading.get_untracked() != reading {
+            self.annotations.cell_reading.set(reading);
+        }
+    }
+
+    /// Act on the write a control of a table section asked for: one
+    /// command, one undo item (`PROSE-FEAT-397`). One that waits behind a
+    /// busy outbox stays in its signal for a later frame.
+    pub(super) fn take_table_write(&mut self) {
+        if self.fatal || self.outbox.is_busy() {
+            return;
+        }
+        let Some(command) = self.annotations.take_table_write() else {
+            return;
+        };
+        send_edit(&mut self.outbox, self.document_id, command);
+        self.busy_pub
+            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+    }
+}

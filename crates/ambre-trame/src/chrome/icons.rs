@@ -10,6 +10,10 @@
 // declared once, in `ui::commands`.
 // ============================================================================
 
+use ambre_chrome::cell::glyphs::{
+    COLUMN_DELETE, COLUMN_LEFT, COLUMN_RIGHT, MERGE_ACROSS, MERGE_DOWN, ROW_ABOVE, ROW_BELOW,
+    ROW_DELETE, UNMERGE,
+};
 use ambre_core::{Icons, StaticKey};
 
 /// The icon asset for `id`, or `None` for a handle no Trame command declares.
@@ -79,17 +83,6 @@ ambre_chrome::stroke_glyph!(
 );
 
 ambre_chrome::stroke_glyph!(
-    /// Delete row: `rowdel` of the mockup, a band between two short rules.
-    pub(crate) ROW_DELETE,
-    r#"<path d="M3 9h18v6H3z M9 4l6 0 M9 20h6" />"#
-);
-ambre_chrome::stroke_glyph!(
-    /// Delete column: `coldel` of the mockup, an upright band.
-    pub(crate) COLUMN_DELETE,
-    r#"<path d="M9 3h6v18H9z" />"#
-);
-
-ambre_chrome::stroke_glyph!(
     pub(crate) WRAP_OVERFLOW,
     r#"<path d="M4 4v16 M15 4v16 M7 12h13 M18 9.5l2.5 2.5-2.5 2.5" />"#
 );
@@ -102,36 +95,9 @@ ambre_chrome::stroke_glyph!(
     r#"<path d="M4 4v16 M15 4v16 M7 12h8" />"#
 );
 
-// The glyphs of the rows and columns, the merge and the sort, which the
-// mockup draws in its own paths (`CHROME-449`).
-ambre_chrome::stroke_glyph!(
-    pub(crate) ROW_ABOVE,
-    r#"<path d="M3 13h18v7H3z M12 3v7 M9 6.5h6" />"#
-);
-ambre_chrome::stroke_glyph!(
-    pub(crate) ROW_BELOW,
-    r#"<path d="M3 4h18v7H3z M12 14v7 M9 17.5h6" />"#
-);
-ambre_chrome::stroke_glyph!(
-    pub(crate) COLUMN_LEFT,
-    r#"<path d="M13 3h7v18h-7z M3 12h7 M6.5 9v6" />"#
-);
-ambre_chrome::stroke_glyph!(
-    pub(crate) COLUMN_RIGHT,
-    r#"<path d="M4 3h7v18H4z M14 12h7 M17.5 9v6" />"#
-);
-ambre_chrome::stroke_glyph!(
-    pub(crate) MERGE_ACROSS,
-    r#"<path d="M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2" />"#
-);
-ambre_chrome::stroke_glyph!(
-    pub(crate) MERGE_DOWN,
-    r#"<path d="M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2" />"#
-);
-ambre_chrome::stroke_glyph!(
-    pub(crate) UNMERGE,
-    r#"<path d="M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2" />"#
-);
+// The glyphs of the sort, which the mockup draws in its own paths
+// (`CHROME-449`). Those of the rows, the columns and the merge live with the
+// shared cell controls.
 ambre_chrome::stroke_glyph!(
     pub(crate) SORT_ASCENDING,
     r#"<path d="M3 6h12 M3 12h8 M3 18h4 M18 4v16 M15 17l3 3 3-3" />"#

@@ -90,6 +90,7 @@ impl CommandHandler for ProseHandler {
         // Fit to window and the zoom to the selection from the palette land
         // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
+            || crate::ui::table_write::table_command(id).is_some()
             || id == FIT_WINDOW
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()

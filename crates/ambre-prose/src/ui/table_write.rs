@@ -6,14 +6,17 @@
 //! selection (`PROSE-UI-281`), so a caret that moved since changes nothing.
 //! Every edit is one command, so one undo takes it back (`PROSE-FEAT-397`).
 
-use ambre_bus::app::grid::{CellPos, CellRect};
+use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
+use ambre_core::index::{Len, Pos};
 use ambre_core::{BorderPen, BorderPreset, CellHAlign, CellVAlign, PrintLength, Pt, Rgb};
 
 use crate::message::{
     Align, BlockId, CellFormat, ColSize, LineAxis, LineSide, MergeMode, ProseCommand, TablePlace,
     VAlign,
 };
+use crate::ui::cell_selection::CellPickKind;
 use crate::ui::state::ProseUiState;
+use ambre_core::{Commands, StaticKey};
 
 /// The cells a control writes over: a selection of cells, or the cell of
 /// the caret.
@@ -152,6 +155,42 @@ impl TableWrite {
     }
 }
 
+/// What a command of a table asks of the view.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TableCommand {
+    /// An edit over the scope, as a control of the panel writes it.
+    Edit(TableEdit),
+    /// A pick of cells, which writes nothing (`PROSE-FEAT-394`).
+    Pick(CellPickKind),
+}
+
+/// What the command `id` asks of the view, or `None` for a command that is
+/// not a table's.
+#[must_use]
+pub fn table_command(id: StaticKey<Commands>) -> Option<TableCommand> {
+    use crate::ui::commands as c;
+    let edit = TableCommand::Edit;
+    Some(match id {
+        _ if id == c::TABLE_INSERT_ABOVE => edit(TableEdit::Insert(LineSide::Above)),
+        _ if id == c::TABLE_INSERT_BELOW => edit(TableEdit::Insert(LineSide::Below)),
+        _ if id == c::TABLE_INSERT_LEFT => edit(TableEdit::Insert(LineSide::Left)),
+        _ if id == c::TABLE_INSERT_RIGHT => edit(TableEdit::Insert(LineSide::Right)),
+        _ if id == c::TABLE_DELETE_ROWS => edit(TableEdit::Delete(LineAxis::Rows)),
+        _ if id == c::TABLE_DELETE_COLS => edit(TableEdit::Delete(LineAxis::Cols)),
+        _ if id == c::TABLE_MERGE => edit(TableEdit::Merge(MergeMode::All)),
+        _ if id == c::TABLE_MERGE_ACROSS => edit(TableEdit::Merge(MergeMode::Across)),
+        _ if id == c::TABLE_MERGE_DOWN => edit(TableEdit::Merge(MergeMode::Down)),
+        _ if id == c::TABLE_UNMERGE => edit(TableEdit::Unmerge),
+        _ if id == c::TABLE_DISTRIBUTE => edit(TableEdit::Distribute),
+        _ if id == c::TABLE_REPEAT_HEADER => edit(TableEdit::RepeatHeaderRows),
+        _ if id == c::TABLE_DELETE => edit(TableEdit::DeleteTable),
+        _ if id == c::TABLE_SELECT_ROW => TableCommand::Pick(CellPickKind::Rows),
+        _ if id == c::TABLE_SELECT_COL => TableCommand::Pick(CellPickKind::Cols),
+        _ if id == c::TABLE_SELECT_TABLE => TableCommand::Pick(CellPickKind::Table),
+        _ => return None,
+    })
+}
+
 /// The paragraph alignment a cell alignment writes. Prose offers no
 /// automatic alignment, so it reads as the left.
 fn align_of(align: CellHAlign) -> Align {
@@ -172,7 +211,84 @@ fn valign_of(align: CellVAlign) -> VAlign {
     }
 }
 
+/// What the table sections show of the scope: its first cell, its first
+/// column and row, and the table.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CellReading {
+    /// The fill of the first cell, `None` for none.
+    pub fill: Option<Rgb>,
+    pub valign: CellVAlign,
+    pub padding: PrintLength<Pt>,
+    /// The width of the first column the scope spans.
+    pub col_width: PrintLength<Pt>,
+    /// The height the first row the scope spans is drawn at.
+    pub row_height: PrintLength<Pt>,
+    /// The width of the whole table.
+    pub table_width: PrintLength<Pt>,
+    pub place: TablePlace,
+    pub header_rows: Len<Row>,
+}
+
 impl ProseUiState {
+    /// The command of a table `id` names, over the scope: the edit it
+    /// sends, or `None` for a pick, another command or no scope.
+    #[must_use]
+    pub fn table_edit(&self, id: StaticKey<Commands>) -> Option<ProseCommand> {
+        match table_command(id)? {
+            TableCommand::Edit(edit) => TableWrite {
+                scope: self.cell_scope()?,
+                edit,
+            }
+            .command(),
+            TableCommand::Pick(_) => None,
+        }
+    }
+
+    /// Run the pick of cells `id` names, and answer it. `None` for any
+    /// other command.
+    pub fn pick_command(&mut self, id: StaticKey<Commands>) -> Option<CellPickKind> {
+        match table_command(id)? {
+            TableCommand::Pick(kind) => {
+                self.pick_cells(kind);
+                Some(kind)
+            }
+            TableCommand::Edit(_) => None,
+        }
+    }
+
+    /// What the table sections show of the scope. `None` outside a table.
+    #[must_use]
+    pub fn cell_reading(&self) -> Option<CellReading> {
+        let scope = self.cell_scope()?;
+        let shape = self
+            .shaped
+            .tables
+            .get(&crate::logic::outcome::tree_id(scope.table))?;
+        let at = scope.rect.top_left;
+        let first = shape
+            .cells
+            .iter()
+            .find(|cell| cell.rows.start == at.row && cell.cols.start == at.col)?;
+        let edge = |col: Pos<Col>| shape.col_x.get(col).copied();
+        let col_width = edge(at.col.next())? - edge(at.col)?;
+        let row_height = shape.row_top(at.row.next())? - shape.row_top(at.row)?;
+        let table_width = shape.col_x.iter().last().copied()? - edge(Pos::<Col>::ZERO)?;
+        Some(CellReading {
+            fill: first.style.fill.map(|fill| fill.rgb()),
+            valign: match first.style.valign {
+                VAlign::Top => CellVAlign::Top,
+                VAlign::Middle => CellVAlign::Middle,
+                VAlign::Bottom => CellVAlign::Bottom,
+            },
+            padding: first.style.padding.to_pt(),
+            col_width: col_width.to_pt(),
+            row_height: row_height.to_pt(),
+            table_width: table_width.to_pt(),
+            place: shape.place,
+            header_rows: shape.header_rows,
+        })
+    }
+
     /// The cells a table control writes over: the selection of cells, else
     /// the cell of the caret. `None` outside a table.
     #[must_use]

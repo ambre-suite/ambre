@@ -97,8 +97,9 @@ pub struct CellEdges {
 
 /// Where a table sits in the text column (`PROSE-FEAT-421`). The variant is
 /// the stored byte; an absent one reads [`Left`](Self::Left).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TablePlace {
+    #[default]
     Left = 0,
     Centre = 1,
     Right = 2,

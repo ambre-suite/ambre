@@ -6,6 +6,8 @@
 //! table names them. Undo and redo are described here for their menu rows,
 //! and the view decodes their chords too: the shell binds none of them.
 
+/// The commands of a table: its lines, its merge, its selects and its delete.
+mod cells;
 /// The command ids and categories, the menus and the mark each format control sets.
 mod ids;
 /// The command table, the file menu and the shell key bindings.
@@ -13,6 +15,12 @@ mod table;
 /// The title of each command, in every locale.
 mod titles;
 
+pub use cells::{
+    TABLE_DELETE, TABLE_DELETE_COLS, TABLE_DELETE_ROWS, TABLE_DISTRIBUTE, TABLE_INSERT_ABOVE,
+    TABLE_INSERT_BELOW, TABLE_INSERT_LEFT, TABLE_INSERT_RIGHT, TABLE_MENU, TABLE_MERGE,
+    TABLE_MERGE_ACROSS, TABLE_MERGE_DOWN, TABLE_REPEAT_HEADER, TABLE_SELECT_COL, TABLE_SELECT_ROW,
+    TABLE_SELECT_TABLE, TABLE_UNMERGE,
+};
 pub use ids::{
     ACCEPT_SUGGESTION, ALIGN_CENTRE, ALIGN_LEFT, ALIGN_RIGHT, ALIGNMENTS, BAR_MARKS, BOLD,
     CLEAR_FORMATTING, CODE, COMMENT, COMMENT_SELECTION, CONTEXT_MENU, COPY, CUT, EXPORT_HTML,

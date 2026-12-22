@@ -1,0 +1,233 @@
+//! The table sections of the Prose context panel, mounted in headless
+//! Chrome (`features/ambre-spec-prose-table-configuration.md section 4`).
+//!
+//! The chrome is wasm-only Leptos, so these tests run under
+//! `wasm-bindgen-test-runner` in headless Chrome. On the host target the
+//! whole file is empty.
+#![cfg(target_arch = "wasm32")]
+#![expect(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
+)]
+
+use ambre_bus::app::grid::{CellPos, CellRect, Col, Row};
+use ambre_core::index::Pos;
+use ambre_core::{Count, PrintLength, Pt};
+use ambre_prose::chrome::{self, ProseSignals};
+use ambre_prose::message::{BlockId, TablePlace};
+use ambre_prose::ui::panel::{self, TableFocus};
+use ambre_prose::ui::table_write::{CellReading, CellScope, TableEdit, TableWrite};
+use leptos::mount::mount_to;
+use leptos::prelude::*;
+use leptos::wasm_bindgen::JsCast;
+use wasm_bindgen_test::*;
+
+wasm_bindgen_test_configure!(run_in_browser);
+
+/// The panel of the page, mounted with its head.
+fn mount_panel(signals: ProseSignals) -> web_sys::Element {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    let container = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&container).unwrap();
+    let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+    StoredValue::new_local(mount_to(target, move || {
+        let content = chrome::prose_panel(signals);
+        view! { <ContextPanel prefs=prefs title=content.title subtitle=content.subtitle sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    }));
+    container
+}
+
+fn section_heads(root: &web_sys::Element) -> Vec<String> {
+    let found = root
+        .query_selector_all(".ambre-ctx-section-head > span")
+        .unwrap();
+    (0..found.length())
+        .filter_map(|i| found.item(i)?.text_content())
+        .collect()
+}
+
+/// The sections that show open, by their head.
+fn open_heads(root: &web_sys::Element) -> Vec<String> {
+    let found = root
+        .query_selector_all(
+            "[data-section]:not([data-folded=\"true\"]) .ambre-ctx-section-head > span",
+        )
+        .unwrap();
+    (0..found.length())
+        .filter_map(|i| found.item(i)?.text_content())
+        .collect()
+}
+
+fn head_text(root: &web_sys::Element, selector: &str) -> String {
+    root.query_selector(selector)
+        .unwrap()
+        .and_then(|e| e.text_content())
+        .unwrap_or_default()
+}
+
+fn n(value: u32) -> Count<panel::GridCount> {
+    Count::new(value)
+}
+
+/// The scope of the cell at row 1, column 0 of a table, and what it shows.
+fn in_a_table(signals: ProseSignals, focus: TableFocus) -> CellScope {
+    let at = CellPos::new(Pos::<Row>::new(1), Pos::<Col>::new(0));
+    let scope = CellScope {
+        table: BlockId::new(ambre_core::PeerId::new(1), ambre_core::OpCounter::new(7)),
+        rect: CellRect::cell(at),
+        region: None,
+    };
+    signals.table_focus.set(focus);
+    signals.cell_scope.set(Some(scope));
+    signals.cell_reading.set(Some(CellReading {
+        fill: None,
+        valign: ambre_core::CellVAlign::Top,
+        padding: PrintLength::<Pt>::new(4.0),
+        col_width: PrintLength::<Pt>::new(120.0),
+        row_height: PrintLength::<Pt>::new(20.0),
+        table_width: PrintLength::<Pt>::new(360.0),
+        place: TablePlace::Left,
+        header_rows: ambre_core::index::Len::<Row>::ZERO,
+    }));
+    scope
+}
+
+/// `PROSE-UI-425`: with the caret in a cell, the panel shows the sections
+/// of a caret, then Cell. Rows and columns, Table and Page follow, folded.
+#[wasm_bindgen_test]
+async fn a_caret_in_a_cell_adds_cell_then_the_folded_table_sections() {
+    let signals = ProseSignals::new();
+    signals.caret.set(Some(Pos::new(1)));
+    in_a_table(signals, TableFocus::Caret);
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root),
+        [
+            "Paragraph style",
+            "Text",
+            "Paragraph",
+            "Actions",
+            "Cell",
+            "Rows and columns",
+            "Table",
+            "Page"
+        ]
+        .map(str::to_owned)
+    );
+    assert_eq!(
+        open_heads(&root),
+        ["Paragraph style", "Text", "Paragraph", "Cell"].map(str::to_owned)
+    );
+    assert_eq!(head_text(&root, ".ambre-ctx-title"), "Caret");
+    root.remove();
+}
+
+/// `PROSE-UI-426`, `PROSE-UI-428`: over a selection of cells, Cell and Rows
+/// and columns show open, then Table, Text and Paragraph folded. The head
+/// reads `Cells` over the count of the selection.
+#[wasm_bindgen_test]
+async fn a_selection_of_cells_opens_cell_and_rows_and_columns() {
+    let signals = ProseSignals::new();
+    in_a_table(
+        signals,
+        TableFocus::Cells {
+            cells: n(4),
+            rows: n(2),
+            cols: n(2),
+        },
+    );
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root),
+        ["Cell", "Rows and columns", "Table", "Text", "Paragraph"].map(str::to_owned)
+    );
+    assert_eq!(
+        open_heads(&root),
+        ["Cell", "Rows and columns"].map(str::to_owned)
+    );
+    assert_eq!(head_text(&root, ".ambre-ctx-title"), "Cells");
+    assert_eq!(
+        head_text(&root, ".ambre-ctx-subtitle"),
+        "4 cells \u{b7} 2 rows, 2 columns"
+    );
+    assert_eq!(
+        ambre_chrome::unreached_controls(&root),
+        Vec::<String>::new()
+    );
+    root.remove();
+}
+
+/// `PROSE-UI-427`, `PROSE-UI-428`: over a selected table, Table and Cell
+/// show open, then Rows and columns, Text and Paragraph folded. The head
+/// reads `Table` over its rows and columns.
+#[wasm_bindgen_test]
+async fn a_selected_table_opens_table_and_cell() {
+    let signals = ProseSignals::new();
+    in_a_table(
+        signals,
+        TableFocus::Table {
+            rows: n(4),
+            cols: n(3),
+        },
+    );
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    assert_eq!(
+        section_heads(&root),
+        ["Table", "Cell", "Rows and columns", "Text", "Paragraph"].map(str::to_owned)
+    );
+    assert_eq!(open_heads(&root), ["Table", "Cell"].map(str::to_owned));
+    assert_eq!(head_text(&root, ".ambre-ctx-title"), "Table");
+    assert_eq!(head_text(&root, ".ambre-ctx-subtitle"), "4 rows, 3 columns");
+    assert_eq!(
+        ambre_chrome::unreached_controls(&root),
+        Vec::<String>::new()
+    );
+    root.remove();
+}
+
+/// A control of a table section writes over the cells shown at its pick.
+/// A command of a section lands where the view drains it.
+#[wasm_bindgen_test]
+async fn a_table_control_writes_over_the_cells_shown_at_its_pick() {
+    let signals = ProseSignals::new();
+    let scope = in_a_table(
+        signals,
+        TableFocus::Table {
+            rows: n(2),
+            cols: n(2),
+        },
+    );
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    let full: web_sys::HtmlElement = root
+        .query_selector("button[aria-label=\"Full width\"]")
+        .unwrap()
+        .expect("the full width button")
+        .dyn_into()
+        .unwrap();
+    full.click();
+    assert_eq!(
+        signals.table_write.get_untracked(),
+        Some(TableWrite {
+            scope,
+            edit: TableEdit::Width(None),
+        })
+    );
+    let delete: web_sys::HtmlElement = root
+        .query_selector("button[aria-label=\"Delete table\"]")
+        .unwrap()
+        .expect("the delete of the table")
+        .dyn_into()
+        .unwrap();
+    delete.click();
+    assert_eq!(
+        signals.format.get_untracked(),
+        Some(ambre_prose::ui::commands::TABLE_DELETE)
+    );
+    root.remove();
+}

@@ -40,6 +40,10 @@ pub mod input;
 pub mod paint;
 /// What the context panel of the page shows, and what its controls write.
 pub mod panel;
+/// The properties the context panel of the page edits, each with its title.
+pub mod panel_properties;
+/// What the context panel shows of a table: its sections and its head.
+pub mod panel_table;
 /// The handles of a selected picture and the resize a drag sends.
 pub mod picture_handles;
 /// A page as a print draws it.

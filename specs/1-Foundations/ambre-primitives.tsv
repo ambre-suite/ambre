@@ -5453,7 +5453,8 @@ ambre-commands | src/locale.rs | crate::locale | shown() | ret | &'static str	fr
 ambre-prose | src/logic/document/count.rs | crate::logic::document::count | words_in(text) | param | &str	free-text	the text a person wrote, counted in words
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::text_subtitle() | ret | String	free-text	the subtitle of a kind outside a table, read under the title of the panel
-ambre-prose | src/ui/panel.rs | crate::ui::panel | counted() | ret | String	free-text	a count of cells, rows or columns a person reads under the title of the panel
+ambre-prose | src/ui/panel_table.rs | crate::ui::panel_table | counted() | ret | String	free-text	a count of cells, rows or columns a person reads under the title of the panel
+ambre-prose | src/ui/panel_table.rs | crate::ui::panel_table | table_subtitle() | ret | Option<String>	free-text	the counts of a selection of cells or a table, read under the title of the panel
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::folds_first() | ret | bool	generic	predicate result: whether a section starts folded
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle() | ret | String	free-text	the count a person reads under the title of the panel

@@ -14,6 +14,8 @@ mod panel;
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
+/// The sections of a table in the context panel: Cell, Rows and columns, Table.
+mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
 pub use handler::ProseHandler;

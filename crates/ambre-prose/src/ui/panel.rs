@@ -13,14 +13,23 @@
 // (`PROSE-UI-252`).
 // ============================================================================
 
-use ambre_commands::{Property, Reach};
+use ambre_commands::Reach;
 use ambre_core::index::Pos;
-use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, Properties, StaticKey};
+use ambre_core::{Commands, Count, Mm, PanelSections, PrintLength, StaticKey};
 
 use crate::logic::document::PageFormat;
 use crate::logic::layout::run::Flow;
 use crate::message::Words;
 use crate::ui::commands;
+
+pub use crate::ui::panel_properties::{
+    ALIGN, BODY_FONT, COLOUR, FONT, HEADING_FONT, HIGHLIGHT, INDENT_FIRST, INDENT_IN, INDENT_LEFT,
+    INDENT_OUT, KIND, LINE_SPACING, LONE_LINES, MARGIN_BOTTOM, MARGIN_LEFT, MARGIN_RIGHT,
+    MARGIN_TOP, ORIENTATION, PAPER, PROPERTIES, SCRIPT, SIZE, property,
+};
+pub use crate::ui::panel_table::{
+    CELL, GridCount, ROWS_COLS, TABLE, TABLE_PROPERTIES, TableFocus, table_subtitle,
+};
 
 /// The page, with no text selected.
 pub const PAGE: StaticKey<PanelSections> = StaticKey::new("prose.page");
@@ -39,143 +48,6 @@ pub const PARAGRAPH_STYLE: StaticKey<PanelSections> = StaticKey::new("prose.para
 pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("prose.actions");
 /// The default fonts of the document, with no text selected.
 pub const DEFAULT_STYLES: StaticKey<PanelSections> = StaticKey::new("prose.default_styles");
-/// The cells of a table: fill, borders, alignments, merge and padding
-/// (`1-Foundations/ambre-spec-cell-controls.md`).
-pub const CELL: StaticKey<PanelSections> = StaticKey::new("prose.table.cell");
-/// The rows and the columns of a table: inserts, deletes and sizes.
-pub const ROWS_COLS: StaticKey<PanelSections> = StaticKey::new("prose.table.rows_cols");
-/// The table as a whole: width, place, header rows and delete.
-pub const TABLE: StaticKey<PanelSections> = StaticKey::new("prose.table.table");
-
-/// The font of the selection.
-pub const FONT: StaticKey<Properties> = StaticKey::new("prose.text.font");
-/// The size of the selection.
-pub const SIZE: StaticKey<Properties> = StaticKey::new("prose.text.size");
-/// The place of the text of the selection on its line: the baseline, raised
-/// or lowered (`PROSE-UI-292`).
-pub const SCRIPT: StaticKey<Properties> = StaticKey::new("prose.text.script");
-/// The colour of the text of the selection.
-pub const COLOUR: StaticKey<Properties> = StaticKey::new("prose.text.colour");
-/// The highlight behind the text of the selection.
-pub const HIGHLIGHT: StaticKey<Properties> = StaticKey::new("prose.text.highlight");
-/// The alignment of the paragraphs of the selection.
-pub const ALIGN: StaticKey<Properties> = StaticKey::new("prose.paragraph.align");
-/// The line spacing of the paragraphs of the selection.
-pub const LINE_SPACING: StaticKey<Properties> = StaticKey::new("prose.paragraph.line_spacing");
-/// The left indent of the paragraphs of the selection.
-pub const INDENT_LEFT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_left");
-/// The first-line indent of the paragraphs of the selection.
-pub const INDENT_FIRST: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_first");
-/// Whether a break may leave one line of the paragraphs of the selection
-/// alone on a page (`PROSE-UI-410`).
-pub const LONE_LINES: StaticKey<Properties> = StaticKey::new("prose.paragraph.lone_lines");
-/// One step out for the paragraphs of the selection (`PROSE-UI-267`).
-pub const INDENT_OUT: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_out");
-/// One step in for the paragraphs of the selection (`PROSE-UI-267`).
-pub const INDENT_IN: StaticKey<Properties> = StaticKey::new("prose.paragraph.indent_in");
-/// What each paragraph of the selection is: body, heading, quote, list.
-pub const KIND: StaticKey<Properties> = StaticKey::new("prose.paragraph.kind");
-/// The body font of the document.
-pub const BODY_FONT: StaticKey<Properties> = StaticKey::new("prose.defaults.body_font");
-/// The font of every heading of the document.
-pub const HEADING_FONT: StaticKey<Properties> = StaticKey::new("prose.defaults.heading_font");
-
-/// The paper of the page.
-pub const PAPER: StaticKey<Properties> = StaticKey::new("prose.page.paper");
-/// The orientation of the page.
-pub const ORIENTATION: StaticKey<Properties> = StaticKey::new("prose.page.orientation");
-/// The top margin.
-pub const MARGIN_TOP: StaticKey<Properties> = StaticKey::new("prose.page.margin_top");
-/// The bottom margin.
-pub const MARGIN_BOTTOM: StaticKey<Properties> = StaticKey::new("prose.page.margin_bottom");
-/// The left margin.
-pub const MARGIN_LEFT: StaticKey<Properties> = StaticKey::new("prose.page.margin_left");
-/// The right margin.
-pub const MARGIN_RIGHT: StaticKey<Properties> = StaticKey::new("prose.page.margin_right");
-
-/// Describe one property per line: its id, its title function and its label.
-macro_rules! properties {
-    ($($title_fn:ident: $id:expr, $label:literal, $fr:literal;)*) => {
-
-        /// Every property the page's panel edits, described once.
-        pub const PROPERTIES: &[Property] = &[
-            $(Property { id: $id, title: ambre_commands::TitleWords { en: $label, fr: $fr }, icon: None },)*
-        ];
-    };
-}
-
-properties! {
-    PAPER: PAPER, "Paper", "Papier";
-    ORIENTATION: ORIENTATION, "Orientation", "Orientation";
-    MARGIN_TOP: MARGIN_TOP, "Top margin", "Marge haute";
-    MARGIN_BOTTOM: MARGIN_BOTTOM, "Bottom margin", "Marge basse";
-    MARGIN_LEFT: MARGIN_LEFT, "Left margin", "Marge gauche";
-    MARGIN_RIGHT: MARGIN_RIGHT, "Right margin", "Marge droite";
-    FONT: FONT, "Font", "Police";
-    SIZE: SIZE, "Font size", "Taille de police";
-    SCRIPT: SCRIPT, "Position", "Position";
-    COLOUR: COLOUR, "Text colour", "Couleur du texte";
-    HIGHLIGHT: HIGHLIGHT, "Highlight", "Surlignage";
-    ALIGN: ALIGN, "Alignment", "Alignement";
-    LINE_SPACING: LINE_SPACING, "Line spacing", "Interligne";
-    INDENT_LEFT: INDENT_LEFT, "Left indent", "Retrait gauche";
-    INDENT_FIRST: INDENT_FIRST, "First-line indent", "Retrait de premi\u{e8}re ligne";
-    LONE_LINES: LONE_LINES, "Widows and orphans", "Veuves et orphelines";
-    INDENT_OUT: INDENT_OUT, "Decrease indent", "Diminuer le retrait";
-    INDENT_IN: INDENT_IN, "Increase indent", "Augmenter le retrait";
-    KIND: KIND, "Paragraph style", "Style de paragraphe";
-    BODY_FONT: BODY_FONT, "Body font", "Police du corps";
-    HEADING_FONT: HEADING_FONT, "Heading font", "Police des titres";
-}
-
-/// The title of a property no table describes.
-const UNNAMED_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Property",
-    fr: "Propri\u{e9}t\u{e9}",
-};
-
-/// What [`property`] answers for an id no table describes. Every id the
-/// panel names is in the table, which a wasm test holds.
-const UNNAMED: Property = Property {
-    id: StaticKey::new("prose.unnamed"),
-    title: UNNAMED_TITLE,
-    icon: None,
-};
-
-/// The property of `id`, as the panel's controls take it.
-#[must_use]
-pub fn property(id: StaticKey<Properties>) -> &'static Property {
-    PROPERTIES.iter().find(|p| p.id == id).unwrap_or(&UNNAMED)
-}
-
-/// What of a table holds the focus, as the view publishes it to the panel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum TableFocus {
-    /// No table: the caret or the selection sits outside one.
-    #[default]
-    Outside,
-    /// A caret in a cell, with no selection of cells.
-    Caret,
-    /// A selection of cells: its count of cells, rows and columns.
-    Cells {
-        cells: Count<GridCount>,
-        rows: Count<GridCount>,
-        cols: Count<GridCount>,
-    },
-    /// The whole table: its rows and columns.
-    Table {
-        rows: Count<GridCount>,
-        cols: Count<GridCount>,
-    },
-}
-
-/// The unit a [`TableFocus`] counts in: cells, rows or columns of a table.
-pub enum GridCount {}
-
-impl ambre_core::NarrowCount for GridCount {
-    const NAME: StaticKey<ambre_core::DebugNames> = StaticKey::new("GridCount");
-}
-
 /// What holds the focus, as the panel reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PanelKind {
@@ -256,20 +128,9 @@ impl PanelKind {
         caret: Option<Pos<Flow>>,
         table: TableFocus,
     ) -> String {
-        match (self, table) {
-            (Self::Cells, TableFocus::Cells { cells, rows, cols }) => format!(
-                "{} \u{b7} {}, {}",
-                counted(cells, GridNoun::Cell),
-                counted(rows, GridNoun::Row),
-                counted(cols, GridNoun::Column)
-            ),
-            (Self::Table, TableFocus::Table { rows, cols }) => format!(
-                "{}, {}",
-                counted(rows, GridNoun::Row),
-                counted(cols, GridNoun::Column)
-            ),
-            _ => self.text_subtitle(words, caret),
-        }
+        let in_table = matches!(self, Self::Cells | Self::Table);
+        let table = table_subtitle(table).filter(|_| in_table);
+        table.unwrap_or_else(|| self.text_subtitle(words, caret))
     }
 
     /// The subtitle of a kind that is no part of a table.
@@ -355,28 +216,6 @@ impl PanelKind {
             Self::Page | Self::Caret | Self::CaretInCell | Self::Cells | Self::Table => &[],
         }
     }
-}
-
-/// What a count of a table counts, for the head of the panel.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum GridNoun {
-    Cell,
-    Row,
-    Column,
-}
-
-/// `count` and its noun, singular for one.
-fn counted(count: Count<GridCount>, noun: GridNoun) -> String {
-    let n = count.get();
-    let word = match (noun, n == 1) {
-        (GridNoun::Cell, true) => "cell",
-        (GridNoun::Cell, false) => "cells",
-        (GridNoun::Row, true) => "row",
-        (GridNoun::Row, false) => "rows",
-        (GridNoun::Column, true) => "column",
-        (GridNoun::Column, false) => "columns",
-    };
-    format!("{n} {word}")
 }
 
 /// The commands the actions section shows: the link, the comment of the

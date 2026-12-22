@@ -22,6 +22,10 @@ use parley::{FontContext, LayoutContext};
 
 use super::download::download;
 
+/// What the panel reads of a table, and the writes of its controls.
+#[path = "view_table.rs"]
+mod table;
+
 /// The page palette, read from the theme tokens (`PROSE-UI-014`).
 ///
 /// The ink and the rules are the paper's, the set the print reads too, so
@@ -245,6 +249,7 @@ impl ProseView {
         self.take_format();
         self.take_page();
         self.take_text_write();
+        self.take_table_write();
         self.take_ruler();
         self.take_bar_jump();
         self.take_slash_pick();
@@ -349,6 +354,11 @@ impl ProseView {
             return;
         };
         self.annotations.format.set(None);
+        // A pick of cells: view state alone, no command (`PROSE-FEAT-394`).
+        if self.state.pick_command(id).is_some() {
+            self.dirty = true;
+            return;
+        }
         // A row of the zoom menu: view state alone, no command
         // (`PROSE-UI-298`).
         if let Some(change) = self.state.view_command(id) {
@@ -544,12 +554,7 @@ impl ProseView {
         if self.annotations.caret.get_untracked() != caret {
             self.annotations.caret.set(caret);
         }
-        // What of a table holds the focus, which picks the sections of the
-        // panel and its head (`PROSE-UI-425` to `PROSE-UI-428`).
-        let table = self.state.table_focus();
-        if self.annotations.table_focus.get_untracked() != table {
-            self.annotations.table_focus.set(table);
-        }
+        self.publish_table();
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
         let page = Some(self.state.shaped.layout.format);

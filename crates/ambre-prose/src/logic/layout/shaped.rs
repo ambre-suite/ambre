@@ -341,6 +341,14 @@ pub struct TableShape {
     /// its bottom: the lines the page cuts count (`PROSE-FEAT-369`).
     pub break_tops: Vec<Px<Doc>>,
     pub cells: IdxVec<ShapeCell, CellShape>,
+    /// The left edge of each column from the left of the text column, and
+    /// the right edge of the last.
+    pub col_x: IdxVec<Col, Px<Doc>>,
+    /// Where the table sits in the text column (`PROSE-FEAT-421`).
+    pub place: crate::message::TablePlace,
+    /// The top rows that repeat on each page the table runs onto
+    /// (`PROSE-FEAT-416`).
+    pub header_rows: ambre_core::index::Len<Row>,
 }
 
 impl TableShape {

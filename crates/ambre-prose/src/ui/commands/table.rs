@@ -2,6 +2,7 @@
 //! file entries of the Ambre menu, and the key bindings the shell holds
 //! (`UI-THREAD-019`).
 
+use super::cells::*;
 use super::ids::*;
 use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
@@ -581,6 +582,22 @@ pub const COMMANDS: &[Command] = &[
         home: Home::AmbreMenu,
         description: None,
     },
+    INSERT_ABOVE_ENTRY,
+    INSERT_BELOW_ENTRY,
+    INSERT_LEFT_ENTRY,
+    INSERT_RIGHT_ENTRY,
+    DELETE_ROWS_ENTRY,
+    DELETE_COLS_ENTRY,
+    MERGE_ENTRY,
+    MERGE_ACROSS_ENTRY,
+    MERGE_DOWN_ENTRY,
+    UNMERGE_ENTRY,
+    SELECT_ROW_ENTRY,
+    SELECT_COL_ENTRY,
+    SELECT_TABLE_ENTRY,
+    DISTRIBUTE_ENTRY,
+    REPEAT_HEADER_ENTRY,
+    DELETE_ENTRY,
 ];
 
 /// Bind the chords the shell routes for Prose.

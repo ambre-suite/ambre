@@ -128,6 +128,18 @@ pub struct ProseSignals {
     pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
     /// What of a table holds the focus (`PROSE-UI-425` to `PROSE-UI-427`).
     pub table_focus: RwSignal<crate::ui::panel::TableFocus>,
+    /// The cells a table control writes over, which a pick copies into its
+    /// write. `None` outside a table.
+    pub cell_scope: RwSignal<Option<crate::ui::table_write::CellScope>>,
+    /// What the table sections show of that scope.
+    pub cell_reading: RwSignal<Option<crate::ui::table_write::CellReading>>,
+    /// A write a table control asked for, until the view drains it into one
+    /// command (`PROSE-FEAT-397`).
+    pub table_write: RwSignal<Option<crate::ui::table_write::TableWrite>>,
+    /// The line of the pen the borders row draws with (`CHROME-646`).
+    pub pen_line: RwSignal<ambre_core::BorderLine>,
+    /// The colour of that pen, `None` for the grid line colour.
+    pub pen_colour: RwSignal<Option<ambre_core::Rgb>>,
     /// Whether the phone sheet of the context panel shows. A selection or a
     /// caret leaves it closed; `Aa`, the properties of the document and
     /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
@@ -185,6 +197,11 @@ impl ProseSignals {
             caret: RwSignal::new(None),
             page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
             table_focus: RwSignal::new(crate::ui::panel::TableFocus::Outside),
+            cell_scope: RwSignal::new(None),
+            cell_reading: RwSignal::new(None),
+            table_write: RwSignal::new(None),
+            pen_line: RwSignal::new(ambre_core::BorderLine::Solid),
+            pen_colour: RwSignal::new(None),
             sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
         }
     }
@@ -196,6 +213,23 @@ impl ProseSignals {
         let selection = self.selection.get_untracked();
         self.text_write
             .set(Some(crate::ui::panel::TextWrite { value, selection }));
+    }
+
+    /// Hand the view a write of `edit` over the cells shown now. A pick
+    /// outside a table writes nothing.
+    pub fn pick_table_write(&self, edit: crate::ui::table_write::TableEdit) {
+        if let Some(scope) = self.cell_scope.get_untracked() {
+            self.table_write
+                .set(Some(crate::ui::table_write::TableWrite { scope, edit }));
+        }
+    }
+
+    /// The command of the table write a control asked for, taken out of its
+    /// signal. `None` when no write waits, or for a split of no region.
+    pub fn take_table_write(&self) -> Option<crate::message::ProseCommand> {
+        let write = self.table_write.get_untracked()?;
+        self.table_write.set(None);
+        write.command()
     }
 
     /// The command of the text write the context panel asked for, taken

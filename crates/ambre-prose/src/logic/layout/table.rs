@@ -75,7 +75,8 @@ pub(super) fn table_metrics(
     );
     // The place moves the whole grid within the text column (`PROSE-UI-435`).
     let spare = (content_width - widths.iter().copied().sum::<Px<Doc>>()).max(Px::<Doc>::ZERO);
-    let start = match document::table_place(tree, table) {
+    let place = document::table_place(tree, table);
+    let start = match place {
         crate::message::TablePlace::Left => Px::<Doc>::ZERO,
         crate::message::TablePlace::Centre => spare * 0.5,
         crate::message::TablePlace::Right => spare,
@@ -224,6 +225,9 @@ pub(super) fn table_metrics(
             row_tops,
             break_tops,
             cells: cells.into(),
+            col_x: col_x.into(),
+            place,
+            header_rows: document::header_rows(tree, table),
         },
     )
 }

@@ -135,3 +135,100 @@ fn outside_a_table_there_is_no_scope() {
     ui.set_caret((logic.root_blocks()[0], Pos::<DocChar>::ZERO));
     assert_eq!(ui.cell_scope(), None);
 }
+
+/// The reading shows the first cell's fill and alignment, the size of its
+/// column and row, and the table's width, place and header rows.
+#[test]
+fn the_reading_shows_the_first_cell_its_lines_and_the_table() {
+    let (mut logic, mut ui, table) = page(3, 2);
+    let fill = Rgb::from_bits(0xfb_e7d2);
+    for command in [
+        ProseCommand::FormatTableCells {
+            table_id: block_id(table),
+            start: pos((1, 0)),
+            end: pos((1, 0)),
+            format: CellFormat::Fill(Some(fill)),
+        },
+        ProseCommand::FormatTableCells {
+            table_id: block_id(table),
+            start: pos((1, 0)),
+            end: pos((1, 0)),
+            format: CellFormat::VAlign(VAlign::Bottom),
+        },
+        ProseCommand::SizeTableCols {
+            table_id: block_id(table),
+            first: Pos::<Col>::ZERO,
+            last: Pos::<Col>::ZERO,
+            size: ColSize::Width(PrintLength::<Pt>::new(90.0)),
+        },
+        ProseCommand::SetTablePlace {
+            table_id: block_id(table),
+            place: TablePlace::Centre,
+        },
+        ProseCommand::RepeatHeaderRows {
+            table_id: block_id(table),
+            through: Pos::<Row>::ZERO,
+        },
+    ] {
+        logic.handle_command(command);
+    }
+    lay(&mut logic, &mut ui);
+    ui.set_caret(spot(&logic, table, 1, 0));
+    let reading = ui.cell_reading().expect("a reading");
+    assert_eq!(reading.fill, Some(fill));
+    assert_eq!(reading.valign, CellVAlign::Bottom);
+    assert!(
+        (reading.col_width.get() - 90.0).abs() < 0.01,
+        "{:?}",
+        reading.col_width
+    );
+    assert!(reading.table_width > reading.col_width);
+    assert_eq!(reading.place, TablePlace::Centre);
+    assert_eq!(reading.header_rows, Len::<Row>::new(1));
+}
+
+/// Each command of a table names its edit or its pick, and no other
+/// command names one.
+#[test]
+fn each_table_command_names_its_edit_or_its_pick() {
+    use crate::ui::commands as c;
+    for id in c::TABLE_MENU {
+        assert!(table_command(id).is_some(), "{id:?}");
+        assert!(
+            ambre_commands::find(c::COMMANDS, id).is_some(),
+            "{id:?} is in the table"
+        );
+    }
+    assert_eq!(table_command(c::BOLD), None);
+    assert_eq!(
+        table_command(c::TABLE_SELECT_COL),
+        Some(TableCommand::Pick(CellPickKind::Cols))
+    );
+}
+
+/// A command sends its edit over the scope, and a pick writes nothing but
+/// selects.
+#[test]
+fn a_command_edits_the_scope_and_a_pick_selects() {
+    let (logic, mut ui, table) = page(2, 3);
+    ui.set_caret(spot(&logic, table, 1, 1));
+    assert_eq!(
+        ui.format(crate::ui::commands::TABLE_INSERT_RIGHT),
+        Some(ProseCommand::InsertTableLines {
+            table_id: block_id(table),
+            start: pos((1, 1)),
+            end: pos((1, 1)),
+            side: LineSide::Right,
+        })
+    );
+    assert_eq!(ui.format(crate::ui::commands::TABLE_SELECT_ROW), None);
+    assert_eq!(
+        ui.pick_command(crate::ui::commands::TABLE_SELECT_ROW),
+        Some(CellPickKind::Rows)
+    );
+    assert_eq!(
+        ui.cell_scope().map(|s| s.rect),
+        Some(CellRect::spanning(pos((1, 0)), pos((1, 2))))
+    );
+    assert_eq!(ui.pick_command(crate::ui::commands::BOLD), None);
+}
