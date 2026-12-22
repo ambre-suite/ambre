@@ -28,6 +28,7 @@ pub use ambre_opc as opc;
 mod ods;
 
 /// The notes of a sheet: its comments part and its VML drawing.
+#[cfg(feature = "codec")]
 mod notes;
 /// The reader of an xlsx package.
 #[cfg(feature = "codec")]
