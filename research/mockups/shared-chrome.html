@@ -380,6 +380,7 @@ details.adv summary{cursor:pointer;color:var(--muted);font-size:12.5px}
 .fvbar button{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--accent)}
 .fvbar button:hover{background:var(--surface)}
 .fvbar .x{margin-left:auto}
+.fvbar .lv{width:auto;padding:0 10px;font-weight:600;border:1px solid var(--accent)}
 select.field{appearance:auto;width:100%;font:inherit}
 
 /* Toile */
@@ -1115,25 +1116,27 @@ function trameCanvas(phone){
   const z=S.zoom.trame/100, cw=Math.round(92*z), rh=Math.round(26*z), hw=40;
   const data=[["Item","Q1","Q2","Q3","Q4","Total"],["Rent","2,400","2,400","2,400","2,400","9,600"],["Energy","610","380","290","720","2,000"],["Equipment","1,150","300","0","900","2,350"],["Workshops","800","1,200","650","1,400","4,050"],["Communication","240","180","300","240","960"],["Total","5,200","4,460","3,640","5,660","18,960"]];
   const bar=S.data==="view"?28:0;
-  let h=`<div class="sheet${bar?" inview":""}" data-bg>${bar?`<div class="fvbar" role="toolbar" aria-label="Filter view"><span class="nm" title="Filter view: Large items. Nothing changes for others.">${ic("filter")}Large items</span>${iconBtn("fvmenu","",'aria-haspopup="menu"')}${iconBtn("fvclose","x")}</div>`:""}<table style="width:${hw+cw*cols.length}px;margin-top:${bar}px"><colgroup><col style="width:${hw}px">${cols.map(()=>`<col style="width:${cw}px">`).join("")}</colgroup>`;
+  let h=`<div class="sheet${bar?" inview":""}" data-bg>${bar?`<div class="fvbar" role="toolbar" aria-label="Filter view"><span class="nm" title="Filter view: Large items. Nothing changes for others.">${ic("filter")}Large items</span>${iconBtn("fvmenu","",'aria-haspopup="menu"')}<button class="x lv" ${tipAttrs("fvclose")}>Leave</button></div>`:""}<table style="width:${hw+cw*cols.length}px;margin-top:${bar}px"><colgroup><col style="width:${hw}px">${cols.map(()=>`<col style="width:${cw}px">`).join("")}</colgroup>`;
   /* the active cell is B2: its column head and its row head carry the tint (TRAME-UI-045, TRAME-UI-122) */
-  const onCol=S.data==="list"&&!S.sel&&!phone?"G":"B";
+  const lc=phone?"C":"G", onCol=S.data==="list"&&!S.sel?lc:"B";
   if(S.view.heads)h+=`<tr><th></th>${cols.map(c=>`<th class="${c===onCol?"hd-on":""}${c==="F"&&S.data==="view"?" fv":""}">${c}${c==="F"&&S.data==="view"?` <span style="display:inline-block;vertical-align:-3px;width:14px;height:14px" aria-label="Filtered by your view">${ic("filter")}</span>`:""}</th>`).join("")}</tr>`;
-  const list=S.data==="list"&&!S.sel&&!phone;
+  const list=S.data==="list"&&!S.sel;
   for(let r=1;r<=24;r++){
     if(fvHidden.includes(r))continue;
     const gap=fvHidden.includes(r-1), on=r===2;
     h+=`<tr class="${r===1||r===7?"h":""}" style="height:${rh}px">${S.view.heads?`<th class="${on?"hd-on":""}${gap?" gap":""}">${r}</th>`:""}`;
-    cols.forEach((c,ci)=>{let v=(data[r-1]||[])[ci]||"";if(c==="G"&&r<=6)v=status[r-1];
+    cols.forEach((c,ci)=>{let v=(data[r-1]||[])[ci]||"";if(c===(phone&&S.data==="list"?"C":"G")&&r<=6)v=status[r-1];
       const cf=r>1&&r<7&&ci>=2&&ci<=4&&num(v)>1000?" cf":r>1&&r<7&&ci===5&&num(v)>3780?" cf2":"";
-      h+=`<td class="${ci>0&&c!=="G"?"n":""}${cf}" style="position:relative;${S.view.grid?"":"border-color:transparent"}">${v}${list&&c==="G"&&r===2?`<span class="vdrop" aria-hidden="true">${ic("chev")}</span>`:""}</td>`;});
+      h+=`<td class="${ci>0&&c!=="G"&&!(phone&&S.data==="list"&&c==="C")?"n":""}${cf}" style="position:relative;${S.view.grid?"":"border-color:transparent"}">${v}${list&&c===lc&&r===2?`<span class="vdrop" aria-hidden="true">${ic("chev")}</span>`:""}</td>`;});
     h+=`</tr>`;
   }
   h+=`</table>`;
   const top=bar+(S.view.heads?26:0)+rh, left=(S.view.heads?hw:0)+cw;
-  if(list){const gl=(S.view.heads?hw:0)+cw*6;
-    h+=`<div class="cellcur" style="top:${top}px;left:${gl}px;width:${cw}px;height:${rh}px"></div>`
-      +`<div class="vlist" role="listbox" aria-label="Values of G2" style="top:${top+rh+2}px;left:${gl}px">${["Paid","Due","Late"].map(v=>`<button class="it${v==="Paid"?" on":""}" role="option" aria-selected="${v==="Paid"}">${v==="Paid"?ic("check2"):`<span style="width:16px"></span>`}${v}</button>`).join("")}</div>`;
+  /* the arrow shows on the active cell alone, never on hover; a phone opens the values in a sheet */
+  if(list){const gl=(S.view.heads?hw:0)+cw*(phone?2:6);
+    h+=`<div class="cellcur" style="top:${top}px;left:${gl}px;width:${cw}px;height:${rh}px"></div>`;
+    if(phone)return h+`</div>`;
+    h+=`<div class="vlist" role="listbox" aria-label="Values of G2" style="top:${top+rh+2}px;left:${gl}px">${["Paid","Due","Late"].map(v=>`<button class="it${v==="Paid"?" on":""}" role="option" aria-selected="${v==="Paid"}">${v==="Paid"?ic("check2"):`<span style="width:16px"></span>`}${v}</button>`).join("")}</div>`;
     return h+`</div>`;}
   if(S.sel)h+=`<div class="selbox" data-hit style="top:${top}px;left:${left}px;width:${cw*3}px;height:${rh*4}px">${!phone?floatBar(APP.trame.near,"near","near","Context bar"):""}</div>`;
   else h+=`<div class="cellcur" style="top:${top}px;left:${left}px;width:${cw}px;height:${rh}px"></div>`;
@@ -1219,6 +1222,11 @@ function phone(){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:auto"><div class="grab"></div>
       <div class="sh-head"><b>Insert</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
       <div class="toolgrid">${A.tools.filter(it=>it!=="|").flatMap(it=>SUB[it]||[it]).map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}${c.name}</button>`;}).join("")}</div></div>`;
+  }
+  if(S.app==="trame"&&S.data==="list"&&!S.sel&&!S.phoneSheet){
+    overlay+=`<div class="pscrim"></div><div class="sheetp" style="height:auto" role="listbox" aria-label="Values of C2"><div class="grab"></div>
+      <div class="sh-head"><b>C2 <span style="color:var(--faint);font-weight:500;font-size:12px">List of values</span></b>${iconBtn("close","icobtn")}</div>
+      <div class="sh-body"><div class="mlist">${["Paid","Due","Late"].map(v=>`<button class="it" role="option" aria-selected="${v==="Paid"}" style="min-height:44px">${v==="Paid"?ic("check2"):`<span style="width:16px"></span>`}${v}</button>`).join("")}</div></div></div>`;
   }
   if(proseEditing&&S.phoneSheet!=="format"){
     bottom=`<div class="acc" ${roleAttr("near","Context bar")}>
