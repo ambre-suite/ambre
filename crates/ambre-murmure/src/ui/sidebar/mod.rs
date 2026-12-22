@@ -18,6 +18,8 @@ mod calls;
 mod entries;
 /// The folds of the sections, and the narrowing to unread channels.
 mod folds;
+/// What a mute and a hide change in the channel list.
+mod quiet;
 /// The direct messages that wait for this user's answer.
 mod requests;
 

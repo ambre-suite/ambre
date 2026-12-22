@@ -1,0 +1,82 @@
+//! What a mute and a hide change in the channel list (the Murmure sidebar
+//! spec, section 3). Both are settings of the user, read from the account:
+//! neither touches the membership of the channel.
+
+use super::{Activity, Sidebar, SidebarEntry, SpaceActivity};
+use ambre_bus::{Mentions, Unread};
+use ambre_client_core::{ChannelPrefs, ChannelVisibility, Muting};
+use ambre_core::id::{Channel, Id};
+
+impl Sidebar {
+    /// Take the level and the visibility of each channel, as the account
+    /// holds them (`SETTINGS-068`).
+    pub fn set_prefs(&mut self, prefs: ChannelPrefs) {
+        self.prefs = prefs;
+    }
+
+    /// The level and the visibility of each channel, as last taken.
+    #[must_use]
+    pub const fn prefs(&self) -> &ChannelPrefs {
+        &self.prefs
+    }
+
+    /// The activity `channel` shows: a muted one counts its mentions alone.
+    pub(super) fn activity_of(&self, channel: Id<Channel>) -> Activity {
+        let activity = self.activity.get(&channel).copied().unwrap_or_default();
+        quieted(activity, self.prefs.muting(channel))
+    }
+
+    /// Whether `channel` lights the dot of its space: a hidden channel
+    /// lights nothing until a mention.
+    pub(super) fn lit(&self, channel: Id<Channel>) -> SpaceActivity {
+        let activity = self.activity_of(channel);
+        match drawn(self.prefs.visibility(channel), activity) {
+            ChannelVisibility::Shown if activity != Activity::None => SpaceActivity::Active,
+            ChannelVisibility::Shown | ChannelVisibility::Hidden => SpaceActivity::Quiet,
+        }
+    }
+
+    /// Whether the sidebar lists `entry`, a channel of the user: a hidden one
+    /// shows while a mention waits (`MURMURE-280`, `MURMURE-281`).
+    pub(super) fn drawn(&self, entry: &SidebarEntry) -> ChannelVisibility {
+        drawn(self.prefs.visibility(entry.channel), entry.activity)
+    }
+}
+
+/// The activity a channel shows under its muting. A muted channel counts its
+/// mentions alone (`MURMURE-275`, `MURMURE-298`): with none, it shows none.
+#[must_use]
+pub fn quieted(activity: Activity, muting: Muting) -> Activity {
+    match (muting, activity) {
+        (Muting::Heard, activity) => activity,
+        (Muting::Muted, Activity::Count { mentions, .. })
+            if mentions != ambre_core::Count::<Mentions>::ZERO =>
+        {
+            Activity::Count {
+                messages: ambre_core::Count::<Unread>::ZERO,
+                mentions,
+            }
+        }
+        (Muting::Muted, _) => Activity::None,
+    }
+}
+
+/// How the sidebar draws a channel of the user that the user set to
+/// `visibility`. A hidden channel stays out while it holds no mention of the
+/// user, and shows while one waits (`MURMURE-280`, `MURMURE-281`).
+#[must_use]
+pub fn drawn(visibility: ChannelVisibility, activity: Activity) -> ChannelVisibility {
+    match (visibility, activity) {
+        (ChannelVisibility::Hidden, Activity::Count { mentions, .. })
+            if mentions != ambre_core::Count::<Mentions>::ZERO =>
+        {
+            ChannelVisibility::Shown
+        }
+        (visibility, _) => visibility,
+    }
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "quiet_tests.rs"]
+mod tests;
