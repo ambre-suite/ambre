@@ -18,8 +18,8 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-380` | `INV` | A selection of cells MUST NOT be written to the document. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-381` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-380` | `INV` | A selection of cells MUST NOT be written to the document. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_writes_nothing` | none | verified |
+| `PROSE-FEAT-381` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_grows_to_hold_each_region_it_touches` | none | verified |
 | `PROSE-FEAT-382` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | `ambre_prose::logic::convergence_tests::two_pens_on_one_edge_at_once_end_on_one_whole_pen` | none | verified |
 | `PROSE-FEAT-383` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | `ambre_prose::logic::table_borders::tests::an_older_peer_reads_the_width_and_the_colour_of_each_edge` | none | verified |
 | `PROSE-UI-425` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -61,12 +61,12 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-389` | `POST` | A drag that leaves the cell it started in MUST select the rectangle of cells between the two cells. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-390` | `POST` | Shift with an arrow at the edge of the text of a cell MUST grow the selection into the next cell, as a selection of cells. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-391` | `POST` | Select row MUST select every cell of the rows the selection spans. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-392` | `POST` | Select column MUST select every cell of the columns the selection spans. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-389` | `POST` | A drag that leaves the cell it started in MUST select the rectangle of cells between the two cells. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_drag_out_of_its_cell_selects_the_rectangle_between_the_two_cells` | none | verified |
+| `PROSE-FEAT-390` | `POST` | Shift with an arrow at the edge of the text of a cell MUST grow the selection into the next cell, as a selection of cells. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::shift_with_an_arrow_past_a_cell_grows_a_selection_of_cells` | none | verified |
+| `PROSE-FEAT-391` | `POST` | Select row MUST select every cell of the rows the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
+| `PROSE-FEAT-392` | `POST` | Select column MUST select every cell of the columns the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
 | `PROSE-FEAT-393` | `POST` | Select table, or a press on the handle a table shows at its top left corner while it holds the caret, MUST select the whole table. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-394` | `FRAME` | A selection of cells MUST NOT change the document. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-394` | `FRAME` | A selection of cells MUST NOT change the document. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_writes_nothing` | none | verified |
 
 ### 1.4 Format the selected cells
 
@@ -168,9 +168,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 39 `verified`, 38 `unimplemented`. Every gesture of section 3 is built as a
-  command. The panel, the bar, the selection and the two file formats are not. The table model
-  under it is held by `features/ambre-spec-prose-tables.md`.
+* **Verification.** 46 `verified`, 31 `unimplemented`. Every gesture of section 3 is built as a
+  command, and the view holds the selection of cells. The panel, the bar and the two file formats
+  are not. The table model under it is held by `features/ambre-spec-prose-tables.md`.
 
 ---
 

@@ -5452,6 +5452,8 @@ ambre-commands | src/locale.rs | crate::locale | TitleWords.fr | field | &'stati
 ambre-commands | src/locale.rs | crate::locale | shown() | ret | &'static str	free-text	the words of a display label in the interface language, which a view draws
 ambre-prose | src/logic/document/count.rs | crate::logic::document::count | words_in(text) | param | &str	free-text	the text a person wrote, counted in words
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
+ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::text_subtitle() | ret | String	free-text	the subtitle of a kind outside a table, read under the title of the panel
+ambre-prose | src/ui/panel.rs | crate::ui::panel | counted() | ret | String	free-text	a count of cells, rows or columns a person reads under the title of the panel
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::folds_first() | ret | bool	generic	predicate result: whether a section starts folded
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
@@ -5655,7 +5657,6 @@ ambre-chrome | src/color.rs | crate::color | swatch_grid(class) | param | &'stat
 ambre-chrome | src/controls/select.rs | crate::controls::select | Select(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words a trigger shows in place of the current choice
 ambre-chrome | src/kit.rs | crate::kit | ColourField(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches a field offers, each a name a person reads and a CSS colour
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches of the row, each a name a person reads and a CSS colour
-ambre-trame | src/chrome/panel.rs | crate::chrome::panel | FILLS | const | [ambre_chrome::InlineColour;3]	free-text	the fills of the mockup's row, each a name a person reads and a CSS colour
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | number_format(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words the trigger of the format list shows
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::title() | ret | String	free-text	the title of the panel a person reads, the cell and its reference or Cells
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle(sheet) | param | &str	free-text	the name of the sheet a person typed, quoted in the subtitle

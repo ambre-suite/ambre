@@ -67,7 +67,12 @@ fn label_of(id: ambre_core::StaticKey<ambre_core::Properties>) -> String {
 pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     let kind = Memo::new(move |_| {
         let selected: TextSelected = signals.toolbar.with(|bar| bar.held);
-        PanelKind::of(selected, signals.caret.get(), signals.page_setup.get())
+        PanelKind::of(
+            selected,
+            signals.caret.get(),
+            signals.page_setup.get(),
+            signals.table_focus.get(),
+        )
     });
     // Page setup... moves the keyboard focus to the first control of the
     // page section, once the panel draws it (`PROSE-UI-324`).
@@ -708,8 +713,11 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     PanelContent {
         title: Signal::derive(move || kind.get().title().to_owned()),
         subtitle: Signal::derive(move || {
-            kind.get()
-                .subtitle(signals.selection_words.get(), signals.caret.get())
+            kind.get().subtitle(
+                signals.selection_words.get(),
+                signals.caret.get(),
+                signals.table_focus.get(),
+            )
         }),
         sections,
     }

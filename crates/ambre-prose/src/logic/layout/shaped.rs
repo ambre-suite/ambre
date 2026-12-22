@@ -6,7 +6,7 @@ use super::run::{CellBlock, CellStyle, Flow, RunChar, ShapeCell, ShapedRun};
 use crate::logic::layout::pass::PageLayout;
 use crate::logic::layout::place::BlockLayout;
 use crate::message::Page;
-use ambre_bus::app::grid::Row;
+use ambre_bus::app::grid::{Col, Row};
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::{Axis, IdxVec, Len, MeasuresAs, Pos, Span};
 use ambre_core::{Doc, Px};
@@ -382,6 +382,8 @@ pub struct CellShape {
     pub width: Px<Doc>,
     /// The rows the cell spans.
     pub rows: Span<Row>,
+    /// The columns the cell spans.
+    pub cols: Span<Col>,
     /// The text blocks the cell holds, each with its top from the top of the
     /// padded box, before the vertical alignment moves them.
     pub blocks: IdxVec<CellBlock, (TreeID, Px<Doc>, ShapedRun)>,

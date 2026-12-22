@@ -197,6 +197,8 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// The cells Select row, column or table picked, while the caret stays.
+    pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The caret sits at the end of the line before a wrap point rather than
     /// at the start of the line after it (`PROSE-UI-159`).
     pub caret_affinity: crate::logic::layout::run::Affinity,

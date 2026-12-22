@@ -93,7 +93,7 @@ fn row_count(table: &TableShape) -> Len<Row> {
 impl ProseUiState {
     /// The table that holds the cell block `block`, its shape, and the cell
     /// and the place in that cell the block sits at.
-    fn cell_place(
+    pub(crate) fn cell_place(
         &self,
         block: BlockId,
     ) -> Option<(TreeID, &TableShape, Pos<ShapeCell>, Pos<CellBlock>)> {

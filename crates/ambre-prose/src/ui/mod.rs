@@ -18,6 +18,8 @@ pub mod cache;
 pub mod caret;
 /// The caret's walk through a table: the reading order and the cell under a column.
 pub(crate) mod caret_table;
+/// The selection of cells: a rectangle of one table's grid.
+pub mod cell_selection;
 /// The page column and the camera over it.
 pub mod column;
 /// The command registry: one command per affordance of the shell.
@@ -56,6 +58,8 @@ pub mod slash;
 pub mod state;
 /// The figures the status bar shows.
 pub(crate) mod status;
+/// What a control of the table sections writes, and the command it asks for.
+pub mod table_write;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;
 /// The document walk of the pages.

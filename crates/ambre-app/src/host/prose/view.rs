@@ -544,6 +544,12 @@ impl ProseView {
         if self.annotations.caret.get_untracked() != caret {
             self.annotations.caret.set(caret);
         }
+        // What of a table holds the focus, which picks the sections of the
+        // panel and its head (`PROSE-UI-425` to `PROSE-UI-428`).
+        let table = self.state.table_focus();
+        if self.annotations.table_focus.get_untracked() != table {
+            self.annotations.table_focus.set(table);
+        }
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
         let page = Some(self.state.shaped.layout.format);

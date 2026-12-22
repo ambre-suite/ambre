@@ -140,6 +140,7 @@ pub(super) fn table_metrics(
                 x,
                 width,
                 rows: Span::<Row>::new(at.row, last.row.next()),
+                cols: Span::<Col>::new(at.col, last.col.next()),
                 blocks: blocks.into(),
                 content_height: top,
                 style,

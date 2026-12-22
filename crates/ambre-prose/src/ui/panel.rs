@@ -39,6 +39,13 @@ pub const PARAGRAPH_STYLE: StaticKey<PanelSections> = StaticKey::new("prose.para
 pub const ACTIONS: StaticKey<PanelSections> = StaticKey::new("prose.actions");
 /// The default fonts of the document, with no text selected.
 pub const DEFAULT_STYLES: StaticKey<PanelSections> = StaticKey::new("prose.default_styles");
+/// The cells of a table: fill, borders, alignments, merge and padding
+/// (`1-Foundations/ambre-spec-cell-controls.md`).
+pub const CELL: StaticKey<PanelSections> = StaticKey::new("prose.table.cell");
+/// The rows and the columns of a table: inserts, deletes and sizes.
+pub const ROWS_COLS: StaticKey<PanelSections> = StaticKey::new("prose.table.rows_cols");
+/// The table as a whole: width, place, header rows and delete.
+pub const TABLE: StaticKey<PanelSections> = StaticKey::new("prose.table.table");
 
 /// The font of the selection.
 pub const FONT: StaticKey<Properties> = StaticKey::new("prose.text.font");
@@ -141,6 +148,34 @@ pub fn property(id: StaticKey<Properties>) -> &'static Property {
     PROPERTIES.iter().find(|p| p.id == id).unwrap_or(&UNNAMED)
 }
 
+/// What of a table holds the focus, as the view publishes it to the panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum TableFocus {
+    /// No table: the caret or the selection sits outside one.
+    #[default]
+    Outside,
+    /// A caret in a cell, with no selection of cells.
+    Caret,
+    /// A selection of cells: its count of cells, rows and columns.
+    Cells {
+        cells: Count<GridCount>,
+        rows: Count<GridCount>,
+        cols: Count<GridCount>,
+    },
+    /// The whole table: its rows and columns.
+    Table {
+        rows: Count<GridCount>,
+        cols: Count<GridCount>,
+    },
+}
+
+/// The unit a [`TableFocus`] counts in: cells, rows or columns of a table.
+pub enum GridCount {}
+
+impl ambre_core::NarrowCount for GridCount {
+    const NAME: StaticKey<ambre_core::DebugNames> = StaticKey::new("GridCount");
+}
+
 /// What holds the focus, as the panel reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PanelKind {
@@ -151,22 +186,48 @@ pub enum PanelKind {
     Caret,
     /// Some text is selected.
     Text,
+    /// A caret in a cell of a table (`PROSE-UI-425`).
+    CaretInCell,
+    /// A selection of cells (`PROSE-UI-426`).
+    Cells,
+    /// A whole table (`PROSE-UI-427`).
+    Table,
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 3] = [Self::Page, Self::Caret, Self::Text];
+    pub const ALL: [Self; 6] = [
+        Self::Page,
+        Self::Caret,
+        Self::Text,
+        Self::CaretInCell,
+        Self::Cells,
+        Self::Table,
+    ];
 
     /// The kind the view state names. A selection wins over a caret, and
     /// Page setup... wins over both until a key brings the caret back
     /// (`PROSE-UI-323`, `PROSE-UI-325`).
+    ///
+    /// A selection of cells or a whole table wins over the text. A caret in
+    /// a cell is a caret of its own (`PROSE-UI-425` to `PROSE-UI-427`).
     #[must_use]
-    pub fn of(selected: TextSelected, caret: Option<Pos<Flow>>, setup: PageSetup) -> Self {
-        match (setup, selected, caret) {
-            (PageSetup::Shown, _, _) => Self::Page,
-            (PageSetup::Closed, TextSelected::Held, _) => Self::Text,
-            (PageSetup::Closed, TextSelected::Empty, Some(_)) => Self::Caret,
-            (PageSetup::Closed, TextSelected::Empty, None) => Self::Page,
+    pub fn of(
+        selected: TextSelected,
+        caret: Option<Pos<Flow>>,
+        setup: PageSetup,
+        table: TableFocus,
+    ) -> Self {
+        match (setup, table, selected, caret) {
+            (PageSetup::Shown, _, _, _) => Self::Page,
+            (PageSetup::Closed, TableFocus::Cells { .. }, _, _) => Self::Cells,
+            (PageSetup::Closed, TableFocus::Table { .. }, _, _) => Self::Table,
+            (PageSetup::Closed, _, TextSelected::Held, _) => Self::Text,
+            (PageSetup::Closed, TableFocus::Caret, TextSelected::Empty, Some(_)) => {
+                Self::CaretInCell
+            }
+            (PageSetup::Closed, _, TextSelected::Empty, Some(_)) => Self::Caret,
+            (PageSetup::Closed, _, TextSelected::Empty, None) => Self::Page,
         }
     }
 
@@ -176,19 +237,48 @@ impl PanelKind {
     pub fn title(self) -> &'static str {
         match self {
             Self::Page => ambre_commands::tr!("Document", "Document"),
-            Self::Caret => ambre_commands::tr!("Caret", "Curseur"),
+            Self::Caret | Self::CaretInCell => ambre_commands::tr!("Caret", "Curseur"),
             Self::Text => ambre_commands::tr!("Selection", "S\u{e9}lection"),
+            Self::Cells => ambre_commands::tr!("Cells", "Cellules"),
+            Self::Table => ambre_commands::tr!("Table", "Tableau"),
         }
     }
 
     /// The subtitle of the panel for this kind (`CHROME-241`): nothing in
     /// focus, the paragraph of the caret, or the words of the selected text.
     /// A count the view could not read shows nothing.
+    /// A selection of cells reads its cells, its rows and its columns, and
+    /// a table its rows and its columns (`PROSE-UI-428`).
     #[must_use]
-    pub fn subtitle(self, words: Option<Count<Words>>, caret: Option<Pos<Flow>>) -> String {
+    pub fn subtitle(
+        self,
+        words: Option<Count<Words>>,
+        caret: Option<Pos<Flow>>,
+        table: TableFocus,
+    ) -> String {
+        match (self, table) {
+            (Self::Cells, TableFocus::Cells { cells, rows, cols }) => format!(
+                "{} \u{b7} {}, {}",
+                counted(cells, GridNoun::Cell),
+                counted(rows, GridNoun::Row),
+                counted(cols, GridNoun::Column)
+            ),
+            (Self::Table, TableFocus::Table { rows, cols }) => format!(
+                "{}, {}",
+                counted(rows, GridNoun::Row),
+                counted(cols, GridNoun::Column)
+            ),
+            _ => self.text_subtitle(words, caret),
+        }
+    }
+
+    /// The subtitle of a kind that is no part of a table.
+    fn text_subtitle(self, words: Option<Count<Words>>, caret: Option<Pos<Flow>>) -> String {
         match self {
-            Self::Page => ambre_commands::tr!("nothing in focus", "rien n'a le focus").to_owned(),
-            Self::Caret => caret.map_or_else(
+            Self::Page | Self::Cells | Self::Table => {
+                ambre_commands::tr!("nothing in focus", "rien n'a le focus").to_owned()
+            }
+            Self::Caret | Self::CaretInCell => caret.map_or_else(
                 || ambre_commands::tr!("no selection", "aucune s\u{e9}lection").to_owned(),
                 |at| {
                     ambre_commands::trf!(
@@ -213,6 +303,18 @@ impl PanelKind {
             Self::Page => &[PAGE, DEFAULT_STYLES],
             Self::Caret => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, PAGE_AT_CARET],
             Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS],
+            Self::CaretInCell => &[
+                PARAGRAPH_STYLE,
+                TEXT,
+                PARAGRAPH,
+                ACTIONS,
+                CELL,
+                ROWS_COLS,
+                TABLE,
+                PAGE_AT_CARET,
+            ],
+            Self::Cells => &[CELL, ROWS_COLS, TABLE, TEXT, PARAGRAPH],
+            Self::Table => &[TABLE, CELL, ROWS_COLS, TEXT, PARAGRAPH],
         }
     }
 
@@ -220,8 +322,17 @@ impl PanelKind {
     /// the page under a caret (`PROSE-UI-310`). The page that Page setup...
     /// opens has a key of its own, and starts open (`PROSE-UI-323`).
     #[must_use]
+    ///
+    /// In a table, the sections of what holds the focus open, and the others
+    /// start folded (`PROSE-UI-425` to `PROSE-UI-427`).
     pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
-        section == ACTIONS || section == PAGE_AT_CARET
+        let folded: &[StaticKey<PanelSections>] = match self {
+            Self::Page | Self::Caret | Self::Text => &[ACTIONS, PAGE_AT_CARET],
+            Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
+            Self::Cells => &[TABLE, TEXT, PARAGRAPH],
+            Self::Table => &[ROWS_COLS, TEXT, PARAGRAPH],
+        };
+        folded.contains(&section)
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`), in the
@@ -239,10 +350,33 @@ impl PanelKind {
                 Reach::Property(KIND),
                 Reach::Command(commands::COMMENT_SELECTION),
             ],
-            // No bar shows without a selection (`PROSE-UI-053`).
-            Self::Page | Self::Caret => &[],
+            // No bar shows without a selection (`PROSE-UI-053`). The bar of
+            // the cells lands with their commands (`PROSE-UI-430`).
+            Self::Page | Self::Caret | Self::CaretInCell | Self::Cells | Self::Table => &[],
         }
     }
+}
+
+/// What a count of a table counts, for the head of the panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GridNoun {
+    Cell,
+    Row,
+    Column,
+}
+
+/// `count` and its noun, singular for one.
+fn counted(count: Count<GridCount>, noun: GridNoun) -> String {
+    let n = count.get();
+    let word = match (noun, n == 1) {
+        (GridNoun::Cell, true) => "cell",
+        (GridNoun::Cell, false) => "cells",
+        (GridNoun::Row, true) => "row",
+        (GridNoun::Row, false) => "rows",
+        (GridNoun::Column, true) => "column",
+        (GridNoun::Column, false) => "columns",
+    };
+    format!("{n} {word}")
 }
 
 /// The commands the actions section shows: the link, the comment of the

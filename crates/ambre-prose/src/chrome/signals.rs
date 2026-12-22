@@ -126,6 +126,8 @@ pub struct ProseSignals {
     /// Whether Page setup... shows the page in the panel. A typed character
     /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
     pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
+    /// What of a table holds the focus (`PROSE-UI-425` to `PROSE-UI-427`).
+    pub table_focus: RwSignal<crate::ui::panel::TableFocus>,
     /// Whether the phone sheet of the context panel shows. A selection or a
     /// caret leaves it closed; `Aa`, the properties of the document and
     /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
@@ -182,6 +184,7 @@ impl ProseSignals {
             selection_words: RwSignal::new(None),
             caret: RwSignal::new(None),
             page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
+            table_focus: RwSignal::new(crate::ui::panel::TableFocus::Outside),
             sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
         }
     }
