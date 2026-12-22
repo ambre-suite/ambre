@@ -82,12 +82,15 @@ python3 scripts/client_digest.py audit <copy> ambre-client.manifest
 
 A browser asks the brotli copy of each file, so a check that skips them reads another client.
 
-## Verify the images
+## Verify the images and the chart
 
-Each image of `ambre-images.txt` carries a signed provenance attestation. Verify it before an
-install pulls it (`deploy/chart/README.md`):
+Each image of `ambre-images.txt` carries a signed provenance attestation, and so does the chart
+that `ambre-chart.txt` names (`SRV-354`, `SRV-403`). Verify both lists before an install pulls
+anything (`deploy/chart/README.md`):
 
 ```bash
-python3 scripts/image_provenance.py verify ambre-images.txt \
+gh release download <tag> -R ambre-suite/ambre -p ambre-images.txt -p ambre-chart.txt
+cat ambre-images.txt ambre-chart.txt > ambre-release.txt
+python3 scripts/image_provenance.py verify ambre-release.txt \
   --source-ref refs/tags/<tag> --source-digest "$(git rev-parse <tag>^{commit})"
 ```

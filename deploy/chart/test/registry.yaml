@@ -1,0 +1,10 @@
+# The images of the release chart test from the registry (`just
+# chart-test-registry`, `SRV-450`). Laid over `values.yaml`, these lines undo
+# its local images, so each image is the digest the released chart pins.
+images:
+  registry: ghcr.io/ambre-suite/ambre
+  pullPolicy: IfNotPresent
+  relay: {repository: relay, tag: ""}
+  sfu: {repository: sfu, tag: ""}
+  web: {repository: web, tag: ""}
+  init: {repository: init, tag: ""}

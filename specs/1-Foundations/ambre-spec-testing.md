@@ -522,8 +522,8 @@ merge when the change touches what they hold.
 | `test-db` | postgres and redis as services, garage started by `just garage-up`, with `--features db`, then `just write-cost` alone on the same services: the WAL bytes per delta of a short run under the ceiling of `ambre-spec-budgets.md section 3` |
 | `test-db-cluster` | the db tier again, postgres as a service and a Redis cluster of three primaries started by `just cluster-up` in place of the one server (`SRV-252` to `SRV-255`) |
 | `test-wasm` | `just lint-wasm`, clippy under `-D warnings` on the wasm target, `just doc-wasm`, rustdoc under `-D warnings` on the same target, then `just test-wasm`: `cargo test` on the wasm target under `wasm-bindgen-test-runner`, in headless Chrome |
-| `on-main` | on a pull request alone: whether `main` holds its head. The browser lanes of a pull request whose head `main` holds run nothing, since the push of `main` builds that commit |
-| `test-browser` | the db-tier services, the Trunk build and the relay, then `just test-browser` and `just test-browser-firefox`, a matrix over two engines and parts of the belt, cut by libtest filters. Firefox runs two parts, the Murmure module and every other test. Chrome runs each test about twice as slowly, so it runs four: the media tests of Murmure, the rest of Murmure, the document applications, and every other test. The last part of a cut skips what the others name, so the parts of an engine run each test once. On Chrome, `just stdio` reads the debug Main wasm of that build for a caller of a print function (`ARCH-119`). Firefox runs under `xvfb-run`, since headless Firefox makes its WebGL2 context through an X display. Firefox also needs an audio server: without one, its audio context stays `suspended`, and the meter and the gain of a call read zeros. The job starts `pulseaudio` with a null sink, which plays nothing. A capture of the screen reads the X display, which `xsetroot` moves. The jobs of a branch or a pull request run one per part across every branch, so they never hold the runners `main` needs |
+| `on-main` | on a pull request alone: whether `main` holds its head. The browser lanes of a pull request whose head `main` holds run nothing, since the push of `main` builds that commit. Each lane reads it again in its first step, since a job of a pull request can wait behind the job of `main` that builds the same head |
+| `test-browser` | the db-tier services, the Trunk build and the relay, then `just test-browser` and `just test-browser-firefox`, a matrix over two engines and parts of the belt, cut by libtest filters. Firefox runs two parts, the Murmure module and every other test. Chrome runs each test about twice as slowly, so it runs four: the media tests of Murmure, the rest of Murmure, the document applications, and every other test. The last part of a cut skips what the others name, so the parts of an engine run each test once. On Chrome, `just stdio` reads the debug Main wasm of that build for a caller of a print function (`ARCH-119`). Firefox runs under `xvfb-run`, since headless Firefox makes its WebGL2 context through an X display. Firefox also needs an audio server: without one, its audio context stays `suspended`, and the meter and the gain of a call read zeros. The job starts `pulseaudio` with a null sink, which plays nothing. A capture of the screen reads the X display, which `xsetroot` moves. Each part is one concurrency group that the push of `main` and every pull request share, while the nightly and a dispatch take a group of their run: a job of a pull request waits while the job of `main` runs, and the job of `main` cancels the job of a pull request it finds there, so the browser lanes of a branch never hold the runners `main` needs |
 | `instructions` | the instruction counts against their ceilings, four shards, each on its own runner |
 | `fuzz` | one minute of libFuzzer on each untrusted reader |
 | `size` | the release Trunk build against the download budgets and the raw ceiling of Main, then the change of each artefact against the last measure of `main` (`ARCH-115`). It joined the fast lane on 2026-11-15: it fails on the product budgets alone, so every push can read its change in the run summary for one more parallel runner of about 5 min |
@@ -543,6 +543,27 @@ none. Each Rust job saves `target/` through `scripts/ci_cache.py`. `-Z build-std
 every target, and `rust-cache` alone deletes the `std` artifacts, so every dependency compiled
 again in every job. The script dates the `std` sources before the first build and keeps `std` in
 the saved tree.
+
+**The Rust caches fit the free cache of GitHub** (`ARCH-144`). The cache of a repository holds
+10 GB, and GitHub removes an entry that no job read for seven days. The jobs that build the same
+crates for the same target share one entry, named by `shared-key`, and one job writes it:
+
+| Entry | Written by | Read also by |
+| :--- | :--- | :--- |
+| `lint` | `lint` | |
+| `host-test` | `test-native` | `test-sim` |
+| `db` | `test-db` | `test-db-cluster` |
+| `browser` | `test-browser`, the Chrome part of Murmure | every other part, `selfhost` |
+| `wasm` | `test-wasm` | |
+| `size` | `size` | |
+| `instructions` | `instructions`, shard 0 | the other shards |
+| `fuzz` | `fuzz` | |
+| `mutants` | `mutants`, shard 0 | the other shards, `mutants-diff` |
+
+The nightly schedule runs a job of each entry, so each entry is read once a day. No dev or test
+build of CI writes debug info: a panic still prints its file and line. Before `rust-cache`, each
+job removes every toolchain but the pinned one, since `rust-cache` hashes each installed toolchain
+into the key.
 
 The wasm `-A warnings` rustflag is scoped to `[target.wasm32-unknown-unknown]`, so host clippy keeps
 every warning. `lint-wasm` sets its own `RUSTFLAGS`, which replace that rustflag. Every native job
