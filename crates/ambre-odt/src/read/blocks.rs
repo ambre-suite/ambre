@@ -357,6 +357,7 @@ impl Reader {
             mark: Default::default(),
             // A frame of OpenDocument is a `draw:frame`, never a paragraph.
             placement: ambre_docx::model::Placement::InFlow,
+            drop_cap: None,
         })
     }
 }

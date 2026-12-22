@@ -43,8 +43,9 @@ pub mod zone;
 
 pub use ambre_docx::WordConstruct;
 pub use ambre_docx::model::{
-    CellBorder, FieldKind, ImageBytes, ImageFormat, MAX_TAB_STOPS, MarkerText, RowSplit,
-    TabAlignment, TabLeader, TabStop, TableRules,
+    CellBorder, DropCap, DropCapLines, DropCapPosition, FieldKind, ImageBytes, ImageFormat,
+    MAX_DROP_CAP_DISTANCE, MAX_TAB_STOPS, MarkerText, RowSplit, TabAlignment, TabLeader, TabStop,
+    TableRules,
 };
 /// The model of a named style of a file, as the Word model holds it.
 pub mod style_model;

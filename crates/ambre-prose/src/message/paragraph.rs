@@ -6,6 +6,9 @@ use ambre_core::{PrintLength, Pt, Refused, Refuses};
 /// The text a list item draws around its number, or its bullet
 /// (`features/ambre-spec-prose-lists.md section 3`).
 pub use ambre_prose_form::MarkerText as ListMarker;
+/// The drop cap of a paragraph, in the form's types
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
+pub use ambre_prose_form::{DropCap, DropCapLines, DropCapPosition, MAX_DROP_CAP_DISTANCE};
 /// The tab stops of a paragraph, in the form's types
 /// (`features/ambre-spec-prose-tabs.md section 3`).
 pub use ambre_prose_form::{MAX_TAB_STOPS, TabAlignment, TabLeader, TabStop};
@@ -248,6 +251,66 @@ pub struct ParagraphStyle {
 impl ParagraphStyle {
     /// Whether the value names no property at all. Such a command writes
     /// nothing, and therefore exports no delta (`PROSE-047`).
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// The place a write gives a drop cap: none, or one of the two places.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DropCapPlace {
+    /// No drop cap: the first letter is drawn as the text around it.
+    Off,
+    /// In the text, the lines beside it wrapping around it.
+    Dropped,
+    /// In the margin, left of the text.
+    InMargin,
+}
+
+impl DropCapPlace {
+    /// The place a drop cap stands at, `None` for no drop cap.
+    #[must_use]
+    pub fn position(self) -> Option<DropCapPosition> {
+        match self {
+            Self::Off => None,
+            Self::Dropped => Some(DropCapPosition::Dropped),
+            Self::InMargin => Some(DropCapPosition::InMargin),
+        }
+    }
+
+    /// The place a paragraph's drop cap, or its absence, reads as.
+    #[must_use]
+    pub fn of(cap: Option<&DropCap>) -> Self {
+        match cap.map(|cap| cap.position) {
+            None => Self::Off,
+            Some(DropCapPosition::Dropped) => Self::Dropped,
+            Some(DropCapPosition::InMargin) => Self::InMargin,
+        }
+    }
+}
+
+/// The family a drop cap sets its letter in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LetterFont {
+    /// The family of the paragraph.
+    Paragraph,
+    /// A family of its own.
+    Family(ambre_core::FontFamily),
+}
+
+/// What a write changes of a drop cap. `None` leaves a field alone, so a
+/// control writes the one field it shows (`PROSE-FEAT-435`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DropCapEdit {
+    pub place: Option<DropCapPlace>,
+    pub lines: Option<ambre_core::Bounded<DropCapLines>>,
+    pub font: Option<LetterFont>,
+    pub distance: Option<PrintLength<Pt>>,
+}
+
+impl DropCapEdit {
+    /// Whether the edit names no field at all.
     #[must_use]
     pub fn is_empty(&self) -> bool {
         *self == Self::default()

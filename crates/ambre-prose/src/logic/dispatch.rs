@@ -338,6 +338,11 @@ impl ProseState {
                 focus,
                 style,
             } => self.set_selection_paragraph(anchor, focus, &style),
+            ProseCommand::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            } => self.set_selection_drop_cap(anchor, focus, &edit),
             ProseCommand::SetSelectionKind {
                 anchor,
                 focus,

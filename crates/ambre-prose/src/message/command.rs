@@ -425,6 +425,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         style: ParagraphStyle,
     },
+    /// Write the drop cap fields `edit` names on every block a selection
+    /// covers, in one commit (`PROSE-FEAT-435`).
+    SetSelectionDropCap {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        edit: crate::message::DropCapEdit,
+    },
     /// Make every block a selection covers a body paragraph, a heading, a
     /// quote or a list item, in one commit (`PROSE-UI-189`).
     SetSelectionKind {

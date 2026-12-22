@@ -136,6 +136,10 @@ pub struct Paragraph {
     pub tabs: Vec<TabStop>,
     /// Whether the paragraph stands in a text frame, `w:framePr`.
     pub placement: Placement,
+    /// The drop cap the frame of the paragraph draws, `w:framePr/@w:dropCap`
+    /// (`features/ambre-spec-prose-drop-caps.md section 3`). Word frames the
+    /// letter in a paragraph of its own, ahead of the text it starts.
+    pub drop_cap: Option<DropCap>,
     pub inlines: Vec<Inline>,
 }
 
@@ -148,6 +152,67 @@ ambre_core::define_flag! {
         InFlow,
         /// The paragraph stands in a frame, out of the flow.
         Framed,
+    }
+}
+
+/// Where the letter of a drop cap stands: `w:dropCap` `drop` or `margin`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DropCapPosition {
+    /// In the text, the lines beside it wrapping around it.
+    Dropped,
+    /// In the margin, left of the text.
+    InMargin,
+}
+
+/// The lines a drop cap spans: 2 to 5 (`PROSE-FEAT-433`).
+pub enum DropCapLines {}
+
+impl Bounds for DropCapLines {
+    type Repr = u8;
+    const MIN: u8 = 2;
+    const MAX: u8 = 5;
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("DropCapLines");
+    const REFUSAL: Refusal = Refusal::new("a drop cap of ", " lines is outside 2 to 5");
+}
+
+/// The widest distance between a drop cap and its text: 72 points, an inch
+/// (`PROSE-FEAT-433`).
+pub const MAX_DROP_CAP_DISTANCE: PrintLength<Pt> = PrintLength::<Pt>::new(72.0);
+
+/// A drop cap: the first letter of a paragraph drawn across its first lines
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct DropCap {
+    pub position: DropCapPosition,
+    pub lines: Bounded<DropCapLines>,
+    /// The family of the letter. `None` sets it in the paragraph's family.
+    pub font: Option<ambre_core::FontFamily>,
+    /// The room between the letter and the text, 0 to
+    /// [`MAX_DROP_CAP_DISTANCE`].
+    pub distance: PrintLength<Pt>,
+}
+
+impl DropCap {
+    /// The drop cap a new one starts from: dropped, over three lines, in the
+    /// paragraph's family, flush against the text.
+    #[must_use]
+    pub fn dropped() -> Self {
+        Self {
+            position: DropCapPosition::Dropped,
+            lines: Bounded::<DropCapLines>::of_u8::<3>(),
+            font: None,
+            distance: PrintLength::<Pt>::ZERO,
+        }
+    }
+
+    /// Whether `distance` is a distance a drop cap keeps: finite, 0 to
+    /// [`MAX_DROP_CAP_DISTANCE`].
+    #[must_use]
+    pub fn admits(distance: PrintLength<Pt>) -> bool {
+        distance.is_finite()
+            && distance >= PrintLength::<Pt>::ZERO
+            && distance <= MAX_DROP_CAP_DISTANCE
     }
 }
 

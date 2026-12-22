@@ -72,6 +72,12 @@ impl ProseState {
         document::read_tab_stops(&document::blocks(&self.doc), &tree_id(*id))
     }
 
+    /// The drop cap a block carries, `None` for none (`PROSE-172`).
+    #[must_use]
+    pub fn drop_cap_of(&self, id: &BlockId) -> Option<crate::message::DropCap> {
+        document::read_drop_cap(&document::blocks(&self.doc), &tree_id(*id))
+    }
+
     /// The level a live heading carries, as the document holds it.
     #[must_use]
     pub fn heading_level_of(&self, id: &BlockId) -> Option<StoredLevel> {
