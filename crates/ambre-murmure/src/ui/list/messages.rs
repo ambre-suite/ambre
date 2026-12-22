@@ -330,6 +330,23 @@ fn grouped(previous: &MessageView, next: &MessageView) -> bool {
         && next.ts.since(previous.ts) <= GROUP_SPAN
 }
 
+/// The list a region shows: a channel, or the thread under one of its
+/// messages. Two threads of one channel are two lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ListOf {
+    Channel(Id<Channel>),
+    Thread(Id<Channel>, Id<Message>),
+}
+
+impl ListOf {
+    /// The channel the list belongs to.
+    pub fn channel(self) -> Id<Channel> {
+        match self {
+            Self::Channel(channel) | Self::Thread(channel, _) => channel,
+        }
+    }
+}
+
 /// The message lists of a page: each open channel, and each thread its view
 /// received.
 #[derive(Debug, Clone, Default)]
@@ -341,9 +358,11 @@ pub struct Conversations {
     channels: HashMap<Id<Channel>, MessageList>,
     /// Each thread by its channel and its root, with its document.
     threads: HashMap<(Id<Channel>, Id<Message>), (Id<Document>, MessageList)>,
-    /// The first unread message of each channel, as the Logic thread last
-    /// named it (`MURMURE-499`). Absent while its count is unknown.
-    first_unread: HashMap<Id<Channel>, Option<Id<Message>>>,
+    /// The first unread message of each channel and of each thread, as the
+    /// Logic thread last named it (`MURMURE-499`, `MURMURE-914`). A channel
+    /// is absent while its count is unknown, and a thread until its replies
+    /// come.
+    first_unread: HashMap<ListOf, Option<Id<Message>>>,
     /// The other members typing in each channel, in its composer or in a
     /// thread's by its root, as the Logic thread last named them. A place
     /// where nobody types is absent, and so is a channel with none.
@@ -390,12 +409,15 @@ impl Conversations {
                 root,
                 thread,
                 messages,
+                first_unread,
             } => {
                 let (_, list) = self
                     .threads
                     .entry((channel_id, root))
                     .or_insert_with(|| (thread, MessageList::default()));
                 list.absorb(Id::<id::Segment>::from_document(thread), messages);
+                self.first_unread
+                    .insert(ListOf::Thread(channel_id, root), first_unread);
                 true
             }
             MurmureEvent::Unreadable {
@@ -419,7 +441,9 @@ impl Conversations {
                 changed
             }
             MurmureEvent::FirstUnread { message } => {
-                self.first_unread.insert(channel_id, message) != Some(message)
+                self.first_unread
+                    .insert(ListOf::Channel(channel_id), message)
+                    != Some(message)
             }
             MurmureEvent::Watchers {
                 typing, in_threads, ..
@@ -441,7 +465,8 @@ impl Conversations {
             }
             MurmureEvent::Left => {
                 self.channels.remove(&channel_id);
-                self.first_unread.remove(&channel_id);
+                self.first_unread
+                    .retain(|list, _| list.channel() != channel_id);
                 self.typing.remove(&channel_id);
                 self.threads
                     .retain(|(channel, _), _| *channel != channel_id);
@@ -469,10 +494,11 @@ impl Conversations {
             .map(|&(document, _)| document)
     }
 
-    /// The first unread message of `channel`: `Some(None)` when all is
-    /// read, `None` while the Logic thread named none yet.
-    pub fn first_unread(&self, channel: Id<Channel>) -> Option<Option<Id<Message>>> {
-        self.first_unread.get(&channel).copied()
+    /// The first unread message of `list`, a channel or a thread:
+    /// `Some(None)` when all is read, `None` while the Logic thread named
+    /// none yet.
+    pub fn first_unread(&self, list: ListOf) -> Option<Option<Id<Message>>> {
+        self.first_unread.get(&list).copied()
     }
 
     /// The other members typing in `channel`, or in its thread under `root`
@@ -486,47 +512,39 @@ impl Conversations {
     }
 }
 
-/// The line above the first unread message, held while its channel stays
-/// on screen (`MURMURE-184`).
+/// The line above the first unread message, held while its channel or its
+/// thread stays on screen (`MURMURE-184`, `MURMURE-915`).
 ///
-/// The list marks the channel read as soon as it shows the latest message.
-/// So the line keeps what was unread when the channel came on screen.
+/// The list marks the channel read as soon as it shows the latest message,
+/// and a thread once its last reply shows. So the line keeps what was unread
+/// when the list came on screen.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct UnreadLine {
-    /// The channel on screen, and the message the line sits above once
-    /// known.
-    #[expect(
-        clippy::type_complexity,
-        reason = "each `Id<_>` names its kind, and no alias may hide it"
-    )]
-    held: Option<(Id<Channel>, Option<Option<Id<Message>>>)>,
+    /// The list on screen, and the message the line sits above once known.
+    held: Option<(ListOf, Option<Option<Id<Message>>>)>,
 }
 
 impl UnreadLine {
     /// The message the line sits above while `shown` is on screen. A new
-    /// channel starts over, and its first known value then holds.
-    pub fn above(
-        &mut self,
-        shown: Option<Id<Channel>>,
-        talks: &Conversations,
-    ) -> Option<Id<Message>> {
-        let Some(channel) = shown else {
+    /// list starts over, and its first known value then holds.
+    pub fn above(&mut self, shown: Option<ListOf>, talks: &Conversations) -> Option<Id<Message>> {
+        let Some(list) = shown else {
             self.held = None;
             return None;
         };
         let known = match self.held {
-            Some((held, Some(known))) if held == channel => Some(known),
-            _ => talks.first_unread(channel),
+            Some((held, Some(known))) if held == list => Some(known),
+            _ => talks.first_unread(list),
         };
-        self.held = Some((channel, known));
+        self.held = Some((list, known));
         known.flatten()
     }
 
-    /// The message the line sits above in `channel` at the last paint, with
-    /// no lookup. `None` off that channel, or with no line.
-    pub fn held(&self, channel: Id<Channel>) -> Option<Id<Message>> {
+    /// The message the line sits above in `list` at the last paint, with no
+    /// lookup. `None` off that list, or with no line.
+    pub fn held(&self, list: ListOf) -> Option<Id<Message>> {
         match self.held {
-            Some((held, Some(known))) if held == channel => known,
+            Some((held, Some(known))) if held == list => known,
             _ => None,
         }
     }
