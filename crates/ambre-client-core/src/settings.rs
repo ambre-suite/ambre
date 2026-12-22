@@ -7,6 +7,7 @@
 
 use std::marker::PhantomData;
 
+use ambre_core::id::{Channel, Id};
 use ambre_core::{SettingKeys, StaticKey};
 
 use crate::locale::{DocumentLocale, NumberConvention};
@@ -479,6 +480,9 @@ pub struct UserSettings {
     pub sidebar_fold: SidebarFold,
     /// The words of the reader's personal dictionary (`SETTINGS-069`).
     pub dictionary: crate::PersonalDictionary,
+    /// The level and the visibility of each channel the user set
+    /// (`SETTINGS-068`).
+    pub murmure_channels: crate::ChannelPrefs,
 }
 
 impl UserSettings {
@@ -526,6 +530,12 @@ pub enum SettingChange {
     DictionaryAdd(ambre_core::Validated<crate::SpellWord>),
     /// A word the reader takes out of it (`SETTINGS-071`).
     DictionaryRemove(ambre_core::Validated<crate::SpellWord>),
+    /// The notification level of one channel: a mute or its undo
+    /// (`SETTINGS-068`).
+    ChannelLevel(Id<Channel>, crate::NotifyLevel),
+    /// Whether the sidebar lists one channel: a hide or its undo
+    /// (`SETTINGS-068`).
+    ChannelVisibility(Id<Channel>, crate::ChannelVisibility),
 }
 
 /// The two settings a page reads before the unlock, kept in the clear on the

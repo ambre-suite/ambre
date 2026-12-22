@@ -635,6 +635,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
             sheets,
             active_sheet,
             on_rename: on_sheet_rename,
+            threads: trame_relay.threads,
+            on_comment: Callback::new({
+                let commands = commands.clone();
+                move |intent| {
+                    if let Some(command) = trame_relay.comment(intent) {
+                        commands.send(command);
+                    }
+                }
+            }),
         })
     } else {
         ambre_chrome::PanelContent::empty()
@@ -735,6 +744,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 .map(|settings| settings.panel_side)
                 .unwrap_or_default()
         });
+        let channel_prefs = Signal::derive(move || {
+            account_settings
+                .with(|settings| settings.as_ref().map(|s| s.murmure_channels.clone()))
+                .unwrap_or_default()
+        });
+        let on_setting = super::super::panel::setting_sender(to_logic.clone());
         view! {
             <MurmureShell
                 relay=murmure_relay
@@ -743,6 +758,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 cover=shell_cover
                 sidebar_open=sidebar_open
                 panel_side=panel_side
+                channel_prefs=channel_prefs
+                on_setting=on_setting
             >
                 {header.clone()}
             </MurmureShell>

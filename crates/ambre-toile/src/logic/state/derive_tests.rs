@@ -78,8 +78,16 @@ fn derive_viewport_at_uses_the_given_camera() {
 fn a_new_board_takes_the_grid_unit_of_the_mockup() {
     let mut st = ToileState::new();
     assert_eq!(st.derive_viewport().grid_unit.get(), 32.0, "the scaffold");
-    let _ = st.handle_command(ToileCommand::SeedNewDocument);
+    let out = st.handle_command(ToileCommand::SeedNewDocument);
     assert_eq!(st.derive_viewport().grid_unit.get(), 20.0, "the seed");
+    // The seed answers its frame, so the view never draws the scaffold's
+    // unit (`TOILE-UI-463`).
+    assert!(
+        out.display
+            .iter()
+            .any(|ev| matches!(ev, ToileEvent::ViewportData(dv) if dv.grid_unit.get() == 20.0)),
+        "the seed answers the frame that carries its unit"
+    );
     let _ = st.handle_command(ToileCommand::Undo);
     assert_eq!(
         st.derive_viewport().grid_unit.get(),

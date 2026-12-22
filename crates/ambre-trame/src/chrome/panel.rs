@@ -64,6 +64,10 @@ pub struct TramePanelSignals {
         ambre_core::Id<ambre_core::id::Sheet>,
         crate::message::SheetName,
     )>,
+    /// The threads of the active sheet, as the Logic thread last sent them.
+    pub threads: RwSignal<Vec<crate::message::CellThread>>,
+    /// The comment sink: each press of the comments section.
+    pub on_comment: Callback<crate::ui::comments::CommentIntent>,
 }
 
 /// The `data-reach` word of a property.
@@ -232,6 +236,8 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         sheets,
         active_sheet,
         on_rename,
+        threads,
+        on_comment,
     } = signals;
     // The shape of the selection picks the sort commands and the reach of the
     // merge, never the content of the cells (`CHROME-253`).
@@ -741,6 +747,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Print", "Imprimer"),
                         icondata::LuPrinter,
                         print_section,
+                    ),
+                    k if k == panel::COMMENTS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Comments", "Commentaires"),
+                        icondata::LuMessageSquare,
+                        move || super::comments::comments_section(threads, selection, on_comment),
                     ),
                     _ => return None,
                 };

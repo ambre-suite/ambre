@@ -144,6 +144,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` The snap of a board takes effect when the panel turns it on | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
 
 ### Prose
 
@@ -159,6 +160,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | `[ ]` The ruler shows what it moves | MVP | the ruler shows a hand over its keys, which hides the exact point a drag takes, and changes no colour on hover. The edges of the margins on the ruler do not drag. Word and Google Docs keep the arrow over a key and colour it on hover, drag a margin from its edge under a two-headed arrow, and draw a vertical ruler for the top and bottom margins. Done when each reads `verified` |
 | `[ ]` The spelling correction reads as Word reads it | MVP | a left press on an underlined word opens a popover of suggestions under it (`PROSE-UI-248`), where Word and Google Docs leave the caret and keep the suggestions to the right press. A left press places the caret alone. A right press opens the page menu with the spelling group of the word first: up to five suggestions in bold, Ignore all and Add to dictionary, then the clipboard. The menu key and `Shift+F10` open the same menu at the caret, `F7` and `Shift+F7` move to the next or the previous underlined word and open it, a screen reader hears a misspelled word as such, and a long press opens it as a sheet on a phone. Done when the rows of `ambre-spec-prose-spell-check.md` sections 1.6, 1.7 and 1.8 read `verified` |
 | `[ ]` The personal dictionary | MVP | a word a reader ignores stays ignored in that document for the session alone: no dictionary of the reader's own keeps it, across documents and devices, in the reader's sealed settings (`PROSE-FEAT-043`, `PROSE-FEAT-107`). The settings dialog lists the words, and removes one. Done when both rows and `SETTINGS-069` to `SETTINGS-071` read `verified` |
+| `[ ]` The arrow keys walk through a table | MVP | Down above a table skips it, and Down in a cell leaves the caret at the end of its block. Up and Down walk every line of a cell, then the cell under the kept column, then the text past the table; Left and Right walk the cells in reading order; the start and the end of the document, Page Up and Page Down, Shift and a table cut across pages follow. Done when rows of `ambre-spec-prose-selection.md` section 1.4 state the walk, and each reads `verified` |
 
 ### Murmure
 

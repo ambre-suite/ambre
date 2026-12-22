@@ -52,20 +52,22 @@ fn each_list_reads_the_setup_it_writes() {
     );
 }
 
-/// `CHROME-436`, `CHROME-319`, `CHROME-412`, `CHROME-413`: a lone cell
-/// and a range show one order of sections and no actions section. The
-/// number and the cell start open, the four others folded.
+/// `CHROME-436`, `CHROME-319`, `CHROME-412`, `CHROME-413`, `TRAME-UI-222`:
+/// a lone cell and a range show one order of sections and no actions
+/// section. The number, the cell and the comments start open, the four
+/// others folded.
 #[test]
 fn a_lone_cell_and_a_range_show_one_order_of_sections() {
     assert_eq!(
         SECTIONS,
-        [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT]
+        [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT, COMMENTS]
     );
     assert!(
         !SECTIONS.iter().any(|k| k.as_str() == "trame.actions"),
         "no actions section"
     );
     assert!(!FOLDED_FIRST.contains(&NUMBER) && !FOLDED_FIRST.contains(&CELL));
+    assert!(!FOLDED_FIRST.contains(&COMMENTS));
     assert_eq!(FOLDED_FIRST, [ROWS_COLS, SORT_FILTER, SHEET, PRINT]);
 }
 
@@ -269,12 +271,14 @@ fn the_head_reads_the_cell_or_the_cells_as_the_mockup_does() {
     let cell = PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..Default::default()
     };
     assert_eq!(cell.title(), "Cell B2");
     assert_eq!(cell.subtitle("Expenses"), "sheet \u{201c}Expenses\u{201d}");
     let range = PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..Default::default()
     };
     assert_eq!(range.title(), "Cells");
     assert_eq!(range.subtitle("Expenses"), "B2:D5 \u{b7} 12 cells");
@@ -320,6 +324,7 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
             .chain(ROW_COL_COMMANDS.iter())
             .copied()
             .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
+            .chain(COMMENT_COMMANDS)
     };
     let of_shape = |shape: SelectionShape| -> Vec<StaticKey<Commands>> {
         base()

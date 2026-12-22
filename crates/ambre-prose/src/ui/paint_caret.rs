@@ -21,12 +21,10 @@ const LABEL_TAB: Px<Surface> = Px::<Surface>::new(5.0);
 fn ordered(ui: &ProseUiState, cursor: &CursorPosition) -> Option<(Spot, Spot)> {
     let anchor = cursor.anchor?;
     let focus = (cursor.block_id, cursor.offset);
+    // A block out of the reading order sorts after every block in it.
     let key = |(block, offset): Spot| {
-        (
-            ui.flow_index(&crate::logic::outcome::tree_id(block))
-                .unwrap_or(Pos::<crate::logic::layout::run::Flow>::MAX),
-            offset,
-        )
+        let rank = ui.reading_rank(block);
+        (rank.is_none(), rank, offset)
     };
     if key(anchor) <= key(focus) {
         Some((anchor, focus))

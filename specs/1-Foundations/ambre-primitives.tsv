@@ -131,6 +131,9 @@ ambre-app | src/signin.rs | crate::signin | parse_return(query) | param | &str	g
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of Emoji copies into its text
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of Emoji wraps
 ambre-chrome | src/composed.rs | crate::composed | ComposedName::accessible_name(details) | param | &str	free-text	the words an accessible name reads after the name, which a screen reader speaks
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSetting<V>::channel_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a channel
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSettingKey.0 | field | String	newtype-inner	the key of one channel entry, built from a frozen prefix and a channel identifier alone
+ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSettingKey::as_str() | ret | &str	newtype-inner	the key of one channel entry, for the call into the Loro map
 ambre-client-core | src/docfile.rs | crate::docfile | AMBRE_MAGIC | const | [u8;4]	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOCUMENT_ID_AT | const | usize	generic	container byte-layout constant
 ambre-client-core | src/docfile.rs | crate::docfile | DOC_TYPE_AT | const | usize	generic	container byte-layout constant
@@ -5697,6 +5700,27 @@ ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | un
 ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | unescape(sheet) | param | &str	foreign-api	the sheet part of a Loro root name, from str::strip_prefix
 ambre-xlsx | src/book/model.rs | crate::book::model | TrameCellStyle.currency | field | Option<String>	foreign-api	the layout twin of Trame's kept ISO 4217 code, which a file never names, so an import writes none
 ambre-xlsx | src/book/model.rs | crate::book::model | QUOTE_PREFIX | const | char	foreign-api	the apostrophe a spreadsheet reads before a text it keeps a text, as Excel and LibreOffice spell it
+ambre-xlsx | src/model.rs | crate::model | Note.author | field | String	free-text	the author name the file spells, which a person typed
+ambre-xlsx | src/model.rs | crate::model | Note.text | field | String	free-text	the text of a note, which a person typed
+ambre-xlsx | src/notes.rs | crate::notes | Cursor.author | field | Option<String>	free-text	the text of an author element being read
+ambre-xlsx | src/notes.rs | crate::notes | Cursor.comment | field | Option<(Option<CellRef>,Option<usize>)>	local	the cell and the index into the authors list of the comment element being read
+ambre-xlsx | src/notes.rs | crate::notes | Cursor.in_authors | field | bool	local	whether the reader stands in the authors list
+ambre-xlsx | src/notes.rs | crate::notes | Cursor.in_phonetic | field | usize	local	how deep the reader stands in phonetic runs, whose text is no note
+ambre-xlsx | src/notes.rs | crate::notes | Cursor.in_t | field | usize	local	how deep the reader stands in t elements
+ambre-xlsx | src/notes.rs | crate::notes | Cursor.in_text | field | bool	local	whether the reader stands in the text element of a comment
+ambre-xlsx | src/notes.rs | crate::notes | Cursor.text | field | String	free-text	the text of a note being read
+ambre-xlsx | src/notes.rs | crate::notes | Cursor::reads_text() | ret | bool	generic	predicate result
+ambre-xlsx | src/notes.rs | crate::notes | comments_xml() | ret | String	free-text	a whole markup document: a comments part
+ambre-xlsx | src/notes.rs | crate::notes | push(text) | param | &str	free-text	a run of the text of a note, appended as it is read
+ambre-xlsx | src/notes.rs | crate::notes | read_notes(data) | param | &[u8]	generic	the bytes of a comments part, which the XML reader parses
+ambre-xlsx | src/notes.rs | crate::notes | vml_xml() | ret | String	free-text	a whole markup document: the VML drawing of the notes of a sheet
+ambre-xlsx | src/notes.rs | crate::notes | vml_xml(sheet) | param | usize	generic	the number of a sheet in the package, which the writer spells into the shape ids of its VML drawing
+ambre-xlsx | src/notes.rs | crate::notes | without_author_line() | ret | &'a str	free-text	the text of a note without the author line Excel writes ahead of it
+ambre-xlsx | src/notes.rs | crate::notes | without_author_line(author) | param | &str	free-text	the author name the file spells, which a person typed
+ambre-xlsx | src/notes.rs | crate::notes | without_author_line(text) | param | &'a str	free-text	the text of a note, which a person typed
+ambre-xlsx | src/write.rs | crate::write | COMMENTS_TYPE | const | &str	generic	the content type of a comments part, which the format fixes
+ambre-xlsx | src/write.rs | crate::write | VML_TYPE | const | &str	generic	the content type of a VML drawing part, which the format fixes
+ambre-xlsx | src/write.rs | crate::write | notes_parts(number) | param | usize	local	the number of a sheet in the package, which the names of its comments and drawing parts carry
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | symbol_at(place) | param | usize	local	the place of a currency in the packed CLDR table, read by the two lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in() | ret | Option<usize>	local	the place of a key in a packed CLDR table, read by the lookups of the module alone
 ambre-client-core | src/locale/currency.rs | crate::locale::currency | place_in(key) | param | &str	foreign-api	a region subtag or an ISO 4217 code, searched in a packed CLDR table
@@ -5752,6 +5776,36 @@ ambre-server | src/db/post_quantum.rs | crate::db::post_quantum | decode(bytes) 
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | OUTSIDE_CALLS | const | [&str;8]	foreign-api	the Excel function names that reach outside the workbook
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out() | ret | bool	generic	predicate result
 ambre-trame | src/logic/xlsx_export.rs | crate::logic::xlsx_export | reaches_out(excel) | param | &str	foreign-api	the text of an Excel formula as the export writes it
+ambre-trame | src/chrome/comments.rs | crate::chrome::comments | new_comment_marker() | ret | String	foreign-api	the data-reach attribute value of the field that opens a thread, which the DOM query matches as text
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::add_comment(text) | param | &str	free-text	the text of a reply, which a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::holds_threads() | ret | bool	generic	predicate result: whether a sheet holds a thread
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::import_note() | ret | bool	generic	whether the note opened a thread, which the import counts when it did not
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::import_note(author) | param | &str	free-text	the author name the file spells, which a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::import_note(text) | param | &str	free-text	the text of a note, which a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::open_thread() | ret | bool	generic	whether Loro took every write of the thread
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::open_thread(anchor) | param | &str	foreign-api	the key of the cell a thread anchors to, which the Loro map of the thread stores as text
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::open_thread(name) | param | &str	free-text	the display name of the author of the first reply
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::open_thread(text) | param | &str	free-text	the text of a reply, which a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::push_reply(text) | param | &str	free-text	the text of a reply, which a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::reply_comment(text) | param | &str	free-text	the text of a reply, which a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | claim_reply(at) | param | usize	foreign-api	the index of a reply in the Loro list of a thread, which LoroList::insert takes as usize
+ambre-trame | src/logic/comments.rs | crate::logic::comments | write_reply(name) | param | &str	free-text	the display name of the author of a reply
+ambre-trame | src/logic/comments.rs | crate::logic::comments | write_reply(text) | param | &str	free-text	the text of a reply, which a person typed
+ambre-trame | src/logic/document/comment_keys.rs | crate::logic::document::comment_keys | <ReplyKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/comment_keys.rs | crate::logic::document::comment_keys | <ThreadKey as ambre_core::crdt::CrdtName>::as_str() | ret | &'static str	newtype-inner	the CRDT name of the key, which crdt_names! writes as the enum's own spelling
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | comments_v13() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::moves_threads() | ret | bool	generic	predicate result: whether a remote batch may move a thread of the active sheet
+ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.notes_dropped | field | usize	local	the count of the notes the running import could not open, which the import report takes once as a Count
+ambre-trame | src/logic/xlsx.rs | crate::logic::xlsx | ImportSheet.notes | field | Vec<ImportedNote>	local	the notes of one sheet of the running import, private to it; each item is the ImportedNote alias
+ambre-trame | src/logic/comments.rs | crate::logic::comments | ImportedNote | alias | (CellPos,String,String)	free-text	the author name and the text of a note the file spells, which a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::import_notes(notes) | param | Vec<ImportedNote>	free-text	the notes of one slice of the running import, each the ImportedNote alias of a cell, an author name and a text a person typed
+ambre-trame | src/logic/comments.rs | crate::logic::comments | sheet_notes() | ret | Vec<ImportedNote>	free-text	the notes of one sheet of the running import, each the ImportedNote alias of a cell, an author name and a text a person typed
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::AddComment.text | field | String	free-text	user content
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplyComment.text | field | String	free-text	user content
+ambre-trame | src/message/comments.rs | crate::message::comments | CellReply.text | field | String	free-text	user content
+ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Add.text | field | String	free-text	user content
+ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Reply.text | field | String	free-text	user content
+ambre-trame | src/ui/renderer/overlay.rs | crate::ui::renderer::overlay | fill_corner_mark(side) | param | f64	math	the side of the triangle the mark fills, in the pixels of the surface the draw takes as f64
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | Context::echo() | ret | bool	generic	predicate: whether the document holds an operation already
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | MERGEABLE | const | &str	foreign-api	the prefix Loro writes in the name of a map it merges by its key
 ambre-murmure | src/logic/delta/binary.rs | crate::logic::delta::binary | has_active() | ret | bool	generic	predicate: whether a meta document lists an active segment
