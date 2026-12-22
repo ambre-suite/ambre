@@ -226,8 +226,9 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.commit();
             doc
         }
-        // Version 12: a workbook with one cell and no validation. The step to
-        // 13 rewrites none of it (`TRAME-372`).
+        // Version 12: a workbook with one cell, no validation and no
+        // conditional format. The step to 13 rewrites none of it
+        // (`TRAME-372`, `TRAME-381`).
         12 => {
             let doc = LoroDoc::new();
             doc.set_peer_id(1).expect("a fixed peer");
@@ -235,27 +236,6 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 12_i64)
                 .expect("version 12");
-            doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
-                .insert(sheet.as_str(), "Sheet1")
-                .expect("a sheet");
-            doc.get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert(
-                    "0000000000000001_00000000:0000000000000001_00000001",
-                    "plain",
-                )
-                .expect("a cell");
-            doc.commit();
-            doc
-        }
-        // Version 13: a workbook with one cell and no conditional format. The
-        // step to 14 rewrites none of it (`TRAME-374`).
-        13 => {
-            let doc = LoroDoc::new();
-            doc.set_peer_id(1).expect("a fixed peer");
-            let sheet = default_sheet();
-            doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
-                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 13_i64)
-                .expect("version 13");
             doc.get_map(crate::logic::document::schema::Root::Sheets.as_str())
                 .insert(sheet.as_str(), "Sheet1")
                 .expect("a sheet");

@@ -5839,7 +5839,7 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | validations_v13() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | data_tools_v13() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/validations.rs | crate::logic::validations | StoredRule::List.0 | field | Vec<String>	free-text	the values a list rule admits, as its author typed them, stored whole in the register
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::add_validation(message) | param | String	free-text	user-facing message an author writes for a rule, shown on a refusal
 ambre-trame | src/logic/validations.rs | crate::logic::validations | TrameState::delete_validations_over() | ret | bool	generic	predicate result
@@ -5905,7 +5905,6 @@ ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | fold() | 
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | fold(text) | param | &str	free-text	a shown text or an operand to fold for a search
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | literal_operand(text) | param | &str	free-text	a literal operand an author typed
 ambre-trame | src/logic/cond_formats.rs | crate::logic::cond_formats | text_of() | ret | Option<String>	free-text	the text an operand searches for
-ambre-trame | src/logic/document/schema.rs | crate::logic::document::schema | cond_formats_v14() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | excel_condition(excel_formula) | param | &dyn Fn(&str)->Option<String>	local	the export of a stored formula text to its Excel text, lent by the caller
 ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | excel_condition(rank) | param | u32	foreign-api	the priority attribute of an Excel cfRule
 ambre-trame | src/logic/xlsx_conditions.rs | crate::logic::xlsx_conditions | literal() | ret | String	free-text	a literal operand with its quote prefix when it needs one

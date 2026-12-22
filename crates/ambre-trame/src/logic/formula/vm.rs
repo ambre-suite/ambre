@@ -64,7 +64,7 @@ fn grant_range(rows: Len<Row>, cols: Len<Col>, left: &mut Count<Cells>) -> Optio
 const SETTLE_DEPTH: Count<Cells> = Count::<Cells>::new(32);
 
 /// The rows the shared filter hides, by sheet and row identity. The filter
-/// is document state, so every peer holds the same set (`TRAME-345`).
+/// is document state, so every peer holds the same set (`TRAME-379`).
 pub type FilteredRows = HashMap<Pos<EngineSheet>, HashSet<Uid>>;
 
 /// Which rows of a range an evaluation reads.
@@ -525,7 +525,7 @@ impl<'a> EvalContext<'a> {
     ///
     /// Under [`RangeRows::Shown`], a row the shared filter hides reads blank.
     /// A cell that totals shown rows itself reads blank too, so a nested
-    /// total counts once (`TRAME-061`, `TRAME-344`). The shape stays whole.
+    /// total counts once (`TRAME-061`, `TRAME-378`). The shape stays whole.
     fn eval_range(&mut self, dep: &RangeId, rows_read: RangeRows) -> RangeValue {
         let Some(idx) = self.indices.get(&dep.sheet) else {
             return RangeValue::broken_ref();
