@@ -614,7 +614,7 @@ fn three_pages() -> (ProseState, ProseUiState) {
     (state, ui)
 }
 
-/// `PROSE-UI-446`: the vertical scale counts from the top margin, a tick
+/// `PROSE-UI-467`: the vertical scale counts from the top margin, a tick
 /// each half unit, the figures counting outward, across the sheet in view.
 #[test]
 fn the_vertical_scale_counts_from_the_top_margin() {
@@ -642,7 +642,7 @@ fn the_vertical_scale_counts_from_the_top_margin() {
         && tick.x <= ruler.sheet_top + ruler.sheet_height));
 }
 
-/// `PROSE-UI-447`: the vertical ruler measures the sheet that fills most of
+/// `PROSE-UI-468`: the vertical ruler measures the sheet that fills most of
 /// the canvas, and moves with it as the column scrolls.
 #[test]
 fn the_vertical_ruler_follows_the_page_in_view() {
@@ -675,7 +675,7 @@ fn the_vertical_ruler_follows_the_page_in_view() {
     assert!(ruler.sheet_top < Px::<View>::ZERO);
 }
 
-/// `PROSE-UI-448`: a flow shows no vertical ruler, and a margin edge
+/// `PROSE-UI-469`: a flow shows no vertical ruler, and a margin edge
 /// released over it writes nothing.
 #[test]
 fn a_flow_shows_no_vertical_ruler() {
@@ -728,7 +728,7 @@ const MARGINS: [RulerHandle; 4] = [
     RulerHandle::MarginBottom,
 ];
 
-/// `PROSE-UI-449`: a drag of any length on the edge of a margin is one page
+/// `PROSE-UI-470`: a drag of any length on the edge of a margin is one page
 /// format. That margin alone changes, and the motion writes nothing.
 #[test]
 fn a_margin_edge_writes_its_margin_once() {
@@ -768,7 +768,7 @@ fn a_margin_edge_writes_its_margin_once() {
     }
 }
 
-/// `PROSE-UI-451`: a margin stops on the edge of the sheet, and short of a
+/// `PROSE-UI-472`: a margin stops on the edge of the sheet, and short of a
 /// text column of 72 pt.
 #[test]
 fn a_margin_stays_on_the_sheet_and_leaves_a_column() {
@@ -798,7 +798,7 @@ fn a_margin_stays_on_the_sheet_and_leaves_a_column() {
     }
 }
 
-/// `PROSE-UI-452`: a margin snaps to the nearest quarter unit from the edge
+/// `PROSE-UI-473`: a margin snaps to the nearest quarter unit from the edge
 /// of the sheet. A click on an edge whose margin sits between two marks
 /// writes nothing.
 #[test]

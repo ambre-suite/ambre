@@ -268,7 +268,7 @@ async fn a_phone_page_shows_no_ruler() {
             shown,
             "a frame of {width} px"
         );
-        // The vertical ruler goes and comes with it (`PROSE-UI-446`).
+        // The vertical ruler goes and comes with it (`PROSE-UI-467`).
         assert_eq!(
             laid_out(&frame, &inner, ".ambre-prose-side-ruler"),
             shown,
@@ -388,7 +388,7 @@ fn key_box(inner: &web_sys::Document, side: &str) -> web_sys::DomRect {
     )
 }
 
-/// `PROSE-UI-443`, `PROSE-UI-445`: a press at the visible point of each key
+/// `PROSE-UI-464`, `PROSE-UI-466`: a press at the visible point of each key
 /// grabs that key. The first-line, hanging and left keys of a flush
 /// paragraph stack on the left margin edge all the same. The edge takes the press above
 /// and below them, and beside the right key.
@@ -429,7 +429,7 @@ async fn a_press_on_each_key_grabs_that_key() {
     frame.remove();
 }
 
-/// `PROSE-UI-442`, `PROSE-UI-444`: the pointer stays the arrow over a key
+/// `PROSE-UI-463`, `PROSE-UI-465`: the pointer stays the arrow over a key
 /// and a stop. Over each margin edge it reads as a two-headed arrow along
 /// its band. Over the column, where a press places a stop, it reads as a
 /// copy.

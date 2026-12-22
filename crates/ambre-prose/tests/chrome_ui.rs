@@ -438,7 +438,7 @@ async fn a_ruler_drag_hands_back_one_release() {
     root.remove();
 }
 
-/// `PROSE-UI-449`, `PROSE-UI-450`: the edge of a margin follows the pointer
+/// `PROSE-UI-470`, `PROSE-UI-471`: the edge of a margin follows the pointer
 /// on either band, under a guide and a badge. It hands nothing back until
 /// it lets go. Its release hands back one value, the margin where the
 /// pointer let go.

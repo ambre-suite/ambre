@@ -35,7 +35,7 @@ pub enum RulerHandle {
     /// A press on the scale, away from every key: a new stop.
     NewStop,
     /// The edge of a margin, where the shade meets the paper: the four
-    /// margins of the page (`PROSE-UI-449`).
+    /// margins of the page (`PROSE-UI-470`).
     MarginLeft,
     MarginRight,
     MarginTop,
@@ -83,7 +83,7 @@ ambre_core::define_flag! {
 
 /// Whether the canvas shows pages, or one flow with no page break. A flow
 /// shows no vertical ruler, and its margin edges take no press
-/// (`PROSE-UI-448`).
+/// (`PROSE-UI-469`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RulerSheets {
     #[default]
@@ -155,12 +155,12 @@ pub struct RulerState {
     pub indent_right: PrintLength<Pt>,
     /// The caret block's stops, by position (`PROSE-UI-378`).
     pub tab_stops: Vec<TabStop>,
-    /// Pages, or a flow, which shows no vertical ruler (`PROSE-UI-448`).
+    /// Pages, or a flow, which shows no vertical ruler (`PROSE-UI-469`).
     pub sheets: RulerSheets,
-    /// How tall the canvas is: the vertical band spans it (`PROSE-UI-446`).
+    /// How tall the canvas is: the vertical band spans it (`PROSE-UI-467`).
     pub canvas_height: Px<View>,
     /// Where the sheet in view starts on the canvas, and how tall it is
-    /// (`PROSE-UI-447`).
+    /// (`PROSE-UI-468`).
     pub sheet_top: Px<View>,
     pub sheet_height: Px<View>,
     /// Where the text body of that sheet starts, and how tall it is: the top
@@ -173,7 +173,7 @@ pub struct RulerState {
 const MIN_TEXT: PrintLength<Pt> = PrintLength::<Pt>::new(36.0);
 
 /// The narrowest text column, and the shortest text body, a margin drag may
-/// leave (`PROSE-UI-451`).
+/// leave (`PROSE-UI-472`).
 const MIN_BODY: PrintLength<Pt> = PrintLength::<Pt>::new(72.0);
 
 /// The points in one unit of a measure system: a centimetre, or an inch.
@@ -273,9 +273,9 @@ impl RulerState {
     }
 
     /// The margin an edge dropped at `at` stands for: the nearest quarter
-    /// unit from the edge of the sheet (`PROSE-UI-452`). It stays on the
+    /// unit from the edge of the sheet (`PROSE-UI-473`). It stays on the
     /// sheet, and leaves a text column of [`MIN_BODY`] at least
-    /// (`PROSE-UI-451`).
+    /// (`PROSE-UI-472`).
     fn margin_at(&self, handle: RulerHandle, at: Px<View>) -> PrintLength<Pt> {
         let (from_edge, across, other) = match handle {
             RulerHandle::MarginLeft => (
@@ -325,7 +325,7 @@ impl RulerState {
 
     /// What the vertical band draws, its sheet moved to the top of the
     /// band. A scroll then moves the band by [`Self::sheet_top`] alone, and
-    /// redraws no mark (`PROSE-UI-447`).
+    /// redraws no mark (`PROSE-UI-468`).
     #[must_use]
     pub fn down(&self) -> Self {
         Self {
@@ -349,7 +349,7 @@ impl RulerState {
     }
 
     /// The marks of the vertical scale down the sheet in view: zero on the
-    /// top margin, the figures counting outward (`PROSE-UI-446`). Each mark's
+    /// top margin, the figures counting outward (`PROSE-UI-467`). Each mark's
     /// `x` is its place down the canvas.
     #[must_use]
     pub fn ticks_down(&self) -> Vec<Tick> {
@@ -547,8 +547,8 @@ impl ProseUiState {
             body_height: layout.content_height.zoomed(zoom),
         };
         // The vertical ruler measures the sheet that fills most of the
-        // canvas, and follows it down the column (`PROSE-UI-447`). A flow
-        // shows none, so its scroll changes nothing here (`PROSE-UI-448`).
+        // canvas, and follows it down the column (`PROSE-UI-468`). A flow
+        // shows none, so its scroll changes nothing here (`PROSE-UI-469`).
         let page = (ruler.sheets == RulerSheets::Pages)
             .then(|| self.column.page_in_view(&self.viewport))
             .flatten();
@@ -646,9 +646,9 @@ impl ProseUiState {
 impl ProseUiState {
     /// The one page format a released margin edge stands for. It is the
     /// format the page is laid out on, that margin alone changed. The margin
-    /// field of the context panel sends the same command (`PROSE-UI-449`). A release on
+    /// field of the context panel sends the same command (`PROSE-UI-470`). A release on
     /// the snapped value the margin started from writes nothing, and a flow
-    /// takes no margin drag (`PROSE-UI-448`, `PROSE-UI-452`).
+    /// takes no margin drag (`PROSE-UI-469`, `PROSE-UI-473`).
     fn margin_release(&self, release: RulerRelease) -> Option<ProseCommand> {
         let ruler = self.ruler();
         if ruler.sheets == RulerSheets::Flow || !release.points.is_finite() {

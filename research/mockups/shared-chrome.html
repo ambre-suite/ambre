@@ -292,7 +292,7 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .margins{position:absolute;inset:44px 46px;border:1px dashed #b4530b55;pointer-events:none}
 /* The ruler band (features/ambre-spec-prose-ruler.md): a row on the canvas's top edge, as wide as the
    canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded, and
-   their edges drag the page margins (PROSE-UI-377, PROSE-UI-449). A figure each centimetre, a tick each half, zero on the left
+   their edges drag the page margins (PROSE-UI-377, PROSE-UI-470). A figure each centimetre, a tick each half, zero on the left
    margin (PROSE-UI-376). Keys: a surface face with a pale accent edge, pointed at their value; the
    first-line and hanging keys meet tip to tip, and the left block carries both (PROSE-UI-385). A stop
    is a bare accent glyph anchored on its upright stroke, a halo under the pointer (PROSE-UI-380). */
@@ -308,21 +308,21 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .ruler .key{display:block;overflow:visible;filter:drop-shadow(0 1px 0 var(--key-edge))}
 .ruler .key path{fill:var(--key-face);stroke:var(--key-edge);stroke-width:1;stroke-linejoin:round;transition:fill .12s,stroke .12s}
 .ruler .key .g{fill:none;stroke:color-mix(in srgb,var(--accent) 55%,var(--muted));stroke-linecap:round}
-/* The pointer stays the arrow over a key, its tip on the value; the key lights instead (PROSE-UI-442),
-   and takes the accent in a drag. A key's hit area widens sideways alone (PROSE-UI-443). */
+/* The pointer stays the arrow over a key, its tip on the value; the key lights instead (PROSE-UI-463),
+   and takes the accent in a drag. A key's hit area widens sideways alone (PROSE-UI-464). */
 .ruler .mk:hover .key path,.ruler .rpage:has(.mk.left:hover) :is(.mk.hang,.mk.first) .key path{fill:var(--key-hover);stroke:var(--accent)}
 .ruler .mk.drag .key path,.ruler .rpage:has(.mk.left.drag) :is(.mk.hang,.mk.first) .key path{fill:var(--accent);stroke:var(--accent)}
 .ruler .mk:hover .key .g{stroke:var(--accent)}.ruler .mk.drag .key .g{stroke:var(--accent-ink)}
 /* The edge of a margin, where the shade meets the paper: a strip of 8 px under a two-headed arrow, lit
    in the accent; a key over it wins the press, and the strip runs into the band above and below the
-   keys (PROSE-UI-444, PROSE-UI-445). */
+   keys (PROSE-UI-465, PROSE-UI-466). */
 .redge{position:absolute;z-index:1}
 .redge.x{top:-6px;bottom:-6px;width:8px;transform:translateX(-50%);cursor:ew-resize}
 .redge.y{left:-5px;right:-5px;height:8px;transform:translateY(-50%);cursor:ns-resize}
 .redge::after{content:"";position:absolute;background:var(--accent);opacity:0;transition:opacity .12s}
 .redge.x::after{top:6px;bottom:6px;left:3px;width:2px}.redge.y::after{left:5px;right:5px;top:3px;height:2px}
 .redge:hover::after,.redge.drag::after{opacity:1}
-/* The vertical ruler (PROSE-UI-446): a band of 24 px at the left of the canvas, the sheet in view, its
+/* The vertical ruler (PROSE-UI-467): a band of 24 px at the left of the canvas, the sheet in view, its
    top and bottom margins shaded, zero on the top margin. */
 .vruler{position:absolute;top:42px;left:0;bottom:0;width:24px;background:var(--sunken);border-right:1px solid var(--line);z-index:3;user-select:none;
   clip-path:inset(0 -100vw 0 0);--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
@@ -997,7 +997,7 @@ function rulerBand(){
       ${stops}<div class="guide"></div><div class="vbadge"></div>
     </div></div>`;
 }
-/* The vertical ruler beside the page (PROSE-UI-446): the sheet in view, 1123 px tall for 29.7 cm at
+/* The vertical ruler beside the page (PROSE-UI-467): the sheet in view, 1123 px tall for 29.7 cm at
    the zoom of the page, its top on the page's, its margins 2.5 cm, zero on the top margin. */
 function vrulerBand(){
   const z=S.zoom.prose/100, h=1123*z, cm=h/29.7, m=2.5*cm, top=28;
@@ -1344,7 +1344,7 @@ function rmove(e){
 }
 addEventListener("pointermove",rmove);
 /* A margin edge: a quarter-centimetre snap from the edge of the sheet, a column of 72 pt (2.54 cm) at
-   least, the shade following it, a guide across the page and the margin on a badge (PROSE-UI-449 to 452). */
+   least, the shade following it, a guide across the page and the margin on a badge (PROSE-UI-470 to 452). */
 let redrag=null;
 function remove(e){
   if(!redrag)return;const d=redrag,side=d.ed.dataset.edge,far=side==="r"||side==="b";

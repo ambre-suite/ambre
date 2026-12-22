@@ -17,7 +17,7 @@ use super::signals::ProseSignals;
 pub const RULER_BAND: Px<Css> = Px::<Css>::new(42.0);
 
 /// The width of the vertical band at the left of the canvas. The sheet
-/// gives the canvas the same room beside it (`PROSE-UI-446`).
+/// gives the canvas the same room beside it (`PROSE-UI-467`).
 pub const RULER_SIDE: Px<Css> = Px::<Css>::new(24.0);
 
 /// How far past the band a pointer pulls a stop off it (`PROSE-UI-388`).
@@ -162,7 +162,7 @@ fn edge_side(handle: RulerHandle) -> &'static str {
     }
 }
 
-/// The edge of a margin, where the shade meets the paper (`PROSE-UI-444`).
+/// The edge of a margin, where the shade meets the paper (`PROSE-UI-465`).
 /// It sits at its margin, or at the pointer while it is dragged. `own` is
 /// its place on the band, and `band` moves a pointer on the canvas onto the
 /// band.
@@ -404,7 +404,7 @@ pub fn ProseRuler(signals: ProseSignals) -> impl IntoView {
             .collect::<Vec<AnyView>>()
         });
         // The guide and its badge, while a key, a stop or a side edge is
-        // dragged (`PROSE-UI-382`, `PROSE-UI-450`).
+        // dragged (`PROSE-UI-382`, `PROSE-UI-471`).
         let guide_ruler = ruler.clone();
         let guide = move || {
             let held = drag
@@ -505,11 +505,11 @@ fn side_marks(ruler: &RulerState) -> String {
 }
 
 /// The vertical ruler at the left of the canvas: the sheet in view, its top
-/// and bottom margins shaded, and their two edges (`PROSE-UI-446`,
-/// `PROSE-UI-447`). `ruler` holds the sheet at the top of the band, and
+/// and bottom margins shaded, and their two edges (`PROSE-UI-467`,
+/// `PROSE-UI-468`). `ruler` holds the sheet at the top of the band, and
 /// `sheet_top` moves it to its place on the canvas. The band keeps its room
 /// in a flow, so the canvas keeps its width, and shows no sheet there
-/// (`PROSE-UI-448`).
+/// (`PROSE-UI-469`).
 fn side_band<G, F, R>(
     ruler: &RulerState,
     origin: Point<Px<Css>>,

@@ -271,7 +271,7 @@ impl PageColumn {
     }
 
     /// The page that fills most of the canvas, the first one on a tie: the
-    /// sheet the vertical ruler measures (`PROSE-UI-447`). `None` for a
+    /// sheet the vertical ruler measures (`PROSE-UI-468`). `None` for a
     /// layout with no page.
     #[must_use]
     pub fn page_in_view(&self, viewport: &Viewport) -> Option<Pos<Page>> {

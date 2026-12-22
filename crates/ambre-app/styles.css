@@ -1102,11 +1102,11 @@ body {
 }
 
 /* The pointer stays the arrow over a key and a stop, so its tip marks the
-   value a drag takes; the key lights instead (`PROSE-UI-442`). A key's hit
+   value a drag takes; the key lights instead (`PROSE-UI-463`). A key's hit
    area widens sideways alone: the first-line, hanging and left keys stack
    tip to tip, and an area past one shape would cover its neighbour
-   (`PROSE-UI-443`). A key sits over a margin edge and wins its press
-   (`PROSE-UI-445`). */
+   (`PROSE-UI-464`). A key sits over a margin edge and wins its press
+   (`PROSE-UI-466`). */
 .ambre-prose-ruler-handle,
 .ambre-prose-ruler-stop {
     line-height: 0;
@@ -1198,9 +1198,9 @@ body {
 
 /* The edge of a margin, where the shade meets the paper: a strip of 8 px
    under a two-headed arrow along its band, lit in the accent under the
-   pointer and while it is dragged (`PROSE-UI-444`). The strip of a side
+   pointer and while it is dragged (`PROSE-UI-465`). The strip of a side
    edge runs past the paper into the band, above and below the keys, which
-   sit over it (`PROSE-UI-445`). */
+   sit over it (`PROSE-UI-466`). */
 .ambre-ruler-edge {
     position: absolute;
     z-index: 1;
@@ -1340,10 +1340,10 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
-/* The vertical ruler at the left of a Prose canvas (`PROSE-UI-446`): the
+/* The vertical ruler at the left of a Prose canvas (`PROSE-UI-467`): the
    sheet in view, its top and bottom margins shaded, and their two edges.
    The band clips the sheet to the canvas, and lets the guide of a drag run
-   right across the page (`PROSE-UI-450`). */
+   right across the page (`PROSE-UI-471`). */
 .ambre-prose-side-ruler {
     z-index: 58;
     background: var(--surface-2);

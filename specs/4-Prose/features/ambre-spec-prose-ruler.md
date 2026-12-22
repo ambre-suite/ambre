@@ -36,13 +36,13 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-383` | `OBS` | A value the ruler names MUST read to 0.05 of its unit, followed by the unit. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::a_value_reads_to_five_hundredths_of_its_unit` | none | verified |
 | `PROSE-UI-413` | `OBS` | A first line set left of the left indent MUST show its key that far left of the left block. | this spec section 3; `PROSE-FEAT-310` | `ambre_prose::ui::ruler::tests::a_hanging_first_line_shows_its_key_left_of_the_block` | none | verified |
 | `PROSE-UI-346` | `OBS` | On a phone, the page MUST show no ruler, whatever the choice of its user. | this spec section 3; `PROSE-UI-307`; `PROSE-UI-299` | `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier, a ruler shown by its user in frames of 370 and 800 px under the shell stylesheet, the vertical one with it | none | verified |
-| `PROSE-UI-442` | `OBS` | Over a key or a stop, the pointer MUST stay the arrow, and the key MUST take the hover colour of the theme. | this spec section 4; this spec section 3, the values of the ruler | `ambre_canvas::theme::stylesheet_tests::the_ruler_keeps_the_arrow_and_lights_what_it_moves` -- the rules of the shell sheet, at rest, under the pointer and in a drag; `ambre_app::shell::prose_phone::each_part_of_the_ruler_shows_its_pointer` -- wasm tier, the computed cursor of each part under the shell stylesheet | none | verified |
-| `PROSE-UI-443` | `OBS` | A press at the visible point of a key or a stop MUST grab it, and no key beside it. | this spec section 4 | `ambre_app::shell::prose_phone::a_press_on_each_key_grabs_that_key` -- wasm tier, the element under the tip and the body of each key, the keys of a flush paragraph stacked on one point | none | verified |
-| `PROSE-UI-444` | `OBS` | Over the edge of a margin, the pointer MUST read as a two-headed arrow along its band, and the edge MUST light. | this spec section 4 | `ambre_canvas::theme::stylesheet_tests::the_ruler_keeps_the_arrow_and_lights_what_it_moves`; `ambre_app::shell::prose_phone::each_part_of_the_ruler_shows_its_pointer` -- wasm tier, `ew-resize` and `ns-resize` | none | verified |
-| `PROSE-UI-445` | `OBS` | A key that sits on the edge of a margin MUST take a press over its own shape; the edge takes the press above and below the keys. | this spec section 3, the margins | `ambre_app::shell::prose_phone::a_press_on_each_key_grabs_that_key` -- wasm tier, the keys of a flush paragraph on the left edge | none | verified |
-| `PROSE-UI-446` | `OBS` | On a desktop, a vertical ruler MUST show at the left of the canvas with the horizontal one, zero on the top margin, and the page MUST start right of it. | this spec section 3, the vertical ruler | `ambre_prose::ui::ruler::tests::the_vertical_scale_counts_from_the_top_margin`; `ambre_canvas::theme::stylesheet_tests::the_page_starts_below_the_ruler_band` -- and right of the vertical one; `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier | none | verified |
-| `PROSE-UI-447` | `OBS` | The vertical ruler MUST measure the page that fills most of the canvas, and follow it as the column scrolls. | this spec section 3, the vertical ruler | `ambre_prose::ui::ruler::tests::the_vertical_ruler_follows_the_page_in_view` | none | verified |
-| `PROSE-UI-448` | `OBS` | A page laid out as a flow MUST show no vertical ruler, and the edges of its margins MUST take no press. | this spec section 3, the vertical ruler; `PROSE-UI-354` | `ambre_prose::ui::ruler::tests::a_flow_shows_no_vertical_ruler` | none | verified |
+| `PROSE-UI-463` | `OBS` | Over a key or a stop, the pointer MUST stay the arrow, and the key MUST take the hover colour of the theme. | this spec section 4; this spec section 3, the values of the ruler | `ambre_canvas::theme::stylesheet_tests::the_ruler_keeps_the_arrow_and_lights_what_it_moves` -- the rules of the shell sheet, at rest, under the pointer and in a drag; `ambre_app::shell::prose_phone::each_part_of_the_ruler_shows_its_pointer` -- wasm tier, the computed cursor of each part under the shell stylesheet | none | verified |
+| `PROSE-UI-464` | `OBS` | A press at the visible point of a key or a stop MUST grab it, and no key beside it. | this spec section 4 | `ambre_app::shell::prose_phone::a_press_on_each_key_grabs_that_key` -- wasm tier, the element under the tip and the body of each key, the keys of a flush paragraph stacked on one point | none | verified |
+| `PROSE-UI-465` | `OBS` | Over the edge of a margin, the pointer MUST read as a two-headed arrow along its band, and the edge MUST light. | this spec section 4 | `ambre_canvas::theme::stylesheet_tests::the_ruler_keeps_the_arrow_and_lights_what_it_moves`; `ambre_app::shell::prose_phone::each_part_of_the_ruler_shows_its_pointer` -- wasm tier, `ew-resize` and `ns-resize` | none | verified |
+| `PROSE-UI-466` | `OBS` | A key that sits on the edge of a margin MUST take a press over its own shape; the edge takes the press above and below the keys. | this spec section 3, the margins | `ambre_app::shell::prose_phone::a_press_on_each_key_grabs_that_key` -- wasm tier, the keys of a flush paragraph on the left edge | none | verified |
+| `PROSE-UI-467` | `OBS` | On a desktop, a vertical ruler MUST show at the left of the canvas with the horizontal one, zero on the top margin, and the page MUST start right of it. | this spec section 3, the vertical ruler | `ambre_prose::ui::ruler::tests::the_vertical_scale_counts_from_the_top_margin`; `ambre_canvas::theme::stylesheet_tests::the_page_starts_below_the_ruler_band` -- and right of the vertical one; `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier | none | verified |
+| `PROSE-UI-468` | `OBS` | The vertical ruler MUST measure the page that fills most of the canvas, and follow it as the column scrolls. | this spec section 3, the vertical ruler | `ambre_prose::ui::ruler::tests::the_vertical_ruler_follows_the_page_in_view` | none | verified |
+| `PROSE-UI-469` | `OBS` | A page laid out as a flow MUST show no vertical ruler, and the edges of its margins MUST take no press. | this spec section 3, the vertical ruler; `PROSE-UI-354` | `ambre_prose::ui::ruler::tests::a_flow_shows_no_vertical_ruler` | none | verified |
 
 ### 1.2 Drag a handle
 
@@ -88,12 +88,12 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-449` | `POST` | Releasing the edge of a margin MUST write the page format once, that margin alone changed. | this spec section 3, the margins; `PROSE-UI-252` | `ambre_prose::ui::ruler::tests::a_margin_edge_writes_its_margin_once`; `ambre_prose::tests::chrome_ui::a_margin_edge_drag_hands_back_one_release` -- wasm tier | none | verified |
-| `PROSE-UI-450` | `FRAME` | An edge in motion MUST NOT touch the document: a dashed guide crosses the page, and a badge names the margin. | this spec section 3, the margins | `ambre_prose::tests::chrome_ui::a_margin_edge_drag_hands_back_one_release` -- wasm tier, the guide and the badge while the pointer is down, and no release before it lets go | none | verified |
-| `PROSE-UI-451` | `POST` | A released margin MUST stay on the sheet and leave a text column of 72 pt at least, across and down. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::a_margin_stays_on_the_sheet_and_leaves_a_column` | none | verified |
-| `PROSE-UI-452` | `POST` | A released margin MUST sit on the nearest quarter unit from the edge of the sheet; one that lands where it started MUST write nothing. | this spec section 3, the values of the ruler; `PROSE-UI-381` | `ambre_prose::ui::ruler::tests::a_margin_snaps_from_the_edge_of_the_sheet` | none | verified |
+| `PROSE-UI-470` | `POST` | Releasing the edge of a margin MUST write the page format once, that margin alone changed. | this spec section 3, the margins; `PROSE-UI-252` | `ambre_prose::ui::ruler::tests::a_margin_edge_writes_its_margin_once`; `ambre_prose::tests::chrome_ui::a_margin_edge_drag_hands_back_one_release` -- wasm tier | none | verified |
+| `PROSE-UI-471` | `FRAME` | An edge in motion MUST NOT touch the document: a dashed guide crosses the page, and a badge names the margin. | this spec section 3, the margins | `ambre_prose::tests::chrome_ui::a_margin_edge_drag_hands_back_one_release` -- wasm tier, the guide and the badge while the pointer is down, and no release before it lets go | none | verified |
+| `PROSE-UI-472` | `POST` | A released margin MUST stay on the sheet and leave a text column of 72 pt at least, across and down. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::a_margin_stays_on_the_sheet_and_leaves_a_column` | none | verified |
+| `PROSE-UI-473` | `POST` | A released margin MUST sit on the nearest quarter unit from the edge of the sheet; one that lands where it started MUST write nothing. | this spec section 3, the values of the ruler; `PROSE-UI-381` | `ambre_prose::ui::ruler::tests::a_margin_snaps_from_the_edge_of_the_sheet` | none | verified |
 
-**Frame:** `PROSE-UI-450`
+**Frame:** `PROSE-UI-471`
 
 * **Budget.** none of its own. A drag paints the handle and nothing else until release, the point
   of `PROSE-UI-063`. The frame it sits inside is the row of `ambre-spec-budgets.md section 2`, and
@@ -120,7 +120,7 @@ names the row each scenario rests on.
 | sets the left indent | sets the left indent of the same paragraph | one of the two values | the same paragraph on both screens | none -- `PROSE-FEAT-025` |
 | moves the caret into a quote | watches | nothing: a caret is local | Alice's handles at the quote's indents | none -- `PROSE-UI-064` |
 | drags a stop of the paragraph off the ruler | places a stop in the same paragraph | Bob's stop alone | the same stops on both screens | none -- `PROSE-151` |
-| drags the left margin of the ruler | watches | nothing, until she releases, then one page format | Alice's guide while she drags; the column narrower on both screens after | none -- `PROSE-UI-449`, `PROSE-UI-450` |
+| drags the left margin of the ruler | watches | nothing, until she releases, then one page format | Alice's guide while she drags; the column narrower on both screens after | none -- `PROSE-UI-470`, `PROSE-UI-471` |
 | shows the ruler on her laptop | works with no ruler | nothing: the choice is Alice's setting | the ruler for Alice on her laptop, none on her phone, and none for Bob | none -- `PROSE-UI-307`, `PROSE-UI-346` |
 
 ---
@@ -159,7 +159,7 @@ pub struct RulerState {
     pub indent_right:  PrintLength<Pt>,
     pub tab_stops:     Vec<TabStop>,
     /// Pages, or a flow: a flow shows no vertical ruler and no margin edge
-    /// (`PROSE-UI-448`).
+    /// (`PROSE-UI-469`).
     pub sheets:        RulerSheets,   // Pages | Flow
     pub canvas_height: Px<View>,
     /// The sheet in view, and its text body, from the canvas's corner.
@@ -198,28 +198,28 @@ its key counts from (`PROSE-UI-381`).
 one `SetTabStop` (`PROSE-UI-386` to `PROSE-UI-388`).
 
 **The margins.** Each edge of the column on a scale is the edge of a margin, where the shade meets
-the paper. A drag of it shows a guide across the page and a badge (`PROSE-UI-450`). The release
+the paper. A drag of it shows a guide across the page and a badge (`PROSE-UI-471`). The release
 writes the page format once, through the command of the margin field of the panel
-(`PROSE-UI-449`):
+(`PROSE-UI-470`):
 
-1. the margin snaps to the nearest quarter unit from the edge of the sheet (`PROSE-UI-452`);
-2. it stays on the sheet, short of a column of 72 pt (`PROSE-UI-451`);
+1. the margin snaps to the nearest quarter unit from the edge of the sheet (`PROSE-UI-473`);
+2. it stays on the sheet, short of a column of 72 pt (`PROSE-UI-472`);
 3. a release on the snapped value it started from writes nothing, so a click moves no margin.
 
 **A key wins over an edge.** A flush paragraph puts its keys on the left edge. Each key takes the
-press over its own shape, and the edge takes it above and below the keys (`PROSE-UI-445`). Word
+press over its own shape, and the edge takes it above and below the keys (`PROSE-UI-466`). Word
 reads the same edge in the gap between its keys. No hit area of a key runs past its shape onto a
-neighbour (`PROSE-UI-443`).
+neighbour (`PROSE-UI-464`).
 
 **The pointer.** Over a key the pointer stays the arrow, whose tip marks the value a drag takes.
-The key lights as the sign it moves (`PROSE-UI-442`). An edge shows the two-headed arrow of its
-band (`PROSE-UI-444`).
+The key lights as the sign it moves (`PROSE-UI-463`). An edge shows the two-headed arrow of its
+band (`PROSE-UI-465`).
 
 **The vertical ruler.** A second band runs down the left of the canvas, as Word and Google Docs draw
-it (`PROSE-UI-446`). It shows under the same toggle, counts from the top margin, and drags the top
+it (`PROSE-UI-467`). It shows under the same toggle, counts from the top margin, and drags the top
 and bottom margins from its edges. It measures the sheet that fills most of the canvas
-(`PROSE-UI-447`). A flow has no page to measure, so it shows none, and its edges do not drag
-(`PROSE-UI-448`).
+(`PROSE-UI-468`). A flow has no page to measure, so it shows none, and its edges do not drag
+(`PROSE-UI-469`).
 
 **A phone shows no ruler.** The phone of `research/mockups/shared-chrome.html` fits the page to
 the width and draws no ruler. The stylesheet hides the element under the phone width, and the
@@ -278,10 +278,10 @@ it names cites the reason the table gives. The section below holds the values of
 | Row | Value | Reason |
 | :--- | :--- | :--- |
 | `PROSE-UI-257` | a key has the face of the surface and an edge of the accent at 40 % over it, the accent under the pointer | a pale edge keeps the band quiet and still tells a key from the scale |
-| `PROSE-UI-442` | a key under the pointer takes the accent at 35 % over the surface, and the accent itself while it is dragged | the soft accent of the panel read as the face at rest on a key 16 px wide; a third of the accent reads at once in both themes |
-| `PROSE-UI-444` | an edge takes a press over 8 px, and shows a line of the accent 2 px wide under the pointer | 4 px on each side of the edge is the target of a splitter of the chrome |
-| `PROSE-UI-446` | a vertical band of 24 px | room for a figure of two digits, with no key to hold |
-| `PROSE-UI-451` | 72 pt of text column at least, across and down | one inch, room for a word at the default size and for several lines |
+| `PROSE-UI-463` | a key under the pointer takes the accent at 35 % over the surface, and the accent itself while it is dragged | the soft accent of the panel read as the face at rest on a key 16 px wide; a third of the accent reads at once in both themes |
+| `PROSE-UI-465` | an edge takes a press over 8 px, and shows a line of the accent 2 px wide under the pointer | 4 px on each side of the edge is the target of a splitter of the chrome |
+| `PROSE-UI-467` | a vertical band of 24 px | room for a figure of two digits, with no key to hold |
+| `PROSE-UI-472` | 72 pt of text column at least, across and down | one inch, room for a word at the default size and for several lines |
 | `PROSE-UI-376` | a figure each unit, a tick each half | the marks Word and Docs draw, dense enough to read a value and sparse enough to read the figures |
 | `PROSE-UI-380` | a stop is a bare accent glyph, its upright stroke on its value | the scale under it stays readable, and the stroke is the value |
 | `PROSE-UI-381` | a quarter unit | a quarter centimetre and a quarter inch are the steps Word snaps to |
@@ -302,10 +302,10 @@ it names cites the reason the table gives. The section below holds the values of
 | the ruler toggle of the status bar | the ruler hides or shows for this user on each of their devices, and nothing is written into the document (`PROSE-UI-284`, `PROSE-UI-307`) |
 | a caret move to another block | the keys and the stops jump to that block's values |
 | a zoom, or a horizontal scroll | the scale and the handles move with the page column |
-| the pointer over a handle | the pointer stays the arrow, and the handle takes the hover colour (`PROSE-UI-442`) |
-| the pointer over the edge of a margin | a two-headed arrow along the band, and the edge lights (`PROSE-UI-444`) |
-| a drag of the edge of a margin | a guide crosses the page and a badge names the margin; the release writes the page format once (`PROSE-UI-449`, `PROSE-UI-450`) |
-| a scroll down the column | the vertical ruler follows the sheet that fills most of the canvas (`PROSE-UI-447`) |
+| the pointer over a handle | the pointer stays the arrow, and the handle takes the hover colour (`PROSE-UI-463`) |
+| the pointer over the edge of a margin | a two-headed arrow along the band, and the edge lights (`PROSE-UI-465`) |
+| a drag of the edge of a margin | a guide crosses the page and a badge names the margin; the release writes the page format once (`PROSE-UI-470`, `PROSE-UI-471`) |
+| a scroll down the column | the vertical ruler follows the sheet that fills most of the canvas (`PROSE-UI-468`) |
 
 **The look.** The band lies on the ground beside the page, and its paper is the sheet: the two
 margins shaded, the column in the surface. A key is a pointed shape whose tip is its value, with the
@@ -339,7 +339,7 @@ are not respecified here (`ambre-spec-chrome.md`).
   differ.
 * **No pageless view is built.** `meta/pageless` is declared and unbuilt
   (`features/ambre-spec-prose-viewport.md section 5`). A pageless view would show no vertical
-  ruler, as a flow shows none (`PROSE-UI-448`).
+  ruler, as a flow shows none (`PROSE-UI-469`).
 * **The keyboard reaches no edge.** The margin fields of the context panel set the same values.
 * **A leader is set off the ruler.** A stop placed on the ruler has none, and a file brings the
   others. No control of the panel sets one yet.
