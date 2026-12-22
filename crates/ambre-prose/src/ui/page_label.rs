@@ -28,10 +28,18 @@ pub struct PageLabel {
 }
 
 impl PageLabel {
-    /// The words of the label in the interface language: `Page 3 of 12`.
-    /// The page never reads past the count.
+    /// What the label shows: the bare number of the page, `3`, discreet
+    /// beside the page (`PROSE-UI-428`). It never reads past the count.
     #[must_use]
     pub fn text(&self) -> String {
+        let count = self.count.get().max(1);
+        self.page.number().get().min(count).to_string()
+    }
+
+    /// What a screen reader hears, in the interface language: `Page 3 of
+    /// 12` (`PROSE-UI-429`).
+    #[must_use]
+    pub fn spoken(&self) -> String {
         let count = self.count.get().max(1);
         let on = self.page.number().get().min(count);
         ambre_commands::trf!("Page {} of {}", "Page {} sur {}", on, count)

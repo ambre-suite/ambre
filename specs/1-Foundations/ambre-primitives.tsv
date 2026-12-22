@@ -2052,7 +2052,8 @@ ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_own
 ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_registered() | ret | bool	generic	whether a command may write a mark under this key
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | Counters.0 | field | [u32;LEVELS]	newtype-inner	newtype inner field
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | LEVELS | const | usize	local	the length of the constant array of heading levels, which sizes the private counters
-ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::text() | ret | String	free-text	a display label: the words that name the page in view out of the page count, in the interface language
+ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::spoken() | ret | String	free-text	a display label: the words a screen reader hears, the page in view out of the page count, in the interface language
+ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::text() | ret | String	free-text	a display label: the bare number of the page in view, as the label shows it
 ambre-prose | src/ui/probe.rs | crate::ui::probe | lays_out() | ret | bool	generic	whether an event lays the document out again, when a moved caret can first be drawn
 ambre-prose | src/logic/document/style.rs | crate::logic::document::style | heading_scale() | ret | f32	math	a scalar multiplier: the scale a heading level is drawn at, local to the cascade
 ambre-prose | src/logic/document/suggest.rs | crate::logic::document::suggest | of_key(key) | param | &str	foreign-api	a mark key as the Loro attribute map yields it, parsed with no copy

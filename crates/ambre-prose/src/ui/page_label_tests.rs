@@ -76,7 +76,7 @@ fn the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas() {
 }
 
 /// `PROSE-UI-428`: while the sheets stand apart, the label names the page
-/// in view out of the page count. It follows a scroll and a caret move.
+/// in view by its bare number. It follows a scroll and a caret move.
 /// Hidden page breaks, a canvas that reads a flow and a view with no
 /// layout show none.
 #[test]
@@ -85,7 +85,12 @@ fn the_label_names_the_page_in_view_while_the_sheets_stand_apart() {
     let mut ui = pages();
     let count = ui.column.page_count.get();
     let label = ui.page_label().expect("a label");
-    assert_eq!(label.text(), format!("Page 1 of {count}"));
+    assert_eq!(label.text(), "1", "the bare number");
+    assert_eq!(
+        label.spoken(),
+        format!("Page 1 of {count}"),
+        "what is heard"
+    );
     assert_eq!(
         (label.canvas_width, label.canvas_height),
         (Px::<View>::new(1200.0), Px::<View>::new(900.0)),
@@ -94,12 +99,12 @@ fn the_label_names_the_page_in_view_while_the_sheets_stand_apart() {
 
     ui.viewport.scroll_y = ui.column.page_top_y(Pos::<Page>::new(2));
     let text = ui.page_label().map(|label| label.text());
-    assert_eq!(text, Some(format!("Page 3 of {count}")), "a scroll");
+    assert_eq!(text.as_deref(), Some("3"), "a scroll");
     caret_low_on(&mut ui, 1);
     let (top, _) = ui.caret_span().expect("a caret");
     ui.viewport.scroll_y = top - Px::<Doc>::new(10.0);
     let text = ui.page_label().map(|label| label.text());
-    assert_eq!(text, Some(format!("Page 2 of {count}")), "a caret move");
+    assert_eq!(text.as_deref(), Some("2"), "a caret move");
 
     let _ = ui.set_page_breaks(PageBreaks::Hidden);
     assert_eq!(ui.page_label(), None, "the sheets touch");

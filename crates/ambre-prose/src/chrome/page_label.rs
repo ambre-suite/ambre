@@ -6,13 +6,14 @@ use leptos::prelude::*;
 use super::scroll_bar::BAR_WIDTH;
 use super::signals::ProseSignals;
 
-/// The page in view out of the page count, over the bottom right corner of
+/// The bare number of the page in view, over the bottom right corner of
 /// the canvas, left of the scroll bar (`PROSE-UI-428`).
 ///
 /// It renders the label the view published, outside the document: it homes
-/// no command and the pointer passes through it. It is a polite status, and
-/// its text is a memo, so a screen reader hears it when the page changes
-/// alone (`PROSE-UI-429`).
+/// no command and the pointer passes through it. The number is hidden from
+/// a screen reader, which hears the page out of the count instead. That
+/// polite status is a memo, so it is heard when the page changes alone
+/// (`PROSE-UI-429`).
 #[component]
 pub fn ProsePageLabel(signals: ProseSignals) -> impl IntoView {
     let shown = Memo::new(move |_| signals.page_label.with(Option::is_some));
@@ -20,6 +21,14 @@ pub fn ProsePageLabel(signals: ProseSignals) -> impl IntoView {
         signals
             .page_label
             .with(|label| label.as_ref().map(|label| label.text()).unwrap_or_default())
+    });
+    let spoken = Memo::new(move |_| {
+        signals.page_label.with(|label| {
+            label
+                .as_ref()
+                .map(|label| label.spoken())
+                .unwrap_or_default()
+        })
     });
     let corner = move || {
         let origin = signals.canvas_origin.get();
@@ -37,14 +46,16 @@ pub fn ProsePageLabel(signals: ProseSignals) -> impl IntoView {
             view! {
                 <div
                     class="ambre-prose-page-label"
-                    role="status"
-                    aria-live="polite"
-                    aria-atomic="true"
                     style:position="fixed"
                     style:left=move || px(corner().0)
                     style:top=move || px(corner().1)
                 >
-                    {move || text.get()}
+                    <span class="ambre-prose-page-number" aria-hidden="true">
+                        {move || text.get()}
+                    </span>
+                    <span class="ambre-a11y-live" role="status" aria-live="polite" aria-atomic="true">
+                        {move || spoken.get()}
+                    </span>
                 </div>
             }
         })
