@@ -34,7 +34,20 @@ A job that runs both caches `target/` through `cache-directories`, with
 cleans the target of each workspace before it saves, even under
 `cache-targets: false`, and finds nothing to clean there.
 
-Run: `just ci-cache pin-std`, `just ci-cache prune`.
+Two more subcommands keep the entries shared and within the free cache of
+GitHub, 10 GB per repository, where an entry unread for seven days goes:
+
+* `keep-pinned` removes each toolchain of rustup but the pinned one.
+  `rust-cache` hashes every installed toolchain into its key, and a runner
+  image that ships another stable Rust than the others changed the key of one
+  job alone (2026-12-02). Run it before `rust-cache`, on a runner alone.
+* `check` reads `.github/workflows/ci.yml` and holds `ARCH-144`: each
+  `rust-cache` step names a family by `shared-key`, after a `keep-pinned`
+  step; one step writes each family; a job of the nightly schedule reads each
+  family; and the workflow sets `CARGO_PROFILE_DEV_DEBUG` to `0`.
+
+Run: `just ci-cache pin-std`, `just ci-cache prune`, `just ci-cache keep-pinned`,
+`just ci-cache check`.
 """
 
 from __future__ import annotations
@@ -45,6 +58,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -155,6 +170,182 @@ def prune(target: Path, workspace: set[str]) -> int:
     return count
 
 
+def size_of(tree: Path) -> int:
+    """The bytes of every file under `tree`, links not followed."""
+    return sum(p.lstat().st_size for p in tree.rglob("*") if p.is_file() and not p.is_symlink())
+
+
+def pinned_channel() -> str:
+    """The channel `rust-toolchain.toml` pins, such as `nightly-2026-11-11`."""
+    with (ROOT / "rust-toolchain.toml").open("rb") as f:
+        return tomllib.load(f)["toolchain"]["channel"]
+
+
+def strays(toolchains: Path, channel: str) -> list[Path]:
+    """Each toolchain directory under `toolchains` that is not the pinned one.
+
+    rustup names a toolchain by its channel and its host triple, such as
+    `nightly-2026-11-11-x86_64-unknown-linux-gnu`."""
+    if not toolchains.is_dir():
+        return []
+    return sorted(p for p in toolchains.iterdir() if not p.name.startswith(f"{channel}-"))
+
+
+# The workflow `check` reads, and the key of each `rust-cache` step it holds.
+WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+RUST_CACHE = re.compile(r"^\s*(- )?uses:\s*Swatinem/rust-cache@")
+KEEP_PINNED = "just ci-cache keep-pinned"
+DEBUG_VAR = "CARGO_PROFILE_DEV_DEBUG"
+JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
+ENTRY = re.compile(r"^(\s*)(- )?([A-Za-z0-9_.-]+):\s*(.*)$")
+
+
+@dataclass(frozen=True)
+class CacheStep:
+    """One `rust-cache` step: its job, its line, and the inputs the rule reads."""
+
+    job: str
+    line: int
+    shared_key: str | None
+    key: str | None
+    save_if: str | None
+    after_keep_pinned: bool
+    on_schedule: bool
+
+
+def bare(value: str) -> str:
+    """A YAML scalar without its trailing comment and its quotes."""
+    return re.sub(r"\s+#.*$", "", value).strip().strip("\"'")
+
+
+def block(lines: list[str], head: int) -> list[str]:
+    """The lines under line `head`: down to the next line, not blank and not a
+    comment, at the column of `head` or less."""
+    column = len(lines[head]) - len(lines[head].lstrip())
+    out = []
+    for line in lines[head + 1:]:
+        if line.strip() and not line.lstrip().startswith("#") \
+                and len(line) - len(line.lstrip()) <= column:
+            break
+        out.append(line)
+    return out
+
+
+def runs_on_schedule(condition: str | None) -> bool:
+    """Whether a job of the given `if` runs on the nightly schedule. A job with
+    no condition runs on every event; the lanes spell the others."""
+    if condition is None:
+        return True
+    return "!= 'push'" in condition or "== 'schedule'" in condition
+
+
+def job_condition(body: list[str]) -> str | None:
+    """The job-level `if` of a job, its folded lines joined."""
+    for index, line in enumerate(body):
+        found = ENTRY.match(line)
+        if found and found.group(1) == "    " and found.group(3) == "if":
+            rest = [part.strip() for part in block(body, index)]
+            return " ".join([bare(found.group(4)), *rest]).strip()
+    return None
+
+
+def cache_steps(text: str) -> list[CacheStep]:
+    """Each `rust-cache` step of the workflow, job by job."""
+    lines = text.splitlines()
+    jobs = next((i for i, line in enumerate(lines) if line.rstrip() == "jobs:"), None)
+    if jobs is None:
+        return []
+    out = []
+    for head in range(jobs + 1, len(lines)):
+        found = JOB.match(lines[head])
+        if not found:
+            continue
+        body = block(lines, head)
+        condition = job_condition(body)
+        kept = False
+        for index, line in enumerate(body):
+            if line.lstrip().startswith("#"):
+                continue
+            if KEEP_PINNED in line:
+                kept = True
+            if not RUST_CACHE.match(line):
+                continue
+            inputs = {}
+            for other in step_body(body, index):
+                entry = ENTRY.match(other)
+                if entry and not other.lstrip().startswith("#"):
+                    inputs[entry.group(3)] = bare(entry.group(4))
+            out.append(CacheStep(
+                job=found.group(1),
+                line=head + 2 + index,
+                shared_key=inputs.get("shared-key"),
+                key=inputs.get("key"),
+                save_if=inputs.get("save-if"),
+                after_keep_pinned=kept,
+                on_schedule=runs_on_schedule(condition),
+            ))
+    return out
+
+
+def step_body(body: list[str], index: int) -> list[str]:
+    """The lines of the list item that holds line `index`, from its dash down."""
+    head = index
+    while head > 0 and not body[head].lstrip().startswith("- "):
+        head -= 1
+    dash = len(body[head]) - len(body[head].lstrip())
+    out = [body[head].replace("- ", "  ", 1)]
+    for line in body[head + 1:]:
+        if line.strip() and not line.lstrip().startswith("#") \
+                and len(line) - len(line.lstrip()) <= dash:
+            break
+        out.append(line)
+    return out
+
+
+def debug_off(text: str) -> bool:
+    """Whether the top-level `env` of the workflow sets `CARGO_PROFILE_DEV_DEBUG` to 0."""
+    lines = text.splitlines()
+    for head, line in enumerate(lines):
+        if line.rstrip() == "env:":
+            for other in block(lines, head):
+                entry = ENTRY.match(other)
+                if entry and entry.group(3) == DEBUG_VAR:
+                    return bare(entry.group(4)) in {"0", "false"}
+    return False
+
+
+def breaches(text: str) -> list[str]:
+    """Each breach of `ARCH-144` in the text of the workflow."""
+    steps = cache_steps(text)
+    out = [] if steps else ["no `rust-cache` step read"]
+    families: dict[str, list[CacheStep]] = {}
+    for step in steps:
+        where = f"ci.yml:{step.line} ({step.job})"
+        if step.key is not None:
+            out.append(f"{where}: `key` adds the job id to the cache key, so no other job "
+                       "reads the entry: name the family with `shared-key` alone")
+        if step.shared_key is None:
+            if step.key is None:
+                out.append(f"{where}: no `shared-key`")
+            continue
+        if not step.after_keep_pinned:
+            out.append(f"{where}: no `{KEEP_PINNED}` step before `rust-cache`, so a "
+                       "toolchain of the runner image enters the key")
+        families.setdefault(step.shared_key, []).append(step)
+    for family, members in sorted(families.items()):
+        writers = [s.job for s in members if s.save_if != "false"]
+        if len(writers) != 1:
+            out.append(f"family `{family}`: {len(writers)} writing steps ({', '.join(writers)}), "
+                       "one expected; a reader sets `save-if: false`")
+        if not any(s.on_schedule for s in members):
+            out.append(f"family `{family}`: no job of the nightly schedule reads it, so the "
+                       "entry goes after seven days unread")
+    if not debug_off(text):
+        out.append(f"the top-level `env` sets no `{DEBUG_VAR}: '0'`, so the dev and test "
+                   "profiles write debug info into every entry")
+    return out
+
+
 def metadata(workspace: Path) -> dict:
     """`cargo metadata` of the workspace's own packages."""
     out = subprocess.run(
@@ -180,9 +371,27 @@ def main(argv: list[str]) -> int:
             print(f"ci-cache: no {target}, nothing to prune")
             return 0
         removed = prune(target, workspace_names(meta))
-        print(f"ci-cache: {removed} workspace entries removed from {target}")
+        kept = size_of(target) // (1024 * 1024)
+        print(f"ci-cache: {removed} workspace entries removed from {target}, {kept} MiB kept")
         return 0
-    print("usage: ci_cache.py pin-std | prune [workspace]", file=sys.stderr)
+    if argv == ["keep-pinned"]:
+        if os.environ.get("GITHUB_ACTIONS") != "true":
+            raise SystemExit("ci-cache keep-pinned: removes toolchains, so it runs on a runner alone")
+        home = Path(os.environ.get("RUSTUP_HOME", Path.home() / ".rustup"))
+        gone = strays(home / "toolchains", pinned_channel())
+        for path in gone:
+            remove(path)
+        print(f"ci-cache: {len(gone)} toolchains removed: {[p.name for p in gone]}")
+        return 0
+    if argv == ["check"]:
+        errors = breaches(WORKFLOW.read_text(encoding="utf-8"))
+        if errors:
+            print("\n".join(errors), file=sys.stderr)
+            print(f"ci-cache check: {len(errors)} breach(es) of ARCH-144", file=sys.stderr)
+            return 1
+        print("ci-cache check: each Rust cache is shared, read nightly, and free of debug info")
+        return 0
+    print("usage: ci_cache.py pin-std | prune [workspace] | keep-pinned | check", file=sys.stderr)
     return 2
 
 

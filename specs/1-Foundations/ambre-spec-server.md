@@ -90,6 +90,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 | `SRV-403` | `INV` | A release MUST push, beside the chart it publishes, a signed provenance attestation of the digest of that chart. | this spec section 3; `SRV-354` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, fails a job that pushes a chart with `helm push` from a step with no id, or with no attestation of the digest that step writes to its outputs, and a job that pushes one without both signing scopes. The `ChartAttestation` tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 | `SRV-404` | `INV` | A release MUST NOT publish from a commit that `main` does not hold. | this spec section 3; `SRV-308` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, fails a release with no job that runs `git merge-base --is-ancestor` on the commit against `main`, and each job that waits for no such job. The `Publishing` tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 | `SRV-405` | `INV` | Each job of a release that writes the release or the registry MUST run under the environment `release`. | this spec section 3; `SRV-404` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, fails a job of `release.yml` that holds `contents` or `packages` write outside that environment. The `Publishing` tests of `scripts/test_image_provenance.py` plant each one | none | verified |
+| `SRV-450` | `INV` | A release MUST install the chart it pushed from the registry, on a cluster of its own, after the attestation of that chart and of each image verifies. | this spec section 3; `SRV-356`, `SRV-403` | ci-gate -- `scripts/image_provenance.py`, run by `just image-provenance` in the CI `lint` job, fails a release with no job after the `chart` job that runs `just chart-test-registry`, a job of it that fetches no `ambre-chart.txt`, and a recipe that installs before `chart-pull`, installs another chart than its archive, pulls the chart itself or loads an image into kind. `chart-pull` fails when `helm pull` reports a digest other than the verified one. The `RegistryInstall` tests of `scripts/test_image_provenance.py` plant each one | none | verified |
 
 ### 1.2 A request is classified and limited
 
@@ -297,7 +298,7 @@ install, unset unless the operator sets it.
   draws. `SRV-001` keeps the payload out of the process and the logs, and `SRV-012` refuses the
   relay the ability to open one. `SRV-005` keeps the routing metadata behind the membership check,
   and `SRV-096` keeps a store's words out of an answer.
-* **Verification.** 200 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
+* **Verification.** 201 `verified`, 1 `human-review`, 7 `unimplemented`. A request test drives what
   holds: the roles, the rank clamps, the signature gate, the error mapping, the origin list and the
   delete. No log line can name the payload type. A deployment's isolation is read by hand.
 ---
@@ -783,6 +784,12 @@ with `scripts/image_provenance.py verify`.
 installs the chart from the registry, so a chart replaced there would name other digests (audit
 `W619`). The chart job attests the digest that `helm push` reports, and the release lists it in
 `ambre-chart.txt`. An operator verifies that line with the images.
+
+**The release installs what it pushed** (`SRV-450`). The chart test installs the chart of the tree,
+since the chart push waits for it. Once pushed, the job `chart-test-release` installs that chart
+from the registry, as an operator does. It verifies the images and the chart first, then checks
+that `helm pull` served the attested digest. The node of its cluster pulls each image from the
+registry by the digest the chart pins.
 
 **A release publishes a commit of `main` alone** (`SRV-404`). A tag on a commit no review saw would
 otherwise publish images whose attestation verifies (audit `W620`). The first job refuses a commit

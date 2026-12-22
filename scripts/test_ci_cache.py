@@ -14,6 +14,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -139,6 +140,118 @@ class Pin(unittest.TestCase):
     def test_a_missing_tree_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):
             ci_cache.pin(Path(tmp) / "absent")
+
+
+WORKFLOW = """\
+env:
+  CACHE_WRITE: x
+  CARGO_PROFILE_DEV_DEBUG: '0'
+
+jobs:
+  test-native:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
+      - uses: Swatinem/rust-cache@0123 # v2
+        with:
+          shared-key: host-test
+          save-if: ${{ env.CACHE_WRITE == 'true' }}
+  test-sim:
+    steps:
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
+      - uses: Swatinem/rust-cache@0123 # v2
+        with:
+          shared-key: host-test
+          save-if: false
+  mutants-diff:
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Keep the pinned toolchain alone
+        run: just ci-cache keep-pinned
+      - uses: Swatinem/rust-cache@0123 # v2
+        with:
+          shared-key: host-test
+          save-if: false
+"""
+
+
+class Check(unittest.TestCase):
+    def test_the_shared_workflow_passes(self) -> None:
+        self.assertEqual(ci_cache.breaches(WORKFLOW), [])
+
+    def test_the_workflow_of_the_repository_passes(self) -> None:
+        self.assertEqual(ci_cache.breaches(ci_cache.WORKFLOW.read_text(encoding="utf-8")), [])
+
+    def test_a_job_key_is_refused(self) -> None:
+        text = WORKFLOW.replace("shared-key: host-test\n          save-if: false",
+                                "key: test-sim\n          save-if: false", 1)
+        self.assertTrue(any("`key` adds the job id" in b for b in ci_cache.breaches(text)))
+
+    def test_two_writers_of_one_family_are_refused(self) -> None:
+        text = WORKFLOW.replace("save-if: false", "save-if: true", 1)
+        self.assertTrue(any("2 writing steps" in b for b in ci_cache.breaches(text)))
+
+    def test_a_family_with_no_writer_is_refused(self) -> None:
+        text = WORKFLOW.replace("save-if: ${{ env.CACHE_WRITE == 'true' }}", "save-if: false")
+        self.assertTrue(any("0 writing steps" in b for b in ci_cache.breaches(text)))
+
+    def test_a_family_no_nightly_job_reads_is_refused(self) -> None:
+        text = WORKFLOW.replace("  test-native:\n", "  test-native:\n    if: github.event_name == 'pull_request'\n")
+        text = text.replace("  test-sim:\n", "  test-sim:\n    if: github.event_name == 'pull_request'\n")
+        self.assertTrue(any("no job of the nightly schedule" in b for b in ci_cache.breaches(text)))
+
+    def test_a_folded_condition_that_admits_the_schedule_passes(self) -> None:
+        self.assertTrue(ci_cache.runs_on_schedule(
+            "always() && (github.event_name != 'push' || github.ref == 'refs/heads/main')"))
+        self.assertTrue(ci_cache.runs_on_schedule("github.event_name == 'schedule'"))
+        self.assertFalse(ci_cache.runs_on_schedule("github.event_name == 'pull_request'"))
+
+    def test_a_cache_before_keep_pinned_is_refused(self) -> None:
+        text = WORKFLOW.replace("        run: just ci-cache keep-pinned\n", "        run: true\n", 1)
+        self.assertTrue(any("keep-pinned" in b for b in ci_cache.breaches(text)))
+
+    def test_debug_info_left_on_is_refused(self) -> None:
+        text = WORKFLOW.replace("  CARGO_PROFILE_DEV_DEBUG: '0'\n", "")
+        self.assertTrue(any("CARGO_PROFILE_DEV_DEBUG" in b for b in ci_cache.breaches(text)))
+
+    def test_a_workflow_with_no_cache_is_refused(self) -> None:
+        self.assertEqual(ci_cache.breaches("jobs:\n  a:\n    steps: []\n")[0],
+                         "no `rust-cache` step read")
+
+
+class KeepPinned(unittest.TestCase):
+    def test_every_toolchain_but_the_pinned_one_is_a_stray(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("nightly-2026-11-11-x86_64-unknown-linux-gnu",
+                         "stable-x86_64-unknown-linux-gnu",
+                         "nightly-2026-11-110-x86_64-unknown-linux-gnu"):
+                (root / name).mkdir()
+            strays = [p.name for p in ci_cache.strays(root, "nightly-2026-11-11")]
+            self.assertEqual(strays, ["nightly-2026-11-110-x86_64-unknown-linux-gnu",
+                                      "stable-x86_64-unknown-linux-gnu"])
+
+    def test_no_toolchain_directory_reads_no_stray(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(ci_cache.strays(Path(tmp) / "absent", "nightly"), [])
+
+    def test_off_a_runner_nothing_is_removed(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k != "GITHUB_ACTIONS"}
+        with unittest.mock.patch.dict(os.environ, env, clear=True), \
+                self.assertRaises(SystemExit):
+            ci_cache.main(["keep-pinned"])
+
+
+class Size(unittest.TestCase):
+    def test_the_bytes_of_every_file_are_summed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a").write_bytes(b"123")
+            (root / "d").mkdir()
+            (root / "d" / "b").write_bytes(b"45")
+            self.assertEqual(ci_cache.size_of(root), 5)
 
 
 if __name__ == "__main__":

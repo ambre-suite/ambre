@@ -1207,3 +1207,90 @@ fn contextual_spacing_drops_the_space_between_paragraphs_of_one_style() {
         ]
     );
 }
+
+/// The marker each numbered level of `levels` reads as, its level text
+/// written into a numbering part, and the report of the read.
+fn list_markers(levels: &[&str]) -> (Vec<Option<ambre_docx::model::MarkerText>>, WordReport) {
+    let mut numbering = String::from(
+        "<w:numbering xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">",
+    );
+    let mut body = String::new();
+    for (at, text) in levels.iter().enumerate() {
+        let _ = write!(
+            numbering,
+            "<w:abstractNum w:abstractNumId=\"{at}\"><w:lvl w:ilvl=\"0\"><w:numFmt w:val=\"decimal\"/>\
+             <w:lvlText w:val=\"{text}\"/></w:lvl></w:abstractNum>"
+        );
+        let _ = write!(
+            body,
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"{}\"/></w:numPr></w:pPr>\
+             <w:r><w:t>item</w:t></w:r></w:p>",
+            at + 1
+        );
+    }
+    for at in 0..levels.len() {
+        let _ = write!(
+            numbering,
+            "<w:num w:numId=\"{}\"><w:abstractNumId w:val=\"{at}\"/></w:num>",
+            at + 1
+        );
+    }
+    numbering.push_str("</w:numbering>");
+    let bytes = package_with(&body, |writer| {
+        writer.relate(
+            &part("word/document.xml"),
+            rel::NUMBERING,
+            RelTarget::Part(part("word/numbering.xml")),
+        );
+        writer.part(
+            part("word/numbering.xml"),
+            None,
+            Payload::new(numbering.into_bytes()),
+        );
+    });
+    let decoded = read(&bytes).expect("reads");
+    let markers = paragraphs(&decoded.document.body)
+        .iter()
+        .map(|p| p.list.expect("a list item").marker)
+        .collect();
+    (markers, decoded.report)
+}
+
+/// `PROSE-FEAT-378`: a Word level text of one number between one
+/// character at most on each side is carried, as `%1-` and `(%1)`. Any
+/// other, as `%1.%2.`, draws the plain marker and is named approximated.
+#[test]
+fn a_word_marker_is_carried_or_named_approximated() {
+    use ambre_docx::model::MarkerText;
+    let (markers, report) = list_markers(&["%1-", "(%1)", "%1."]);
+    assert_eq!(
+        markers,
+        vec![
+            Some(MarkerText {
+                before: None,
+                after: Some('-'),
+            }),
+            Some(MarkerText {
+                before: Some('('),
+                after: Some(')'),
+            }),
+            None,
+        ]
+    );
+    assert_eq!(
+        report
+            .count(WordConstruct::ListFormat, Outcome::Approximated)
+            .get(),
+        0,
+        "a carried marker is no loss"
+    );
+    let (markers, report) = list_markers(&["%1.%2.", "Step %1"]);
+    assert_eq!(markers, vec![None, None], "the plain marker stands in");
+    assert!(
+        report
+            .count(WordConstruct::ListFormat, Outcome::Approximated)
+            .get()
+            > 0,
+        "the report names the marker it approximated"
+    );
+}

@@ -735,7 +735,13 @@ fn cell_menu_has_clipboard_and_merge() {
     let entries =
         chrome::context_entries_for(chrome::CtxScope::Cell, chrome::SheetFilter::Unfiltered);
     let cmds = item_commands(&entries);
-    for expected in [chrome::CUT, chrome::COPY, chrome::PASTE, chrome::MERGE] {
+    for expected in [
+        chrome::CUT,
+        chrome::COPY,
+        chrome::PASTE,
+        chrome::PASTE_PLAIN,
+        chrome::MERGE,
+    ] {
         assert!(cmds.contains(&expected), "cell menu must list {expected:?}");
     }
     assert!(

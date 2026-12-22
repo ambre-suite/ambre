@@ -457,6 +457,23 @@ fn two_peers_appending_to_one_list_draw_the_same_ordinals() {
     assert_eq!(ordinals(&alice), ordinals(&bob));
     // Both items landed, and they are numbered one after the other.
     assert_eq!(ordinals(&alice), vec![None, Some(1), Some(2)]);
+    // The layout of each peer draws the same number on each item.
+    for state in [&mut alice, &mut bob] {
+        state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    }
+    let drawn = |state: &mut ProseState| {
+        let mut markers: Vec<_> = state.shaped_layout().markers.into_iter().collect();
+        markers.sort_by_key(|(id, _)| format!("{id:?}"));
+        markers
+            .into_iter()
+            .map(|(id, (text, _))| (id, text))
+            .collect::<Vec<_>>()
+    };
+    let (on_alice, on_bob) = (drawn(&mut alice), drawn(&mut bob));
+    assert_eq!(on_alice, on_bob);
+    let mut texts: Vec<_> = on_alice.into_iter().map(|(_, text)| text).collect();
+    texts.sort();
+    assert_eq!(texts, ["1.", "2."]);
 }
 
 /// The ordinal of every live root block, in document order.

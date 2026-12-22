@@ -217,7 +217,7 @@ fn the_keymap_binds_both_redo_chords() {
     assert_eq!(keymap.resolve(KeyBinding::primary(KeyChar::Y)), Some(REDO));
 }
 
-/// The three clipboard intents are described under the shared identities
+/// The four clipboard intents are described under the shared identities
 /// and announce the shared chords, the modern one and the legacy one. A
 /// copy is therefore one command in every application (`UI-THREAD-011`).
 #[test]
@@ -226,20 +226,28 @@ fn the_clipboard_intents_carry_the_shared_identity() {
         (shared::CUT, shared::CUT_CHORDS),
         (shared::COPY, shared::COPY_CHORDS),
         (shared::PASTE, shared::PASTE_CHORDS),
+        (shared::PASTE_PLAIN, shared::PASTE_PLAIN_CHORDS),
     ] {
         let cmd = ambre_commands::find(COMMANDS, id).expect("described");
         assert_eq!(cmd.keybindings, chords, "{id:?} announces both chords");
     }
-    // The identities Trame's surfaces name are those same three.
+    // The identities Trame's surfaces name are those same four.
     assert_eq!(
-        [CUT, COPY, PASTE],
-        [shared::CUT, shared::COPY, shared::PASTE]
+        [CUT, COPY, PASTE, PASTE_PLAIN],
+        [
+            shared::CUT,
+            shared::COPY,
+            shared::PASTE,
+            shared::PASTE_PLAIN
+        ]
     );
 }
 
-/// The four clipboard chords reach no command: the browser raises `cut`,
-/// `copy` and `paste` itself, on the modern and the legacy chords alike. A
-/// second decoder here would double-handle them (`UI-THREAD-011`).
+/// The clipboard chords reach no command: the browser raises `cut`, `copy`
+/// and `paste` itself, on the modern and the legacy chords alike. A second
+/// decoder here would double-handle them (`UI-THREAD-011`). The plain-paste
+/// chord rides the same `paste` event, so a bound chord would eat it
+/// (`TRAME-UI-174`).
 #[test]
 fn the_keymap_binds_no_clipboard_chord() {
     let mut keymap = Keymap::new();
@@ -248,6 +256,7 @@ fn the_keymap_binds_no_clipboard_chord() {
         .iter()
         .chain(shared::COPY_CHORDS)
         .chain(shared::PASTE_CHORDS)
+        .chain(shared::PASTE_PLAIN_CHORDS)
     {
         assert_eq!(
             keymap.resolve(*chord),
@@ -292,6 +301,7 @@ fn the_cell_menu_lists_the_rows_of_the_mockup() {
             C(CUT),
             C(COPY),
             C(PASTE),
+            C(PASTE_PLAIN),
             S,
             C(INSERT_ROW_ABOVE),
             C(INSERT_ROW_BELOW),
