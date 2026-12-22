@@ -18,64 +18,64 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-380` | `INV` | A selection of cells MUST NOT be written to the document. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-381` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-382` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-383` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-413` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-414` | `OBS` | Over a selection of cells, the panel MUST show Cell and Rows and columns, open, then Table, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-415` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-416` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-417` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-418` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-419` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-420` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-421` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-422` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-423` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-424` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-IO-173` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-IO-174` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-IO-175` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-IO-176` | `IO` | A Word or OpenDocument export then import MUST return the place of a table on the page. | this spec section 3, Word and ODF | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-IO-178` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-IO-179` | `IO` | A border line that Prose cannot draw MUST land as a solid line of its width. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-425` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-426` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-427` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-428` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-UI-429` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-380` | `INV` | A selection of cells MUST NOT be written to the document. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-381` | `INV` | A selection of cells MUST be a rectangle of the grid, grown to hold each merged region it touches. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-382` | `CONC` | Two peers that draw one edge of one cell at the same moment MUST end on the width, the line and the colour of one write, never a blend. | this spec section 3, the stored edge; `2-Trame/features/ambre-spec-trame-cell-styles.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-383` | `INV` | An edge that stores no line of its own MUST read as a solid line of its stored width and the stored colour of the cell. | this spec section 3, the stored edge; `ambre-spec-prose-schema.md section 3` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-413` | `OBS` | With the caret in a cell, the panel MUST show the sections of a caret, then Cell, then Rows and columns and Table, folded, then Page, folded. | this spec section 4, the panel; `PROSE-UI-309`; `PROSE-UI-310` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-414` | `OBS` | Over a selection of cells, the panel MUST show Cell and Rows and columns, open, then Table, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-415` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-416` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-417` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-418` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-419` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-420` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-421` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-422` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-423` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-424` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-173` | `IO` | A Word export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-174` | `IO` | An OpenDocument export then import MUST return each edge of a cell with its width, its line and its colour. | this spec section 3, Word and ODF; `PROSE-IO-156` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-175` | `IO` | A Word or OpenDocument export then import MUST return the header rows of a table. | this spec section 3, Word and ODF | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-176` | `IO` | A Word or OpenDocument export then import MUST return the place of a table on the page. | this spec section 3, Word and ODF | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-177` | `IO` | A Word or OpenDocument export MUST write the height a row keeps at least, as an import reads it. | this spec section 3, Word and ODF; `PROSE-IO-171` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-178` | `IO` | A Word table style MUST land as the direct format of each cell it reaches. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-IO-179` | `IO` | A border line that Prose cannot draw MUST land as a solid line of its width. | this spec section 3, Word and ODF; `PROSE-IO-004` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-425` | `OBS` | The table entry of the creation bar MUST open a grid of 10 columns by 8 rows that shades the size under the pointer and names it. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-426` | `OBS` | The slash item and the palette entry of a table MUST open the same picker, under the caret. | this spec section 4, the size picker; `CHROME-573` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-427` | `OBS` | Under the grid, the picker MUST offer a row count and a column count as two steppers, then Insert. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-428` | `OBS` | On a phone, the picker MUST show the two steppers and Insert, with no grid. | this spec section 4, the phone; `CHROME-165` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-429` | `OBS` | With the caret in a cell, the table entry MUST show disabled, its tooltip saying that a cell holds no table. | this spec section 4, the size picker; `PROSE-040` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.2 Insert a table of a chosen size
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-384` | `POST` | A pick MUST insert a table of that many rows and columns after the block of the caret. | this spec section 3; `CHROME-254` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-385` | `POST` | A new table MUST fill the width of the text column, every column one share of it. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-386` | `POST` | The caret MUST land in the first cell of the new table. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-387` | `FAIL` | Given more than 64 columns or more than 1 000 rows, the picker MUST refuse the size, name the bound and write nothing. | this spec section 3, the bounds; `PROSE-UI-240` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-388` | `FRAME` | An insert MUST NOT change a block outside the new table. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-384` | `POST` | A pick MUST insert a table of that many rows and columns after the block of the caret. | this spec section 3; `CHROME-254` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-385` | `POST` | A new table MUST fill the width of the text column, every column one share of it. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-386` | `POST` | The caret MUST land in the first cell of the new table. | this spec section 4, the size picker | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-387` | `FAIL` | Given more than 64 columns or more than 1 000 rows, the picker MUST refuse the size, name the bound and write nothing. | this spec section 3, the bounds; `PROSE-UI-240` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-388` | `FRAME` | An insert MUST NOT change a block outside the new table. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.3 Select cells, a row, a column or the table
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-389` | `POST` | A drag that leaves the cell it started in MUST select the rectangle of cells between the two cells. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-390` | `POST` | Shift with an arrow at the edge of the text of a cell MUST grow the selection into the next cell, as a selection of cells. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-391` | `POST` | Select row MUST select every cell of the rows the selection spans. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-392` | `POST` | Select column MUST select every cell of the columns the selection spans. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-393` | `POST` | Select table, or a press on the handle a table shows at its top left corner while it holds the caret, MUST select the whole table. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-394` | `FRAME` | A selection of cells MUST NOT change the document. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-389` | `POST` | A drag that leaves the cell it started in MUST select the rectangle of cells between the two cells. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-390` | `POST` | Shift with an arrow at the edge of the text of a cell MUST grow the selection into the next cell, as a selection of cells. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-391` | `POST` | Select row MUST select every cell of the rows the selection spans. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-392` | `POST` | Select column MUST select every cell of the columns the selection spans. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-393` | `POST` | Select table, or a press on the handle a table shows at its top left corner while it holds the caret, MUST select the whole table. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-394` | `FRAME` | A selection of cells MUST NOT change the document. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.4 Format the selected cells
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-395` | `POST` | A fill, a vertical alignment or a padding MUST be written on each selected cell that no region covers. | this spec section 3; `CHROME-211` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-396` | `POST` | A horizontal alignment MUST be written on each paragraph of each selected cell. | this spec section 3, the alignment | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-397` | `POST` | A gesture of the cell section over a selection of cells MUST be one undo item. | this spec section 3; `features/ambre-spec-prose-undo.md section 2` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-398` | `FRAME` | A format MUST NOT write a cell outside the selection. | this spec section 3; `CHROME-649` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-395` | `POST` | A fill, a vertical alignment or a padding MUST be written on each selected cell that no region covers. | this spec section 3; `CHROME-211` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-396` | `POST` | A horizontal alignment MUST be written on each paragraph of each selected cell. | this spec section 3, the alignment | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-397` | `POST` | A gesture of the cell section over a selection of cells MUST be one undo item. | this spec section 3; `features/ambre-spec-prose-undo.md section 2` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-398` | `FRAME` | A format MUST NOT write a cell outside the selection. | this spec section 3; `CHROME-649` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 **Frame:** `PROSE-FEAT-249`
 
@@ -83,9 +83,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-399` | `POST` | A preset MUST write the width, the line and the colour of the pen on each edge it names. | this spec section 3, the stored edge; `CHROME-644` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-401` | `POST` | Clear borders MUST remove the four edges of each selected cell. | this spec section 3, the stored edge; `CHROME-644` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-399` | `POST` | A preset MUST write the width, the line and the colour of the pen on each edge it names. | this spec section 3, the stored edge; `CHROME-644` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-400` | `POST` | An edge between two selected cells MUST be written on both cells. | this spec section 3, the stored edge | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-401` | `POST` | Clear borders MUST remove the four edges of each selected cell. | this spec section 3, the stored edge; `CHROME-644` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 **Frame:** `CHROME-647`; `PROSE-FEAT-398`
 
@@ -93,32 +93,32 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-402` | `POST` | A width typed in the column field MUST be written on each column the selection spans. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-403` | `POST` | A drag on the bottom edge of a row MUST write the height the row keeps at least. | this spec section 3, the height | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-404` | `POST` | A height typed in the row field MUST be written on each row the selection spans. | this spec section 3, the height | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-405` | `POST` | Distribute columns MUST give each column the selection spans the mean of their widths. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-406` | `FAIL` | Given a width under 0.5 cm, the field MUST refuse it, keep the stored width and say why. | this spec section 3, the bounds | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-407` | `FRAME` | A size MUST NOT change the text of a cell, the merge map or a column or row the selection does not span. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-402` | `POST` | A width typed in the column field MUST be written on each column the selection spans. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-403` | `POST` | A drag on the bottom edge of a row MUST write the height the row keeps at least. | this spec section 3, the height | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-404` | `POST` | A height typed in the row field MUST be written on each row the selection spans. | this spec section 3, the height | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-405` | `POST` | Distribute columns MUST give each column the selection spans the mean of their widths. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-406` | `FAIL` | Given a width under 0.5 cm, the field MUST refuse it, keep the stored width and say why. | this spec section 3, the bounds | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-407` | `FRAME` | A size MUST NOT change the text of a cell, the merge map or a column or row the selection does not span. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.7 Merge across or down
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-408` | `POST` | Merge across MUST merge the selected cells of each row into one region per row. | this spec section 3, the merges; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-409` | `POST` | Merge down MUST merge the selected cells of each column into one region per column. | this spec section 3, the merges; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-410` | `FAIL` | Given a covered cell that holds text, merge across or down MUST write no region, and the refusal MUST name the cell. | this spec section 3, the merges; `PROSE-FEAT-046` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-411` | `FRAME` | A merge across or down MUST NOT change a region outside the selection, or the text of a cell. | this spec section 3, the merges | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-408` | `POST` | Merge across MUST merge the selected cells of each row into one region per row. | this spec section 3, the merges; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-409` | `POST` | Merge down MUST merge the selected cells of each column into one region per column. | this spec section 3, the merges; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-410` | `POST` | Merge across or down MUST gather the text of the cells each region covers into its anchor cell, as a merge does. | this spec section 3, the merges; `PROSE-FEAT-046` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-411` | `FRAME` | A merge across or down MUST NOT change a region outside the selection, or the text of a cell. | this spec section 3, the merges | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.8 Insert or delete the rows or columns of the selection
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-412` | `POST` | An insert above or below MUST insert one row for each row the selection spans. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-413` | `POST` | An insert left or right MUST insert one column for each column the selection spans. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-414` | `POST` | Delete row MUST delete every row the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-415` | `POST` | Delete column MUST delete every column the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-431` | `POST` | A delete of a header row MUST lower the count of header rows by one. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-432` | `POST` | A row inserted above the last header row MUST raise the count of header rows by one. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-412` | `POST` | An insert above or below MUST insert one row for each row the selection spans. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-413` | `POST` | An insert left or right MUST insert one column for each column the selection spans. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-414` | `POST` | Delete row MUST delete every row the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-415` | `POST` | Delete column MUST delete every column the selection spans, in one undo item. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-431` | `POST` | A delete of a header row MUST lower the count of header rows by one. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-432` | `POST` | A row inserted above the last header row MUST raise the count of header rows by one. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 **Frame:** `PROSE-FEAT-234`; `PROSE-FEAT-238`
 
@@ -126,41 +126,41 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-416` | `POST` | Repeat header rows MUST mark as header rows every row from the first of the table to the last the selection spans. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-417` | `POST` | The same command over a header row MUST mark no header row. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-418` | `FRAME` | Marking the header rows MUST NOT change the text, the format or the grid of a cell. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-416` | `POST` | Repeat header rows MUST mark as header rows every row from the first of the table to the last the selection spans. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-417` | `POST` | The same command over a header row MUST mark no header row. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-418` | `FRAME` | Marking the header rows MUST NOT change the text, the format or the grid of a cell. | this spec section 3, the header rows | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.10 Set the width and the place of the table
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-419` | `POST` | A table width MUST scale every column to it, each keeping its share. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-420` | `POST` | Full width MUST scale every column so that the table fills the text column. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-421` | `POST` | A place MUST store the table at the left, the centre or the right of the text column. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-422` | `FAIL` | Given a width past the text column, the field MUST refuse it, keep the stored widths and name the widest width. | this spec section 3, the bounds; `PROSE-IO-151` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-423` | `FRAME` | A width or a place MUST NOT change the text, the format of a cell or the merge map. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-419` | `POST` | A table width MUST scale every column to it, each keeping its share. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-420` | `POST` | Full width MUST scale every column so that the table fills the text column. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-421` | `POST` | A place MUST store the table at the left, the centre or the right of the text column. | this spec section 3, the place | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-422` | `FAIL` | Given a width past the text column, the field MUST refuse it, keep the stored widths and name the widest width. | this spec section 3, the bounds; `PROSE-IO-151` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-423` | `FRAME` | A width or a place MUST NOT change the text, the format of a cell or the merge map. | this spec section 3, the width | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.11 Delete the table
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-424` | `POST` | Delete table, or Backspace or Delete over a selected table, MUST remove the table and every block under it. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-425` | `POST` | After a delete, the caret MUST land at the start of the block after the table, else at the end of the block before it. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-426` | `FRAME` | A delete of the table MUST NOT change a block outside the table. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.12 Clear the selected cells
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-428` | `FRAME` | Clearing cells MUST NOT change the grid, the widths, the merge map or the format of a cell. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-427` | `POST` | Backspace or Delete over a selection of cells MUST leave each selected cell holding one empty paragraph. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-428` | `FRAME` | Clearing cells MUST NOT change the grid, the widths, the merge map or the format of a cell. | this spec section 3, the structure | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 ### 1.13 Move between the cells with the keyboard
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-429` | `POST` | An arrow that leaves the text of a cell MUST put the caret in the next cell in its direction. | this spec section 4, the keys | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
-| `PROSE-FEAT-430` | `POST` | Ctrl with Tab in a cell MUST insert a tab character at the caret. | this spec section 4, the keys; `features/ambre-spec-prose-tabs.md` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-FEAT-429` | `POST` | An arrow that leaves the text of a cell MUST put the caret in the next cell in its direction. | this spec section 4, the keys | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-430` | `POST` | Ctrl with Tab in a cell MUST insert a tab character at the caret. | this spec section 4, the keys; `features/ambre-spec-prose-tabs.md` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
 **Frame:** `PROSE-FEAT-051`
 
@@ -242,8 +242,10 @@ today. A drag on the bottom edge of a row and the row field write it too (`PROSE
 still grows to hold its content. An exact height, which clips its content, is not offered.
 
 **The merges.** Across and Down write one region per row or per column. Each region is a merge of
-`features/ambre-spec-prose-tables.md section 3`, under its guard: a covered cell that holds text
-refuses the whole gesture (`PROSE-FEAT-410`).
+`features/ambre-spec-prose-tables.md section 3`. The blocks of each covered cell move into the
+anchor cell, one cell after the other, as Word and Docs do (`PROSE-FEAT-046`,
+`PROSE-FEAT-410`). A covered cell keeps one empty paragraph. Trame keeps its refusal: a sheet cell
+holds one value.
 
 **The header rows.** The header rows are the first rows of the table, so the table stores a count
 alone. Word holds the same rule: `w:tblHeader` repeats only the rows at the top. The page breaker
@@ -317,7 +319,7 @@ The sections:
 | Section | Rows | Drawn by |
 |---|---|---|
 | Cell | Fill, Borders, Alignment (left, centre, right, justify), Vertical, Merge, then Padding | the shared component (`CHROME-634`); Padding is Prose's own row (`CHROME-640`) |
-| Rows and columns | the Row group and the Column group (`CHROME-643`), then Size: the column width, the row height and Distribute columns | the shared component; Size is Prose's own group |
+| Rows and columns | the Row group and the Column group (`CHROME-643`), then Size: the column width, the row height (`CHROME-650`), and Distribute columns | the shared component; Distribute columns is Prose's own |
 | Table | Width (full width, or a length), Place (three icons), Repeat header rows (a toggle), Select row, Select column, Select table, then Delete table | Prose |
 
 A caret in a cell leads with its text, so its cell sections close the panel, folded but for Cell.

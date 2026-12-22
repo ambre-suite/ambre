@@ -40,16 +40,25 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-042` | `POST` | A double-click on a boundary MUST size the column to its content. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` | none | verified |
 | `TRAME-UI-128` | `FRAME` | An auto-fit MUST NOT shrink a column whose content it could not measure. | this spec section 4; derived | `ambre_trame::logic::tests::group7::column_content_reaches_every_row`; `ambre_trame::ui::view::interact::tests::a_column_fit_sizes_from_content_or_defaults_when_empty`; `ambre_trame::ui::view::view_tests::a_double_click_fits_the_column_to_its_whole_content` -- the view sends no size before the whole column answers | none | verified |
 
+### 1.4 Type a size in the panel
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-215` | `POST` | A width typed in the column field of the sheet panel MUST be written on each column the selection spans. | this spec section 3; `CHROME-650` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-216` | `POST` | A height typed in the row field of the sheet panel MUST be written on each row the selection spans. | this spec section 3; `CHROME-650` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-217` | `FAIL` | Given a size outside the size range of its axis, the field MUST refuse it, keep the stored sizes and say why. | this spec section 3, the size range; `TRAME-UI-181` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `TRAME-UI-218` | `FRAME` | A typed size MUST NOT change a line the selection does not span, or the content of a cell. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+
 * **Budget.** none: a resize writes one entry in the size register and repaints, and
   `ambre-spec-budgets.md` budgets no resize. The repaint sits in the frame phases of
   `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a size is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 13 `verified`. What holds is the document plane: the write, the reload and the
-  concurrent race each have a test. A resize goes out lossless, and a native view reads that a
-  refused send leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the
-  Logic thread for the whole column and measures that answer, never the viewport cache
-  (`TRAME-UI-128`).
+* **Verification.** 13 `verified`, 4 `unimplemented` and 4 `unimplemented`: the typed size of the
+  panel is not built. What holds is the document plane: the write, the reload and the concurrent
+  race each have a test. A resize goes out lossless, and a native view reads that a refused send
+  leaves the local size map untouched (`TRAME-UI-127`). A column auto-fit asks the Logic thread for
+  the whole column and measures that answer, never the viewport cache (`TRAME-UI-128`).
 
 ---
 
