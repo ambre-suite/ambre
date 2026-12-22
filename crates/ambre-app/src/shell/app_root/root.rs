@@ -711,19 +711,20 @@ pub(crate) fn AppRoot() -> impl IntoView {
     });
     // A board's header offers Present, and a co-editor who presents live
     // by the name the member list holds.
+    let presenter_name = Signal::derive(move || {
+        let peer = presenter_peer_toile.get()?;
+        members.with(|list| {
+            list.iter()
+                .find(|m| m.user_id == peer)
+                .map(|m| m.display_name.as_str().to_owned())
+        })
+    });
     let app_actions = boot_is_toile.then(|| {
         ViewFn::from(move || {
             let on_follow = Callback::new(move |peer| {
                 on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
             });
-            let name = Signal::derive(move || {
-                let peer = presenter_peer_toile.get()?;
-                members.with(|list| {
-                    list.iter()
-                        .find(|m| m.user_id == peer)
-                        .map(|m| m.display_name.as_str().to_owned())
-                })
-            });
+            let name = presenter_name;
             view! {
                 <toile_chrome::FollowChip
                     presenter=presenter_peer_toile
@@ -1123,7 +1124,18 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 broadcasting=broadcasting_toile
                 show_bar=toile_deck.show_bar
                 show_intent=toile_deck.show_intent
+                motion=toile_deck.motion
                 on_intent=on_present_intent
+            />
+            <toile_chrome::FollowAgain
+                presenter=presenter_peer_toile
+                following=following_toile
+                present=present_toile
+                broadcasting=broadcasting_toile
+                name=presenter_name
+                on_follow=Callback::new(move |peer| {
+                    on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
+                })
             />
         })}
         // Toile content-anchored floating selection toolbar (toile-styles): follows

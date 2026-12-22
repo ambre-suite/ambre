@@ -18,6 +18,26 @@ const SWIPE_MIN: Px<View> = Px::<View>::new(40.0);
 /// The distance under which a touch is a tap, in CSS pixels.
 const TAP_SLOP: Px<View> = Px::<View>::new(8.0);
 
+/// The motion the user asks of the page. Under reduced motion a slide change
+/// cuts to the next slide, with no glide and no fade (`TOILE-UI-474`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Motion {
+    #[default]
+    Full,
+    Reduced,
+}
+
+impl Motion {
+    /// The length a transition of `dur` takes under this motion.
+    #[must_use]
+    pub fn transition(self, dur: std::time::Duration) -> std::time::Duration {
+        match self {
+            Self::Full => dur,
+            Self::Reduced => std::time::Duration::ZERO,
+        }
+    }
+}
+
 /// Where the show stands on screen: the touch in flight and the frames the
 /// stage clips to. Local to this viewer, never sent.
 #[derive(Clone, Debug, Default, PartialEq)]

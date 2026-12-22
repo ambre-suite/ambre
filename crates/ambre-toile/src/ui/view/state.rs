@@ -365,6 +365,9 @@ pub struct ToileView {
     /// Boxed: the view is a variant of the app's view enum, and the boxes of
     /// a show it never plays need not widen every variant.
     pub(super) show_geo: Box<crate::ui::show::ShowGeometry>,
+    /// The motion of the page, which cuts a slide change when reduced
+    /// (`TOILE-UI-474`). The wasm build reads it at each slide change.
+    pub(super) motion: crate::ui::show::Motion,
     /// Smart Animate overrides to paint this frame, keyed by element id, rebuilt
     /// from the active `transition` each frame and cleared when it completes. The
     /// content pass looks each element up here before falling back to its static

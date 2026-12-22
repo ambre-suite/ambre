@@ -4572,3 +4572,25 @@ fn the_start_from_the_selected_frame_names_the_selection() {
         ToileCommand::EnterPresentAt(id) if *id == eid("a")
     )));
 }
+
+/// `TOILE-UI-474`: under reduced motion a slide change lands at once. The
+/// same change glides under full motion.
+#[test]
+fn reduced_motion_cuts_to_the_next_slide() {
+    use crate::ui::show::Motion;
+    for (motion, glides) in [(Motion::Full, true), (Motion::Reduced, false)] {
+        let mut rig = showing(0, 2);
+        rig.view.motion = motion;
+        rig.answer(ToileEvent::SlideChanged(crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(
+                ambre_core::index::Pos::new(1),
+                Len::of(2),
+            ),
+            to_rect: Some(kurbo::Rect::new(500.0, 0.0, 660.0, 90.0)),
+            transition: std::time::Duration::from_millis(600),
+            ..Default::default()
+        }));
+        rig.frame();
+        assert_eq!(rig.view.transition.is_some(), glides, "{motion:?}");
+    }
+}

@@ -132,6 +132,9 @@ pub struct DeckSignals {
     pub show_bar: leptos::prelude::RwSignal<super::show::ShowBar>,
     /// The bar's next grid or laser press, drained by the view each frame.
     pub show_intent: leptos::prelude::RwSignal<Option<super::show::ShowIntent>>,
+    /// The motion of the page, which the control bar reads on entering the
+    /// show and the view at each slide change (`TOILE-UI-474`).
+    pub motion: leptos::prelude::RwSignal<super::show::Motion>,
 }
 
 /// The unit tests of this module.

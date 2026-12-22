@@ -263,7 +263,12 @@ impl ToileView {
                 let cam_from = self.cam;
                 // The length rides the event: the deck's own `transition_ms`,
                 // read off the document by the Logic thread (`TOILE-FEAT-028`).
-                let dur = change.transition;
+                // Reduced motion cuts to the slide (`TOILE-UI-474`).
+                #[cfg(target_arch = "wasm32")]
+                {
+                    self.motion = self.deck.motion.get_untracked();
+                }
+                let dur = self.motion.transition(change.transition);
                 // The show fits the frame edge to edge: the letterbox is the
                 // margin, and no neighbour shows in it (`TOILE-UI-470`).
                 let pad = if self.present.is_presenting() {

@@ -15,7 +15,7 @@
 use ambre_core::id::{Frame, Id, User};
 use ambre_core::index::{Len, Pos};
 use ambre_toile::chrome::{
-    DeckIntent, DeckPanel, FollowChip, PresentSplit, PresenterIntent, PresenterPanel,
+    DeckIntent, DeckPanel, FollowAgain, FollowChip, PresentSplit, PresenterIntent, PresenterPanel,
 };
 use ambre_toile::message::{Broadcast, DeckFrame, DeckView, PresentMode, Slide, SlidePosition};
 use leptos::mount::mount_to;
@@ -54,6 +54,7 @@ async fn a_peer_note_write_keeps_the_caret() {
                 broadcasting=RwSignal::new(Broadcast::Private)
                 show_bar=RwSignal::new(Default::default())
                 show_intent=RwSignal::new(None)
+                motion=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -112,6 +113,7 @@ async fn the_bar_hides_at_rest_and_wakes_in_the_lower_third() {
                 broadcasting=RwSignal::new(Broadcast::Private)
                 show_bar=RwSignal::new(Default::default())
                 show_intent=RwSignal::new(None)
+                motion=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -161,6 +163,7 @@ async fn the_notes_hide_behind_their_toggle() {
                 broadcasting=RwSignal::new(Broadcast::Private)
                 show_bar=RwSignal::new(Default::default())
                 show_intent=RwSignal::new(None)
+                motion=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -238,6 +241,50 @@ async fn the_header_offers_to_follow_a_live_presenter() {
     presenter.set(None);
     leptos::task::tick().await;
     assert!(chip().is_none(), "the broadcast ended");
+    root.remove();
+}
+
+/// `TOILE-UI-486`: a follower who moved by hand is offered to follow the
+/// presenter again over the show. A follower who follows, and a presenter
+/// who presents live, are offered nothing.
+#[wasm_bindgen_test]
+async fn a_follower_who_moved_is_offered_to_follow_again() {
+    use ambre_toile::message::Broadcast;
+    let alice = Id::<User>::mint();
+    let following = RwSignal::new(Some(alice));
+    let broadcasting = RwSignal::new(Broadcast::Private);
+    let fired = RwSignal::new(None::<Id<User>>);
+    let root = mount_in_container(move || {
+        view! {
+            <FollowAgain
+                presenter=RwSignal::new(Some(alice))
+                following=following
+                present=RwSignal::new(PresentMode::Presenting)
+                broadcasting=broadcasting
+                name=Signal::derive(|| Some("Alice".to_owned()))
+                on_follow=Callback::new(move |peer| fired.set(Some(peer)))
+            />
+        }
+    });
+    let offer = || root.query_selector(".ambre-follow-again").unwrap();
+    leptos::task::tick().await;
+    assert!(offer().is_none(), "following");
+
+    following.set(None);
+    leptos::task::tick().await;
+    let go: web_sys::HtmlElement = offer()
+        .expect("the offer")
+        .query_selector("[aria-label=\"Follow presenter\"]")
+        .unwrap()
+        .expect("Follow")
+        .dyn_into()
+        .unwrap();
+    go.click();
+    assert_eq!(fired.get_untracked(), Some(alice));
+
+    broadcasting.set(Broadcast::Broadcasting);
+    leptos::task::tick().await;
+    assert!(offer().is_none(), "a live presenter");
     root.remove();
 }
 

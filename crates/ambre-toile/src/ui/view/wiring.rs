@@ -261,6 +261,7 @@ impl ToileView {
             show: crate::ui::show::ShowState::default(),
             show_at: crate::message::SlidePosition::default(),
             show_geo: Box::default(),
+            motion: crate::ui::show::Motion::Full,
             anim_overrides: HashMap::default(),
             gesture_overrides: HashMap::default(),
             gesture_commit_pending: false,

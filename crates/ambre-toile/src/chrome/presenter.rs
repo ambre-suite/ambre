@@ -27,7 +27,7 @@ use crate::ui::presenter::{
     BAR_LINGER, BarShown, PresenterIntent, Screen, ShowEnds, after_screen_change, bar_after_move,
     caret_through, notes_delta, slide_counter_label,
 };
-use crate::ui::show::{Laser, ShowBar, ShowIntent};
+use crate::ui::show::{Laser, Motion, ShowBar, ShowIntent};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
@@ -48,6 +48,7 @@ pub fn PresenterPanel(
     broadcasting: RwSignal<Broadcast>,
     show_bar: RwSignal<ShowBar>,
     show_intent: RwSignal<Option<ShowIntent>>,
+    motion: RwSignal<Motion>,
     on_intent: Callback<PresenterIntent>,
 ) -> impl IntoView {
     let notes_ref = NodeRef::<html::Textarea>::new();
@@ -85,6 +86,9 @@ pub fn PresenterPanel(
     // where it lives. It ends with the bar down and the pointer back.
     Effect::new(move |_| {
         if open.get().is_presenting() {
+            // The motion the user asks for, read on entering the show
+            // (`TOILE-UI-474`).
+            motion.set(page_motion());
             wake();
         } else {
             shown.set(BarShown::Hidden);
@@ -344,7 +348,52 @@ pub fn FollowChip(
         if present.get().is_presenting() || following.get() == Some(peer) {
             return None;
         }
-        let label = match name.get() {
+        Some(follow_offer(
+            peer,
+            name.get(),
+            on_follow,
+            StaticKey::new("ambre-follow-chip"),
+        ))
+    }
+}
+
+/// The offer to follow again, over the show of a follower who moved by hand
+/// (`TOILE-UI-486`). It shows while this user is in the show, follows no
+/// one, and does not present live.
+#[component]
+pub fn FollowAgain(
+    presenter: RwSignal<Option<Id<User>>>,
+    following: RwSignal<Option<Id<User>>>,
+    present: RwSignal<PresentMode>,
+    broadcasting: RwSignal<Broadcast>,
+    #[prop(into)] name: Signal<Option<String>>,
+    on_follow: Callback<Id<User>>,
+) -> impl IntoView {
+    move || {
+        let peer = presenter.get()?;
+        let offered = present.get().is_presenting()
+            && following.get().is_none()
+            && !broadcasting.get().is_on();
+        offered.then(|| {
+            follow_offer(
+                peer,
+                name.get(),
+                on_follow,
+                StaticKey::new("ambre-follow-chip ambre-follow-again"),
+            )
+        })
+    }
+}
+
+/// The chip that names the presenter and offers Follow. `class` places it.
+fn follow_offer(
+    peer: Id<User>,
+    name: Option<String>,
+    on_follow: Callback<Id<User>>,
+    class: StaticKey<ambre_core::CssClasses>,
+) -> impl IntoView {
+    {
+        let label = match name {
             Some(name) => format!(
                 "{name} {}",
                 ambre_commands::tr!("is presenting", "pr\u{e9}sente")
@@ -355,8 +404,8 @@ pub fn FollowChip(
             )
             .to_owned(),
         };
-        Some(view! {
-            <span class="ambre-follow-chip" role="status">
+        view! {
+            <span class=class.as_str() role="status">
                 <i class="ambre-follow-dot" aria-hidden="true"></i>
                 <span class="ambre-follow-label">{label}</span>
                 <button
@@ -367,7 +416,7 @@ pub fn FollowChip(
                     {ambre_commands::tr!("Follow", "Suivre")}
                 </button>
             </span>
-        })
+        }
     }
 }
 
@@ -413,5 +462,19 @@ pub fn PresentSplit(on_command: Callback<StaticKey<Commands>>) -> impl IntoView 
                 </button>
             </ambre_chrome::HeaderMenu>
         </div>
+    }
+}
+
+/// The motion the browser reports for this page (`TOILE-UI-474`).
+fn page_motion() -> Motion {
+    let reduced = window()
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|q| q.matches());
+    if reduced {
+        Motion::Reduced
+    } else {
+        Motion::Full
     }
 }

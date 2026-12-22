@@ -11412,3 +11412,16 @@ body.ambre-show-idle * {
     left: auto;
     right: 0;
 }
+
+/* The offer to follow again floats over the show, at the top, on the dark
+   tokens of the control bar (`TOILE-UI-486`). */
+.ambre-follow-again {
+    position: fixed;
+    top: var(--space-6);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 70;
+    background: #1b1916e0;
+    color: #f3efe8;
+    box-shadow: var(--shadow-mid);
+}

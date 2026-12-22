@@ -1911,6 +1911,7 @@ fn mount_presenter_live(
                 broadcasting=broadcasting
                 show_bar=show_bar
                 show_intent=show_intent
+                motion=RwSignal::new(Default::default())
                 on_intent=on_intent
             />
         }
@@ -2044,6 +2045,7 @@ fn presenter_grid_and_laser_buttons_reach_the_view() {
                 broadcasting=RwSignal::new(Broadcast::Private)
                 show_bar=RwSignal::new(ShowBar::default())
                 show_intent=show_intent
+                motion=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -2323,6 +2325,7 @@ fn mount_choosers(
         intent: RwSignal::new(None),
         show_bar: RwSignal::new(Default::default()),
         show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
     };
     let set_link = RwSignal::new(None);
     let root = mount_in_container(move || {
@@ -2845,6 +2848,7 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
         intent: RwSignal::new(None),
         show_bar: RwSignal::new(Default::default()),
         show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
     }
 }
 
