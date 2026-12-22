@@ -7,8 +7,8 @@
 // ============================================================================
 
 use crate::message::{
-    BorderEdit, BorderPreset, BorderStyle, CellFormat, FilterKind, FilterOp, HAlign, StylePatch,
-    VAlign,
+    BorderEdit, BorderLine, BorderPreset, CellFormat, CellHAlign, CellVAlign, FilterKind, FilterOp,
+    StylePatch,
 };
 use ambre_bus::Col;
 use leptos::html;

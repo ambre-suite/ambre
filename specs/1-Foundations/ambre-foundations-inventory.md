@@ -43,6 +43,7 @@
 | `zoom` | A user zooms with the same keys, the same wheel and the same pinch in every editor, and reads the factor from one chip. | implemented | 13 |  |
 | `accessibility` | What a screen reader and a keyboard reach. | partial | 15 |  |
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
+| `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | partial | 17 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 82 |  |
 | `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 23 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 18 |  |
@@ -63,8 +64,7 @@
 | `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 20 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `zero-knowledge` | What the relay is allowed to learn, and what it must never be able to learn. | partial | 70 | 1 |
-| `cell-controls` | One set of controls formats a cell of Trame and of a Prose table. | design-only | 17 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**51 features: 26 implemented, 22 partial, 3 design-only. 2632 contract rows, 18 loose.**
+**51 features: 26 implemented, 23 partial, 2 design-only. 2632 contract rows, 18 loose.**

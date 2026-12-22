@@ -36,8 +36,8 @@ use ambre_trame::chrome::{
     StyleState, UNDO,
 };
 use ambre_trame::message::{
-    BorderStyle, CellFormat, CellStyle, HAlign, SheetName, SheetTab, TrameCommand, TrameEvent,
-    VAlign,
+    BorderLine, CellFormat, CellHAlign, CellStyle, CellVAlign, SheetName, SheetTab, TrameCommand,
+    TrameEvent,
 };
 use ambre_trame::ui::commands as registry;
 use leptos::mount::mount_to;
@@ -89,8 +89,8 @@ fn style_applied_mirrors_into_style_state() {
     let style = CellStyle {
         underline: ambre_core::Underline::Underlined,
         wrap: ambre_core::Wrapping::Clip,
-        h_align: HAlign::Right,
-        v_align: VAlign::Bottom,
+        h_align: CellHAlign::Right,
+        v_align: CellVAlign::Bottom,
         format: CellFormat::Percent,
         ..CellStyle::default()
     };
@@ -123,8 +123,8 @@ fn style_applied_mirrors_into_style_state() {
         ambre_trame::message::CellValueKind::Number,
         "numeric gates Auto-alignment resolution"
     );
-    assert_eq!(state.h_align.get(), HAlign::Right);
-    assert_eq!(state.v_align.get(), VAlign::Bottom);
+    assert_eq!(state.h_align.get(), CellHAlign::Right);
+    assert_eq!(state.v_align.get(), CellVAlign::Bottom);
     assert_eq!(state.format.get(), CellFormat::Percent);
 }
 
@@ -1188,7 +1188,7 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_trame::ui::panel;
     let style = StyleState::new();
-    assert_eq!(style.v_align.get_untracked(), VAlign::Bottom);
+    assert_eq!(style.v_align.get_untracked(), CellVAlign::Bottom);
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
@@ -2842,7 +2842,7 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
             .inner_html()
     };
     let solid = stroke(&borders);
-    style.border_line.set(BorderStyle::Dashed);
+    style.border_line.set(BorderLine::Dashed);
     leptos::task::tick().await;
     assert_ne!(stroke(&borders), solid, "the button previews the stroke");
     assert!(borders.query_selector(".swatch-strip").unwrap().is_some());

@@ -56,29 +56,29 @@ fn border_button(preset: BorderPreset) -> (icondata::Icon, ambre_commands::Title
 }
 
 /// The border stroke styles offered by the line-style picker (line pattern +
-/// weight). Each is paired with its label. `BorderStyle::css_word` names the
+/// weight). Each is paired with its label. `BorderLine::css_word` names the
 /// CSS modifier class that renders a visual preview of the stroke (see
 /// `.line-preview.*` in `styles.css`).
-const BORDER_STYLES: &[(BorderStyle, ambre_commands::TitleWords)] = &[
-    (BorderStyle::Solid, ambre_commands::words!("Solid", "Plein")),
+const BORDER_STYLES: &[(BorderLine, ambre_commands::TitleWords)] = &[
+    (BorderLine::Solid, ambre_commands::words!("Solid", "Plein")),
     (
-        BorderStyle::Medium,
+        BorderLine::Medium,
         ambre_commands::words!("Medium", "Moyen"),
     ),
     (
-        BorderStyle::Thick,
+        BorderLine::Thick,
         ambre_commands::words!("Thick", "\u{c9}pais"),
     ),
     (
-        BorderStyle::Dashed,
+        BorderLine::Dashed,
         ambre_commands::words!("Dashed", "Tirets"),
     ),
     (
-        BorderStyle::Dotted,
+        BorderLine::Dotted,
         ambre_commands::words!("Dotted", "Pointill\u{e9}s"),
     ),
     (
-        BorderStyle::Double,
+        BorderLine::Double,
         ambre_commands::words!("Double", "Double"),
     ),
 ];
@@ -152,8 +152,10 @@ pub(crate) fn BordersPopover(style: StyleState, on_style: Callback<StylePatch>) 
         on_style.run(StylePatch {
             border: Some(BorderEdit {
                 preset,
-                style: style.border_line.get_untracked(),
-                color: style.border_color.get_untracked(),
+                pen: ambre_core::BorderPen {
+                    line: style.border_line.get_untracked(),
+                    colour: style.border_color.get_untracked(),
+                },
             }),
             ..Default::default()
         });
@@ -267,14 +269,14 @@ line_glyph!(THICK_LINE, r#"<path d="M2 12h20" stroke-width="4" />"#);
 line_glyph!(DOUBLE_LINE, r#"<path d="M2 10.5h20 M2 13.5h20" />"#);
 
 /// The glyph of the button of the border style list for `style`.
-fn line_glyph(style: BorderStyle) -> icondata::Icon {
+fn line_glyph(style: BorderLine) -> icondata::Icon {
     match style {
-        BorderStyle::Solid => SOLID_LINE,
-        BorderStyle::Dashed => DASHED_LINE,
-        BorderStyle::Dotted => DOTTED_LINE,
-        BorderStyle::Medium => MEDIUM_LINE,
-        BorderStyle::Thick => THICK_LINE,
-        BorderStyle::Double => DOUBLE_LINE,
+        BorderLine::Solid => SOLID_LINE,
+        BorderLine::Dashed => DASHED_LINE,
+        BorderLine::Dotted => DOTTED_LINE,
+        BorderLine::Medium => MEDIUM_LINE,
+        BorderLine::Thick => THICK_LINE,
+        BorderLine::Double => DOUBLE_LINE,
     }
 }
 
@@ -489,19 +491,19 @@ pub(crate) const NUMBER_FORMATS: &[(CellFormat, ambre_commands::TitleWords)] = &
 
 /// The horizontal alignments offered by the popover, each with its icon and
 /// tooltip. The trigger mirrors the active entry's icon.
-pub(crate) const H_ALIGNS: &[(HAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
+pub(crate) const H_ALIGNS: &[(CellHAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
     (
-        HAlign::Left,
+        CellHAlign::Left,
         icondata::LuAlignLeft,
         ambre_commands::words!("Align left", "Aligner \u{e0} gauche"),
     ),
     (
-        HAlign::Center,
+        CellHAlign::Centre,
         icondata::LuAlignCenter,
         ambre_commands::words!("Align center", "Centrer"),
     ),
     (
-        HAlign::Right,
+        CellHAlign::Right,
         icondata::LuAlignRight,
         ambre_commands::words!("Align right", "Aligner \u{e0} droite"),
     ),
@@ -509,19 +511,19 @@ pub(crate) const H_ALIGNS: &[(HAlign, icondata::Icon, ambre_commands::TitleWords
 
 /// The vertical alignments offered by the popover, each with its icon and
 /// tooltip. The trigger mirrors the active entry's icon.
-pub(crate) const V_ALIGNS: &[(VAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
+pub(crate) const V_ALIGNS: &[(CellVAlign, icondata::Icon, ambre_commands::TitleWords)] = &[
     (
-        VAlign::Top,
+        CellVAlign::Top,
         icondata::LuAlignVerticalJustifyStart,
         ambre_commands::words!("Align top", "Aligner en haut"),
     ),
     (
-        VAlign::Middle,
+        CellVAlign::Middle,
         icondata::LuAlignVerticalJustifyCenter,
         ambre_commands::words!("Align middle", "Centrer verticalement"),
     ),
     (
-        VAlign::Bottom,
+        CellVAlign::Bottom,
         icondata::LuAlignVerticalJustifyEnd,
         ambre_commands::words!("Align bottom", "Aligner en bas"),
     ),

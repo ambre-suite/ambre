@@ -57,8 +57,8 @@ pub use features::{
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use style::{
-    BorderEdit, BorderPreset, BorderStyle, Borders, CELL_FONT_SIZE_MAX, CELL_FONT_SIZE_MIN,
-    CellBorder, CellFormat, CellStyle, Decimals, DecimalsStep, FilterKind, FilterOp, Grouping,
-    HAlign, Slant, Strikethrough, StylePatch, Underline, VAlign, Weight, Wrapping,
+    BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,
+    CELL_FONT_SIZE_MIN, CellFormat, CellHAlign, CellStyle, CellVAlign, Decimals, DecimalsStep,
+    FilterKind, FilterOp, Grouping, Slant, Strikethrough, StylePatch, Underline, Weight, Wrapping,
 };
 pub use text::{CellText, DisplayForm, SourceForm, StoredForm, TextForm, literal_of};

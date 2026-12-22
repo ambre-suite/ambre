@@ -419,7 +419,7 @@ fn a_version_9_workbook_reads_its_styles_unchanged() {
 /// new workbook writes no defaults, so its cell sits at the bottom.
 #[test]
 fn a_version_8_workbook_keeps_its_unstyled_cells_in_the_middle() {
-    use crate::message::{StylePatch, TrameCommand, VAlign};
+    use crate::message::{CellVAlign, StylePatch, TrameCommand};
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a fixed peer");
     let _ = doc
@@ -444,11 +444,11 @@ fn a_version_8_workbook_keeps_its_unstyled_cells_in_the_middle() {
         ))
         .expect("version 9 migrates a version-8 workbook");
     assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
-    assert_eq!(first_cell(&mut reader).v_align, VAlign::Middle);
+    assert_eq!(first_cell(&mut reader).v_align, CellVAlign::Middle);
     // The bottom is no default in this workbook, so it is stored.
     reader.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
-            v_align: Some(VAlign::Bottom),
+            v_align: Some(CellVAlign::Bottom),
             ..StylePatch::default()
         },
     });
@@ -456,8 +456,11 @@ fn a_version_8_workbook_keeps_its_unstyled_cells_in_the_middle() {
     again
         .import_snapshot(&reader.export_snapshot())
         .expect("the same version reads it");
-    assert_eq!(first_cell(&mut again).v_align, VAlign::Bottom);
-    assert_eq!(first_cell(&mut TrameState::new()).v_align, VAlign::Bottom);
+    assert_eq!(first_cell(&mut again).v_align, CellVAlign::Bottom);
+    assert_eq!(
+        first_cell(&mut TrameState::new()).v_align,
+        CellVAlign::Bottom
+    );
 }
 
 /// `TRAME-324`: a workbook of version 7 stores a wrapped style in the byte

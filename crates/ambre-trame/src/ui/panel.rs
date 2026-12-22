@@ -562,13 +562,13 @@ pub const BAR: [Reach; 6] = [
 /// (`TRAME-UI-093`), so it shows that side and never an empty row.
 #[must_use]
 pub fn shown_h_align(
-    align: crate::message::HAlign,
+    align: crate::message::CellHAlign,
     kind: crate::message::CellValueKind,
-) -> crate::message::HAlign {
-    use crate::message::{CellValueKind, HAlign};
+) -> crate::message::CellHAlign {
+    use crate::message::{CellHAlign, CellValueKind};
     match (align, kind) {
-        (HAlign::Auto, CellValueKind::Number) => HAlign::Right,
-        (HAlign::Auto, CellValueKind::Text) => HAlign::Left,
+        (CellHAlign::Auto, CellValueKind::Number) => CellHAlign::Right,
+        (CellHAlign::Auto, CellValueKind::Text) => CellHAlign::Left,
         (set, _) => set,
     }
 }

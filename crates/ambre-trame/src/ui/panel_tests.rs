@@ -4,16 +4,16 @@ use super::*;
 /// left, and a set alignment shows itself (`CHROME-494`).
 #[test]
 fn an_auto_cell_shows_the_side_it_draws_on() {
-    use crate::message::{CellValueKind, HAlign};
+    use crate::message::{CellHAlign, CellValueKind};
     assert_eq!(
-        shown_h_align(HAlign::Auto, CellValueKind::Number),
-        HAlign::Right
+        shown_h_align(CellHAlign::Auto, CellValueKind::Number),
+        CellHAlign::Right
     );
     assert_eq!(
-        shown_h_align(HAlign::Auto, CellValueKind::Text),
-        HAlign::Left
+        shown_h_align(CellHAlign::Auto, CellValueKind::Text),
+        CellHAlign::Left
     );
-    for set in [HAlign::Left, HAlign::Center, HAlign::Right] {
+    for set in [CellHAlign::Left, CellHAlign::Centre, CellHAlign::Right] {
         assert_eq!(shown_h_align(set, CellValueKind::Number), set);
         assert_eq!(shown_h_align(set, CellValueKind::Text), set);
     }

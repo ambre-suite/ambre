@@ -23,7 +23,7 @@ other documents of the DOM side.
 | `CHROME-635` | `INV` | The shared cell component MUST NOT name Prose, Trame or a container of either. | this spec section 2 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-636` | `INV` | The neutral cell look MUST NOT be stored in a document: Prose and Trame share no table object. | this spec section 2; `ambre-spec-architecture.md section 4` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-637` | `INV` | A border preset MUST resolve to the edges of each cell through one function that both applications call. | this spec section 2, the presets | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-638` | `INV` | The move of the controls to the toolkit MUST NOT change a byte that Trame stores for a cell. | this spec section 2, the mapping | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-638` | `INV` | The move of the controls to the toolkit MUST NOT change a byte that Trame stores for a cell. | this spec section 2, the mapping | `ambre_trame::message::style::tests::the_shared_cell_values_keep_the_stored_bytes_of_a_style` -- the bytes recorded before the move; `ambre_core::cell::tests::each_stored_cell_value_keeps_its_byte` | none | verified |
 | `CHROME-639` | `OBS` | In Prose and Trame, the shared rows of the cell section MUST read the fill, the borders, the alignment, the vertical alignment and the merge, in that order. | this spec section 3; `CHROME-321`; `CHROME-324` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-640` | `OBS` | In Prose and Trame, a row that one application alone declares MUST NOT sit between two shared rows of the cell section. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-641` | `OBS` | In Prose and Trame, each shared control MUST take the form Trame shows: fill swatches then the picker, the grid of eight borders with its colour and line lists, alignment icons, and the merge split button. | this spec section 3; `CHROME-323`; `CHROME-416`; `CHROME-417`; `CHROME-419` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -35,8 +35,8 @@ other documents of the DOM side.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-644` | `POST` | In Prose and Trame, a preset MUST reach the edges that the preset table names, on a rectangle of any size. | this spec section 2, the presets; `TRAME-099` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-645` | `POST` | In Prose and Trame, a preset over a merged region MUST resolve the perimeter on the whole region. | this spec section 2, the presets | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-644` | `POST` | In Prose and Trame, a preset MUST reach the edges that the preset table names, on a rectangle of any size. | this spec section 2, the presets; `TRAME-099` | `ambre_bus::app::grid::tests::each_preset_reaches_the_edges_its_table_names` -- the corner, a side and the centre of a 3 x 3 selection | none | verified |
+| `CHROME-645` | `POST` | In Prose and Trame, a preset over a merged region MUST resolve the perimeter on the whole region. | this spec section 2, the presets | `ambre_bus::app::grid::tests::a_merged_region_resolves_its_perimeter_on_its_whole_span` | none | verified |
 | `CHROME-646` | `POST` | In Prose and Trame, a preset MUST carry the colour and the line that the two lists of the borders row show. | this spec section 3; `CHROME-417` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `CHROME-647` | `FRAME` | A preset MUST NOT change an edge it does not name, the fill, the alignment or the text of a cell. | this spec section 2, the presets | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 
@@ -51,8 +51,9 @@ other documents of the DOM side.
   `ambre-spec-budgets.md section 5` holds it. One concrete component compiles once for both.
 * **Boundary.** none: the neutral look is view state on the UI thread. What each application writes is
   sealed by `ZK-001` like any other change.
-* **Verification.** 17 `unimplemented`: the component is not built. Trame holds the same controls in
-  its own crate today, under `CHROME-321` to `CHROME-324` and `CHROME-416` to `CHROME-421`.
+* **Verification.** 3 `verified`, 14 `unimplemented` and 14 `unimplemented`: the values and the
+  resolver are built, and the component is not. Trame holds the same controls in its own crate
+  today, under `CHROME-321` to `CHROME-324` and `CHROME-416` to `CHROME-421`.
 
 ---
 
@@ -66,7 +67,8 @@ of its table blocks (`4-Prose/features/ambre-spec-prose-table-configuration.md s
 
 | Part | Crate | Why there |
 |---|---|---|
-| the values both Logic threads read: the preset, the line, the pen, the two alignments, and the preset resolver | `ambre-core`, a module `cell` | a Logic thread links no chrome. `FontSize` sets the same pattern |
+| the values both Logic threads read: the preset, the line, the pen, the two alignments and the edge set | `ambre-core`, a module `cell` | a Logic thread links no chrome. `FontSize` sets the same pattern |
+| the preset resolver | `ambre-bus`, the module `app::grid` | it reads the `CellRect` that Trame and Prose already share there |
 | the look a selection reads, the edit a control writes, and the controls | `ambre-chrome`, a module `cell` | the toolkit both panels mount. `FontPicker` and `FontSizeSelect` set the same pattern |
 | the mapping from the look to a store, and from an edit to a command | each application, in its `chrome` module | only the application knows its containers (`CHROME-635`) |
 
@@ -80,11 +82,15 @@ pub enum BorderLine { Solid, Dashed, Dotted, Medium, Thick, Double }
 pub struct BorderPen { pub line: BorderLine, pub colour: Option<Rgb> }
 pub enum CellHAlign { Auto, Left, Centre, Right, Justify }
 pub enum CellVAlign { Top, Middle, Bottom }
-pub struct CellRect { pub rows: Span<Row>, pub cols: Span<Col> }
-pub struct EdgeSet { pub top: Flag, pub bottom: Flag, pub left: Flag, pub right: Flag }
+pub enum CellEdges {} // a `Flags` marker: TOP, RIGHT, BOTTOM, LEFT
+```
 
+The two alignments carry no default: a Trame cell starts at Auto and Bottom, and a Prose cell at
+Left and Top. The resolver, in `ambre-bus`:
+
+```rust
 /// The edges of `cell` a preset over `selection` reaches. `cell` is the whole span of a region.
-pub fn preset_edges(preset: BorderPreset, selection: CellRect, cell: CellRect) -> EdgeSet;
+pub fn preset_edges(preset: BorderPreset, selection: CellRect, cell: CellRect) -> Flags<CellEdges>;
 ```
 
 The look and the edit, in `ambre-chrome`:

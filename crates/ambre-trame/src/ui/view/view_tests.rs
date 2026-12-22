@@ -2699,14 +2699,14 @@ fn each_command_keeps_the_rules_of_its_home() {
 /// writes. Sent from a zoom of 150 %, it keeps the selection and the zoom.
 #[test]
 fn a_panel_style_patch_keeps_the_selection_and_the_zoom() {
-    use crate::message::{HAlign, StylePatch};
+    use crate::message::{CellHAlign, StylePatch};
     let patches = [
         StylePatch {
             bg: Some(Some(ambre_core::Rgb::from_bits(0x00ff_0000))),
             ..StylePatch::default()
         },
         StylePatch {
-            h_align: Some(HAlign::Center),
+            h_align: Some(CellHAlign::Centre),
             ..StylePatch::default()
         },
         StylePatch {

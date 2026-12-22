@@ -29,9 +29,9 @@ use crate::logic::formula::types::CellValue;
 use crate::logic::formula::types::Expr;
 use crate::logic::formula::{AxisId, CellId, EngineSheet, NameTarget, render};
 use crate::message::{
-    BorderPreset, CellBorder, CellFormat, CellStyle, CellValueKind, ClipboardCell,
-    ClipboardPayload, Decimals, FilterKind, FilterOp, Merge, RowFilter, SheetName, SheetNameKey,
-    SheetTab, SortKey, StylePatch, TabStrip,
+    BorderPreset, CellFormat, CellStyle, CellValueKind, ClipboardCell, ClipboardPayload, Decimals,
+    FilterKind, FilterOp, Merge, RowFilter, SheetName, SheetNameKey, SheetTab, SortKey, StylePatch,
+    TabStrip,
 };
 pub(crate) use crate::message::{HeaderRow, SortOrder};
 use crate::{DefinedName, DisplayCell, TrameCommand, TrameEvent};

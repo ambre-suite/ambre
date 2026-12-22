@@ -30,7 +30,7 @@ use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
 use std::collections::BTreeSet;
 
-use crate::message::{CellBorder, CellStyle, TrameCommand};
+use crate::message::{BorderPen, CellStyle, TrameCommand};
 use ambre_core::schema::verdict;
 use loro::{ExportMode, LoroValue};
 
@@ -220,9 +220,9 @@ fn style_reading(bold: bool, italic: bool, style: &CellStyle) -> String {
         ("bottom", borders.bottom),
         ("left", borders.left),
     ] {
-        if let Some(CellBorder { style, color }) = border {
-            let shade = color.map_or_else(|| "grid".to_owned(), colour);
-            parts.push(format!("{edge} {style:?} {shade}"));
+        if let Some(BorderPen { line, colour: ink }) = border {
+            let shade = ink.map_or_else(|| "grid".to_owned(), colour);
+            parts.push(format!("{edge} {line:?} {shade}"));
         }
     }
     parts.join(", ")
