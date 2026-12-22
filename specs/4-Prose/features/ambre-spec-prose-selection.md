@@ -60,9 +60,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-430` | `POST` | Down on the last line above a table MUST land in its first row, in the cell under the kept column; Up below it MUST land in its last row. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_above_a_table_enters_its_first_row_under_the_column` | none | verified |
-| `PROSE-UI-431` | `POST` | Up and Down in a cell MUST walk every line of every block the cell holds, then MUST land in the cell above or below under the kept column, a merged region once. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_in_a_cell_walks_its_blocks_then_the_cell_below`; `::a_merged_region_is_one_stop_for_up_and_down` | none | verified |
-| `PROSE-UI-432` | `POST` | Down from the last row MUST land in the text after the table, and Up from the first row in the text before it. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_from_the_last_row_leaves_the_table` | none | verified |
+| `PROSE-UI-439` | `POST` | Down on the last line above a table MUST land in its first row, in the cell under the kept column; Up below it MUST land in its last row. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_above_a_table_enters_its_first_row_under_the_column` | none | verified |
+| `PROSE-UI-440` | `POST` | Up and Down in a cell MUST walk every line of every block the cell holds, then MUST land in the cell above or below under the kept column, a merged region once. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_in_a_cell_walks_its_blocks_then_the_cell_below`; `::a_merged_region_is_one_stop_for_up_and_down` | none | verified |
+| `PROSE-UI-441` | `POST` | Down from the last row MUST land in the text after the table, and Up from the first row in the text before it. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::down_from_the_last_row_leaves_the_table` | none | verified |
 | `PROSE-UI-433` | `POST` | Left and Right MUST walk the text in reading order: from the end of a cell to the start of the next, an empty cell included, and from the last cell out of the table. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::left_and_right_walk_the_cells_in_reading_order` | none | verified |
 | `PROSE-UI-434` | `POST` | A table that starts or ends the document MUST hold the caret at its edge: the start or the end of the document is its first or its last cell. | this spec section 2, moving through a table | `ambre_prose::ui::caret_table::tests::a_table_at_the_end_of_the_document_holds_the_caret` | none | verified |
 | `PROSE-UI-436` | `POST` | A move into a cell MUST reveal the caret like any move, on the page that draws its line when the table is cut across pages. | this spec section 2, moving through a table; `PROSE-UI-035` | `ambre_prose::ui::caret_table::tests::a_walk_down_a_table_cut_across_pages_keeps_the_caret_on_screen` | none | verified |
@@ -213,14 +213,14 @@ order, read at its top-left corner.
 
 | The key | Inside a cell | At the edge of a cell |
 |---|---|---|
-| Down, Up | the next line of the block, then the next block of the cell (`PROSE-UI-431`) | the cell below or above that covers the kept column, else the text past the table (`PROSE-UI-432`) |
+| Down, Up | the next line of the block, then the next block of the cell (`PROSE-UI-440`) | the cell below or above that covers the kept column, else the text past the table (`PROSE-UI-441`) |
 | Right, Left | the next grapheme | the start of the next cell, or the end of the one before; past the last cell, the text after the table (`PROSE-UI-433`) |
 | Home, End | the start and the end of the wrapped line of the cell (`PROSE-UI-159`) | the same |
 | Page Down, Page Up | one window of lines, each line a step of Down or Up (`PROSE-UI-437`) | the same |
 
 The kept column is a distance from the left of the text column, so it holds across a table
 (`PROSE-UI-034`). Down from the text above a table lands in its first row, in the cell whose box
-holds the column (`PROSE-UI-430`). With no cell under it, the move lands in the nearest one. A
+holds the column (`PROSE-UI-439`). With no cell under it, the move lands in the nearest one. A
 cell that holds no text still holds an empty paragraph, so it is a stop like any other. The start
 and the end of the document are the first and the last stop in reading order, a table's cell
 included (`PROSE-UI-434`).

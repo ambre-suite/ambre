@@ -162,7 +162,7 @@ impl ProseUiState {
     }
 
     /// The text block a vertical move from `block` lands in, at the column
-    /// `x` (`PROSE-UI-430`, `PROSE-UI-431`, `PROSE-UI-432`). It is the next
+    /// `x` (`PROSE-UI-439`, `PROSE-UI-440`, `PROSE-UI-441`). It is the next
     /// block of its cell, the cell above or below under `x`, then past the
     /// table.
     pub(crate) fn vertical_neighbour(

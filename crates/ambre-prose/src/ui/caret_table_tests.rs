@@ -124,7 +124,7 @@ impl Page {
     }
 }
 
-/// `PROSE-UI-430`: Down above a table lands in its first row, in the cell
+/// `PROSE-UI-439`: Down above a table lands in its first row, in the cell
 /// under the column. Up below it lands in its last row.
 #[test]
 fn down_above_a_table_enters_its_first_row_under_the_column() {
@@ -160,7 +160,7 @@ fn down_above_a_table_enters_its_first_row_under_the_column() {
     );
 }
 
-/// `PROSE-UI-431`: inside a cell, Up and Down walk the lines of every block
+/// `PROSE-UI-440`: inside a cell, Up and Down walk the lines of every block
 /// the cell holds. They then reach the cell below, and the column holds.
 #[test]
 fn down_in_a_cell_walks_its_blocks_then_the_cell_below() {
@@ -194,7 +194,7 @@ fn down_in_a_cell_walks_its_blocks_then_the_cell_below() {
     );
 }
 
-/// `PROSE-UI-432`: Down from the last row leaves the table for the text
+/// `PROSE-UI-441`: Down from the last row leaves the table for the text
 /// below it, and Up from the first row for the text above it.
 #[test]
 fn down_from_the_last_row_leaves_the_table() {
@@ -207,7 +207,7 @@ fn down_from_the_last_row_leaves_the_table() {
     assert_eq!(page.go(Direction::Up).0, above);
 }
 
-/// `PROSE-UI-431`: a merged region is one stop. Down from it lands in the
+/// `PROSE-UI-440`: a merged region is one stop. Down from it lands in the
 /// row past its last, and a region under the column is entered once.
 #[test]
 fn a_merged_region_is_one_stop_for_up_and_down() {
