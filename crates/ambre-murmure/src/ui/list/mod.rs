@@ -21,8 +21,8 @@ mod window;
 
 pub use messages::{
     BAND_DAMAGED, BAND_KEYS, BAND_RETRY, Band, CALL_ENDED, CALL_LIVE, Conversations, DELETED,
-    EDITED, FROM_THREAD, GROUP_SPAN, JUMP_HINT, JUMP_TO_LATEST, ListRow, MessageList, ReadMarks,
-    UNKNOWN_MEMBER, UNREAD_LINE, UnreadLine, row_of,
+    EDITED, FROM_THREAD, GROUP_SPAN, JUMP_HINT, JUMP_TO_LATEST, ListOf, ListRow, MessageList,
+    ReadMarks, UNKNOWN_MEMBER, UNREAD_LINE, UnreadLine, row_of,
 };
 
 #[cfg(test)]
