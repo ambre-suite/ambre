@@ -78,13 +78,21 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-806` | `OBS` | An open thread MUST show its root at the head of its replies: its header, its body and its files, with no reaction and no summary of the thread. | this spec section 3, the pane; `features/ambre-spec-murmure-layout.md section 3`, the thread pane | `ambre_murmure::ui::paint::painter::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- the root above the replies, no count in the accent, one avatar for the reply's author, and a thread with no reply listed showing its root alone | none | verified |
 | `MURMURE-807` | `OBS` | Under the root, a divider MUST count the replies of the thread, in place of the day divider of the first reply. | this spec section 3, the pane; `MURMURE-106`; `MURMURE-749` | `ambre_murmure::ui::paint::painter::look_tests::a_thread_heads_its_replies_with_its_root_and_their_count` -- one faint label, `2 replies`, between the root and the first reply, and no day | none | verified |
+| `MURMURE-915` | `OBS` | An open thread MUST draw the unread line above its first unread reply, and hold it while the thread stays on screen. | this spec section 3, reading a thread; `MURMURE-914`; `MURMURE-497`; `features/ambre-spec-murmure-message-list.md`, `MURMURE-184` | `ambre_murmure::ui::list::messages::tests::the_unread_line_of_a_thread_holds_while_the_thread_stays_on_screen` -- the line keeps the first reply known while the thread stays on screen, apart from its channel, and a channel left forgets it; `ambre_murmure::ui::view::state::tests::the_unread_line_of_a_thread_stays_after_the_thread_is_marked_read` -- the thread region paints the line, marks the thread read and still paints it, and a thread reopened all read paints none | none | verified |
+
+### 1.6 Find the first unread reply
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-914` | `POST` | Each list of the replies of a thread MUST reach the view with the first reply past the thread's read cursor that another member wrote. | this spec section 3, reading a thread; `MURMURE-293`; `features/ambre-spec-murmure-unread.md`, `MURMURE-499` | `ambre_murmure::logic::thread_tests::the_first_unread_reply_is_the_first_past_the_thread_cursor_by_another` -- the first reply past the cursor by another member, never the reader's own, none once read, and none for a document that is no held thread; `ambre_logic::channels::tests::the_replies_of_a_thread_reach_the_view_with_their_first_unread` -- Logic names it in each list of replies, from zero with no cursor, and past the cursor once the thread is read | none | verified |
+| `MURMURE-916` | `FRAME` | Naming the first unread reply of a thread MUST NOT move its read cursor. | this spec section 3, reading a thread; `MURMURE-914`; `MURMURE-293` | `ambre_logic::channels::tests::naming_the_first_unread_reply_moves_no_read_cursor` -- the replies leave with their first unread, the thread keeps no cursor, and the Sync worker is asked to mark nothing read | none | verified |
 
 * **Budget.** a thread head is a small read per visible root, inside the memory rows of
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** a thread is a document of its channel, sealed like the others (`ZK-001`). The relay
   learns that a document is a thread of the channel, the identifier of its root, and when it
   changes (`ZK-015`, `SRV-162`).
-* **Verification.** 36 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
+* **Verification.** 39 `verified`, 6 `unimplemented`. The engine tests hold the thread document, the
   link, the count, the changes on a reply, a locked root and the mentions. The Logic tests hold the
   waits, the race, the watch and the read cursor. The Sync tests hold the signal, the light thread
   and the number a read reaches. The view's host tests hold the read a thread shown sends.
@@ -193,6 +201,11 @@ followed threads with unread replies (`MURMURE-292`). A thread never archives on
 
 **Reading a thread.** Its cursor moves to the last reply this client was delivered, so its
 mentions stop counting (`MURMURE-293`).
+
+**The unread line of a thread.** Each list of replies names the first one past the thread's cursor
+by another member (`MURMURE-914`). The Logic runtime names it, since the engine holds no cursor.
+The pane holds the line while the thread stays open (`MURMURE-915`). Naming moves no cursor
+(`MURMURE-916`).
 
 **Code.** `ChannelState::reply_target`, `thread_linked`, `thread_failed`, `threads_to_open`,
 `thread_view` are in `crates/ambre-murmure/src/logic/channel/threading.rs`, and `reply` is in

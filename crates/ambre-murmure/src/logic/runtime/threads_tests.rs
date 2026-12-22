@@ -16,6 +16,7 @@ fn a_batch_keeps_the_last_answer_of_each_list() {
         root,
         thread,
         messages: Vec::new(),
+        first_unread: None,
     };
     let kept = latest_answers(vec![
         list(),

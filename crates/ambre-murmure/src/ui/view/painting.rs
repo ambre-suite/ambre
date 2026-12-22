@@ -234,11 +234,9 @@ impl MurmureView {
                 .and_then(|list| list.message(root.message)),
             _ => None,
         };
-        let on_screen = match self.region {
-            Region::Channel => pane.shown_channel(),
-            Region::Thread => None,
-        };
-        let unread = self.unread_line.above(on_screen, &lists.conversations);
+        let unread = self
+            .unread_line
+            .above(self.list_of(pane), &lists.conversations);
         let keys = list.keys();
         let anchor = match self.rest {
             Rest::Row { key, anchor_y } => row_of(&keys, key).map(|i| (i, anchor_y)),
@@ -399,7 +397,7 @@ impl MurmureView {
         self.hear_latest(self.list_of(pane), list, rest);
         if self.region == Region::Channel
             && painted.oldest_shown == OnScreen::Shown
-            && let Some((channel, oldest)) = on_screen.zip(list.oldest_segment())
+            && let Some((channel, oldest)) = pane.shown_channel().zip(list.oldest_segment())
             && self.asked_older.replace(oldest) != Some(oldest)
         {
             // The oldest row is on screen: the segment before it loads, once

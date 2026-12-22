@@ -124,6 +124,29 @@ impl ChannelState {
         Ok(mentions)
     }
 
+    /// The first reply of the held thread `thread`, in list order, past the
+    /// cursor `read` and written by someone other than `me` (`MURMURE-914`).
+    /// `None` when every reply is read.
+    ///
+    /// # Errors
+    /// [`MurmureError::NotHeld`] for a thread the channel does not hold.
+    pub fn first_unread_reply(
+        &self,
+        thread: Id<Document>,
+        read: Seq<Relay>,
+        me: Id<User>,
+    ) -> Result<Option<Id<Message>>, MurmureError> {
+        if !self.is_thread(thread) {
+            return Err(MurmureError::NotHeld(thread));
+        }
+        let mut first = None;
+        self.each_unread(thread, read, me, |id, _| {
+            first = Some(id);
+            ControlFlow::Break(())
+        })?;
+        Ok(first)
+    }
+
     /// The first message of the held segments, in list order, past the
     /// cursor `read_of` gives its segment and written by someone other than
     /// `me` (`MURMURE-499`). `None` when every held message is read.
