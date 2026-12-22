@@ -370,6 +370,10 @@ time              = "0.3"
 openidconnect     = "4"
 reqwest           = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 url               = "2"
+# The VAPID key a push is signed under: ECDSA on P-256 alone, pure Rust, already
+# in the tree through the SFU's DTLS (`ambre-spec-murmure-notifications.md`
+# section 3). No `ecdh` feature: the relay derives no shared secret (`ZK-004`).
+p256              = { version = "0.14", default-features = false, features = ["ecdsa", "alloc"] }
 # The query encoder of ambre-sync; the lockfile already holds it through url.
 percent-encoding  = "2.3"
 jsonwebtoken      = "9"

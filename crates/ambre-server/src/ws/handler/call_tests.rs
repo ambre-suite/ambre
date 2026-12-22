@@ -590,6 +590,7 @@ fn with_call_clock(base: &Arc<AppState>, ttl: u64, heartbeat: u64) -> Arc<AppSta
         s3_bucket: base.s3_bucket.clone(),
         jwt: base.jwt.clone(),
         oidc_clients: base.oidc_clients.clone(),
+        push: base.push.clone(),
     })
 }
 

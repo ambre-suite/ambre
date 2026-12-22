@@ -269,8 +269,17 @@ pub(crate) async fn download_snapshot(
 }
 
 pub(crate) async fn delete_auth(url: &Url<Route>, auth: AuthContext) -> Result<(), HttpError> {
+    delete_auth_via(&Fetch, url, &auth).await
+}
+
+/// An authenticated `DELETE` through `transport`.
+pub(crate) async fn delete_auth_via(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    auth: &AuthContext,
+) -> Result<(), HttpError> {
     let mut request = Outgoing::new(Method::Delete, url.into());
-    let resp = exchange_auth(&Fetch, &auth, &mut request).await?;
+    let resp = exchange_auth(transport, auth, &mut request).await?;
     expect_ok(&request, &resp)
 }
 

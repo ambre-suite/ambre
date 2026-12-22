@@ -82,6 +82,9 @@ pub(super) struct WsConnectionState {
     /// once per [`crate::storage_cap::STORED_BYTES_TTL`]. Empty and never read
     /// on an instance with no storage cap (`SRV-384`, `SRV-385`).
     pub(super) stored_counts: crate::storage_cap::StoredCounts,
+    /// The push subscription of this socket's device, once the socket named
+    /// it. The relay skips that device while the socket is open (`PUSH-008`).
+    pub(super) push_device: Option<Id<ambre_core::id::PushSubscription>>,
 }
 
 impl WsConnectionState {

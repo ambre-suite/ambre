@@ -105,8 +105,10 @@ impl MockBlindRelay {
             }
             WsClientMsg::Unsubscribe { document_id: _ }
             | WsClientMsg::Authenticate { .. }
-            | WsClientMsg::ClockResync { .. } => {}
-            WsClientMsg::Update(update) => {
+            | WsClientMsg::ClockResync { .. }
+            | WsClientMsg::PushDevice { .. } => {}
+            // A routed update is an update: the route is for the push alone.
+            WsClientMsg::Update(update) | WsClientMsg::Routed { update, .. } => {
                 let doc_id = update.public_data.document_id;
                 let state = self
                     .documents

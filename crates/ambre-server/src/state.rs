@@ -29,6 +29,9 @@ pub struct AppState {
     /// Per-provider OIDC clients ("google" -> `OidcProviderState`).
     /// Used by `GET /auth/{provider}/login` and `POST /auth/{provider}/callback`.
     pub oidc_clients: OidcClients,
+    /// Whether the relay sends pushes, with its VAPID key and its queue
+    /// (`PUSH-006`).
+    pub push: crate::push::PushState,
 }
 
 /// Operational knobs read from environment variables at startup.

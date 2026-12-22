@@ -596,6 +596,7 @@ dependencies = [
  "hex",
  "jsonwebtoken",
  "openidconnect",
+ "p256",
  "percent-encoding",
  "postcard",
  "reqwest",

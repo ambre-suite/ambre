@@ -83,7 +83,10 @@ impl ambre_core::NarrowCount for SocketOpens {
 /// Whether a client frame carries a sealed payload, which only the seal may
 /// build (`SYNC-001`).
 fn carries_payload(msg: &WsClientMsg) -> bool {
-    matches!(msg, WsClientMsg::Update(_) | WsClientMsg::Ephemeral(_))
+    matches!(
+        msg,
+        WsClientMsg::Update(_) | WsClientMsg::Routed { .. } | WsClientMsg::Ephemeral(_)
+    )
 }
 
 pub struct SyncState {
@@ -225,6 +228,10 @@ pub struct SyncState {
     /// The listings of the direct message requests asked, so only the
     /// answer to the latest counts.
     pub(super) direct_requests_asked: ambre_core::Issuer<generation::Listing>,
+    /// The push subscription the relay stored this device under, which each
+    /// socket names after its token (`PUSH-008`). In memory alone: the page
+    /// subscribes again at each start.
+    pub(super) push_device: Option<ambre_core::id::Id<ambre_core::id::PushSubscription>>,
     /// The key of each channel's `meta` the latest listing wrapped for this
     /// user. A channel never opened is watched under it (the Murmure
     /// notifications spec).
@@ -394,6 +401,7 @@ impl SyncState {
             socket_opens: Count::ZERO,
             member_channels_asked: ambre_core::Issuer::default(),
             direct_requests_asked: ambre_core::Issuer::default(),
+            push_device: None,
             listed_keys: HashMap::new(),
             walked_writers: HashMap::new(),
             catalogue_pins: HashMap::new(),
@@ -564,7 +572,9 @@ impl SyncState {
                 let _ = tx.send(wire);
                 return;
             }
-            if self.inbound_held == InboundHold::Held && matches!(msg, WsClientMsg::Update(_)) {
+            if self.inbound_held == InboundHold::Held
+                && matches!(msg, WsClientMsg::Update(_) | WsClientMsg::Routed { .. })
+            {
                 // A hold is ours, not the network's: keep the edit for the
                 // reopen rather than lose it (`SYNC-059`).
                 self.held_outbox.borrow_mut().push(wire);

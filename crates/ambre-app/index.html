@@ -81,6 +81,10 @@
     <!-- Image assets served at /assets/ (e.g. the About dialog backdrop). -->
     <link data-trunk rel="copy-dir" href="assets" />
 
+    <!-- The one service worker, served unhashed at /sw.js: a push of a closed
+         tab raises one notification that names nothing (ARCH-145). -->
+    <link data-trunk rel="copy-file" href="sw.js" />
+
     <style>
         /* Reset. The Leptos AppShell (ambre-chrome) owns the full-viewport
            grid; the wgpu canvas is a cell inside it. */

@@ -161,6 +161,9 @@ mod outbox;
 /// The link from the Logic thread to the local store.
 #[cfg(target_arch = "wasm32")]
 mod persist;
+/// The push of a closed tab: the service worker and the subscription.
+#[cfg(target_arch = "wasm32")]
+mod push;
 /// The URL routing: the pathname read as a route.
 #[cfg(target_arch = "wasm32")]
 mod route;

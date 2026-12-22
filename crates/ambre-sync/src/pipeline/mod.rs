@@ -16,6 +16,7 @@ use ambre_core::{
     Aad, Confidential, Count, EphemeralBytes, FixedBytes, KeyId, MediaBytes, Octets, Payload,
     Plaintext, PublicKey, Relay, Seq, SnapshotBytes,
 };
+use ambre_core::{ChannelMention, PushRoute};
 use ambre_crypto::{CryptoError, DocumentKey, Sealed, envelope};
 use ambre_protocol::messages::{Ciphertext, CommitmentTag, Nonce, Signature};
 use ambre_protocol::public_data::{EphemeralPublicData, SnapshotPublicData, UpdatePublicData};
@@ -62,7 +63,7 @@ use seal::{
 };
 use seal::{ObjectLayout, check_key};
 pub use seal::{
-    PipelineError, ServedSnapshot, UpdateFrame, decode_snapshot_blob, ephemeral_signed,
+    PipelineError, Posting, ServedSnapshot, UpdateFrame, decode_snapshot_blob, ephemeral_signed,
     open_ephemeral, open_snapshot, open_update, presence_body, seal_ephemeral, seal_snapshot,
     seal_update_as, split_presence_body, split_update_body, update_body, update_signed,
 };

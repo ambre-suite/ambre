@@ -64,6 +64,9 @@ pub use pending::{
 };
 #[cfg(test)]
 pub use pending::{Queued, append_pending_delta};
+/// The open sockets of each device that subscribed to push.
+mod push;
+pub use push::{device_is_online, device_offline, device_online};
 /// The publishes of the relay on its sharded PubSub channels.
 mod publish;
 pub use publish::{call_signal, doc_broadcast, members_changed, thread_activity, user_broadcast};

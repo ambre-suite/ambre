@@ -15,7 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
-| `architecture` | How the client is split, and why. | implemented | 144 | 9 |
+| `architecture` | How the client is split, and why. | implemented | 146 | 9 |
 | `broadcast` | One connection per person, carrying every document they have open. | implemented | 32 |  |
 | `call-media` | The audio and video of a call, encrypted end to end. | implemented | 185 |  |
 | `call-proofs` | The harnesses that measure a call on hardware no CI job runs. | implemented | 20 |  |
@@ -32,6 +32,7 @@
 | `media` | A picture in a document travels apart from it. | implemented | 21 |  |
 | `op-authorship` | Who wrote each operation of a document. | implemented | 46 |  |
 | `pdf-export` | A user hands a document to someone who has no Ambre, and the file looks like the screen. | implemented | 21 |  |
+| `push` | The relay wakes a device whose every tab is closed. | implemented | 28 |  |
 | `residency` | Which documents a client holds, in memory and on disk, and what a document it does not hold still costs. | implemented | 45 |  |
 | `schema-version` | What a document looks like once it reaches the disk, and how a later binary knows it can still read it. | implemented | 20 |  |
 | `sealed-envelope` | Nothing a user writes leaves the browser readable. | implemented | 32 |  |
@@ -67,4 +68,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**51 features: 26 implemented, 23 partial, 2 design-only. 2648 contract rows, 18 loose.**
+**52 features: 27 implemented, 23 partial, 2 design-only. 2678 contract rows, 18 loose.**

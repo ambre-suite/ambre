@@ -318,6 +318,15 @@ pub struct UserInfo {
     pub email: ambre_core::Email,
 }
 
+/// What the relay did with a push setting the page handed it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PushOutcome {
+    /// The relay stored it.
+    Stored,
+    /// The relay refused it, or the request never reached it.
+    Refused,
+}
+
 // -----------------------------------------------------------------------------
 // RestCommand -- relayed service request (UI -> Logic -> Sync)
 // -----------------------------------------------------------------------------
@@ -548,6 +557,23 @@ pub enum RestCommand {
     AnswerDirectRequest {
         channel_id: Id<Channel>,
         answer: crate::DirectAnswer,
+    },
+
+    // -- Push notifications (`ambre-spec-push.md`) -------------------------------
+    /// Ask the relay for its VAPID key. -> `PushKey`, which holds no key when
+    /// push is off (`PUSH-006`).
+    PushKey,
+    /// Hand the relay the endpoint the browser subscribed this device under.
+    /// -> `PushSubscribed`. The socket then names the device, so the relay
+    /// skips it while a tab is open (`PUSH-003`, `PUSH-008`).
+    SubscribePush {
+        endpoint: ambre_core::Opaque<ambre_core::PushEndpoints>,
+    },
+    /// Copy the level of a channel to the relay, which alone decides which
+    /// device to wake (`PUSH-010`). -> `PushLevelSet`.
+    SetPushLevel {
+        channel_id: Id<Channel>,
+        level: ambre_core::NotifyLevel,
     },
 }
 
@@ -791,5 +817,22 @@ pub enum RestEvent {
         channel_id: Id<Channel>,
         answer: crate::DirectAnswer,
         outcome: crate::AnswerOutcome,
+    },
+
+    // -- Push notifications --------------------------------------------------------
+    /// The VAPID key of the relay, `None` when push is off: the page then asks
+    /// the browser for no subscription (`PUSH-006`).
+    PushKey {
+        key: Option<ambre_core::Opaque<ambre_core::PushKeys>>,
+    },
+    /// Whether the relay stored the device. It refuses an endpoint off its
+    /// list of push services (`PUSH-005`).
+    PushSubscribed {
+        outcome: PushOutcome,
+    },
+    /// Whether the relay stored the level of the channel.
+    PushLevelSet {
+        channel_id: Id<Channel>,
+        outcome: PushOutcome,
     },
 }

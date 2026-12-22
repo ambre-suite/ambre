@@ -20,6 +20,8 @@ mod media;
 mod membership_entry;
 /// The routes of an organization, its members and its recovery.
 mod orgs;
+/// The push subscription of a device and the relay's copy of the levels.
+mod push;
 /// The routes of the read cursors and the activity of a channel.
 mod read_cursors;
 /// The router of every `/api` route.
@@ -60,6 +62,7 @@ pub use orgs::{
     add_member, create_org, delete_org, get_org, list_members, list_orgs, recover_master_key,
     remove_member, update_member_role, update_org,
 };
+pub use push::{get_push_key, set_push_level, subscribe, unsubscribe};
 pub use read_cursors::{get_activity, mark_read, set_read_cursor};
 pub use router::api_router;
 pub use settings::{claim_settings_document, get_settings_document};

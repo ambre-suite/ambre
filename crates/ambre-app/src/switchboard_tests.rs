@@ -961,7 +961,7 @@ fn a_murmure_page_boots_once_signed_in() {
     let mut switchboard = Switchboard::new(Page::Murmure);
 
     let first = switchboard.service(&ev, on(None), &nobody());
-    assert_eq!(first.len(), 3);
+    assert_eq!(first.len(), 4);
     match first.first() {
         Some(Effect::SignedIn {
             user_id: shown,
@@ -974,6 +974,13 @@ fn a_murmure_page_boots_once_signed_in() {
     }
     assert!(first.get(1).is_some_and(asks_documents));
     assert!(matches!(first.get(2), Some(Effect::BootMurmure)));
+    assert!(matches!(
+        first.get(3),
+        Some(Effect::Send(LogicCommand::Rest {
+            cmd: RestCommand::PushKey,
+            ..
+        }))
+    ));
 
     let again = switchboard.service(&ev, on(None), &nobody());
     assert!(
@@ -1866,4 +1873,22 @@ fn a_refused_passphrase_raises_a_toast_no_screen_reader_announces() {
             "{cause:?}: a screen reader reads the refusal twice"
         );
     }
+}
+
+/// `PUSH-021`: a relay with push off names no key, and the page asks the
+/// browser for no subscription. A relay that names one has the browser
+/// subscribe under it.
+#[test]
+fn the_page_subscribes_under_a_key_and_not_without_one() {
+    let mut switchboard = Switchboard::new(Page::Murmure);
+    let off = rest(RestEvent::PushKey { key: None });
+    assert!(switchboard.service(&off, on(None), &nobody()).is_empty());
+    let on_key = rest(RestEvent::PushKey {
+        key: Some(ambre_core::Opaque::new("BKey")),
+    });
+    let effects = switchboard.service(&on_key, on(None), &nobody());
+    assert!(
+        matches!(effects.as_slice(), [Effect::SubscribePush(key)] if key.as_str() == "BKey"),
+        "the page did not subscribe"
+    );
 }

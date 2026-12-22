@@ -47,7 +47,8 @@ fn sent(
 }
 
 /// A summary the Logic thread hands with a delta leaves sealed beside it
-/// (`SYNC-113`). One handed before the session holds survives the wait.
+/// (`SYNC-113`). One handed before the session holds survives the wait, and
+/// the frame names the member the summary names (`PUSH-019`).
 #[test]
 fn a_summary_handed_with_a_delta_leaves_sealed_beside_it() {
     use ambre_bus::ActivityKind;
@@ -69,9 +70,17 @@ fn a_summary_handed_with_a_delta_leaves_sealed_beside_it() {
     state.signing_key = signing_key;
     state.flush_pre_session_updates(id);
     let frames = sent(&wire);
-    let [WsClientMsg::Update(update)] = frames.as_slice() else {
-        panic!("expected one update, got {frames:?}");
+    // New content travels as a message, routed to the member it names
+    // (`PUSH-019`).
+    let [WsClientMsg::Routed { update, route }] = frames.as_slice() else {
+        panic!("expected one routed update, got {frames:?}");
     };
+    assert_eq!(
+        route,
+        &Some(ambre_core::PushRoute::Members(vec![
+            Id::<User>::from_bytes([5; 16])
+        ]))
+    );
     let body = pipeline::open_update(update, &state.documents[&id].doc_key).expect("opens");
     let body = pipeline::split_update_body(body).expect("splits");
     assert_eq!(body.summary, Some(summary.to_sealed()));

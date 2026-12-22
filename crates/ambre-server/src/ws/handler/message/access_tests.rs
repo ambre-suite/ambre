@@ -25,6 +25,7 @@ async fn state_on(pool: sqlx::PgPool) -> Arc<AppState> {
             &crate::jwt::JwtSeed::from_array([7u8; 32]),
         )),
         oidc_clients: Arc::new(HashMap::new()),
+        push: crate::push::PushState::Off,
     })
 }
 
@@ -50,6 +51,7 @@ fn conn_of(
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
         stored_counts: crate::storage_cap::StoredCounts::default(),
+        push_device: None,
     }
 }
 

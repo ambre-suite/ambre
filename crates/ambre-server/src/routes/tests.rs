@@ -111,6 +111,15 @@ pub(super) mod handler_tests {
                 "/documents/{id}/snapshots/{snapshot_id}/report",
                 axum::routing::post(routes::report_snapshot),
             )
+            .route("/push/key", axum::routing::get(routes::get_push_key))
+            .route(
+                "/push/subscriptions",
+                axum::routing::post(routes::subscribe),
+            )
+            .route(
+                "/push/subscriptions/{id}",
+                axum::routing::delete(routes::unsubscribe),
+            )
             .route("/ws", axum::routing::get(ws::ws_upgrade));
         Router::new().nest("/api", api_router).with_state(state)
     }
@@ -2579,6 +2588,7 @@ pub(super) mod handler_tests {
                 &crate::jwt::JwtSeed::from_array([7u8; 32]),
             )),
             oidc_clients,
+            push: crate::push::PushState::Off,
         })
     }
 
@@ -2605,6 +2615,7 @@ pub(super) mod handler_tests {
                 &crate::jwt::JwtSeed::from_array([7u8; 32]),
             )),
             oidc_clients: empty_oidc_clients(),
+            push: crate::push::PushState::Off,
         })
     }
 
@@ -7262,5 +7273,106 @@ pub(super) mod handler_tests {
         .await;
         assert_eq!(gone.0, StatusCode::NOT_FOUND);
         assert_eq!(gone, never);
+    }
+
+    /// A state whose push is on, with a key drawn for the test.
+    fn with_push(base: &AppState) -> Arc<AppState> {
+        let key = crate::push::vapid::VapidKey::generate().expect("randomness");
+        let subject =
+            crate::push::vapid::VapidSubject::parse("mailto:ops@example.org").expect("subject");
+        let (pusher, _queue) = crate::push::Pusher::start(
+            key,
+            subject,
+            crate::push::endpoint::PushServices::standard(),
+        )
+        .expect("a client");
+        Arc::new(AppState {
+            push: crate::push::PushState::On(Arc::new(pusher)),
+            ..base.clone()
+        })
+    }
+
+    /// The status of `req` once it carries `auth` and a JSON body.
+    async fn push_status(
+        app: &Router,
+        req: axum::http::request::Builder,
+        auth: &str,
+        body: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        let resp = app
+            .clone()
+            .oneshot(
+                req.header("authorization", auth)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_owned()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+
+    // --- PUSH-006 ---
+
+    /// A relay with no VAPID key answers that push is off, and stores no
+    /// subscription (`PUSH-006`).
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_relay_without_a_push_key_answers_that_push_is_off(pool: sqlx::PgPool) {
+        let app = build_test_router(test_app_state(pool).await);
+        let auth = setup_and_get_auth(&app).await;
+        let (key, _) = push_status(&app, Request::get("/api/push/key"), &auth, "").await;
+        assert_eq!(key, StatusCode::NOT_FOUND);
+        let body = r#"{"endpoint":"https://fcm.googleapis.com/fcm/send/a"}"#;
+        let (stored, _) =
+            push_status(&app, Request::post("/api/push/subscriptions"), &auth, body).await;
+        assert_eq!(stored, StatusCode::NOT_FOUND);
+    }
+
+    // --- PUSH-003, PUSH-005 ---
+
+    /// A relay with a key answers it and stores a listed endpoint. It refuses
+    /// one off the list, and removes the subscription its owner names
+    /// (`PUSH-003`, `PUSH-005`).
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_listed_endpoint_is_stored_and_one_off_the_list_refused(pool: sqlx::PgPool) {
+        let state = with_push(&*test_app_state(pool).await);
+        let public = state.push.public_key().expect("push on").to_owned();
+        let app = build_test_router(state);
+        let auth = setup_and_get_auth(&app).await;
+
+        let (status, key) = push_status(&app, Request::get("/api/push/key"), &auth, "").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(key["public_key"], public.as_str());
+
+        let refused = r#"{"endpoint":"https://169.254.169.254/latest/meta-data"}"#;
+        let (status, _) = push_status(
+            &app,
+            Request::post("/api/push/subscriptions"),
+            &auth,
+            refused,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        let listed = r#"{"endpoint":"https://fcm.googleapis.com/fcm/send/a"}"#;
+        let (status, stored) = push_status(
+            &app,
+            Request::post("/api/push/subscriptions"),
+            &auth,
+            listed,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let id = stored["id"].as_str().expect("an id").to_owned();
+
+        let path = format!("/api/push/subscriptions/{id}");
+        let (status, _) = push_status(&app, Request::delete(path.as_str()), &auth, "").await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        let (status, _) = push_status(&app, Request::delete(path.as_str()), &auth, "").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
     }
 }

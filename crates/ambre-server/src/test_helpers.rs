@@ -70,6 +70,7 @@ pub fn with_redis(base: &AppState, redis: rustis::client::Client) -> Arc<AppStat
         config: Arc::clone(&base.config),
         jwt: Arc::clone(&base.jwt),
         oidc_clients: Arc::clone(&base.oidc_clients),
+        push: base.push.clone(),
     })
 }
 
@@ -96,6 +97,7 @@ pub async fn test_app_state(pool: sqlx::PgPool) -> Arc<AppState> {
                 .with_link(&crate::jwt::JwtSeed::dev_link()),
         ),
         oidc_clients: empty_oidc_clients(),
+        push: crate::push::PushState::Off,
     })
 }
 
@@ -128,6 +130,7 @@ pub async fn second_instance(base: &AppState) -> Arc<AppState> {
                 .with_link(&crate::jwt::JwtSeed::dev_link()),
         ),
         oidc_clients: Arc::clone(&base.oidc_clients),
+        push: base.push.clone(),
     })
 }
 
@@ -279,6 +282,7 @@ pub fn with_storage(
         config: Arc::clone(&base.config),
         jwt: Arc::clone(&base.jwt),
         oidc_clients: Arc::clone(&base.oidc_clients),
+        push: base.push.clone(),
     })
 }
 

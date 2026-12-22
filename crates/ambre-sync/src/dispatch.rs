@@ -498,6 +498,13 @@ impl SyncState {
                 self.handle_answer_direct_request(id, channel_id, answer);
             }
 
+            // -- Push notifications (`ambre-spec-push.md`) ---------------------
+            RestCommand::PushKey => self.handle_push_key(id),
+            RestCommand::SubscribePush { endpoint } => self.handle_subscribe_push(id, endpoint),
+            RestCommand::SetPushLevel { channel_id, level } => {
+                self.handle_set_push_level(id, channel_id, level);
+            }
+
             // -- Meetings ------------------------------------------------------
             RestCommand::CreateMeeting { name } => {
                 crate::log::info!("Sync: CreateMeeting {name:?}")

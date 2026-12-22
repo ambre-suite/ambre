@@ -1,7 +1,7 @@
 //! The crate boundaries, read with types. Each test plants a breach that a
 //! scan of the text lets through: an alias, a re-export or an item a macro
 //! writes. The driver refuses it (`ARCH-001`, `ARCH-005`, `ARCH-006`,
-//! `ARCH-011`, `ARCH-018`, `ARCH-121`, `BUS-021`, `BUS-032`, `CANVAS-028`, `CANVAS-031`,
+//! `ARCH-011`, `ARCH-018`, `ARCH-145`, `ARCH-121`, `BUS-021`, `BUS-032`, `CANVAS-028`, `CANVAS-031`,
 //! `CANVAS-090`, `SYNC-054`, `SYNC-060`, `UI-THREAD-052`, `UI-THREAD-064`).
 
 use crate::harness::{Build, Workspace, of};
@@ -34,7 +34,14 @@ const WEB_SYS: &str = "pub struct Window;\n\
     impl WebSocket { pub fn new(_: &str) -> Self { WebSocket } }\n\
     pub struct Worker;\n\
     impl Worker { pub fn new(_: &str) -> Self { Worker } }\n\
-    pub struct SharedWorker;\n";
+    pub struct SharedWorker;\n\
+    pub struct ServiceWorker;\n\
+    impl ServiceWorker { pub fn post_message(&self) {} }\n\
+    pub struct ServiceWorkerContainer;\n\
+    impl ServiceWorkerContainer {\n\
+        pub fn register(&self, _: &str) {}\n\
+        pub fn controller(&self) -> Option<ServiceWorker> { None }\n\
+    }\n";
 
 /// A foreign crate that re-exports browser types under names of its own, as
 /// a helper crate of the ecosystem does.
@@ -136,6 +143,61 @@ fn a_worker_spawned_through_an_alias_or_shared_through_a_re_export_is_refused() 
     assert!(
         app[1].starts_with("crates/ambre-app/src/lib.rs:4: a worker that two tabs"),
         "{app:#?}"
+    );
+}
+
+// The push file registers the one service worker, and reaches neither the
+// worker it registered nor a shared one. Any other file that names the
+// container is refused (`ARCH-011`, `ARCH-145`).
+#[test]
+fn the_push_file_registers_the_service_worker_and_reaches_no_more() {
+    let ws = browser("service");
+    ws.file(
+        "crates/ambre-app/src/lib.rs",
+        "pub mod push;\n\
+         pub fn other(c: &web_sys::ServiceWorkerContainer) { c.register(\"/sw.js\"); }\n",
+    );
+    ws.file(
+        "crates/ambre-app/src/push.rs",
+        "pub fn register(c: &web_sys::ServiceWorkerContainer) { c.register(\"/sw.js\"); }\n\
+         pub fn talk(c: &web_sys::ServiceWorkerContainer) { let _ = c.controller(); }\n\
+         pub fn share(_: helpers::Shared) {}\n",
+    );
+    let app = ws.compile(
+        "ambre_app",
+        "ambre-app",
+        &["web_sys", "helpers"],
+        Build::Shipped,
+    );
+    let app = refused(&app);
+    assert!(
+        app.iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/lib.rs:2: a worker that two tabs")),
+        "{app:#?}"
+    );
+    let push: Vec<_> = app
+        .iter()
+        .filter(|l| l.starts_with("crates/ambre-app/src/push.rs"))
+        .collect();
+    assert!(
+        push.iter().all(|l| l.contains("beyond its registration")),
+        "{push:#?}"
+    );
+    assert!(
+        push.iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/push.rs:2:")),
+        "{push:#?}"
+    );
+    assert!(
+        push.iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/push.rs:3:")),
+        "{push:#?}"
+    );
+    assert!(
+        !push
+            .iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/push.rs:1:")),
+        "{push:#?}"
     );
 }
 

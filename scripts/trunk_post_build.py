@@ -366,6 +366,30 @@ def worker_policy() -> str:
 REVALIDATE = "no-cache"
 
 
+# The one service worker, copied unhashed beside the page (`ARCH-145`).
+SERVICE_WORKER = "sw.js"
+
+
+def service_worker_policy() -> str:
+    """The content policy of the service worker, carried by the answer that serves it.
+
+    The worker runs its own file and nothing else: no script it loads, no wasm,
+    no connection, no worker of its own (`ARCH-146`). A push wakes it, and it
+    raises a notification that names nothing.
+    """
+    return "; ".join(
+        [
+            "default-src 'none'",
+            "script-src 'self'",
+            "connect-src 'none'",
+            "worker-src 'none'",
+            "object-src 'none'",
+            "base-uri 'none'",
+            FRAME_POLICY,
+        ]
+    )
+
+
 def patched_wasm(sync_loader: str) -> str:
     """The wasm of the Sync worker that `sync_loader` names, whose link key slot an install patches."""
     return sync_loader.removesuffix("_loader.js") + "_bg.wasm"
@@ -377,7 +401,9 @@ def write_headers(staging: Path, public_url: str = "/") -> str:
     Every answer carries the two isolation headers and refuses any frame. The
     loader of each worker of `WORKERS`, and the thread script, carry the worker
     policy. Each script is named exactly, so no pattern reaches another file.
-    The wasm of the Sync worker is served under `REVALIDATE` (`SRV-371`).
+    The wasm of the Sync worker is served under `REVALIDATE` (`SRV-371`). The
+    service worker carries its own policy, and is revalidated so a new release
+    replaces it at the next load (`ARCH-146`).
     """
     base = public_url.rstrip("/") + "/"
     scripts: list[str] = []
@@ -399,6 +425,13 @@ def write_headers(staging: Path, public_url: str = "/") -> str:
     for name in scripts:
         lines += [f"{base}{name}", f"  Content-Security-Policy: {worker_policy()}"]
     lines += [f"{base}{patched_wasm(scripts[0])}", f"  Cache-Control: {REVALIDATE}"]
+    if not (staging / SERVICE_WORKER).is_file():
+        raise HookError(f"no {SERVICE_WORKER} in {staging}: the page copies it beside itself")
+    lines += [
+        f"{base}{SERVICE_WORKER}",
+        f"  Content-Security-Policy: {service_worker_policy()}",
+        f"  Cache-Control: {REVALIDATE}",
+    ]
     text = "\n".join(lines) + "\n"
     (staging / HEADERS_FILE).write_text(text, encoding="utf-8")
     return text

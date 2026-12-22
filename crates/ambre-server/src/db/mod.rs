@@ -34,6 +34,8 @@ mod members;
 mod orgs;
 /// The two post-quantum public keys of an account.
 mod post_quantum;
+/// The push subscriptions of each device and the relay's copy of the levels.
+mod push;
 /// The queries of the read cursors and the activity of a channel.
 mod read_cursors;
 /// The retention record and the documents it expires.
@@ -114,6 +116,10 @@ pub use orgs::{
 };
 use post_quantum::decode as decode_opt_role;
 pub use post_quantum::post_quantum_keys;
+pub use push::{
+    PushTarget, drop_subscription, owns_subscription, push_targets, set_push_level,
+    subscribe_device, unsubscribe_device,
+};
 pub use read_cursors::{ActivityRow, channel_activity, set_read_cursor, set_read_cursors};
 pub use retention::{clear_retention, expired_documents, record_retention, retention_set_at};
 pub use segment_leases::{
