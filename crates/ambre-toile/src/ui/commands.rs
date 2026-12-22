@@ -86,6 +86,12 @@ const DEL: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::Delete);
 /// a slide show (`TOILE-UI-437`).
 const F5: KeyBinding = KeyBinding::new(ModifierKeys::NONE, Key::F(FunctionKey::F5));
 
+/// The chord of the start from the selected frame (`TOILE-UI-468`).
+const SHIFT_F5: KeyBinding = KeyBinding::new(ModifierKeys::SHIFT, Key::F(FunctionKey::F5));
+
+/// The chord of the start with the presenter view (`TOILE-UI-487`).
+const ALT_F5: KeyBinding = KeyBinding::new(ModifierKeys::ALT, Key::F(FunctionKey::F5));
+
 /// A bare letter, the de-facto whiteboard tool chord (`toile-tools`).
 const fn letter(c: KeyChar) -> KeyBinding {
     KeyBinding::new(ModifierKeys::NONE, Key::Char(c))
@@ -147,6 +153,8 @@ describe! {
     POINTER_TRACKPAD: menu_bar::POINTER_TRACKPAD, words!("Pointer: trackpad (wheel pans)"), None, &[], ACCOUNT, AvatarMenu;
     SNAP: menu_bar::SNAP, words!("Snap to the grid"), Some(StaticKey::<Icons>::new("ruler")), &[], VIEW, StatusBar;
     PRESENT_START: menu_bar::PRESENT, words!("Start presentation"), Some(StaticKey::<Icons>::new("presentation")), &[F5], PRESENT, AmbreMenu;
+    PRESENT_FROM: menu_bar::PRESENT_FROM, words!("Present from the selected frame"), Some(StaticKey::<Icons>::new("presentation")), &[SHIFT_F5], PRESENT, AmbreMenu;
+    PRESENT_VIEW: menu_bar::PRESENT_VIEW, words!("Present with the presenter view"), Some(StaticKey::<Icons>::new("presentation")), &[ALT_F5], PRESENT, AmbreMenu;
     LINK_CLEAR: menu_bar::LINK_CLEAR, words!("Remove link"), Some(StaticKey::<Icons>::new("link-variant-off")), &[], OBJECT, ContextPanel;
     SAVE_FILE: menu_bar::SAVE_FILE, words!("Save to a file (.ambre, not encrypted)"), Some(StaticKey::<Icons>::new("content-save")), &[], FILE, AmbreMenu;
     SAVE_SEALED_FILE: menu_bar::SAVE_SEALED_FILE, words!("Save to an encrypted file (.ambre)..."), Some(StaticKey::<Icons>::new("lock-outline")), &[], FILE, AmbreMenu;
@@ -202,7 +210,13 @@ pub fn chord(id: StaticKey<Commands>) -> Option<KeyBinding> {
 /// Find, the palette and Start presentation (`TOILE-UI-437`). The board
 /// decodes its other chords on the canvas, so binding them here would decode
 /// them twice (`ambre-spec-commands.md` section 5).
-pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[FIND, PALETTE, menu_bar::PRESENT];
+pub const KEYMAP_ROUTED: &[StaticKey<Commands>] = &[
+    FIND,
+    PALETTE,
+    menu_bar::PRESENT,
+    menu_bar::PRESENT_FROM,
+    menu_bar::PRESENT_VIEW,
+];
 
 /// Bind the chords of [`KEYMAP_ROUTED`] into the launcher keymap, each from
 /// this table.

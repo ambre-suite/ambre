@@ -198,6 +198,12 @@ impl ToileView {
         now: Instant<PageLoad>,
     ) -> Consumed {
         self.kinetic.stop();
+        // A finger on the show pans nothing: it is a swipe or a tap, read
+        // when it lifts (`TOILE-UI-481`, `TOILE-UI-483`).
+        if self.present.is_presenting() {
+            self.show_geo.touch = Some(on_screen(at));
+            return Consumed::Yes;
+        }
         let screen = on_screen(at);
         let world = self.cam.screen_to_world() * screen;
         let under = super::kinetic::Under::grabbable_if(
@@ -228,6 +234,9 @@ impl ToileView {
         at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
         now: Instant<PageLoad>,
     ) -> Consumed {
+        if self.present.is_presenting() {
+            return Consumed::Yes;
+        }
         match self.finger {
             Some(FingerRole::Pans) => {
                 self.last_pointer = on_screen(at);
@@ -249,6 +258,9 @@ impl ToileView {
         at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
         now: Instant<PageLoad>,
     ) -> Consumed {
+        if self.present.is_presenting() {
+            return self.show_touch_up(at);
+        }
         match self.finger.take() {
             Some(FingerRole::Pans) => {
                 // The panning finger is the board's, so the click a tap
@@ -346,21 +358,30 @@ impl ToileView {
     /// ends what began before. Every other input reaches no board handler.
     pub(super) fn present_input(&mut self, ev: &InputEvent) -> Consumed {
         match ev {
-            InputEvent::Wheel { delta, mods } => self.handle_wheel(*delta, *mods),
+            // The show has no camera of its own: one stray scroll would leave
+            // the slide (`TOILE-UI-481`).
+            InputEvent::Wheel { .. } => Consumed::Yes,
+            InputEvent::Key { key, mods } => self.show_key(*key, *mods),
             InputEvent::PointerDown { at, button, mods } => {
                 let screen = on_screen(*at);
                 self.last_pointer = screen;
                 if *button == PointerButton::Primary {
-                    self.follow_link_under(screen, *mods);
+                    return self.show_press(screen, *mods);
                 }
                 Consumed::Yes
             }
-            InputEvent::PointerMove { at } => self.handle_pointer_move(on_screen(*at)),
+            InputEvent::PointerMove { at } => {
+                // The laser follows the pointer, here and on each follower
+                // (`TOILE-UI-482`, `TOILE-UI-485`).
+                if self.show.laser() == Laser::On {
+                    self.overlay_dirty = true;
+                }
+                self.handle_pointer_move(on_screen(*at))
+            }
             InputEvent::PointerUp { at, .. } => self.handle_pointer_up(on_screen(*at)),
             InputEvent::KeyUp { key } => self.handle_key_up(*key),
             InputEvent::DoubleClick { .. } => Consumed::Yes,
-            InputEvent::Key { .. }
-            | InputEvent::Text { .. }
+            InputEvent::Text { .. }
             | InputEvent::CompositionUpdate { .. }
             | InputEvent::CompositionEnd { .. } => Consumed::No,
         }
@@ -440,5 +461,105 @@ impl ToileView {
             super::palette::resize_cursor(h, theta)
         };
         Some(super::palette::CanvasCursor::new(css))
+    }
+}
+
+impl ToileView {
+    /// A key on the show (`TOILE-UI-475` to `TOILE-UI-482`). A key the show
+    /// takes never reaches the board; a key it leaves goes to the keymap.
+    pub(super) fn show_key(&mut self, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
+        let had_grid = self.show.bar().grid;
+        let row = crate::ui::stage::grid_row(self.cam.size, self.show_at.count());
+        self.show.set_grid_row(row);
+        let action = self.show.key(key, mods, self.show_at);
+        let consumed = self.run_show_action(action);
+        self.sync_grid_viewport(had_grid);
+        consumed
+    }
+
+    /// Ask the Logic thread for every slide while the grid is open, since it
+    /// paints them all, and for the screen again once it closes.
+    fn sync_grid_viewport(&mut self, had_grid: crate::ui::PanelState) {
+        let has_grid = self.show.bar().grid;
+        if had_grid == has_grid {
+            return;
+        }
+        let deck = self.show_geo.deck.iter().flatten().copied();
+        match deck.reduce(|a, b| a.union(b)) {
+            Some(all) if has_grid.is_open() => {
+                self.pending_viewport = Some(self.cam.covering(all));
+                self.viewport_changed = true;
+            }
+            _ => self.queue_viewport(),
+        }
+    }
+
+    /// A primary press on the show. With the grid open it picks the slide
+    /// under it (`TOILE-UI-478`); otherwise a link under it follows.
+    fn show_press(&mut self, screen: Point, mods: Flags<ModifierKeys>) -> Consumed {
+        if let Some(cursor) = self.show.grid() {
+            let cells = grid_cells(self.cam.size, self.show_at.count(), cursor);
+            let action = match grid_hit(&cells, screen) {
+                Some(slide) => self.show.pick(slide, self.show_at.count()),
+                None => ShowAction::Ignored,
+            };
+            let _ = self.run_show_action(action);
+            self.sync_grid_viewport(crate::ui::PanelState::Open);
+            return Consumed::Yes;
+        }
+        let _ = self.follow_link_under(screen, mods);
+        Consumed::Yes
+    }
+
+    /// The laser's point on the board, while the show has it on.
+    pub(super) fn show_laser(&self) -> Option<Point> {
+        (self.present.is_presenting() && self.show.laser() == Laser::On)
+            .then(|| self.cam.screen_to_world() * self.last_pointer)
+    }
+
+    /// Turn one [`ShowAction`] into the command it names. The slide moves
+    /// through the Logic thread, which owns the deck and answers with the
+    /// `SlideChanged` that glides the camera.
+    pub(super) fn run_show_action(&mut self, action: ShowAction) -> Consumed {
+        match action {
+            ShowAction::Next => {
+                self.send_edit(ToileCommand::NextSlide);
+            }
+            ShowAction::Prev => {
+                self.send_edit(ToileCommand::PrevSlide);
+            }
+            ShowAction::Goto(slide) => {
+                self.send_edit(ToileCommand::GotoSlide(slide));
+            }
+            ShowAction::Leave => {
+                self.send_edit(ToileCommand::ExitPresent);
+            }
+            // The chrome opens the window, which it owns (`TOILE-UI-487`).
+            ShowAction::PresenterView => self.open_presenter_view(),
+            ShowAction::Changed => {}
+            ShowAction::Ignored => return Consumed::No,
+        }
+        self.needs_full = true;
+        Consumed::Yes
+    }
+
+    /// A finger lifted from the show. A swipe moves one slide. A tap acts as a
+    /// click, so a link on the slide still follows (`TOILE-UI-483`).
+    fn show_touch_up(
+        &mut self,
+        at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
+    ) -> Consumed {
+        let Some(down) = self.show_geo.touch.take() else {
+            return Consumed::Yes;
+        };
+        match crate::ui::show::swipe(down, on_screen(at)) {
+            Swipe::Next => self.run_show_action(ShowAction::Next),
+            Swipe::Prev => self.run_show_action(ShowAction::Prev),
+            Swipe::Tap => {
+                let _ = self.follow_link_under(down, ModifierKeys::NONE);
+                Consumed::Yes
+            }
+            Swipe::Nothing => Consumed::Yes,
+        }
     }
 }

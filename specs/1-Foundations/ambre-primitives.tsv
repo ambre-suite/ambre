@@ -2388,6 +2388,12 @@ ambre-toile | src/chrome/handler.rs | crate::chrome::handler | label() | ret | S
 ambre-toile | src/chrome/launcher.rs | crate::chrome::launcher | new_doc_label() | ret | &'static str	free-text	label, message or user text
 ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | PresenterPanel(notes) | param | RwSignal<String>	free-text	label, message or user text
 ambre-toile | src/chrome/relay.rs | crate::chrome::relay | ToileRelay.presenter_notes | field | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | FollowChip(name) | param | Signal<Option<String>>	free-text	the display name of the presenter, as the member list holds it
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | FollowAgain(name) | param | Signal<Option<String>>	free-text	the display name of the presenter, as the member list holds it
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | follow_offer(name) | param | Option<String>	free-text	the display name of the presenter, as the member list holds it
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | IDLE_CLASS | const | &str	generic	CSS class text
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | LASER_CLASS | const | &str	generic	CSS class text
+ambre-toile | src/ui/presenter.rs | crate::ui::presenter | BarShown::is_shown() | ret | bool	generic	predicate result
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64() | ret | f64	generic	the interpolation a + (b - a) * t over any f64 pair: a coordinate or a colour channel by caller
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64(a) | param | f64	generic	the start value of the interpolation: a coordinate or a colour channel by caller
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64(b) | param | f64	generic	the end value of the interpolation: a coordinate or a colour channel by caller
@@ -2505,8 +2511,8 @@ ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentatio
 ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentation | ToileState::edit_notes(base) | param | &str	free-text	label, message or user text
 ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentation | ToileState::is_frame() | ret | bool	generic	predicate or handled-flag result
 ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentation | ToileState::notes() | ret | Option<String>	free-text	label, message or user text: None when the slide has no notes
-ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentation | splice() | ret | String	free-text	label, message or user text
-ambre-toile | src/logic/state/presentation.rs | crate::logic::state::presentation | splice(base) | param | &str	free-text	label, message or user text
+ambre-toile | src/logic/state/presentation_parts.rs | crate::logic::state::presentation_parts | splice() | ret | String	free-text	label, message or user text
+ambre-toile | src/logic/state/presentation_parts.rs | crate::logic::state::presentation_parts | splice(base) | param | &str	free-text	label, message or user text
 ambre-toile | src/logic/state/reactions.rs | crate::logic::state::reactions | encode() | ret | Result<Vec<u8>,ToileError>	generic	opaque bytes handed to a parser/encoder/decoder
 ambre-toile | src/logic/stroke.rs | crate::logic::stroke | SEGMENTS_PER_SPAN | const | usize	local	the line segments each spline span is cut into, the loop bound and divisor of one function
 ambre-toile | src/logic/stroke.rs | crate::logic::stroke | catmull_rom(t) | param | f64	math	a term inside a formula: the spline parameter in 0..1, raised to the polynomial weights
@@ -2608,6 +2614,13 @@ ambre-toile | src/ui/presenter.rs | crate::ui::presenter | caret_through(before)
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | notes_delta(new) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | notes_delta(old) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | slide_counter_label() | ret | String	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterRemote(notes) | param | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterScreen(notes) | param | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | PresenterView(notes) | param | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | fill_window(notes) | param | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter_view.rs | crate::chrome::presenter_view | wall_clock() | ret | String	free-text	label, message or user text
+ambre-toile | src/ui/presenter.rs | crate::ui::presenter | Elapsed::is_running() | ret | bool	generic	named flag, setter of a flag, or predicate
+ambre-toile | src/ui/presenter.rs | crate::ui::presenter | clock_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/reactions.rs | crate::ui::reactions | paint_chip(label) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/reactions.rs | crate::ui::reactions | vote_label() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/render.rs | crate::ui::render | FrameTitle::Named.0 | field | &'a str	free-text	the title a user typed on a frame, trimmed

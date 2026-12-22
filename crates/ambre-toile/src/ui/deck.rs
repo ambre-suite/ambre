@@ -127,6 +127,16 @@ pub struct DeckSignals {
     pub view: leptos::prelude::RwSignal<crate::message::DeckView>,
     /// The panel's next intent, drained by the view each frame.
     pub intent: leptos::prelude::RwSignal<Option<DeckIntent>>,
+    /// What the control bar of the show draws pressed: the grid and the
+    /// laser. The view writes it on each change (`TOILE-UI-473`).
+    pub show_bar: leptos::prelude::RwSignal<super::show::ShowBar>,
+    /// The bar's next grid or laser press, drained by the view each frame.
+    pub show_intent: leptos::prelude::RwSignal<Option<super::show::ShowIntent>>,
+    /// The motion of the page, which the control bar reads on entering the
+    /// show and the view at each slide change (`TOILE-UI-474`).
+    pub motion: leptos::prelude::RwSignal<super::show::Motion>,
+    /// Whether the presenter view's window is open (`TOILE-UI-487`).
+    pub presenter_view: leptos::prelude::RwSignal<super::PanelState>,
 }
 
 /// The unit tests of this module.

@@ -233,6 +233,10 @@ impl ToileView {
                 self.presence.adopt(peers, self.frame_now);
                 self.data_dirty = true;
             }
+            ToileEvent::Error(ToileError::NoFrameToPresent) => {
+                self.notices
+                    .publish(ambre_commands::shown(&super::driver::NO_FRAME_TO_PRESENT));
+            }
             ToileEvent::Error(e) => {
                 tracing::warn!("Toile rejected: {e}");
                 self.notice_refused_edit(&e);
@@ -252,13 +256,29 @@ impl ToileView {
             // (index-only move). Advanced each `plan_repaint` against the frame
             // clock.
             ToileEvent::SlideChanged(change) => {
+                self.show_at = change.position;
+                self.show_geo.from = self.show_geo.frame.take();
+                self.show_geo.frame = change.to_rect;
+                self.show_geo.deck.clone_from(&change.deck);
                 let cam_from = self.cam;
                 // The length rides the event: the deck's own `transition_ms`,
                 // read off the document by the Logic thread (`TOILE-FEAT-028`).
-                let dur = change.transition;
+                // Reduced motion cuts to the slide (`TOILE-UI-474`).
+                #[cfg(target_arch = "wasm32")]
+                {
+                    self.motion = self.deck.motion.get_untracked();
+                }
+                let dur = self.motion.transition(change.transition);
+                // The show fits the frame edge to edge: the letterbox is the
+                // margin, and no neighbour shows in it (`TOILE-UI-470`).
+                let pad = if self.present.is_presenting() {
+                    0.0
+                } else {
+                    super::viewport::FIT_PAD
+                };
                 let (to_center, to_zoom) = change
                     .to_rect
-                    .and_then(|r| self.cam.fit_target(r, super::viewport::FIT_PAD))
+                    .and_then(|r| self.cam.fit_target(r, pad))
                     .unwrap_or((self.cam.center, self.cam.zoom));
                 self.transition = Some(Transition::new(
                     cam_from,
@@ -279,8 +299,13 @@ impl ToileView {
                 #[cfg(target_arch = "wasm32")]
                 self.present_mode.set(mode);
                 self.present = mode;
+                self.show.reset();
+                *self.show_geo = Default::default();
                 if mode.is_presenting() {
                     self.leave_editing();
+                    // The presenter view lists the slides the show plays
+                    // (`TOILE-UI-487`).
+                    self.read_show_deck();
                 } else {
                     self.transition = None;
                     self.anim_overrides.clear();
@@ -335,7 +360,7 @@ impl ToileView {
             ToileEvent::CommentThreadData(thread) => self.publish_comment_thread(thread),
             // The board's frames: the answer to a `ReadDeck`. Straight to the
             // deck panel's signals, its only source (`TOILE-FEAT-026`).
-            ToileEvent::DeckData(view) => self.publish_deck(view),
+            ToileEvent::DeckData(view) => self.publish_deck(*view),
             // The deck moved under this viewer (`toile-presentation`): a write,
             // a history step, a remote delta or a deleted frame. Re-read what
             // the panel shows; it keeps no answer of its own.

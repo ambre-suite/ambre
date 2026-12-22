@@ -59,6 +59,8 @@ impl ToileView {
         self.drain_placed_embed();
         self.drain_set_link();
         self.drain_deck_intent();
+        self.drain_show_intent();
+        self.publish_show_bar();
 
         // Apply the tool the DOM palette / keyboard selected this frame
         // (`toile-tools`).
@@ -282,6 +284,50 @@ impl ToileView {
             font_cx,
             text_cache,
         };
+        if self.present.is_presenting()
+            && let Some(cursor) = self.show.grid()
+        {
+            let BoardWalk {
+                font_cx,
+                text_cache,
+            } = walk;
+            let size = self.cam.size;
+            paint_grid(
+                surface,
+                size,
+                &self.show_geo.deck,
+                self.show_at.index(),
+                cursor,
+                |s, cam| {
+                    let scene = Scene {
+                        grid: self.grid,
+                        viewport: &self.display,
+                        palette: self.theme.palette(),
+                        images: &self.images,
+                        anim: &self.anim_overrides,
+                    };
+                    let walk = BoardWalk {
+                        font_cx: &mut *font_cx,
+                        text_cache: &mut *text_cache,
+                    };
+                    render::paint_content(s, cam, scene, walk, None, PresentMode::Presenting);
+                },
+            );
+            return;
+        }
+        if self.present.is_presenting() {
+            let glide = if self.transition.is_some() {
+                Glide::Moving
+            } else {
+                Glide::Still
+            };
+            let stage = Stage {
+                window: stage_window(&self.cam, self.show_geo.from, self.show_geo.frame, glide),
+                blank: self.show.blank(),
+            };
+            paint_stage(surface, &self.cam, scene, walk, stage);
+            return;
+        }
         let editing = self.editor.as_ref().map(|e| e.target());
         render::paint_content(surface, &self.cam, scene, walk, editing, self.present);
     }
@@ -325,6 +371,16 @@ impl ToileView {
                 text_cache,
                 self.frame_now,
             );
+        }
+
+        // The show draws the lasers alone: this presenter's, and the one a
+        // followed presenter shares (`TOILE-UI-482`, `TOILE-UI-485`).
+        if self.present.is_presenting() {
+            if let Some(at) = self.show_laser() {
+                paint_laser_dot(surface, self.cam.world_to_screen() * at);
+            }
+            self.presence
+                .paint_lasers(surface, &self.cam, self.frame_now);
         }
 
         // Reaction badges (`toile-reactions`): a chip row under each
@@ -395,6 +451,14 @@ impl ToileView {
         if self.is_busy() {
             return Consumed::Yes;
         }
+        // A presentation shows the slide and nothing to edit (`TOILE-UI-083`).
+        // It answers before the editor and the embed, which it closed on entry.
+        // It answers before the wait on a creation too: a show key never waits
+        // on a board edit.
+        if self.present.is_presenting() {
+            self.drain_menu_cmd();
+            return self.present_input(ev);
+        }
         // A creation the board does not show yet holds the input behind it,
         // so a press reads a board that holds the new element (`TOILE-UI-465`).
         if self.defer_input(ev).is_yes() {
@@ -406,11 +470,6 @@ impl ToileView {
         // `TOILE-UI-395`).
         self.apply_active_tool();
         self.drain_menu_cmd();
-        // A presentation shows the slide and nothing to edit (`TOILE-UI-083`).
-        // It answers before the editor and the embed, which it closed on entry.
-        if self.present.is_presenting() {
-            return self.present_input(ev);
-        }
         // While an inline editor is open it gets first refusal on input
         // (`toile-tools`). `Some(consumed)` settles the event; `None` falls
         // through to the board handlers below (chords, wheel pan/zoom keep working

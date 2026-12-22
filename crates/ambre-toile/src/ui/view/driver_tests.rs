@@ -4166,6 +4166,160 @@ fn a_note_under_edit_shrinks_its_body_as_it_is_typed() {
     assert_eq!(shrunk, committed, "the size the board draws");
 }
 
+/// A rig on a show of `count` slides, standing on slide `index`.
+fn showing(index: u32, count: usize) -> Rig {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(
+                ambre_core::index::Pos::new(index),
+                Len::of(count),
+            ),
+            ..Default::default()
+        },
+    )));
+    let _ = rig.sent();
+    rig
+}
+
+/// `TOILE-UI-475`, `TOILE-UI-476`, `TOILE-UI-477`, `TOILE-UI-480`: the keys
+/// of the show leave as the slide commands they name, and none as an edit.
+#[test]
+fn the_keys_of_the_show_move_the_slide() {
+    use ambre_core::index::Pos;
+    let mut rig = showing(1, 5);
+    rig.key(Key::ArrowRight, ModifierKeys::NONE);
+    rig.key(Key::Backspace, ModifierKeys::NONE);
+    rig.key(Key::Home, ModifierKeys::NONE);
+    rig.key(Key::End, ModifierKeys::NONE);
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [
+            ToileCommand::NextSlide,
+            ToileCommand::PrevSlide,
+            ToileCommand::GotoSlide(first),
+            ToileCommand::GotoSlide(last),
+        ] if *first == Pos::new(0) && *last == Pos::new(4)
+    ));
+    rig.key(Key::Char(KeyChar::new('3')), ModifierKeys::NONE);
+    assert!(rig.sent().is_empty(), "a digit waits for Enter");
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::GotoSlide(third), ToileCommand::ExitPresent] if *third == Pos::new(2)
+    ));
+}
+
+/// `TOILE-UI-479`: a blank screen eats the key that lifts it, so the slide
+/// stays where it was.
+#[test]
+fn the_key_that_lifts_a_blank_moves_nothing() {
+    let mut rig = showing(2, 5);
+    rig.key(Key::Char(KeyChar::B), ModifierKeys::NONE);
+    rig.key(Key::ArrowRight, ModifierKeys::NONE);
+    assert!(rig.sent().is_empty());
+    assert_eq!(rig.view.show.blank(), None);
+}
+
+/// A chord is the keymap's: the show leaves `Ctrl+K` and its like alone.
+#[test]
+fn the_show_leaves_a_chord_to_the_keymap() {
+    let mut rig = showing(0, 3);
+    assert!(!rig.key(Key::Char(KeyChar::K), ModifierKeys::PRIMARY));
+    assert!(rig.sent().is_empty());
+}
+
+/// `TOILE-UI-481`: the wheel, with or without the primary key, and a finger
+/// dragged across the show move no camera.
+#[test]
+fn the_show_moves_no_camera_on_the_wheel_or_a_drag() {
+    let mut rig = showing(0, 3);
+    let (centre, zoom) = (rig.view.cam.center, rig.view.cam.zoom);
+    wheel(&mut rig, (0.0, 240.0), 0, ModifierKeys::NONE);
+    wheel(&mut rig, (0.0, -240.0), 0, ModifierKeys::PRIMARY);
+    let at = rig.screen(900.0, 600.0);
+    let _ = rig
+        .view
+        .touch_down(pointer(at.0, at.1), Instant::<PageLoad>::new(0.0));
+    let _ = rig
+        .view
+        .touch_move(pointer(at.0, at.1 - 150.0), Instant::<PageLoad>::new(16.0));
+    let _ = rig
+        .view
+        .touch_up(pointer(at.0, at.1 - 150.0), Instant::<PageLoad>::new(32.0));
+    assert_eq!((rig.view.cam.center, rig.view.cam.zoom), (centre, zoom));
+    assert!(rig.sent().is_empty(), "a vertical drag is no swipe");
+}
+
+/// `TOILE-UI-483`: a swipe to the left moves on, a swipe to the right back.
+#[test]
+fn a_swipe_on_the_show_steps_one_slide() {
+    let mut rig = showing(1, 3);
+    let at = rig.screen(400.0, 300.0);
+    let _ = rig
+        .view
+        .touch_down(pointer(at.0, at.1), Instant::<PageLoad>::new(0.0));
+    let _ = rig
+        .view
+        .touch_up(pointer(at.0 - 120.0, at.1), Instant::<PageLoad>::new(90.0));
+    let _ = rig
+        .view
+        .touch_down(pointer(at.0, at.1), Instant::<PageLoad>::new(200.0));
+    let _ = rig.view.touch_up(
+        pointer(at.0 + 120.0, at.1 + 10.0),
+        Instant::<PageLoad>::new(290.0),
+    );
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::NextSlide, ToileCommand::PrevSlide]
+    ));
+}
+
+/// `TOILE-FEAT-118`: a refused show tells the user why.
+#[test]
+fn a_refused_show_tells_the_user_a_frame_is_missing() {
+    let mut rig = Rig::new();
+    rig.answer(ToileEvent::Error(crate::ToileError::NoFrameToPresent));
+    assert!(!rig.view.present.is_presenting());
+    assert_eq!(rig.notices.take().len(), 1, "the user is told once");
+}
+
+/// `TOILE-UI-470`: on the show the content pass paints the letterbox, then
+/// the slide clipped to the frame on screen, fitted edge to edge.
+#[test]
+fn the_show_paints_the_slide_clipped_to_its_frame() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(1)),
+            to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+            transition: std::time::Duration::ZERO,
+            ..Default::default()
+        },
+    )));
+    rig.frame();
+    let surface = rig.paint();
+    assert!(matches!(
+        surface.ops().first(),
+        Some(ambre_draw::testing::DrawOp::FillRect { color, .. }) if *color == crate::ui::stage::LETTERBOX
+    ));
+    let clip = surface
+        .clip_rects()
+        .first()
+        .copied()
+        .expect("the slide is clipped");
+    let screen = rig.view.cam.size;
+    let fills_one_side =
+        (clip.width() - screen.width).abs() < 1e-6 || (clip.height() - screen.height).abs() < 1e-6;
+    assert!(
+        fills_one_side,
+        "the frame meets two edges of the screen: {clip:?}"
+    );
+}
+
 /// The token of the creation the view sent since the last call.
 fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::ElementCreation>> {
     rig.sent().iter().find_map(|c| match c {
@@ -4271,4 +4425,199 @@ fn an_unanswered_creation_gives_the_input_back() {
         1_001.0 + super::super::landing::LANDING_WAIT.get(),
     );
     assert_eq!(silent.view.selection, vec![eid("a")], "past the wait");
+}
+
+/// A show of three slides side by side, standing on the first.
+fn showing_a_deck() -> Rig {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(3)),
+            to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+            deck: vec![
+                Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+                Some(Rect::new(500.0, 0.0, 900.0, 300.0)),
+                Some(Rect::new(1000.0, 0.0, 1400.0, 300.0)),
+            ],
+            ..Default::default()
+        },
+    )));
+    rig.frame();
+    let _ = rig.sent();
+    rig
+}
+
+/// `TOILE-UI-478`: `G` opens the grid, which asks for every slide and paints
+/// one cell each. A press on a cell goes to that slide and closes the grid.
+#[test]
+fn the_grid_opens_on_g_and_a_press_picks_a_slide() {
+    use ambre_core::index::Pos;
+    let mut rig = showing_a_deck();
+    rig.key(Key::Char(KeyChar::G), ModifierKeys::NONE);
+    assert!(rig.view.show.grid().is_some());
+    rig.view.update();
+    let all = rig.sent();
+    let asked = all.into_iter().find_map(|c| match c {
+        ToileCommand::SetViewport(v) => Some(v),
+        _ => None,
+    });
+    let asked = asked.expect("the grid asks for the whole deck");
+    let cover = ViewportTransform {
+        center: asked.center,
+        zoom: asked.zoom,
+        size: asked.size,
+    };
+    assert!(cover.visible_world().contains(Point::new(1399.0, 299.0)));
+
+    let surface = rig.paint();
+    let cells = crate::ui::stage::grid_cells(rig.view.cam.size, Len::of(3), Pos::ZERO);
+    assert_eq!(cells.len(), 3);
+    let rings = surface.count(|o| matches!(o, ambre_draw::testing::DrawOp::StrokeRect { .. }));
+    assert!(rings.get() >= 1, "the cursor's ring");
+
+    let at = cells[2].center();
+    rig.input(InputEvent::PointerDown {
+        at: pointer(at.x, at.y),
+        button: PointerButton::Primary,
+        mods: ModifierKeys::NONE,
+    });
+    let sent = rig.sent();
+    assert!(
+        sent.iter()
+            .any(|c| matches!(c, ToileCommand::GotoSlide(s) if s.get() == 2)),
+        "the picked slide"
+    );
+    assert!(rig.view.show.grid().is_none(), "the pick closes the grid");
+}
+
+/// `TOILE-UI-482`: `L` turns the laser on, and the presence sample carries
+/// the board point under the pointer; `L` again turns it off.
+#[test]
+fn the_laser_follows_the_pointer_and_rides_the_presence_sample() {
+    let mut rig = showing_a_deck();
+    rig.key(Key::Char(KeyChar::L), ModifierKeys::NONE);
+    rig.input(InputEvent::PointerMove {
+        at: pointer(120.0, 80.0),
+    });
+    rig.frame();
+    let want = rig.view.cam.screen_to_world() * Point::new(120.0, 80.0);
+    let lasers: Vec<_> = rig
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::Presence { payload, .. } => Some(payload.laser),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lasers.last().copied().flatten(), Some(want));
+    let surface = rig.paint();
+    assert!(
+        surface
+            .count(|o| matches!(o, ambre_draw::testing::DrawOp::FillPath { .. }))
+            .get()
+            >= 2,
+        "the dot and its glow"
+    );
+
+    rig.key(Key::Char(KeyChar::L), ModifierKeys::NONE);
+    assert_eq!(rig.view.show_laser(), None);
+}
+
+/// `TOILE-UI-485`: on the show a follower sees the presenter's laser.
+#[test]
+fn a_follower_sees_the_presenters_laser_over_the_slide() {
+    let mut rig = showing_a_deck();
+    let alice = Id::<User>::mint();
+    for x in [10.0, 20.0, 30.0] {
+        rig.answer(ToileEvent::PeerPresence(vec![PresenceUpdate {
+            user_id: alice,
+            presence: PresencePayload {
+                cursor: Some(kurbo::Point::new(x, 50.0)),
+                laser: Some(kurbo::Point::new(x, 50.0)),
+                ..Default::default()
+            },
+        }]));
+    }
+    rig.frame();
+    let surface = rig.paint();
+    use ambre_draw::testing::DrawOp;
+    assert!(
+        surface
+            .count(|o| matches!(o, DrawOp::StrokeLine { .. }))
+            .get()
+            >= 2,
+        "the trail"
+    );
+    assert!(
+        surface
+            .count(|o| matches!(o, DrawOp::FillPath { .. }))
+            .get()
+            >= 2,
+        "the dot"
+    );
+}
+
+/// `TOILE-UI-468`: the start from the selected frame names the selection to
+/// the Logic thread, and starts on the first slide with nothing selected.
+#[test]
+fn the_start_from_the_selected_frame_names_the_selection() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_FROM);
+    assert!(
+        rig.sent()
+            .iter()
+            .any(|c| matches!(c, ToileCommand::EnterPresent { .. }))
+    );
+    rig.view.selection = vec![eid("a")];
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_FROM);
+    assert!(rig.sent().iter().any(|c| matches!(
+        c,
+        ToileCommand::EnterPresentAt(id) if *id == eid("a")
+    )));
+}
+
+/// `TOILE-UI-474`: under reduced motion a slide change lands at once. The
+/// same change glides under full motion.
+#[test]
+fn reduced_motion_cuts_to_the_next_slide() {
+    use crate::ui::show::Motion;
+    for (motion, glides) in [(Motion::Full, true), (Motion::Reduced, false)] {
+        let mut rig = showing(0, 2);
+        rig.view.motion = motion;
+        rig.answer(ToileEvent::SlideChanged(Box::new(
+            crate::message::SlideChange {
+                position: crate::message::SlidePosition::new(
+                    ambre_core::index::Pos::new(1),
+                    Len::of(2),
+                ),
+                to_rect: Some(kurbo::Rect::new(500.0, 0.0, 660.0, 90.0)),
+                transition: std::time::Duration::from_millis(600),
+                ..Default::default()
+            },
+        )));
+        rig.frame();
+        assert_eq!(rig.view.transition.is_some(), glides, "{motion:?}");
+    }
+}
+
+/// `TOILE-UI-487`: `S` during the show asks for the presenter view, and the
+/// start with the presenter view asks for it and starts the show.
+#[test]
+fn the_presenter_view_answers_s_and_its_start() {
+    let mut rig = showing(0, 2);
+    rig.key(Key::Char(KeyChar::S), ModifierKeys::NONE);
+    assert!(rig.view.presenter_view_asked.is_open());
+    assert!(rig.sent().is_empty(), "the window is the chrome's");
+
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_VIEW);
+    assert!(rig.view.presenter_view_asked.is_open());
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::EnterPresent { .. }]
+    ));
 }

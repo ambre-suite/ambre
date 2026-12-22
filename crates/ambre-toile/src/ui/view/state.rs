@@ -355,6 +355,23 @@ pub struct ToileView {
     /// glides the camera to the active frame, and it drives the Smart Animate
     /// content overrides. `None` when the deck is idle.
     pub(super) transition: Option<Transition>,
+    /// The show's own state: a typed number, the grid, the blank screen and
+    /// the laser (`toile-presentation`, section 4). Reset on each change of mode.
+    pub(super) show: crate::ui::show::ShowState,
+    /// The slide on screen and the deck's length, read off the last
+    /// `SlideChanged`, so a key of the show knows where it stands.
+    pub(super) show_at: crate::message::SlidePosition,
+    /// The touch in flight on the show and the frames the stage clips to.
+    /// Boxed: the view is a variant of the app's view enum, and the boxes of
+    /// a show it never plays need not widen every variant.
+    pub(super) show_geo: Box<crate::ui::show::ShowGeometry>,
+    /// The motion of the page, which cuts a slide change when reduced
+    /// (`TOILE-UI-474`). The wasm build reads it at each slide change.
+    pub(super) motion: crate::ui::show::Motion,
+    /// Whether the presenter view was asked for, which the host tests read;
+    /// the wasm build asks the chrome through its signal.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) presenter_view_asked: crate::ui::PanelState,
     /// Smart Animate overrides to paint this frame, keyed by element id, rebuilt
     /// from the active `transition` each frame and cleared when it completes. The
     /// content pass looks each element up here before falling back to its static

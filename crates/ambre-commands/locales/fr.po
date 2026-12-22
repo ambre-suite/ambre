@@ -163,6 +163,10 @@ msgstr "Une cellule ne contient pas de tableau"
 msgid "A change could not be sent: its document is not open."
 msgstr "Une modification n'a pas pu être envoyée : son document n'est pas ouvert."
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "A co-editor is presenting"
+msgstr "Un coéditeur présente"
+
 #: crates/ambre-trame/src/ui/view/lifecycle.rs
 msgid "A collaborator deleted the cell you were editing. Nothing was written."
 msgstr "Un collaborateur a supprimé la cellule que vous modifiiez. Rien n'a été écrit."
@@ -378,6 +382,10 @@ msgstr "Taille réelle"
 #: crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Add a comment"
 msgstr "Ajouter un commentaire"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "Add a frame to present: each frame of the board is a slide."
+msgstr "Ajoutez un cadre pour présenter : chaque cadre du tableau est une diapositive."
 
 #: crates/ambre-murmure/src/chrome/panels.rs
 msgid "Add a reaction"
@@ -716,7 +724,7 @@ msgstr "Moyenne {}"
 msgid "Avoided"
 msgstr "Évitées"
 
-#: crates/ambre-murmure/src/chrome/header.rs crates/ambre-murmure/src/chrome/spaces.rs
+#: crates/ambre-murmure/src/chrome/header.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Back"
 msgstr "Retour"
 
@@ -909,14 +917,6 @@ msgstr "Avancer"
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Bring to front"
 msgstr "Mettre au premier plan"
-
-#: crates/ambre-toile/src/chrome/presenter.rs
-msgid "Broadcast"
-msgstr "Diffuser"
-
-#: crates/ambre-toile/src/chrome/presenter.rs
-msgid "Broadcast position"
-msgstr "Diffuser la position"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -1571,6 +1571,10 @@ msgstr "Format monétaire"
 msgid "Current passphrase"
 msgstr "Phrase de passe actuelle"
 
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Current slide"
+msgstr "Diapositive en cours"
+
 #: crates/ambre-chrome/src/format.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel_style.rs
 msgid "Custom"
 msgstr "Personnalisé"
@@ -2042,6 +2046,24 @@ msgstr "Tableau blanc intégré"
 msgid "Emoji"
 msgstr "Emoji"
 
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "End of the show"
+msgstr "Fin de la présentation"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgctxt "presenter"
+msgid "End the show"
+msgstr "Terminer le diaporama"
+
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgctxt "presenter_view"
+msgid "End the show"
+msgstr "Terminer la présentation"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "End the show (Esc)"
+msgstr "Terminer (Échap)"
+
 #: crates/ambre-prose/src/message/interop.rs
 msgid "endnote"
 msgstr "note de fin"
@@ -2110,10 +2132,6 @@ msgstr "classeur Excel"
 #: crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/ui/presenter.rs
 msgid "Exit"
 msgstr "Quitter"
-
-#: crates/ambre-toile/src/chrome/presenter.rs
-msgid "Exit presentation"
-msgstr "Quitter la présentation"
 
 #: crates/ambre-app/src/home/row.rs
 msgid "Expires"
@@ -2585,6 +2603,10 @@ msgstr "Du"
 #: crates/ambre-prose/src/ui/format_source.rs
 msgid "from"
 msgstr "via"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "From the selected frame"
+msgstr "Depuis le cadre sélectionné"
 
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Frozen columns"
@@ -3170,6 +3192,10 @@ msgstr "Est vide"
 msgid "Is not empty"
 msgstr "N'est pas vide"
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "is presenting"
+msgstr "présente"
+
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "It does not exist, you have no access to it, or it expired: "
 msgstr "Il n'existe pas, vous n'y avez pas accès, ou il a expiré : "
@@ -3292,6 +3318,18 @@ msgctxt "emoji"
 msgid "laptop"
 msgstr "ordinateur portable"
 
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Larger notes"
+msgstr "Notes plus grandes"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Laser pointer"
+msgstr "Pointeur laser"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Laser pointer (L)"
+msgstr "Pointeur laser (L)"
+
 #: crates/ambre-murmure/src/ui/paint/cards.rs
 msgid "Last reply from {}"
 msgstr "Dernière réponse de {}"
@@ -3373,6 +3411,10 @@ msgstr "Citron"
 #: crates/ambre-trame/src/ui/data_tools.rs
 msgid "Less than"
 msgstr "Inférieur à"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Let co-editors follow"
+msgstr "Laisser suivre les coéditeurs"
 
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Letter"
@@ -3499,6 +3541,10 @@ msgstr "Liste de valeurs"
 #: crates/ambre-prose/src/chrome/panel.rs
 msgid "Lists"
 msgstr "Listes"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Live"
+msgstr "En direct"
 
 #: crates/ambre-app/src/host/web_embed.rs
 msgid "Load once"
@@ -3758,6 +3804,10 @@ msgstr "Plus de couleurs..."
 msgid "More decimals"
 msgstr "Plus de décimales"
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "More ways to present"
+msgstr "Autres façons de présenter"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Most characters"
 msgstr "Caractères maximum"
@@ -3908,6 +3958,20 @@ msgstr "Messages plus récents en dessous. Appuyez sur Fin pour aller au plus r�
 msgid "Next"
 msgstr "Suivant"
 
+#: crates/ambre-toile/src/ui/presenter.rs
+msgctxt "presenter"
+msgid "Next"
+msgstr "Suivant"
+
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgctxt "presenter_view"
+msgid "Next"
+msgstr "Suivante"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Next (Right, Space)"
+msgstr "Suivante (Droite, Espace)"
+
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Next channel with activity"
 msgstr "Canal actif suivant"
@@ -3920,7 +3984,7 @@ msgstr "Résultat suivant"
 msgid "Next page of the call"
 msgstr "Page suivante de l'appel"
 
-#: crates/ambre-toile/src/chrome/presenter.rs
+#: crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Next slide"
 msgstr "Diapositive suivante"
 
@@ -3995,6 +4059,10 @@ msgstr "Aucun micro trouvé : l'appel n'a pas démarré"
 #: crates/ambre-commands/src/failure.rs
 msgid "no migration path from schema version {from}"
 msgstr "aucun chemin de migration depuis la version de schéma {from}"
+
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "No notes on this slide."
+msgstr "Aucune note sur cette diapositive."
 
 #: crates/ambre-prose/src/chrome/panel_markers.rs
 msgid "No numbering"
@@ -4101,6 +4169,10 @@ msgstr "Pas vous ? Se déconnecter"
 #: crates/ambre-toile/src/ui/commands.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Note"
 msgstr "Note"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Notes"
+msgstr "Notes"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "Nothing changed: the account keys changed on another device while this ran. Try again."
@@ -4591,6 +4663,10 @@ msgstr "Tracé"
 msgid "pattern fill"
 msgstr "remplissage à motif"
 
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Pause"
+msgstr "Pause"
+
 #: crates/ambre-commands/src/interop.rs
 msgid "PDF"
 msgstr "PDF"
@@ -4744,9 +4820,37 @@ msgstr "PowerPoint"
 msgid "PowerPoint (.pptx)"
 msgstr "PowerPoint (.pptx)"
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Present"
+msgstr "Présenter"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Present (F5)"
+msgstr "Présenter (F5)"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Present from the selected frame"
+msgstr "Présenter depuis le cadre sélectionné"
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Present with the presenter view"
+msgstr "Présenter avec la vue présentateur"
+
+#: crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Presenter view"
+msgstr "Vue présentateur"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Presenter view (S)"
+msgstr "Vue présentateur (S)"
+
 #: crates/ambre-toile/src/chrome/find.rs crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/ui/presenter.rs
 msgid "Prev"
 msgstr "Préc."
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Previous (Left)"
+msgstr "Précédente (Gauche)"
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Previous channel with activity"
@@ -4760,7 +4864,7 @@ msgstr "Résultat précédent"
 msgid "Previous page of the call"
 msgstr "Page précédente de l'appel"
 
-#: crates/ambre-toile/src/chrome/presenter.rs
+#: crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Previous slide"
 msgstr "Diapositive précédente"
 
@@ -4771,6 +4875,11 @@ msgstr "Imprimer"
 #: crates/ambre-murmure/src/chrome/channel_list.rs
 msgid "Private"
 msgstr "Privés"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgctxt "presenter"
+msgid "Private"
+msgstr "Privé"
 
 #: crates/ambre-murmure/src/chrome/channel_list.rs
 msgid "Private channel"
@@ -5034,6 +5143,10 @@ msgstr "Répondre…"
 msgid "Requests"
 msgstr "Demandes"
 
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Reset"
+msgstr "Réinitialiser"
+
 #: crates/ambre-prose/src/chrome/panel_style_edit.rs
 msgid "Reset to built-in"
 msgstr "Rétablir le style intégré"
@@ -5049,6 +5162,10 @@ msgstr "Résolus"
 #: crates/ambre-app/src/home/screen.rs
 msgid "Results for \"{}\""
 msgstr "Résultats pour « {} »"
+
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Resume"
+msgstr "Reprendre"
 
 #: crates/ambre-app/src/home/failure.rs crates/ambre-app/src/shell/composer_bar.rs
 msgid "Retry"
@@ -5482,6 +5599,10 @@ msgstr "Afficher un avertissement"
 msgid "Show all"
 msgstr "Tout afficher"
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Show controls"
+msgstr "Commandes du diaporama"
+
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Show grid"
 msgstr "Afficher la grille"
@@ -5537,6 +5658,10 @@ msgstr "Afficher l'espace 8"
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Show space 9"
 msgstr "Afficher l'espace 9"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Show speaker notes"
+msgstr "Afficher les notes"
 
 #: crates/ambre-prose/src/ui/commands/table.rs
 msgid "Show the format source"
@@ -5671,9 +5796,25 @@ msgstr "visage ensommeillé"
 msgid "slide animation"
 msgstr "animation de diapositive"
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Slide grid"
+msgstr "Grille des diapositives"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Slide grid (G)"
+msgstr "Grille des diapositives (G)"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Slide order"
+msgstr "Ordre des diapositives"
+
 #: crates/ambre-toile/src/message/interop.rs
 msgid "slide transition"
 msgstr "transition de diapositive"
+
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Slides"
+msgstr "Diapositives"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -5683,6 +5824,10 @@ msgstr "visage avec un léger sourire"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "small capitals"
 msgstr "petites majuscules"
+
+#: crates/ambre-toile/src/chrome/presenter_view.rs
+msgid "Smaller notes"
+msgstr "Notes plus petites"
 
 #: crates/ambre-toile/src/message/interop.rs
 msgid "SmartArt diagram"
@@ -5833,7 +5978,7 @@ msgstr "Haut-parleur"
 msgid "Speaker gone: the call plays on the default speaker"
 msgstr "Haut-parleur disparu : l'appel passe par le haut-parleur par défaut"
 
-#: crates/ambre-toile/src/chrome/presenter.rs
+#: crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/chrome/presenter_view.rs
 msgid "Speaker notes"
 msgstr "Notes de l'orateur"
 
@@ -6020,6 +6165,10 @@ msgstr "SVG"
 msgid "SVG image (.svg)"
 msgstr "Image SVG (.svg)"
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Swipe to step · tap for the controls"
+msgstr "Glissez pour avancer · touchez pour les commandes"
+
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Switch space"
 msgstr "Changer d'espace"
@@ -6139,6 +6288,10 @@ msgstr "ce format n'est pas encore disponible"
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "that name cannot be used: a formula would not read it"
 msgstr "ce nom ne peut pas servir : une formule ne le lirait pas"
+
+#: crates/ambre-app/src/shell/app_root/root.rs
+msgid "The browser blocked the presenter view. Allow pop-ups for this site, then press S."
+msgstr "Le navigateur a bloqué la vue présentateur. Autorisez les fenêtres surgissantes pour ce site, puis appuyez sur S."
 
 #: crates/ambre-app/src/shell/share.rs
 msgid "The browser refused the copy: select the link and copy it."
@@ -7164,6 +7317,10 @@ msgstr "visage faisant un clin d’œil"
 msgctxt "emoji"
 msgid "winking face with tongue"
 msgstr "clin d’œil qui tire la langue"
+
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "With the presenter view"
+msgstr "Avec la vue présentateur"
 
 #: crates/ambre-app/src/tofu.rs
 msgid "Without out-of-band verification (in person, phone, SMS), this protection reduces to trusting the server. Compare this fingerprint with the recipient over a channel the server does not control."

@@ -64,6 +64,7 @@ impl ToileRelay {
             ToileIntent::Present(intent) => match intent {
                 PresenterIntent::Prev => ToileCommand::PrevSlide,
                 PresenterIntent::Next => ToileCommand::NextSlide,
+                PresenterIntent::Goto(at) => ToileCommand::GotoSlide(at),
                 PresenterIntent::Exit => ToileCommand::ExitPresent,
                 // A note edit lands on the frame the last slide event named.
                 PresenterIntent::EditNotes { base, delta } => ToileCommand::EditNotes {

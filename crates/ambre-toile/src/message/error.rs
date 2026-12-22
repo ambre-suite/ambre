@@ -42,6 +42,9 @@ pub enum ToileError {
     /// count is a count a stranger chose.
     #[error("the paste holds more items than a board takes at once")]
     PasteTooLarge,
+    /// A show asked of a board that holds no frame (`TOILE-FEAT-118`).
+    #[error("the board holds no frame to present")]
+    NoFrameToPresent,
 }
 
 impl fmt::Debug for ToileError {
@@ -63,6 +66,7 @@ impl fmt::Debug for ToileError {
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::IdsExhausted => f.write_str("IdsExhausted"),
             Self::PasteTooLarge => f.write_str("PasteTooLarge"),
+            Self::NoFrameToPresent => f.write_str("NoFrameToPresent"),
         }
     }
 }

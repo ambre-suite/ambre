@@ -11613,3 +11613,460 @@ button.ambre-prose-source-level {
     font-size: var(--font-xs);
     color: var(--error);
 }
+
+
+/* ---------------------------------------------------------------------------
+   The control bar of the show (toile-presentation, section 4). Bottom centre,
+   hidden at rest with the pointer; a move in the lower third or a tap shows
+   it, and it hides 2 s after the pointer leaves it. The show is dark in both
+   themes, so the bar keeps its own dark tokens.
+   --------------------------------------------------------------------------- */
+.ambre-presenter-panel {
+    --show-bar-bg: #1b1916e0;
+    --show-bar-ink: #f3efe8;
+    --show-bar-hover: #ffffff1f;
+    --show-bar-rule: #ffffff2a;
+    --show-bar-on: #ec8a3c;
+    --show-bar-on-ink: #1d1206;
+    --show-bar-end: #ffb4a8;
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    transform: translate(-50%, 8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    font-family: var(--font-sans);
+    color: var(--show-bar-ink);
+}
+.ambre-presenter-panel.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+.ambre-presenter-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 12px;
+    background: var(--show-bar-bg);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 30px #0008;
+}
+.ambre-presenter-nav button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ambre-presenter-prev,
+.ambre-presenter-next,
+.ambre-presenter-exit {
+    font-size: 20px !important;
+    line-height: 1;
+}
+.ambre-presenter-nav button:hover {
+    background: var(--show-bar-hover);
+}
+.ambre-presenter-nav button[aria-pressed="true"] {
+    background: var(--show-bar-on);
+    color: var(--show-bar-on-ink);
+}
+.ambre-presenter-nav .ambre-presenter-exit {
+    color: var(--show-bar-end);
+}
+.ambre-presenter-count {
+    min-width: 64px;
+    padding: 0 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.ambre-presenter-sep {
+    width: 1px;
+    height: 22px;
+    margin: 0 4px;
+    background: var(--show-bar-rule);
+}
+.ambre-presenter-notes-box {
+    width: min(560px, calc(100vw - 32px));
+    padding: var(--space-3);
+    border-radius: 12px;
+    background: var(--show-bar-bg);
+    backdrop-filter: blur(10px);
+}
+.ambre-presenter-notes-box[hidden] {
+    display: none;
+}
+.ambre-presenter-notes {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 96px;
+    resize: vertical;
+    border: 1px solid var(--show-bar-rule);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--show-bar-ink);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    padding: var(--space-2) var(--space-3);
+}
+body.ambre-show-idle,
+body.ambre-show-idle * {
+    cursor: none !important;
+}
+/* The laser's dot is the pointer over the slide (`TOILE-UI-482`). */
+body.ambre-show-laser canvas {
+    cursor: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ambre-presenter-panel {
+        transition: none;
+    }
+}
+
+/* The header chip of a co-editor while a peer presents live (`TOILE-UI-089`). */
+.ambre-follow-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 3px 4px 3px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: var(--font-small);
+    white-space: nowrap;
+}
+.ambre-follow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.ambre-follow-go {
+    appearance: none;
+    border: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Present in the header of a board, a split button: the face starts the
+   show, the arrow opens its menu (`TOILE-UI-493`). Outlined, so Share stays
+   the one primary button of the header. */
+.ambre-present-split {
+    display: inline-flex;
+    align-items: stretch;
+    height: var(--control-lg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+}
+.ambre-present-go,
+.ambre-present-menu .ambre-header-menu-button {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ambre-present-go {
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+.ambre-present-play {
+    color: var(--accent);
+    font-size: 11px;
+}
+.ambre-present-menu {
+    position: relative;
+    display: inline-flex;
+}
+.ambre-present-menu .ambre-header-menu-button {
+    height: 100%;
+    padding: 0 var(--space-3);
+    border-left: 1px solid var(--border-strong);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.ambre-present-go:hover,
+.ambre-present-menu .ambre-header-menu-button:hover {
+    background: var(--surface-hover);
+}
+.ambre-present-menu .ambre-header-menu-list {
+    left: auto;
+    right: 0;
+}
+
+/* The offer to follow again floats over the show, at the top, on the dark
+   tokens of the control bar (`TOILE-UI-486`). */
+.ambre-follow-again {
+    position: fixed;
+    top: var(--space-6);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 70;
+    background: #1b1916e0;
+    color: #f3efe8;
+    box-shadow: var(--shadow-mid);
+}
+
+/* The presenter view, in a window of its own (`TOILE-UI-487`): the slide
+   and the next one, the notes at the size their buttons set
+   (`TOILE-UI-489`), the elapsed time, the clock and the slide strip. */
+.ambre-pv {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-6);
+    height: 100vh;
+    margin: 0;
+    padding: var(--space-6);
+    box-sizing: border-box;
+    background: #14120f;
+    color: #f3efe8;
+    font-family: var(--font-sans);
+}
+.ambre-pv button {
+    appearance: none;
+    padding: var(--space-3) var(--space-5);
+    border: 1px solid #ffffff2a;
+    border-radius: var(--radius-md);
+    background: #ffffff10;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.ambre-pv button:hover {
+    background: #ffffff1f;
+}
+.ambre-pv-top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    font-size: 15px;
+}
+.ambre-pv-count {
+    font-weight: 600;
+}
+.ambre-pv-elapsed {
+    margin-left: auto;
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+    color: #ec8a3c;
+}
+.ambre-pv-clock {
+    font-variant-numeric: tabular-nums;
+    color: #c9c2b6;
+}
+.ambre-pv .ambre-pv-end {
+    color: #ffb4a8;
+}
+.ambre-pv-main {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: var(--space-6);
+    min-height: 0;
+}
+.ambre-pv-current,
+.ambre-pv-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 0;
+}
+.ambre-pv-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    box-sizing: border-box;
+    padding: var(--space-6);
+    border-radius: var(--radius-lg);
+    background: #f7f4ee;
+    color: #1d1a16;
+    font-size: 28px;
+    font-weight: 600;
+    text-align: center;
+}
+.ambre-pv-card.small {
+    font-size: 18px;
+}
+.ambre-pv-nav {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-5);
+}
+.ambre-pv-caption {
+    color: #c9c2b6;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.ambre-pv-notes-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    flex: 1;
+    min-height: 0;
+}
+.ambre-pv-sizes {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+}
+.ambre-pv-notes {
+    flex: 1;
+    overflow: auto;
+    padding: var(--space-5);
+    border-radius: var(--radius-md);
+    background: #ffffff0d;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+.ambre-pv-strip {
+    display: flex;
+    gap: var(--space-3);
+    overflow-x: auto;
+}
+.ambre-pv .ambre-pv-thumb {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    max-width: 220px;
+}
+.ambre-pv .ambre-pv-thumb[aria-current="true"] {
+    border-color: #ec8a3c;
+    background: #ec8a3c33;
+}
+.ambre-pv-rank {
+    color: #c9c2b6;
+    font-variant-numeric: tabular-nums;
+}
+.ambre-pv-thumb-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The hint of a touch screen, once per show: a swipe steps, a tap brings
+   the bar (`TOILE-UI-497`). A mouse needs no hint. */
+.ambre-show-hint {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 69;
+    display: none;
+    padding: var(--space-3) var(--space-6);
+    border-radius: 999px;
+    background: #1b1916cc;
+    color: #f3efe8;
+    font-size: 14px;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+@media (pointer: coarse) {
+    .ambre-show-hint:not([hidden]) {
+        display: block;
+    }
+}
+
+/* The presenter's remote: on a phone held upright the show gives way to
+   the presenter view, laid out for one hand (`TOILE-UI-496`). */
+.ambre-pv-remote {
+    display: none;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+    .ambre-pv-remote {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: block;
+    }
+    .ambre-pv-remote .ambre-pv {
+        grid-template-rows: auto 1fr;
+        padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom));
+    }
+    .ambre-pv-remote .ambre-pv-pause,
+    .ambre-pv-remote .ambre-pv-reset,
+    .ambre-pv-remote .ambre-pv-clock,
+    .ambre-pv-remote .ambre-pv-end,
+    .ambre-pv-remote .ambre-pv-strip,
+    .ambre-pv-remote .ambre-pv-sizes {
+        display: none;
+    }
+    .ambre-pv-remote .ambre-pv-main {
+        display: grid;
+        grid-template-columns: 3fr 2fr;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas: "cur next" "notes notes" "nav nav";
+        gap: var(--space-5);
+    }
+    .ambre-pv-remote .ambre-pv-current,
+    .ambre-pv-remote .ambre-pv-side {
+        display: contents;
+    }
+    .ambre-pv-remote .ambre-pv-current .ambre-pv-card {
+        grid-area: cur;
+        font-size: 16px;
+    }
+    .ambre-pv-remote .ambre-pv-next {
+        grid-area: next;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+    }
+    .ambre-pv-remote .ambre-pv-next .ambre-pv-card {
+        font-size: 12px;
+    }
+    .ambre-pv-remote .ambre-pv-notes-box {
+        grid-area: notes;
+    }
+    .ambre-pv-remote .ambre-pv-nav {
+        grid-area: nav;
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+    }
+    .ambre-pv-remote .ambre-pv-nav button {
+        min-height: 64px;
+        font-size: 20px;
+        font-weight: 600;
+    }
+    .ambre-pv-remote .ambre-pv-nav .ambre-pv-go {
+        border-color: transparent;
+        background: #ec8a3c;
+        color: #1d1206;
+    }
+}
+.ambre-pv-step {
+    display: none;
+}
+.ambre-pv-remote .ambre-pv-step {
+    display: inline;
+    margin: 0 var(--space-3);
+}

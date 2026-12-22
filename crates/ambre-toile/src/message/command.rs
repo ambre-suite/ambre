@@ -228,6 +228,10 @@ pub enum ToileCommand {
     EnterPresent {
         focus: PresentFocus,
     },
+    /// Enter presentation on the slide of the frame `frame` names, or on the
+    /// first slide when it names no frame of the show (`TOILE-UI-468`).
+    /// Local only.
+    EnterPresentAt(Id<Element>),
     /// Leave presentation mode (`toile-presentation`). Local only.
     ExitPresent,
     /// Toggle whether this viewer broadcasts its active slide index to peers
@@ -539,6 +543,7 @@ impl fmt::Debug for ToileCommand {
             Self::PrevSlide => f.write_str("PrevSlide"),
             Self::GotoSlide(slide) => tuple!("GotoSlide", slide),
             Self::EnterPresent { focus } => fields!("EnterPresent", focus),
+            Self::EnterPresentAt(frame) => tuple!("EnterPresentAt", frame),
             Self::ExitPresent => f.write_str("ExitPresent"),
             Self::SetPresentBroadcast(broadcast) => tuple!("SetPresentBroadcast", broadcast),
             Self::FollowPresenter(user) => tuple!("FollowPresenter", user),
@@ -664,6 +669,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::PrevSlide
             | Self::GotoSlide(..)
             | Self::EnterPresent { .. }
+            | Self::EnterPresentAt(..)
             | Self::ExitPresent
             | Self::SetPresentBroadcast(..)
             | Self::FollowPresenter(..)
@@ -737,6 +743,7 @@ impl ToileCommand {
                 | Self::PrevSlide
                 | Self::GotoSlide(_)
                 | Self::EnterPresent { .. }
+                | Self::EnterPresentAt(_)
                 | Self::ExitPresent
                 | Self::SetPresentBroadcast(_)
                 | Self::FollowPresenter(_)

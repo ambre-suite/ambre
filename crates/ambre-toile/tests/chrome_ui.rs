@@ -1872,20 +1872,16 @@ fn mount_presenter(
     count: usize,
     notes: &str,
 ) -> (web_sys::Element, RwSignal<Option<PresenterIntent>>) {
-    mount_presenter_follow(open, index, count, notes, false, None, None)
+    mount_presenter_live(open, index, count, notes, false)
 }
 
-/// Mount a `PresenterPanel` with full "Follow presenter" state. That is the
-/// broadcast toggle, the active follow target, and the latest broadcasting peer
-/// (which drives whether the Follow button renders).
-fn mount_presenter_follow(
+/// Mount a `PresenterPanel` with the Live switch set as `broadcasting` says.
+fn mount_presenter_live(
     open: bool,
     index: usize,
     count: usize,
     notes: &str,
     broadcasting: bool,
-    following: Option<Id<User>>,
-    presenter_peer: Option<Id<User>>,
 ) -> (web_sys::Element, RwSignal<Option<PresenterIntent>>) {
     let open = RwSignal::new(if open {
         PresentMode::Presenting
@@ -1902,10 +1898,10 @@ fn mount_presenter_follow(
     } else {
         Broadcast::Private
     });
-    let following = RwSignal::new(following);
-    let presenter_peer = RwSignal::new(presenter_peer);
     let fired = RwSignal::new(None::<PresenterIntent>);
     let on_intent = Callback::new(move |i: PresenterIntent| fired.set(Some(i)));
+    let show_bar = RwSignal::new(ambre_toile::chrome::ShowBar::default());
+    let show_intent = RwSignal::new(None::<ambre_toile::chrome::ShowIntent>);
     let root = mount_in_container(move || {
         view! {
             <PresenterPanel
@@ -1913,8 +1909,10 @@ fn mount_presenter_follow(
                 slide=slide
                 notes=notes
                 broadcasting=broadcasting
-                following=following
-                presenter_peer=presenter_peer
+                show_bar=show_bar
+                show_intent=show_intent
+                motion=RwSignal::new(Default::default())
+                presenter_view=RwSignal::new(ambre_toile::ui::PanelState::Closed)
                 on_intent=on_intent
             />
         }
@@ -1974,7 +1972,7 @@ fn presenter_nav_buttons_fire_intents() {
     assert!(click_by_aria(&root, "Previous slide"));
     assert_eq!(fired.get_untracked(), Some(PresenterIntent::Prev));
 
-    assert!(click_by_aria(&root, "Exit presentation"));
+    assert!(click_by_aria(&root, "End the show"));
     assert_eq!(fired.get_untracked(), Some(PresenterIntent::Exit));
 
     root.remove();
@@ -2002,54 +2000,79 @@ fn presenter_notes_edit_fires_minimal_delta() {
     root.remove();
 }
 
+/// The Live switch asks for the other broadcast state, and reads the one it has.
 #[wasm_bindgen_test]
-fn presenter_broadcast_button_fires_toggle() {
+fn presenter_live_switch_fires_toggle() {
     let owner = Owner::new();
     owner.set();
-    // Broadcasting off: clicking the button requests turning it on.
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, None, None);
-    assert!(click_by_aria(&root, "Broadcast position"));
+    let (root, fired) = mount_presenter_live(true, 0, 3, "", false);
+    let live = root
+        .query_selector(".ambre-presenter-broadcast")
+        .unwrap()
+        .expect("the Live switch");
+    assert_eq!(live.get_attribute("aria-pressed").as_deref(), Some("false"));
+    assert!(click_by_aria(&root, "Let co-editors follow"));
     assert_eq!(
         fired.get_untracked(),
         Some(PresenterIntent::ToggleBroadcast(Broadcast::Broadcasting))
     );
     root.remove();
-}
 
-#[wasm_bindgen_test]
-fn presenter_follow_button_hidden_without_presenter() {
     let owner = Owner::new();
     owner.set();
-    // No peer is broadcasting -> the Follow affordance is absent.
-    let (root, _fired) = mount_presenter_follow(true, 0, 3, "", false, None, None);
+    let (root, fired) = mount_presenter_live(true, 0, 3, "", true);
+    assert!(click_by_aria(&root, "Let co-editors follow"));
+    assert_eq!(
+        fired.get_untracked(),
+        Some(PresenterIntent::ToggleBroadcast(Broadcast::Private))
+    );
+    root.remove();
+}
+
+/// The grid and laser buttons of the bar hand their press to the view, which
+/// owns both.
+#[wasm_bindgen_test]
+fn presenter_grid_and_laser_buttons_reach_the_view() {
+    use ambre_toile::chrome::{ShowBar, ShowIntent};
+    let owner = Owner::new();
+    owner.set();
+    let show_intent = RwSignal::new(None::<ShowIntent>);
+    let presenter_view = RwSignal::new(ambre_toile::ui::PanelState::Closed);
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterPanel
+                open=RwSignal::new(PresentMode::Presenting)
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::of(3)))
+                notes=RwSignal::new(String::new())
+                broadcasting=RwSignal::new(Broadcast::Private)
+                show_bar=RwSignal::new(ShowBar::default())
+                show_intent=show_intent
+                motion=RwSignal::new(Default::default())
+                presenter_view=presenter_view
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    assert!(click_by_aria(&root, "Slide grid"));
+    assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Grid));
+    assert!(click_by_aria(&root, "Laser pointer"));
+    assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Laser));
+    assert!(click_by_aria(&root, "Presenter view"));
+    assert!(presenter_view.get_untracked().is_open());
+    root.remove();
+}
+
+/// The bar holds no follow control: a presenter follows no one.
+#[wasm_bindgen_test]
+fn presenter_bar_offers_no_follow() {
+    let owner = Owner::new();
+    owner.set();
+    let (root, _fired) = mount_presenter(true, 0, 3, "");
     assert!(
         root.query_selector("[aria-label=\"Follow presenter\"]")
             .unwrap()
             .is_none()
     );
-    root.remove();
-}
-
-#[wasm_bindgen_test]
-fn presenter_follow_button_fires_with_peer() {
-    let owner = Owner::new();
-    owner.set();
-    let peer = Id::<User>::mint();
-    // A peer is broadcasting and we are not following: clicking follows it.
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, None, Some(peer));
-    assert!(click_by_aria(&root, "Follow presenter"));
-    assert_eq!(
-        fired.get_untracked(),
-        Some(PresenterIntent::Follow(Some(peer)))
-    );
-    root.remove();
-
-    // Already following the peer: clicking stops following (emits `Follow(None)`).
-    let owner = Owner::new();
-    owner.set();
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, Some(peer), Some(peer));
-    assert!(click_by_aria(&root, "Follow presenter"));
-    assert_eq!(fired.get_untracked(), Some(PresenterIntent::Follow(None)));
     root.remove();
 }
 
@@ -2074,7 +2097,11 @@ fn mount_deck(
     off_deck: Vec<DeckFrame>,
 ) -> (web_sys::Element, RwSignal<Option<DeckIntent>>) {
     let state = RwSignal::new(PanelState::Open);
-    let view = RwSignal::new(DeckView { slides, off_deck });
+    let view = RwSignal::new(DeckView {
+        slides,
+        off_deck,
+        ..Default::default()
+    });
     let fired = RwSignal::new(None::<DeckIntent>);
     let on_intent = Callback::new(move |i: DeckIntent| fired.set(Some(i)));
     let root = mount_in_container(move || {
@@ -2164,8 +2191,7 @@ fn deck_panel_names_a_frame() {
     root.remove();
 }
 
-/// A board with no deck says so rather than showing an empty list
-/// (`TOILE-UI-342`).
+/// A board with no deck says so rather than showing an empty list.
 #[wasm_bindgen_test]
 fn deck_panel_empty_deck_invites_a_first_slide() {
     let owner = Owner::new();
@@ -2306,6 +2332,10 @@ fn mount_choosers(
         panel: RwSignal::new(PanelState::Closed),
         view: RwSignal::new(DeckView::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
     };
     let set_link = RwSignal::new(None);
     let root = mount_in_container(move || {
@@ -2649,6 +2679,86 @@ fn a_note_edit_with_no_frame_on_screen_is_refused() {
     ));
 }
 
+/// `TOILE-UI-319`: every control of the bar resolves to the local command it
+/// names, and none to an edit of the board.
+#[wasm_bindgen_test]
+fn every_control_of_the_bar_resolves_to_its_local_command() {
+    use ambre_toile::message::Broadcast;
+    let relay = relay();
+    let cmd = |i| relay.command(ToileIntent::Present(i)).expect("a command");
+    assert!(matches!(
+        cmd(PresenterIntent::Prev),
+        ToileCommand::PrevSlide
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Next),
+        ToileCommand::NextSlide
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Goto(Pos::new(2))),
+        ToileCommand::GotoSlide(at) if at == Pos::new(2)
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Exit),
+        ToileCommand::ExitPresent
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::ToggleBroadcast(Broadcast::Private)),
+        ToileCommand::SetPresentBroadcast(Broadcast::Private)
+    ));
+    for intent in [
+        PresenterIntent::Prev,
+        PresenterIntent::Next,
+        PresenterIntent::Goto(Pos::new(0)),
+        PresenterIntent::Exit,
+        PresenterIntent::ToggleBroadcast(Broadcast::Broadcasting),
+    ] {
+        assert!(
+            !cmd(intent).is_mutating(),
+            "a control of the show edits nothing"
+        );
+    }
+}
+
+/// `TOILE-UI-473`: the bar offers previous, the counter, next, the grid, the
+/// laser, the presenter view, the Live switch and the end, in that order.
+#[wasm_bindgen_test]
+fn the_bar_offers_its_controls_in_order() {
+    let owner = Owner::new();
+    owner.set();
+    let (root, _fired) = mount_presenter(true, 0, 3, "");
+    let bar = root
+        .query_selector(".ambre-presenter-nav")
+        .unwrap()
+        .expect("the bar");
+    let names: Vec<String> = (0..bar.children().length())
+        .filter_map(|i| bar.children().item(i))
+        .map(|el| {
+            el.get_attribute("aria-label")
+                .unwrap_or_else(|| el.class_name())
+        })
+        .collect();
+    let at = |name: &str| {
+        names
+            .iter()
+            .position(|n| n.contains(name))
+            .unwrap_or(usize::MAX)
+    };
+    let order = [
+        at("Previous slide"),
+        at("ambre-presenter-count"),
+        at("Next slide"),
+        at("Slide grid"),
+        at("Laser pointer"),
+        at("Presenter view"),
+        at("Let co-editors follow"),
+        at("End the show"),
+    ];
+    assert!(order.iter().all(|&i| i != usize::MAX), "{names:?}");
+    assert!(order.is_sorted(), "{names:?}");
+    root.remove();
+}
+
 /// Load the shell stylesheet into the page, as the app does, so the floating
 /// surfaces take their real place and size. Remove it with the returned node.
 fn with_shell_stylesheet() -> web_sys::Element {
@@ -2826,6 +2936,10 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
         panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         view: RwSignal::new(DeckView::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
     }
 }
 
@@ -2899,6 +3013,7 @@ async fn the_frames_section_lists_the_frames_and_selects_one() {
             ..deck_frame("f1", "Intro")
         }],
         off_deck: vec![deck_frame("f2", "")],
+        ..Default::default()
     });
     let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
     leptos::task::tick().await;

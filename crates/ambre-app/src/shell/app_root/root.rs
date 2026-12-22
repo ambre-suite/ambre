@@ -740,8 +740,37 @@ pub(crate) fn AppRoot() -> impl IntoView {
         .map(|(id, _)| id)
         .collect()
     });
+    // A board's header offers Present, and a co-editor who presents live
+    // by the name the member list holds.
+    let presenter_name = Signal::derive(move || {
+        let peer = presenter_peer_toile.get()?;
+        members.with(|list| {
+            list.iter()
+                .find(|m| m.user_id == peer)
+                .map(|m| m.display_name.as_str().to_owned())
+        })
+    });
+    let app_actions = boot_is_toile.then(|| {
+        ViewFn::from(move || {
+            let on_follow = Callback::new(move |peer| {
+                on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
+            });
+            let name = presenter_name;
+            view! {
+                <toile_chrome::FollowChip
+                    presenter=presenter_peer_toile
+                    following=following_toile
+                    present=present_toile
+                    name=name
+                    on_follow=on_follow
+                />
+                <toile_chrome::PresentSplit on_command=on_command />
+            }
+        })
+    });
     let header = {
         let theme_ctl = theme_ctl.clone();
+        let app_actions = app_actions.clone();
         let header_tx = to_logic.clone();
         move || {
             view! {
@@ -766,6 +795,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     disabled=ambre_menu_disabled
                     booted=booted
                     properties=properties
+                    app_actions=app_actions.clone()
                 />
             }
         }
@@ -1129,9 +1159,44 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 broadcasting=broadcasting_toile
-                following=following_toile
-                presenter_peer=presenter_peer_toile
+                show_bar=toile_deck.show_bar
+                show_intent=toile_deck.show_intent
+                motion=toile_deck.motion
+                presenter_view=toile_deck.presenter_view
                 on_intent=on_present_intent
+            />
+            // The presenter view, in a window of its own (toile-presentation).
+            <toile_chrome::PresenterView
+                state=toile_deck.presenter_view
+                present=present_toile
+                slide=presenter_slide
+                notes=presenter_notes
+                deck=toile_deck.view
+                on_intent=on_present_intent
+                open=Callback::new(|()| crate::host::open_presenter_window())
+                on_blocked=Callback::new(move |()| {
+                    toasts.warning(ambre_chrome::commands::tr!(
+                        "The browser blocked the presenter view. Allow pop-ups for this site, then press S."
+                    ));
+                })
+            />
+            // On a phone held upright the show is the presenter's remote.
+            <toile_chrome::PresenterRemote
+                present=present_toile
+                slide=presenter_slide
+                notes=presenter_notes
+                deck=toile_deck.view
+                on_intent=on_present_intent
+            />
+            <toile_chrome::FollowAgain
+                presenter=presenter_peer_toile
+                following=following_toile
+                present=present_toile
+                broadcasting=broadcasting_toile
+                name=presenter_name
+                on_follow=Callback::new(move |peer| {
+                    on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
+                })
             />
         })}
         // Toile content-anchored floating selection toolbar (toile-styles): follows

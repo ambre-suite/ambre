@@ -95,9 +95,9 @@ impl ToileState {
             let clamped = idx.within(self.slide_len());
             if clamped != old {
                 self.playback.active = clamped;
-                events.push(ToileEvent::SlideChanged(
+                events.push(ToileEvent::SlideChanged(Box::new(
                     self.slide_change(Some(old), clamped),
-                ));
+                )));
             }
         }
         events

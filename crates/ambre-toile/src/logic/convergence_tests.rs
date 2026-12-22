@@ -3748,7 +3748,7 @@ fn slide_change(out: &crate::logic::command::ToileOutcome) -> crate::logic::comm
     out.display
         .iter()
         .find_map(|e| match e {
-            ToileEvent::SlideChanged(c) => Some(c.clone()),
+            ToileEvent::SlideChanged(c) => Some((**c).clone()),
             _ => None,
         })
         .expect("a playback command emits a SlideChanged")
@@ -7855,4 +7855,206 @@ proptest! {
             prop_assert_eq!(b.debug_caches(), rebuilt_caches(&b), "step {} {:?}: peer B", step, op);
         }
     }
+}
+
+/// `TOILE-FEAT-117`: a board with frames and no slide order presents every
+/// frame in reading order, top to bottom then left to right. It writes
+/// nothing: no delta, no undo item, and still no written order.
+#[test]
+fn a_board_with_no_order_presents_its_frames_in_reading_order() {
+    let mut st = ToileState::new();
+    let right = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    let below = create_slide(&mut st, Point::new(0.0, 300.0), Size::new(200.0, 200.0));
+    let first = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let rect = |f: &Id<Frame>| st.element_rect(&Id::<Element>::from(f.clone()));
+    let (first_rect, right_rect, below_rect) = (rect(&first), rect(&right), rect(&below));
+
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(out.update.is_none(), "presenting a board writes nothing");
+    let change = slide_change(&out);
+    assert_eq!(change.position.count().get(), 3, "every frame is a slide");
+    assert_eq!(change.frame, Some(first.clone()));
+    assert_eq!(change.to_rect, first_rect);
+
+    let change = slide_change(&st.handle_command(ToileCommand::NextSlide));
+    assert_eq!(change.to_rect, right_rect, "left to right on one row");
+    let change = slide_change(&st.handle_command(ToileCommand::NextSlide));
+    assert_eq!(change.to_rect, below_rect, "then the next row");
+    assert!(st.slide_order().is_empty(), "the order stays unwritten");
+}
+
+/// `TOILE-FEAT-117`: a written order wins over the reading order.
+#[test]
+fn a_written_order_wins_over_the_reading_order() {
+    let mut st = ToileState::new();
+    let a = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let b = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    st.handle_command(ToileCommand::SetSlideOrder {
+        order: vec![b.clone()],
+    });
+    let change = slide_change(&st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    }));
+    assert_eq!(change.position.count().get(), 1);
+    assert_eq!(change.frame, Some(b));
+    let _ = a;
+}
+
+/// `TOILE-FEAT-118`: a board with no frame refuses the show, says why, and
+/// stays in editing.
+#[test]
+fn a_board_with_no_frame_refuses_the_show() {
+    let mut st = ToileState::new();
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::Error(ToileError::NoFrameToPresent))),
+        "the user is told a frame is missing"
+    );
+    assert!(
+        !out.display.iter().any(|e| matches!(
+            e,
+            ToileEvent::PresentModeChanged(_) | ToileEvent::SlideChanged(_)
+        )),
+        "no show opens"
+    );
+    assert!(out.update.is_none() && out.ephemeral.is_none());
+    assert!(!st.playback().0.is_presenting());
+}
+
+/// `TOILE-FEAT-119`: entering the show starts the broadcast, and the peers
+/// hear the first slide at once. The Live switch stops it and resumes it.
+#[test]
+fn entering_the_show_starts_the_broadcast() {
+    let mut st = ToileState::new();
+    deck_of_three(&mut st);
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(st.broadcast().is_on(), "the show is live");
+    assert!(out.display.iter().any(|e| matches!(
+        e,
+        ToileEvent::PresentBroadcastChanged(Broadcast::Broadcasting)
+    )));
+    assert_eq!(
+        broadcast_slide(&out),
+        Some(0),
+        "the peers hear the first slide"
+    );
+    assert!(out.update.is_none(), "the broadcast is no delta");
+
+    let out = st.handle_command(ToileCommand::SetPresentBroadcast(Broadcast::Private));
+    assert!(!st.broadcast().is_on());
+    assert_eq!(
+        broadcast_slide(&out),
+        None,
+        "the last sample names no slide"
+    );
+    let out = st.handle_command(ToileCommand::NextSlide);
+    assert!(out.ephemeral.is_none(), "a private show sends nothing");
+    let out = st.handle_command(ToileCommand::SetPresentBroadcast(Broadcast::Broadcasting));
+    assert_eq!(
+        broadcast_slide(&out),
+        Some(1),
+        "resuming sends the slide on screen"
+    );
+}
+
+/// `TOILE-UI-484`: Follow from outside the show enters it on the presenter's
+/// slide. The follower starts no broadcast of its own.
+#[test]
+fn follow_from_outside_the_show_enters_it_on_the_presenters_slide() {
+    let mut rx = ToileState::new();
+    deck_of_three(&mut rx);
+    let alice = Id::<User>::mint();
+    let frame = postcard::to_allocvec(&PresencePayload {
+        present_slide: Some(Pos::<Slide>::new(2)),
+        ..Default::default()
+    })
+    .unwrap();
+    rx.apply_ephemeral(alice, &frame.into());
+    assert!(!rx.playback().0.is_presenting());
+
+    let out = rx.handle_command(ToileCommand::FollowPresenter(Some(alice)));
+    assert!(
+        rx.playback().0.is_presenting(),
+        "the follower is in the show"
+    );
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::PresentModeChanged(PresentMode::Presenting)))
+    );
+    assert_eq!(slide_changed(&out), Some(2), "on the presenter's slide");
+    assert!(!rx.broadcast().is_on(), "a follower broadcasts nothing");
+    assert!(out.ephemeral.is_none());
+}
+
+/// A follower who leaves the show stops following, so the presenter's next
+/// slide moves no board being edited.
+#[test]
+fn leaving_the_show_ends_the_follow() {
+    let mut rx = ToileState::new();
+    deck_of_three(&mut rx);
+    let alice = Id::<User>::mint();
+    rx.handle_command(ToileCommand::FollowPresenter(Some(alice)));
+    let out = rx.handle_command(ToileCommand::ExitPresent);
+    assert_eq!(rx.following(), None);
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::FollowingChanged(None)))
+    );
+}
+
+/// `TOILE-UI-468`: the start from a frame opens the show on that frame's
+/// slide. An element that names no frame of the show starts on the first.
+#[test]
+fn the_start_from_a_frame_opens_its_slide() {
+    let mut st = ToileState::new();
+    let a = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let b = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    st.handle_command(ToileCommand::SetSlideOrder {
+        order: vec![a, b.clone()],
+    });
+    let out = st.handle_command(ToileCommand::EnterPresentAt(b.into()));
+    assert!(st.playback().0.is_presenting());
+    assert_eq!(slide_changed(&out), Some(1), "the slide of the frame");
+
+    st.handle_command(ToileCommand::ExitPresent);
+    let stray = Id::<Element>::from_text("nothing".to_owned());
+    let out = st.handle_command(ToileCommand::EnterPresentAt(stray));
+    assert_eq!(slide_changed(&out), Some(0), "the first slide");
+}
+
+/// `TOILE-UI-487`: the deck read back names what the show plays, for the
+/// strip of the presenter view. With no written order that is every frame,
+/// in reading order.
+#[test]
+fn the_deck_read_back_names_what_the_show_plays() {
+    let mut st = ToileState::new();
+    let right = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    let first = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let shown = |st: &mut ToileState| -> Vec<Id<Frame>> {
+        let out = st.handle_command(ToileCommand::ReadDeck);
+        out.display
+            .iter()
+            .find_map(|e| match e {
+                ToileEvent::DeckData(view) => {
+                    Some(view.show.iter().map(|f| f.id.clone()).collect())
+                }
+                _ => None,
+            })
+            .expect("the deck")
+    };
+    assert_eq!(shown(&mut st), [first.clone(), right.clone()]);
+    st.handle_command(ToileCommand::SetSlideOrder {
+        order: vec![right.clone()],
+    });
+    assert_eq!(shown(&mut st), [right]);
 }
