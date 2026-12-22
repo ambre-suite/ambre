@@ -79,7 +79,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-047` | `POST` | Every character of that range MUST name the new character style, with none of the marks the style took. | this spec section 3, create from the selection; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-138`) | `ambre_prose::logic::styles::tests::a_character_style_takes_the_shared_marks_and_names_the_range` | none | verified |
 | `PROSE-STYLE-048` | `POST` | The new style MUST take an id that no other peer can mint. | this spec section 3, the ids | `ambre_prose::logic::styles::tests::a_style_made_of_a_selection_takes_its_settings_and_names_every_block` | none | verified |
 | `PROSE-STYLE-049` | `FAIL` | Given an empty name or the name of a live style, the command MUST write nothing and MUST say why beside the name field. | this spec section 3, two styles of one name | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-050` | `FRAME` | Creating a style MUST NOT change the text, an anchor, another style, or a block outside the selection. | this spec section 3, create from the selection | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-050` | `FRAME` | Creating a style MUST NOT change the text, an anchor, another style, or a block outside the selection. | this spec section 3, create from the selection | `ambre_prose::logic::styles::frame_tests::a_create_leaves_the_text_and_whatever_lies_outside_the_selection` | none | verified |
 
 ### 1.4 Edit a property of a style
 
@@ -99,7 +99,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-057` | `POST` | The style of the first block MUST take each property that block sets over it. | this spec section 3, update to match | `ambre_prose::logic::styles::tests::an_update_to_match_moves_the_settings_into_the_style` | none | verified |
 | `PROSE-STYLE-058` | `POST` | Every block of the selection that names the style MUST lose the own settings the style took. | this spec section 3, update to match | `ambre_prose::logic::styles::tests::an_update_to_match_moves_the_settings_into_the_style` | none | verified |
 | `PROSE-STYLE-059` | `FAIL` | Given a first block that sets nothing over its style, the command MUST write nothing, and its control MUST read disabled. | this spec section 3, update to match | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-STYLE-060` | `FRAME` | Updating a style MUST NOT write a block outside the selection, or another style. | this spec section 3, update to match | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-STYLE-060` | `FRAME` | Updating a style MUST NOT write a block outside the selection, or another style. | this spec section 3, update to match | `ambre_prose::logic::styles::frame_tests::an_update_to_match_leaves_the_other_blocks_and_styles` | none | verified |
 
 ### 1.6 Rename a style
 
@@ -141,7 +141,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 53 `verified`, 25 `unimplemented`. Every row is unbuilt and lands with its
+* **Verification.** 55 `verified`, 23 `unimplemented`. Every row is unbuilt and lands with its
   Story.
 
 ---

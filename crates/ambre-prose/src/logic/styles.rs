@@ -618,3 +618,8 @@ mod tests;
 #[cfg(test)]
 #[path = "styles_peer_tests.rs"]
 mod peer_tests;
+
+/// What the style commands leave alone.
+#[cfg(test)]
+#[path = "styles_frame_tests.rs"]
+mod frame_tests;
