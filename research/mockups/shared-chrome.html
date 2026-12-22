@@ -626,7 +626,7 @@ def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"]
  ["cur","euro","Currency format","","Formats the number in the currency of the sheet"],["pctf","pctc","Percent format"],["decl","decl","Decrease decimal places"],["decm","decm","Increase decimal places"],["grp","grp","Group thousands"],
  ["numall","chev","All number formats","","Number, currency, accounting, date, time, percent, scientific, text"],
  ["borders","bd_all","Borders","","All, inner, outer, top, bottom, left, right or none"],["bordin","bd_in","Inner borders"],["bordt","bd_t","Top border"],["bordb","bd_b","Bottom border"],
- ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","fill","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
+ ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","pen","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
  ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["bulfmt","chev","Bullet","","The character each item of the list draws"],["numfmt2","chev","Numbering","","How each item of the list writes its number"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
  ["fwd","fwd","Bring forward","Ctrl+]","Moves the element one step up the stack"],["bwd","bwd","Send backward","Ctrl+[","Moves the element one step down the stack"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
@@ -699,7 +699,7 @@ const APP={
   /* one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
   /* the Sheets pattern € % .0 .00 then one text dropdown of every format */
   sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}${iconBtn("grp","")}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
-   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
+   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+fillRow()+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec(tr("rows"),rowsCols(),true,"Rows and columns")
    +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
    +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
@@ -760,13 +760,17 @@ const SHADES={"#000000":["#7f7f7f","#595959","#3f3f3f","#262626","#0d0d0d"],"#ff
  "#5b9bd5":["#deebf6","#bdd7ee","#9cc3e5","#2e75b5","#1e4e79"],"#70ad47":["#e2efd9","#c5e0b3","#a8d08d","#538135","#375623"]};
 const STANDARD=["#c00000","#ff0000","#ffc000","#ffff00","#92d050","#00b050","#00b0f0","#0070c0","#002060","#7030a0"];
 const HIGHLIGHTS=["#ffff00","#00ff00","#00ffff","#ff00ff","#0000ff","#ff0000","#000080","#008080","#008000","#800080","#800000","#808000","#808080","#c0c0c0","#000000"];
+/* one colour dropdown for every colour of the suite: the text colour, the highlight, the fill of a cell and the colour of a border (owner, 2026-12-22) */
+const COLOUR_NOW={tcolor:"#e00000",hlite:"#ffff00",fill:"#fbe7d2",bordcolor:"#000000"};
 function colourPop(kind){
-  const text=kind==="tcolor",cur=text?"#e00000":"#ffff00";
+  const text=kind!=="hlite",cur=COLOUR_NOW[kind];
   const sw=(c,cls="")=>`<button class="sw${c===cur?" cur":""}${cls}" style="background:${c}" title="${c}" aria-label="${c}"></button>`;
   const grid=(cs,cls="")=>`<div class="cgrid${cls}">${cs.map(c=>sw(c)).join("")}</div>`;
   const tones=`<div class="cgrid tones">${TONES.map(c=>sw(c," first")).join("")}${[0,1,2,3,4].map(r=>TONES.map(c=>sw(SHADES[c][r],r===0?" top":r===4?" bot":"")).join("")).join("")}</div>`;
+  const none=kind==="fill"?"No fill":"Automatic",noneSw=kind==="fill"
+    ?"linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)":"#000";
   const body=text
-    ?`<button class="auto"><span class="sw" style="background:#000"></span>Automatic</button>
+    ?`<button class="auto"><span class="sw" style="background:${noneSw}"></span>${none}</button>
       <h6>In this document</h6>${grid(["#e00000","#0b2a6b","#000000"])}
       <h6>Palette</h6>${tones}
       <h6>Standard</h6>${grid(STANDARD)}
@@ -774,7 +778,7 @@ function colourPop(kind){
     :`<button class="auto"><span class="sw" style="background:linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)"></span>No highlight</button>
       <h6>Highlights</h6>${grid(HIGHLIGHTS)}
       <h6>Recent</h6>${grid(["#ffc000"])}`;
-  return `<div class="ppop cpop" role="dialog" aria-label="${text?"Text colour":"Highlight"}">${body}
+  return `<div class="ppop cpop" role="dialog" aria-label="${CMD[kind].name}">${body}
     <div class="ccustom"><span class="prev" style="background:${cur}"></span><span class="hex">${cur.toUpperCase()}</span>
     <button class="wheel" title="More colours…" aria-label="More colours…"></button>${iconBtn("eyedrop","")}</div></div>`;
 }
@@ -815,15 +819,18 @@ function listsRow(){
   const pop=S.pop==="bulfmt"||S.pop==="numfmt2"?listPop(S.pop):"";
   return `<div class="chips" style="gap:6px;flex-wrap:nowrap">${split("bul","bulfmt")}${split("num","numfmt2")}${iconBtn("todo","")}${segIcons("Indent steps",["outdent","indent"])}</div>${pop}`;
 }
+/* the colour dropdown: an icon over a strip of the current colour, and the picker under it */
+const colourBtn=id=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${COLOUR_NOW[id]}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
+const colourPopOf=(...ids)=>ids.includes(S.pop)?colourPop(S.pop):"";
 function colourRow(){
-  const btn=(id,colour)=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${colour}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
-  const pop=S.pop==="tcolor"||S.pop==="hlite"?colourPop(S.pop):"";
-  return `<div class="chips" style="flex-wrap:nowrap">${btn("tcolor","#e00000")}${btn("hlite","#ffff00")}</div>${pop}`;
+  return `<div class="chips" style="flex-wrap:nowrap">${colourBtn("tcolor")}${colourBtn("hlite")}</div>${colourPopOf("tcolor","hlite")}`;
 }
+/* Fill: the same colour dropdown as the text colour, never a row of swatches */
+const fillRow=()=>row("Fill",`<div class="chips" style="flex-wrap:nowrap">${colourBtn("fill")}</div>${colourPopOf("fill")}`);
 /* the borders of Trame: one icon button opens the grid of eight, then a colour and a style (rules 1 and 2) */
 function bordersRow(){
   const grid=S.pop==="borders"?`<div class="ppop" role="menu" aria-label="Borders"><div class="bgrid">${["bordall","bordin","bordout","bordclr","bordt","bordb","bordl","bordr"].map(id=>iconBtn(id,"",'role="menuitem"')).join("")}</div></div>`:"";
-  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${ddb("bordcolor",`<span class="sw" style="background:var(--ink);width:14px;height:14px"></span>`)}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}`);
+  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${colourBtn("bordcolor")}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}${colourPopOf("bordcolor")}`);
 }
 /* Merge: an icon-only split button; a click merges, the arrow offers the three variants in text with their icons (rule 4) */
 function mergeRow(range){
@@ -864,7 +871,7 @@ const TB={
  title:()=>S.table==="all"?"Table":"Cells",
  sub:()=>S.table==="all"?"4 rows, 3 columns":"4 cells · 2 rows, 2 columns",
  shared:`<p class="hint shared-note">${ic("link")}Fill, Borders, Alignment, Vertical and Merge: the component Trame draws, shared through ambre-chrome.</p>`,
- cell:folded=>sec("Cell",row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)
+ cell:folded=>sec("Cell",fillRow()
    +bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))
    +row("Vertical",segIcons("Vertical alignment",["valt","valm","valb"],"valt"))+mergeRow(true)
    +row("Padding",field("0.19 cm"))+TB.shared,folded,"Table cell"),
