@@ -599,7 +599,7 @@ fn FillButton(
 /// The camera button of a call (the Murmure calls spec, section 3, the camera). It carries
 /// `MdiVideo` while a press turns the camera on, and `MdiVideoOff` while a press turns it off.
 /// It is a button with an accessible name and its pressed state, disabled while the browser is
-/// asked.
+/// asked and while the audio-only switch is on.
 #[component]
 pub(super) fn CameraButton(
     /// The members of the spaces, which `run` takes.
@@ -608,6 +608,7 @@ pub(super) fn CameraButton(
     let camera = crate::call::camera();
     let named = camera.clone();
     let (pressed, waits, icon) = (camera.clone(), camera.clone(), camera);
+    let audio_only = crate::call_devices::audio_only();
     view! {
         <CallIcon
             verb=Signal::derive(move || named.get().verb())
@@ -618,7 +619,12 @@ pub(super) fn CameraButton(
             class="murmure-call-camera"
             pressed=Some(Signal::derive(move || ambre_chrome::Pressed::from_bool(pressed.get().sends())))
             availability=Signal::derive(move || {
-                if waits.get() == Camera::Asking { Availability::Disabled } else { Availability::Enabled }
+                // The audio-only switch holds the camera off (the Murmure calls spec, audio only).
+                if waits.get() == Camera::Asking || audio_only.get().is_on() {
+                    Availability::Disabled
+                } else {
+                    Availability::Enabled
+                }
             })
         />
     }

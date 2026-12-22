@@ -14,9 +14,10 @@ use ambre_core::{
     TransformSide, Validated, VideoSlots,
 };
 use ambre_murmure::ui::call_controls::{CallPhase, Camera, Share};
-use ambre_murmure::ui::call_devices::DeviceChoice;
-use leptos::prelude::{ArcRwSignal, Set, Update};
-use std::cell::RefCell;
+use ambre_murmure::ui::call_devices::{AudioOnly, DeviceChoice};
+use ambre_protocol::signaling::VideoChoice;
+use leptos::prelude::{ArcRwSignal, GetUntracked, Set, Update};
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
@@ -111,6 +112,20 @@ thread_local! {
     /// The channel of the call of the page, and the instant the member entered it. The bubble
     /// names the one and counts from the other (the Murmure calls spec, section 3).
     pub(super) static WHERE: ArcRwSignal<Option<(Id<Channel>, Instant<PageLoad>)>> = ArcRwSignal::new(None);
+    /// The choice of videos the stage of the page made last. The audio-only switch holds it
+    /// back, and turning the switch off hands it on (the Murmure calls spec, audio only).
+    pub(super) static PAGE_CHOICE: RefCell<Option<VideoChoice>> = const { RefCell::new(None) };
+    /// What the audio-only switch stopped, which turning it off opens again.
+    pub(super) static STOPPED: Cell<Stopped> = const { Cell::new(Stopped::Nothing) };
+}
+
+/// What the audio-only switch stopped when it went on.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stopped {
+    /// The camera was off: turning the switch off leaves it off.
+    Nothing,
+    /// The camera went into the call: turning the switch off opens it again.
+    Camera,
 }
 
 /// The channel of the call of the page, and the instant the member entered it.
@@ -231,9 +246,13 @@ pub(super) async fn send_screen(track: web_sys::MediaStreamTrack) {
 }
 
 /// Hands the Sync worker the choice of videos of the page, which it writes on the socket of the
-/// SFU alone (`CALL-132`).
-pub(crate) fn choose_videos(choice: ambre_protocol::signaling::VideoChoice) {
-    to_sync(&SyncCommand::ChooseVideos(choice), None);
+/// SFU alone (`CALL-132`). While the audio-only switch is on, the page keeps the choice back. The
+/// SFU then holds the choice of no video (the Murmure calls spec, audio only).
+pub(crate) fn choose_videos(choice: VideoChoice) {
+    PAGE_CHOICE.with(|page| *page.borrow_mut() = Some(choice.clone()));
+    if call_devices::audio_only().get_untracked() == AudioOnly::Off {
+        to_sync(&SyncCommand::ChooseVideos(choice), None);
+    }
 }
 
 /// The peer connection to the SFU, under the TURN servers `servers`. Its one sender takes
@@ -685,6 +704,8 @@ pub(super) async fn drive(worker: web_sys::Worker, rx: ambre_bus::conduit::Recei
     ambre_canvas::video::forget_all();
     CAMERA.with(|camera| camera.set(Camera::Off));
     SHARE.with(|share| share.set(Share::Off));
+    PAGE_CHOICE.with(|page| *page.borrow_mut() = None);
+    STOPPED.with(|stopped| stopped.set(Stopped::Nothing));
     call_volumes::forget();
     crate::call_stage::forget();
     call_devices::forget_fallback();

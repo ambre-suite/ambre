@@ -293,7 +293,7 @@ A participant sends a screen or a window into the call, and stops it.
 * **Boundary.** every chunk leaves sealed under a sender key that neither the relay nor the SFU
   holds (`CALL-001`, `CALL-018`). What each of them learns of a call is bounded by `ZK-021` and
   `ZK-022`.
-* **Verification.** 184 `verified`. The relay admits under the cap, and the SFU mints the TURN
+* **Verification.** 185 `verified`. The relay admits under the cap, and the SFU mints the TURN
   credentials (`CALL-021`, `CALL-014`). The SFU links no C cryptography, forwards RTP and reaches a
   browser through TURN (`CALL-013`, `CALL-031` to `CALL-044`, `CALL-050` to `CALL-052`). Each
   receiver holds fixed slots, and a seed gives one path (`CALL-045` to `CALL-053`). The seal and the
@@ -314,7 +314,8 @@ A receiver names the senders whose video it wants, and one of them it shows larg
 | `CALL-130` | `FRAME` | The SFU MUST NOT ask one layer of a sender for a keyframe again before a keyframe of that layer passes or the keyframe retry interval of this spec section 3 ends. | this spec section 3, the choice of videos; `CALL-129` | `ambre_sfu::sim::tests::ten_receivers_who_choose_one_sender_ask_it_one_keyframe` -- ten receivers choose one sender 10 ms apart, before the keyframe of the first ask comes back, and each one decodes it | none | verified |
 | `CALL-172` | `FRAME` | The SFU MUST fold the keyframe requests that receivers send into the asks of `CALL-130`: one layer of a sender MUST be asked once per retry interval, whoever asks, until a keyframe of that layer passes. | this spec section 3, the choice of videos; `CALL-130` | `ambre_sfu::forward::tests::a_layer_is_asked_one_keyframe_per_retry_whoever_asks` -- asks of one layer 1 to 299 ms after the first fold, another layer is asked, and the layer is asked again at the retry | none | verified |
 | `CALL-131` | `FAIL` | Given a choice that names more senders than the desktop count of `ambre-spec-budgets.md section 1`, a count of videos past that count or under its senders, a sender twice, or a large sender outside it, the SFU MUST read none of it. | this spec section 3, the choice of videos; `CALL-126` | type-level -- `ambre_protocol::signaling::VideoChoice` has one door, its constructor, and its deserialisation goes through it; `ambre_protocol::tests::a_choice_of_too_many_videos_or_a_stray_large_sender_reads_as_nothing` | none | verified |
-| `CALL-132` | `POST` | A command of the bus that chooses videos MUST reach the socket of the SFU alone, never the relay. | this spec section 3, the choice of videos; `ZK-044` | `ambre_sync::call_link::tests::a_choice_of_videos_reaches_the_sfu_alone_and_never_the_relay`; `ambre_sync::call_link::tests::a_choice_before_the_offer_leaves_after_it` -- a choice the page posts before its first offer waits for it | none | verified |
+| `CALL-132` | `POST` | A command of the bus that chooses videos MUST reach the socket of the SFU alone, never the relay. | this spec section 3, the choice of videos; `ZK-044` | `ambre_sync::call_link::tests::a_choice_of_videos_reaches_the_sfu_alone_and_never_the_relay`; `ambre_sync::call_link::tests::a_choice_before_the_offer_leaves_after_it` -- a choice the page posts before its first offer waits for it; `ambre_sync::call_link::tests::a_choice_while_the_join_waits_for_its_meta_leaves_after_the_offer` -- a choice posted while the join waits for its `meta` waits too | none | verified |
+| `CALL-185` | `POST` | Given a choice of no video, the SFU MUST forward its receiver no camera, and the audio of the most recent speakers as before. | this spec section 3, the choice of videos; `CALL-047` | `ambre_sfu::sim::tests::a_choice_of_no_video_forwards_no_camera_and_keeps_the_audio` -- a call of four: the receiver of no video hears the speaker, a receiver beside it keeps every video, and a choice again brings them back | none | verified |
 
 ## 2. WHAT EACH USER SEES
 
@@ -1050,9 +1051,12 @@ relay. A choice replaces the one before it.
 3. The large sender takes the top layer the estimate holds, in place of the most recent speaker
    (`CALL-128`). With no large sender, the most recent speaker served takes it. The estimate
    still sets the layer (`CALL-038`).
-4. A chosen sender who leaves is in no track any more. Its slot falls to the next speaker at the
+4. A choice of no video names no sender and a count of zero. Its receiver gets no camera, and
+   the audio slots still carry the most recent speakers (`CALL-185`). The screen slot does not
+   follow the choice, so a share still reaches that receiver.
+5. A chosen sender who leaves is in no track any more. Its slot falls to the next speaker at the
    next choice (`CALL-127`).
-5. A slot that moves to a chosen sender asks it for a keyframe, as a change of speaker does
+6. A slot that moves to a chosen sender asks it for a keyframe, as a change of speaker does
    (`CALL-129`). The SFU asks one layer of a sender once until a keyframe of it passes, or for
    300 ms at most. The count of receivers that wait for the layer does not matter: one keyframe
    serves them all (`CALL-130`). A request a receiver sends folds into the same asks, so no

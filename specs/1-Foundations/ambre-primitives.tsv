@@ -4194,6 +4194,12 @@ ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Device::is_na
 ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Entry::label() | ret | &str	free-text	the words the device panel shows for one entry: the label of the browser, or the name of the default device
 ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Fallback::notice() | ret | &'static str	free-text	the words the header shows the user when a chosen device went away
 ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | Names::hint() | ret | Option<&'static str>	free-text	the words the device panel shows while the browser names no device
+ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | AUDIO_ONLY_ON | const | &str	generic	the word the local storage keeps while the audio-only switch is on, which from_stored matches back: the codec of the switch
+ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | AudioOnly::from_checked(checked) | param | bool	foreign-api	the checked state of the checkbox of the panel, as the DOM gives it
+ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | AudioOnly::from_stored(stored) | param | Option<&str>	generic	the text the local storage keeps for the audio-only switch, which the codec of this enum reads back
+ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | AudioOnly::is_on() | ret | bool	foreign-api	the checked state the checkbox of the panel takes, as the DOM reads it
+ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | AudioOnly::label() | ret | &'static str	free-text	the words of the checkbox of the panel, which a person reads
+ambre-murmure | src/ui/call_devices.rs | crate::ui::call_devices | AudioOnly::to_stored() | ret | Option<&'static str>	generic	the text the local storage keeps for the audio-only switch: the codec of this enum, none for off
 ambre-pdf | src/surface.rs | crate::surface | KrillaSurface<'a,'b>::draw_glyph_list(text) | param | &str	free-text	the characters a glyph run draws, which krilla writes as ToUnicode and ActualText
 ambre-trame | src/render/text.rs | crate::render::text | draw_layout_runs(text) | param | &str	free-text	the text the layout was shaped from, which the PDF surface maps each glyph to
 ambre-trame | src/render/text.rs | crate::render::text | draw_layout_runs_decorated(text) | param | &str	free-text	the cell text the layout was shaped from, which the PDF surface maps each glyph to

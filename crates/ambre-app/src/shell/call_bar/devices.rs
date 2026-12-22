@@ -17,6 +17,7 @@ pub(super) fn DevicePanel(
     view! {
         <div class="murmure-call-panel" role="group" aria-label="Call devices">
             <DeviceChoices />
+            {move || in_call().then(|| view! { <AudioOnlySwitch /> })}
             {move || in_call().then(|| view! { <CallVolumes relay=relay /> })}
         </div>
     }
@@ -46,6 +47,27 @@ pub(in crate::shell) fn DeviceChoices() -> impl IntoView {
             {move || panel.get().names.hint().map(|hint| view! {
                 <p class="murmure-call-hint">{hint}</p>
             })}
+    }
+}
+
+/// The audio-only switch of a call (the Murmure calls spec, section 3, audio only). A labelled
+/// checkbox, so it carries an accessible name and takes the focus. Its change
+/// keeps the switch on this browser alone, and moves the call in progress to it.
+#[component]
+fn AudioOnlySwitch() -> impl IntoView {
+    let switch = call_devices::audio_only();
+    view! {
+        <label class="murmure-call-choice">
+            <input
+                type="checkbox"
+                class="murmure-call-audio-only"
+                prop:checked=move || switch.get().is_on()
+                on:change=move |ev| {
+                    crate::call::set_audio_only(AudioOnly::from_checked(event_target_checked(&ev)));
+                }
+            />
+            {AudioOnly::label()}
+        </label>
     }
 }
 
