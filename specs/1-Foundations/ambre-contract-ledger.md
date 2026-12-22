@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6428 rows: 6003 shipped, of which 18 loose. 425 unbuilt.**
+**6433 rows: 6010 shipped, of which 18 loose. 423 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2454 | 633 | 1059 | 1092 | 747 | 5985 |
+| `verified` | 2456 | 638 | 1059 | 1092 | 747 | 5992 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 144 | 60 | 33 | 19 | 169 | 425 |
+| `unimplemented` | 142 | 60 | 33 | 19 | 169 | 423 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -80,7 +80,7 @@
 | `ambre-spec-sync.md` | 103 | 102 | 102 |  | 1 |
 | `ambre-spec-text-editor.md` | 20 | 18 | 18 |  | 2 |
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
-| `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
+| `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 29 | 29 | 29 |  |  |
 | `ambre-spec-user-settings.md` | 67 | 67 | 67 |  |  |
 | `ambre-spec-zero-knowledge.md` | 70 | 69 | 68 | 1 | 1 |
@@ -89,7 +89,7 @@
 | `ambre-spec-trame-autofill.md` | 11 | 11 | 11 |  |  |
 | `ambre-spec-trame-cell-editing.md` | 48 | 34 | 34 |  | 14 |
 | `ambre-spec-trame-cell-merges.md` | 45 | 43 | 43 |  | 2 |
-| `ambre-spec-trame-cell-rendering.md` | 15 | 10 | 10 |  | 5 |
+| `ambre-spec-trame-cell-rendering.md` | 16 | 11 | 11 |  | 5 |
 | `ambre-spec-trame-cell-styles.md` | 30 | 26 | 26 |  | 4 |
 | `ambre-spec-trame-clipboard.md` | 10 | 9 | 9 |  | 1 |
 | `ambre-spec-trame-context-menu.md` | 13 | 13 | 13 |  |  |
@@ -105,7 +105,7 @@
 | `ambre-spec-trame-pdf-export.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-trame-resize.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-rows-and-columns.md` | 43 | 43 | 43 |  |  |
-| `ambre-spec-trame-selection.md` | 15 | 14 | 14 |  | 1 |
+| `ambre-spec-trame-selection.md` | 19 | 18 | 18 |  | 1 |
 | `ambre-spec-trame-shared-filter.md` | 37 | 30 | 30 |  | 7 |
 | `ambre-spec-trame-sheets.md` | 32 | 31 | 31 |  | 1 |
 | `ambre-spec-trame-sort.md` | 25 | 25 | 25 |  |  |
@@ -345,7 +345,7 @@
 | `ambre-spec-trame-autofill.md` | TRAME-UI-067..074,133..134,180 |
 | `ambre-spec-trame-cell-editing.md` | TRAME-FEAT-020..024,047..050; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214 |
 | `ambre-spec-trame-cell-merges.md` | TRAME-019..020,027..031,125..128,130..133,135..138,140..150,315,318..323; TRAME-IO-016; TRAME-UI-009,111..116 |
-| `ambre-spec-trame-cell-rendering.md` | TRAME-UI-020..021,093..100,139..140,177,204,211 |
+| `ambre-spec-trame-cell-rendering.md` | TRAME-UI-020..021,093..100,139..140,177,204,211,238 |
 | `ambre-spec-trame-cell-styles.md` | TRAME-092..101,186..193,239..240,259..260,316..317,326..327; TRAME-FEAT-017..019,028 |
 | `ambre-spec-trame-clipboard.md` | TRAME-UI-059,061..065,124..125,174,186 |
 | `ambre-spec-trame-context-menu.md` | TRAME-UI-085..090,117..120,188..190 |
@@ -362,7 +362,7 @@
 | `ambre-spec-trame-resize.md` | TRAME-UI-036..042,126..128,181,196..197 |
 | `ambre-spec-trame-rows-and-columns.md` | TRAME-080..091,170..177,261..269,273..274,276..280,296..297,303..305,307..308 |
 | `ambre-spec-trame-schema.md` | TRAME-003,010,016,025,221..222,242,270..272,275,302,306,309..312,324..325,328,334..335,339..340 |
-| `ambre-spec-trame-selection.md` | TRAME-UI-019,030..035,129..132,182,210,212..213 |
+| `ambre-spec-trame-selection.md` | TRAME-UI-019,030..035,129..132,182,210,212..213,239..242 |
 | `ambre-spec-trame-shared-filter.md` | TRAME-256..257; TRAME-FEAT-002..009,014..016,025..027,029..046; TRAME-UI-008,154,173 |
 | `ambre-spec-trame-sheets.md` | TRAME-022,070..079,159..165,232,234..236,241,344..350; TRAME-UI-207,215 |
 | `ambre-spec-trame-sort.md` | TRAME-004,111..115,178..185,255; TRAME-FEAT-010..013; TRAME-UI-101..102,150..153 |

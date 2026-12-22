@@ -143,6 +143,20 @@ pub(super) const DENSITY: &str = "crates/ambre-canvas/src/density.rs";
 /// The JavaScript property of the density, read by name through `Reflect`.
 pub const DENSITY_PROPERTY: &str = "devicePixelRatio";
 
+/// The files that open a tab (`UI-THREAD-052`). The host's opener alone
+/// opens an address a document holds, and every application's link reaches
+/// it (`UI-THREAD-017`). The two others open what the page itself built. One
+/// opens a document of the suite by its own path. The other opens a file the
+/// page decrypted, as a blob of its bytes.
+pub(super) const TAB_OPENERS: &[&str] = &[
+    "crates/ambre-app/src/host/links.rs",
+    "crates/ambre-app/src/home/row.rs",
+    "crates/ambre-app/src/host/murmure.rs",
+];
+
+/// The methods of the page's location that send the page to an address.
+pub(super) const NAVIGATIONS: &[&str] = &["set_href", "assign", "replace"];
+
 /// The file that spawns the Sync worker.
 pub(super) const WORKER_SPAWNER: &str = "crates/ambre-app/src/platform/browser.rs";
 

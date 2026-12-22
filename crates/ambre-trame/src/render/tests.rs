@@ -182,6 +182,33 @@ fn draw_cells_on_fills_each_and_counts_nonempty_text() {
     assert!(s.clips_balanced());
 }
 
+/// A cell that shows a web address draws its text underlined, and a cell
+/// that shows anything else draws none (`TRAME-UI-238`).
+#[test]
+fn a_cell_that_shows_a_web_address_draws_underlined() {
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let underlines = |text: &'static str| {
+        let (mut s, mut fc, mut tc) = harness();
+        draw_cells_on(
+            &mut s,
+            &l,
+            palette,
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            vec![(at(0, 0), CellContent::plain(text))],
+            |_| true,
+        );
+        s.count(|op| matches!(op, DrawOp::StrokeLine { .. })).get()
+    };
+    assert!(underlines(" https://ambre.dev ") > 0);
+    assert_eq!(underlines("ambre.dev"), 0);
+    assert_eq!(underlines("javascript:alert(1)"), 0);
+}
+
 #[test]
 fn spill_width_stops_at_first_non_empty_neighbour() {
     use super::cells::spill_width;

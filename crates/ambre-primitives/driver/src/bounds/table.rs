@@ -22,6 +22,28 @@ pub(super) const BOUNDS: &[Bound] = &[
         },
     },
     Bound {
+        rows: "UI-THREAD-052",
+        what: "a tab opened outside the host's openers",
+        reads: Reads::AllCode,
+        closed: |f| f.starts_with("crates/") && !TAB_OPENERS.contains(&f),
+        reaches: |r| {
+            r.krate == "web_sys"
+                && r.owner.as_deref() == Some("Window")
+                && r.name.starts_with("open")
+        },
+    },
+    Bound {
+        rows: "UI-THREAD-052",
+        what: "an application sends the page to an address",
+        reads: Reads::AllCode,
+        closed: |f| application_source(f).is_some(),
+        reaches: |r| {
+            r.krate == "web_sys"
+                && r.owner.as_deref() == Some("Location")
+                && NAVIGATIONS.contains(&r.name.as_str())
+        },
+    },
+    Bound {
         rows: "ARCH-001, ARCH-011",
         what: "a worker spawned outside the launcher's spawner",
         reads: Reads::ShippedCode,
