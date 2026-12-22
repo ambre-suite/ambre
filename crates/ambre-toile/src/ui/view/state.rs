@@ -137,9 +137,10 @@ pub struct ToileView {
     /// Whether this user shows the grid, toggled from the status bar. View
     /// state, never written to the board (`CHROME-149`).
     pub(super) grid: super::grid::GridShown,
-    /// Whether this user keeps the snap of the board on, toggled from the
-    /// status bar. View state too (`CHROME-277`).
-    pub(super) user_snap: super::grid::UserSnap,
+    /// Whether this user's gestures land on the grid, toggled from the
+    /// status bar. A setting of the account, never written to the board
+    /// (`TOILE-UI-434`).
+    pub(super) snap: super::grid::SnapToGrid,
     /// Latched device guess while `pointer_mode == Auto`. Starts `false` (trackpad,
     /// the gentler wrong default, `toile-viewport`) and flips to `true` on a
     /// confident mouse-wheel signature, back on a two-axis trackpad glide.

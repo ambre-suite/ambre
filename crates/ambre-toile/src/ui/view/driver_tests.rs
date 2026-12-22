@@ -168,7 +168,6 @@ impl Rig {
         self.answer(ToileEvent::ViewportData(DisplayViewport {
             version: ambre_core::Seq::ZERO,
             grid_unit: Px::<Board>::new(20.0),
-            snap: crate::message::GridSnap::Free,
             ground: crate::message::BoardGround::Theme,
             pins: Vec::new(),
             reactions: Default::default(),
@@ -615,7 +614,6 @@ fn a_board_change_refetches_the_selection_data_and_a_camera_move_does_not() {
     rig.answer(ToileEvent::ViewportData(DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -1211,7 +1209,6 @@ fn frame_at(version: u64, nodes: Vec<DisplayNode>) -> ToileEvent {
     ToileEvent::ViewportData(DisplayViewport {
         version: ambre_core::Seq::nth(version),
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         reactions: Default::default(),
@@ -3120,7 +3117,6 @@ fn a_shared_board(peer: Id<User>) -> Rig {
     rig.answer(ToileEvent::ViewportData(DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: vec![crate::message::CommentPin {
             thread: Id::<Thread>::from_text("t".to_owned()),
@@ -3715,27 +3711,23 @@ fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
     );
 }
 
-/// `TOILE-UI-426`, `TOILE-UI-428`: on a snapping board an arrow moves the
-/// selection to the next grid line. `Shift` moves it ten lines, and `Ctrl`
-/// the fine step of one unit. A user who hides the grid nudges free: one unit, or ten
-/// with `Shift`.
+/// `TOILE-UI-426`, `TOILE-UI-428`: with the snap of this user on, an arrow
+/// moves the selection to the next grid line. `Shift` moves it ten lines,
+/// and `Ctrl` the fine step of one unit. A user who hides the grid nudges
+/// free: one unit, or ten with `Shift`.
 #[test]
-fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
-    use crate::message::{BoardEdit, GridSnap};
+fn a_nudge_with_the_snap_on_reaches_the_next_grid_line() {
     let mut wired = Wired::selecting(1);
-    let out = wired
-        .state
-        .handle_command(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)));
-    assert!(out.update.is_some(), "the snap is a write of the board");
+    wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
+    assert!(!wired.pump(), "the snap of a user writes nothing");
     let corner = |w: &mut Wired| {
         w.rig.view.queue_viewport();
         w.pump();
-        assert_eq!(w.rig.view.display.snap, GridSnap::Snapped);
         crate::ui::tool::selection_bounds(&w.rig.view.selection, &w.rig.view.display)
             .map(|b| b.origin())
     };
     let start = corner(&mut wired).expect("the selection is on the board");
-    let step = wired.rig.view.snap_step().expect("the board snaps").get();
+    let step = wired.rig.view.snap_step().expect("the user snaps").get();
     let on_line = |x: f64| ((x / step) - (x / step).round()).abs() < 1e-9;
     assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::NONE));
     let snapped = corner(&mut wired).expect("the selection is on the board");
@@ -3768,33 +3760,15 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
 }
 
 /// `TOILE-UI-463`: a write of the board section reaches the view with no
-/// re-cull. The panel turns the snap on, and the next frame carries it.
-/// The panel then reads On, and a gesture lands on the grid. The ground
-/// takes the same path. Before the fix the write answered
-/// no frame, so the view kept the snap off until a pan or a zoom.
+/// re-cull. The panel sets the ground, and the next frame carries it.
+/// Before the fix the write answered no frame, so the view kept the old
+/// value until a pan or a zoom.
 #[test]
 fn a_board_write_reaches_the_view_without_a_recull() {
-    use crate::message::{BoardEdit, BoardGround, GridSnap};
+    use crate::message::BoardEdit;
     let mut wired = Wired::selecting(1);
     wired.pump();
-    assert_eq!(wired.rig.view.board_look().snap, GridSnap::Free);
-    assert!(
-        wired
-            .rig
-            .view
-            .send_edit(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)))
-    );
-    assert!(wired.pump(), "the snap is a write of the board");
-    assert_eq!(
-        wired.rig.view.board_look().snap,
-        GridSnap::Snapped,
-        "the panel reads the snap it wrote"
-    );
-    assert!(
-        wired.rig.view.snap_step().is_some(),
-        "a gesture lands on the grid"
-    );
-    let tint = BoardGround::Tint(ambre_core::Rgba::from_bits(0xFFFF_FFFF));
+    let tint = crate::message::BoardGround::Tint(ambre_core::Rgba::from_bits(0xFFFF_FFFF));
     assert!(
         wired
             .rig
@@ -3805,29 +3779,41 @@ fn a_board_write_reaches_the_view_without_a_recull() {
     assert_eq!(wired.rig.view.board_look().ground, tint);
 }
 
-/// `TOILE-UI-434`, `CHROME-277`: the Snap toggle of the status bar turns
-/// the snap off for this user and writes nothing; the board still snaps.
-/// A second press turns it back on.
+/// `TOILE-UI-434`, `CHROME-502`: the snap starts off. The Snap toggle of
+/// the status bar turns it on for this user alone and writes nothing to the
+/// board. A second press turns it off.
 #[test]
-fn the_snap_toggle_holds_back_the_snap_for_this_user_alone() {
-    use crate::message::{BoardEdit, GridSnap};
-    use crate::ui::grid::UserSnap;
+fn the_snap_toggle_turns_the_snap_on_for_this_user_alone() {
+    use ambre_client_core::SnapToGrid;
     let mut wired = Wired::selecting(1);
-    let out = wired
-        .state
-        .handle_command(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)));
-    assert!(out.update.is_some(), "the snap is a write of the board");
-    wired.rig.view.queue_viewport();
     wired.pump();
-    let step = wired.rig.view.snap_step().expect("the board snaps");
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::Off);
+    assert_eq!(wired.rig.view.snap_step(), None, "the snap starts off");
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
     assert!(!wired.pump(), "the snap of a user writes nothing");
-    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::Off);
-    assert_eq!(wired.rig.view.display.snap, GridSnap::Snapped);
-    assert_eq!(wired.rig.view.snap_step(), None, "this user lands free");
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::On);
+    assert!(wired.rig.view.snap_step().is_some(), "this user snaps");
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
-    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::On);
-    assert_eq!(wired.rig.view.snap_step(), Some(step));
+    assert!(!wired.pump(), "the snap of a user writes nothing");
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::Off);
+    assert_eq!(wired.rig.view.snap_step(), None);
+}
+
+/// `TOILE-UI-434`, `SETTINGS-069`: the snap the account keeps reaches the
+/// view through the look of the board. The view adopts it, and the look it
+/// publishes next carries no snap still to adopt.
+#[test]
+fn the_view_adopts_the_snap_the_account_keeps() {
+    use ambre_client_core::SnapToGrid;
+    let mut wired = Wired::selecting(1);
+    wired.pump();
+    let mut look = wired.rig.view.board_look();
+    look.kept = Some(SnapToGrid::On);
+    wired.rig.view.adopt_board(look);
+    assert!(!wired.pump(), "the snap of a user writes nothing");
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::On);
+    assert_eq!(wired.rig.view.board_look().kept, None);
+    assert!(wired.rig.view.snap_step().is_some(), "this user snaps");
 }
 
 /// The document with each empty map and empty list left out. A command may

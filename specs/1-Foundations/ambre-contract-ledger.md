@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6450 rows: 6036 shipped, of which 18 loose. 414 unbuilt.**
+**6453 rows: 6039 shipped, of which 18 loose. 414 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2457 | 638 | 1062 | 1101 | 760 | 6018 |
+| `verified` | 2458 | 638 | 1064 | 1101 | 760 | 6021 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 142 | 60 | 33 | 19 | 160 | 414 |
@@ -82,7 +82,7 @@
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 20 | 20 |  | 4 |
 | `ambre-spec-undo.md` | 29 | 29 | 29 |  |  |
-| `ambre-spec-user-settings.md` | 68 | 68 | 68 |  |  |
+| `ambre-spec-user-settings.md` | 69 | 69 | 69 |  |  |
 | `ambre-spec-zero-knowledge.md` | 70 | 69 | 68 | 1 | 1 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 24 | 24 | 24 |  |  |
@@ -141,7 +141,7 @@
 | `ambre-spec-toile-tools.md` | 39 | 39 | 39 |  |  |
 | `ambre-spec-toile-undo.md` | 7 | 7 | 7 |  |  |
 | `ambre-spec-toile-vector-paths.md` | 14 | 13 | 13 |  | 1 |
-| `ambre-spec-toile-viewport.md` | 48 | 46 | 46 |  | 2 |
+| `ambre-spec-toile-viewport.md` | 50 | 48 | 48 |  | 2 |
 | `ambre-spec-toile-z-order.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-prose-schema.md` | 36 | 36 | 36 |  |  |
 | `ambre-spec-prose-clipboard.md` | 32 | 31 | 31 |  | 1 |
@@ -340,7 +340,7 @@
 | `ambre-spec-toile-tools.md` | TOILE-UI-008..009,036..042,243..261,369..370,393..394,407..410,450,464..465 |
 | `ambre-spec-toile-undo.md` | TOILE-014,094,097..098,290..292 |
 | `ambre-spec-toile-vector-paths.md` | TOILE-FEAT-006,018,033..037,112; TOILE-UI-057..058,102..105 |
-| `ambre-spec-toile-viewport.md` | TOILE-UI-002..004,010,025..030,278..298,360,378..380,421,424..432,434,440,463 |
+| `ambre-spec-toile-viewport.md` | TOILE-UI-002..004,010,025..030,278..298,360,378..380,421,424..432,434,440,463,466..467 |
 | `ambre-spec-toile-z-order.md` | TOILE-057..061,119..129 |
 | `ambre-spec-trame-autofill.md` | TRAME-UI-067..074,133..134,180 |
 | `ambre-spec-trame-cell-editing.md` | TRAME-FEAT-020..024,047..050; TRAME-UI-010..011,015,050..058,091..092,155..171,176,183,200..203,208,214 |
@@ -370,6 +370,6 @@
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..029 |
-| `ambre-spec-user-settings.md` | SETTINGS-001..068 |
+| `ambre-spec-user-settings.md` | SETTINGS-001..069 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..070 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

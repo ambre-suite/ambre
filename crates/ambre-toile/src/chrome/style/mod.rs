@@ -27,11 +27,9 @@ use ambre_chrome::{ChoiceRow, ChoiceView, Pressed, Select};
 use ambre_core::{Board, Commands, Px, Rgba, StaticKey};
 use leptos::prelude::*;
 
-/// The board section: its grounds, its grid and its snap.
+/// The board section: its grounds and its grid.
 mod board;
 /// The sections of the context panel and the fields of each.
 mod sections;
 
 pub use sections::{ToilePanelSignals, toile_panel};
-
-use sections::prop;

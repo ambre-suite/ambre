@@ -148,7 +148,6 @@ impl ToileView {
             display: DisplayViewport {
                 version: ambre_core::Seq::ZERO,
                 grid_unit: super::grid::BASE_GRID,
-                snap: crate::message::GridSnap::Free,
                 ground: crate::message::BoardGround::Theme,
                 reactions: Default::default(),
                 pins: Vec::new(),
@@ -188,7 +187,7 @@ impl ToileView {
             space_down: false,
             pointer_mode: PointerMode::default(),
             grid: super::grid::GridShown::Shown,
-            user_snap: super::grid::UserSnap::On,
+            snap: super::grid::SnapToGrid::Off,
             detected_mouse: false,
             text_input,
             embedded,

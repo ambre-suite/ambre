@@ -146,6 +146,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | :--- | :--- | :--- |
 | `[ ]` A drawn shape shows at once | MVP | the release cleared the draft of a creation, and the board showed nothing until the frame of the Logic thread's answer. A click in that window missed the new shape, the flake of `a_tool_key_arms_the_press_that_follows_it`. Done when `TOILE-UI-464` and `TOILE-UI-465` read `verified` |
 | `[ ]` The snap of a board takes effect when the panel turns it on | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
+| `[ ]` The snap is the user's, and a drawn shape snaps | MVP | the owner ruled on 2026-12-22 that the snap is a setting of each user, as in Figma and Miro: the toggle of the status bar turns it on and off, the account keeps it, and the board holds none. A shape drawn by a press or a drag lands on the grid too. Done when `TOILE-UI-434`, `TOILE-UI-466`, `TOILE-UI-467` and `SETTINGS-069` read `verified` |
 
 ### Prose
 

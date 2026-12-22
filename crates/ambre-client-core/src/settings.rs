@@ -299,6 +299,48 @@ impl SettingValue for RulerShown {
     }
 }
 
+/// Whether one user's gestures land on the grid of a Toile board. The snap
+/// is a choice of the user, never of the board, and it stays off until the
+/// user turns it on (`SETTINGS-069`).
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum SnapToGrid {
+    /// A gesture lands where the pointer ends, the default.
+    #[default]
+    Off,
+    /// A gesture lands on the grid step the board draws.
+    On,
+}
+
+impl SnapToGrid {
+    /// The other state, which the toggle of the status bar picks.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::On => Self::Off,
+            Self::Off => Self::On,
+        }
+    }
+}
+
+impl SettingValue for SnapToGrid {
+    fn to_word(&self) -> SettingWord {
+        SettingWord::new(match self {
+            Self::Off => "off",
+            Self::On => "on",
+        })
+    }
+
+    fn from_word(word: &SettingWord) -> Option<Self> {
+        match word.as_str() {
+            "off" => Some(Self::Off),
+            "on" => Some(Self::On),
+            _ => None,
+        }
+    }
+}
+
 /// Whether the sidebar of Murmure shows its channels or is folded to a strip.
 #[derive(
     Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
@@ -389,7 +431,7 @@ pub enum PanelApplication {
 pub mod catalogue {
     use super::{
         DocumentLocale, NumberConvention, PanelApplication, PanelFold, PanelSide, RulerShown,
-        Setting, SettingEntry, SettingsSection, SidebarFold, StaticKey, ThemeChoice,
+        Setting, SettingEntry, SettingsSection, SidebarFold, SnapToGrid, StaticKey, ThemeChoice,
     };
 
     /// The theme (`SETTINGS-023`).
@@ -427,6 +469,9 @@ pub mod catalogue {
     /// The fold of the Murmure sidebar (the Murmure layout spec, the fold of the sidebar).
     pub const SIDEBAR_FOLD: Setting<SidebarFold> =
         Setting::new(SettingsSection::Murmure, StaticKey::new("sidebar.fold"));
+    /// The snap of the gestures on a Toile board (`SETTINGS-069`).
+    pub const TOILE_SNAP: Setting<SnapToGrid> =
+        Setting::new(SettingsSection::Toile, StaticKey::new("snap"));
 
     /// The fold setting of one application's panel.
     #[must_use]
@@ -439,7 +484,7 @@ pub mod catalogue {
     }
 
     /// Every setting of the catalogue, by place.
-    pub const ALL: [SettingEntry; 10] = [
+    pub const ALL: [SettingEntry; 11] = [
         THEME.entry(),
         PANEL_SIDE.entry(),
         PANEL_FOLD_PROSE.entry(),
@@ -450,6 +495,7 @@ pub mod catalogue {
         NUMBER_CONVENTION.entry(),
         PROSE_RULER.entry(),
         SIDEBAR_FOLD.entry(),
+        TOILE_SNAP.entry(),
     ];
 }
 
@@ -478,6 +524,8 @@ pub struct UserSettings {
     pub prose_ruler: RulerShown,
     /// The fold of the Murmure sidebar (the Murmure layout spec).
     pub sidebar_fold: SidebarFold,
+    /// The snap of the gestures on a Toile board (`SETTINGS-069`).
+    pub toile_snap: SnapToGrid,
     /// The level and the visibility of each channel the user set
     /// (`SETTINGS-068`).
     pub murmure_channels: crate::ChannelPrefs,
@@ -524,6 +572,8 @@ pub enum SettingChange {
     NumberConvention(NumberConvention),
     /// The ruler above the Prose page.
     ProseRuler(RulerShown),
+    /// The snap of the gestures on a Toile board.
+    ToileSnap(SnapToGrid),
     /// The notification level of one channel: a mute or its undo
     /// (`SETTINGS-068`).
     ChannelLevel(Id<Channel>, crate::NotifyLevel),
@@ -604,7 +654,7 @@ mod tests {
 
     /// The frozen register of `SETTINGS-020`. A key renamed, moved or
     /// dropped fails here: a new meaning takes a new key, appended.
-    const FROZEN: [(&str, &str); 10] = [
+    const FROZEN: [(&str, &str); 11] = [
         ("shell", "theme"),
         ("shell", "panel.side"),
         ("shell", "panel.fold.prose"),
@@ -615,6 +665,7 @@ mod tests {
         ("locale", "number.convention"),
         ("prose", "ruler"),
         ("murmure", "sidebar.fold"),
+        ("toile", "snap"),
     ];
 
     #[test]
@@ -663,6 +714,11 @@ mod tests {
             catalogue::PROSE_RULER.read(Some(&SettingWord::new("faded"))),
             RulerShown::Hidden
         );
+        assert_eq!(catalogue::TOILE_SNAP.read(None), SnapToGrid::Off);
+        assert_eq!(
+            catalogue::TOILE_SNAP.read(Some(&SettingWord::new("magnet"))),
+            SnapToGrid::Off
+        );
     }
 
     #[test]
@@ -678,6 +734,10 @@ mod tests {
         }
         for ruler in [RulerShown::Hidden, RulerShown::Shown] {
             assert_eq!(RulerShown::from_word(&ruler.to_word()), Some(ruler));
+        }
+        for snap in [SnapToGrid::Off, SnapToGrid::On] {
+            assert_eq!(SnapToGrid::from_word(&snap.to_word()), Some(snap));
+            assert_eq!(snap.toggled().toggled(), snap);
         }
         for convention in [
             NumberConvention::Document,

@@ -205,9 +205,7 @@ impl ToileView {
     #[cfg(target_arch = "wasm32")]
     pub(super) fn trade_board(&mut self) {
         let held = self.board.get_untracked();
-        if let Some(edit) = held.asked {
-            self.send_edit(ToileCommand::EditBoard(edit));
-        }
+        self.adopt_board(held);
         let look = self.board_look();
         if held != look {
             self.board.set(look);
@@ -216,28 +214,42 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn trade_board(&mut self) {}
 
-    /// The snap of the board, as the last frame carries it, and the grid of
-    /// this user.
+    /// Take what the shell left in the look of the board. First the snap
+    /// the account keeps (`TOILE-UI-434`), then a write of the board
+    /// section, sent as its one command.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn adopt_board(&mut self, held: super::grid::BoardLook) {
+        if let Some(snap) = held.kept {
+            self.set_snap(snap);
+        }
+        if let Some(edit) = held.asked {
+            self.send_edit(ToileCommand::EditBoard(edit));
+        }
+    }
+
+    /// Set the snap of this user, for the view and its gestures.
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(super) fn set_snap(&mut self, snap: super::grid::SnapToGrid) {
+        self.snap = snap;
+        self.machine.set_snap(snap);
+    }
+
+    /// The look of the board, as the last frame carries it, and the grid
+    /// and the snap of this user.
     pub fn board_look(&self) -> super::grid::BoardLook {
         super::grid::BoardLook {
             unit: self.display.grid_unit,
-            snap: self.display.snap,
             grid: self.grid,
-            user_snap: self.user_snap,
+            snap: self.snap,
             ground: self.display.ground,
             asked: None,
+            kept: None,
         }
     }
 
     /// The step a gesture lands on now, `None` when it lands free.
     pub(super) fn snap_step(&self) -> Option<Px<Board>> {
-        super::grid::snap_step(
-            self.display.snap,
-            self.grid,
-            self.user_snap,
-            self.cam.zoom,
-            self.display.grid_unit,
-        )
+        super::grid::snap_step(self.grid, self.snap, self.cam.zoom, self.display.grid_unit)
     }
 
     /// Apply a whole style from the inspector to the live selection, locked

@@ -73,8 +73,6 @@ pub const CORNERS: StaticKey<Properties> = StaticKey::new("toile.style.corner");
 /// The rotation of a shape about its centre.
 pub const ROTATION: StaticKey<Properties> = StaticKey::new("toile.place.rotation");
 
-/// Whether the board lands its gestures on the grid (`TOILE-UI-025`).
-pub const SNAP: StaticKey<Properties> = StaticKey::new("toile.board.snap");
 /// What the board lies on (`TOILE-UI-430`).
 pub const BACKGROUND: StaticKey<Properties> = StaticKey::new("toile.board.background");
 
@@ -128,7 +126,6 @@ properties! {
     HEIGHT: HEIGHT, "Height", "Hauteur";
     ROTATION: ROTATION, "Rotation", "Rotation";
     CORNERS: CORNERS, "Corners", "Coins";
-    SNAP: SNAP, "Snap to grid", "Aimanter \u{e0} la grille";
     BACKGROUND: BACKGROUND, "Background", "Arri\u{e8}re-plan";
 }
 

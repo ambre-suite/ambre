@@ -238,7 +238,6 @@ impl ToileView {
         self.display = DisplayViewport {
             version: ambre_core::Seq::ZERO,
             grid_unit: super::grid::BASE_GRID,
-            snap: crate::message::GridSnap::Free,
             ground: crate::message::BoardGround::Theme,
             reactions: Default::default(),
             pins: Vec::new(),

@@ -1,10 +1,10 @@
-//! The settings of a board: its locale, its grid snap and its ground.
+//! The settings of a board: its locale and its ground. The snap is no
+//! setting of the board: each user keeps their own (`TOILE-UI-434`).
 
 use ambre_core::crdt::CrdtName as _;
 use loro::LoroValue;
 
 use super::ToileState;
-use super::codec::bool_of;
 use super::names::{BoardKey, board};
 use crate::logic::command::ToileOutcome;
 
@@ -63,15 +63,6 @@ impl ToileState {
         self.emit_with_update(vec![self.viewport_event()])
     }
 
-    /// Whether the board asks its gestures to land on the grid. A register
-    /// a peer wrote as anything but a `bool` reads as free (`TOILE-UI-025`).
-    pub(super) fn grid_snap(&self) -> crate::message::GridSnap {
-        match bool_of(&board(&self.doc), BoardKey::GridSnap) {
-            Some(true) => crate::message::GridSnap::Snapped,
-            _ => crate::message::GridSnap::Free,
-        }
-    }
-
     /// What the board lies on (`TOILE-UI-430`). The scaffold wrote a dark
     /// grey that no build drew. That grey reads as the ground of the theme,
     /// and so do a clear colour and a register of another kind.
@@ -90,12 +81,9 @@ impl ToileState {
     /// Write one setting of the board, one register of `board`. A setting
     /// already held writes nothing, so it makes no undo item.
     pub(super) fn edit_board(&mut self, edit: crate::message::BoardEdit) -> ToileOutcome {
-        use crate::message::{BoardEdit, BoardGround, GridSnap};
+        use crate::message::{BoardEdit, BoardGround};
         let board = board(&self.doc);
         let _ = match edit {
-            BoardEdit::Snap(snap) if snap != self.grid_snap() => {
-                board.insert(BoardKey::GridSnap, snap == GridSnap::Snapped)
-            }
             // The ground of the theme is stored as the scaffold wrote it, so
             // a board back on it reads as a board never tinted.
             BoardEdit::Ground(ground) if ground != self.board_ground() => {
@@ -108,9 +96,9 @@ impl ToileState {
             _ => return ToileOutcome::display_only(Vec::new()),
         };
         self.doc.commit();
-        // The view reads the snap and the ground off each frame. A write
-        // that answers none leaves the panel and every gesture on the old
-        // value until the next pan or zoom (`TOILE-UI-463`).
+        // The view reads the ground off each frame. A write that answers
+        // none leaves the panel on the old value until the next pan or zoom
+        // (`TOILE-UI-463`).
         self.emit_with_update(vec![self.viewport_event()])
     }
 }
