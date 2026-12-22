@@ -752,3 +752,28 @@ fn an_export_in_slices_writes_the_file_a_whole_export_writes() {
     let landed = state.settle_in_place();
     assert_eq!(file_of(&landed), Some(sliced));
 }
+
+/// `PROSE-FEAT-377`: a list item prints its marker before its text, as the screen draws it:
+/// a number in its ordered style, then a bullet.
+#[test]
+fn a_list_item_prints_its_marker() {
+    use crate::message::{ListStyle, OrderedStyle};
+    let mut state = state();
+    let ordered = BlockInit::ListItem {
+        style: ListStyle::Ordered(OrderedStyle::Decimal),
+    };
+    append(&mut state, ordered.clone(), "alpha");
+    append(&mut state, ordered, "beta");
+    append(
+        &mut state,
+        BlockInit::ListItem {
+            style: ListStyle::Bullet,
+        },
+        "gamma",
+    );
+    let bytes = export(&mut state, DocumentLocale::NONE);
+    let text = page_texts(&bytes).concat();
+    for drawn in ["1.alpha", "2.beta", "\u{2022}gamma"] {
+        assert!(text.contains(drawn), "{drawn} is printed in {text:?}");
+    }
+}

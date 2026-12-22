@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6404 rows: 5978 shipped, of which 18 loose. 426 unbuilt.**
+**6411 rows: 5985 shipped, of which 18 loose. 426 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2454 | 624 | 1059 | 1079 | 744 | 5960 |
+| `verified` | 2454 | 624 | 1059 | 1086 | 744 | 5967 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 144 | 61 | 33 | 19 | 169 | 426 |
@@ -155,7 +155,7 @@
 | `ambre-spec-prose-images.md` | 70 | 70 | 70 |  |  |
 | `ambre-spec-prose-import-export.md` | 145 | 145 | 145 |  |  |
 | `ambre-spec-prose-inline-styles.md` | 43 | 43 | 43 |  |  |
-| `ambre-spec-prose-lists.md` | 18 | 18 | 18 |  |  |
+| `ambre-spec-prose-lists.md` | 25 | 25 | 25 |  |  |
 | `ambre-spec-prose-page-rendering.md` | 51 | 50 | 50 |  | 1 |
 | `ambre-spec-prose-pagination.md` | 67 | 67 | 67 |  |  |
 | `ambre-spec-prose-pdf-export.md` | 12 | 12 | 12 |  |  |
@@ -281,7 +281,7 @@
 | `ambre-spec-prose-images.md` | PROSE-155; PROSE-FEAT-052..059,205..226,286,314..332; PROSE-IO-007..008,040..041,105..110; PROSE-UI-046,145..146,241..246 |
 | `ambre-spec-prose-import-export.md` | PROSE-IO-001..006,009..014,016..028,043..102,111..129,132..172 |
 | `ambre-spec-prose-inline-styles.md` | PROSE-FEAT-007..008,020..025,173..184,287..288,290,298..299,309..311,313,337..338,360..368,370..372 |
-| `ambre-spec-prose-lists.md` | PROSE-005; PROSE-FEAT-002,026..028,136..146,278; PROSE-UI-407 |
+| `ambre-spec-prose-lists.md` | PROSE-005; PROSE-FEAT-002,026..028,136..146,278,373..379; PROSE-UI-407 |
 | `ambre-spec-prose-page-rendering.md` | PROSE-UI-006,014,016..020,113..122,172..173,205,207,209..210,236,255,280,283,285..289,296,302..306,352..363,394 |
 | `ambre-spec-prose-pagination.md` | PROSE-010..019,033..036,064..084,099..100,107..115,117,123,125,127..128,136..143,147,154,158,164..168 |
 | `ambre-spec-prose-pdf-export.md` | PROSE-IO-029,031..033,035,037..039,103..104,130..131 |
