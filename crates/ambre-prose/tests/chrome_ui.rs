@@ -438,6 +438,104 @@ async fn a_ruler_drag_hands_back_one_release() {
     root.remove();
 }
 
+/// `PROSE-UI-460`, `PROSE-UI-461`: the edge of a margin follows the pointer
+/// on either band, under a guide and a badge. It hands nothing back until
+/// it lets go. Its release hands back one value, the margin where the
+/// pointer let go.
+#[wasm_bindgen_test]
+async fn a_margin_edge_drag_hands_back_one_release() {
+    use ambre_prose::ui::ruler::{RulerShown, length_text};
+    let signals = ProseSignals::new();
+    let ruler = RulerState {
+        canvas_height: Px::<View>::new(700.0),
+        sheet_top: Px::<View>::new(10.0),
+        sheet_height: Px::<View>::new(800.0),
+        body_top: Px::<View>::new(85.0),
+        body_height: Px::<View>::new(650.0),
+        ..a_ruler()
+    };
+    signals.canvas_origin.set(origin());
+    signals.ruler.set(ruler.clone());
+    signals.ruler_shown.set(RulerShown::Shown);
+    let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
+    leptos::task::tick().await;
+    for (side, handle) in [
+        ("left", RulerHandle::MarginLeft),
+        ("top", RulerHandle::MarginTop),
+    ] {
+        let edge: web_sys::Element =
+            one(&root, &format!(".ambre-ruler-edge[data-edge=\"{side}\"]"))
+                .expect("an edge")
+                .into();
+        assert_eq!(edge.get_attribute("role").as_deref(), Some("slider"));
+        let across = side == "left";
+        let along = |el: &web_sys::Element| {
+            let r = el.get_bounding_client_rect();
+            if across {
+                r.left() as f32
+            } else {
+                r.top() as f32
+            }
+        };
+        let start = along(&edge);
+        let press = |kind: &str, to: f32| {
+            if across {
+                pointer(&edge, kind, to);
+            } else {
+                pointer_at(&edge, kind, 5.0, to as i32);
+            }
+        };
+        press("pointerdown", start);
+        leptos::task::tick().await;
+        assert_eq!(edge.get_attribute("data-dragging").as_deref(), Some("true"));
+        for step in 1..=3 {
+            press("pointermove", start + 10.0 * step as f32);
+            leptos::task::tick().await;
+            assert_eq!(
+                signals.ruler_release.get_untracked(),
+                None,
+                "{side} step {step}"
+            );
+            assert!(
+                (along(&edge) - (start + 10.0 * step as f32)).abs() < 1.0,
+                "{side} step {step}"
+            );
+            assert_eq!(all(&root, ".ambre-ruler-guide").len(), 1, "{side}: a guide");
+            let to = start + 10.0 * step as f32;
+            let at = if across {
+                Px::<Css>::new(to).in_canvas(origin().x)
+            } else {
+                Px::<Css>::new(to).in_canvas(origin().y)
+            };
+            let badge = all(&root, ".ambre-ruler-badge")[0].text_content();
+            assert_eq!(
+                badge,
+                Some(length_text(ruler.points_at(handle, at), ruler.measure))
+            );
+        }
+        press("pointerup", start + 30.0);
+        leptos::task::tick().await;
+        let dropped = if across {
+            Px::<Css>::new(start + 30.0).in_canvas(origin().x)
+        } else {
+            Px::<Css>::new(start + 30.0).in_canvas(origin().y)
+        };
+        let expected = RulerDrag::press(handle, dropped)
+            .release(&ruler, ambre_prose::message::TabAlignment::Left);
+        assert_eq!(
+            signals.ruler_release.get_untracked(),
+            Some(expected),
+            "{side}"
+        );
+        assert!(
+            all(&root, ".ambre-ruler-guide").is_empty(),
+            "{side}: no guide after"
+        );
+        signals.ruler_release.set(None);
+    }
+    root.remove();
+}
+
 /// `PROSE-UI-386`, `PROSE-UI-382`, `PROSE-UI-389`: a press on the scale
 /// starts a new stop. While it is held, a guide drops into the page and a
 /// badge names its value. The release hands back a new stop of the
@@ -504,7 +602,7 @@ async fn a_stop_pulled_off_the_ruler_hands_back_a_removal() {
     leptos::task::tick().await;
     let mark: web_sys::Element = all(&root, ".ambre-prose-ruler-stop")[0].clone().into();
     let at = ruler
-        .handle_x(RulerHandle::Stop(stop))
+        .handle_at(RulerHandle::Stop(stop))
         .on_page(origin().x)
         .get();
     pointer(&mark, "pointerdown", at);

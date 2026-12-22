@@ -5699,6 +5699,9 @@ ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | MarkKind::of(c) |
 ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | SIGN_WIDTH | const | f64	generic	a ratio of the line height that sets the width of a pilcrow, handed to the surface as a kurbo coordinate
 ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.break_label | field | Option<(String,crate::logic::layout::run::ShapedRun)>	free-text	the label of a page break in the interface language, with the run it was shaped into, kept while the language is the same
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_side() | ret | Option<&'static str>	foreign-api	the data-handle attribute the stylesheet reads to tell the keys apart
+ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | edge_side() | ret | &'static str	foreign-api	the data-edge attribute the stylesheet reads to tell the margin edges apart
+ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | side_marks() | ret | String	foreign-api	the SVG markup of the vertical scale the DOM parses
+ambre-prose | src/ui/ruler.rs | crate::ui::ruler | RulerHandle::is_margin() | ret | bool	generic	predicate result
 ambre-prose | src/chrome/scroll_bar.rs | crate::chrome::scroll_bar | page_label() | ret | String	free-text	the page and the page count the label of a dragged thumb shows, which a person reads
 ambre-prose | src/chrome/panel_markers.rs | crate::chrome::panel_markers | BULLETS | const | [char;15]	free-text	the bullets the bullet menu offers, which a person reads and picks
 ambre-prose | src/chrome/panel_markers.rs | crate::chrome::panel_markers | spelled_small() | ret | &'static str	free-text	the number of a sample line of a numbering tile, which a person reads

@@ -334,7 +334,7 @@ async fn the_ruler_element_sits_on_the_column_it_was_given() {
             let el: web_sys::Element = handles.item(i as u32).unwrap().dyn_into().unwrap();
             let r = el.get_bounding_client_rect();
             let centre = (r.left() + r.width() / 2.0) as f32;
-            let expected = ruler.handle_x(handle).on_page(origin.x).get();
+            let expected = ruler.handle_at(handle).on_page(origin.x).get();
             assert!(
                 (centre - expected).abs() < 0.5,
                 "zoom {zoom}: {handle:?} at {centre}"

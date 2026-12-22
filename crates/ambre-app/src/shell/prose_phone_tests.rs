@@ -268,9 +268,218 @@ async fn a_phone_page_shows_no_ruler() {
             shown,
             "a frame of {width} px"
         );
+        // The vertical ruler goes and comes with it (`PROSE-UI-457`).
+        assert_eq!(
+            laid_out(&frame, &inner, ".ambre-prose-side-ruler"),
+            shown,
+            "the vertical ruler in a frame of {width} px"
+        );
         drop(handle);
         frame.remove();
     }
+}
+
+/// The canvas corner the ruler tests put in the frame: room for the band
+/// above it and the vertical band beside it.
+fn ruler_origin() -> ambre_core::Point<ambre_core::Px<ambre_core::Css>> {
+    use ambre_core::{Css, Point, Px};
+    Point::new(Px::<Css>::new(40.0), Px::<Css>::new(50.0))
+}
+
+/// A ruler on a flush paragraph. Its first-line, hanging and left keys stack
+/// on the left margin edge, and its right key sits on the right one. A stop
+/// sits on the column.
+fn flush_ruler() -> ambre_prose::ui::ruler::RulerState {
+    use ambre_core::{PrintLength, Pt, Px, View};
+    use ambre_prose::message::{TabAlignment, TabLeader, TabStop};
+    use ambre_prose::ui::ruler::{RulerHandles, RulerState};
+    RulerState {
+        visible: RulerHandles::Visible,
+        canvas_width: Px::<View>::new(700.0),
+        sheet_left: Px::<View>::new(100.0),
+        sheet_width: Px::<View>::new(500.0),
+        page_left: Px::<View>::new(160.0),
+        content_width: Px::<View>::new(380.0),
+        point_width: Px::<View>::new(4.0 / 3.0),
+        tab_stops: vec![TabStop {
+            position: PrintLength::<Pt>::new(90.0),
+            alignment: TabAlignment::Left,
+            leader: TabLeader::None,
+        }],
+        canvas_height: Px::<View>::new(240.0),
+        sheet_top: Px::<View>::new(10.0),
+        sheet_height: Px::<View>::new(600.0),
+        body_top: Px::<View>::new(70.0),
+        body_height: Px::<View>::new(480.0),
+        ..RulerState::default()
+    }
+}
+
+/// The ruler of `flush_ruler`, shown in a desktop frame.
+async fn a_shown_ruler() -> (
+    web_sys::HtmlIFrameElement,
+    web_sys::Document,
+    super::test_mount::Mounted,
+) {
+    use ambre_prose::ui::ruler::RulerShown;
+    let (frame, inner) = styled_frame(800);
+    let signals = ambre_prose::chrome::ProseSignals::new();
+    signals.ruler_shown.set(RulerShown::Shown);
+    signals.canvas_origin.set(ruler_origin());
+    signals.ruler.set(flush_ruler());
+    let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
+        view! { <ambre_prose::chrome::ProseRuler signals=signals /> }
+    });
+    leptos::task::tick().await;
+    (frame, inner, handle)
+}
+
+/// The element under the point `x`, `y` of the frame, as a press finds it.
+fn hit(inner: &web_sys::Document, x: f64, y: f64) -> web_sys::Element {
+    inner
+        .element_from_point(x as f32, y as f32)
+        .unwrap_or_else(|| panic!("nothing at {x}, {y}"))
+}
+
+/// Which part of the ruler a press at `x`, `y` grabs: a key by its side, a
+/// stop, or a margin edge by its side.
+fn grabbed(inner: &web_sys::Document, x: f64, y: f64) -> String {
+    let el = hit(inner, x, y);
+    if let Some(key) = el.closest(".ambre-prose-ruler-handle").unwrap() {
+        return format!(
+            "key {}",
+            key.get_attribute("data-handle").unwrap_or_default()
+        );
+    }
+    if el.closest(".ambre-prose-ruler-stop").unwrap().is_some() {
+        return "stop".to_owned();
+    }
+    if let Some(edge) = el.closest(".ambre-ruler-edge").unwrap() {
+        return format!(
+            "edge {}",
+            edge.get_attribute("data-edge").unwrap_or_default()
+        );
+    }
+    el.get_attribute("class").unwrap_or_default()
+}
+
+/// The computed cursor over the point `x`, `y` of the frame.
+fn cursor_at(
+    frame: &web_sys::HtmlIFrameElement,
+    inner: &web_sys::Document,
+    x: f64,
+    y: f64,
+) -> String {
+    let el = hit(inner, x, y);
+    frame
+        .content_window()
+        .unwrap()
+        .get_computed_style(&el)
+        .unwrap()
+        .and_then(|st| st.get_property_value("cursor").ok())
+        .unwrap_or_default()
+}
+
+/// The centre of the glyph of the key of `side`, in the frame.
+fn key_box(inner: &web_sys::Document, side: &str) -> web_sys::DomRect {
+    box_of(
+        inner,
+        &format!(".ambre-prose-ruler-handle[data-handle=\"{side}\"] .key"),
+    )
+}
+
+/// `PROSE-UI-454`, `PROSE-UI-456`: a press at the visible point of each key
+/// grabs that key. The first-line, hanging and left keys of a flush
+/// paragraph stack on the left margin edge all the same. The edge takes the press above
+/// and below them, and beside the right key.
+#[wasm_bindgen_test]
+async fn a_press_on_each_key_grabs_that_key() {
+    let (frame, inner, handle) = a_shown_ruler().await;
+    let centre = |r: &web_sys::DomRect| (r.left() + r.width() / 2.0, r.top() + r.height() / 2.0);
+    for side in ["first", "hanging", "left", "right"] {
+        let (x, y) = centre(&key_box(&inner, side));
+        assert_eq!(
+            grabbed(&inner, x, y),
+            format!("key {side}"),
+            "the body of {side}"
+        );
+    }
+    // The tip of the first-line key, where it meets the hanging key, and the
+    // tip of the hanging key.
+    let first = key_box(&inner, "first");
+    let (x, _) = centre(&first);
+    assert_eq!(grabbed(&inner, x, first.bottom() - 3.0), "key first");
+    let hanging = key_box(&inner, "hanging");
+    assert_eq!(grabbed(&inner, x, hanging.top() + 3.0), "key hanging");
+    let stop = box_of(&inner, ".ambre-prose-ruler-stop .tabmark");
+    assert_eq!(grabbed(&inner, stop.left() + 1.5, stop.top() + 5.0), "stop");
+    // The left edge, under the stacked keys, takes the band above and below.
+    let band = box_of(&inner, ".ambre-prose-ruler");
+    let left = box_of(&inner, ".ambre-ruler-edge[data-edge=\"left\"]");
+    let (edge_x, _) = centre(&left);
+    assert!((edge_x - x).abs() < 1.0, "the keys sit on the edge");
+    assert_eq!(grabbed(&inner, edge_x, band.top() + 2.0), "edge left");
+    assert_eq!(grabbed(&inner, edge_x, band.bottom() - 2.0), "edge left");
+    // The right key sits low, so the edge takes the press above it.
+    let right = box_of(&inner, ".ambre-ruler-edge[data-edge=\"right\"]");
+    let (right_x, _) = centre(&right);
+    let key = key_box(&inner, "right");
+    assert_eq!(grabbed(&inner, right_x, key.top() - 4.0), "edge right");
+    drop(handle);
+    frame.remove();
+}
+
+/// `PROSE-UI-453`, `PROSE-UI-455`: the pointer stays the arrow over a key
+/// and a stop. Over each margin edge it reads as a two-headed arrow along
+/// its band. Over the column, where a press places a stop, it reads as a
+/// copy.
+#[wasm_bindgen_test]
+async fn each_part_of_the_ruler_shows_its_pointer() {
+    let (frame, inner, handle) = a_shown_ruler().await;
+    let centre = |r: &web_sys::DomRect| (r.left() + r.width() / 2.0, r.top() + r.height() / 2.0);
+    for side in ["first", "hanging", "left", "right"] {
+        let (x, y) = centre(&key_box(&inner, side));
+        assert_eq!(cursor_at(&frame, &inner, x, y), "default", "key {side}");
+    }
+    let (x, y) = centre(&box_of(&inner, ".ambre-prose-ruler-stop .tabmark"));
+    assert_eq!(cursor_at(&frame, &inner, x, y), "default", "a stop");
+    for (side, cursor) in [
+        ("left", "ew-resize"),
+        ("right", "ew-resize"),
+        ("top", "ns-resize"),
+        ("bottom", "ns-resize"),
+    ] {
+        let edge = box_of(&inner, &format!(".ambre-ruler-edge[data-edge=\"{side}\"]"));
+        let (x, y) = centre(&edge);
+        // The bottom edge lies past the canvas: the band clips it, and its
+        // style still reads.
+        if side == "bottom" {
+            let el = inner
+                .query_selector(".ambre-ruler-edge[data-edge=\"bottom\"]")
+                .unwrap()
+                .unwrap();
+            let style = frame
+                .content_window()
+                .unwrap()
+                .get_computed_style(&el)
+                .unwrap()
+                .unwrap();
+            assert_eq!(style.get_property_value("cursor").unwrap(), cursor);
+            continue;
+        }
+        // Above the keys on the left edge.
+        let y = if side == "left" { edge.top() + 2.0 } else { y };
+        assert_eq!(cursor_at(&frame, &inner, x, y), cursor, "edge {side}");
+    }
+    let paper = box_of(&inner, ".ambre-prose-ruler .ambre-ruler-paper");
+    let column = paper.left() + 1.0 + 60.0 + 200.0;
+    assert_eq!(
+        cursor_at(&frame, &inner, column, paper.top() + 4.0),
+        "copy",
+        "the column"
+    );
+    drop(handle);
+    frame.remove();
 }
 
 /// The box of the first element `selector` names in the frame.

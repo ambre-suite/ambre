@@ -270,6 +270,29 @@ impl PageColumn {
         Some(first.min(last).through(last.max(first)))
     }
 
+    /// The page that fills most of the canvas, the first one on a tie: the
+    /// sheet the vertical ruler measures (`PROSE-UI-458`). `None` for a
+    /// layout with no page.
+    #[must_use]
+    pub fn page_in_view(&self, viewport: &Viewport) -> Option<Pos<Page>> {
+        let top = viewport.scroll_y;
+        let bottom = top + viewport.visible_height();
+        let shown = |page: Pos<Page>| {
+            let from = self.page_top_y(page);
+            (bottom.min(from + self.page_height) - top.max(from)).max(Px::<Doc>::ZERO)
+        };
+        self.visible_pages(viewport)?
+            .into_iter()
+            .fold(None, |best: Option<(Pos<Page>, Px<Doc>)>, page| {
+                let height = shown(page);
+                match best {
+                    Some((_, most)) if most >= height => best,
+                    _ => Some((page, height)),
+                }
+            })
+            .map(|(page, _)| page)
+    }
+
     /// The pages a frame builds: the visible ones and one more on each side,
     /// and never the whole document (`PROSE-UI-007`).
     #[must_use]

@@ -310,24 +310,48 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .page .dropcap{float:left;font-size:4.1em;line-height:.78;margin:.07em .06em 0 0;color:#1f1b16}
 .margins{position:absolute;inset:44px 46px;border:1px dashed #b4530b55;pointer-events:none}
 /* The ruler band (features/ambre-spec-prose-ruler.md): a row on the canvas's top edge, as wide as the
-   canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded and
-   taking no gesture (PROSE-UI-377). A figure each centimetre, a tick each half, zero on the left
+   canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded, and
+   their edges drag the page margins (PROSE-UI-377, PROSE-UI-460). A figure each centimetre, a tick each half, zero on the left
    margin (PROSE-UI-376). Keys: a surface face with a pale accent edge, pointed at their value; the
    first-line and hanging keys meet tip to tip, and the left block carries both (PROSE-UI-385). A stop
    is a bare accent glyph anchored on its upright stroke, a halo under the pointer (PROSE-UI-380). */
 .ruler{position:absolute;top:0;left:0;right:0;height:42px;background:var(--sunken);border-bottom:1px solid var(--line);z-index:3;user-select:none;
-  --key-face:var(--surface);--key-edge:color-mix(in srgb,var(--accent) 40%,var(--surface));--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
+  --key-face:var(--surface);--key-edge:color-mix(in srgb,var(--accent) 40%,var(--surface));--key-hover:color-mix(in srgb,var(--accent) 35%,var(--surface));--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
 .ruler .rpage{position:absolute;top:5px;bottom:5px;border:1px solid var(--line-strong);border-radius:6px;cursor:copy;
   background:linear-gradient(to right,var(--ruler-margin) 0 var(--ml),var(--surface) var(--ml) calc(100% - var(--mr)),var(--ruler-margin) calc(100% - var(--mr)) 100%)}
 .ruler .tick{position:absolute;top:50%;width:1px;height:6px;transform:translate(-50%,-50%);background:var(--faint);pointer-events:none}
 .ruler .num{position:absolute;top:50%;transform:translate(-50%,-50%);font:500 9.5px/1 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
-.ruler .mk{position:absolute;transform:translateX(-50%);cursor:grab;z-index:2;line-height:0}
-.ruler .mk::before{content:"";position:absolute;inset:-4px -5px}
+.ruler .mk{position:absolute;transform:translateX(-50%);cursor:default;z-index:2;line-height:0;pointer-events:none}
+.ruler .mk::before{content:"";position:absolute;inset:0 -3px;pointer-events:auto}
+.ruler .mk.first::before{inset:0 -3px 1px}.ruler .mk.hang::before{inset:1px -3px 0}
 .ruler .key{display:block;overflow:visible;filter:drop-shadow(0 1px 0 var(--key-edge))}
 .ruler .key path{fill:var(--key-face);stroke:var(--key-edge);stroke-width:1;stroke-linejoin:round;transition:fill .12s,stroke .12s}
 .ruler .key .g{fill:none;stroke:color-mix(in srgb,var(--accent) 55%,var(--muted));stroke-linecap:round}
-.ruler .mk:hover .key path,.ruler .mk.drag .key path,.ruler .rpage:has(.mk.left:hover) :is(.mk.hang,.mk.first) .key path{fill:var(--accent-soft);stroke:var(--accent)}
-.ruler .mk:hover .key .g,.ruler .mk.drag .key .g{stroke:var(--accent)}
+/* The pointer stays the arrow over a key, its tip on the value; the key lights instead (PROSE-UI-453),
+   and takes the accent in a drag. A key's hit area widens sideways alone (PROSE-UI-454). */
+.ruler .mk:hover .key path,.ruler .rpage:has(.mk.left:hover) :is(.mk.hang,.mk.first) .key path{fill:var(--key-hover);stroke:var(--accent)}
+.ruler .mk.drag .key path,.ruler .rpage:has(.mk.left.drag) :is(.mk.hang,.mk.first) .key path{fill:var(--accent);stroke:var(--accent)}
+.ruler .mk:hover .key .g{stroke:var(--accent)}.ruler .mk.drag .key .g{stroke:var(--accent-ink)}
+/* The edge of a margin, where the shade meets the paper: a strip of 8 px under a two-headed arrow, lit
+   in the accent; a key over it wins the press, and the strip runs into the band above and below the
+   keys (PROSE-UI-455, PROSE-UI-456). */
+.redge{position:absolute;z-index:1}
+.redge.x{top:-6px;bottom:-6px;width:8px;transform:translateX(-50%);cursor:ew-resize}
+.redge.y{left:-5px;right:-5px;height:8px;transform:translateY(-50%);cursor:ns-resize}
+.redge::after{content:"";position:absolute;background:var(--accent);opacity:0;transition:opacity .12s}
+.redge.x::after{top:6px;bottom:6px;left:3px;width:2px}.redge.y::after{left:5px;right:5px;top:3px;height:2px}
+.redge:hover::after,.redge.drag::after{opacity:1}
+/* The vertical ruler (PROSE-UI-457): a band of 24 px at the left of the canvas, the sheet in view, its
+   top and bottom margins shaded, zero on the top margin. */
+.vruler{position:absolute;top:42px;left:0;bottom:0;width:24px;background:var(--sunken);border-right:1px solid var(--line);z-index:3;user-select:none;
+  clip-path:inset(0 -100vw 0 0);--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
+.vruler .rpage{position:absolute;left:3px;right:3px;border:1px solid var(--line-strong);border-radius:6px;
+  background:linear-gradient(to bottom,var(--ruler-margin) 0 var(--mt),var(--surface) var(--mt) calc(100% - var(--mb)),var(--ruler-margin) calc(100% - var(--mb)) 100%)}
+.vruler .tick{position:absolute;left:50%;width:6px;height:1px;transform:translate(-50%,-50%);background:var(--faint);pointer-events:none}
+.vruler .num{position:absolute;left:50%;transform:translate(-50%,-50%);font:500 9.5px/1 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
+.vruler .guide{position:absolute;left:calc(100% + 3px);width:100vw;height:0;border-top:1px dashed var(--accent);pointer-events:none;display:none}
+.vruler .vbadge{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);background:var(--accent);color:var(--accent-ink);font:600 11.5px/1 var(--font-ui);padding:4px 6px;border-radius:5px;white-space:nowrap;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
+.vruler.dragging .guide,.vruler.dragging .vbadge{display:block}
 .ruler .mk.first{top:-1px}.ruler .mk.hang{bottom:8px}.ruler .mk.hang .key{filter:none}.ruler .mk.left,.ruler .mk.right{bottom:0}
 .ruler .mk.tab{bottom:1px}
 .ruler .mk.tab.l{transform:translateX(-1px)}.ruler .mk.tab.r{transform:translateX(-8px)}
@@ -987,7 +1011,25 @@ function rulerBand(){
       <div class="mk hang" style="left:${m}px" role="slider" aria-label="Hanging indent" aria-valuetext="0 cm">${KEY.hang}</div>
       <div class="mk left" style="left:${m}px" role="slider" aria-label="Left indent" aria-valuetext="0 cm">${KEY.left}</div>
       <div class="mk right" style="left:${w-m}px" role="slider" aria-label="Right indent" aria-valuetext="0 cm">${KEY.right}</div>
+      <div class="redge x" style="left:${m}px" role="slider" aria-label="Left margin" aria-valuetext="2.5 cm" data-edge="l"></div>
+      <div class="redge x" style="left:${w-m}px" role="slider" aria-label="Right margin" aria-valuetext="2.5 cm" data-edge="r"></div>
       ${stops}<div class="guide"></div><div class="vbadge"></div>
+    </div></div>`;
+}
+/* The vertical ruler beside the page (PROSE-UI-457): the sheet in view, 1123 px tall for 29.7 cm at
+   the zoom of the page, its top on the page's, its margins 2.5 cm, zero on the top margin. */
+function vrulerBand(){
+  const z=S.zoom.prose/100, h=1123*z, cm=h/29.7, m=2.5*cm, top=28;
+  let ticks="";
+  for(let q=Math.ceil(-m/(cm/2));q<=Math.floor((h-m)/(cm/2));q++){
+    const y=m+q*cm/2;
+    ticks+=q%2===0?(q?`<span class="num" style="top:${y}px">${Math.abs(q/2)}</span>`:""):`<span class="tick" style="top:${y}px"></span>`;
+  }
+  return `<div class="vruler" role="group" aria-label="Vertical ruler">
+    <div class="rpage" style="top:${top}px;height:${h}px;--mt:${m}px;--mb:${m}px" data-cm="${cm}" data-m="${m}" data-w="${h}">${ticks}
+      <div class="redge y" style="top:${m}px" role="slider" aria-label="Top margin" aria-valuetext="2.5 cm" data-edge="t"></div>
+      <div class="redge y" style="top:${h-m}px" role="slider" aria-label="Bottom margin" aria-valuetext="2.5 cm" data-edge="b"></div>
+      <div class="guide"></div><div class="vbadge"></div>
     </div></div>`;
 }
 /* app canvases */
@@ -997,7 +1039,7 @@ function proseCanvas(phone){
   const sys=`<span class="sysmenu" aria-hidden="true" ${roleAttr("cat","System menu")}><span>Cut</span><span>Copy</span><span>Paste</span><span>Select all</span></span>`;
   const selSpan=S.sel?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
   const ruled=S.view.ruler&&!phone;
-  return `${ruled?rulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px"':""}><div class="page${S.view.marks?" marks":""}" style="transform:scale(${phone?1:z})">
+  return `${ruled?rulerBand()+vrulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px;left:24px"':""}><div class="page${S.view.marks?" marks":""}" style="transform:scale(${phone?1:z})">
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
     <h2>Meeting of 12<span class="fm-nb">&nbsp;</span>December</h2>
     <p><span class="dropcap">D</span>ear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
@@ -1308,6 +1350,10 @@ let rdrag=null;
 stage.addEventListener("pointerdown",e=>{
   const sel=e.target.closest("[data-rsel]");
   if(sel){const order=["left","center","right","decimal"];RULER.sel=order[(order.indexOf(RULER.sel)+1)%4];render();return;}
+  const ed=e.target.closest(".redge");
+  if(ed){e.stopPropagation();const rp=ed.closest(".rpage"),band=rp.parentElement,y=ed.classList.contains("y");
+    redrag={ed,rp,band,y,cm:+rp.dataset.cm,w:+rp.dataset.w,x0:parseFloat(y?ed.style.top:ed.style.left),px:y?e.clientY:e.clientX};
+    ed.classList.add("drag");band.classList.add("dragging");remove(e);return;}
   const rp=e.target.closest(".ruler .rpage");if(!rp)return;
   e.stopPropagation();
   const cm=+rp.dataset.cm, m=+rp.dataset.m, w=+rp.dataset.w, box=rp.getBoundingClientRect();
@@ -1329,6 +1375,20 @@ function rmove(e){
   b.textContent=off?"Remove":(Math.round(v*20)/20).toString()+" cm";d.at=Math.round(v*4)/4;d.off=off;
 }
 addEventListener("pointermove",rmove);
+/* A margin edge: a quarter-centimetre snap from the edge of the sheet, a column of 72 pt (2.54 cm) at
+   least, the shade following it, a guide across the page and the margin on a badge (PROSE-UI-460 to 452). */
+let redrag=null;
+function remove(e){
+  if(!redrag)return;const d=redrag,side=d.ed.dataset.edge,far=side==="r"||side==="b";
+  const other=parseFloat(getComputedStyle(d.rp).getPropertyValue(far?(d.y?"--mt":"--ml"):(d.y?"--mb":"--mr")));
+  let at=d.x0+((d.y?e.clientY:e.clientX)-d.px);let mg=far?d.w-at:at;
+  mg=Math.round(mg/(d.cm/4))*(d.cm/4);mg=Math.max(0,Math.min(d.w-other-2.54*d.cm,mg));at=far?d.w-mg:mg;
+  d.ed.style[d.y?"top":"left"]=at+"px";d.rp.style.setProperty({l:"--ml",r:"--mr",t:"--mt",b:"--mb"}[side],mg+"px");
+  const g=d.rp.querySelector(".guide"),b=d.rp.querySelector(".vbadge");g.style[d.y?"top":"left"]=b.style[d.y?"top":"left"]=at+"px";
+  b.textContent=(Math.round(mg/d.cm*20)/20).toString()+" cm";
+}
+addEventListener("pointermove",remove);
+addEventListener("pointerup",()=>{if(!redrag)return;redrag.ed.classList.remove("drag");redrag.band.classList.remove("dragging");redrag=null;});
 addEventListener("pointerup",()=>{if(!rdrag)return;const d=rdrag;rdrag=null;
   if(d.mk.dataset.tab){const t=RULER.stops.find(s=>String(s.at)===d.mk.dataset.tab);
     if(t){if(d.off)RULER.stops.splice(RULER.stops.indexOf(t),1);else t.at=d.at;}render();return;}
