@@ -34,7 +34,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-175` | `POST` | The command MUST scroll the message list to the first message after the read cursor. | this spec section 3 | `ambre_murmure::ui::view::state::tests::shift_page_up_brings_the_list_to_the_unread_line` -- Shift+Page Up brings the unread line into view and reads nothing, and a list with no line stays | none | verified |
+| `MURMURE-175` | `POST` | The command MUST scroll the message list to the first message after the read cursor. | this spec section 3 | `ambre_murmure::ui::view::state::tests::shift_page_up_brings_the_list_to_the_unread_line` -- Shift+Page Up brings the unread line into view and reads nothing, and a list with no line stays; `ambre_murmure::ui::view::state::tests::the_unread_line_of_a_thread_stays_after_the_thread_is_marked_read` -- in a thread, it rests the list on the thread's own line | none | verified |
 | `MURMURE-176` | `POST` | The next-unread command MUST open the next channel with activity, in sidebar order. | this spec section 3 | `ambre_murmure::ui::sidebar::entries::tests::a_jump_opens_the_next_channel_with_activity_in_sidebar_order` -- both ways, wrapping, past the quiet channels and the ones to join; `ambre_murmure::tests::chrome_relay::a_jump_opens_the_next_active_channel_and_moves_no_read_cursor` -- through the chords | none | verified |
 | `MURMURE-177` | `FRAME` | Jumping MUST NOT move a read cursor. | this spec section 3 | `ambre_murmure::tests::chrome_relay::a_jump_opens_the_next_active_channel_and_moves_no_read_cursor` -- three jumps send two channel openings and nothing else | none | verified |
 
@@ -126,8 +126,8 @@ opens the search from any field, or the find of the browser would take it.
 there (`MURMURE-527`). Escape in the list marks the channel read (`MURMURE-522`).
 
 **The keys of a thread.** Escape in a thread's list closes the thread, as the back control does,
-and marks nothing (`MURMURE-528`, `MURMURE-529`). Shift+Page Up does nothing there, since a
-thread's list draws no unread line.
+and marks nothing (`MURMURE-528`, `MURMURE-529`). Shift+Page Up rests a thread's list on its own
+unread line, as in a channel (`MURMURE-175`, `MURMURE-915`).
 
 **The list of keys.** It reads two tables: the chords of the command table, then the keys of a
 region (`MURMURE-540`). A key no table holds is a key no list shows. A key of a region is no chord,
@@ -175,7 +175,5 @@ chord opens. `ambre_murmure::ui::commands::REGION_KEYS` holds the keys of a regi
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Shift+Page Up does nothing in a thread.** A thread's list draws no unread line, since drawing
-  its last reply marks it read. A long thread opened mid-way would want one. No story holds it.
 * **Nothing checks the shared meanings across tables.** `UI-THREAD-037` reads one application's
   table at a time.

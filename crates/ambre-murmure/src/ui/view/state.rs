@@ -6,7 +6,7 @@ use crate::ui::commands::{AskedAll, MessageTarget, PendingEdit};
 use crate::ui::composer::{BarPress, Composer};
 use crate::ui::drafts::DraftShelf;
 use crate::ui::list::{
-    Conversations, ListRow, MessageList, OnScreen, ReadMarks, RowKey, UnreadLine,
+    Conversations, ListOf, ListRow, MessageList, OnScreen, ReadMarks, RowKey, UnreadLine,
 };
 use crate::ui::markers::MarkBar;
 use crate::ui::mention_list::{MentionEntry, MentionList};
@@ -237,14 +237,6 @@ impl SeqKind for ListsRevision {
 pub(super) struct Lists {
     pub(super) conversations: Conversations,
     pub(super) revision: Seq<ListsRevision>,
-}
-
-/// The list a region shows: a channel, or the thread under one of its
-/// messages. Two threads of one channel are two lists.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ListOf {
-    Channel(Id<Channel>),
-    Thread(Id<Channel>, Id<Message>),
 }
 
 /// How the pointer reached a message. A click opens its actions where the
