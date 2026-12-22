@@ -129,7 +129,7 @@ async fn a_message_wakes_the_offline_devices_whose_level_admits_it(pool: sqlx::P
     crate::db::set_push_level(&pool, &carol, &channel, NotifyLevel::Mentions)
         .await
         .unwrap();
-    crate::db::set_push_level(&pool, &dave, &channel, NotifyLevel::Off)
+    crate::db::set_push_level(&pool, &dave, &channel, NotifyLevel::Nothing)
         .await
         .unwrap();
     let state = crate::test_helpers::test_app_state(pool).await;

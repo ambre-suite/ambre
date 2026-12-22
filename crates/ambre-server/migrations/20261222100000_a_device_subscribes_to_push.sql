@@ -30,5 +30,5 @@ CREATE TABLE push_levels (
         REFERENCES users (id) ON DELETE CASCADE,
     CONSTRAINT push_levels_channel_id_fkey FOREIGN KEY (channel_id)
         REFERENCES channels (id) ON DELETE CASCADE,
-    CONSTRAINT push_levels_level_check CHECK (level IN ('all', 'mentions', 'off'))
+    CONSTRAINT push_levels_level_check CHECK (level IN ('all', 'mentions', 'none'))
 );

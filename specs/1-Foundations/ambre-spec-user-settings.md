@@ -268,7 +268,7 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | the reader's own locale | `locale` | a BCP 47 tag, or none | the browser's language at the first run | `ambre-spec-locale.md` |
 | number convention | `locale` | `document`, `type-mine`, `all-mine` | `type-mine` | `ambre-spec-locale.md` |
 | ruler above the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-ruler.md` |
-| notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `MURMURE-267` | `features/ambre-spec-murmure-notifications.md` |
+| notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `PUSH-001` | `features/ambre-spec-murmure-notifications.md` |
 | visibility of a channel in the sidebar, one per channel | `murmure` | `shown`, `hidden` | `shown` | `features/ambre-spec-murmure-sidebar.md` |
 | the rest of the Murmure layout, the macro approvals, the personal dictionary | `murmure`, `macros`, `prose` | the rule of each owner | the rule of each owner | the owner of each section |
 | no entry yet | `trame`, `toile` | -- | -- | the Trame engine, the Toile engine |

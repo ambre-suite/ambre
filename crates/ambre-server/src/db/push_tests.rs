@@ -106,7 +106,7 @@ async fn the_targets_are_the_devices_of_the_other_members_with_their_own_level(p
     for (n, user) in [alice, bob, carol, stranger].iter().enumerate() {
         subscribe_device(&pool, user, &endpoint(n)).await.unwrap();
     }
-    set_push_level(&pool, &bob, &channel, NotifyLevel::Off)
+    set_push_level(&pool, &bob, &channel, NotifyLevel::Nothing)
         .await
         .unwrap();
     set_push_level(&pool, &bob, &other, NotifyLevel::Mentions)
@@ -126,7 +126,7 @@ async fn the_targets_are_the_devices_of_the_other_members_with_their_own_level(p
         "the sender and a stranger are no target"
     );
 
-    set_push_level(&pool, &bob, &other, NotifyLevel::Off)
+    set_push_level(&pool, &bob, &other, NotifyLevel::Nothing)
         .await
         .unwrap();
     let (_, targets) = push_targets(&pool, &channel, &alice).await.unwrap();

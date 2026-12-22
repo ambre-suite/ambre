@@ -29,8 +29,10 @@ pub enum NotifyLevel {
     All,
     /// A message that names the member or the channel.
     Mentions,
-    /// No message.
-    Off,
+    /// No message. The settings store it as `none`; the variant is not
+    /// named `None`, so it never shadows `Option::None`.
+    #[serde(rename = "none")]
+    Nothing,
 }
 
 impl NotifyLevel {
@@ -50,7 +52,7 @@ impl NotifyLevel {
         match word {
             "all" => Some(Self::All),
             "mentions" => Some(Self::Mentions),
-            "off" => Some(Self::Off),
+            "none" => Some(Self::Nothing),
             _ => None,
         }
     }
@@ -60,7 +62,7 @@ impl NotifyLevel {
         match self {
             Self::All => "all",
             Self::Mentions => "mentions",
-            Self::Off => "off",
+            Self::Nothing => "none",
         }
     }
 
@@ -71,7 +73,7 @@ impl NotifyLevel {
         match self {
             Self::All => true,
             Self::Mentions => route.is_some_and(|route| route.names(member)),
-            Self::Off => false,
+            Self::Nothing => false,
         }
     }
 }

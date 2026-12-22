@@ -32,7 +32,7 @@ fn each_level_wakes_a_member_on_the_routes_it_admits() {
     assert!(NotifyLevel::Mentions.wakes(&bob, Some(&named)));
     assert!(!NotifyLevel::Mentions.wakes(&bob, Some(&other)));
     assert!(NotifyLevel::Mentions.wakes(&bob, Some(&PushRoute::Channel)));
-    assert!(!NotifyLevel::Off.wakes(&bob, Some(&PushRoute::Channel)));
+    assert!(!NotifyLevel::Nothing.wakes(&bob, Some(&PushRoute::Channel)));
 }
 
 // --- PUSH-002 ---
@@ -62,7 +62,11 @@ fn a_route_names_each_member_once_up_to_the_cap_and_the_channel_alone() {
 /// Each level reads back the word it stores.
 #[test]
 fn a_level_reads_back_its_stored_word() {
-    for level in [NotifyLevel::All, NotifyLevel::Mentions, NotifyLevel::Off] {
+    for level in [
+        NotifyLevel::All,
+        NotifyLevel::Mentions,
+        NotifyLevel::Nothing,
+    ] {
         assert_eq!(NotifyLevel::parse(level.as_str()), Some(level));
     }
     assert_eq!(NotifyLevel::parse("loud"), None);
