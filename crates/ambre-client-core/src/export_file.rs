@@ -300,6 +300,10 @@ impl Becomes<ThumbnailPng> for FileBytes {}
 /// crops, scales and encodes (`ambre-spec-profile.md section 3`).
 impl Becomes<ambre_core::PictureFile> for FileBytes {}
 
+/// The avatar picture the relay served is the file the images module decodes
+/// for the face a canvas draws (`ambre-spec-profile.md section 3`).
+impl Becomes<FileBytes> for ambre_core::AvatarJpeg {}
+
 #[cfg(test)]
 mod tests {
     use super::*;

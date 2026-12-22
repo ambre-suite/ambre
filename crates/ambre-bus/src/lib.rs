@@ -81,6 +81,8 @@ pub use app::murmure::{
     Mentions, Messages, Octets, SealedChannelKey, SpaceColour, SpaceInitials, SpaceMark, Unread,
 };
 // The grid coordinates Trame and Prose share.
+/// The side of the square an avatar picture is encoded at (`PROFILE-012`).
+pub use ambre_protocol::AVATAR_EDGE;
 /// The head of a membership log, which a [`KeptLog`] holds.
 pub use ambre_protocol::LogHead;
 pub use app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
@@ -99,9 +101,10 @@ pub use outbox::{Lane, Outbox, SendOutcome};
 pub use plane::{ChannelPlane, NoChannels, PlaneOf};
 pub use port::{Feed, Port};
 pub use rest::{
-    Confidential, DocumentRow, DocumentSummary, DraftKey, FetchedAvatar, InstanceLimits, KeySetup,
-    MemberInfo, MemberStanding, Plaintext, RecipientKeys, RecordRow, RecoveryWords, Request,
-    RestCommand, RestEvent, RowLabel, RowPlace, SealedRow, StorageUse, UserInfo, next_request,
+    AvatarFace, Confidential, DocumentRow, DocumentSummary, DraftKey, FetchedAvatar,
+    InstanceLimits, KeySetup, MemberInfo, MemberStanding, Plaintext, RecipientKeys, RecordRow,
+    RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow, StorageUse,
+    UserInfo, next_request,
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};

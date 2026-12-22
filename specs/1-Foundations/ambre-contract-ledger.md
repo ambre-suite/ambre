@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6417 rows: 5998 shipped, of which 18 loose. 419 unbuilt.**
+**6417 rows: 6000 shipped, of which 18 loose. 417 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2463 | 625 | 1059 | 1089 | 744 | 5980 |
+| `verified` | 2465 | 625 | 1059 | 1089 | 744 | 5982 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 138 | 60 | 33 | 19 | 169 | 419 |
+| `unimplemented` | 136 | 60 | 33 | 19 | 169 | 417 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -68,7 +68,7 @@
 | `ambre-spec-organizations.md` | 16 | 14 | 14 |  | 2 |
 | `ambre-spec-pdf-export.md` | 21 | 21 | 21 |  |  |
 | `ambre-spec-presence.md` | 18 | 17 | 17 |  | 1 |
-| `ambre-spec-profile.md` | 12 | 10 | 10 |  | 2 |
+| `ambre-spec-profile.md` | 12 | 12 | 12 |  |  |
 | `ambre-spec-render-assets.md` | 37 | 34 | 34 |  | 3 |
 | `ambre-spec-residency.md` | 45 | 45 | 45 |  |  |
 | `ambre-spec-schema-version.md` | 20 | 20 | 20 |  |  |

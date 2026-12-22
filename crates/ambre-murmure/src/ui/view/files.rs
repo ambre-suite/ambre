@@ -80,6 +80,14 @@ impl MurmureView {
                     lists.revision = lists.revision.next();
                 }
             }
+            // The face of a user's avatar, or its drop: both regions and the
+            // call repaint, since each may show the user (`PROFILE-003`).
+            UiEvent::Face { user_id, face } => {
+                if self.faces.borrow_mut().land(user_id, face) {
+                    let mut lists = self.lists.borrow_mut();
+                    lists.revision = lists.revision.next();
+                }
+            }
             ev => return Some(ev),
         }
         self.dirty = Repaint::Due;

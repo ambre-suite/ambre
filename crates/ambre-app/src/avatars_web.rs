@@ -1,5 +1,6 @@
 //! The browser side of the avatars. The ledger's steps fill the book of the
-//! page here, and the picture the user picks leaves for the Sync worker.
+//! page here, and the picture the user picks leaves for the Sync worker. A
+//! page that draws faces on a canvas also has each picture decoded for it.
 
 use super::{AvatarLedger, AvatarStep};
 use ambre_bus::RestCommand;
@@ -12,20 +13,38 @@ pub(crate) struct AvatarPainter {
     ledger: AvatarLedger,
     book: AvatarBook,
     to_logic: crate::outbox::ShellOutbox,
+    canvas: CanvasFaces,
+}
+
+/// Whether the view of the page draws faces on its canvas. Murmure does: its
+/// lists and its calls draw the avatars of the members (`PROFILE-003`). The
+/// other views draw them in the chrome alone, so no picture is decoded there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CanvasFaces {
+    Drawn,
+    None,
 }
 
 impl AvatarPainter {
     /// A painter that fills `book` and asks for pictures through `to_logic`.
-    pub(crate) fn new(book: AvatarBook, to_logic: crate::outbox::ShellOutbox) -> Self {
+    pub(crate) fn new(
+        book: AvatarBook,
+        to_logic: crate::outbox::ShellOutbox,
+        canvas: CanvasFaces,
+    ) -> Self {
         Self {
             ledger: AvatarLedger::default(),
             book,
             to_logic,
+            canvas,
         }
     }
 
-    /// Apply each step `event` calls for to the book.
-    pub(crate) fn paint(&mut self, event: &UiEvent) {
+    /// Apply each step `event` calls for to the book. Answers the events the
+    /// view takes: the face of each picture dropped, so a canvas draws the
+    /// initials again.
+    pub(crate) fn paint(&mut self, event: &UiEvent) -> Vec<UiEvent> {
+        let mut to_view = Vec::new();
         for step in self.ledger.absorb(event) {
             match step {
                 AvatarStep::Fetch(user_id) => {
@@ -45,14 +64,37 @@ impl AvatarPainter {
                     if let Some(replaced) = self.book.hold(user, held) {
                         revoke(&replaced);
                     }
+                    // The event lends the picture and goes on to the view, so
+                    // the decode takes a copy. It costs at most the cap of a
+                    // picture, once each time a user changes theirs.
+                    if self.canvas == CanvasFaces::Drawn {
+                        self.to_logic.send(LogicCommand::DecodeFace {
+                            user_id: user,
+                            avatar: fetched.avatar,
+                            picture: fetched.bytes.clone(),
+                        });
+                    }
                 }
                 AvatarStep::Drop(user) => {
                     if let Some(dropped) = self.book.drop_picture(user) {
                         revoke(&dropped);
                     }
+                    if self.canvas == CanvasFaces::Drawn {
+                        to_view.push(UiEvent::Face {
+                            user_id: user,
+                            face: None,
+                        });
+                    }
                 }
             }
         }
+        to_view
+    }
+
+    /// Whether `event` may reach the view: a face of a picture the page no
+    /// longer holds may not.
+    pub(crate) fn current(&self, event: &UiEvent) -> bool {
+        self.ledger.current(event)
     }
 }
 

@@ -62,6 +62,20 @@ impl AvatarLedger {
         }
     }
 
+    /// Whether `event` may reach the view. The face of a picture is current
+    /// while the ledger holds that picture for its user. One that lands after
+    /// its picture was dropped or replaced is stale, and no canvas shows it
+    /// (`PROFILE-006`).
+    pub(crate) fn current(&self, event: &UiEvent) -> bool {
+        match event {
+            UiEvent::Face {
+                user_id,
+                face: Some(face),
+            } => self.seen.get(user_id) == Some(&Seen::Held(face.avatar)),
+            _ => true,
+        }
+    }
+
     /// The steps a service answer calls for.
     fn rest<'e>(&mut self, evt: &'e RestEvent) -> Vec<AvatarStep<'e>> {
         match evt {
@@ -152,7 +166,7 @@ impl AvatarLedger {
 #[path = "avatars_web.rs"]
 mod web;
 #[cfg(target_arch = "wasm32")]
-pub(crate) use web::{AvatarPainter, pick_picture};
+pub(crate) use web::{AvatarPainter, CanvasFaces, pick_picture};
 
 /// The unit tests of this module.
 #[cfg(test)]

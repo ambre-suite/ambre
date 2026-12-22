@@ -5840,3 +5840,4 @@ ambre-chrome | src/avatar.rs | crate::avatar | avatar_face(initials) | param | i
 ambre-sync | src/avatar_picture.rs | crate::avatar_picture | JPEG_QUALITIES | const | [f64;6]	foreign-api	the qualities the browser's JPEG encoder reads, a fraction in [0, 1] its options take as a number
 ambre-sync | src/avatar_picture.rs | crate::avatar_picture | jpeg() | ret | Result<Vec<u8>,JsValue>	foreign-api	the bytes the browser's encoder wrote, and its error, before the caller types them as a picture
 ambre-sync | src/avatar_picture.rs | crate::avatar_picture | jpeg(quality) | param | f64	foreign-api	the quality the browser's JPEG encoder reads, a fraction in [0, 1] its options take as a number
+ambre-murmure | src/ui/faces.rs | crate::ui::faces | Faces::land() | ret | bool	generic	state flag/predicate

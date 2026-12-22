@@ -176,6 +176,19 @@ pub struct FetchedAvatar {
     pub bytes: ambre_core::Payload<ambre_core::AvatarJpeg>,
 }
 
+/// The picture of an avatar decoded for a canvas: a square of RGBA samples
+/// masked to a circle (`ambre-spec-profile.md section 3`). The Logic thread
+/// decodes it, so the view paints it with no decode of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AvatarFace {
+    /// The picture the samples come from.
+    pub avatar: Id<Avatar>,
+    /// The side of the square, in samples.
+    pub size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
+    /// Non-premultiplied RGBA8, row-major, transparent outside the circle.
+    pub pixels: ambre_core::Payload<ambre_core::RgbaPixels>,
+}
+
 /// Member of a document or channel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemberInfo {

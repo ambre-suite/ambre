@@ -470,6 +470,7 @@ fn an_image_previews_in_a_box_that_keeps_its_height_and_plays() {
     let mut list = MessageList::default();
     list.absorb(Id::<Segment>::mint(), vec![carrying]);
     let mut shelf = Pictures::default();
+    let faces = crate::ui::faces::Faces::default();
     let at = |shelf: &Pictures, now, motion| {
         let shown = Shown {
             list: &list,
@@ -478,7 +479,12 @@ fn an_image_previews_in_a_box_that_keeps_its_height_and_plays() {
             focus: None,
             selecting: Selecting::default(),
             me: None,
-            pictures: Some(Pictured { shelf, now, motion }),
+            pictures: Some(Pictured {
+                shelf,
+                faces: &faces,
+                now,
+                motion,
+            }),
             theme: Theme::Light,
             calendar: None,
             root: None,
@@ -961,5 +967,68 @@ fn an_empty_list_paints_only_its_backdrop() {
             .ops()
             .iter()
             .all(|op| matches!(op, DrawOp::FillRect { .. }))
+    );
+}
+
+/// A member who set a picture shows it beside their header, in the box of
+/// the initials. One with none shows their initials, and no picture is drawn
+/// (`PROFILE-003`).
+#[test]
+fn a_member_with_a_picture_shows_it_in_place_of_the_initials() {
+    use ambre_core::{Image, Payload};
+    let ada = Id::<User>::mint();
+    let mut list = MessageList::default();
+    list.absorb(
+        Id::<Segment>::mint(),
+        vec![message(ada, Instant::<Authored>::new(0), "hello")],
+    );
+    let shelf = Pictures::default();
+    let mut faces = crate::ui::faces::Faces::default();
+    let paint_with = |faces: &crate::ui::faces::Faces| {
+        let shown = Shown {
+            list: &list,
+            unread: None,
+            anchor: None,
+            focus: None,
+            selecting: Selecting::default(),
+            me: None,
+            pictures: Some(Pictured {
+                shelf: &shelf,
+                faces,
+                now: Instant::<PageLoad>::new(0.0),
+                motion: crate::ui::pictures::Motion::Full,
+            }),
+            theme: Theme::Light,
+            calendar: None,
+            root: None,
+        };
+        paint_from(shown, 600.0).0
+    };
+    let pictures = |surface: &RecordingSurface| -> Vec<Rect> {
+        surface
+            .ops()
+            .iter()
+            .filter_map(|op| match op {
+                DrawOp::DrawImage { dest, .. } => Some(*dest),
+                _ => None,
+            })
+            .collect()
+    };
+    let initials = paint_with(&faces);
+    assert!(pictures(&initials).is_empty());
+    faces.land(
+        ada,
+        Some(ambre_bus::AvatarFace {
+            avatar: Id::mint(),
+            size: Size::new(Px::<Image>::new(2), Px::<Image>::new(2)),
+            pixels: Payload::new(vec![255; 16]),
+        }),
+    );
+    let pictured = paint_with(&faces);
+    let drawn = pictures(&pictured);
+    assert_eq!(drawn.len(), 1, "one picture, beside the header");
+    assert!(
+        (drawn[0].width() - drawn[0].height()).abs() < 0.01,
+        "a square box"
     );
 }

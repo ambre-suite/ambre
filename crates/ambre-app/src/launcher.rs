@@ -684,7 +684,15 @@ pub fn main() {
     // The Murmure chrome, fed from each event, and its presence refresh.
     let murmure_mirror = murmure_mirror::MurmureMirror::new(murmure_relay, shell_outbox.clone());
     // The avatar pictures each event asks for or drops (`PROFILE-003`).
-    let mut avatar_painter = avatars::AvatarPainter::new(avatar_book, shell_outbox.clone());
+    let mut avatar_painter = avatars::AvatarPainter::new(
+        avatar_book,
+        shell_outbox.clone(),
+        if boot_is_murmure {
+            avatars::CanvasFaces::Drawn
+        } else {
+            avatars::CanvasFaces::None
+        },
+    );
     if boot_is_murmure {
         murmure_mirror.keep_presence();
         murmure_mirror.ring_here();
@@ -850,7 +858,12 @@ pub fn main() {
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);
             murmure_mirror.mirror(&ev);
-            avatar_painter.paint(&ev);
+            for face in avatar_painter.paint(&ev) {
+                view_fan_out_relay.deliver(face);
+            }
+            if !avatar_painter.current(&ev) {
+                continue;
+            }
             // The relay decides what a service event calls for, and this
             // closure applies each decision in order.
             let shown = switchboard::Shown {

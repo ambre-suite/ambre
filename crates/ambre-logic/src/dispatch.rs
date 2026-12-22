@@ -463,6 +463,11 @@ impl LogicState {
             } => self.route(|m| m.handle_channel_command(channel_id, command)),
             LogicCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
             LogicCommand::ChangeSetting { change } => self.change_setting(change),
+            LogicCommand::DecodeFace {
+                user_id,
+                avatar,
+                picture,
+            } => self.decode_face(user_id, avatar, picture),
             LogicCommand::KeptSettings { document_id } => self.settings_kept(document_id),
             LogicCommand::LoadFonts { faces } => {
                 // The Logic thread cannot fetch, so this is the only way a face

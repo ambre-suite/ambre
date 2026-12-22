@@ -351,7 +351,7 @@ pub(super) fn draw_row<S: DrawSurface>(
             surface,
             font_cx,
             cache,
-            &face,
+            (&face, pics.map(|pics| pics.faces)),
             avatar,
             (AVATAR_CORNER, AVATAR_FONT),
         );
@@ -392,7 +392,15 @@ pub(super) fn draw_row<S: DrawSurface>(
                 cache,
                 palette,
             };
-            draw_card(pen, card, y, width, me, inks, palette.content_bg);
+            draw_card(
+                pen,
+                card,
+                y,
+                width,
+                (me, pics.map(|pics| pics.faces)),
+                inks,
+                palette.content_bg,
+            );
         }
     } else {
         let ink = match row.ink {
@@ -442,7 +450,16 @@ pub(super) fn draw_row<S: DrawSurface>(
             cache,
             palette,
         };
-        draw_thread(pen, row, words, y, text, me, inks, days);
+        draw_thread(
+            pen,
+            row,
+            words,
+            y,
+            text,
+            (me, pics.map(|pics| pics.faces)),
+            inks,
+            days,
+        );
     }
     if let (Some(line), Some(y)) = (&row.replies, placed.replies) {
         let layout = shape(

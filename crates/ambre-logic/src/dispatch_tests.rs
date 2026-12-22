@@ -4314,3 +4314,46 @@ fn a_failed_open_reaches_the_ui_naming_its_document() {
         "the failed open was told as {told:?}"
     );
 }
+
+/// `PROFILE-003`: the picture of an avatar the page hands over decodes on the
+/// converter thread, and the view gets its face masked to a circle. A file
+/// that is no square avatar answers no face at once, and fetches nothing.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn an_avatar_picture_answers_the_view_with_its_face() {
+    let (mut state, ui_rx, sync_rx) = harness();
+    let mut thread = converter_thread(&mut state);
+    let (user_id, avatar) = (Id::<ambre_core::id::User>::mint(), Id::mint());
+    let decode = |bytes: Vec<u8>| LogicCommand::DecodeFace {
+        user_id,
+        avatar,
+        picture: ambre_core::Payload::new(bytes),
+    };
+    state.handle_logic_command(decode(jpeg_bytes(256, 128)));
+    assert!(matches!(
+        ui_rx.try_recv(),
+        Ok(UiEvent::Face { user_id: u, face: None }) if u == user_id
+    ));
+    assert!(sync_rx.try_recv().is_err(), "no module is fetched for it");
+    state.handle_logic_command(decode(jpeg_bytes(256, 256)));
+    assert!(matches!(
+        sync_rx.try_recv(),
+        Ok(SyncCommand::FetchConverter {
+            family: ambre_core::ConverterFamily::Images
+        })
+    ));
+    load_converter(&mut state, ambre_core::ConverterFamily::Images);
+    thread.serve();
+    state.take_converted();
+    let face = ui_rx.try_iter().find_map(|ev| match ev {
+        UiEvent::Face { user_id: u, face } if u == user_id => face,
+        _ => None,
+    });
+    let face = face.unwrap_or_else(|| panic!("the view gets the face"));
+    assert_eq!(face.avatar, avatar);
+    assert_eq!(
+        face.size,
+        ambre_core::Size::new(crate::faces::FACE_EDGE, crate::faces::FACE_EDGE)
+    );
+    assert_eq!(face.pixels.as_bytes().get(3), Some(&0), "a corner is clear");
+}

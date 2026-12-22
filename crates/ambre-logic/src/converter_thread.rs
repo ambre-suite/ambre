@@ -436,6 +436,12 @@ pub(crate) enum JobOwner {
         channel_id: Id<Channel>,
         media_ref: ambre_core::Validated<ambre_bus::ContentHash>,
     },
+    /// The face of a user's avatar, for the canvas of the page
+    /// (`PROFILE-003`).
+    Face {
+        user_id: Id<ambre_core::id::User>,
+        avatar: Id<ambre_core::id::Avatar>,
+    },
 }
 
 /// A job in flight on the converter thread: its ticket, who asked, and the

@@ -136,3 +136,35 @@ fn a_space_member_is_fetched_once_and_a_sign_out_drops_every_picture() {
         [AvatarStep::Drop(ada)]
     );
 }
+
+/// `PROFILE-006`: the face of the picture the page holds reaches the view.
+/// One that lands after its picture was dropped, or after a newer one, is
+/// stale and stops at the page.
+#[test]
+fn a_face_of_a_picture_no_longer_held_stops_at_the_page() {
+    let (mut ledger, ada, first, second) =
+        (AvatarLedger::default(), Id::mint(), Id::mint(), Id::mint());
+    let face = |avatar: Id<Avatar>| UiEvent::Face {
+        user_id: ada,
+        face: Some(ambre_bus::AvatarFace {
+            avatar,
+            size: ambre_core::Size::new(ambre_core::Px::new(1), ambre_core::Px::new(1)),
+            pixels: ambre_core::Payload::new(vec![0; 4]),
+        }),
+    };
+    ledger.absorb(&members(vec![member(ada, Some(first))]));
+    assert!(!ledger.current(&face(first)), "not held yet");
+    ledger.absorb(&fetched(ada, first));
+    assert!(ledger.current(&face(first)));
+    ledger.absorb(&members(vec![member(ada, Some(second))]));
+    ledger.absorb(&fetched(ada, second));
+    assert!(!ledger.current(&face(first)), "a newer picture holds");
+    assert!(ledger.current(&face(second)));
+    ledger.absorb(&members(vec![member(ada, None)]));
+    assert!(!ledger.current(&face(second)), "the picture was dropped");
+    let dropped = UiEvent::Face {
+        user_id: ada,
+        face: None,
+    };
+    assert!(ledger.current(&dropped));
+}

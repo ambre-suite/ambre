@@ -17,7 +17,7 @@ to this document alone.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROFILE-001` | `INV` | A user MUST have one avatar, the same in every application and every space. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PROFILE-001` | `INV` | A user MUST have one avatar, the same in every application and every space. | this spec section 3 | `ambre_app::avatars::tests::a_user_listed_twice_is_fetched_once_and_held_once` -- one ledger serves the page, and a user listed by a document and by a channel holds one picture; `ambre_app::avatars::tests::a_space_member_is_fetched_once_and_a_sign_out_drops_every_picture` -- a space member is fetched once, under the id of the user alone; `ambre_murmure::ui::faces::tests::a_face_lands_for_its_user_and_leaves_for_none` -- the canvas keys each face by its user, never by a space or a channel | none | verified |
 | `PROFILE-002` | `OBS` | A user with no picture MUST show as their initials on their identity colour, which the hash of their identity picks among the nine avatar colours of the chrome mockups. | this spec section 3; `PRESENCE-006` | `ambre_draw::peer::tests::a_user_takes_one_of_the_mockup_avatar_colours` -- each colour is one of the nine, and the hash reaches each; `ambre_chrome::avatar::tests::initials_come_from_the_first_two_words_or_letters` -- two words, one word and a blank name; `ambre_draw::peer::tests::the_dom_colour_is_the_canvas_colour` -- the avatar takes the cursor colour; `ambre_app::shell::murmure_regions::the_member_list_shows_each_member_by_name_initials_and_presence` -- browser tier, the computed background of a member's avatar is their identity colour | none | verified |
 | `PROFILE-010` | `OBS` | The initials of an avatar MUST read at a contrast of 4.5 to 1 or more on its colour: white on a dark colour, black on a light one. | this spec section 3; `PROFILE-002` | `ambre_draw::peer::tests::the_initials_of_each_avatar_colour_read_at_four_and_a_half_to_one` -- the WCAG ratio of each of the nine colours with its ink; `ambre_murmure::ui::call_videos::layout::tests::a_tile_without_video_shows_its_initials_on_a_round_face` -- a call face writes in its ink; `ambre_murmure::ui::paint::painter::look_tests::a_header_draws_the_initials_of_its_author_on_the_peer_colour` -- the face of a message header; `ambre_app::shell::app_root::root::tests::the_desktop_header_takes_the_measures_of_the_mockup` -- wasm tier, the avatar of the header | none | verified |
 
@@ -25,7 +25,7 @@ to this document alone.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROFILE-003` | `POST` | Setting a picture MUST make it the avatar of the user wherever an avatar is drawn. | this spec section 3 | not built | unbuilt -- lands with the `Avatars` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `PROFILE-003` | `POST` | Setting a picture MUST make it the avatar of the user wherever an avatar is drawn. | this spec section 3 | `ambre_app::avatars::tests::a_new_picture_is_fetched_for_the_user_and_for_a_peer` -- a new id is fetched for the user and for each peer that lists it; `ambre_chrome::avatar_ui::a_face_shows_the_held_picture_and_the_initials_once_dropped` -- wasm tier: an avatar of the chrome shows the held picture; `ambre_logic::dispatch::tests::an_avatar_picture_answers_the_view_with_its_face` -- the picture decodes on the converter thread, and the view gets its face; `ambre_logic::faces::tests::an_avatar_decodes_into_a_face_masked_to_a_circle` -- the face is a square, clear outside its circle; `ambre_murmure::ui::paint::painter::tests::a_member_with_a_picture_shows_it_in_place_of_the_initials` -- a row draws the picture of its author, and the cards and the thread summaries draw their faces through the same paint; `ambre_murmure::ui::call_videos::layout::tests::a_tile_without_video_shows_the_picture_of_its_member` -- a call tile without video draws the picture of its member | none | verified |
 | `PROFILE-004` | `FRAME` | Setting a picture MUST NOT change the display name or any document. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_peer_reads_the_one_picture_the_owner_set` -- database tier: the display name and the document rows of the owner read the same before and after two pictures | none | verified |
 | `PROFILE-005` | `FAIL` | Given a picture past the bound of `ambre-spec-budgets.md section 6`, the relay MUST refuse it and keep the previous avatar. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_picture_past_the_cap_is_refused_and_the_previous_stays` -- database tier: an empty size, the cap and one byte past it draw no link, and an object past the cap that the store took is deleted on its confirmation while the account keeps its picture | none | verified |
 | `PROFILE-011` | `POST` | Setting a picture MUST remove the previous picture from object storage. | this spec section 3; `PROFILE-001` | `ambre_server::routes::tests::handler_tests::a_peer_reads_the_one_picture_the_owner_set` -- database tier: after a second picture, the branch of the account holds one object, named by the second id | none | verified |
@@ -35,7 +35,7 @@ to this document alone.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROFILE-006` | `POST` | Removing the picture MUST show the initials again. | this spec section 3 | `ambre_app::avatars::tests::a_removed_picture_shows_the_initials_again` -- the removal drops the picture of the user at once, and a list naming a peer with no picture drops theirs; `ambre_chrome::avatar_ui::a_face_shows_the_held_picture_and_the_initials_once_dropped` -- wasm tier: a face shows the initials again once the book drops its picture; `ambre_sync::avatar::tests::a_removal_deletes_the_picture_of_the_caller` -- the removal is one delete of the caller's picture | none | verified |
+| `PROFILE-006` | `POST` | Removing the picture MUST show the initials again. | this spec section 3 | `ambre_app::avatars::tests::a_removed_picture_shows_the_initials_again` -- the removal drops the picture of the user at once, and a list naming a peer with no picture drops theirs; `ambre_chrome::avatar_ui::a_face_shows_the_held_picture_and_the_initials_once_dropped` -- wasm tier: a face shows the initials again once the book drops its picture; `ambre_sync::avatar::tests::a_removal_deletes_the_picture_of_the_caller` -- the removal is one delete of the caller's picture; `ambre_murmure::ui::faces::tests::a_face_lands_for_its_user_and_leaves_for_none` -- a canvas drops the face the page drops; `ambre_app::avatars::tests::a_face_of_a_picture_no_longer_held_stops_at_the_page` -- a face decoded for a picture since dropped never reaches the canvas | none | verified |
 | `PROFILE-007` | `POST` | Removing the picture MUST delete it from object storage. | this spec section 3; `ambre-spec-object-store.md` | `ambre_server::routes::tests::handler_tests::removing_the_picture_deletes_its_object_and_keeps_the_name` -- database tier: the branch of the account in a real object store is empty after the removal | none | verified |
 | `PROFILE-008` | `FRAME` | Removing the picture MUST NOT change the display name. | this spec section 3 | `ambre_server::routes::tests::handler_tests::removing_the_picture_deletes_its_object_and_keeps_the_name` -- database tier: the display name and the document rows read the same before and after | none | verified |
 
@@ -48,7 +48,7 @@ to this document alone.
 * **Budget.** the avatar row of `ambre-spec-budgets.md section 6`, for each picture a view draws.
 * **Boundary.** the relay holds the picture in the clear, an accepted leak `ZK-018` names. Only the
   users who share a document with the owner read it (`PROFILE-009`).
-* **Verification.** 10 `verified`, 2 `unimplemented`. The initials are built, the picture is not.
+* **Verification.** 12 `verified`. The initials are built, the picture is not.
 
 ---
 
@@ -104,6 +104,12 @@ and draws the picture in `ambre-app`, where one book of pictures serves the whol
 worker crops and encodes it in `ambre-sync` with the browser's own codecs, so no image codec
 ships. The chrome draws an avatar through one component of `ambre-chrome`, the one each
 application shares.
+
+**The face on a canvas.** Murmure draws avatars on its canvas too: beside a header, on a call card
+and in a call tile. On a Murmure page, `ambre-app` hands each picture it holds to the Logic
+thread. The converter thread decodes it at 128 samples a side (`ambre-logic`). The Logic thread masks
+it to the circle, and the view of `ambre-murmure` draws it in place of the initials. A picture
+the page drops goes back to the initials there as well (`PROFILE-006`).
 
 ---
 

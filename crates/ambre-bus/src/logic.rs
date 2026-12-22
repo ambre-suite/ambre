@@ -316,6 +316,15 @@ pub enum LogicCommand<A = Infallible, P: ChannelPlane = NoChannels> {
     ChangeSetting {
         change: ambre_client_core::SettingChange,
     },
+    /// Decode the avatar picture of `user_id` for the canvas of the page
+    /// (`PROFILE-003`). The converter thread decodes it, off the render
+    /// thread, and the answer is a [`UiEvent::Face`](crate::UiEvent::Face).
+    /// Local-only: it never reaches Sync.
+    DecodeFace {
+        user_id: Id<ambre_core::id::User>,
+        avatar: Id<ambre_core::id::Avatar>,
+        picture: ambre_core::Payload<ambre_core::AvatarJpeg>,
+    },
 }
 
 // -----------------------------------------------------------------------------
@@ -442,6 +451,15 @@ impl<A, P: ChannelPlane> LogicCommand<A, P> {
             Self::LoadFonts { faces } => LogicCommand::LoadFonts { faces },
             Self::SetReaderLocale { reader } => LogicCommand::SetReaderLocale { reader },
             Self::ChangeSetting { change } => LogicCommand::ChangeSetting { change },
+            Self::DecodeFace {
+                user_id,
+                avatar,
+                picture,
+            } => LogicCommand::DecodeFace {
+                user_id,
+                avatar,
+                picture,
+            },
         })
     }
 

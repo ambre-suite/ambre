@@ -7,6 +7,7 @@ use super::{
     draw_face, fill_rounded, mix, painter_px, shape, surface_px, text_column, text_height,
     text_width, view_rect,
 };
+use crate::ui::faces::Faces;
 use crate::ui::list::{CALL_JOIN, CallCard, CallState, RowWords, ThreadWords, UNREAD_LINE};
 use ambre_canvas::TextCache;
 use ambre_canvas::theme::{
@@ -60,7 +61,7 @@ pub(super) fn draw_thread<S: DrawSurface>(
     words: &ThreadWords,
     top: Px<View>,
     width: Px<View>,
-    me: Option<Id<User>>,
+    (me, faces): (Option<Id<User>>, Option<&Faces>),
     inks: &Inks,
     days: Option<&Days<'_>>,
 ) {
@@ -72,14 +73,14 @@ pub(super) fn draw_thread<S: DrawSurface>(
     } = pen;
     let mut x = TEXT_LEFT + SPACE_2;
     let face_top = top + THREAD_PAD;
-    let faces = words.faces.iter().filter(|f| Some(f.who) != me).take(3);
-    for face in faces {
+    let repliers = words.faces.iter().filter(|f| Some(f.who) != me).take(3);
+    for face in repliers {
         let rect = view_rect(x, face_top, x + THREAD_FACE, face_top + THREAD_FACE);
         draw_face(
             surface,
             font_cx,
             cache,
-            face,
+            (face, faces),
             rect,
             (THREAD_FACE_CORNER, FACE_FONT),
         );
@@ -220,7 +221,7 @@ pub(super) fn draw_card<S: DrawSurface>(
     card: &CallCard,
     top: Px<View>,
     width: Px<View>,
-    me: Option<Id<User>>,
+    (me, faces): (Option<Id<User>>, Option<&Faces>),
     inks: &Inks,
     ground: Color,
 ) {
@@ -296,7 +297,7 @@ pub(super) fn draw_card<S: DrawSurface>(
                 surface,
                 font_cx,
                 cache,
-                face,
+                (face, faces),
                 rect,
                 (Px::<Surface>::new(99.0), CARD_FACE_FONT),
             );
