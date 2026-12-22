@@ -5847,3 +5847,4 @@ ambre-prose | src/chrome/panel_styles.rs | crate::chrome::panel_styles | kind_ta
 ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | name_of() | ret | String	free-text	the name of a style a person reads in the head of the edit view
 ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | Pickable.label | field | String	free-text	the name of a style a person reads in a list of the edit view
 ambre-prose | src/ui/style_list.rs | crate::ui::style_list | style_label() | ret | String	free-text	the name of a style a person reads: a built-in label or a name a user typed
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | refusal_words() | ret | &'static str	free-text	the reason a person reads under the name field of a style

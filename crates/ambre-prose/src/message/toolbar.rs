@@ -91,6 +91,9 @@ pub struct SelectionValues {
     /// The live styles the document holds, which the style list offers
     /// after the built-in ones (`PROSE-UI-397`, `PROSE-STYLE-013`).
     pub styles: Vec<StyleChoice>,
+    /// Whether Update to match can run: the first block sets something
+    /// over its style (`PROSE-STYLE-059`).
+    pub matchable: ambre_core::Availability,
     /// The text colours the document already holds, in the order the text
     /// first shows them, which the colour picker offers first.
     pub used_inks: Vec<ambre_core::Rgba>,
@@ -133,6 +136,7 @@ impl Default for SelectionValues {
             kind: Uniform(Some(ParagraphKind::Body)),
             named: Uniform(None),
             styles: Vec::new(),
+            matchable: ambre_core::Availability::Disabled,
             used_inks: Vec::new(),
             used_highlights: Vec::new(),
             list_marker: Uniform(None),

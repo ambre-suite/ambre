@@ -316,3 +316,70 @@ async fn an_edited_built_in_offers_reset_where_a_style_offers_delete() {
     }
     root.remove();
 }
+
+/// `PROSE-STYLE-059`: Update to match reads disabled while the first block
+/// of the selection sets nothing over its style.
+#[wasm_bindgen_test]
+async fn update_to_match_reads_disabled_with_nothing_to_match() {
+    let signals = signals_over(TextSelected::Held);
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    let update = || {
+        let reach = Reach::Command(UPDATE_STYLE).marker();
+        root.query_selector(&format!("[data-reach=\"{reach}\"]"))
+            .unwrap()
+            .unwrap()
+    };
+    assert!(update().has_attribute("disabled"), "nothing to match");
+    signals.toolbar.update(|bar| {
+        if let Some(values) = bar.values.as_mut() {
+            values.matchable = ambre_core::Availability::Enabled;
+        }
+    });
+    leptos::task::tick().await;
+    assert!(!update().has_attribute("disabled"));
+    root.remove();
+}
+
+/// `PROSE-STYLE-049`: a name the command would refuse writes nothing, and
+/// the field says why under it.
+#[wasm_bindgen_test]
+async fn a_taken_name_stays_in_the_field_with_its_reason() {
+    let signals = signals_over(TextSelected::Held);
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    signals
+        .style_panel
+        .set(StylePanel::New(StyleKind::Paragraph));
+    leptos::task::tick().await;
+    let input: web_sys::HtmlInputElement = root
+        .query_selector(".ambre-prose-style-name")
+        .unwrap()
+        .unwrap()
+        .dyn_into()
+        .unwrap();
+    input.set_value("lead");
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Enter");
+    init.set_bubbles(true);
+    let enter =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    input.dispatch_event(&enter).unwrap();
+    leptos::task::tick().await;
+    assert_eq!(
+        signals.text_write.get_untracked(),
+        None,
+        "nothing is written"
+    );
+    assert_eq!(
+        signals.style_panel.get_untracked(),
+        StylePanel::New(StyleKind::Paragraph),
+        "the field stays open"
+    );
+    let reason = root
+        .query_selector(".ambre-prose-style-error")
+        .unwrap()
+        .and_then(|p| p.text_content());
+    assert_eq!(reason.as_deref(), Some("Another style has this name."));
+    root.remove();
+}

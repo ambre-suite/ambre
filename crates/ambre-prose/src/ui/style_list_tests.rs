@@ -169,3 +169,27 @@ fn a_control_of_the_edit_view_writes_into_its_style() {
         StyleEdit::ResetMark(MarkRoot::Bold.key())
     );
 }
+
+/// `PROSE-STYLE-049`: the name field refuses an empty name and the name of
+/// another live style, as the Logic thread does, whatever the case. A rename
+/// may keep the name of its own style.
+#[test]
+fn the_name_field_refuses_an_empty_or_taken_name() {
+    use crate::message::StyleRefusal;
+    let styles = [choice("u:1", "Lead", StyleKind::Paragraph)];
+    let name = |text: &str| Opaque::new(text.to_owned());
+    assert_eq!(
+        super::name_refusal(&styles, &name("  "), None),
+        Some(StyleRefusal::EmptyName)
+    );
+    assert_eq!(
+        super::name_refusal(&styles, &name(" lead "), None),
+        Some(StyleRefusal::NameTaken)
+    );
+    let own = StyleId::new("u:1".to_owned());
+    assert_eq!(
+        super::name_refusal(&styles, &name("Lead"), Some(&own)),
+        None
+    );
+    assert_eq!(super::name_refusal(&styles, &name("Intro"), None), None);
+}

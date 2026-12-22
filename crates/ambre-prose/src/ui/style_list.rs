@@ -302,6 +302,46 @@ pub fn inferred_kind(selection: Option<crate::ui::panel::PickedSelection>) -> St
 
 /// The name of a style with no case and no space at either end, as the name
 /// check compares it.
+/// Why the name field refuses `name` before it sends it. It refuses as the
+/// Logic thread does: an empty name, or the name of another live style
+/// (`PROSE-STYLE-049`). `except` is the style a rename names.
+#[must_use]
+pub fn name_refusal(
+    styles: &[StyleChoice],
+    name: &ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+    except: Option<&StyleId>,
+) -> Option<crate::message::StyleRefusal> {
+    let name = name.as_str().trim();
+    if name.is_empty() {
+        return Some(crate::message::StyleRefusal::EmptyName);
+    }
+    styles
+        .iter()
+        .any(|style| {
+            Some(&style.id) != except && style.name.as_str().trim().eq_ignore_ascii_case(name)
+        })
+        .then_some(crate::message::StyleRefusal::NameTaken)
+}
+
+/// The words the name field shows under it for a refusal.
+#[must_use]
+pub fn refusal_words(refusal: crate::message::StyleRefusal) -> &'static str {
+    use crate::message::StyleRefusal;
+    match refusal {
+        StyleRefusal::EmptyName => {
+            ambre_commands::tr!("A style needs a name.", "Un style a besoin d'un nom.")
+        }
+        StyleRefusal::NameTaken => ambre_commands::tr!(
+            "Another style has this name.",
+            "Un autre style porte ce nom."
+        ),
+        _ => ambre_commands::tr!(
+            "This style cannot take this name.",
+            "Ce style ne peut pas prendre ce nom."
+        ),
+    }
+}
+
 fn folded(style: &StyleChoice) -> String {
     style.name.as_str().trim().to_lowercase()
 }

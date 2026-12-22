@@ -246,7 +246,8 @@ impl ProseState {
             }
         }
         let mut marks = fold.finish();
-        marks.values.styles = style_choices(&sheet);
+        marks.values.styles = super::styles::style_choices(&sheet);
+        marks.values.matchable = self.matchable(anchor, focus);
         (marks.values.used_inks, marks.values.used_highlights) = self.used_colours();
         (marks.values.used_bullets, marks.values.used_numberings) = self.used_markers();
         let mut outcome = ProseOutcome::nothing();
@@ -506,27 +507,6 @@ impl ProseState {
     }
 }
 
-/// The paragraph styles of `sheet`, as the paragraph style list offers
-/// them: each under its name, or its id when it has none (`PROSE-UI-397`).
-fn style_choices(sheet: &document::sheet::StyleSheet) -> Vec<crate::message::StyleChoice> {
-    // A deleted style leaves the list (`PROSE-STYLE-010`), and a style that
-    // takes the place of a built-in shows as that built-in.
-    sheet
-        .live()
-        .filter(|(_, style)| style.overrides.is_none())
-        .map(|(id, style)| crate::message::StyleChoice {
-            id: id.clone(),
-            name: ambre_core::Redacted::new(
-                style
-                    .name
-                    .as_ref()
-                    .map_or_else(|| id.as_str().to_owned(), |name| name.as_str().to_owned()),
-            ),
-            kind: style.kind,
-        })
-        .collect()
-}
-
 /// The seven on-or-off keys of the format bar and the context panel, in the
 /// order of [`ActiveMarks`].
 const BAR_KEYS: [MarkRoot; 7] = [
@@ -605,6 +585,7 @@ impl ValueFold {
             },
             named: self.named.reading(None),
             styles: Vec::new(),
+            matchable: empty.matchable,
             used_inks: Vec::new(),
             used_highlights: Vec::new(),
             list_marker: self.list_marker.reading(None),

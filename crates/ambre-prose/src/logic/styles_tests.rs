@@ -391,19 +391,23 @@ fn a_deleted_style_leaves_the_list_and_the_cascade_reads_through_it() {
     assert_eq!(listed(&mut state), 1);
 }
 
-/// `PROSE-STYLE-057`: an update to match moves what the first block sets
-/// into its style, and off every block that names it.
+/// `PROSE-STYLE-057`, `PROSE-STYLE-059`: an update to match moves what the
+/// first block sets into its style, and off every block that names it. With
+/// nothing to move, it writes nothing and the reading disables its control.
 #[test]
 fn an_update_to_match_moves_the_settings_into_the_style() {
     let (mut state, first, second, anchor, focus) = fresh();
     let id = made_style(&mut state, anchor, focus, "Centred");
     let none = state.handle_command(ProseCommand::UpdateStyleToMatch { anchor, focus });
     assert_eq!(style_refusal(&none), Some(StyleRefusal::NothingToMatch));
+    let matchable = |state: &mut ProseState| values(state, anchor, focus).matchable;
+    assert_eq!(matchable(&mut state), ambre_core::Availability::Disabled);
     state.handle_command(ProseCommand::SetSelectionParagraph {
         anchor,
         focus,
         style: spaced(9.0),
     });
+    assert_eq!(matchable(&mut state), ambre_core::Availability::Enabled);
     let out = state.handle_command(ProseCommand::UpdateStyleToMatch { anchor, focus });
     assert!(out.update.is_some());
     assert_eq!(

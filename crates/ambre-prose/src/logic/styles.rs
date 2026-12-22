@@ -555,6 +555,29 @@ impl ProseState {
     }
 }
 
+/// The paragraph styles of `sheet`, as the paragraph style list offers
+/// them: each under its name, or its id when it has none (`PROSE-UI-397`).
+pub(super) fn style_choices(
+    sheet: &document::sheet::StyleSheet,
+) -> Vec<crate::message::StyleChoice> {
+    // A deleted style leaves the list (`PROSE-STYLE-010`), and a style that
+    // takes the place of a built-in shows as that built-in.
+    sheet
+        .live()
+        .filter(|(_, style)| style.overrides.is_none())
+        .map(|(id, style)| crate::message::StyleChoice {
+            id: id.clone(),
+            name: ambre_core::Redacted::new(
+                style
+                    .name
+                    .as_ref()
+                    .map_or_else(|| id.as_str().to_owned(), |name| name.as_str().to_owned()),
+            ),
+            kind: style.kind,
+        })
+        .collect()
+}
+
 impl ProseState {
     /// The values style `style` resolves to, folded as the panel reads a
     /// selection, so the edit view feeds them to the same controls. It
@@ -593,6 +616,26 @@ impl ProseState {
                 },
             )));
         outcome
+    }
+
+    /// Whether Update to match can run over a selection: its first block
+    /// sets something over its style (`PROSE-STYLE-059`).
+    pub(super) fn matchable(
+        &self,
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    ) -> ambre_core::Availability {
+        let sheet = read_sheet(&self.doc, &self.roots);
+        let tree = document::blocks(&self.doc);
+        let own = self
+            .styled_blocks(anchor, focus)
+            .first()
+            .and_then(|first| Some((*first, style_of_block(&tree, &first.0)?)))
+            .map(|((first, _), style)| self.own_settings(&first, &style, &sheet));
+        match own {
+            Some(own) if !own.is_empty() => ambre_core::Availability::Enabled,
+            _ => ambre_core::Availability::Disabled,
+        }
     }
 
     /// `outcome`, with the values of `style` after it when it wrote: the

@@ -150,26 +150,48 @@ pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>
         .into_iter()
         .filter_map(|id| {
             let command = command(id)?;
+            // Update to match reads disabled while the first block sets
+            // nothing over its style (`PROSE-STYLE-059`).
+            let availability = Signal::derive(move || {
+                if id == UPDATE_STYLE {
+                    values.with(|v| v.matchable)
+                } else {
+                    ambre_core::Availability::Enabled
+                }
+            });
             Some(view! {
-                <ActionButton command=command icon_of=super::icon_of on_command=on_command face=ActionFace::Text />
+                <ActionButton command=command icon_of=super::icon_of on_command=on_command face=ActionFace::Text availability=availability />
             })
         })
         .collect_view();
     view! {
         {list}
         <ActionFlow>{buttons}</ActionFlow>
-        {move || name_form(signals)}
+        {name_slot(signals)}
     }
     .into_any()
 }
 
 /// The name field of a new style or of a rename, while one is open. A new
 /// style shows its kind beside the name, inferred from the selection.
-fn name_form(signals: ProseSignals) -> Option<AnyView> {
-    let open = signals.style_panel.get();
-    if matches!(open, StylePanel::Closed | StylePanel::Edit(_)) {
-        return None;
-    }
+/// The name field while a new style or a rename holds it open. It draws
+/// again when the field opens for another style, and not on a toggle of
+/// the kind, so the typed name stays.
+fn name_slot(signals: ProseSignals) -> impl IntoView {
+    let shape = Memo::new(move |_| match signals.style_panel.get() {
+        StylePanel::New(_) => Some(None),
+        StylePanel::Rename(style) => Some(Some(style)),
+        StylePanel::Closed | StylePanel::Edit(_) => None,
+    });
+    move || shape.get().map(|renamed| name_form(signals, renamed))
+}
+
+/// The name field of a new style, or of a rename of `renamed`. A name the
+/// Logic thread would refuse stays in the field, and the reason shows
+/// under it (`PROSE-STYLE-049`).
+fn name_form(signals: ProseSignals, renamed: Option<StyleId>) -> AnyView {
+    let open = signals.style_panel.get_untracked();
+    let refusal = RwSignal::new(None::<crate::message::StyleRefusal>);
     let property = panel::property(STYLE_NAME);
     let label = property.title.pick(&ambre_chrome::language()).into_string();
     let field = NodeRef::<leptos::html::Input>::new();
@@ -184,6 +206,18 @@ fn name_form(signals: ProseSignals) -> Option<AnyView> {
     };
     let submit = move |text: String| {
         let name = ambre_core::Opaque::new(text);
+        let refused = signals.toolbar.with_untracked(|bar| {
+            let styles = bar
+                .values
+                .as_ref()
+                .map(|v| v.styles.as_slice())
+                .unwrap_or_default();
+            crate::ui::style_list::name_refusal(styles, &name, renamed.as_ref())
+        });
+        if refused.is_some() {
+            refusal.set(refused);
+            return;
+        }
         match signals.style_panel.get_untracked() {
             StylePanel::New(kind) => signals.pick_text_write(TextValue::NewStyle { name, kind }),
             StylePanel::Rename(style) => {
@@ -210,8 +244,12 @@ fn name_form(signals: ProseSignals) -> Option<AnyView> {
             />
         }
     });
-    Some(
-        view! {
+    let words = move || {
+        refusal.get().map(|r| {
+            view! { <p class="ambre-prose-style-error" role="alert">{crate::ui::style_list::refusal_words(r)}</p> }
+        })
+    };
+    view! {
             <div class="ambre-prose-style-form" data-reach=ambre_commands::Reach::Property(STYLE_NAME).marker()>
                 <input
                     node_ref=field
@@ -231,11 +269,11 @@ fn name_form(signals: ProseSignals) -> Option<AnyView> {
                         _ => {}
                     }
                 />
+                {words}
             </div>
             {toggle}
         }
-        .into_any(),
-    )
+        .into_any()
 }
 
 /// The Styles section: one row per live style, with Rename and Delete
@@ -251,7 +289,7 @@ pub(super) fn styles_section(signals: ProseSignals, values: Memo<SelectionValues
     };
     view! {
         <div class="ambre-prose-style-rows" role="list">{rows}</div>
-        {move || name_form(signals)}
+        {name_slot(signals)}
     }
     .into_any()
 }
