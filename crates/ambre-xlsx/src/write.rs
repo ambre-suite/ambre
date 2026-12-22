@@ -35,6 +35,13 @@ const STYLES_REL: RelKind =
 const STRINGS_REL: RelKind = RelKind::new(
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings",
 );
+const COMMENTS_TYPE: &str =
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml";
+const VML_TYPE: &str = "application/vnd.openxmlformats-officedocument.vmlDrawing";
+const COMMENTS_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments");
+const VML_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing");
 
 /// The shared strings of a written workbook, each text once.
 #[derive(Default)]
@@ -99,7 +106,8 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         } else {
             Tab::Background
         };
-        let xml = sheet_xml(sheet, tab, workbook, &mut strings, &mut report);
+        let drawing = notes_parts(&mut package, &name, sheet, n + 1, &mut report)?;
+        let xml = sheet_xml(sheet, tab, drawing, workbook, &mut strings, &mut report);
         package.part(
             name.clone(),
             Some(WORKSHEET_TYPE),
@@ -226,10 +234,47 @@ fn sheet_view_xml(out: &mut String, frozen: FrozenPane, tab: Tab, report: &mut R
     report.record(XlsxConstruct::FrozenPane, Outcome::Carried);
 }
 
-/// The worksheet part of `sheet`.
+/// Add the comments part and the VML drawing of the notes of `sheet`, the
+/// sheet numbered `number`, related to its part `name`. Answers the id the
+/// worksheet names its drawing by, `None` for a sheet with no note.
+fn notes_parts(
+    package: &mut PackageWriter,
+    name: &PartName,
+    sheet: &Sheet,
+    number: usize,
+    report: &mut Report,
+) -> Result<Option<opc::RelId>, XlsxError> {
+    if sheet.notes.is_empty() {
+        return Ok(None);
+    }
+    let comments = part(&format!("xl/comments{number}.xml"))?;
+    let vml = part(&format!("xl/drawings/vmlDrawing{number}.vml"))?;
+    package.part(
+        comments.clone(),
+        Some(COMMENTS_TYPE),
+        Payload::new(crate::notes::comments_xml(&sheet.notes).into_bytes()),
+    );
+    package.part(
+        vml.clone(),
+        Some(VML_TYPE),
+        Payload::new(crate::notes::vml_xml(&sheet.notes, number).into_bytes()),
+    );
+    package.relate(name, COMMENTS_REL, RelTarget::Part(comments));
+    let id = package.relate(name, VML_REL, RelTarget::Part(vml));
+    report.record_count(
+        XlsxConstruct::Comment,
+        Outcome::Carried,
+        Count::of(sheet.notes.len()),
+    );
+    Ok(Some(id))
+}
+
+/// The worksheet part of `sheet`. `drawing` names the VML drawing of its
+/// notes, when it holds any.
 fn sheet_xml(
     sheet: &Sheet,
     tab: Tab,
+    drawing: Option<opc::RelId>,
     workbook: &Workbook,
     strings: &mut Strings,
     report: &mut Report,
@@ -317,9 +362,12 @@ fn sheet_xml(
         out.push_str("</mergeCells>");
     }
     out.push_str(
-        "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>\
-         </worksheet>",
+        "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>",
     );
+    if let Some(id) = drawing {
+        let _ = write!(out, "<legacyDrawing r:id=\"{}\"/>", id.as_str());
+    }
+    out.push_str("</worksheet>");
     out
 }
 

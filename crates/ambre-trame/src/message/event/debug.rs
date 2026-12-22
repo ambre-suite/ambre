@@ -54,6 +54,7 @@ impl std::fmt::Debug for TrameEvent {
             Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
             Self::SelectRange { rect } => fields!("SelectRange", rect),
             Self::MergeRejected { at } => fields!("MergeRejected", at),
+            Self::SheetComments(threads) => f.debug_tuple("SheetComments").field(threads).finish(),
             Self::MergeConflictDetected {
                 master_row,
                 master_col,

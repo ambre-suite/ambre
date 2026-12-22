@@ -78,11 +78,13 @@ pub(super) fn read_col(
     Ok(())
 }
 
-/// Report what a sheet's related parts hold: drawings, comments, tables and
-/// pivot tables, all of which Trame drops.
+/// Read the notes of a sheet's comments part into `notes`. Report what the
+/// other related parts hold: drawings, tables and pivot tables, all of which
+/// Trame drops.
 pub(super) fn read_sheet_parts(
     package: &mut Package<'_>,
     sheet: &PartName,
+    notes: &mut Vec<crate::model::Note>,
     report: &mut Report,
 ) -> Result<(), XlsxError> {
     for rel in package.relationships(sheet).map_err(XlsxError::Package)? {
@@ -94,13 +96,16 @@ pub(super) fn read_sheet_parts(
                 count_drawing(&root, report);
             }
         } else if is_kind(&rel, "comments") {
-            let count = tree(package, part)?
-                .and_then(|root| {
-                    root.child("commentList")
-                        .map(|l| l.children("comment").count())
-                })
-                .unwrap_or(0);
-            report.record_count(XlsxConstruct::Comment, Outcome::Dropped, Count::of(count));
+            if let Some(data) = crate::read::package::part(package, part)? {
+                let read = crate::notes::read_notes(data.as_bytes())
+                    .map_err(|e| crate::read::package::malformed(part, e))?;
+                report.record_count(
+                    XlsxConstruct::Comment,
+                    Outcome::Carried,
+                    Count::of(read.len()),
+                );
+                notes.extend(read);
+            }
         } else if is_kind(&rel, "table") {
             report.record(XlsxConstruct::Table, Outcome::Dropped);
         } else if is_kind(&rel, "pivotTable") {

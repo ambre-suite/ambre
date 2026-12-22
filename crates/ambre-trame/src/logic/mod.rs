@@ -45,6 +45,8 @@ mod cells;
 mod clipboard;
 /// The command dispatch and the undo and redo history.
 mod commands;
+/// The comment threads of a sheet (`trame-cell-comments`).
+mod comments;
 /// The `.ambre` native container, Trame side (`ambre-spec-docfile.md`).
 pub mod docfile;
 /// The CRDT document: its layout, schema, stable line identities and the reads derived from them.

@@ -154,7 +154,13 @@ struct ImportSheet {
     merges: Vec<CellRect>,
     widths: Vec<(Pos<Col>, Px<Doc>)>,
     heights: Vec<(Pos<Row>, Px<Doc>)>,
+    /// The notes, each a thread to open on its cell (`TRAME-IO-125`).
+    notes: Vec<ImportedNote>,
 }
+
+/// One note of a running import: its cell, the author the file names and
+/// its text.
+type ImportedNote = (CellPos, String, String);
 
 /// One cell of a running import: where it lands, the text it is written
 /// with, and the bytes of its style. The text is empty for a style alone.
@@ -162,7 +168,13 @@ type ImportedCell = (CellPos, CellText<SourceForm>, Option<Payload<StyleBytes>>)
 
 impl ImportSheet {
     fn units(&self) -> Count<XlsxUnits> {
-        Count::of(self.cells.len() + self.merges.len() + self.widths.len() + self.heights.len())
+        Count::of(
+            self.cells.len()
+                + self.merges.len()
+                + self.widths.len()
+                + self.heights.len()
+                + self.notes.len(),
+        )
     }
 }
 
@@ -490,12 +502,26 @@ impl TrameState {
                 .filter(|h| h.row.get() < TOTAL_ROWS.get())
                 .map(|h| (Pos::<Row>::new(h.row.get()), h.height))
                 .collect();
+            let notes: Vec<ImportedNote> = sheet
+                .notes
+                .iter()
+                .filter_map(|note| {
+                    let at = in_grid(note.at.row.get(), note.at.col.get())?;
+                    Some((at, note.author.clone(), note.text.clone()))
+                })
+                .collect();
+            report.record_count(
+                TrameConstruct::Excel(XlsxConstruct::Comment),
+                Outcome::Dropped,
+                Count::<Occurrences>::of(sheet.notes.len() - notes.len()),
+            );
             sheets.push(ImportSheet {
                 id,
                 cells: cells.into_iter(),
                 merges,
                 widths,
                 heights,
+                notes,
             });
         }
         report.record_count(
@@ -613,6 +639,11 @@ impl TrameState {
         let refused = self.write_refusals.len();
         self.write_refusals.clear();
         job.report.record_count(
+            TrameConstruct::Excel(XlsxConstruct::Comment),
+            Outcome::Dropped,
+            Count::<Occurrences>::of(std::mem::take(&mut self.notes_dropped)),
+        );
+        job.report.record_count(
             TrameConstruct::RefusedCell,
             Outcome::Dropped,
             Count::<Occurrences>::of(refused),
@@ -711,6 +742,14 @@ impl TrameState {
                         .doc
                         .get_map(SheetContainer::of(SheetRoot::RowHeights, &sheet.id).as_str())
                         .insert(&uid.to_key_part(), f64::from(height.get()));
+                }
+            }
+            let left = room - applied;
+            let notes: Vec<_> = sheet.notes.drain(..sheet.notes.len().min(left)).collect();
+            applied += notes.len();
+            for (at, author, text) in notes {
+                if !self.import_note(at, &author, &text) {
+                    self.notes_dropped = self.notes_dropped.saturating_add(1);
                 }
             }
             if sheet.units() == Count::ZERO {
