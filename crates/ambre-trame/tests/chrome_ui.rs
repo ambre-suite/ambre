@@ -3388,3 +3388,44 @@ async fn the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_rang
     assert_eq!(input("Column width").get_attribute("aria-invalid"), None);
     container.remove();
 }
+
+/// `CHROME-634`, `CHROME-641`: over a range, the cell section draws the
+/// shared fill, borders, two alignments and merge split button of the
+/// toolkit, in that order. `CHROME-643`: the rows and columns section draws
+/// the shared Row and Column groups.
+#[wasm_bindgen_test]
+async fn the_cell_sections_draw_the_shared_cell_parts() {
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
+    });
+    let container = mount_sheet_panel(selection, StyleState::new());
+    leptos::task::tick().await;
+    let parts_of = |section: &str| {
+        let section = container
+            .query_selector(&format!(".ambre-ctx-section[data-section=\"{section}\"]"))
+            .unwrap()
+            .expect("the section");
+        ambre_chrome::cell::cell_parts(&section)
+    };
+    assert_eq!(
+        parts_of(panel::CELL.as_str()),
+        [
+            "fill",
+            "borders",
+            "border-colour",
+            "border-line",
+            "h-align",
+            "v-align",
+            "merge",
+        ]
+        .map(str::to_owned)
+    );
+    assert_eq!(
+        parts_of(panel::ROWS_COLS.as_str()),
+        ["line-group", "line-group"].map(str::to_owned)
+    );
+    container.remove();
+}

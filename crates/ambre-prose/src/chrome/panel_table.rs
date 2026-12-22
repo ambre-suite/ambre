@@ -6,12 +6,13 @@
 //! it into one command (`PROSE-FEAT-397`).
 
 use ambre_chrome::cell::{
-    BorderColour, BorderGrid, BorderLineList, CellEdit, CellHAlignBar, CellVAlignBar, MergeGesture,
+    BorderColour, BorderGrid, BorderLineList, CellEdit, CellFill, CellHAlignBar, CellVAlignBar,
+    LineGroup, MergeGesture, MergeSplit,
 };
 use ambre_chrome::commands::{Reach, Reading};
 use ambre_chrome::{
-    ActionButton, ActionFace, ActionFlow, ActionGroup, Choice, ColourField, Field, IconButton,
-    LengthField, Pressed, Segmented,
+    ActionButton, ActionFace, ActionFlow, Availability, Choice, Field, IconButton, LengthField,
+    Pressed, Segmented,
 };
 use ambre_core::{CellHAlign, Mm, PrintLength, Pt, Rgb, StaticKey};
 use leptos::prelude::*;
@@ -103,21 +104,17 @@ pub(super) fn cell_editor(signals: ProseSignals) -> Callback<CellEdit> {
     })
 }
 
-/// The fill of the cells: the colour dropdown of the text colour, as a
-/// strip under the bucket (`CHROME-641`).
+/// The fill of the cells: the shared fill of the toolkit (`CHROME-641`).
 pub(super) fn fill_field(signals: ProseSignals) -> AnyView {
-    let on_edit = cell_editor(signals);
     view! {
-        <ColourField
+        <CellFill
             property=property(CELL_FILL)
-            icon=icondata::LuPaintBucket
             value=Signal::derive(move || {
                 Reading::Uniform(signals.cell_reading.get().and_then(|r| r.fill))
             })
             default=Signal::stored(NO_FILL)
             reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
-            on_write=Callback::new(move |fill: Option<Rgb>| on_edit.run(CellEdit::Fill(fill)))
-            face=ambre_chrome::ColourFace::Strip
+            on_edit=cell_editor(signals)
         />
     }
     .into_any()
@@ -149,15 +146,27 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
             .pick(&ambre_chrome::language())
             .into_string()
     };
-    let merges = [
-        registry::TABLE_MERGE,
+    let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
+    let options = [
         registry::TABLE_MERGE_ACROSS,
         registry::TABLE_MERGE_DOWN,
         registry::TABLE_UNMERGE,
     ]
     .into_iter()
-    .filter_map(|id| command_button(id, signals))
-    .collect_view();
+    .filter_map(find)
+    .collect::<Vec<_>>();
+    // A caret in a merged cell may still unmerge it, so the split stays on.
+    let merge = find(registry::TABLE_MERGE).map(|main| {
+        view! {
+            <MergeSplit
+                main=main
+                options=options
+                icon_of=super::icon_of
+                availability=Signal::stored(Availability::Enabled)
+                on_command=Callback::new(move |id| signals.format.set(Some(id)))
+            />
+        }
+    });
     view! {
         <Field label=ambre_commands::tr!("Fill", "Remplissage")>
             {fill_field(signals)}
@@ -187,7 +196,7 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
             />
         </Field>
         <Field label=ambre_commands::tr!("Merge", "Fusionner")>
-            <ActionFlow>{merges}</ActionFlow>
+            {merge}
         </Field>
         <Field label=ambre_commands::tr!("Padding", "Marge int\u{e9}rieure")>
             {length_field(signals, CELL_PADDING, |r| r.padding, TableEdit::Padding)}
@@ -199,21 +208,36 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
 /// The Rows and columns section: the Row group and the Column group, then
 /// the Size group (`CHROME-643`, `CHROME-650`).
 pub(super) fn lines_section(signals: ProseSignals) -> AnyView {
-    let group = |caption, ids: [StaticKey<ambre_core::Commands>; 3]| {
-        let buttons = ids
-            .into_iter()
-            .filter_map(|id| command_button(id, signals))
-            .collect_view();
-        view! { <ActionGroup caption=caption>{buttons}</ActionGroup> }
+    let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
+    let on_command = Callback::new(move |id| signals.format.set(Some(id)));
+    let group = |caption, (first, first_words), (second, second_words), delete| {
+        let (Some(first), Some(second), Some(delete)) = (find(first), find(second), find(delete))
+        else {
+            return ().into_any();
+        };
+        view! {
+            <LineGroup
+                caption=caption
+                inserts=[(first, first_words), (second, second_words)]
+                delete=delete
+                icon_of=super::icon_of
+                on_command=on_command
+            />
+        }
+        .into_any()
     };
     view! {
         {group(
             ambre_commands::words!("Row", "Ligne"),
-            [registry::TABLE_INSERT_ABOVE, registry::TABLE_INSERT_BELOW, registry::TABLE_DELETE_ROWS],
+            (registry::TABLE_INSERT_ABOVE, ambre_commands::words!("Above", "Au-dessus")),
+            (registry::TABLE_INSERT_BELOW, ambre_commands::words!("Below", "En dessous")),
+            registry::TABLE_DELETE_ROWS,
         )}
         {group(
             ambre_commands::words!("Column", "Colonne"),
-            [registry::TABLE_INSERT_LEFT, registry::TABLE_INSERT_RIGHT, registry::TABLE_DELETE_COLS],
+            (registry::TABLE_INSERT_LEFT, ambre_commands::words!("Left", "\u{c0} gauche")),
+            (registry::TABLE_INSERT_RIGHT, ambre_commands::words!("Right", "\u{c0} droite")),
+            registry::TABLE_DELETE_COLS,
         )}
         <Field label=ambre_commands::tr!("Column width", "Largeur de colonne")>
             {length_field(signals, COL_WIDTH, |r| r.col_width, TableEdit::ColWidth)}

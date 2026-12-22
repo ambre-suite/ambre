@@ -444,3 +444,93 @@ async fn a_selection_of_cells_raises_the_quick_sheet() {
     assert_eq!(signals.sheet.get_untracked(), PhoneSheet::Closed);
     container.remove();
 }
+
+/// The shared parts a section of the panel draws, in order.
+fn parts_of(root: &web_sys::Element, section: &str) -> Vec<String> {
+    let section = root
+        .query_selector(&format!(".ambre-ctx-section[data-section=\"{section}\"]"))
+        .unwrap()
+        .expect("the section");
+    ambre_chrome::cell::cell_parts(&section)
+}
+
+/// `CHROME-634`, `CHROME-641`: the cell section draws the shared fill,
+/// borders, two alignments and merge split button of the toolkit, in that
+/// order. `CHROME-643`: the rows and columns section draws the shared Row
+/// and Column groups, each with two inserts that read their direction, then
+/// a trash.
+#[wasm_bindgen_test]
+async fn the_table_sections_draw_the_shared_cell_parts() {
+    let signals = ProseSignals::new();
+    in_a_table(
+        signals,
+        TableFocus::Cells {
+            cells: n(4),
+            rows: n(2),
+            cols: n(2),
+        },
+    );
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    assert_eq!(
+        parts_of(&root, panel::CELL.as_str()),
+        [
+            "fill",
+            "borders",
+            "border-colour",
+            "border-line",
+            "h-align",
+            "v-align",
+            "merge",
+        ]
+        .map(str::to_owned)
+    );
+    let split = root
+        .query_selector("[data-cell-part=\"merge\"]")
+        .unwrap()
+        .expect("the merge");
+    assert_eq!(
+        split
+            .query_selector_all(":scope > button")
+            .unwrap()
+            .length(),
+        2,
+        "the merge is a split button"
+    );
+    assert_eq!(
+        parts_of(&root, panel::ROWS_COLS.as_str()),
+        ["line-group", "line-group"].map(str::to_owned)
+    );
+    let groups = root
+        .query_selector_all("[data-cell-part=\"line-group\"]")
+        .unwrap();
+    for (i, (caption, labels)) in [("Row", ["Above", "Below"]), ("Column", ["Left", "Right"])]
+        .into_iter()
+        .enumerate()
+    {
+        let group: web_sys::Element = groups
+            .item(u32::try_from(i).unwrap())
+            .unwrap()
+            .dyn_into()
+            .unwrap();
+        let first = group.first_element_child().expect("the caption first");
+        assert_eq!(first.text_content().as_deref(), Some(caption));
+        let buttons = group.query_selector_all("button.ambre-action").unwrap();
+        assert_eq!(buttons.length(), 3, "{caption}: two inserts and a trash");
+        for (k, label) in labels.into_iter().enumerate() {
+            let button: web_sys::Element = buttons
+                .item(u32::try_from(k).unwrap())
+                .unwrap()
+                .dyn_into()
+                .unwrap();
+            let read = button
+                .query_selector(".ambre-action-label")
+                .unwrap()
+                .and_then(|l| l.text_content());
+            assert_eq!(read.as_deref(), Some(label));
+        }
+        let trash: web_sys::Element = buttons.item(2).unwrap().dyn_into().unwrap();
+        assert!(trash.class_list().contains("ambre-action-icon"));
+    }
+    root.remove();
+}

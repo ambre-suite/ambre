@@ -14,13 +14,12 @@
 // ============================================================================
 
 use crate::message::{CellFormat, DecimalsStep, StylePatch};
-use ambre_chrome::Show;
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
-    ActionButton, ActionFlow, Availability, ChoiceRow, ChoiceView, ColourField, CommandButton,
-    Field, FontSizeSelect, IconButton, JoinedGroup, PanelContent, PanelSection, Pressed,
-    SegmentBar, Select,
+    ActionButton, ActionFlow, Availability, ChoiceRow, ChoiceView, CommandButton, Field,
+    FontSizeSelect, IconButton, JoinedGroup, PanelContent, PanelSection, Pressed, SegmentBar,
+    Select,
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -35,7 +34,8 @@ use crate::ui::commands as registry;
 use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
 use ambre_chrome::cell::{
-    BorderColour, BorderGrid, BorderLineList, CellEdit, CellHAlignBar, CellVAlignBar,
+    BorderColour, BorderGrid, BorderLineList, CellEdit, CellFill, CellHAlignBar, CellVAlignBar,
+    MergeSplit,
 };
 
 use super::panel_axis::{axis_group, size_group};
@@ -427,83 +427,28 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // (`CHROME-478`). The arrow opens merge horizontally, merge vertically
     // and unmerge, in text with their icons (`CHROME-419`).
     let merge_row = move || {
-        let open = RwSignal::new(ambre_chrome::Openness::Closed);
-        let menu_ref = NodeRef::<leptos::html::Div>::new();
-        let merge = ambre_chrome::commands::find(registry::COMMANDS, registry::MERGE);
-        let variants = panel::MERGE_VARIANTS
+        let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
+        let options = panel::MERGE_VARIANTS
             .iter()
-            .filter_map(|&id| ambre_chrome::commands::find(registry::COMMANDS, id))
+            .filter_map(|&id| find(id))
             .collect::<Vec<_>>();
         let can_merge = Signal::derive(move || match shape.get() {
             panel::SelectionShape::Range => Availability::Enabled,
             panel::SelectionShape::Cell => Availability::Disabled,
         });
-        let icon =
-            |id| ambre_chrome::commands::find(registry::COMMANDS, id).and_then(super::icons::of);
-        // The arrow moves the focus into the menu it opens (`CHROME-027`).
-        Effect::new(move |_| {
-            if open.get() == ambre_chrome::Openness::Open
-                && let Some(menu) = menu_ref.get()
-            {
-                ambre_chrome::focus_first_item(&menu);
-            }
-        });
-        view! {
-            <Field label=ambre_commands::tr!("Merge", "Fusionner")>
-                <span
-                    class="ambre-kit-control ambre-split"
-                    data-reach=Reach::Command(registry::MERGE).marker()
-                >
-                    {merge.zip(icon(registry::MERGE)).map(|(c, i)| view! {
-                        <IconButton
-                            icon=i
-                            tip=Signal::stored(ambre_chrome::CommandTip::of(c))
-                            availability=can_merge
-                            on_press=Callback::new(move |()| on_command.run(registry::MERGE))
-                        />
-                    })}
-                    <IconButton
-                        icon=icondata::LuChevronDown
-                        label=ambre_commands::tr!("Merge options", "Options de fusion")
-                        expanded=Some(Signal::from(open))
+        find(registry::MERGE).map(|main| {
+            view! {
+                <Field label=ambre_commands::tr!("Merge", "Fusionner")>
+                    <MergeSplit
+                        main=main
+                        options=options
+                        icon_of=super::icons::of
                         availability=can_merge
-                        on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
+                        on_command=on_command
                     />
-                    <Show when=move || open.get() == ambre_chrome::Openness::Open fallback=|| ()>
-                        <div
-                            class="ambre-split-menu"
-                            role="menu"
-                            aria-label=ambre_commands::tr!("Merge options", "Options de fusion")
-                            node_ref=menu_ref
-                            on:keydown=move |ev| {
-                                if let Some(menu) = menu_ref.get_untracked() {
-                                    ambre_chrome::on_menu_keydown(&ev, &menu, move || open.set(ambre_chrome::Openness::Closed));
-                                }
-                            }
-                        >
-                            {variants.iter().map(|&c| {
-                                let id = c.id;
-                                let name = ambre_chrome::CommandTip::of(c).title().as_str().to_owned();
-                                view! {
-                                    <button
-                                        class="ambre-split-item"
-                                        role="menuitem"
-                                        data-reach=Reach::Command(id).marker()
-                                        on:click=move |_| {
-                                            open.set(ambre_chrome::Openness::Closed);
-                                            on_command.run(id);
-                                        }
-                                    >
-                                        {icon(id).map(|i| view! { <leptos_icons::Icon icon=i /> })}
-                                        <span>{name}</span>
-                                    </button>
-                                }
-                            }).collect_view()}
-                        </div>
-                    </Show>
-                </span>
-            </Field>
-        }
+                </Field>
+            }
+        })
     };
 
     // The font, the style, the fill, the borders and the alignment: the
@@ -591,16 +536,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             // no swatch inline (`CHROME-323`).
             <Field label=ambre_commands::tr!("Fill", "Remplissage")>
                 {property(panel::FILL).map(|fill_property| view! {
-                <ColourField
+                <CellFill
                     property=fill_property
-                    icon=icondata::LuPaintBucket
                     value=Signal::derive(move || Reading::Uniform(style.bg.get()))
                     default=Signal::derive(move || theme_bg_default(theme.get()))
                     reset_label=ambre_commands::tr!("No fill (transparent)", "Aucun remplissage (transparent)")
-                    on_write=Callback::new(move |bg: Option<Rgb>| {
-                        on_style.run(StylePatch { bg: Some(bg), ..Default::default() })
-                    })
-                    face=ambre_chrome::ColourFace::Strip
+                    on_edit=on_edit
                 />
                 })}
             </Field>

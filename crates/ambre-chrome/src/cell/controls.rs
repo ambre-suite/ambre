@@ -46,7 +46,7 @@ pub fn BorderGrid(
     };
     let title = ambre_commands::tr!("Borders", "Bordures");
     view! {
-        <span class="ambre-borders" node_ref=root_ref>
+        <span class="ambre-borders" data-cell-part="borders" node_ref=root_ref>
             // The icon button names the trigger in a tooltip, and keeps the
             // focus of the canvas on mousedown, so the selection survives.
             <IconButton
@@ -104,6 +104,7 @@ pub fn BorderColour(
 ) -> impl IntoView {
     view! {
         <ColorPopover
+            attr:data-cell-part="border-colour"
             title=ambre_commands::tr!("Border colour", "Couleur de bordure")
             icon=icondata::LuPen
             current=colour
@@ -135,7 +136,7 @@ pub fn BorderLineList(
     focus_on_open(open, menu_ref);
     let title = ambre_commands::tr!("Border style", "Style de bordure");
     view! {
-        <span class="ambre-line-style" node_ref=root_ref>
+        <span class="ambre-line-style" data-cell-part="border-line" node_ref=root_ref>
             <IconButton
                 icon=Signal::derive(move || line_glyph(line.get()))
                 label=title
@@ -212,6 +213,7 @@ pub fn CellHAlignBar(
     });
     view! {
         <SegmentBar
+            attr:data-cell-part="h-align"
             label=label
             choices=offered
                 .iter()
@@ -253,6 +255,7 @@ pub fn CellVAlignBar(
     });
     view! {
         <SegmentBar
+            attr:data-cell-part="v-align"
             label=label
             choices=ALL
                 .iter()
