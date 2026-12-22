@@ -89,6 +89,19 @@ pub struct Sheet {
     /// The leading rows and columns that stay on screen while the rest
     /// scrolls.
     pub frozen: FrozenPane,
+    /// The notes of the sheet, at most one per cell, in the order the file
+    /// lists them.
+    pub notes: Vec<Note>,
+}
+
+/// A note on a cell, what Excel calls a comment: the name it was written
+/// under and its text, its runs flattened.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Note {
+    pub at: CellRef,
+    /// The author the file names, empty when it names none.
+    pub author: String,
+    pub text: String,
 }
 
 impl Sheet {
@@ -103,6 +116,7 @@ impl Sheet {
             column_widths: Vec::new(),
             row_heights: Vec::new(),
             frozen: FrozenPane::NONE,
+            notes: Vec::new(),
         }
     }
 }

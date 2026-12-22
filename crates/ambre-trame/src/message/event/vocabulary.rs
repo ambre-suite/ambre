@@ -1,6 +1,6 @@
 //! The event vocabulary of Trame and its display types.
 
-use super::super::{CellPos, CellRect, Col, EditSession, MergeSpan, Row, SheetName};
+use super::super::{CellPos, CellRect, CellThread, Col, EditSession, MergeSpan, Row, SheetName};
 use super::construct::TrameConstruct;
 use super::refusal::TrameRefusal;
 use super::stats::NumericStats;
@@ -112,6 +112,12 @@ pub enum TrameEvent {
     /// because the covered cell `at` is non-empty (`trame-cell-merges`). The
     /// chrome words the refusal; no CRDT mutation was produced.
     MergeRejected { at: CellPos },
+
+    /// Every comment thread of the active sheet, each with its cell or none
+    /// (`trame-cell-comments`). It replaces whatever the view held: the
+    /// marks and the panel show this answer and keep nothing of their own
+    /// (`TRAME-UI-223`).
+    SheetComments(Vec<CellThread>),
 
     /// A merge ended up covering a non-empty cell after a concurrent edit
     /// converged (`trame-cell-merges`). The covered value is masked (not

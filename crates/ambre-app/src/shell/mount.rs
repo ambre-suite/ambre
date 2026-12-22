@@ -238,6 +238,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             hidden_sheets: RwSignal::new(Vec::new()),
             sel_stats,
             locale: trame_locale,
+            threads: RwSignal::new(Vec::new()),
         };
         let toile_relay = toile_chrome::ToileRelay {
             sel_stats: sel_stats_toile,

@@ -630,6 +630,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
             sheets,
             active_sheet,
             on_rename: on_sheet_rename,
+            threads: trame_relay.threads,
+            on_comment: Callback::new({
+                let commands = commands.clone();
+                move |intent| {
+                    if let Some(command) = trame_relay.comment(intent) {
+                        commands.send(command);
+                    }
+                }
+            }),
         })
     } else {
         ambre_chrome::PanelContent::empty()

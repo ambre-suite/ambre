@@ -206,6 +206,9 @@ impl TrameState {
                     self.sheet_list_sent = true;
                     display.push(self.sheet_list_event());
                 }
+                // A sort, a move, a sheet switch or a peer's change moves
+                // the threads with the window it refreshes (`TRAME-UI-223`).
+                display.extend(self.sheet_comments_if_moved());
                 TrameOutcome::display_only(display)
             }
             TrameCommand::InsertRow { at } => self.insert_axis(at),
@@ -272,6 +275,14 @@ impl TrameState {
             TrameCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
             TrameCommand::SetPageSetup { sheet_id, patch } => self.set_page_setup(sheet_id, patch),
             TrameCommand::Freeze(intent) => self.freeze(intent),
+            TrameCommand::AddComment { text, now } => self.add_comment(&text, now),
+            TrameCommand::ReplyComment { thread, text, now } => {
+                self.reply_comment(&thread, &text, now)
+            }
+            TrameCommand::SetCommentState { thread, state } => {
+                self.set_comment_state(&thread, state)
+            }
+            TrameCommand::DeleteComment { thread } => self.delete_comment(&thread),
             TrameCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
             TrameCommand::MoveSheet { sheet_id, to_index } => self.move_sheet(&sheet_id, to_index),
             TrameCommand::DeleteSheet { sheet_id } => self.delete_sheet(&sheet_id),

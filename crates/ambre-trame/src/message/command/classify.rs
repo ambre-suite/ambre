@@ -88,7 +88,11 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::AddValidation { .. }
             | Self::RemoveValidation { .. }
             | Self::SetProtection { .. }
-            | Self::RemoveProtection { .. } => ambre_bus::Traffic::Lossless,
+            | Self::RemoveProtection { .. }
+            | Self::AddComment { .. }
+            | Self::ReplyComment { .. }
+            | Self::SetCommentState { .. }
+            | Self::DeleteComment { .. } => ambre_bus::Traffic::Lossless,
         }
     }
 }

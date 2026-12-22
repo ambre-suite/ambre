@@ -33,6 +33,9 @@ pub const CELL: StaticKey<PanelSections> = StaticKey::new("trame.cell");
 pub const ROWS_COLS: StaticKey<PanelSections> = StaticKey::new("trame.rows_cols");
 /// The sort and the filter of the selection.
 pub const SORT_FILTER: StaticKey<PanelSections> = StaticKey::new("trame.sort_filter");
+/// The comment threads of the active cell, and a field that comments on it
+/// (`TRAME-UI-222`).
+pub const COMMENTS: StaticKey<PanelSections> = StaticKey::new("trame.comments");
 
 /// The number format of a cell.
 pub const NUMBER_FORMAT: StaticKey<Properties> = StaticKey::new("trame.cell.number_format");
@@ -70,6 +73,9 @@ pub const PAPER: StaticKey<Properties> = StaticKey::new("trame.page.paper");
 pub const ORIENTATION: StaticKey<Properties> = StaticKey::new("trame.page.orientation");
 /// The margins a sheet prints with.
 pub const MARGINS: StaticKey<Properties> = StaticKey::new("trame.page.margins");
+/// One comment thread of the active cell: its reply, its state and its
+/// deletion (`TRAME-UI-222`).
+pub const COMMENT_THREAD: StaticKey<Properties> = StaticKey::new("trame.comment.thread");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
@@ -101,13 +107,15 @@ properties! {
     PAPER: PAPER, "Paper", "Papier";
     ORIENTATION: ORIENTATION, "Orientation", "Orientation";
     MARGINS: MARGINS, "Margins", "Marges";
+    COMMENT_THREAD: COMMENT_THREAD, "Comment thread", "Fil de commentaires";
 }
 
 /// The sections the panel shows over a lone cell and over a range, in order
 /// (`CHROME-436`). The panel has no actions section: the merge is the last
-/// row of the cell section (`CHROME-413`).
-pub const SECTIONS: [StaticKey<PanelSections>; 6] =
-    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT];
+/// row of the cell section (`CHROME-413`). The comments close the list, open
+/// the first time, so the cell menu can reach their field (`TRAME-UI-222`).
+pub const SECTIONS: [StaticKey<PanelSections>; 7] =
+    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT, COMMENTS];
 
 /// The sections that start folded the first time they show. The number and
 /// the cell stay open, over a lone cell as over a range (`CHROME-225`,
@@ -174,6 +182,9 @@ pub struct PanelSelection {
     pub reference: ambre_core::Validated<RangeLabel>,
     /// The cells the selection spans, its hidden rows included.
     pub cells: ambre_core::Count<ambre_core::Cells>,
+    /// The active cell, whose threads the comments section shows
+    /// (`TRAME-UI-222`).
+    pub active: crate::message::CellPos,
 }
 
 impl Default for PanelSelection {
@@ -181,6 +192,7 @@ impl Default for PanelSelection {
         Self {
             reference: ambre_core::Validated::new(""),
             cells: ambre_core::Count::new(1),
+            active: crate::message::CellPos::default(),
         }
     }
 }
@@ -428,6 +440,10 @@ pub const RANGE_SORT_COMMANDS: [StaticKey<Commands>; 5] = [
     cmd::FILTER_COLUMN,
     cmd::CLEAR_FILTER,
 ];
+
+/// The commands the comments section reaches: its field is where Comment
+/// lands (`TRAME-UI-225`).
+pub const COMMENT_COMMANDS: [StaticKey<Commands>; 1] = [cmd::COMMENT];
 
 /// The entries of the cell menu that the panel of a lone cell has no control
 /// for: the sorts of a range. The context menu and the palette reach them

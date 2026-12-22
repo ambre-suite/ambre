@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::cellref::{CellRange, CellRef};
 use crate::formula::{AmbreFormula, ExcelFormula};
 use crate::model::{
-    Borders, ColumnWidth, Decimals, FrozenPane, HAlign, RowHeight, StyleId, VAlign, Value,
+    Borders, ColumnWidth, Decimals, FrozenPane, HAlign, Note, RowHeight, StyleId, VAlign, Value,
     Visibility,
 };
 
@@ -49,6 +49,8 @@ pub struct BookSheet {
     /// The leading rows and columns that stay on screen while the rest
     /// scrolls.
     pub frozen: FrozenPane,
+    /// The notes of the sheet, at most one per cell.
+    pub notes: Vec<Note>,
 }
 
 /// One cell: where it is, what it holds, and the place of its style in
