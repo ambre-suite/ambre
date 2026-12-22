@@ -102,6 +102,8 @@ mod input;
 mod intake;
 /// The keyboard input.
 mod keys;
+/// The creation in flight, held on screen and ahead of the input until it lands.
+mod landing;
 /// The bridges to the comments panel and the deck panel.
 mod panels;
 /// The fields of `ToileView`.

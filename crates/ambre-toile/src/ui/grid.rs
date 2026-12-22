@@ -92,7 +92,7 @@ pub fn snap_world(p: Point, step: Px<Board>) -> Point {
 /// back the snap, so no gesture lands on a grid the user cannot see.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum GridShown {
-    /// The grid paints, and the snap of the board applies.
+    /// The grid paints, and the snap of this user applies.
     #[default]
     Shown,
     /// The ground paints bare, and every gesture commits where it ends.
@@ -110,57 +110,40 @@ impl GridShown {
     }
 }
 
-/// Whether this user lets the snap of the board apply. View state alone: the
-/// Snap toggle of the status bar sets it, and no peer sees it (`CHROME-149`,
-/// `CHROME-277`). The board keeps its own snap, which the panel writes.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum UserSnap {
-    /// The snap of the board applies to this user's gestures.
-    #[default]
-    On,
-    /// This user's gestures commit where they end, whatever the board asks.
-    Off,
-}
+/// Whether this user's gestures land on the grid. A setting of the
+/// account, never of the board: the Snap toggle of the status bar sets it,
+/// and no peer sees it (`TOILE-UI-434`, `SETTINGS-069`).
+pub use ambre_client_core::SnapToGrid;
 
-impl UserSnap {
-    /// The other state, which the toggle of the status bar picks.
-    #[must_use]
-    pub fn toggled(self) -> Self {
-        match self {
-            Self::On => Self::Off,
-            Self::Off => Self::On,
-        }
-    }
-}
-
-/// The snap of the board and the grid of this user, which the panel and the
-/// status bar read.
+/// The look of the board and the grid and the snap of this user, which the
+/// panel and the status bar read.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoardLook {
     /// The unit of the board's grid, which the Grid row names.
     pub unit: Px<Board>,
-    /// Whether the board asks its gestures to land on the grid.
-    pub snap: crate::message::GridSnap,
     /// Whether this user shows the grid.
     pub grid: GridShown,
-    /// Whether this user lets the snap of the board apply.
-    pub user_snap: UserSnap,
+    /// Whether this user's gestures land on the grid.
+    pub snap: SnapToGrid,
     /// What the board lies on.
     pub ground: crate::message::BoardGround,
     /// A write of the board section the view has not sent yet. One signal
     /// carries the look and the write, so Main holds one signal type.
     pub asked: Option<crate::message::BoardEdit>,
+    /// The snap the account or the device keeps, which the view has not
+    /// adopted yet. The shell sets it; the view clears it.
+    pub kept: Option<SnapToGrid>,
 }
 
 impl Default for BoardLook {
     fn default() -> Self {
         Self {
             unit: BASE_GRID,
-            snap: crate::message::GridSnap::default(),
             grid: GridShown::default(),
-            user_snap: UserSnap::default(),
+            snap: SnapToGrid::default(),
             ground: crate::message::BoardGround::default(),
             asked: None,
+            kept: None,
         }
     }
 }
@@ -205,18 +188,16 @@ pub struct Ground {
 
 /// The step a drag, a resize and a nudge land on, `None` when they land
 /// free. It is the step the grid draws at `zoom`, so the dots a user sees
-/// are the points a gesture lands on (`TOILE-UI-025`). The board must ask
-/// for the snap, and this user must show the grid and keep the snap on
-/// (`TOILE-UI-434`).
+/// are the points a gesture lands on (`TOILE-UI-025`). This user must keep
+/// the snap on and show the grid (`TOILE-UI-434`, `TOILE-UI-428`).
 #[must_use]
 pub fn snap_step(
-    snap: crate::message::GridSnap,
     shown: GridShown,
-    user: UserSnap,
+    snap: SnapToGrid,
     zoom: ambre_core::Scale<Board, ambre_core::View>,
     unit: Px<Board>,
 ) -> Option<Px<Board>> {
-    (snap == crate::message::GridSnap::Snapped && shown == GridShown::Shown && user == UserSnap::On)
+    (shown == GridShown::Shown && snap == SnapToGrid::On)
         .then(|| grid_step(zoom, GridUnit::of_register(unit)))
 }
 

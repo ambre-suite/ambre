@@ -586,6 +586,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
             to_logic.clone(),
         );
     }
+    // The snap of this user follows the account, and boots from the word
+    // this device kept (`SETTINGS-069`).
+    if boot_is_toile {
+        super::super::toile_snap::bind_snap(toile_board, account_settings, to_logic.clone());
+    }
     // Whether the document holds a selection, as each application publishes
     // it. A lone cell of a sheet is the cursor, not a selection, as the
     // mockup's panel names it (`CHROME-268`).

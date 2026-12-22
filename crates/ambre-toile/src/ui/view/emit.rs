@@ -160,6 +160,7 @@ impl ToileView {
     }
 
     pub(super) fn signal_fatal(&mut self, message: &str) {
+        self.forget_landing();
         if !self.fatal {
             self.fatal = true;
             ambre_canvas::signal_fatal(message);

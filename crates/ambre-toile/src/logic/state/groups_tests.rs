@@ -46,40 +46,6 @@ fn the_board_locale_converges_and_survives_a_reopen() {
     assert_eq!(reopened.document_locale(), alice.document_locale());
 }
 
-/// `TOILE-UI-427`: the snap is one register of the board. A write is one
-/// undo item, the frame carries it, two peers converge on it, and a write
-/// of the value held makes no delta.
-#[test]
-fn the_board_snap_is_one_undoable_register_that_converges() {
-    use crate::message::{BoardEdit, GridSnap};
-    let snap = |s| ToileCommand::EditBoard(BoardEdit::Snap(s));
-    let mut alice = ToileState::new();
-    let mut bob = ToileState::new();
-    assert_eq!(
-        alice.derive_viewport().snap,
-        GridSnap::Free,
-        "a new board lands free"
-    );
-    assert!(alice.handle_command(snap(GridSnap::Free)).update.is_none());
-    let mut from_alice = vec![alice.handle_command(snap(GridSnap::Snapped))];
-    assert_eq!(alice.derive_viewport().snap, GridSnap::Snapped);
-    from_alice.push(alice.handle_command(ToileCommand::Undo));
-    assert_eq!(
-        alice.derive_viewport().snap,
-        GridSnap::Free,
-        "one undo takes it back"
-    );
-    from_alice.push(alice.handle_command(ToileCommand::Redo));
-    let from_bob = [snap(GridSnap::Snapped), snap(GridSnap::Free)].map(|c| bob.handle_command(c));
-    for out in &from_bob {
-        alice.apply_remote(out.update.as_ref().expect("a write is one delta"));
-    }
-    for out in &from_alice {
-        bob.apply_remote(out.update.as_ref().expect("a write is one delta"));
-    }
-    assert_eq!(alice.derive_viewport().snap, bob.derive_viewport().snap);
-}
-
 /// `TOILE-UI-427`, `TOILE-UI-430`: the background is one register of the
 /// board. The scaffold's grey and a clear colour read as the theme's
 /// ground. A write is one undo item, and two peers converge on it.
