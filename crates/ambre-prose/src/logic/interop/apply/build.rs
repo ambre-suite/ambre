@@ -277,14 +277,23 @@ impl Builder<'_, '_> {
                 children,
                 format,
                 marker,
+                paragraph_style,
             } => {
                 let init = BlockInit::ListItem {
                     style: list_style(*style),
                 };
                 let index = self.push(ops, parent, init, runs);
+                let named = self.styles.paragraph(paragraph_style.as_ref());
                 // The item keeps its paragraph's own spacing and line
-                // spacing, as a paragraph does.
-                if let Some(ImportOp::Block { paragraph, .. }) = ops.get_mut(index.to_usize()) {
+                // spacing, as a paragraph does, and the style it names
+                // (`PROSE-STYLE-082`).
+                if let Some(ImportOp::Block {
+                    paragraph,
+                    style: carried,
+                    ..
+                }) = ops.get_mut(index.to_usize())
+                {
+                    *carried = named;
                     *paragraph = crate::message::ParagraphStyle {
                         list_marker: *marker,
                         ..super::styles::paragraph_of(format)

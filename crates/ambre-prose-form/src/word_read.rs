@@ -333,6 +333,9 @@ impl Reader<'_> {
                 children: images,
                 format: self.word_lines(paragraph),
                 marker: list.marker,
+                // The item keeps the style its paragraph names
+                // (`PROSE-STYLE-082`).
+                paragraph_style: paragraph.style.clone(),
             },
         ))
     }

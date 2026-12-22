@@ -76,7 +76,10 @@ impl Styles {
         if *format == RunFormat::default() && style.is_none() {
             return None;
         }
-        let key = (format.clone(), style.map(|name| odf_name(name).into_owned()));
+        let key = (
+            format.clone(),
+            style.map(|name| odf_name(name).into_owned()),
+        );
         let at = match self.texts.iter().position(|held| *held == key) {
             Some(at) => at,
             None => {

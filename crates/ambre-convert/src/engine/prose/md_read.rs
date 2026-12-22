@@ -293,6 +293,7 @@ impl Reader {
                         children,
                         format: Default::default(),
                         marker: Default::default(),
+                        paragraph_style: None,
                     });
                     for item in trailing {
                         self.place(item);

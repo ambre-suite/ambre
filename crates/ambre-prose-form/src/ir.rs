@@ -160,7 +160,13 @@ impl ProseIr {
                     *style = None;
                     unstyle(runs);
                 }
-                IrBlock::ListItem { runs, children, .. } => {
+                IrBlock::ListItem {
+                    paragraph_style,
+                    runs,
+                    children,
+                    ..
+                } => {
+                    *paragraph_style = None;
                     unstyle(runs);
                     stack.extend(children.iter_mut());
                 }
@@ -405,6 +411,10 @@ pub enum IrBlock {
         /// The text around the item's number, or its bullet. `None` for the
         /// plain marker.
         marker: Option<ambre_docx::model::MarkerText>,
+        /// The id of the named style the item's paragraph carries, as the
+        /// file spells it: a key of [`IrStyles::named`] (`PROSE-STYLE-082`).
+        #[serde(default)]
+        paragraph_style: Option<ambre_core::Redacted<String>>,
     },
     Table {
         /// Two or more cells are merged into one.
@@ -469,6 +479,7 @@ impl std::fmt::Debug for IrBlock {
                 children,
                 format,
                 marker,
+                paragraph_style,
             } => f
                 .debug_struct("ListItem")
                 .field("style", style)
@@ -476,6 +487,7 @@ impl std::fmt::Debug for IrBlock {
                 .field("children", children)
                 .field("format", format)
                 .field("marker", marker)
+                .field("paragraph_style", paragraph_style)
                 .finish(),
             Self::Table {
                 merged,

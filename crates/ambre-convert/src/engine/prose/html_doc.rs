@@ -69,6 +69,7 @@ pub fn read(read: DocumentRead) -> (ProseIr, FormReport) {
             children: Vec::new(),
             format: Default::default(),
             marker: Default::default(),
+            paragraph_style: None,
         };
         nest(&mut out, depth, item, &mut losses);
     }

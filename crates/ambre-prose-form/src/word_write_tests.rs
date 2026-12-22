@@ -43,6 +43,7 @@ fn representable() -> ProseIr {
         children,
         format: Default::default(),
         marker: Default::default(),
+        paragraph_style: None,
     };
     ProseIr {
         meta: IrMeta {
@@ -255,6 +256,7 @@ fn two_lists_of_two_kinds_side_by_side_keep_their_kinds() {
         children,
         format: Default::default(),
         marker: Default::default(),
+        paragraph_style: None,
     };
     let decimal = IrListStyle::Ordered(IrOrderedStyle::Decimal);
     let ir = ProseIr {
@@ -353,6 +355,7 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
         children: Vec::new(),
         format: Default::default(),
         marker: Default::default(),
+        paragraph_style: None,
     };
     for _ in 0..10 {
         deep = IrBlock::ListItem {
@@ -361,6 +364,7 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
             children: vec![deep],
             format: Default::default(),
             marker: Default::default(),
+            paragraph_style: None,
         };
     }
     let ir = ProseIr {
@@ -374,6 +378,7 @@ fn an_approximation_the_writer_emits_is_in_the_report() {
                 children: Vec::new(),
                 format: Default::default(),
                 marker: Default::default(),
+                paragraph_style: None,
             },
             IrBlock::Table {
                 columns: Vec::new(),
