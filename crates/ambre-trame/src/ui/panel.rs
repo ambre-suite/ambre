@@ -62,7 +62,7 @@ pub const WRAP: StaticKey<Properties> = StaticKey::new("trame.cell.wrap");
 pub const FROZEN_ROWS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_rows");
 /// The columns that stay in view.
 pub const FROZEN_COLS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_cols");
-/// The link of a cell (`TRAME-UI-244`).
+/// The link of a cell (`TRAME-UI-247`).
 pub const LINK: StaticKey<Properties> = StaticKey::new("trame.cell.link");
 /// The name of the active sheet.
 pub const SHEET_NAME: StaticKey<Properties> = StaticKey::new("trame.sheet.name");
@@ -577,7 +577,7 @@ pub fn shown_h_align(
 }
 
 /// What the link field of the panel writes for the text typed in it
-/// (`TRAME-UI-244`). A blank field takes the link off. A web address, the one
+/// (`TRAME-UI-247`). A blank field takes the link off. A web address, the one
 /// form the host opens, sets it. Any other text is refused, and the field
 /// keeps it with the reason.
 ///

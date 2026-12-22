@@ -327,7 +327,7 @@ const LINKS: [MenuLink; 4] = [
     MenuLink::Unopenable,
 ];
 
-/// `TRAME-UI-245`: the cell menu opens a link the host opens, and removes a
+/// `TRAME-UI-248`: the cell menu opens a link the host opens, and removes a
 /// link the cell stores. A header menu offers neither, and a cell with no
 /// link adds no row.
 #[test]

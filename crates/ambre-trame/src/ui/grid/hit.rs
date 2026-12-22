@@ -36,11 +36,11 @@ pub struct MenuScope {
     /// Where a key opened the menu, on the canvas.
     pub keyed: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,
     /// What the link of the active cell offers, on a cell menu
-    /// (`TRAME-UI-245`).
+    /// (`TRAME-UI-248`).
     pub link: MenuLink,
 }
 
-/// What the context menu of a cell offers for its link (`TRAME-UI-245`).
+/// What the context menu of a cell offers for its link (`TRAME-UI-248`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum MenuLink {
     /// The cell links nowhere: the menu offers nothing.

@@ -53,7 +53,7 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "export" => icondata::LuArrowDownToLine,
         // The sum glyph of the mockup's creation bar.
         "function-variant" => icondata::LuSigma,
-        // The link of a cell: follow it, or take it off (`TRAME-UI-245`).
+        // The link of a cell: follow it, or take it off (`TRAME-UI-248`).
         "open-in-new" => icondata::LuExternalLink,
         "link-off" => icondata::LuUnlink,
         // The `+` of the tab strip, which Add a sheet shares.

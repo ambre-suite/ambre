@@ -124,7 +124,7 @@ pub struct StyleState {
     /// beside `Currency` (`CHROME-381`).
     pub currency: RwSignal<&'static str>,
     /// The link the active cell stores, which the link field of the panel
-    /// shows (`TRAME-UI-244`).
+    /// shows (`TRAME-UI-247`).
     pub link: RwSignal<Option<ambre_core::LinkUrl>>,
 }
 

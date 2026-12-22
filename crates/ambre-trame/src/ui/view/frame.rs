@@ -519,7 +519,7 @@ impl TrameView {
             && let Some(url) = self.link_of(self.state.selection.anchor)
         {
             // The menu entry follows the link a press with the modifier
-            // follows, which a touch screen cannot press (`TRAME-UI-245`).
+            // follows, which a touch screen cannot press (`TRAME-UI-248`).
             self.follow_link(url);
         }
     }

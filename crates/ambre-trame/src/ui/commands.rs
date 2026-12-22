@@ -148,7 +148,7 @@ commands! {
     // flips the grouping the active cell shows (`TRAME-331`).
     GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), "Group thousands", "S\u{e9}parer les milliers", Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
     // The link of the active cell, from its context menu: a touch screen
-    // has no modifier to follow it with (`TRAME-UI-245`).
+    // has no modifier to follow it with (`TRAME-UI-248`).
     OPEN_LINK = StaticKey::<Commands>::new("trame.link.open"), "Open link", "Ouvrir le lien", Some(StaticKey::<Icons>::new("open-in-new")), &[], LINK, ContextMenu;
     REMOVE_LINK = StaticKey::<Commands>::new("trame.link.remove"), "Remove link", "Supprimer le lien", Some(StaticKey::<Icons>::new("link-off")), &[], LINK, ContextMenu;
     // Last, so the palette keeps the rows of the mockup on top. The chord
@@ -374,7 +374,7 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter, link: MenuLink) -> V
         CtxScope::Cell => {
             group(&mut rows, CLIPBOARD_GROUP);
             rows.push(MenuRow::Separator);
-            // The link of the cell, when it has one (`TRAME-UI-245`).
+            // The link of the cell, when it has one (`TRAME-UI-248`).
             if link.opens() {
                 group(&mut rows, &[OPEN_LINK]);
             }

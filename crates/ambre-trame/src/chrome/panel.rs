@@ -51,7 +51,7 @@ pub struct TramePanelSignals {
     /// The style patch sink.
     pub on_style: Callback<StylePatch>,
     /// The link sink: the link of the active cell, or `None` to take it off
-    /// (`TRAME-UI-244`).
+    /// (`TRAME-UI-247`).
     pub on_link: Callback<Option<ambre_core::LinkUrl>>,
     /// The reference of the selection and the cells it spans, which the
     /// header names and counts.
@@ -670,7 +670,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 </span>
             </Field>
             // The link of the active cell, a field as the link of Prose's
-            // format bar is (`TRAME-UI-244`). An address the host opens not
+            // format bar is (`TRAME-UI-247`). An address the host opens not
             // keeps its reason on the field and writes nothing.
             <Field label=title(panel::LINK)>
                 <input

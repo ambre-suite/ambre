@@ -115,7 +115,7 @@ impl CommandHandler for TrameHandler {
             // The grid opens the editor on the active cell, seeded with the
             // sign a formula starts with (`CHROME-181`).
             // The view knows the link of the active cell, and hands it to the
-            // host opener (`TRAME-UI-245`).
+            // host opener (`TRAME-UI-248`).
             ZOOM_TO_SELECTION | INSERT_FUNCTION | OPEN_LINK => {
                 self.view_cmd.set(Some(id));
                 return Vec::new();

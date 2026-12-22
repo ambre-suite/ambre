@@ -1,4 +1,4 @@
-//! The link a cell makes, and its follow (`TRAME-UI-238` to `TRAME-UI-242`).
+//! The link a cell makes, and its follow (`TRAME-UI-216` to `TRAME-UI-220`).
 //!
 //! A cell that stores a web address as its link, or shows one, is a link.
 //! The view never opens it: it hands the address to the host, whose one
@@ -18,7 +18,7 @@ impl TrameView {
     /// the text it shows when that text is a web address. A covered cell of a
     /// merged block reads its master, which carries the block's text and
     /// link. The rule is the host's, so what reads as a link is what the host
-    /// opens (`TRAME-UI-238`).
+    /// opens (`TRAME-UI-216`).
     pub(super) fn link_of(&self, pos: CellPos) -> Option<ambre_core::LinkUrl> {
         let read = |cell: &crate::ui::grid::CellData| {
             if let Some(link) = cell
@@ -43,7 +43,7 @@ impl TrameView {
     }
 
     /// What the context menu offers for the link of the active cell
-    /// (`TRAME-UI-245`). It opens a web address, and removes a stored link. The shell alone opens a menu.
+    /// (`TRAME-UI-248`). It opens a web address, and removes a stored link. The shell alone opens a menu.
     #[cfg(any(target_arch = "wasm32", test))]
     pub(super) fn menu_link(&self) -> crate::ui::grid::MenuLink {
         use crate::ui::grid::MenuLink;
@@ -66,7 +66,7 @@ impl TrameView {
     }
 
     /// Hand `url` to the shell, which opens it in a fresh tab through the
-    /// host's one opener (`TRAME-UI-239`). The view reaches no address itself
+    /// host's one opener (`TRAME-UI-217`). The view reaches no address itself
     /// (`UI-THREAD-052`).
     #[cfg(target_arch = "wasm32")]
     pub(super) fn follow_link(&self, url: ambre_core::LinkUrl) {
@@ -86,7 +86,7 @@ impl TrameView {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 thread_local! {
-    /// Each address the host stub was handed, in order (`TRAME-UI-239`).
+    /// Each address the host stub was handed, in order (`TRAME-UI-217`).
     pub(super) static FOLLOWED: std::cell::RefCell<Vec<ambre_core::LinkUrl>> =
         const { std::cell::RefCell::new(Vec::new()) };
 }

@@ -6,7 +6,7 @@
 > sheet. The cell still reads "Q3 report", and the address stays behind it.
 
 A cell keeps its text and its link apart, as a spreadsheet does. A cell whose text is itself a web
-address is a link too, with nothing stored (`TRAME-UI-238`).
+address is a link too, with nothing stored (`TRAME-UI-216`).
 
 ---
 
@@ -40,9 +40,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-243` | `OBS` | A link a peer set MUST show on its cell without a reload. | this spec section 3 | `ambre_trame::logic::links::tests::a_peer_takes_a_link_and_repaints_its_cell` -- the peer reads the link and repaints the cell | none | verified |
-| `TRAME-UI-244` | `OBS` | The context panel MUST show the link of the active cell in a field, which writes a web address or a blank alone. | this spec section 4 | `ambre_trame::ui::panel::tests::the_link_field_writes_a_web_address_or_a_blank_alone` -- a web address sets, a blank removes, and any other text is refused with its reason; type-level -- the field reads the link of the active cell from the `StyleApplied` mirror alone | none | verified |
-| `TRAME-UI-245` | `OBS` | The context menu of a cell MUST offer to open its link when the host opens it, and to remove the link the cell stores. | this spec section 4; `UI-THREAD-017` | `ambre_trame::ui::commands::tests::the_cell_menu_offers_what_the_link_of_its_cell_allows` -- each state of the link adds its entries to the cell menu alone; `ambre_trame::ui::view::view_tests::a_stored_link_follows_from_the_press_and_from_the_menu` -- the view reads the state, and the entry follows the link | none | verified |
+| `TRAME-UI-246` | `OBS` | A link a peer set MUST show on its cell without a reload. | this spec section 3 | `ambre_trame::logic::links::tests::a_peer_takes_a_link_and_repaints_its_cell` -- the peer reads the link and repaints the cell | none | verified |
+| `TRAME-UI-247` | `OBS` | The context panel MUST show the link of the active cell in a field, which writes a web address or a blank alone. | this spec section 4 | `ambre_trame::ui::panel::tests::the_link_field_writes_a_web_address_or_a_blank_alone` -- a web address sets, a blank removes, and any other text is refused with its reason; type-level -- the field reads the link of the active cell from the `StyleApplied` mirror alone | none | verified |
+| `TRAME-UI-248` | `OBS` | The context menu of a cell MUST offer to open its link when the host opens it, and to remove the link the cell stores. | this spec section 4; `UI-THREAD-017` | `ambre_trame::ui::commands::tests::the_cell_menu_offers_what_the_link_of_its_cell_allows` -- each state of the link adds its entries to the cell menu alone; `ambre_trame::ui::view::view_tests::a_stored_link_follows_from_the_press_and_from_the_menu` -- the view reads the state, and the entry follows the link | none | verified |
 
 * **Budget.** none of its own. A window read reaches the link map once, and a cell with no link
   costs one lookup.
@@ -58,7 +58,7 @@ status values are normative in `ambre-spec-template.md`.
 | Alice does | Bob does | The document holds | Each user sees | Test |
 |---|---|---|---|---|
 | links B2 to an address | links B2 to another at the same moment | one of the two addresses | the same link on B2 (`TRAME-FEAT-098`) | `logic::links::tests::two_peers_linking_one_cell_converge` |
-| links B2 | reads the sheet | the address under the key of B2 | B2 underlined, a link he can open (`TRAME-UI-243`) | `logic::links::tests::a_peer_takes_a_link_and_repaints_its_cell` |
+| links B2 | reads the sheet | the address under the key of B2 | B2 underlined, a link he can open (`TRAME-UI-246`) | `logic::links::tests::a_peer_takes_a_link_and_repaints_its_cell` |
 | inserts a row above B2 | reads the sheet | the link under the unchanged key | the link on B3, with its text (`TRAME-FEAT-095`) | `logic::links::tests::a_link_follows_its_cell_and_goes_with_its_row` |
 
 ---
@@ -76,7 +76,7 @@ writer's address whole (`TRAME-FEAT-098`).
 
 **An address is untrusted.** A peer may write any text as an address. The document keeps it for an
 export to carry. The view draws and follows a web address alone, by the host's own rule
-(`UI-THREAD-017`): any other address is only offered for removal (`TRAME-UI-245`).
+(`UI-THREAD-017`): any other address is only offered for removal (`TRAME-UI-248`).
 
 **Command** (`ambre_trame::message`): `SetCellLink { link }` on the active cell, `None` to remove.
 **Reply:** a `StyleApplied` that carries the link of the active cell, which the panel field shows.
@@ -91,7 +91,7 @@ export to carry. The view draws and follows a web address alone, by the host's o
 5. commit once, so the gesture is one undo step (`TRAME-FEAT-099`), and repaint the cell.
 
 **When the view hears of a link.** Each window answer carries the link of every cell. A peer's link
-repaints the cells it reached, as a peer's style does (`TRAME-UI-243`).
+repaints the cells it reached, as a peer's style does (`TRAME-UI-246`).
 
 **Code:** `ambre_trame::logic::links` holds the command and the read. `ambre_trame::ui::view::link`
 reads the link a cell makes, and the panel field is in `ambre_trame::chrome::panel`.
@@ -102,16 +102,16 @@ reads the link a cell makes, and the panel field is in `ambre_trame::chrome::pan
 
 | Trigger | Behaviour |
 |---|---|
-| the Link field of the panel's Cell section, then Enter or a move away | sets the link of the active cell, or removes it when blank (`TRAME-UI-244`) |
-| Open link, in the context menu of a cell whose link the host opens | the host opens the address in a new tab (`TRAME-UI-245`) |
+| the Link field of the panel's Cell section, then Enter or a move away | sets the link of the active cell, or removes it when blank (`TRAME-UI-247`) |
+| Open link, in the context menu of a cell whose link the host opens | the host opens the address in a new tab (`TRAME-UI-248`) |
 | Remove link, in the context menu of a cell that stores a link | removes it, and keeps the text (`TRAME-FEAT-102`) |
-| a press on the cell with `Ctrl` or `Cmd` | follows the link (`TRAME-UI-239`) |
+| a press on the cell with `Ctrl` or `Cmd` | follows the link (`TRAME-UI-217`) |
 
 **Touch.** A touch screen has no modifier. A long press opens the context menu, whose Open link
 follows the link.
 
 **The field** shows the address the active cell stores. Text that is no web address keeps the field
-marked invalid with its reason, and writes nothing (`TRAME-UI-244`).
+marked invalid with its reason, and writes nothing (`TRAME-UI-247`).
 
 ---
 

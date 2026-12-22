@@ -421,7 +421,7 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
     );
 }
 
-/// `TRAME-UI-244`: the link field writes a web address, takes the link off
+/// `TRAME-UI-247`: the link field writes a web address, takes the link off
 /// when blank, and refuses any other text with a reason.
 #[test]
 fn the_link_field_writes_a_web_address_or_a_blank_alone() {

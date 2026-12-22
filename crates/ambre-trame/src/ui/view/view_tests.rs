@@ -2869,7 +2869,7 @@ impl Rig {
     }
 }
 
-/// `TRAME-UI-239`, `TRAME-UI-242`: a press with the modifier on a cell that
+/// `TRAME-UI-217`, `TRAME-UI-220`: a press with the modifier on a cell that
 /// shows a web address hands that address to the shell. The selection stays
 /// as it was, and nothing reaches the Logic thread.
 #[test]
@@ -2891,7 +2891,7 @@ fn a_press_with_the_modifier_on_a_link_hands_its_address_over_and_moves_nothing(
     assert!(!writes(&rig.sent()));
 }
 
-/// `TRAME-UI-241`: a cell that shows no web address follows nothing, so the
+/// `TRAME-UI-219`: a cell that shows no web address follows nothing, so the
 /// modifier adds it as a second rectangle, as it adds any cell.
 #[test]
 fn a_press_with_the_modifier_on_a_cell_that_is_no_link_adds_it() {
@@ -2918,7 +2918,7 @@ fn a_press_with_the_modifier_on_a_cell_that_is_no_link_adds_it() {
     assert!(rig.followed().is_empty());
 }
 
-/// `TRAME-UI-240`: the pointer shows the link cursor over a link cell, a
+/// `TRAME-UI-218`: the pointer shows the link cursor over a link cell, a
 /// covered cell of a merged link included. Any other cell shows the default
 /// cursor.
 #[test]
@@ -2948,7 +2948,7 @@ fn the_pointer_shows_the_link_cursor_over_a_link_alone() {
     assert_eq!(hover(&mut rig, (1, 2)), GridCursor::Pointer);
 }
 
-/// `TRAME-UI-239`, `TRAME-UI-245`: a cell that stores a link follows it,
+/// `TRAME-UI-217`, `TRAME-UI-248`: a cell that stores a link follows it,
 /// whatever its text shows. The menu entry follows the link of the active
 /// cell, as the press with the modifier does, and the menu offers what the
 /// link allows.

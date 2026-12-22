@@ -9,7 +9,7 @@
 //!
 //! Nothing checks an address when a peer writes it. An address that is no
 //! web address stays in the document, for an export to carry. The view
-//! neither draws nor follows it (`TRAME-UI-238`).
+//! neither draws nor follows it (`TRAME-UI-216`).
 
 use ambre_core::LinkUrl;
 use loro::LoroValue;

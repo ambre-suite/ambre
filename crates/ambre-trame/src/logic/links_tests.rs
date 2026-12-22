@@ -165,7 +165,7 @@ fn a_merged_block_keeps_its_link_on_its_master() {
     assert_eq!(stored(&mut state, 1, 1), None, "a covered cell shows none");
 }
 
-/// `TRAME-UI-243`: a peer that takes the delta shows the link, and the
+/// `TRAME-UI-246`: a peer that takes the delta shows the link, and the
 /// cell it repaints is the one that changed.
 #[test]
 fn a_peer_takes_a_link_and_repaints_its_cell() {
