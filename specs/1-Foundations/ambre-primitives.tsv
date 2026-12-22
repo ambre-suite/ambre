@@ -2393,6 +2393,7 @@ ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | FollowChip(na
 ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | FollowAgain(name) | param | Signal<Option<String>>	free-text	the display name of the presenter, as the member list holds it
 ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | follow_offer(name) | param | Option<String>	free-text	the display name of the presenter, as the member list holds it
 ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | IDLE_CLASS | const | &str	generic	CSS class text
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | LASER_CLASS | const | &str	generic	CSS class text
 ambre-toile | src/ui/presenter.rs | crate::ui::presenter | BarShown::is_shown() | ret | bool	generic	predicate result
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64() | ret | f64	generic	the interpolation a + (b - a) * t over any f64 pair: a coordinate or a colour channel by caller
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64(a) | param | f64	generic	the start value of the interpolation: a coordinate or a colour channel by caller

@@ -1137,6 +1137,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 deck=toile_deck.view
                 on_intent=on_present_intent
                 open=Callback::new(|()| crate::host::open_presenter_window())
+                on_blocked=Callback::new(move |()| {
+                    toasts.warning(ambre_chrome::commands::tr!(
+                        "The browser blocked the presenter view. Allow pop-ups for this site, then press S.",
+                        "Le navigateur a bloqu\u{e9} la vue pr\u{e9}sentateur. Autorisez les fen\u{ea}tres surgissantes pour ce site, puis appuyez sur S."
+                    ));
+                })
             />
             // On a phone held upright the show is the presenter's remote.
             <toile_chrome::PresenterRemote

@@ -89,6 +89,9 @@ pub fn PresenterView(
     /// The host's opener of the empty window (`UI-THREAD-052`). `None`
     /// when the browser refused it.
     open: Callback<(), Option<web_sys::Window>>,
+    /// Runs when the browser refused the window, so the page says so. The
+    /// show goes on in this window.
+    on_blocked: Callback<()>,
 ) -> impl IntoView {
     let opened = StoredValue::new_local(None::<Opened>);
     Effect::new(move |_| {
@@ -101,6 +104,7 @@ pub fn PresenterView(
             if made.is_none() {
                 // A blocked popup leaves the show on this screen.
                 state.set(PanelState::Closed);
+                on_blocked.run(());
             }
             opened.set_value(made);
         } else if !wanted && is_open {

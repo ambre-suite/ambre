@@ -11327,6 +11327,10 @@ body.ambre-show-idle,
 body.ambre-show-idle * {
     cursor: none !important;
 }
+/* The laser's dot is the pointer over the slide (`TOILE-UI-482`). */
+body.ambre-show-laser canvas {
+    cursor: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
     .ambre-presenter-panel {
         transition: none;

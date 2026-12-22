@@ -270,3 +270,34 @@ fn a_reset_forgets_every_open_state() {
     show.reset();
     assert_eq!(show, ShowState::default());
 }
+
+/// `TOILE-UI-478`: in the grid `Up` and `Down` move one row, and `Left` and
+/// `Right` one slide. A short last row takes its last slide.
+#[test]
+fn the_grid_steps_a_row_up_and_down() {
+    let mut show = ShowState::default();
+    show.set_grid_row(Len::<Slide>::of(3));
+    let now = at(1, 8);
+    press(&mut show, Key::Char(KeyChar::G), now);
+    press(&mut show, Key::ArrowDown, now);
+    assert_eq!(show.grid(), Some(Pos::<Slide>::new(4)), "one row down");
+    press(&mut show, Key::ArrowDown, now);
+    assert_eq!(show.grid(), Some(Pos::<Slide>::new(7)), "one more row down");
+    press(&mut show, Key::ArrowDown, now);
+    assert_eq!(
+        show.grid(),
+        Some(Pos::<Slide>::new(7)),
+        "the last row stays"
+    );
+    press(&mut show, Key::ArrowUp, now);
+    assert_eq!(show.grid(), Some(Pos::<Slide>::new(4)), "one row up");
+    press(&mut show, Key::ArrowUp, now);
+    press(&mut show, Key::ArrowUp, now);
+    assert_eq!(
+        show.grid(),
+        Some(Pos::<Slide>::new(1)),
+        "the first row stays"
+    );
+    press(&mut show, Key::ArrowLeft, now);
+    assert_eq!(show.grid(), Some(Pos::<Slide>::new(0)), "one slide back");
+}

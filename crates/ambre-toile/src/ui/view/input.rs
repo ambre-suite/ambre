@@ -469,6 +469,8 @@ impl ToileView {
     /// takes never reaches the board; a key it leaves goes to the keymap.
     pub(super) fn show_key(&mut self, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
         let had_grid = self.show.bar().grid;
+        let row = crate::ui::stage::grid_row(self.cam.size, self.show_at.count());
+        self.show.set_grid_row(row);
         let action = self.show.key(key, mods, self.show_at);
         let consumed = self.run_show_action(action);
         self.sync_grid_viewport(had_grid);

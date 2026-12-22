@@ -110,6 +110,18 @@ pub const GRID_CURSOR: Color = Color::from_rgba8(236, 138, 60, 255);
 /// The ring around the slide on screen, when the cursor is elsewhere.
 pub const GRID_ACTIVE: Color = Color::from_rgba8(243, 239, 232, 140);
 
+/// How many slides one row of the grid holds on a screen of `size`: as many
+/// cells as fit, and at least one (`TOILE-UI-478`).
+pub fn grid_row(size: Size, count: Len<Slide>) -> Len<Slide> {
+    let pad = f64::from(GRID_PAD.get());
+    let gap = f64::from(GRID_GAP.get());
+    let min = f64::from(GRID_MIN_CELL.get());
+    let usable = (size.width - 2.0 * pad).max(1.0);
+    // A few dozen columns at most: the float holds the count exactly.
+    let fit = ((usable + gap) / (min + gap)).floor().max(1.0) as usize;
+    Len::<Slide>::of(fit.min(count.to_usize()).max(1))
+}
+
 /// The cells of the slide grid on a screen of `size`, one per slide in show
 /// order, in screen space (`TOILE-UI-478`). Each holds a 16:9 box. The
 /// columns are as many as fit, and the rows scroll so the cursor's row shows.
@@ -120,10 +132,8 @@ pub fn grid_cells(size: Size, count: Len<Slide>, cursor: Pos<Slide>) -> Vec<Rect
     }
     let pad = f64::from(GRID_PAD.get());
     let gap = f64::from(GRID_GAP.get());
-    let min = f64::from(GRID_MIN_CELL.get());
     let usable = (size.width - 2.0 * pad).max(1.0);
-    // A few dozen columns at most: the float holds the count exactly.
-    let cols = (((usable + gap) / (min + gap)).floor().max(1.0) as usize).clamp(1, n);
+    let cols = grid_row(size, count).to_usize().max(1);
     let w = ((usable - gap * (cols - 1) as f64) / cols as f64).max(1.0);
     let h = w * 9.0 / 16.0;
     let rows_fit = (((size.height - 2.0 * pad + gap) / (h + gap))

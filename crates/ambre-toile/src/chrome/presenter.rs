@@ -35,6 +35,10 @@ use wasm_bindgen::closure::Closure;
 /// (`TOILE-UI-471`).
 const IDLE_CLASS: &str = "ambre-show-idle";
 
+/// The class on the body while the laser is on (`TOILE-UI-482`). The red dot
+/// is the pointer over the slide, so the system cursor hides there.
+const LASER_CLASS: &str = "ambre-show-laser";
+
 /// The control bar of the show. `open` is driven by `PresentModeChanged`;
 /// `slide` drives the counter; `notes` is re-seeded on every slide change.
 /// `broadcasting` is the Live switch. `on_intent` emits navigation, note edits
@@ -146,6 +150,19 @@ pub fn PresenterPanel(
         }
     });
 
+    // The laser's dot stands in for the cursor over the slide.
+    Effect::new(move |_| {
+        let laser = open.get().is_presenting() && show_bar.get().laser == Laser::On;
+        if let Some(body) = document().body() {
+            let classes = body.class_list();
+            let _ = if laser {
+                classes.add_1(LASER_CLASS)
+            } else {
+                classes.remove_1(LASER_CLASS)
+            };
+        }
+    });
+
     let on_move = window_event_listener(leptos::ev::pointermove, move |ev| {
         if !open.get_untracked().is_presenting() {
             return;
@@ -193,7 +210,7 @@ pub fn PresenterPanel(
             t.clear();
         }
         if let Some(body) = document().body() {
-            let _ = body.class_list().remove_1(IDLE_CLASS);
+            let _ = body.class_list().remove_2(IDLE_CLASS, LASER_CLASS);
         }
     });
 

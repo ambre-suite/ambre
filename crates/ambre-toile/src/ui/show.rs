@@ -126,9 +126,17 @@ pub struct ShowState {
     grid: Option<Pos<Slide>>,
     blank: Option<Blank>,
     laser: Laser,
+    /// The slides in one row of the grid, which `Up` and `Down` step by. The
+    /// view sets it from the screen; zero reads as one.
+    grid_row: Len<Slide>,
 }
 
 impl ShowState {
+    /// Set how many slides one row of the grid holds (`TOILE-UI-478`).
+    pub fn set_grid_row(&mut self, row: Len<Slide>) {
+        self.grid_row = row;
+    }
+
     /// The slide number typed so far, `None` when no digit is pending.
     pub fn typed(&self) -> Option<Len<Slide>> {
         self.typed
@@ -266,9 +274,16 @@ impl ShowState {
     /// A key while the grid is open: the arrows and the two ends move its
     /// cursor, `Enter` and `Space` pick, `G` and `Escape` close it.
     fn grid_key(&mut self, key: Key, cursor: Pos<Slide>, count: Len<Slide>) -> ShowAction {
+        let row = if self.grid_row.is_zero() {
+            Len::<Slide>::ONE
+        } else {
+            self.grid_row
+        };
         let moved = match key {
-            Key::ArrowRight | Key::ArrowDown => cursor.next().within(count),
-            Key::ArrowLeft | Key::ArrowUp => cursor.prev().unwrap_or(Pos::<Slide>::ZERO),
+            Key::ArrowRight => cursor.next().within(count),
+            Key::ArrowLeft => cursor.prev().unwrap_or(Pos::<Slide>::ZERO),
+            Key::ArrowUp => cursor.checked_sub(row).unwrap_or(cursor),
+            Key::ArrowDown => row_below(cursor, row, count),
             Key::Home => Pos::<Slide>::ZERO,
             Key::End => count.last().unwrap_or(Pos::<Slide>::ZERO),
             Key::Enter | Key::Space => return self.pick(cursor, count),
@@ -280,6 +295,21 @@ impl ShowState {
         };
         self.grid = Some(moved);
         ShowAction::Changed
+    }
+}
+
+/// The slide one row below `cursor` in a grid of `row` slides per row. A
+/// short last row takes its last slide, and the last row stays put.
+fn row_below(cursor: Pos<Slide>, row: Len<Slide>, count: Len<Slide>) -> Pos<Slide> {
+    let below = Pos::<Slide>::new(cursor.get().saturating_add(row.get()));
+    if below.get() < count.get() {
+        return below;
+    }
+    let last = count.last().unwrap_or(Pos::<Slide>::ZERO);
+    if last.get() / row.get() > cursor.get() / row.get() {
+        last
+    } else {
+        cursor
     }
 }
 

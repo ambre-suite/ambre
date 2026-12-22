@@ -86,6 +86,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-FEAT-085` | `FRAME` | A broadcast from a peer this viewer does not follow MUST change nothing. | this spec section 3 | `ambre_toile::logic::convergence_tests::non_follower_ignores_broadcast`; `ambre_toile::logic::convergence_tests::following_other_peer_ignores_broadcast` | none | verified |
 | `TOILE-UI-484` | `POST` | Follow in the header MUST enter the show on the presenter's slide, following that presenter. | this spec section 4 | `ambre_toile::logic::convergence_tests::follow_from_outside_the_show_enters_it_on_the_presenters_slide` -- the mode, the slide, and no broadcast of the follower's own | none | verified |
 | `TOILE-UI-488` | `POST` | The window that opened the presenter view MUST follow the presenter view's slide. | this spec section 4 | `ambre_toile::tests::chrome_effects::the_presenter_view_fills_a_window_on_the_same_show` -- wasm tier, the window mounts on this page's signals, so a slide change shows in both, and its content leaves with the show | none | verified |
+| `TOILE-UI-498` | `POST` | A refused presenter view MUST leave the show running and say so. Closing the view MUST keep the show, and ending the show MUST close the view. | this spec section 4 | `ambre_toile::tests::chrome_effects::a_blocked_presenter_view_keeps_the_show_and_says_so`; `ambre_toile::tests::chrome_effects::the_presenter_view_fills_a_window_on_the_same_show` -- wasm tier, a refusal keeps the show and runs the notice, a closed view keeps the show, and the end of the show closes the view | none | verified |
 
 ### 1.5 Broadcast this viewer's position
 
@@ -142,11 +143,11 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 | `TOILE-UI-475` | `POST` | During the show the next-slide keys MUST move one slide on, and the previous-slide keys one slide back. | this spec section 4 | `ambre_toile::ui::show::tests::the_next_and_previous_keys_step_one_slide`; `ambre_toile::ui::show::tests::a_chord_is_left_to_the_keymap`; `ambre_toile::ui::view::driver::view_tests::the_keys_of_the_show_move_the_slide` -- the commands that leave; `ambre_toile::ui::view::driver::view_tests::the_show_leaves_a_chord_to_the_keymap` | none | verified |
 | `TOILE-UI-476` | `POST` | During the show `Home` and `End` MUST move to the first and the last slide. | this spec section 4 | `ambre_toile::ui::show::tests::home_and_end_reach_the_two_ends`; `ambre_toile::ui::view::driver::view_tests::the_keys_of_the_show_move_the_slide` | none | verified |
 | `TOILE-UI-477` | `POST` | During the show digits then `Enter` MUST move to that slide, clamped to the deck. | this spec section 4 | `ambre_toile::ui::show::tests::a_typed_number_reaches_that_slide_clamped`; `ambre_toile::ui::show::tests::a_long_number_saturates`; `ambre_toile::ui::view::driver::view_tests::the_keys_of_the_show_move_the_slide` | none | verified |
-| `TOILE-UI-478` | `POST` | During the show `G` MUST open the slide grid, and a slide picked there MUST become the active slide. | this spec section 4 | `ambre_toile::ui::stage::tests::the_grid_lays_one_cell_per_slide`; `ambre_toile::ui::stage::tests::the_grid_scrolls_to_the_cursor`; `ambre_toile::ui::stage::tests::a_cell_camera_fits_the_slide_in_its_cell`; `ambre_toile::ui::view::driver::view_tests::the_grid_opens_on_g_and_a_press_picks_a_slide` -- the whole deck asked for, the cursor's ring, the pick and the close | none | verified |
+| `TOILE-UI-478` | `POST` | During the show `G` MUST open the slide grid, and a slide picked there MUST become the active slide. | this spec section 4 | `ambre_toile::ui::stage::tests::the_grid_lays_one_cell_per_slide`; `ambre_toile::ui::stage::tests::the_grid_scrolls_to_the_cursor`; `ambre_toile::ui::stage::tests::a_cell_camera_fits_the_slide_in_its_cell`; `ambre_toile::ui::view::driver::view_tests::the_grid_opens_on_g_and_a_press_picks_a_slide`; `ambre_toile::ui::show::tests::the_grid_steps_a_row_up_and_down` -- the whole deck asked for, the cursor's ring, the pick and the close | none | verified |
 | `TOILE-UI-479` | `POST` | During the show `B` and `W` MUST blank the screen, and the next key MUST bring back the same slide. | this spec section 4 | `ambre_toile::ui::show::tests::a_blank_screen_comes_back_on_any_key`; `ambre_toile::ui::stage::tests::a_blank_screen_paints_its_colour_alone`; `ambre_toile::ui::view::driver::view_tests::the_key_that_lifts_a_blank_moves_nothing` | none | verified |
 | `TOILE-UI-480` | `POST` | During the show `Escape` MUST close the grid, the blank screen or a typed number first, then end the show. | this spec section 4 | `ambre_toile::ui::show::tests::escape_closes_what_is_open_before_it_ends_the_show`; `ambre_toile::ui::view::driver::view_tests::the_keys_of_the_show_move_the_slide` -- `Escape` sends the exit | none | verified |
 | `TOILE-UI-481` | `FRAME` | During the show the wheel and a drag MUST NOT move the camera. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_show_moves_no_camera_on_the_wheel_or_a_drag` -- two wheel turns and a finger drag leave the camera | none | verified |
-| `TOILE-UI-482` | `POST` | During the show `L` MUST turn the laser on and off, and the laser MUST follow the pointer. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_laser_follows_the_pointer_and_rides_the_presence_sample` -- the board point in the sample, the dot painted, and off again | none | verified |
+| `TOILE-UI-482` | `POST` | During the show `L` MUST turn the laser on and off, and the laser MUST follow the pointer. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::the_laser_follows_the_pointer_and_rides_the_presence_sample`; `ambre_toile::tests::chrome_effects::the_laser_hides_the_system_cursor` -- the board point in the sample, the dot painted, and off again | none | verified |
 | `TOILE-UI-483` | `POST` | On a touch screen a horizontal swipe MUST move one slide, and a tap MUST show the control bar. | this spec section 4 | `ambre_toile::ui::view::driver::view_tests::a_swipe_on_the_show_steps_one_slide`; `ambre_toile::ui::show::tests::a_swipe_steps_and_a_short_touch_taps`; `ambre_toile::tests::chrome_effects::the_bar_hides_at_rest_and_wakes_in_the_lower_third` -- host and wasm tiers, a horizontal swipe steps one slide, a vertical drag nothing, and a tap wakes the bar | none | verified |
 
 * **Budget.** the transition frame under 4 ms at 500 elements, the slide-transition row of
@@ -155,7 +156,7 @@ carries a presenter's position (`features/ambre-spec-toile-presence.md section 3
 * **Boundary.** one outbound flow, and only while the presenter broadcasts: the slide index rides a
   presence sample, which `ZK-005` seals with the `DocumentKey`. The deck and the notes are
   document data like any other, sealed by `ZK-001`.
-* **Verification.** 79 `verified`, 8 `unimplemented`. What holds is the machinery, the best-covered
+* **Verification.** 80 `verified`, 8 `unimplemented`. What holds is the machinery, the best-covered
   subject of the application: convergence, playback, follow, the solver endpoints, the camera and
   both panels. The presenter relay and the board locked while it presents hold too. What is loose is
   the show as the audience and the presenter see it: the rows that the slide show Story lands.
@@ -329,10 +330,13 @@ that moves a follower ends the follow, and the chip offers it again (`TOILE-FEAT
 (`TOILE-UI-487`). Two buttons size the notes (`TOILE-UI-489`). It shows the elapsed time with pause
 and reset, the clock and the slide strip. It draws both slides as the show paints them (`TOILE-UI-495`).
 
-This thread opens the window and mounts its content on the
-signals of the show. So the window that opened it plays the same show, with no transport at all
-(`TOILE-UI-488`). Two windows of one account would share one presence entry, so the follow path cannot
-link them.
+The opener's thread opens the window from the user's gesture, and mounts its content on the signals of the
+show. So the window that opened it plays the same show, with no transport at all (`TOILE-UI-488`). The
+presenter view is a view of the opener's client, not a second client: `ARCH-011` is untouched. Two windows
+of one account would share one presence entry, so the follow path could not link them anyway.
+
+A browser that refuses the window leaves the show on this screen, and a notice says so. Closing the
+presenter view keeps the show; ending the show closes the view (`TOILE-UI-498`).
 
 **The phone is a screen or a remote.** Held sideways, it shows the slide, and a hint names the swipe and
 the tap until the first touch (`TOILE-UI-497`). Held upright, it is the presenter's remote: the notes, the

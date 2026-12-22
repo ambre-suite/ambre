@@ -175,6 +175,40 @@ async fn the_bar_hides_at_rest_and_wakes_in_the_lower_third() {
     root.remove();
 }
 
+/// `TOILE-UI-482`: while the laser is on, the system cursor hides over the
+/// slide, since the red dot is the pointer.
+#[wasm_bindgen_test]
+async fn the_laser_hides_the_system_cursor() {
+    use ambre_toile::chrome::{Laser, ShowBar};
+    let show_bar = RwSignal::new(ShowBar::default());
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterPanel
+                open=RwSignal::new(PresentMode::Presenting)
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::ONE))
+                notes=RwSignal::new(String::new())
+                broadcasting=RwSignal::new(Broadcast::Private)
+                show_bar=show_bar
+                show_intent=RwSignal::new(None)
+                motion=RwSignal::new(Default::default())
+                presenter_view=RwSignal::new(ambre_toile::ui::PanelState::Closed)
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    let body = document().body().unwrap();
+    let laser = || body.class_list().contains("ambre-show-laser");
+    leptos::task::tick().await;
+    assert!(!laser());
+    show_bar.update(|b| b.laser = Laser::On);
+    leptos::task::tick().await;
+    assert!(laser(), "the dot is the pointer");
+    show_bar.update(|b| b.laser = Laser::Off);
+    leptos::task::tick().await;
+    assert!(!laser());
+    root.remove();
+}
+
 /// The notes stay hidden until the presenter asks for them, so the audience
 /// never reads them unasked.
 #[wasm_bindgen_test]
@@ -399,9 +433,10 @@ async fn the_presenter_view_shows_the_slide_the_next_and_the_notes() {
     root.remove();
 }
 
-/// `TOILE-UI-488`: the presenter view mounts in the window the host opens,
-/// on the signals of this page. A slide change shows in both windows, and
-/// the content leaves with the show. A frame stands in for the window.
+/// `TOILE-UI-488`, `TOILE-UI-498`: the presenter view mounts in the window
+/// the host opens, on the signals of this page. A slide change shows in both
+/// windows. Closing the view keeps the show, and ending the show closes it.
+/// A frame stands in for the window.
 #[wasm_bindgen_test]
 async fn the_presenter_view_fills_a_window_on_the_same_show() {
     let frame: web_sys::HtmlIFrameElement = web_sys::window()
@@ -435,6 +470,7 @@ async fn the_presenter_view_fills_a_window_on_the_same_show() {
                 deck=RwSignal::new(DeckView::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
                 open=Callback::new(move |()| Some(given.clone()))
+                on_blocked=Callback::new(|()| {})
             />
         }
     });
@@ -455,12 +491,56 @@ async fn the_presenter_view_fills_a_window_on_the_same_show() {
     leptos::task::tick().await;
     assert_eq!(count().as_deref(), Some("3 / 3"), "one show, two windows");
 
+    // Closing the presenter view keeps the show (`TOILE-UI-498`).
+    let gone = web_sys::Event::new("pagehide").unwrap();
+    child.dispatch_event(&gone).unwrap();
+    leptos::task::tick().await;
+    assert!(!state.get_untracked().is_open());
+    assert!(present.get_untracked().is_presenting(), "the show goes on");
+    assert_eq!(count(), None);
+    state.set(ambre_toile::ui::PanelState::Open);
+    leptos::task::tick().await;
+    assert_eq!(count().as_deref(), Some("3 / 3"), "it opens again");
+
+    // Ending the show closes it.
     present.set(PresentMode::Editing);
     leptos::task::tick().await;
     assert_eq!(count(), None, "the content leaves with the show");
     assert!(!state.get_untracked().is_open());
     root.remove();
     frame.remove();
+}
+
+/// `TOILE-UI-498`: a window the browser refuses leaves the show on this
+/// screen and says so. Closing the presenter view keeps the show.
+#[wasm_bindgen_test]
+async fn a_blocked_presenter_view_keeps_the_show_and_says_so() {
+    let state = RwSignal::new(ambre_toile::ui::PanelState::Open);
+    let present = RwSignal::new(PresentMode::Presenting);
+    let told = RwSignal::new(0_u8);
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterView
+                state=state
+                present=present
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
+                notes=RwSignal::new(String::new())
+                deck=RwSignal::new(DeckView::default())
+                on_intent=Callback::new(|_: PresenterIntent| {})
+                open=Callback::new(|()| None)
+                on_blocked=Callback::new(move |()| told.update(|n| *n += 1))
+            />
+        }
+    });
+    leptos::task::tick().await;
+    assert_eq!(
+        told.get_untracked(),
+        1,
+        "the page says the window was refused"
+    );
+    assert!(!state.get_untracked().is_open());
+    assert!(present.get_untracked().is_presenting(), "the show goes on");
+    root.remove();
 }
 
 /// `TOILE-UI-496`: during the show the page holds the presenter's remote,
