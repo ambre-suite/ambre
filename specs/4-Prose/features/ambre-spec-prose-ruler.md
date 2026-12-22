@@ -32,6 +32,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-379` | `OBS` | On a desktop, the page MUST start below the ruler band: no line of the page lies under it. | this spec section 3 | `ambre_canvas::theme::stylesheet_tests::the_page_starts_below_the_ruler_band`; `ambre_prose::chrome_panel::the_ruler_element_sits_on_the_column_it_was_given` -- wasm tier, the band ends where the canvas starts | none | verified |
 | `PROSE-UI-382` | `OBS` | While a key or a stop is dragged, a dashed guide MUST drop from it into the page, with its value on a badge. | this spec section 4 | `ambre_prose::tests::chrome_ui::a_press_on_the_scale_places_a_stop_of_the_picked_alignment` -- wasm tier, the guide and the badge while the pointer is down, and none after | none | verified |
 | `PROSE-UI-383` | `OBS` | A value the ruler names MUST read to 0.05 of its unit, followed by the unit. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::a_value_reads_to_five_hundredths_of_its_unit` | none | verified |
+| `PROSE-UI-413` | `OBS` | A first line set left of the left indent MUST show its key that far left of the left block. | this spec section 3; `PROSE-FEAT-310` | `ambre_prose::ui::ruler::tests::a_hanging_first_line_shows_its_key_left_of_the_block` | none | verified |
 | `PROSE-UI-346` | `OBS` | On a phone, the page MUST show no ruler, whatever the choice of its user. | this spec section 3; `PROSE-UI-307`; `PROSE-UI-299` | `ambre_app::shell::prose_phone::a_phone_page_shows_no_ruler` -- wasm tier, a ruler shown by its user in frames of 370 and 800 px under the shell stylesheet | none | verified |
 
 ### 1.2 Drag a handle
@@ -44,7 +45,9 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-228` | `POST` | A released handle MUST stay inside the content column. | this spec section 3 | `ambre_prose::ui::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
 | `PROSE-UI-229` | `POST` | A released handle MUST leave at least 36 points between the two indents. | this spec section 3, the values the owner ruled | `ambre_prose::ui::ruler::tests::a_handle_stays_inside_the_column_and_short_of_the_other` | none | verified |
 | `PROSE-UI-381` | `POST` | A released key or stop MUST sit on the nearest quarter unit of the scale. | this spec section 3, the values of the ruler | `ambre_prose::ui::ruler::tests::a_release_snaps_to_a_quarter_unit`; `::a_drag_of_any_length_writes_the_paragraph_once` | none | verified |
-| `PROSE-UI-384` | `POST` | Releasing the hanging key MUST move the left indent and leave the first line where it is, never past it. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_hanging_key_moves_the_rest_and_keeps_the_first_line` | none | verified |
+| `PROSE-UI-384` | `POST` | Releasing the hanging key MUST move the left indent and leave the first line where it is, on either side of it. | this spec section 3; `PROSE-FEAT-310` | `ambre_prose::ui::ruler::tests::the_hanging_key_moves_the_rest_and_keeps_the_first_line` -- past the first line too, which then hangs | none | verified |
+| `PROSE-UI-414` | `POST` | Releasing the first-line key left of the left indent MUST write a negative first-line indent, and no further left than the left margin. | this spec section 3; `PROSE-FEAT-310`; `PROSE-UI-228` | `ambre_prose::ui::ruler::tests::the_first_line_key_hangs_left_of_the_block_down_to_the_margin` | none | verified |
+| `PROSE-UI-415` | `POST` | Releasing the left block MUST keep a hanging first line inside the content column. | this spec section 3; `PROSE-UI-228` | `ambre_prose::ui::ruler::tests::the_left_block_keeps_a_hanging_first_line_on_the_column` | none | verified |
 | `PROSE-UI-385` | `POST` | Releasing the left block MUST move the whole paragraph, its first line with it. | this spec section 3 | `ambre_prose::ui::ruler::tests::the_left_block_moves_the_first_line_with_the_paragraph` | none | verified |
 
 ### 1.3 Place, move or remove a tab stop
@@ -77,7 +80,7 @@ status values are normative in `ambre-spec-template.md`.
   no document write happens during the gesture.
 * **Boundary.** none: the ruler reads view state and emits one command on release. It holds no key
   and opens no socket (`PROSE-UI-002`).
-* **Verification.** 29 `verified`. Host tests hold every row on the view's state: a drag of any
+* **Verification.** 32 `verified`. Host tests hold every row on the view's state: a drag of any
   length yields one command on release, and the motion writes nothing. The element has no command
   queue, so it cannot write during the gesture. The browser tier holds the placement in CSS pixels
   at three zooms (`ambre-spec-testing.md section 6`).
@@ -145,8 +148,13 @@ names the handle, the value in points, a stop pulled off, and the alignment the 
 pixel crosses back.
 
 **The keys.** The first-line key hangs from the top of the band, and the hanging key sits on the
-left block. The block moves the whole paragraph (`PROSE-UI-385`). The hanging key moves the rest
-and stops on the first line, since a hanging indent is laid out as none (`PROSE-UI-384`).
+left block. The block moves the whole paragraph (`PROSE-UI-385`), and stops where a hanging first
+line meets the left margin (`PROSE-UI-415`). The hanging key moves the rest and leaves the first
+line where it is (`PROSE-UI-384`).
+
+**A hanging first line.** A first line left of the rest hangs, as a bibliography sets it, and the
+layout draws it so (`PROSE-FEAT-310`). Its key sits left of the block (`PROSE-UI-413`). The
+first-line key drags there, down to the left margin (`PROSE-UI-414`).
 
 **The scale.** Zero is on the left margin (`PROSE-UI-376`). The unit is the one the panel reads an
 indent in (`PROSE-UI-375`). A release sits on the nearest quarter unit of the scale, whichever side
@@ -257,9 +265,6 @@ are not respecified here (`ambre-spec-chrome.md`).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **The first-line key and the hanging key stop at each other.** A hanging indent is laid out as
-  none (`PROSE-FEAT-310`), so the first line never starts left of the rest. It lands with the
-  `Hanging indents` Story (`ambre-roadmap.md` E5).
 * **A block outside the page column shows no handles.** A table cell, a header, a footer and a
   note are measured against another width than the content column. The ruler hides its handles
   there.
