@@ -6,6 +6,7 @@
 // module through the `use super::*` glob.
 
 use super::*;
+use crate::message::SheetVisibility;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
 
@@ -112,12 +113,38 @@ impl TrameState {
         }
     }
 
-    /// The sheets whose tab the strip leaves out (`TRAME-IO-015`).
+    /// The sheets whose tab the strip leaves out (`TRAME-IO-015`,
+    /// `TRAME-344`). Two peers can each hide one of the last two shown
+    /// sheets. The first tab of the order then reads shown, so the strip
+    /// keeps one tab. Every peer reads the same, and the merge writes
+    /// nothing (`TRAME-348`).
     pub(super) fn hidden_sheet_ids(&self) -> HashSet<Id<Sheet>> {
-        match self.doc.get_map(Root::HiddenSheets.as_str()).get_value() {
-            LoroValue::Map(hidden) => hidden.keys().cloned().map(Id::<Sheet>::from_text).collect(),
-            _ => HashSet::default(),
+        let mut hidden: HashSet<Id<Sheet>> =
+            match self.doc.get_map(Root::HiddenSheets.as_str()).get_value() {
+                LoroValue::Map(hidden) => {
+                    hidden.keys().cloned().map(Id::<Sheet>::from_text).collect()
+                }
+                _ => HashSet::default(),
+            };
+        if hidden.is_empty() {
+            return hidden;
         }
+        let order = self.sheet_order_ids();
+        if order.iter().all(|id| hidden.contains(id))
+            && let Some(first) = order.first()
+        {
+            hidden.remove(first);
+        }
+        hidden
+    }
+
+    /// The sheets the strip shows, in tab order. It is never empty.
+    fn shown_sheet_ids(&self) -> Vec<Id<Sheet>> {
+        let hidden = self.hidden_sheet_ids();
+        self.sheet_order_ids()
+            .into_iter()
+            .filter(|id| !hidden.contains(id))
+            .collect()
     }
 
     /// Mint a fresh, peer-scoped sheet id, `{peer:016x}_{counter:08x}`
@@ -204,21 +231,22 @@ impl TrameState {
     /// order with the active sheet flagged.
     pub(super) fn sheet_list_event(&self) -> TrameEvent {
         let mut names = self.sheet_names();
-        let hidden = self.hidden_sheet_ids();
-        let sheets = self
+        let hidden_ids = self.hidden_sheet_ids();
+        // A hidden sheet keeps its cells and its references, and the strip
+        // leaves its tab out (`TRAME-IO-015`). The tab menu names it, so it
+        // travels apart (`TRAME-UI-215`).
+        let (hidden, sheets): (Vec<SheetTab>, Vec<SheetTab>) = self
             .sheet_order_ids()
             .into_iter()
-            // A hidden sheet keeps its cells and its references, and the
-            // strip leaves its tab out (`TRAME-IO-015`).
-            .filter(|id| !hidden.contains(id))
             .map(|id| {
                 // A sheet whose document holds no name shows its id, verbatim.
                 let name = names.remove(&id).unwrap_or_else(|| SheetName::of_id(&id));
                 SheetTab { id, name }
             })
-            .collect();
+            .partition(|tab| hidden_ids.contains(&tab.id));
         TrameEvent::SheetList {
             sheets,
+            hidden,
             active: self.active_sheet.clone(),
             page: self.stored_page_setup(&self.active_sheet),
             frozen: self.stored_frozen_pane(&self.active_sheet),
@@ -420,6 +448,11 @@ impl TrameState {
             .doc
             .get_map(Root::Sheets.as_str())
             .delete(sheet_id.as_str());
+        // A peer may have hidden the sheet as it went (`TRAME-076`).
+        let _ = self
+            .doc
+            .get_map(Root::HiddenSheets.as_str())
+            .delete(sheet_id.as_str());
         self.drop_sheet_containers(sheet_id);
         self.doc.commit();
 
@@ -438,11 +471,12 @@ impl TrameState {
         }
     }
 
-    /// The sheet a reader lands on when the active sheet is deleted
-    /// (`TRAME-075`). It is the nearest live tab before it in `order`, else the
-    /// first live tab. `order` is the tab order the sheet was deleted from.
+    /// The sheet a reader lands on when the active sheet is deleted or hidden
+    /// (`TRAME-075`, `TRAME-346`). It is the nearest shown tab before it in
+    /// `order`, else the first shown tab. `order` is the tab order before
+    /// the change.
     fn fallback_sheet(&self, order: &[Id<Sheet>]) -> Id<Sheet> {
-        let live = self.all_sheet_ids();
+        let live = self.shown_sheet_ids();
         let pos = order
             .iter()
             .position(|id| *id == self.active_sheet)
@@ -453,15 +487,76 @@ impl TrameState {
             .rev()
             .find(|id| live.contains(id))
             .cloned()
-            .or_else(|| self.sheet_order_ids().into_iter().next())
+            .or_else(|| live.first().cloned())
             .unwrap_or_else(default_sheet)
     }
 
-    /// Leave the active sheet when a merge deleted it (`TRAME-075`). `order` is
-    /// the tab order before the merge. The caller reseeds after.
-    pub(super) fn leave_a_deleted_sheet(&mut self, order: &[Id<Sheet>]) {
-        if !self.all_sheet_ids().contains(&self.active_sheet) {
+    /// Leave the active sheet when a merge deleted it or hid it (`TRAME-075`,
+    /// `TRAME-346`). `order` is the tab order before the merge. The caller
+    /// reseeds after.
+    pub(super) fn leave_an_unshown_sheet(&mut self, order: &[Id<Sheet>]) {
+        if !self.shown_sheet_ids().contains(&self.active_sheet) {
             self.active_sheet = self.fallback_sheet(order);
+        }
+    }
+
+    /// Hide or show a sheet's tab (`TRAME-344`, `TRAME-347`). A no-op if the
+    /// id is unknown or already in that state. The tab order, the cells and
+    /// the formulas stay as they are (`TRAME-349`, `TRAME-350`).
+    pub(super) fn set_sheet_visibility(
+        &mut self,
+        sheet_id: &Id<Sheet>,
+        visibility: SheetVisibility,
+    ) -> TrameOutcome {
+        if !self.all_sheet_ids().contains(sheet_id) {
+            return TrameOutcome::display_only(vec![]);
+        }
+        let shown = self.shown_sheet_ids();
+        let is_shown = shown.contains(sheet_id);
+        let map = self.doc.get_map(Root::HiddenSheets.as_str());
+        match visibility {
+            SheetVisibility::Hidden => {
+                if !is_shown {
+                    return TrameOutcome::display_only(vec![]);
+                }
+                // A strip with no tab leaves the reader no sheet to open
+                // (`TRAME-345`).
+                if shown.len() <= 1 {
+                    return TrameOutcome::display_only(vec![TrameEvent::Error {
+                        refusal: crate::message::TrameRefusal::LastShownSheet,
+                    }]);
+                }
+                let _ = map.insert(sheet_id.as_str(), true);
+            }
+            SheetVisibility::Shown => {
+                if is_shown {
+                    return TrameOutcome::display_only(vec![]);
+                }
+                let _ = map.delete(sheet_id.as_str());
+            }
+        }
+        self.doc.commit();
+        let update = self.flush_delta();
+        let order = self.sheet_order_ids();
+        let before = self.active_sheet.clone();
+        match visibility {
+            // The reader asked for that sheet by its name (`TRAME-347`).
+            SheetVisibility::Shown => self.active_sheet = sheet_id.clone(),
+            SheetVisibility::Hidden => self.leave_an_unshown_sheet(&order),
+        }
+        let mut display = Vec::new();
+        if self.active_sheet != before {
+            display = self.reseed_active_sheet();
+            display.push(TrameEvent::DataReset);
+            display.push(self.sheet_list_event());
+            display.push(self.style_state_event());
+        } else {
+            display.push(self.sheet_list_event());
+        }
+        TrameOutcome {
+            display,
+            update,
+            ephemeral: None,
         }
     }
 
@@ -536,3 +631,8 @@ pub(super) fn sheet_ids_exhausted() -> TrameEvent {
 pub(super) fn is_formula(value: &LoroValue) -> bool {
     matches!(value, LoroValue::String(text) if text.starts_with('='))
 }
+
+/// The unit tests of hiding and showing a sheet.
+#[cfg(test)]
+#[path = "sheets_tests.rs"]
+mod tests;
