@@ -58,7 +58,7 @@ const FROZEN: &str = include_str!("../../schema/readings.txt");
 
 /// The stored paths no reader of this build reads. Each is written, kept and
 /// merged, and nothing lays out or draws it yet.
-const UNREAD: [&str; 3] = ["meta/page/orientation", "meta/pageless", "styles"];
+const UNREAD: [&str; 2] = ["meta/page/orientation", "meta/pageless"];
 
 /// One segment below a root: a map key, or a position in a list.
 #[derive(Clone)]
@@ -212,6 +212,10 @@ fn frozen_path(stored: &Stored) -> String {
     for segment in &stored.segments {
         let word = match segment {
             Segment::Key(key) => match key.split_once(':') {
+                // A style is keyed by its id, a value.
+                _ if parent.is_none() && stored.root == document::Root::Styles.as_str() => {
+                    ANY.to_owned()
+                }
                 Some((mark, id)) if Uuid::parse_str(id).is_ok() => format!("{mark}:{ANY}"),
                 _ if names_one(key) => ANY.to_owned(),
                 // A tab stop is keyed by its position, a value.
@@ -295,8 +299,50 @@ fn reading(reader: &ProseState, stored: &Stored) -> Option<String> {
         document::Root::Meta => meta_reading(reader, stored),
         document::Root::Blocks => block_reading(reader, stored),
         document::Root::Annots => annotation_reading(reader, stored),
-        document::Root::Styles => None,
+        document::Root::Styles => style_reading(reader, stored),
     }
+}
+
+/// The reading of one field of a style, through the sheet the cascade reads
+/// (`PROSE-STYLE-080`).
+fn style_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
+    use crate::logic::document::StyleKey;
+    use crate::logic::document::sheet::read_sheet;
+    let id = crate::message::StyleId::new(stored.key(0)?.to_owned());
+    let sheet = read_sheet(&reader.doc, &reader.roots);
+    let style = sheet.get(&id)?;
+    let field = stored.key(1)?;
+    let Some(key) = StyleKey::parse(field) else {
+        return Some(format!("a style setting {:?}", style.paragraph));
+    };
+    Some(match key {
+        StyleKey::Name => format!(
+            "a style named {:?}",
+            style.name.as_ref().map(|name| name.as_str())
+        ),
+        StyleKey::Kind => format!("a {:?} style", style.kind),
+        StyleKey::BasedOn => format!(
+            "a style based on {:?}",
+            style.based_on.as_ref().map(|parent| parent.as_str())
+        ),
+        StyleKey::Overrides => format!("a style in the place of {:?}", style.overrides),
+        StyleKey::Run => {
+            let mark = stored.key(2)?;
+            let value = style.marks.iter().find(|(key, _)| key.as_str() == mark);
+            format!(
+                "a style whose runs take {mark} {:?}",
+                value.map(|(_, value)| value.as_str())
+            )
+        }
+        StyleKey::Gone => format!("a {:?} style", style.life),
+        StyleKey::Next => format!(
+            "a style followed by {:?}",
+            style.next.as_ref().map(|next| next.as_str())
+        ),
+        StyleKey::ListKind | StyleKey::ListOrder => {
+            format!("a style numbered {:?}", style.numbering)
+        }
+    })
 }
 
 /// The reading of a document register, through the readers the layout and

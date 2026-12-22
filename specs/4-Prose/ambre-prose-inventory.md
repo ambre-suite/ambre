@@ -31,7 +31,7 @@
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches, and a second one beside it. | implemented | 43 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 47 |  |
-| `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 79 |  |
+| `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 80 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 15 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 51 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 26 |  |
@@ -49,4 +49,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**33 features: 24 implemented, 8 partial, 1 design-only. 1309 contract rows, 0 loose.**
+**33 features: 24 implemented, 8 partial, 1 design-only. 1310 contract rows, 0 loose.**

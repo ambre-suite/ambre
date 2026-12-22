@@ -49,6 +49,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-029` | `CONC` | A rename concurrent with a deletion of one style MUST leave the style deleted on both peers. | this spec section 2 | `ambre_prose::logic::styles::peer_tests::a_rename_against_a_deletion_leaves_the_style_deleted` | none | verified |
 | `PROSE-STYLE-030` | `CONC` | Two peers creating two styles of one name MUST both keep their style. | this spec section 2; this spec section 3, two styles of one name | `ambre_prose::logic::styles::peer_tests::two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block` | none | verified |
 | `PROSE-STYLE-079` | `CONC` | While the edit view of a style is open, a peer's edit of that style MUST reach the view. | this spec section 4, the edit view | `ambre_prose::logic::styles::peer_tests::a_peer_edit_of_the_style_in_the_edit_view_reaches_it` -- host, two peers, then a closed view that reads nothing; `ambre_prose::tests::chrome_styles::a_closed_edit_view_stops_reading_its_style` -- wasm tier, the close sends the stop | none | verified |
+| `PROSE-STYLE-080` | `INV` | A style that a version 7 build wrote MUST read as a live style with no next style and no numbering. | this spec section 3; `ambre-spec-prose-schema.md section 7` | `ambre_prose::logic::document::schema::tests::a_version_7_style_opens_live_with_no_next_style_and_no_numbering` -- host, a version 7 snapshot through the gate | none | verified |
 | `PROSE-STYLE-031` | `IO` | A Word export MUST write no deleted style. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent` -- host, both formats through the codec and back | none | verified |
 | `PROSE-STYLE-077` | `IO` | A Word export MUST write a paragraph that names a deleted style under the style it resolves to. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent` -- host, both formats through the codec and back | none | verified |
 | `PROSE-STYLE-032` | `IO` | An OpenDocument export MUST write no deleted style. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent` -- host, both formats through the codec and back | none | verified |
@@ -142,7 +143,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 79 `verified`. Every row is unbuilt and lands with its Story.
+* **Verification.** 80 `verified`. Every row is unbuilt and lands with its Story.
 
 ---
 
