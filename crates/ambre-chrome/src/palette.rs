@@ -119,13 +119,13 @@ impl ShellRow {
     /// The words of the row.
     pub fn title(self) -> TitleWords {
         match self {
-            Self::ShowPanel => ambre_commands::words!("Show the panel", "Afficher le panneau"),
+            Self::ShowPanel => ambre_commands::words!("Show the panel"),
             Self::BackToHome => {
-                ambre_commands::words!("Back to home", "Retour \u{e0} l'accueil")
+                ambre_commands::words!("Back to home")
             }
-            Self::DarkTheme => ambre_commands::words!("Dark theme", "Th\u{e8}me sombre"),
-            Self::Settings => ambre_commands::words!("Settings", "Param\u{e8}tres"),
-            Self::SignOut => ambre_commands::words!("Sign out", "Se d\u{e9}connecter"),
+            Self::DarkTheme => ambre_commands::words!("Dark theme"),
+            Self::Settings => ambre_commands::words!("Settings"),
+            Self::SignOut => ambre_commands::words!("Sign out"),
         }
     }
 
@@ -362,7 +362,7 @@ pub fn CommandPalette(
         <crate::dialog::Dialog
             open=open
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-palette-modal")}
-            label=ambre_commands::tr!("Command palette", "Palette de commandes")
+            label=ambre_commands::tr!("Command palette")
         >
             <div class="ambre-palette">
                 <input
@@ -370,10 +370,9 @@ pub fn CommandPalette(
                     class="ambre-palette-query"
                     type="text"
                     role="combobox"
-                    aria-label=ambre_commands::tr!("Search commands", "Rechercher une commande")
+                    aria-label=ambre_commands::tr!("Search commands")
                     placeholder=ambre_commands::tr!(
-                        "Search for a command or a setting...",
-                        "Rechercher une commande ou un r\u{e9}glage..."
+                        "Search for a command or a setting..."
                     )
                     aria-expanded="true"
                     autocomplete="off"
@@ -393,10 +392,7 @@ pub fn CommandPalette(
                             view! {
                                 <li class="ambre-palette-empty">
                                     {ambre_commands::trf!(
-                                        "No command matches \u{201c}{}\u{201d}.",
-                                        "Aucune commande ne correspond \u{e0} \u{ab}\u{a0}{}\u{a0}\u{bb}.",
-                                        query.get_untracked().trim()
-                                    )}
+                                        "No command matches \u{201c}{}\u{201d}.", query.get_untracked().trim())}
                                 </li>
                             }
                         });
@@ -471,22 +467,21 @@ pub fn CommandPalette(
                         " "
                         <kbd class="ambre-kbd">"\u{2193}"</kbd>
                         " "
-                        {ambre_commands::tr!("navigate", "naviguer")}
+                        {ambre_commands::tr!("navigate")}
                     </span>
                     <span>
-                        <kbd class="ambre-kbd">"Enter"</kbd>
+                        <kbd class="ambre-kbd">{ambre_commands::tr!("Enter")}</kbd>
                         " "
-                        {ambre_commands::tr!("run", "lancer")}
+                        {ambre_commands::tr!("run")}
                     </span>
                     <span>
-                        <kbd class="ambre-kbd">"Esc"</kbd>
+                        <kbd class="ambre-kbd">{ambre_commands::tr!("Esc")}</kbd>
                         " "
-                        {ambre_commands::tr!("close", "fermer")}
+                        {ambre_commands::tr!("close")}
                     </span>
                     <span class="ambre-palette-note">
                         {ambre_commands::tr!(
-                            "The tag says where the command lives outside the palette.",
-                            "L'\u{e9}tiquette dit o\u{f9} vit la commande hors de la palette."
+                            "The tag says where the command lives outside the palette."
                         )}
                     </span>
                 </div>

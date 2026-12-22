@@ -28,10 +28,7 @@ impl ToileView {
                 Ok(_) => {}
                 Err(ambre_bus::conduit::TryRecvError::Empty) => break,
                 Err(ambre_bus::conduit::TryRecvError::Disconnected) => {
-                    self.signal_fatal(ambre_commands::tr!(
-                        "Logic thread disconnected",
-                        "Fil logique d\u{e9}connect\u{e9}"
-                    ));
+                    self.signal_fatal(ambre_commands::tr!("Logic thread disconnected"));
                     break;
                 }
             }

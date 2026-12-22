@@ -24,15 +24,10 @@ pub(super) fn last_reply_words(words: &ThreadWords, days: Option<&Days<'_>>) -> 
     Some(match days {
         Some(days) => ambre_commands::trf!(
             "Last reply from {} {}",
-            "Derni\u{e8}re r\u{e9}ponse de {} {}",
             name,
             ago(days.calendar.now.since(*at))
         ),
-        None => ambre_commands::trf!(
-            "Last reply from {}",
-            "Derni\u{e8}re r\u{e9}ponse de {}",
-            name
-        ),
+        None => ambre_commands::trf!("Last reply from {}", name),
     })
 }
 
@@ -40,10 +35,10 @@ pub(super) fn last_reply_words(words: &ThreadWords, days: Option<&Days<'_>>) -> 
 pub(super) fn ago(span: ambre_core::TimeSpan<ambre_core::Ms>) -> String {
     let minutes = span.get() / 60_000;
     match minutes {
-        0 => ambre_commands::tr!("just now", "\u{e0} l'instant").to_owned(),
-        1..60 => ambre_commands::trf!("{} min ago", "il y a {}\u{a0}min", minutes),
-        60..1440 => ambre_commands::trf!("{} h ago", "il y a {}\u{a0}h", minutes / 60),
-        _ => ambre_commands::trf!("{} d ago", "il y a {}\u{a0}j", minutes / 1440),
+        0 => ambre_commands::tr!("just now").to_owned(),
+        1..60 => ambre_commands::trf!("{} min ago", minutes),
+        60..1440 => ambre_commands::trf!("{} h ago", minutes / 60),
+        _ => ambre_commands::trf!("{} d ago", minutes / 1440),
     }
 }
 

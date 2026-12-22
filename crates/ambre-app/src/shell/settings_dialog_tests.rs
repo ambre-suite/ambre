@@ -48,9 +48,9 @@ async fn the_settings_dialog_picks_the_interface_language() {
     let options = container
         .query_selector_all(".ambre-settings-language .ambre-select-option")
         .expect("a selector");
-    assert_eq!(options.length(), 2, "English and French");
+    assert_eq!(options.length(), 3, "the browser, English and French");
     options
-        .item(1)
+        .item(2)
         .and_then(|o| o.dyn_into::<web_sys::HtmlElement>().ok())
         .expect("the French option")
         .click();
@@ -68,6 +68,114 @@ async fn the_settings_dialog_picks_the_interface_language() {
             .and_then(|hint| hint.interface_language.as_str().map(str::to_owned)),
         Some("fr".to_owned()),
         "the page that reloads boots in French"
+    );
+    crate::platform::forget_boot_hint();
+    ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+    container.remove();
+}
+
+/// The first choice follows the browser, and names the language it shows.
+/// A pick of it stores no tag, and a hint of no tag marks it
+/// (`SETTINGS-077`, `SETTINGS-078`, `SETTINGS-079`).
+#[wasm_bindgen_test]
+async fn the_settings_dialog_offers_the_language_of_the_browser() {
+    use wasm_bindgen::JsCast as _;
+    let page = web_sys::window()
+        .and_then(|w| w.document())
+        .expect("a page");
+    let container = page.create_element("div").expect("a container");
+    page.body()
+        .expect("a body")
+        .append_child(&container)
+        .expect("appended");
+    let target: web_sys::HtmlElement = container.clone().dyn_into().expect("an element");
+    let (to_logic, from_shell) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+        ambre_bus::conduit::ChannelSlots,
+    >::of::<8>());
+    let to_logic = crate::outbox::ShellOutbox::new(to_logic);
+    // A device whose account chose French.
+    crate::platform::keep_boot_hint(&ambre_client_core::BootHint {
+        theme: ambre_client_core::ThemeChoice::System,
+        interface_language: ambre_chrome::stored_tag(ambre_chrome::commands::Locale::Fr),
+    });
+    ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+    let open = RwSignal::new(ambre_chrome::Openness::Open);
+    StoredValue::new_local(leptos::mount::mount_to(target, move || {
+        view! {
+            <SettingsDialog
+                open=open
+                theme_sig=RwSignal::new(ambre_canvas::Theme::Light)
+                to_logic=to_logic.clone()
+                panel_side=None
+                account=RwSignal::new(None)
+            />
+        }
+    }));
+    leptos::task::tick().await;
+    let trigger = || {
+        container
+            .query_selector(".ambre-settings-language .ambre-select-trigger")
+            .expect("a selector")
+            .and_then(|e| e.dyn_into::<web_sys::HtmlElement>().ok())
+            .expect("the trigger")
+    };
+    assert!(
+        trigger()
+            .text_content()
+            .unwrap_or_default()
+            .contains("Fran\u{e7}ais"),
+        "a stored French tag marks French"
+    );
+    trigger().click();
+    leptos::task::tick().await;
+    let options = container
+        .query_selector_all(".ambre-settings-language .ambre-select-option")
+        .expect("a selector");
+    assert_eq!(options.length(), 3, "the browser, English and French");
+    let browser = options
+        .item(0)
+        .and_then(|o| o.dyn_into::<web_sys::HtmlElement>().ok())
+        .expect("the browser option");
+    assert!(
+        browser
+            .text_content()
+            .unwrap_or_default()
+            .starts_with("Language of the browser ("),
+        "the first choice names the browser and the language it shows"
+    );
+    browser.click();
+    leptos::task::tick().await;
+    let written = std::iter::from_fn(|| from_shell.try_recv().ok()).find_map(|cmd| match cmd {
+        LogicCommand::ChangeSetting {
+            change: ambre_client_core::SettingChange::InterfaceLanguage(tag),
+        } => Some(tag),
+        _ => None,
+    });
+    assert_eq!(
+        written,
+        Some(ambre_client_core::DocumentLocale::NONE),
+        "the account stores no tag"
+    );
+    assert_eq!(
+        crate::platform::boot_hint().map(|hint| hint.interface_language),
+        Some(ambre_client_core::DocumentLocale::NONE),
+        "the page that reloads follows the browser"
+    );
+    assert_eq!(
+        ambre_chrome::language(),
+        ambre_chrome::interface_locale(
+            &ambre_client_core::DocumentLocale::NONE,
+            &crate::platform::browser_language()
+        )
+    );
+    // Opened again, the dialog marks the browser, not the language it shows.
+    open.set(ambre_chrome::Openness::Closed);
+    leptos::task::tick().await;
+    open.set(ambre_chrome::Openness::Open);
+    leptos::task::tick().await;
+    assert!(
+        trigger().text_content().unwrap_or_default().contains("("),
+        "a hint of no tag marks the browser"
     );
     crate::platform::forget_boot_hint();
     ambre_chrome::set_language(ambre_chrome::commands::Locale::En);

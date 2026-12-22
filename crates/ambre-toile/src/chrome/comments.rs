@@ -59,17 +59,17 @@ pub fn CommentsPanel(
                 <div class="ambre-comments-panel"
                     style:position="fixed" style:top="8px" style:right="8px" style:z-index="60">
                     <div class="ambre-comments-title">
-                        <span class="ambre-comments-heading">"Comments"</span>
-                        <button class="ambre-comments-close" aria-label="Close" on:click=move |_| close()>
+                        <span class="ambre-comments-heading">{ambre_commands::tr!("Comments")}</span>
+                        <button class="ambre-comments-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| close()>
                             "x"
                         </button>
                     </div>
 
                     <div class="ambre-comments-filter">
                         {[
-                            (ThreadFilter::All, ambre_commands::tr!("All", "Tous")),
-                            (ThreadFilter::Open, ambre_commands::tr!("Open", "Ouverts")),
-                            (ThreadFilter::Resolved, ambre_commands::tr!("Resolved", "R\u{e9}solus")),
+                            (ThreadFilter::All, ambre_commands::tr!("All")),
+                            (ThreadFilter::Open, ambre_commands::tr!(ctxt = "threads", "Open")),
+                            (ThreadFilter::Resolved, ambre_commands::tr!("Resolved")),
                         ]
                             .into_iter()
                             .map(|(f, label)| view! {
@@ -133,7 +133,7 @@ pub fn CommentsPanel(
                                     <input
                                         type="text"
                                         class="ambre-comments-input"
-                                        placeholder=ambre_commands::tr!("Reply", "R\u{e9}pondre")
+                                        placeholder=ambre_commands::tr!("Reply")
                                         prop:value=move || reply.get()
                                         on:input=move |ev| reply.set(event_target_value(&ev))
                                         on:keydown=move |ev: web_sys::KeyboardEvent| {
@@ -144,7 +144,7 @@ pub fn CommentsPanel(
                                         }
                                     />
                                     <button class="ambre-comments-send" on:click=move |_| send_reply()>
-                                        {ambre_commands::tr!("Send", "Envoyer")}
+                                        {ambre_commands::tr!("Send")}
                                     </button>
                                     <button
                                         class="ambre-comments-resolve"
@@ -156,7 +156,7 @@ pub fn CommentsPanel(
                                             },
                                         })
                                     >
-                                        {if resolved == crate::ui::comments::ThreadState::Resolved { "Reopen" } else { "Resolve" }}
+                                        {if resolved == crate::ui::comments::ThreadState::Resolved { ambre_commands::tr!("Reopen") } else { ambre_commands::tr!("Resolve") }}
                                     </button>
                                 </div>
                             </div>
@@ -211,7 +211,7 @@ pub fn CommentComposer(
                     <input
                         type="text"
                         class="ambre-comment-composer-input"
-                        placeholder=ambre_commands::tr!("Comment", "Commentaire")
+                        placeholder=ambre_commands::tr!("Comment")
                         node_ref=field
                         prop:value=move || body.get()
                         on:input=move |ev| body.set(event_target_value(&ev))
@@ -224,7 +224,7 @@ pub fn CommentComposer(
                         }
                     />
                     <button class="ambre-comment-composer-post" on:click=move |_| post()>
-                        {ambre_commands::tr!("Post", "Publier")}
+                        {ambre_commands::tr!("Post")}
                     </button>
                 </div>
             }

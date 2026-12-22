@@ -38,13 +38,13 @@ pub fn ProseGoChip(signals: ProseSignals) -> impl IntoView {
                 >
                     <ambre_chrome::IconButton
                         icon=icondata::LuArrowUpRight
-                        label=ambre_commands::tr!("Go to the target", "Aller \u{e0} la cible")
+                        label=ambre_commands::tr!("Go to the target")
                         on_press=Callback::new(move |()| {
                             signals.intent.set(Some(AnnotationIntent::Go));
                         })
                         class=GO_CLASSES.as_str()
                     >
-                        <span class="ambre-action-label">{ambre_commands::tr!("Go", "Aller")}</span>
+                        <span class="ambre-action-label">{ambre_commands::tr!("Go")}</span>
                     </ambre_chrome::IconButton>
                 </div>
             }
@@ -168,7 +168,7 @@ fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues)
     });
     view! {
         <ambre_chrome::Select
-            label=ambre_commands::tr!("Paragraph style", "Style de paragraphe")
+            label=ambre_commands::tr!("Paragraph style")
             choices=choices
             selected=Signal::stored(selected)
             on_pick=pick
@@ -217,18 +217,12 @@ fn bar_prompt(
         };
         let (placeholder, start) = match prompt {
             BarPrompt::Link => (
-                ambre_commands::tr!(
-                    "Paste or type an address",
-                    "Collez ou saisissez une adresse"
-                ),
+                ambre_commands::tr!("Paste or type an address"),
                 link.as_ref()
                     .map(|l| l.as_str().to_owned())
                     .unwrap_or_default(),
             ),
-            BarPrompt::Comment => (
-                ambre_commands::tr!("Write a comment", "\u{c9}crivez un commentaire"),
-                String::new(),
-            ),
+            BarPrompt::Comment => (ambre_commands::tr!("Write a comment"), String::new()),
         };
         let field = NodeRef::<leptos::html::Input>::new();
         Effect::new(move |_| {
@@ -372,9 +366,9 @@ pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
     let suggesting = move || signals.mode.get() == crate::message::EditMode::Suggesting;
     let words = move || {
         if suggesting() {
-            ambre_commands::tr!("Suggesting", "Suggestion")
+            ambre_commands::tr!("Suggesting")
         } else {
-            ambre_commands::tr!("Editing", "\u{c9}dition")
+            ambre_commands::tr!("Editing")
         }
     };
     command.map(|command| {

@@ -46,76 +46,95 @@ pub(crate) fn SettingsDialog(
     // A closure, since the body of a dialog draws again on each opening.
     let side_control = move || {
         panel_side.map(|side| {
-        let choices = vec![
-            ambre_chrome::ChoiceView::icon(
-                ambre_chrome::commands::tr!("Left", "\u{c0} gauche"),
-                icondata::LuPanelLeft,
-            ),
-            ambre_chrome::ChoiceView::icon(
-                ambre_chrome::commands::tr!("Right", "\u{c0} droite"),
-                icondata::LuPanelRight,
-            ),
-        ];
-        let shown = Signal::derive(move || {
-            let now = side.get();
-            PANEL_SIDES
-                .iter()
-                .position(|s| *s == now)
-                .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
-        });
-        let pick = Callback::new(move |p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
-            if let Some(picked) = p.to_index().and_then(|index| PANEL_SIDES.get(index)) {
-                side.set(*picked);
+            let choices = vec![
+                ambre_chrome::ChoiceView::icon(
+                    ambre_chrome::commands::tr!(ctxt = "side", "Left"),
+                    icondata::LuPanelLeft,
+                ),
+                ambre_chrome::ChoiceView::icon(
+                    ambre_chrome::commands::tr!(ctxt = "side", "Right"),
+                    icondata::LuPanelRight,
+                ),
+            ];
+            let shown = Signal::derive(move || {
+                let now = side.get();
+                PANEL_SIDES
+                    .iter()
+                    .position(|s| *s == now)
+                    .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
+            });
+            let pick = Callback::new(move |p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
+                if let Some(picked) = p.to_index().and_then(|index| PANEL_SIDES.get(index)) {
+                    side.set(*picked);
+                }
+            });
+            let title = ambre_chrome::commands::tr!("Context panel");
+            view! {
+                <section class="ambre-settings-panel-side" aria-label=title>
+                    <h3>{title}</h3>
+                    <ambre_chrome::SegmentBar
+                        label=ambre_chrome::commands::tr!("Side of the context panel")
+                        choices=choices
+                        selected=shown
+                        on_pick=pick
+                    />
+                </section>
             }
-        });
-        let title = ambre_chrome::commands::tr!("Context panel", "Panneau contextuel");
-        view! {
-            <section class="ambre-settings-panel-side" aria-label=title>
-                <h3>{title}</h3>
-                <ambre_chrome::SegmentBar
-                    label=ambre_chrome::commands::tr!("Side of the context panel", "C\u{f4}t\u{e9} du panneau contextuel")
-                    choices=choices
-                    selected=shown
-                    on_pick=pick
-                />
-            </section>
-        }
         })
     };
-    let languages: Vec<ambre_chrome::ChoiceView> = ambre_chrome::commands::Locale::ALL
-        .into_iter()
-        .map(|locale| ambre_chrome::ChoiceView::text(ambre_chrome::endonym(locale).into_string()))
-        .collect();
-    let language_shown = Signal::derive(|| {
-        let shown = ambre_chrome::language();
-        ambre_chrome::commands::Locale::ALL
+    // The choice the picker marks: the stored tag, which the boot hint
+    // mirrors, read again at each opening. A tag of none marks the browser,
+    // never the language it resolves to (`SETTINGS-079`).
+    let stored_choice = move || {
+        ambre_chrome::LanguageChoice::of_stored(
+            &crate::platform::boot_hint().map_or(ambre_client_core::DocumentLocale::NONE, |hint| {
+                hint.interface_language
+            }),
+        )
+    };
+    let choice = RwSignal::new(stored_choice());
+    Effect::new(move |_| {
+        if open.get() == ambre_chrome::Openness::Open {
+            choice.set(stored_choice());
+        }
+    });
+    let languages = move || -> Vec<ambre_chrome::ChoiceView> {
+        let browser = crate::platform::browser_language();
+        ambre_chrome::LanguageChoice::ALL
+            .into_iter()
+            .map(|choice| ambre_chrome::ChoiceView::text(choice.label(&browser)))
+            .collect()
+    };
+    let language_shown = Signal::derive(move || {
+        let chosen = choice.get();
+        ambre_chrome::LanguageChoice::ALL
             .iter()
-            .position(|locale| *locale == shown)
+            .position(|c| *c == chosen)
             .map(ambre_core::index::Pos::<ambre_chrome::ChoiceRow>::from_usize)
     });
     let pick_language = Callback::new(move |p: ambre_core::index::Pos<ambre_chrome::ChoiceRow>| {
-        let Some(locale) = p
+        let Some(picked) = p
             .to_index()
-            .and_then(|index| ambre_chrome::commands::Locale::ALL.get(index).copied())
+            .and_then(|index| ambre_chrome::LanguageChoice::ALL.get(index).copied())
         else {
             return;
         };
-        ambre_chrome::set_language(locale);
-        // The page that reloads boots in the language picked
-        // (`SETTINGS-033`, `SETTINGS-048`).
+        choice.set(picked);
+        ambre_chrome::set_language(picked.shown(&crate::platform::browser_language()));
+        // The page that reloads boots in the language picked, and a pick of
+        // the browser stores a tag of none (`SETTINGS-033`, `SETTINGS-048`,
+        // `SETTINGS-078`).
         let hint = ambre_client_core::BootHint {
             theme: crate::platform::boot_hint().map_or_else(
                 || crate::settings_view::chosen(theme_sig.get_untracked()),
                 |hint| hint.theme,
             ),
-            interface_language: ambre_chrome::stored_tag(locale),
+            interface_language: picked.stored(),
         };
         crate::platform::keep_boot_hint(&hint);
         to_logic.with_value(|outbox| {
             outbox.send(LogicCommand::ChangeSetting {
-                change: ambre_client_core::SettingChange::InterfaceLanguage(
-                    ambre_chrome::stored_tag(locale),
-                ),
+                change: ambre_client_core::SettingChange::InterfaceLanguage(picked.stored()),
             });
         });
     });
@@ -145,16 +164,14 @@ pub(crate) fn SettingsDialog(
             });
         });
     };
-    let dictionary_title =
-        ambre_chrome::commands::tr!("Personal dictionary", "Dictionnaire personnel");
+    let dictionary_title = ambre_chrome::commands::tr!("Personal dictionary");
     let dictionary = move || {
         let listed = words();
         if listed.is_empty() {
             return view! {
                 <p class="ambre-settings-dictionary-empty">
                     {ambre_chrome::commands::tr!(
-                        "Add a word from the spelling menu of a document.",
-                        "Ajoutez un mot depuis le menu d'orthographe d'un document."
+                        "Add a word from the spelling menu of a document."
                     )}
                 </p>
             }
@@ -167,9 +184,7 @@ pub(crate) fn SettingsDialog(
                     .map(|word| {
                         let shown = word.as_str().to_owned();
                         let label = Signal::stored(ambre_chrome::commands::trf!(
-                            "Remove {shown}",
-                            "Retirer {shown}"
-                        ));
+                            "Remove {shown}", shown = shown));
                         view! {
                             <li class="ambre-settings-dictionary-word">
                                 <span class="ambre-settings-dictionary-text">{shown.clone()}</span>
@@ -201,11 +216,11 @@ pub(crate) fn SettingsDialog(
     view! {
         <Dialog open=open class={StaticKey::<ambre_core::CssClasses>::new("ambre-settings")}>
             <div class="ambre-settings-panel">
-                <h2>{ambre_chrome::commands::tr!("Settings", "Param\u{e8}tres")}</h2>
+                <h2>{ambre_chrome::commands::tr!("Settings")}</h2>
                 <div class="ambre-settings-language">
                     <ambre_chrome::Select
-                        label=ambre_chrome::commands::tr!("Language", "Langue")
-                        choices=languages.clone()
+                        label=ambre_chrome::commands::tr!("Language")
+                        choices=languages()
                         selected=language_shown
                         on_pick=pick_language
                     />
@@ -213,9 +228,9 @@ pub(crate) fn SettingsDialog(
                 {side_control}
                 <section
                     class="ambre-settings-devices"
-                    aria-label=ambre_chrome::commands::tr!("Call devices", "P\u{e9}riph\u{e9}riques de l'appel")
+                    aria-label=ambre_chrome::commands::tr!("Call devices")
                 >
-                    <h3>{ambre_chrome::commands::tr!("Call devices", "P\u{e9}riph\u{e9}riques de l'appel")}</h3>
+                    <h3>{ambre_chrome::commands::tr!("Call devices")}</h3>
                     <super::call_bar::DeviceChoices />
                 </section>
                 <section class="ambre-settings-dictionary" aria-label=dictionary_title>
@@ -223,7 +238,7 @@ pub(crate) fn SettingsDialog(
                     {dictionary}
                 </section>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close", "Fermer")}</button>
+                    <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>

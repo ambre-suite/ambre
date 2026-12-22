@@ -46,10 +46,7 @@ const fn row(id: StaticKey<Commands>, title: TitleWords) -> Command {
 }
 
 /// The title of a suggestion row, which the menu replaces by the word.
-const PICK_TITLE: TitleWords = TitleWords {
-    en: "Suggestion",
-    fr: "Suggestion",
-};
+const PICK_TITLE: TitleWords = ambre_commands::words!("Suggestion");
 
 /// The spelling rows the page menu draws.
 pub const SPELLING_COMMANDS: &[Command] = &[
@@ -60,32 +57,11 @@ pub const SPELLING_COMMANDS: &[Command] = &[
     row(SPELL_PICKS[4], PICK_TITLE),
     row(
         SPELL_WAITING,
-        TitleWords {
-            en: "Looking for suggestions...",
-            fr: "Recherche de suggestions...",
-        },
+        ambre_commands::words!("Looking for suggestions..."),
     ),
-    row(
-        SPELL_NONE,
-        TitleWords {
-            en: "No suggestions",
-            fr: "Aucune suggestion",
-        },
-    ),
-    row(
-        SPELL_IGNORE_ALL,
-        TitleWords {
-            en: "Ignore all",
-            fr: "Tout ignorer",
-        },
-    ),
-    row(
-        SPELL_ADD,
-        TitleWords {
-            en: "Add to dictionary",
-            fr: "Ajouter au dictionnaire",
-        },
-    ),
+    row(SPELL_NONE, ambre_commands::words!("No suggestions")),
+    row(SPELL_IGNORE_ALL, ambre_commands::words!("Ignore all")),
+    row(SPELL_ADD, ambre_commands::words!("Add to dictionary")),
 ];
 
 /// The place of a suggestion in the list the module answered, best first.

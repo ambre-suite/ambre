@@ -54,7 +54,10 @@ pub fn said(say: Say, edit: DraftEdit<'_>, at: CaretAt) -> Option<String> {
     let text = edit.after;
     let moved = matches!(say, Say::Char | Say::Word | Say::Line);
     if moved && let Some(selected) = selection.and_then(|range| text.get(range.to_usize_range())) {
-        return Some(format!("{}, selected", clipped(selected)));
+        return Some(ambre_commands::trf!(
+            "{text}, selected",
+            text = clipped(selected)
+        ));
     }
     let after = caret.and_then(|at| text.get(at.to_usize()..));
     match say {
@@ -134,10 +137,10 @@ fn clipped(text: &str) -> String {
 /// A char as a screen reader names it, `blank` past the end.
 fn char_name(c: Option<char>) -> String {
     match c {
-        None => "blank".to_owned(),
-        Some(' ') => "space".to_owned(),
-        Some('\n') => "new line".to_owned(),
-        Some('\t') => "tab".to_owned(),
+        None => ambre_commands::tr!("blank").to_owned(),
+        Some(' ') => ambre_commands::tr!("space").to_owned(),
+        Some('\n') => ambre_commands::tr!("new line").to_owned(),
+        Some('\t') => ambre_commands::tr!("tab").to_owned(),
         Some(c) => c.to_string(),
     }
 }

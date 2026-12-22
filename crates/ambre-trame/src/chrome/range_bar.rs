@@ -76,7 +76,7 @@ pub fn RangeBar(
         let bold = Signal::derive(move || Pressed::from_bool(style.bold.get().as_bool()));
         let caption = (
             icondata::LuPercent,
-            ambre_commands::tr!("Format", "Format").to_owned(),
+            ambre_commands::tr!("Format").to_owned(),
         );
         let controls: Vec<AnyView> = vec![
             command(registry::BOLD, Some(bold)).into_any(),
@@ -127,9 +127,9 @@ pub fn quick_entries(style: StyleState) -> Signal<Vec<ambre_chrome::QuickEntry>>
                             ambre_chrome::QuickEntry {
                                 reach,
                                 title: if fill {
-                                    ambre_commands::words!("Fill", "Remplissage")
+                                    ambre_commands::words!("Fill")
                                 } else {
-                                    ambre_commands::words!("Format", "Format")
+                                    ambre_commands::words!("Format")
                                 },
                                 icon: Some(if fill {
                                     icondata::LuPaintBucket

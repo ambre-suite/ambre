@@ -84,7 +84,7 @@ pub(crate) fn MurmureShell(
                 <MurmureInviteLink link=invite_link />
                 <MessageSearch relay=relay send=send />
             </Toolbar>
-            <Sidebar slot label=ambre_chrome::commands::tr!("Channels", "Canaux")>
+            <Sidebar slot label=ambre_chrome::commands::tr!("Channels")>
                 // The view stamps a creation: the Logic thread reads no clock.
                 <SpaceList
                     relay=relay
@@ -122,7 +122,7 @@ pub(crate) fn MurmureShell(
                     fallback=move || view! {
                         <ThreadHeader pane=pane relay=relay />
                         <div class="murmure-thread-body">
-                            <CanvasCell id=crate::host::THREAD_CANVAS label=ambre_chrome::commands::tr!("Thread", "Fil") />
+                            <CanvasCell id=crate::host::THREAD_CANVAS label=ambre_chrome::commands::tr!("Thread") />
                             <super::super::composer_bar::ComposerBar relay=relay region=ambre_murmure::Region::Thread />
                         </div>
                     }

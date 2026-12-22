@@ -130,6 +130,7 @@ ambre-app | src/signin.rs | crate::signin | parse_return(path) | param | &str	ge
 ambre-app | src/signin.rs | crate::signin | parse_return(query) | param | &str	generic	query parser
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of Emoji copies into its text
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <Emoji as From<String>>::from(text) | param | String	newtype-inner	the String the constructor of Emoji wraps
+ambre-chrome | src/language.rs | crate::language | LanguageChoice::label() | ret | String	free-text	the label of a choice of the language picker, which a person reads and no code matches back
 ambre-chrome | src/composed.rs | crate::composed | ComposedName::accessible_name(details) | param | &str	free-text	the words an accessible name reads after the name, which a screen reader speaks
 ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSetting<V>::channel_of(key) | param | &str	foreign-api	a key of the settings section as Loro hands it back, matched against the frozen prefix and parsed as a channel
 ambre-client-core | src/channel_settings.rs | crate::channel_settings | ChannelSettingKey.0 | field | String	newtype-inner	the key of one channel entry, built from a frozen prefix and a channel identifier alone
@@ -1591,7 +1592,6 @@ ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Marks.te
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Marks::draft(text) | param | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Marks::follow(text) | param | &str	free-text	text, label or user content
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | REMOVE_MARK | const | &str	free-text	UI text/label const
-ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | UPLOADING | const | &str	free-text	UI text/label const
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | also_said() | ret | String	free-text	text, label or user content
 ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | span_of(text) | param | &str	free-text	the draft text a style mark indexes; the mark range is a CharSpan and char_span_to_bytes turns it into a ByteSpan
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | typing_line() | ret | Option<String>	free-text	text, label or user content
@@ -1615,15 +1615,13 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | Row.text | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | SEPARATOR | const | char	generic	the char that parts the user, the channel and the thread root in the spelling of a DraftKey
-ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | EmojiEntry.name | field | &'static str	free-text	the English name of an emoji, shown as is
-ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | entry(name) | param | &'static str	free-text	the English name of an emoji, shown as is
-ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | name_of() | ret | Option<&'static str>	free-text	the English name of an Emoji, the label a screen reader hears; the emoji itself is the typed Emoji
+ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | name_of() | ret | Option<&'static str>	free-text	the name of an Emoji in the interface language, the label a screen reader hears; the emoji itself is the typed Emoji
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | search(query) | param | &str	free-text	the words a user types in the picker's search box, matched against the English names
+ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | EmojiEntry::shown_name() | ret | &'static str	free-text	the name of an emoji in the interface language, the label a screen reader hears
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::Crdt.0 | field | String	free-text	untrusted word / Loro error text (not Eq)
 ambre-murmure | src/logic/error.rs | crate::logic::error | MurmureError::WrongKind.found | field | String	generic	the stored kind word a document carried where another kind was expected, echoed in the refusal
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Band::retries() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | Conversations::absorb() | ret | bool	generic	state flag/predicate
-ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | EDITED | const | &str	free-text	UI text/label const
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::is_empty() | ret | bool	generic	state flag/predicate
 ambre-murmure | src/ui/list/messages.rs | crate::ui::list::messages | MessageList::place() | ret | usize	local	the place of a segment in the private segments of the list, which the one caller indexes at once
 ambre-murmure | src/ui/list/row.rs | crate::ui::list::row | Row<'a>::announcement() | ret | String	free-text	text, label or user content
@@ -5457,6 +5455,50 @@ ambre-commands | src/reach.rs | crate::reach | Reading<T>::is_mixed() | ret | bo
 ambre-commands | src/locale.rs | crate::locale | TitleWords.en | field | &'static str	free-text	the English words of a display label, in a const table
 ambre-commands | src/locale.rs | crate::locale | TitleWords.fr | field | &'static str	free-text	the French words of a display label, in a const table
 ambre-commands | src/locale.rs | crate::locale | shown() | ret | &'static str	free-text	the words of a display label in the interface language, which a view draws
+ambre-commands | src/catalogue.rs | crate::catalogue | CONTEXT_SEPARATOR | const | char	foreign-api	the separator gettext writes between a msgctxt and its msgid, which the .po format fixes
+ambre-commands | src/catalogue.rs | crate::catalogue | FRENCH_PLURAL_FORMS | const | &str	foreign-api	the Plural-Forms header text the gettext format spells, compared as written
+ambre-commands | src/catalogue.rs | crate::catalogue | Catalogue.plural_forms | field | Option<String>	foreign-api	the Plural-Forms header text as the .po file states it, compared once to FRENCH_PLURAL_FORMS
+ambre-commands | src/catalogue.rs | crate::catalogue | Entry.context | field | Option<String>	free-text	the msgctxt of an entry, the words of locales/fr.po as a translator wrote them, read by build.rs alone; no word of the page holds this type
+ambre-commands | src/catalogue.rs | crate::catalogue | Entry.english | field | String	free-text	the msgid of an entry, the words of locales/fr.po as a translator wrote them, read by build.rs alone; no word of the page holds this type
+ambre-commands | src/catalogue.rs | crate::catalogue | Entry.english_plural | field | Option<String>	free-text	the msgid_plural of an entry, the words of locales/fr.po as a translator wrote them, read by build.rs alone; no word of the page holds this type
+ambre-commands | src/catalogue.rs | crate::catalogue | Entry.french | field | Vec<String>	free-text	the msgstr forms of an entry, one or two, the words of locales/fr.po as a translator wrote them, read by build.rs alone; no word of the page holds this type
+ambre-commands | src/catalogue.rs | crate::catalogue | Entry.fuzzy | field | bool	foreign-api	mirrors the fuzzy mark of gettext, which keeps an entry out of the table
+ambre-commands | src/catalogue.rs | crate::catalogue | Entry::key() | ret | String	free-text	the msgctxt, the separator and the msgid joined, the sort key the generated table holds
+ambre-commands | src/catalogue.rs | crate::catalogue | Pending.context | field | Option<String>	local	the msgctxt of the entry the parser is reading
+ambre-commands | src/catalogue.rs | crate::catalogue | Pending.english | field | Option<String>	local	the msgid of the entry the parser is reading
+ambre-commands | src/catalogue.rs | crate::catalogue | Pending.english_plural | field | Option<String>	local	the msgid_plural of the entry the parser is reading
+ambre-commands | src/catalogue.rs | crate::catalogue | Pending.french | field | Vec<String>	local	the msgstr forms of the entry the parser is reading
+ambre-commands | src/catalogue.rs | crate::catalogue | Pending.fuzzy | field | bool	local	the fuzzy mark of the entry the parser is reading
+ambre-commands | src/catalogue.rs | crate::catalogue | parse(text) | param | &str	foreign-api	the text of locales/fr.po, in the gettext format
+ambre-commands | src/catalogue.rs | crate::catalogue | parse() | ret | Result<Catalogue,String>	free-text	the error is a message the build prints through cargo::error and no code reads back
+ambre-commands | src/catalogue.rs | crate::catalogue | check() | ret | Result<(),String>	free-text	the error is a message the build prints through cargo::error and no code reads back
+ambre-commands | src/catalogue.rs | crate::catalogue | finish() | ret | Result<(),String>	local	the error message parse() prefixes with its line
+ambre-commands | src/catalogue.rs | crate::catalogue | unquote(quoted) | param | &str	local	one quoted string of the .po file, read by parse() alone
+ambre-commands | src/catalogue.rs | crate::catalogue | unquote() | ret | Result<String,String>	local	the text of a quoted string, or the message parse() prefixes with its line
+ambre-commands | src/catalogue.rs | crate::catalogue | holes(text) | param | &str	local	a msgid or a msgstr whose holes check() compares
+ambre-commands | src/catalogue.rs | crate::catalogue | holes() | ret | Vec<&str>	local	the sorted names of the holes of a text, compared by check() alone
+ambre-commands | src/catalogue.rs | crate::catalogue | render() | ret | (String,String)	generic	the Rust source of the two tables build.rs writes into OUT_DIR
+ambre-commands | build.rs | crate | fail(why) | param | &str	free-text	the message Cargo prints when the catalogue does not build
+ambre-commands | src/locale.rs | crate::locale | SINGLES | const | &[(&str,&str)]	local	the generated table of keys and French words, searched at compile time by french() alone
+ambre-commands | src/locale.rs | crate::locale | PLURALS | const | &[(&str,(&str,&str,&str))]	local	the generated table of counted sentences, searched at compile time by french_plural() alone
+ambre-commands | src/locale.rs | crate::locale | order(a) | param | &[u8]	local	the bytes of a catalogue key, compared in a const fn where str::cmp is not const
+ambre-commands | src/locale.rs | crate::locale | order(b) | param | &[u8]	local	the bytes of a catalogue key, compared in a const fn where str::cmp is not const
+ambre-commands | src/locale.rs | crate::locale | same(a) | param | &[u8]	local	the bytes of an English plural, compared in a const fn
+ambre-commands | src/locale.rs | crate::locale | same(b) | param | &[u8]	local	the bytes of an English plural, compared in a const fn
+ambre-commands | src/locale.rs | crate::locale | same() | ret | bool	local	predicate result: whether two byte strings are equal
+ambre-commands | src/locale.rs | crate::locale | row_of(rows) | param | &[(&'static str,T)]	local	one of the two generated tables, searched by halves at compile time
+ambre-commands | src/locale.rs | crate::locale | row_of(key) | param | &str	local	the catalogue key a word looks up
+ambre-commands | src/locale.rs | crate::locale | french(key) | param | &'static str	free-text	the catalogue key: the English words of a label, or its context, the separator and the English words; a macro literal
+ambre-commands | src/locale.rs | crate::locale | french() | ret | Option<&'static str>	free-text	the French words of a label, which a const TitleWords holds
+ambre-commands | src/locale.rs | crate::locale | french_plural(one) | param | &'static str	free-text	the English singular of a counted sentence, a macro literal and its catalogue key
+ambre-commands | src/locale.rs | crate::locale | french_plural(other) | param | &'static str	free-text	the English plural of a counted sentence, a macro literal
+ambre-commands | src/locale.rs | crate::locale | french_plural() | ret | Found<[&'static str;2]>	free-text	the two French forms of a counted sentence, which a const PluralWords holds
+ambre-commands | src/locale.rs | crate::locale | fill(template) | param | &str	free-text	a sentence of the interface with its {name} holes, in the interface language
+ambre-commands | src/locale.rs | crate::locale | fill(values) | param | &[(&str,&dyn std::fmt::Display)]	free-text	each value a sentence names, under the name of its hole as the macro stringifies it
+ambre-commands | src/locale.rs | crate::locale | fill() | ret | String	free-text	the sentence with its values, which a view draws
+ambre-commands | src/locale.rs | crate::locale | PluralWords.en | field | [&'static str;2]	free-text	the English singular and plural of a counted sentence, in a const table
+ambre-commands | src/locale.rs | crate::locale | PluralWords.fr | field | [&'static str;2]	free-text	the French forms of a counted sentence, in a const table
+ambre-commands | src/locale.rs | crate::locale | PluralWords::shown() | ret | &'static str	free-text	the form of a counted sentence in the interface language, which fill() completes
 ambre-prose | src/logic/document/count.rs | crate::logic::document::count | words_in(text) | param | &str	free-text	the text a person wrote, counted in words
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::subtitle() | ret | String	free-text	the count a person reads under the title of the panel
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::folds_first() | ret | bool	generic	predicate result: whether a section starts folded

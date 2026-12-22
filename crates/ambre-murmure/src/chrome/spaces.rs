@@ -97,12 +97,7 @@ pub fn SpaceList(
     });
     let button = move || {
         let (mark, name) = head_shown.get().map_or_else(
-            || {
-                (
-                    None,
-                    ambre_commands::tr!("No space yet", "Aucun espace pour l'instant").to_owned(),
-                )
-            },
+            || (None, ambre_commands::tr!("No space yet").to_owned()),
             |head| (Some(head.shown_mark()), head_name(&head)),
         );
         view! {
@@ -139,7 +134,7 @@ pub fn SpaceList(
                         <span class="murmure-space-row-name">{name}</span>
                         {picked.then(|| view! { <span class="murmure-space-tick" aria-hidden="true"></span> })}
                         {(head.activity == SpaceActivity::Active && !picked).then(|| view! {
-                            <span class="murmure-space-dot" role="img" aria-label=ambre_commands::tr!("New messages", "Nouveaux messages")></span>
+                            <span class="murmure-space-dot" role="img" aria-label=ambre_commands::tr!("New messages")></span>
                         })}
                         {chord.map(|binding| view! { <ambre_chrome::Kbd binding=binding /> })}
                     </button>
@@ -152,12 +147,12 @@ pub fn SpaceList(
         .find(|c| c.id == crate::ui::commands::SEARCH)
         .map(|command| Signal::stored(ambre_chrome::CommandTip::of(command)));
     view! {
-        <section class="murmure-spaces" aria-label=ambre_commands::tr!("Spaces", "Espaces")>
+        <section class="murmure-spaces" aria-label=ambre_commands::tr!("Spaces")>
             <div class="murmure-space-switch">
                 <button
                     r#type="button"
                     class="murmure-space-button"
-                    aria-label=ambre_commands::tr!("Switch space", "Changer d'espace")
+                    aria-label=ambre_commands::tr!("Switch space")
                     aria-haspopup="menu"
                     aria-expanded=move || open.get().aria()
                     node_ref=button_ref
@@ -195,7 +190,7 @@ pub fn SpaceList(
                         style:--menu-left=move || format!("{}px", place.get().left.get())
                         style:--menu-width=move || format!("{}px", place.get().width.get())
                         role="menu"
-                        aria-label=ambre_commands::tr!("Spaces", "Espaces")
+                        aria-label=ambre_commands::tr!("Spaces")
                         node_ref=menu_ref
                         on:click=move |_| close()
                         on:keydown=move |ev| {
@@ -205,7 +200,7 @@ pub fn SpaceList(
                         }
                     >
                         <span class="murmure-space-grab" aria-hidden="true"></span>
-                        <h4 class="murmure-space-menu-title">{ambre_commands::tr!("Spaces", "Espaces")}</h4>
+                        <h4 class="murmure-space-menu-title">{ambre_commands::tr!("Spaces")}</h4>
                         {rows}
                         <hr />
                         <Show when=owns>
@@ -228,7 +223,7 @@ pub fn SpaceList(
                             on:click=move |_| relay.open_space_screen()
                         >
                             <span class="murmure-i-plus" aria-hidden="true"></span>
-                            {ambre_commands::tr!("Create or join a space", "Cr\u{e9}er ou rejoindre un espace")}
+                            {ambre_commands::tr!("Create or join a space")}
                         </button>
                     </div>
                 </Show>
@@ -275,11 +270,10 @@ fn EmptySpace(
         (empty.get() && head.role.is_some()).then(|| {
             let alone = if head.is_owner() {
                 ambre_commands::tr!(
-                    "No channel yet. Only you are in this space.",
-                    "Aucun canal pour l'instant. Vous \u{ea}tes la seule personne de cet espace."
+                    "No channel yet. Only you are in this space."
                 )
             } else {
-                ambre_commands::tr!("No channel yet.", "Aucun canal pour l'instant.")
+                ambre_commands::tr!("No channel yet.")
             };
             // The head holds the `+` of a category head, for the owner and the editors
             // (`MURMURE-870`).
@@ -307,7 +301,7 @@ fn EmptySpace(
             });
             view! {
                 <h3 class="murmure-empty-space-head">
-                    {ambre_commands::tr!("Channels", "Canaux")}
+                    {ambre_commands::tr!("Channels")}
                     {add}
                 </h3>
                 {form}
@@ -338,10 +332,9 @@ pub fn SpaceReady(
                 <section class="murmure-ready" aria-label=name.clone()>
                     <div class="murmure-ready-card">
                         {mark_view(head.shown_mark())}
-                        <h2>{ambre_commands::trf!("{name} is ready", "{name} est pr\u{ea}t")}</h2>
+                        <h2>{ambre_commands::trf!("{name} is ready", name = name)}</h2>
                         <p>{ambre_commands::tr!(
-                            "You are its owner, and its only member. Add a first channel, then invite the people who belong here.",
-                            "Vous en \u{ea}tes propri\u{e9}taire, et seul membre. Ajoutez un premier canal, puis invitez les personnes qui y ont leur place."
+                            "You are its owner, and its only member. Add a first channel, then invite the people who belong here."
                         )}</p>
                         <div class="murmure-space murmure-ready-acts">{controls(relay, send, now, &head)}</div>
                     </div>
@@ -421,11 +414,10 @@ pub fn SpaceScreen(
                 <p class="murmure-join-note" data-tone="refused" role="alert">
                     <span class="murmure-i-alert" aria-hidden="true"></span>
                     <span>
-                        <b>{ambre_commands::tr!("This link is cut short.", "Ce lien est coup\u{e9}.")}</b>
+                        <b>{ambre_commands::tr!("This link is cut short.")}</b>
                         " "
                         {ambre_commands::tr!(
-                            "The mark of the key of the person who invited you is missing at the end. Copy the whole link again from their message.",
-                            "La marque de la cl\u{e9} de la personne qui vous a invit\u{e9} manque \u{e0} la fin. Copiez de nouveau le lien entier depuis son message."
+                            "The mark of the key of the person who invited you is missing at the end. Copy the whole link again from their message."
                         )}
                     </span>
                 </p>
@@ -435,11 +427,10 @@ pub fn SpaceScreen(
                 <p class="murmure-join-note" data-tone="refused" role="alert">
                     <span class="murmure-i-alert" aria-hidden="true"></span>
                     <span>
-                        <b>{ambre_commands::tr!("This invite no longer opens a space.", "Cette invitation n'ouvre plus d'espace.")}</b>
+                        <b>{ambre_commands::tr!("This invite no longer opens a space.")}</b>
                         " "
                         {ambre_commands::tr!(
-                            "The owner withdrew it, or sent it to another address than the one you signed in with. Ask the owner to invite you again.",
-                            "Le propri\u{e9}taire l'a retir\u{e9}e, ou l'a envoy\u{e9}e \u{e0} une autre adresse que celle de votre connexion. Demandez-lui de vous inviter de nouveau."
+                            "The owner withdrew it, or sent it to another address than the one you signed in with. Ask the owner to invite you again."
                         )}
                     </span>
                 </p>
@@ -449,12 +440,11 @@ pub fn SpaceScreen(
                 <p class="murmure-join-note" data-tone="pinned">
                     <span class="murmure-i-shield" aria-hidden="true"></span>
                     <span>
-                        {ambre_commands::tr!("Invited by the key", "Invit\u{e9} par la cl\u{e9}")}
+                        {ambre_commands::tr!("Invited by the key")}
                         " "
                         <span class="murmure-pin">{shown_pin(&pin)}</span>
                         {ambre_commands::tr!(
-                            ". Murmure checks the space against it when it opens.",
-                            ". Murmure v\u{e9}rifie l'espace avec elle \u{e0} son ouverture."
+                            ". Murmure checks the space against it when it opens."
                         )}
                     </span>
                 </p>
@@ -464,8 +454,7 @@ pub fn SpaceScreen(
                 <p class="murmure-join-note">
                     <span class="murmure-i-link" aria-hidden="true"></span>
                     <span>{ambre_commands::tr!(
-                        "The owner of a space invites your address, then sends you the link.",
-                        "Le propri\u{e9}taire d'un espace invite votre adresse, puis vous envoie le lien."
+                        "The owner of a space invites your address, then sends you the link."
                     )}</span>
                 </p>
             }
@@ -479,19 +468,19 @@ pub fn SpaceScreen(
             class=screen_class
         >
             <div class="murmure-sj-head">
-                <button r#type="button" class="murmure-sj-back" aria-label=ambre_commands::tr!("Back", "Retour") on:click=close>
+                <button r#type="button" class="murmure-sj-back" aria-label=ambre_commands::tr!("Back") on:click=close>
                     <span class="murmure-i-back" aria-hidden="true"></span>
                 </button>
                 // The modal gives the focus to the title as it opens, so no control
                 // draws a ring before the user acts (`MURMURE-842`).
-                <h3 class="murmure-sj-title" tabindex="-1" autofocus=true>{ambre_commands::tr!("Create or join a space", "Cr\u{e9}er ou rejoindre un espace")}</h3>
+                <h3 class="murmure-sj-title" tabindex="-1" autofocus=true>{ambre_commands::tr!("Create or join a space")}</h3>
                 <kbd class="murmure-sj-esc">"Esc"</kbd>
-                <button r#type="button" class="murmure-sj-close" aria-label=ambre_commands::tr!("Close", "Fermer") on:click=close>
+                <button r#type="button" class="murmure-sj-close" aria-label=ambre_commands::tr!("Close") on:click=close>
                     <span class="murmure-i-cross" aria-hidden="true"></span>
                 </button>
             </div>
             <form class="murmure-sj-section murmure-new-space" on:submit=create>
-                <h4 class="murmure-sj-label">{ambre_commands::tr!("Create a space", "Cr\u{e9}er un espace")}</h4>
+                <h4 class="murmure-sj-label">{ambre_commands::tr!("Create a space")}</h4>
                 <div class="murmure-sj-create">
                     <span
                         class="murmure-space-mark murmure-sj-mark"
@@ -504,19 +493,19 @@ pub fn SpaceScreen(
                     <div class="murmure-sj-fields">
                         <div class="murmure-sj-line">
                             <label class="murmure-field murmure-sj-name">
-                                <span>{ambre_commands::tr!("Name", "Nom")}</span>
+                                <span>{ambre_commands::tr!("Name")}</span>
                                 <input
                                     class="murmure-new-space-field"
                                     r#type="text"
                                     maxlength="40"
                                     autocomplete="off"
-                                    placeholder=ambre_commands::tr!("A team or a project", "Une \u{e9}quipe ou un projet")
+                                    placeholder=ambre_commands::tr!("A team or a project")
                                     prop:value=move || draft.with(|d| d.name.clone())
                                     on:input=move |ev| draft.update(|d| d.name = event_target_value(&ev))
                                 />
                             </label>
                             <label class="murmure-field murmure-sj-initials">
-                                <span>{ambre_commands::tr!("Initials", "Initiales")}</span>
+                                <span>{ambre_commands::tr!("Initials")}</span>
                                 <input
                                     class="murmure-new-space-initials"
                                     r#type="text"
@@ -533,33 +522,32 @@ pub fn SpaceScreen(
                             </label>
                         </div>
                         <div class="murmure-field">
-                            <span>{ambre_commands::tr!("Colour", "Couleur")}</span>
+                            <span>{ambre_commands::tr!("Colour")}</span>
                             <div class="murmure-space-palette">{palette}</div>
                         </div>
                     </div>
                 </div>
                 <div class="murmure-sj-foot">
                     <span class="murmure-sj-hint">{ambre_commands::tr!(
-                        "You become its owner. No one else joins until you invite them.",
-                        "Vous en devenez propri\u{e9}taire. Personne d'autre n'y entre avant votre invitation."
+                        "You become its owner. No one else joins until you invite them."
                     )}</span>
                     <button r#type="submit" class="murmure-sj-primary" prop:disabled=blank>
-                        <span class="murmure-sj-wide">{ambre_commands::tr!("Create the space", "Cr\u{e9}er l'espace")}</span>
-                        <span class="murmure-sj-narrow">{ambre_commands::tr!("Create", "Cr\u{e9}er")}</span>
+                        <span class="murmure-sj-wide">{ambre_commands::tr!("Create the space")}</span>
+                        <span class="murmure-sj-narrow">{ambre_commands::tr!("Create")}</span>
                     </button>
                 </div>
             </form>
-            <div class="murmure-sj-or">{ambre_commands::tr!("or", "ou")}</div>
+            <div class="murmure-sj-or">{ambre_commands::tr!("or")}</div>
             <form class="murmure-sj-section murmure-join-space" on:submit=join>
-                <h4 class="murmure-sj-label">{ambre_commands::tr!("Join a space", "Rejoindre un espace")}</h4>
+                <h4 class="murmure-sj-label">{ambre_commands::tr!("Join a space")}</h4>
                 <label class="murmure-field murmure-sj-link" data-refused=move || if refused() { "true" } else { "false" }>
-                    <span>{ambre_commands::tr!("Invite link", "Lien d'invitation")}</span>
+                    <span>{ambre_commands::tr!("Invite link")}</span>
                     <input
                         class="murmure-join-space-field"
                         r#type="text"
                         autocomplete="off"
                         spellcheck="false"
-                        placeholder=ambre_commands::tr!("Paste the link the owner sent you", "Collez le lien que le propri\u{e9}taire vous a envoy\u{e9}")
+                        placeholder=ambre_commands::tr!("Paste the link the owner sent you")
                         prop:value=move || draft.with(|d| d.link.clone())
                         on:input=move |ev| draft.update(|d| d.set_link(event_target_value(&ev)))
                     />
@@ -569,7 +557,7 @@ pub fn SpaceScreen(
                     class="murmure-sj-join"
                     prop:disabled=move || !draft.with(SpaceDraft::can_join)
                 >
-                    {ambre_commands::tr!("Join", "Rejoindre")}
+                    {ambre_commands::tr!("Join")}
                 </button>
                 {message}
             </form>
@@ -580,16 +568,16 @@ pub fn SpaceScreen(
 /// The accessible name of a swatch of the palette.
 fn colour_label(colour: SpaceColour) -> &'static str {
     match colour {
-        SpaceColour::Amber => ambre_commands::tr!("Amber", "Ambre"),
-        SpaceColour::Brick => ambre_commands::tr!("Brick", "Brique"),
-        SpaceColour::Rose => ambre_commands::tr!("Rose", "Rose"),
-        SpaceColour::Violet => ambre_commands::tr!("Violet", "Violet"),
-        SpaceColour::Blue => ambre_commands::tr!("Blue", "Bleu"),
-        SpaceColour::Ocean => ambre_commands::tr!("Ocean", "Oc\u{e9}an"),
-        SpaceColour::Teal => ambre_commands::tr!("Teal", "Sarcelle"),
-        SpaceColour::Green => ambre_commands::tr!("Green", "Vert"),
-        SpaceColour::Ochre => ambre_commands::tr!("Ochre", "Ocre"),
-        SpaceColour::Slate => ambre_commands::tr!("Slate", "Ardoise"),
+        SpaceColour::Amber => ambre_commands::tr!("Amber"),
+        SpaceColour::Brick => ambre_commands::tr!("Brick"),
+        SpaceColour::Rose => ambre_commands::tr!("Rose"),
+        SpaceColour::Violet => ambre_commands::tr!("Violet"),
+        SpaceColour::Blue => ambre_commands::tr!("Blue"),
+        SpaceColour::Ocean => ambre_commands::tr!("Ocean"),
+        SpaceColour::Teal => ambre_commands::tr!("Teal"),
+        SpaceColour::Green => ambre_commands::tr!("Green"),
+        SpaceColour::Ochre => ambre_commands::tr!("Ochre"),
+        SpaceColour::Slate => ambre_commands::tr!("Slate"),
     }
 }
 

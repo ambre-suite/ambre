@@ -22,8 +22,7 @@ pub(super) fn link_field(
                 aria-label=label(panel::LINK)
                 data-reach=reach(panel::LINK)
                 placeholder=ambre_commands::tr!(
-                    "Paste or type an address",
-                    "Collez ou saisissez une adresse"
+                    "Paste or type an address"
                 )
                 prop:value=move || {
                     style.link.with(|link| link.as_ref().map(|l| l.as_str().to_owned()).unwrap_or_default())

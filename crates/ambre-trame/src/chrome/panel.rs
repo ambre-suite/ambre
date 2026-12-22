@@ -171,7 +171,7 @@ pub(super) fn number_format(
                 choices=choices
                 selected=selected
                 on_pick=pick
-                placeholder=ambre_commands::tr!("Custom", "Personnalis\u{e9}")
+                placeholder=ambre_commands::tr!("Custom")
                 reach=Reach::Property(panel::NUMBER_FORMAT)
                 caption=caption.clone()
             />
@@ -193,7 +193,7 @@ pub(super) fn fill(
                 icon=icondata::LuPaintBucket
                 current=style.bg
                 default=Signal::derive(move || theme_bg_default(theme.get()))
-                reset_label=ambre_commands::tr!("No fill (transparent)", "Aucun remplissage (transparent)")
+                reset_label=ambre_commands::tr!("No fill (transparent)")
                 on_pick=Callback::new(move |bg: Option<Rgb>| {
                     on_style.run(StylePatch { bg: Some(bg), ..Default::default() })
                 })
@@ -207,17 +207,17 @@ pub(super) fn fill(
 /// mockup's fill row (`CHROME-323`).
 const FILLS: [ambre_chrome::InlineColour; 3] = [
     (
-        ambre_commands::words!("Peach", "P\u{ea}che"),
+        ambre_commands::words!("Peach"),
         "#fbe7d2",
         Rgb::from_bits(0xfb_e7d2),
     ),
     (
-        ambre_commands::words!("Light blue", "Bleu clair"),
+        ambre_commands::words!("Light blue"),
         "#dbe9f7",
         Rgb::from_bits(0xdb_e9f7),
     ),
     (
-        ambre_commands::words!("Light green", "Vert clair"),
+        ambre_commands::words!("Light green"),
         "#dff0e3",
         Rgb::from_bits(0xdf_f0e3),
     ),
@@ -259,7 +259,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     };
 
     let sheet_section = move || {
-        let none = ambre_commands::tr!("None", "Aucun");
+        let none = ambre_commands::tr!("None");
         // The name of the active sheet. A name the rule refuses keeps its
         // reason on the field and renames nothing (`TRAME-234`).
         let name = move || {
@@ -272,7 +272,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             })
         };
         view! {
-            <Field label=ambre_commands::tr!("Name", "Nom")>
+            <Field label=ambre_commands::tr!("Name")>
                 <input
                     class="ambre-kit-text"
                     type="text"
@@ -298,12 +298,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             // The rows and the columns that stay in view, one list each, as
             // the mockup's freeze row lays them (`CHROME-226`, `CHROME-320`,
             // `CHROME-425`).
-            <Field label=ambre_commands::tr!("Freeze", "Figer")>
+            <Field label=ambre_commands::tr!("Freeze")>
                 <Select
                     label=label(panel::FROZEN_ROWS)
                     choices=command_choices(
                         &panel::FROZEN_ROWS_COMMANDS,
-                        &[none, ambre_commands::tr!("Up to this row", "Jusqu'\u{e0} cette ligne")],
+                        &[none, ambre_commands::tr!("Up to this row")],
                     )
                     selected=place(&panel::FROZEN_ROWS_COMMANDS, |s| Some(panel::frozen_rows_choice(s.frozen)))
                     on_pick=run_place(&panel::FROZEN_ROWS_COMMANDS, on_command)
@@ -313,7 +313,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     label=label(panel::FROZEN_COLS)
                     choices=command_choices(
                         &panel::FROZEN_COLS_COMMANDS,
-                        &[none, ambre_commands::tr!("Up to this column", "Jusqu'\u{e0} cette colonne")],
+                        &[none, ambre_commands::tr!("Up to this column")],
                     )
                     selected=place(&panel::FROZEN_COLS_COMMANDS, |s| Some(panel::frozen_cols_choice(s.frozen)))
                     on_pick=run_place(&panel::FROZEN_COLS_COMMANDS, on_command)
@@ -329,7 +329,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             <Field label=title(panel::PAPER)>
                 <Select
                     label=label(panel::PAPER)
-                    choices=command_choices(&panel::PAPER_COMMANDS, &["A4", "A3", ambre_commands::tr!("Letter", "Lettre US"), ambre_commands::tr!("Legal", "L\u{e9}gal US")])
+                    choices=command_choices(&panel::PAPER_COMMANDS, &["A4", "A3", ambre_commands::tr!("Letter"), ambre_commands::tr!("Legal")])
                     selected=place(&panel::PAPER_COMMANDS, |s| Some(panel::paper_choice(s.page.paper)))
                     on_pick=run_place(&panel::PAPER_COMMANDS, on_command)
                     reach=Reach::Property(panel::PAPER)
@@ -350,10 +350,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             <Field label=title(panel::MARGINS)>
                 <Select
                     label=label(panel::MARGINS)
-                    choices=command_choices(&panel::MARGIN_COMMANDS, &[ambre_commands::tr!("Normal", "Normales"), ambre_commands::tr!("Narrow", "\u{c9}troites"), ambre_commands::tr!("Wide", "Larges")])
+                    choices=command_choices(&panel::MARGIN_COMMANDS, &[ambre_commands::tr!("Normal"), ambre_commands::tr!("Narrow"), ambre_commands::tr!("Wide")])
                     selected=place(&panel::MARGIN_COMMANDS, |s| panel::margin_choice(s.page.margins))
                     on_pick=run_place(&panel::MARGIN_COMMANDS, on_command)
-                    placeholder=ambre_commands::tr!("Custom", "Personnalis\u{e9}")
+                    placeholder=ambre_commands::tr!("Custom")
                     reach=Reach::Property(panel::MARGINS)
                 />
             </Field>
@@ -408,18 +408,18 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         // Two joined groups, the formats then the decimals, as the mockup
         // draws them (`CHROME-441`, `CHROME-463`).
         view! {
-            <Field label=ambre_commands::tr!("Format", "Format")>
+            <Field label=ambre_commands::tr!("Format")>
                 <div class="ambre-joined-row">
                     <JoinedGroup label=label(panel::NUMBER_FORMAT)>
                         <IconButton
                             icon=icondata::LuEuro
-                            label=ambre_commands::tr!("Currency format", "Format mon\u{e9}taire")
+                            label=ambre_commands::tr!("Currency format")
                             reach=format_reach
                             on_press=set_format(currency)
                         />
                         <IconButton
                             icon=icondata::LuPercent
-                            label=ambre_commands::tr!("Percent format", "Format pourcentage")
+                            label=ambre_commands::tr!("Percent format")
                             reach=format_reach
                             on_press=set_format(percent)
                         />
@@ -427,14 +427,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     <JoinedGroup label=label(panel::DECIMALS)>
                         <IconButton
                             icon=icondata::LuDecimalsArrowLeft
-                            label=ambre_commands::tr!("Fewer decimals", "Moins de d\u{e9}cimales")
+                            label=ambre_commands::tr!("Fewer decimals")
                             availability=decimals
                             reach=decimals_reach
                             on_press=Callback::new(move |()| on_style.run(StylePatch { decimals_step: Some(DecimalsStep::FEWER), ..Default::default() }))
                         />
                         <IconButton
                             icon=icondata::LuDecimalsArrowRight
-                            label=ambre_commands::tr!("More decimals", "Plus de d\u{e9}cimales")
+                            label=ambre_commands::tr!("More decimals")
                             availability=decimals
                             reach=decimals_reach
                             on_press=Callback::new(move |()| on_style.run(StylePatch { decimals_step: Some(DecimalsStep::MORE), ..Default::default() }))
@@ -443,7 +443,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     {grouping_toggle(grouping)}
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("All formats", "Tous les formats")>{number_format(style, on_style, None)}</Field>
+            <Field label=ambre_commands::tr!("All formats")>{number_format(style, on_style, None)}</Field>
         }
         .into_any()
     };
@@ -476,7 +476,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             }
         });
         view! {
-            <Field label=ambre_commands::tr!("Merge", "Fusionner")>
+            <Field label=ambre_commands::tr!("Merge")>
                 <span
                     class="ambre-kit-control ambre-split"
                     data-reach=Reach::Command(registry::MERGE).marker()
@@ -491,7 +491,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     })}
                     <IconButton
                         icon=icondata::LuChevronDown
-                        label=ambre_commands::tr!("Merge options", "Options de fusion")
+                        label=ambre_commands::tr!("Merge options")
                         expanded=Some(Signal::from(open))
                         availability=can_merge
                         on_press=Callback::new(move |()| open.update(|o| *o = o.toggled()))
@@ -500,7 +500,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         <div
                             class="ambre-split-menu"
                             role="menu"
-                            aria-label=ambre_commands::tr!("Merge options", "Options de fusion")
+                            aria-label=ambre_commands::tr!("Merge options")
                             node_ref=menu_ref
                             on:keydown=move |ev| {
                                 if let Some(menu) = menu_ref.get_untracked() {
@@ -575,12 +575,12 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                             on_pick=Callback::new(move |size: Option<FontSize>| {
                                 on_style.run(StylePatch { size: Some(size), ..Default::default() });
                             })
-                            auto_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
+                            auto_label=ambre_commands::tr!("Default")
                         />
                     </span>
                 </span>
             </Field>
-            <Field label=ambre_commands::tr!("Style", "Style")>
+            <Field label=ambre_commands::tr!("Style")>
                 {toggle(registry::BOLD, Signal::derive(move || Pressed::from_bool(style.bold.get().as_bool())))}
                 {toggle(registry::ITALIC, Signal::derive(move || Pressed::from_bool(style.italic.get().as_bool())))}
                 <span class="ambre-kit-control" data-reach=reach(panel::UNDERLINE)>
@@ -611,7 +611,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         icon=icondata::LuBaseline
                         current=style.fg
                         default=Signal::derive(move || theme_fg_default(theme.get()))
-                        reset_label=ambre_commands::tr!("Automatic", "Automatique")
+                        reset_label=ambre_commands::tr!("Automatic")
                         on_pick=Callback::new(move |fg: Option<Rgb>| {
                             on_style.run(StylePatch { fg: Some(fg), ..Default::default() })
                         })
@@ -620,14 +620,14 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
             </Field>
             // The common fills inline, then the picker, as the mockup's fill
             // row lays them (`CHROME-323`).
-            <Field label=ambre_commands::tr!("Fill", "Remplissage")>
+            <Field label=ambre_commands::tr!("Fill")>
                 {property(panel::FILL).map(|fill_property| view! {
                 <ColourField
                     property=fill_property
                     icon=icondata::LuPaintBucket
                     value=Signal::derive(move || Reading::Uniform(style.bg.get()))
                     default=Signal::derive(move || theme_bg_default(theme.get()))
-                    reset_label=ambre_commands::tr!("No fill (transparent)", "Aucun remplissage (transparent)")
+                    reset_label=ambre_commands::tr!("No fill (transparent)")
                     on_write=Callback::new(move |bg: Option<Rgb>| {
                         on_style.run(StylePatch { bg: Some(bg), ..Default::default() })
                     })
@@ -645,7 +645,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     <BorderStyleList style=style />
                 </span>
             </Field>
-            <Field label=ambre_commands::tr!("Alignment", "Alignement")>
+            <Field label=ambre_commands::tr!("Alignment")>
                 <SegmentBar
                     label=label(panel::H_ALIGN)
                     choices=H_ALIGNS.iter().map(|(_, i, l)| ChoiceView::icon(ambre_commands::shown(l), i)).collect()
@@ -658,7 +658,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     reach=Reach::Property(panel::H_ALIGN)
                 />
             </Field>
-            <Field label=ambre_commands::tr!("Vertical", "Vertical")>
+            <Field label=ambre_commands::tr!("Vertical")>
                 <SegmentBar
                     label=label(panel::V_ALIGN)
                     choices=V_ALIGNS.iter().map(|(_, i, l)| ChoiceView::icon(ambre_commands::shown(l), i)).collect()
@@ -720,43 +720,43 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 let section = match key {
                     k if k == panel::SHEET => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Sheet", "Feuille"),
+                        ambre_commands::tr!("Sheet"),
                         icondata::LuTable,
                         sheet_section,
                     ),
                     k if k == panel::NUMBER => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Number", "Nombre"),
+                        ambre_commands::tr!("Number"),
                         icondata::LuPercent,
                         number_section,
                     ),
                     k if k == panel::CELL => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Cell", "Cellule"),
+                        ambre_commands::tr!("Cell"),
                         icondata::LuPaintBucket,
                         cell_section,
                     ),
                     k if k == panel::ROWS_COLS => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Rows and columns", "Lignes et colonnes"),
+                        ambre_commands::tr!("Rows and columns"),
                         icondata::LuBetweenHorizontalEnd,
                         rows_cols,
                     ),
                     k if k == panel::SORT_FILTER => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Sort and filter", "Trier et filtrer"),
+                        ambre_commands::tr!("Sort and filter"),
                         icondata::LuFunnel,
                         sort_filter,
                     ),
                     k if k == panel::PRINT => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Print", "Imprimer"),
+                        ambre_commands::tr!("Print"),
                         icondata::LuPrinter,
                         print_section,
                     ),
                     k if k == panel::COMMENTS => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Comments", "Commentaires"),
+                        ambre_commands::tr!("Comments"),
                         icondata::LuMessageSquare,
                         move || super::comments::comments_section(threads, selection, on_comment),
                     ),

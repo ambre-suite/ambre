@@ -42,7 +42,7 @@ impl PageLabel {
     pub fn spoken(&self) -> String {
         let count = self.count.get().max(1);
         let on = self.page.number().get().min(count);
-        ambre_commands::trf!("Page {} of {}", "Page {} sur {}", on, count)
+        ambre_commands::trf!("Page {} of {}", on, count)
     }
 }
 

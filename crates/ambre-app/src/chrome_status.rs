@@ -60,22 +60,19 @@ impl CapHold {
     pub(super) fn toast(self, cap: Option<ambre_bus::StorageUse>) -> String {
         match (self, cap) {
             (Self::Mine, Some(space)) => [
-                ambre_chrome::commands::tr!("Storage full: your account uses ", "Stockage plein\u{a0}: votre compte utilise "),
+                ambre_chrome::commands::tr!("Storage full: your account uses "),
                 &super::limits::used_line(ambre_bus::StorageUse { stored: space.cap, ..space }),
                 ambre_chrome::commands::tr!(
-                    ". Your change stays on this device until space is freed.",
-                    ". Votre modification reste sur cet appareil jusqu'\u{e0} ce que de l'espace soit lib\u{e9}r\u{e9}."
+                    ". Your change stays on this device until space is freed."
                 ),
             ]
             .concat(),
             (Self::Owner, _) => ambre_chrome::commands::tr!(
-                "Storage full: the owner of this document has no space left. Your change stays on this device until they free space.",
-                "Stockage plein\u{a0}: le propri\u{e9}taire de ce document n'a plus d'espace. Votre modification reste sur cet appareil jusqu'\u{e0} ce qu'il lib\u{e8}re de l'espace."
+                "Storage full: the owner of this document has no space left. Your change stays on this device until they free space."
             )
             .to_owned(),
             _ => ambre_chrome::commands::tr!(
-                "Storage full: your change stays on this device until space is freed.",
-                "Stockage plein\u{a0}: votre modification reste sur cet appareil jusqu'\u{e0} ce que de l'espace soit lib\u{e9}r\u{e9}."
+                "Storage full: your change stays on this device until space is freed."
             )
             .to_owned(),
         }
@@ -89,12 +86,12 @@ impl ChromeStatus {
     /// "still loading".
     pub(super) fn label(self) -> &'static str {
         match (self.hydrating, self.connected) {
-            (Hydration::Hydrating, _) => ambre_chrome::commands::tr!("Syncing", "Synchronisation"),
+            (Hydration::Hydrating, _) => ambre_chrome::commands::tr!("Syncing"),
             (Hydration::Idle, ambre_core::LinkState::Connected) => {
-                ambre_chrome::commands::tr!("Synced", "Synchronis\u{e9}")
+                ambre_chrome::commands::tr!("Synced")
             }
             (Hydration::Idle, ambre_core::LinkState::Disconnected) => {
-                ambre_chrome::commands::tr!("Offline", "Hors ligne")
+                ambre_chrome::commands::tr!("Offline")
             }
         }
     }
@@ -121,10 +118,7 @@ impl ChromeStatus {
             return None;
         }
         self.hydrating = Hydration::Idle;
-        Some(ambre_chrome::commands::tr!(
-            "The document could not open.",
-            "Le document n'a pas pu s'ouvrir."
-        ))
+        Some(ambre_chrome::commands::tr!("The document could not open."))
     }
 }
 

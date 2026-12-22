@@ -271,7 +271,7 @@ impl ProseUiState {
             self.break_label = None;
             return;
         }
-        let words = ambre_commands::tr!("Page break", "Saut de page");
+        let words = ambre_commands::tr!("Page break");
         if self
             .break_label
             .as_ref()

@@ -37,14 +37,14 @@ pub fn DeleteConfirm(
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-delete")}
             label=ambre_commands::shown(&crate::ui::commands::DELETE_TITLE)
         >
-            <h2>{ambre_commands::tr!("Delete this message?", "Supprimer ce message\u{a0}?")}</h2>
-            <p>{ambre_commands::tr!("It is deleted for every member of the channel. This cannot be undone.", "Il est supprim\u{e9} pour chaque membre du canal. Cette action est irr\u{e9}versible.")}</p>
+            <h2>{ambre_commands::tr!("Delete this message?")}</h2>
+            <p>{ambre_commands::tr!("It is deleted for every member of the channel. This cannot be undone.")}</p>
             // Cancel comes first, so the focus the dialog opens on is never
             // the irreversible choice.
             <div class="ambre-dialog-actions">
-                <button class="murmure-delete-cancel" on:click=move |_| cancel()>"Cancel"</button>
+                <button class="murmure-delete-cancel" on:click=move |_| cancel()>{ambre_commands::tr!("Cancel")}</button>
                 <button class="ambre-btn-danger murmure-delete-confirm" on:click=confirm>
-                    {ambre_commands::tr!("Delete", "Supprimer")}
+                    {ambre_commands::tr!("Delete")}
                 </button>
             </div>
         </ambre_chrome::Dialog>
@@ -81,18 +81,18 @@ pub fn ChannelMentionConfirm(
             open=open
             on_close=Callback::new(move |()| relay.cancel_all())
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-all")}
-            label=ambre_commands::tr!("Mention the whole channel", "Mentionner tout le canal")
+            label=ambre_commands::tr!("Mention the whole channel")
         >
             <h2>{title}</h2>
-            <p>{ambre_commands::tr!("Each member of the channel is notified of this message.", "Chaque membre du canal est notifi\u{e9} de ce message.")}</p>
+            <p>{ambre_commands::tr!("Each member of the channel is notified of this message.")}</p>
             // Cancel comes first, so the focus the dialog opens on notifies
             // nobody.
             <div class="ambre-dialog-actions">
                 <button class="murmure-all-cancel" on:click=move |_| relay.cancel_all()>
-                    {ambre_commands::tr!("Cancel", "Annuler")}
+                    {ambre_commands::tr!("Cancel")}
                 </button>
                 <button class="ambre-btn-primary murmure-all-confirm" on:click=confirm>
-                    {ambre_commands::tr!("Send", "Envoyer")}
+                    {ambre_commands::tr!("Send")}
                 </button>
             </div>
         </ambre_chrome::Dialog>
@@ -134,13 +134,13 @@ pub fn LinkConfirm(relay: MurmureRelay, open: Callback<ambre_core::LinkUrl>) -> 
             open=shown
             on_close=Callback::new(move |()| cancel())
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-link-check")}
-            label=ambre_commands::tr!("Open this link?", "Ouvrir ce lien\u{a0}?")
+            label=ambre_commands::tr!("Open this link?")
         >
-            <h2>{ambre_commands::tr!("This link opens another site", "Ce lien ouvre un autre site")}</h2>
+            <h2>{ambre_commands::tr!("This link opens another site")}</h2>
             <p>
-                {ambre_commands::tr!("It opens ", "Il ouvre ")}
+                {ambre_commands::tr!("It opens ")}
                 <strong class="murmure-link-check-opens">{opens}</strong>
-                {ambre_commands::tr!(", and its text reads ", ", et son texte indique ")}
+                {ambre_commands::tr!(", and its text reads ")}
                 <span class="murmure-link-check-reads">{reads}</span>
                 "."
             </p>
@@ -148,10 +148,10 @@ pub fn LinkConfirm(relay: MurmureRelay, open: Callback<ambre_core::LinkUrl>) -> 
             // nothing.
             <div class="ambre-dialog-actions">
                 <button class="murmure-link-check-cancel" on:click=move |_| cancel()>
-                    {ambre_commands::tr!("Cancel", "Annuler")}
+                    {ambre_commands::tr!("Cancel")}
                 </button>
                 <button class="ambre-btn-primary murmure-link-check-open" on:click=confirm>
-                    {ambre_commands::tr!("Open", "Ouvrir")}
+                    {ambre_commands::tr!("Open")}
                 </button>
             </div>
         </ambre_chrome::Dialog>
@@ -206,21 +206,23 @@ pub fn UnprovenThreadsConfirm(relay: MurmureRelay, send: Callback<LogicCommand>)
             open=open
             on_close=Callback::new(move |()| keep())
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-unproven")}
-            label="Threads with no proof"
+            label=ambre_commands::tr!("Threads with no proof")
         >
-            <h2>"Erase these threads to finish the removal?"</h2>
+            <h2>{ambre_commands::tr!("Erase these threads to finish the removal?")}</h2>
             <p>
-                "The relay did not list these threads, and holds no proof that it linked them. "
-                "A member may have named them, or the relay may hide them. "
-                "Erase loses their history. Keep leaves the member in the channel."
+                {ambre_commands::tr!("The relay did not list these threads, and holds no proof that it linked them.")}
+                    " "
+                {ambre_commands::tr!("A member may have named them, or the relay may hide them.")}
+                    " "
+                {ambre_commands::tr!("Erase loses their history. Keep leaves the member in the channel.")}
             </p>
             <ul class="murmure-unproven-threads">{threads}</ul>
             // Keep comes first, so the focus the dialog opens on is never the
             // irreversible choice.
             <div class="ambre-dialog-actions">
-                <button class="murmure-unproven-keep" on:click=move |_| keep()>"Keep"</button>
+                <button class="murmure-unproven-keep" on:click=move |_| keep()>{ambre_commands::tr!("Keep")}</button>
                 <button class="ambre-btn-danger murmure-unproven-erase" on:click=confirm>
-                    "Erase"
+                    {ambre_commands::tr!("Erase")}
                 </button>
             </div>
         </ambre_chrome::Dialog>

@@ -64,10 +64,7 @@ impl std::fmt::Debug for SearchGroup {
 
 /// "1 segment", or "2 segments": the coverage line counts in segments.
 fn segments(count: ambre_core::Count<crate::message::Segments>) -> String {
-    match count.get() {
-        1 => ambre_commands::tr!("1 segment", "1 segment").to_owned(),
-        n => ambre_commands::trf!("{n} segments", "{n} segments"),
-    }
+    ambre_commands::trn!("{count} segment", "{count} segments", count.get())
 }
 
 /// What the search read, in all: "Searched 2 of 14 segments in 3 channels".
@@ -78,14 +75,16 @@ pub fn coverage(channels: &[ChannelMatches]) -> String {
         ambre_core::Count::<crate::message::Segments>::ZERO,
         |all, c| all.plus(c.listed),
     );
-    let open = match channels.len() {
-        1 => ambre_commands::tr!("1 open channel", "1 canal ouvert").to_owned(),
-        n => ambre_commands::trf!("{n} open channels", "{n} canaux ouverts"),
-    };
+    let open = ambre_commands::trn!(
+        "{count} open channel",
+        "{count} open channels",
+        channels.len()
+    );
     ambre_commands::trf!(
-        "Searched {covered} of {} in {open}",
-        "{covered} sur {} parcourus dans {open}",
-        segments(listed)
+        "Searched {covered} of {listed} in {open}",
+        covered = covered,
+        listed = segments(listed),
+        open = open,
     )
 }
 

@@ -106,7 +106,7 @@ impl AudioOnly {
 
     /// The text of the checkbox of the panel.
     pub fn label() -> &'static str {
-        ambre_commands::tr!("Audio only", "Audio seulement")
+        ambre_commands::tr!("Audio only")
     }
 }
 
@@ -234,10 +234,10 @@ impl Entry {
         match (self, kind) {
             (Self::Device(device), _) => device.label.as_str(),
             (Self::Default, DeviceKind::Microphone) => {
-                ambre_commands::tr!("Default microphone", "Micro par d\u{e9}faut")
+                ambre_commands::tr!("Default microphone")
             }
             (Self::Default, DeviceKind::Speaker) => {
-                ambre_commands::tr!("Default speaker", "Haut-parleur par d\u{e9}faut")
+                ambre_commands::tr!("Default speaker")
             }
         }
     }
@@ -269,8 +269,7 @@ impl Names {
     pub fn hint(self) -> Option<&'static str> {
         match self {
             Self::Hidden => Some(ambre_commands::tr!(
-                "Device names show once the microphone is allowed",
-                "Les noms des appareils s'affichent une fois le micro autoris\u{e9}"
+                "Device names show once the microphone is allowed"
             )),
             Self::Shown => None,
         }
@@ -336,14 +335,12 @@ impl Fallback {
     /// What the header tells the user, until a choice or the end of the call.
     pub fn notice(self) -> &'static str {
         match self {
-            Self::Microphone => ambre_commands::tr!(
-                "Microphone gone: the call sends the default microphone",
-                "Micro disparu\u{a0}: l'appel utilise le micro par d\u{e9}faut"
-            ),
-            Self::Speaker => ambre_commands::tr!(
-                "Speaker gone: the call plays on the default speaker",
-                "Haut-parleur disparu\u{a0}: l'appel passe par le haut-parleur par d\u{e9}faut"
-            ),
+            Self::Microphone => {
+                ambre_commands::tr!("Microphone gone: the call sends the default microphone")
+            }
+            Self::Speaker => {
+                ambre_commands::tr!("Speaker gone: the call plays on the default speaker")
+            }
         }
     }
 }

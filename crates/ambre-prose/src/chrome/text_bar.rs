@@ -115,13 +115,13 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                 <div
                     class="ambre-prose-text-bar"
                     role="toolbar"
-                    aria-label=ambre_commands::tr!("Text", "Texte")
+                    aria-label=ambre_commands::tr!("Text")
                     style:bottom=move || format!("{}px", inset.get().get())
                 >
                     {marks}
                     <ambre_chrome::IconButton
                         icon=icondata::LuList
-                        label=ambre_commands::tr!("Bulleted list", "Liste \u{e0} puces")
+                        label=ambre_commands::tr!("Bulleted list")
                         reach=Some(ambre_commands::Reach::Property(crate::ui::panel::KIND))
                         on_press=Callback::new(list)
                         class=ICON_CLASSES.as_str()
@@ -129,13 +129,13 @@ pub fn ProseTextBar(signals: ProseSignals) -> impl IntoView {
                     <span class="ambre-prose-text-bar-grow"></span>
                     <ambre_chrome::IconButton
                         icon=icondata::LuCaseSensitive
-                        label=ambre_commands::tr!("Formatting", "Mise en forme")
+                        label=ambre_commands::tr!("Formatting")
                         on_press=Callback::new(open_sheet)
                         class=AA_CLASSES.as_str()
                     />
                     <ambre_chrome::IconButton
                         icon=icondata::LuKeyboard
-                        label=ambre_commands::tr!("Hide the keyboard", "Masquer le clavier")
+                        label=ambre_commands::tr!("Hide the keyboard")
                         on_press=Callback::new(move |()| hide_keyboard())
                         class=ICON_CLASSES.as_str()
                     />

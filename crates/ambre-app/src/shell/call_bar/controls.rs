@@ -63,7 +63,7 @@ pub(in crate::shell) fn CallBar(
                         class="murmure-call-pill"
                         data-layout=layout
                         role="group"
-                        aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")
+                        aria-label=ambre_chrome::commands::tr!("Call in progress")
                     >
                         <CallClock />
                         <MuteButton microphone=Signal::stored(microphone) relay=relay />
@@ -84,7 +84,9 @@ pub(in crate::shell) fn CallBar(
                 <span class="murmure-call-fallback" role="status">{gone.notice()}</span>
             })}
             {move || matches!(ring.get(), Ring::Outgoing(_)).then(|| view! {
-                <span class="murmure-call-ringing" role="status">"Calling: waiting for an answer"</span>
+                <span class="murmure-call-ringing" role="status">
+                    {ambre_chrome::commands::tr!("Calling: waiting for an answer")}
+                </span>
             })}
             {move || unanswered.get().map(|why| view! {
                 <span class="murmure-call-unanswered" role="status">{why.notice()}</span>
@@ -134,7 +136,7 @@ pub(in crate::shell) fn PhoneCallControls(
     view! {
         <div class="murmure-call-dock" class:murmure-call-dock-shown=move || microphone.get().is_some()>
             {move || microphone.get().map(|microphone| view! {
-                <div class="murmure-call-dock-row" role="group" aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")>
+                <div class="murmure-call-dock-row" role="group" aria-label=ambre_chrome::commands::tr!("Call in progress")>
                     <MuteButton microphone=Signal::stored(microphone) relay=relay />
                     <CameraButton relay=relay />
                     <ShareButton relay=relay />
@@ -182,14 +184,12 @@ fn StartOrJoin(
                     type="button"
                     class="murmure-call-join"
                     aria-label=ambre_chrome::commands::trf!(
-                        "Join the call, {count} in it",
-                        "Rejoindre l\u{2019}appel, {count} participants"
-                    )
+                        "Join the call, {count} in it", count = count)
                     on:click=move |_| run(CallVerb::Start(channel), relay)
                 >
                     <Icon icon=icondata::LuPhone />
                     <span class="murmure-call-join-word">
-                        {ambre_chrome::commands::tr!("Join", "Rejoindre")}
+                        {ambre_chrome::commands::tr!("Join")}
                         " \u{b7}"
                     </span>
                     <span class="murmure-call-join-count">{count}</span>
@@ -437,7 +437,7 @@ fn LeaveButton(
             on_press=Callback::new(move |()| run(CallVerb::HangUp, relay))
         >
             <span class="murmure-call-leave-word" aria-hidden="true">
-                {ambre_chrome::commands::tr!("Leave", "Quitter")}
+                {ambre_chrome::commands::tr!("Leave")}
             </span>
         </IconButton>
     }
@@ -465,7 +465,7 @@ fn RosterButton(
             .into_iter()
             .map(|member| {
                 let name = relay.member_name(member).map_or_else(
-                    || ambre_chrome::commands::tr!("A participant", "Un participant").to_owned(),
+                    || ambre_chrome::commands::tr!("A participant").to_owned(),
                     |n| n.as_str().to_owned(),
                 );
                 let (titled, pressed, icon) = (pinned.clone(), pinned.clone(), pinned.clone());
@@ -512,8 +512,8 @@ fn RosterButton(
             <span class="murmure-call-count" aria-hidden="true">{count}</span>
         </IconButton>
         {move || (shown.get() == ambre_chrome::Openness::Open).then(|| view! {
-            <ul class="murmure-call-roster-list" aria-label="Participants of the call">
-                <li><span class="murmure-call-roster-name">"You"</span></li>
+            <ul class="murmure-call-roster-list" aria-label=ambre_chrome::commands::tr!("Participants of the call")>
+                <li><span class="murmure-call-roster-name">{ambre_chrome::commands::tr!("You")}</span></li>
                 {names.clone()}
             </ul>
         })}
@@ -557,7 +557,7 @@ fn PageButtons(
         let paging = paging.get();
         (paging.pages > ambre_core::index::Len::<GridPages>::ONE).then(|| {
             view! {
-                <span class="murmure-call-pages" role="group" aria-label="Pages of the call">
+                <span class="murmure-call-pages" role="group" aria-label=ambre_chrome::commands::tr!("Pages of the call")>
                     {button(Turn::Previous, "murmure-call-page-previous")}
                     <span class="murmure-call-page-number">
                         {format!("{} / {}", paging.page.number(), paging.pages)}

@@ -920,9 +920,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <Dialog open=about_open class={StaticKey::<ambre_core::CssClasses>::new("ambre-about")}>
             <div class="ambre-about-panel">
                 <h2>"Ambre"</h2>
-                <p>{ambre_chrome::commands::tr!("Collaborative office suite, 100% Rust, E2EE encrypted.", "Suite bureautique collaborative, 100\u{a0}% Rust, chiffr\u{e9}e de bout en bout.")}</p>
+                <p>{ambre_chrome::commands::tr!("Collaborative office suite, 100% Rust, E2EE encrypted.")}</p>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close", "Fermer")}</button>
+                    <button on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>
@@ -933,7 +933,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-share")}
         >
             <div class="ambre-share-panel">
-                <h2>{ambre_chrome::commands::tr!("Share document", "Partager le document")}</h2>
+                <h2>{ambre_chrome::commands::tr!("Share document")}</h2>
 
                 // Current members.
                 <ShareMembers
@@ -995,7 +995,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     <input
                         r#type="text"
                         class="ambre-share-input"
-                        aria-label=ambre_chrome::commands::tr!("Invitee", "Invit\u{e9}")
+                        aria-label=ambre_chrome::commands::tr!("Invitee")
                         placeholder=move || {
                             if dev_mode.get().is_some_and(landing::SignInMode::is_dev) {
                                 "username or email"
@@ -1007,22 +1007,22 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         on:input=move |ev| invitee_input.set(event_target_value(&ev))
                     />
                     <select
-                        aria-label=ambre_chrome::commands::tr!("Role", "R\u{f4}le")
+                        aria-label=ambre_chrome::commands::tr!("Role")
                         on:change=move |ev| {
                             if let Ok(role) = event_target_value(&ev).parse::<Role>() {
                                 invite_role.set(role);
                             }
                         }
                     >
-                        <option value="editor" selected=true>{ambre_chrome::commands::tr!("Editor", "\u{c9}diteur")}</option>
-                        <option value="viewer">{ambre_chrome::commands::tr!("Viewer", "Lecteur")}</option>
-                        <option value="owner">{ambre_chrome::commands::tr!("Owner", "Propri\u{e9}taire")}</option>
+                        <option value="editor" selected=true>{ambre_chrome::commands::tr!("Editor")}</option>
+                        <option value="viewer">{ambre_chrome::commands::tr!("Viewer")}</option>
+                        <option value="owner">{ambre_chrome::commands::tr!("Owner")}</option>
                     </select>
-                    <button r#type="submit">{ambre_chrome::commands::tr!("Invite", "Inviter")}</button>
+                    <button r#type="submit">{ambre_chrome::commands::tr!("Invite")}</button>
                 </form>
 
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| share_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close", "Fermer")}</button>
+                    <button on:click=move |_| share_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>
@@ -1211,7 +1211,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <Show when=move || chrome_status.get().hydrating == Hydration::Hydrating>
             <div class="ambre-doc-loading">
                 <div class="spinner"></div>
-                <p>{ambre_chrome::commands::tr!("Loading...", "Chargement...")}</p>
+                <p>{ambre_chrome::commands::tr!("Loading...")}</p>
             </div>
         </Show>
 
@@ -1282,8 +1282,7 @@ pub(in crate::shell) fn read_clipboard(
         ));
     } else {
         toasts.warning(ambre_chrome::commands::tr!(
-            "Clipboard unavailable here (needs HTTPS); use Ctrl+V to paste",
-            "Presse-papiers indisponible ici (HTTPS requis)\u{a0}; collez avec Ctrl+V"
+            "Clipboard unavailable here (needs HTTPS); use Ctrl+V to paste"
         ));
     }
 }

@@ -203,12 +203,9 @@ pub fn length_text(length: PrintLength<Pt>, measure: MeasureSystem) -> String {
     let trimmed = hundredths.trim_end_matches('0').trim_end_matches('.');
     let unit = match measure {
         MeasureSystem::Metric => "cm",
-        MeasureSystem::UsCustomary => ambre_commands::tr!("in", "po"),
+        MeasureSystem::UsCustomary => ambre_commands::tr!("in"),
     };
-    format!(
-        "{} {unit}",
-        trimmed.replace('.', ambre_commands::tr!(".", ","))
-    )
+    format!("{} {unit}", trimmed.replace('.', ambre_commands::tr!(".")))
 }
 
 /// The alignment a press on the selector picks next: left, centred, right,

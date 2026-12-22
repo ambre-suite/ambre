@@ -84,8 +84,8 @@ pub fn Stepper(
     on_text: Callback<String>,
     #[prop(optional)] reach: Option<Reach>,
 ) -> impl IntoView {
-    let less = format!("{label}: less");
-    let more = format!("{label}: more");
+    let less = ambre_commands::trf!("{label}: less", label = label);
+    let more = ambre_commands::trf!("{label}: more", label = label);
     view! {
         <span class="ambre-stepper" data-reach=reach.map(|r| r.marker())>
             <button
@@ -100,7 +100,7 @@ pub fn Stepper(
                 type="text"
                 inputmode="decimal"
                 aria-label=label
-                placeholder=move || text.get().is_none().then_some(ambre_commands::tr!("Mixed", "Mixte"))
+                placeholder=move || text.get().is_none().then_some(ambre_commands::tr!("Mixed"))
                 prop:value=move || text.get().unwrap_or_default()
                 on:change=move |ev| on_text.run(event_target_value(&ev))
             />

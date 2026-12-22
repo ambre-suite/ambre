@@ -27,13 +27,9 @@ pub fn selection_announcement(
     data: &[DisplayElement],
 ) -> Option<String> {
     match selection {
-        [] => Some(ambre_commands::tr!("Nothing selected", "Aucune s\u{e9}lection").to_owned()),
+        [] => Some(ambre_commands::tr!("Nothing selected").to_owned()),
         [id] => data.iter().find(|e| e.id == *id).map(element_announcement),
-        many => Some(ambre_commands::trf!(
-            "{} elements selected",
-            "{} \u{e9}l\u{e9}ments s\u{e9}lectionn\u{e9}s",
-            many.len()
-        )),
+        many => Some(ambre_commands::trf!("{} elements selected", many.len())),
     }
 }
 
@@ -45,35 +41,35 @@ fn element_announcement(element: &DisplayElement) -> String {
         out.extend(text.trim().chars().take(TEXT_LIMIT.to_usize()));
     }
     if element.locked == crate::message::LockState::Locked {
-        out.push_str(ambre_commands::tr!(", locked", ", verrouill\u{e9}"));
+        out.push_str(ambre_commands::tr!(", locked"));
     }
     out
 }
 
 fn kind_name(element: &DisplayElement) -> &'static str {
     match element.kind {
-        ElementKind::Sticky => ambre_commands::tr!("Sticky note", "Note adh\u{e9}sive"),
-        ElementKind::Shape(ShapeKind::Rect) => ambre_commands::tr!("Rectangle", "Rectangle"),
-        ElementKind::Shape(ShapeKind::Ellipse) => ambre_commands::tr!("Ellipse", "Ellipse"),
-        ElementKind::Shape(ShapeKind::Triangle) => ambre_commands::tr!("Triangle", "Triangle"),
-        ElementKind::Shape(ShapeKind::Line) => ambre_commands::tr!("Line", "Ligne"),
-        ElementKind::Shape(ShapeKind::Path) => ambre_commands::tr!("Path", "Trac\u{e9}"),
-        ElementKind::Text => ambre_commands::tr!("Text", "Texte"),
-        ElementKind::Image => ambre_commands::tr!("Image", "Image"),
-        ElementKind::Frame => ambre_commands::tr!("Frame", "Cadre"),
-        ElementKind::Group => ambre_commands::tr!("Group", "Groupe"),
-        ElementKind::Drawing => ambre_commands::tr!("Drawing", "Dessin"),
-        ElementKind::Embed => ambre_commands::tr!("Web page", "Page web"),
+        ElementKind::Sticky => ambre_commands::tr!("Sticky note"),
+        ElementKind::Shape(ShapeKind::Rect) => ambre_commands::tr!("Rectangle"),
+        ElementKind::Shape(ShapeKind::Ellipse) => ambre_commands::tr!("Ellipse"),
+        ElementKind::Shape(ShapeKind::Triangle) => ambre_commands::tr!("Triangle"),
+        ElementKind::Shape(ShapeKind::Line) => ambre_commands::tr!("Line"),
+        ElementKind::Shape(ShapeKind::Path) => ambre_commands::tr!("Path"),
+        ElementKind::Text => ambre_commands::tr!("Text"),
+        ElementKind::Image => ambre_commands::tr!("Image"),
+        ElementKind::Frame => ambre_commands::tr!("Frame"),
+        ElementKind::Group => ambre_commands::tr!("Group"),
+        ElementKind::Drawing => ambre_commands::tr!("Drawing"),
+        ElementKind::Embed => ambre_commands::tr!("Web page"),
         ElementKind::DocEmbed => match element.geom {
             DisplayGeom::DocEmbed {
                 doc_type: DocType::Trame,
                 ..
-            } => ambre_commands::tr!("Embedded spreadsheet", "Classeur int\u{e9}gr\u{e9}"),
+            } => ambre_commands::tr!("Embedded spreadsheet"),
             DisplayGeom::DocEmbed {
                 doc_type: DocType::Toile,
                 ..
-            } => ambre_commands::tr!("Embedded whiteboard", "Tableau blanc int\u{e9}gr\u{e9}"),
-            _ => ambre_commands::tr!("Embedded document", "Document int\u{e9}gr\u{e9}"),
+            } => ambre_commands::tr!("Embedded whiteboard"),
+            _ => ambre_commands::tr!("Embedded document"),
         },
     }
 }

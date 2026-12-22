@@ -21,7 +21,7 @@ use ambre_core::index::Pos;
 pub fn deck_label(frame: &DeckFrame, rank: Pos<Slide>) -> String {
     let name = frame.name.trim();
     if name.is_empty() {
-        ambre_commands::trf!("Frame {}", "Cadre {}", rank.number())
+        ambre_commands::trf!("Frame {}", rank.number())
     } else {
         name.to_owned()
     }

@@ -214,8 +214,8 @@ pub(super) fn marker_menu(
         }
     };
     let (label, numbered) = match menu {
-        MarkerMenu::Bullets => (ambre_commands::tr!("Bullet", "Puce"), false),
-        MarkerMenu::Numbers => (ambre_commands::tr!("Numbering", "Num\u{e9}rotation"), true),
+        MarkerMenu::Bullets => (ambre_commands::tr!("Bullet"), false),
+        MarkerMenu::Numbers => (ambre_commands::tr!("Numbering"), true),
     };
     let body = move || {
         if numbered {
@@ -224,19 +224,19 @@ pub(super) fn marker_menu(
             let held = (!used.is_empty()).then(|| {
                 let tiles = used.into_iter().map(number_tile).collect_view();
                 view! {
-                    <h6>{ambre_commands::tr!("In this document", "Dans ce document")}</h6>
+                    <h6>{ambre_commands::tr!("In this document")}</h6>
                     <div class="tiles numbers">{tiles}</div>
                 }
             });
             view! {
-                <h6>{ambre_commands::tr!("Library", "Biblioth\u{e8}que")}</h6>
+                <h6>{ambre_commands::tr!("Library")}</h6>
                 <div class="tiles numbers">{library}</div>
                 {held}
                 <button
                     class="none"
                     on:mousedown=move |ev| ev.prevent_default()
                     on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))
-                >{ambre_commands::tr!("No numbering", "Aucune num\u{e9}rotation")}</button>
+                >{ambre_commands::tr!("No numbering")}</button>
             }
             .into_any()
         } else {
@@ -249,16 +249,16 @@ pub(super) fn marker_menu(
                     .map(bullet_tile)
                     .collect_view();
                 view! {
-                    <h6>{ambre_commands::tr!("In this document", "Dans ce document")}</h6>
+                    <h6>{ambre_commands::tr!("In this document")}</h6>
                     <div class="tiles">{tiles}</div>
                 }
             });
             view! {
-                <h6>{ambre_commands::tr!("Library", "Biblioth\u{e8}que")}</h6>
+                <h6>{ambre_commands::tr!("Library")}</h6>
                 <div class="tiles">{library}</div>
                 {held}
                 <label class="other">
-                    {ambre_commands::tr!("Another character", "Autre caract\u{e8}re")}
+                    {ambre_commands::tr!("Another character")}
                     <input
                         type="text"
                         maxlength="2"
@@ -277,7 +277,7 @@ pub(super) fn marker_menu(
                     class="none"
                     on:mousedown=move |ev| ev.prevent_default()
                     on:click=move |_| pick(TextValue::Kind(ParagraphKind::Body))
-                >{ambre_commands::tr!("No bullet", "Aucune puce")}</button>
+                >{ambre_commands::tr!("No bullet")}</button>
             }
             .into_any()
         }

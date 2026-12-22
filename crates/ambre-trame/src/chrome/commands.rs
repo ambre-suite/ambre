@@ -125,30 +125,35 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         // needs to know why their action did nothing.
         TrameEvent::MergeRejected { at } => {
             toasts.warning(ambre_commands::trf!(
-                "Merge rejected: cell {}{} is not empty", "Fusion refus\u{e9}e\u{a0}: la cellule {}{} n'est pas vide",
+                "Merge rejected: cell {}{} is not empty",
                 crate::logic::document::columns::col_to_alpha(at.col),
                 crate::logic::document::columns::row_label(at.row)
             ));
         }
         TrameEvent::ValidationError { message, .. } => {
-            toasts.warning(ambre_commands::trf!("Invalid value: {message}", "Valeur non valide\u{a0}: {message}"));
+            toasts.warning(ambre_commands::trf!(
+                "Invalid value: {message}",
+                message = message
+            ));
         }
         TrameEvent::Error { refusal } => toasts.warning(refusal.to_string()),
         // A peer deleted the cell an open session was writing to, and the
         // session closed with nothing written (`TRAME-UI-176`).
-        TrameEvent::EditTargetGone { .. } => toasts.warning(
-            ambre_commands::tr!("A collaborator deleted the cell you were editing. Your edit was not written.", "Un collaborateur a supprim\u{e9} la cellule que vous modifiiez. Votre modification n'a pas \u{e9}t\u{e9} \u{e9}crite."),
-        ),
+        TrameEvent::EditTargetGone { .. } => toasts.warning(ambre_commands::tr!(
+            "A collaborator deleted the cell you were editing. Your edit was not written."
+        )),
         // The workbook was written by a newer client (`SCHEMA-008`). An error,
         // not a warning: nothing opened, and the remedy is not in this workbook.
-        TrameEvent::DocumentRefused { refusal } => toasts.error(ambre_commands::failure::schema(refusal)),
+        TrameEvent::DocumentRefused { refusal } => {
+            toasts.error(ambre_commands::failure::schema(refusal))
+        }
         // Part of the workbook could not be read and lost its formatting
         // (`SCHEMA-003`). The document is open and usable, so this is a
         // warning. But it must be said: a register that silently reads as
         // unformatted is a workbook that looks intact and is not.
-        TrameEvent::UndecodableRecords => toasts.warning(
-            ambre_commands::tr!("Some formatting in this workbook was written by a newer client and could not be read.", "Une partie de la mise en forme de ce classeur vient d'un client plus r\u{e9}cent et n'a pas pu \u{ea}tre lue."),
-        ),
+        TrameEvent::UndecodableRecords => toasts.warning(ambre_commands::tr!(
+            "Some formatting in this workbook was written by a newer client and could not be read."
+        )),
         // A converged concurrent edit masked a covered cell on an active merge.
         // Purely informational: the value reappears on unmerge.
         TrameEvent::MergeConflictDetected {
@@ -158,7 +163,6 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         } => {
             toasts.info(ambre_commands::trf!(
                 "A merge now covers a non-empty cell ({}, {}); its value is hidden until unmerge",
-                "Une fusion couvre maintenant une cellule non vide ({}, {})\u{a0}; sa valeur est masqu\u{e9}e jusqu'\u{e0} l'annulation de la fusion",
                 covered_row.get(),
                 covered_col.get()
             ));
@@ -169,21 +173,17 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             hidden_row_count, ..
         } => {
             toasts.info(ambre_commands::trf!(
-                "Filter applied ({} rows hidden)", "Filtre appliqu\u{e9} ({} lignes masqu\u{e9}es)",
+                "Filter applied ({} rows hidden)",
                 hidden_row_count.get()
             ));
         }
-        TrameEvent::FilterCleared => toasts.info(ambre_commands::tr!("Filter cleared", "Filtre effac\u{e9}")),
-        TrameEvent::SortComplete => toasts.info(ambre_commands::tr!("Range sorted", "Plage tri\u{e9}e")),
+        TrameEvent::FilterCleared => toasts.info(ambre_commands::tr!("Filter cleared")),
+        TrameEvent::SortComplete => toasts.info(ambre_commands::tr!("Range sorted")),
         // A Replace All finished; confirm the rewritten-cell count (the data
         // refresh rides on the accompanying DataReset). `ui.rs` documents this
         // toast as the surface for ReplaceDone.
         TrameEvent::ReplaceDone { replaced } => {
-            toasts.info(ambre_commands::trf!(
-                "{} cells replaced",
-                "{} cellules remplac\u{e9}es",
-                replaced.get()
-            ));
+            toasts.info(ambre_commands::trf!("{} cells replaced", replaced.get()));
         }
         // Interop (`trame-import-export`): confirm an import/export finished (the
         // download itself is triggered canvas-side on ExportComplete).
@@ -199,22 +199,31 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         }
         // A paste blocked by a protected range (Post-MVP); no CRDT mutation.
         TrameEvent::PasteRejected => {
-            toasts.warning(ambre_commands::tr!("Paste rejected: the destination overlaps a protected range", "Collage refus\u{e9}\u{a0}: la destination chevauche une plage prot\u{e9}g\u{e9}e"));
+            toasts.warning(ambre_commands::tr!(
+                "Paste rejected: the destination overlaps a protected range"
+            ));
         }
         // Validation warning (`trame-cell-editing`): the edit was applied
         // despite failing a Warn rule -- non-blocking, unlike ValidationError.
         TrameEvent::ValidationWarning { message, .. } => {
-            toasts.warning(ambre_commands::trf!("Validation warning: {message}", "Avertissement de validation\u{a0}: {message}"));
+            toasts.warning(ambre_commands::trf!(
+                "Validation warning: {message}",
+                message = message
+            ));
         }
         // Range protection (`trame-cell-editing`, Post-MVP): a local edit was
         // blocked, or a remote delta violated a protection. Both inform the user;
         // neither rolls back.
         TrameEvent::ProtectionDenied { description, .. } => {
-            toasts.warning(ambre_commands::trf!("Edit blocked: {description}", "Modification bloqu\u{e9}e\u{a0}: {description}"));
+            toasts.warning(ambre_commands::trf!(
+                "Edit blocked: {description}",
+                description = description
+            ));
         }
         TrameEvent::ProtectionViolationWarning { description, .. } => {
             toasts.warning(ambre_commands::trf!(
-                "Protection violated by a collaborator: {description}", "Protection enfreinte par un collaborateur\u{a0}: {description}"
+                "Protection violated by a collaborator: {description}",
+                description = description
             ));
         }
         // No toast for state-only events: cell data, toolbar style, sheet list,
@@ -304,5 +313,5 @@ pub const DOC_TYPE: DocType = DocType::Trame;
 
 /// The label of the landing "new document" button for this app.
 pub fn new_doc_label() -> &'static str {
-    ambre_commands::tr!("New Trame", "Nouvelle Trame")
+    ambre_commands::tr!("New Trame")
 }

@@ -97,8 +97,8 @@ pub fn StatusBar(
         });
         stats.get().and_then(|s| s.numbers).map(|n| {
             view! {
-                <span class="stat">{ambre_commands::trf!("Sum {}", "Somme {}", fmt_num(n.sum(), &forms))}</span>
-                <span class="stat">{ambre_commands::trf!("Average {}", "Moyenne {}", fmt_num(n.avg(), &forms))}</span>
+                <span class="stat">{ambre_commands::trf!("Sum {}", fmt_num(n.sum(), &forms))}</span>
+                <span class="stat">{ambre_commands::trf!("Average {}", fmt_num(n.avg(), &forms))}</span>
             }
         })
     };
@@ -107,8 +107,8 @@ pub fn StatusBar(
     let gridlines = view! {
         <ViewToggle
             icon=icondata::LuGrid3x3
-            label=ambre_commands::tr!("Gridlines", "Quadrillage")
-            title=ambre_commands::tr!("Show gridlines", "Afficher le quadrillage")
+            label=ambre_commands::tr!("Gridlines")
+            title=ambre_commands::tr!("Show gridlines")
             pressed=Signal::derive(move || {
                 Pressed::from_bool(look.with(|l| l.gridlines == Gridlines::Shown))
             })
@@ -125,8 +125,8 @@ pub fn StatusBar(
     let headers = view! {
         <ViewToggle
             icon=icondata::LuTable
-            label=ambre_commands::tr!("Headers", "En-t\u{ea}tes")
-            title=ambre_commands::tr!("Show headers", "Afficher les en-t\u{ea}tes")
+            label=ambre_commands::tr!("Headers")
+            title=ambre_commands::tr!("Show headers")
             pressed=Signal::derive(move || {
                 Pressed::from_bool(look.with(|l| l.headers == HeaderStrips::Shown))
             })
@@ -183,7 +183,7 @@ pub fn StatusBar(
         <ZoomChip
             zoom=zoom
             range=crate::ui::grid::TrameUiState::ZOOM_RANGE
-            title=ambre_commands::tr!("Grid zoom (scales the sheet only, not the toolbar)", "Zoom de la grille (agrandit la feuille seule, pas la barre d'outils)")
+            title=ambre_commands::tr!("Grid zoom (scales the sheet only, not the toolbar)")
             app="Trame"
             foot=foot
             on_command=on_command.unwrap_or_else(|| Callback::new(|_| {}))

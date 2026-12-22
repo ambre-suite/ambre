@@ -455,7 +455,7 @@ pub fn ContextPanel(
         <aside
             class="ambre-ctx-panel"
             node_ref=panel_ref
-            aria-label=ambre_commands::tr!("Context panel", "Panneau contextuel")
+            aria-label=ambre_commands::tr!("Context panel")
             data-side=move || side.get().as_str()
             data-fold=move || fold.get().as_str()
             data-sheet=move || sheet.map(|s| s.get().as_str())
@@ -465,7 +465,7 @@ pub fn ContextPanel(
                 class="ambre-ctx-edge"
                 role="separator"
                 aria-orientation="vertical"
-                aria-label=ambre_commands::tr!("Panel width", "Largeur du panneau")
+                aria-label=ambre_commands::tr!("Panel width")
                 aria-valuemin=PanelWidth::MIN.get().get()
                 aria-valuemax=PanelWidth::MAX.get().get()
                 aria-valuenow=move || width.get().get().get()
@@ -476,13 +476,13 @@ pub fn ContextPanel(
                 on:pointercancel=on_edge_up
                 on:keydown=on_edge_key
             ></div>
-            <nav class="ambre-ctx-rail" aria-label=ambre_commands::tr!("Panel rail", "Rail du panneau")>
+            <nav class="ambre-ctx-rail" aria-label=ambre_commands::tr!("Panel rail")>
                 {move || {
                     view! {
                         <crate::IconButton
                             look=crate::IconLook::Ghost
                             icon=side_icon(side.get())
-                            label=ambre_commands::tr!("Show the panel", "Afficher le panneau")
+                            label=ambre_commands::tr!("Show the panel")
                             chord=Some(PANEL_CHORD)
                             on_press=Callback::new(move |()| fold.set(Fold::Open))
                             {..}
@@ -492,12 +492,12 @@ pub fn ContextPanel(
                 }}
                 {rail_button(
                     icondata::LuALargeSmall,
-                    ambre_commands::tr!("Formatting", "Mise en forme"),
+                    ambre_commands::tr!("Formatting"),
                     "formatting",
                 )}
                 {rail_button(
                     icondata::LuSlidersVertical,
-                    ambre_commands::tr!("Arrange", "Disposition"),
+                    ambre_commands::tr!(ctxt = "section", "Arrange"),
                     "arrange",
                 )}
             </nav>
@@ -515,7 +515,7 @@ pub fn ContextPanel(
                             <crate::IconButton
                                 look=crate::IconLook::Ghost
                                 icon=side_icon(side.get())
-                                label=ambre_commands::tr!("Collapse the panel", "R\u{e9}duire le panneau")
+                                label=ambre_commands::tr!("Collapse the panel")
                                 chord=Some(PANEL_CHORD)
                                 on_press=Callback::new(move |()| fold.set(Fold::Rail))
                                 {..}
@@ -532,7 +532,7 @@ pub fn ContextPanel(
                             <crate::IconButton
                                 look=crate::IconLook::Ghost
                                 icon=icondata::LuX
-                                label=ambre_commands::tr!("Close", "Fermer")
+                                label=ambre_commands::tr!("Close")
                                 on_press=Callback::new(move |()| sheet.set(PhoneSheet::Closed))
                                 {..}
                                 class:ambre-ctx-sheet-close=true

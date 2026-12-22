@@ -48,15 +48,14 @@ pub(super) fn list_failed(
             <Icon icon=icondata::LuCloudOff />
             <div>
                 <b>{ambre_chrome::commands::tr!(
-                    "Your documents did not load:",
-                    "Vos documents ne se sont pas charg\u{e9}s\u{a0}:"
+                    "Your documents did not load:"
                 )}</b>
                 " "
                 {ambre_chrome::commands::failure::api(&failure)}
                 "."
                 <div class="ambre-home-notice-act">
                     <button class="ambre-home-btn ambre-home-retry" on:click=retry>
-                        {ambre_chrome::commands::tr!("Retry", "R\u{e9}essayer")}
+                        {ambre_chrome::commands::tr!("Retry")}
                     </button>
                 </div>
             </div>

@@ -7,57 +7,33 @@ use super::panel::TextValue;
 pub const DROP_CAP_PLACES: [(crate::message::DropCapPlace, ambre_commands::TitleWords); 3] = [
     (
         crate::message::DropCapPlace::Off,
-        ambre_commands::TitleWords {
-            en: "None",
-            fr: "Aucune",
-        },
+        ambre_commands::words!(ctxt = "panel_drop_cap", "None"),
     ),
     (
         crate::message::DropCapPlace::Dropped,
-        ambre_commands::TitleWords {
-            en: "Dropped",
-            fr: "Dans le texte",
-        },
+        ambre_commands::words!("Dropped"),
     ),
     (
         crate::message::DropCapPlace::InMargin,
-        ambre_commands::TitleWords {
-            en: "In margin",
-            fr: "Dans la marge",
-        },
+        ambre_commands::words!("In margin"),
     ),
 ];
 
 /// The fonts the drop cap control offers for its letter, the paragraph's
 /// own first (`PROSE-UI-449`).
 pub const DROP_CAP_FONTS: [(Option<ambre_core::FontFamily>, ambre_commands::TitleWords); 4] = [
-    (
-        None,
-        ambre_commands::TitleWords {
-            en: "Paragraph font",
-            fr: "Police du paragraphe",
-        },
-    ),
+    (None, ambre_commands::words!("Paragraph font")),
     (
         Some(ambre_core::FontFamily::Serif),
-        ambre_commands::TitleWords {
-            en: "Serif",
-            fr: "Serif",
-        },
+        ambre_commands::words!("Serif"),
     ),
     (
         Some(ambre_core::FontFamily::Sans),
-        ambre_commands::TitleWords {
-            en: "Sans serif",
-            fr: "Sans serif",
-        },
+        ambre_commands::words!("Sans serif"),
     ),
     (
         Some(ambre_core::FontFamily::Mono),
-        ambre_commands::TitleWords {
-            en: "Monospace",
-            fr: "Chasse fixe",
-        },
+        ambre_commands::words!("Monospace"),
     ),
 ];
 

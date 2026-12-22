@@ -83,7 +83,7 @@ pub fn ZoomChip<S: ScalesTo<View>>(
         Signal::derive(move || zoom.get().get()),
         factors,
         pick,
-        title.unwrap_or_else(|| ambre_commands::tr!("Zoom", "Zoom").to_owned()),
+        title.unwrap_or_else(|| ambre_commands::tr!("Zoom").to_owned()),
         ZoomMenuFoot {
             rows: foot,
             on_command,
@@ -94,7 +94,7 @@ pub fn ZoomChip<S: ScalesTo<View>>(
 
 /// A factor as the chip reads it: `125%` (`CHROME-270`).
 fn percent(factor: f64) -> String {
-    ambre_commands::trf!("{}%", "{}\u{a0}%", format!("{:.0}", factor * 100.0))
+    ambre_commands::trf!("{}%", format!("{:.0}", factor * 100.0))
 }
 
 /// What the zoom menu shows under its ladder.
@@ -127,7 +127,6 @@ fn zoom_chip(
         .map(|(app, (low, high))| {
             ambre_commands::trf!(
                 "The same ladder of steps everywhere; {} shows only {} to {}.",
-                "Le m\u{ea}me bar\u{e8}me partout\u{a0}; {} n\u{2019}affiche que {} \u{e0} {}.",
                 app,
                 percent(*low),
                 percent(*high)
@@ -351,7 +350,7 @@ pub fn PerfChip(
         <div class="statusbar-perf">
             <button
                 class="statusbar-fps"
-                title=ambre_commands::tr!("Toggle render diagnostics", "Afficher ou masquer les diagnostics de rendu")
+                title=ambre_commands::tr!("Toggle render diagnostics")
                 on:click=move |_| {
                     if has_detail {
                         show.update(|v| *v = v.toggled());

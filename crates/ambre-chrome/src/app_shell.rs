@@ -218,7 +218,7 @@ pub fn AppShell(
                         >
                             <button
                                 class="icon ambre-sidebar-fold"
-                                aria-label=ambre_commands::tr!("Fold the sidebar", "Replier la barre lat\u{e9}rale")
+                                aria-label=ambre_commands::tr!("Fold the sidebar")
                                 aria-expanded=move || sidebar_open.get().aria()
                                 on:click=move |_| sidebar_open.update(|o| *o = o.toggled())
                             >

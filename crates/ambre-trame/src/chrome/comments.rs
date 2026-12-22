@@ -71,8 +71,8 @@ pub fn comments_section(
                 <textarea
                     class="ambre-kit-text ambre-trame-comment-field"
                     rows="2"
-                    aria-label=ambre_commands::tr!("Comment on the cell", "Commenter la cellule")
-                    placeholder=ambre_commands::tr!("Comment on the cell", "Commenter la cellule")
+                    aria-label=ambre_commands::tr!("Comment on the cell")
+                    placeholder=ambre_commands::tr!("Comment on the cell")
                     prop:value=move || draft.get()
                     on:input=move |ev| draft.set(event_target_value(&ev))
                     on:keydown=move |ev: web_sys::KeyboardEvent| {
@@ -84,7 +84,7 @@ pub fn comments_section(
                     }
                 />
                 <button class="ambre-kit-button ambre-trame-comment-post" on:click=move |_| post()>
-                    {ambre_commands::tr!("Comment", "Commenter")}
+                    {ambre_commands::tr!(ctxt = "comments", "Comment")}
                 </button>
             </div>
         </div>
@@ -109,11 +109,8 @@ fn thread_card(thread: CellThread, on_comment: Callback<CommentIntent>) -> impl 
         }
     };
     let (flip, flip_label) = match thread.state {
-        ThreadState::Open => (
-            ThreadState::Resolved,
-            ambre_commands::tr!("Resolve", "R\u{e9}soudre"),
-        ),
-        ThreadState::Resolved => (ThreadState::Open, ambre_commands::tr!("Reopen", "Rouvrir")),
+        ThreadState::Open => (ThreadState::Resolved, ambre_commands::tr!("Resolve")),
+        ThreadState::Resolved => (ThreadState::Open, ambre_commands::tr!("Reopen")),
     };
     let resolved = (thread.state == ThreadState::Resolved).then_some("true");
     let replies = thread
@@ -162,21 +159,21 @@ fn thread_card(thread: CellThread, on_comment: Callback<CommentIntent>) -> impl 
             <input
                 type="text"
                 class="ambre-kit-text ambre-trame-comment-answer"
-                aria-label=ambre_commands::tr!("Reply", "R\u{e9}pondre")
-                placeholder=ambre_commands::tr!("Reply", "R\u{e9}pondre")
+                aria-label=ambre_commands::tr!("Reply")
+                placeholder=ambre_commands::tr!("Reply")
                 prop:value=move || reply.get()
                 on:input=move |ev| reply.set(event_target_value(&ev))
                 on:keydown=on_key
             />
             <div class="ambre-trame-comment-actions">
                 <button class="ambre-kit-button ambre-trame-comment-send" on:click=move |_| answer()>
-                    {ambre_commands::tr!("Send", "Envoyer")}
+                    {ambre_commands::tr!("Send")}
                 </button>
                 <button class="ambre-kit-button ambre-trame-comment-state" on:click=set_state>
                     {flip_label}
                 </button>
                 <button class="ambre-kit-button ambre-trame-comment-delete" on:click=delete>
-                    {ambre_commands::tr!("Delete", "Supprimer")}
+                    {ambre_commands::tr!("Delete")}
                 </button>
             </div>
         </div>

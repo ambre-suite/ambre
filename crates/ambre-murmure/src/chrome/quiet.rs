@@ -61,21 +61,18 @@ pub fn ChannelQuiet(
     };
     let mute_label = Signal::derive(move || {
         match muting.get() {
-            Muting::Heard => ambre_commands::tr!("Mute the channel", "Rendre le canal muet"),
-            Muting::Muted => ambre_commands::tr!("Unmute the channel", "R\u{e9}activer le canal"),
+            Muting::Heard => ambre_commands::tr!("Mute the channel"),
+            Muting::Muted => ambre_commands::tr!("Unmute the channel"),
         }
         .to_owned()
     });
     let hide_label = Signal::derive(move || {
         match visibility.get() {
             ChannelVisibility::Shown => {
-                ambre_commands::tr!("Hide from the sidebar", "Masquer de la barre lat\u{e9}rale")
+                ambre_commands::tr!("Hide from the sidebar")
             }
             ChannelVisibility::Hidden => {
-                ambre_commands::tr!(
-                    "Show in the sidebar",
-                    "Afficher dans la barre lat\u{e9}rale"
-                )
+                ambre_commands::tr!("Show in the sidebar")
             }
         }
         .to_owned()
@@ -165,26 +162,25 @@ fn HideConfirm(
             open=open
             on_close=Callback::new(move |()| cancel())
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-hide")}
-            label=ambre_commands::tr!("Hide this channel", "Masquer ce canal")
+            label=ambre_commands::tr!("Hide this channel")
         >
-            <h2>{ambre_commands::tr!("Hide this channel?", "Masquer ce canal\u{a0}?")}</h2>
+            <h2>{ambre_commands::tr!("Hide this channel?")}</h2>
             <p>{ambre_commands::tr!(
-                "You stay a member, and still receive its messages. It shows again when someone mentions you.",
-                "Vous restez membre, et recevez toujours ses messages. Il revient quand quelqu'un vous mentionne."
+                "You stay a member, and still receive its messages. It shows again when someone mentions you."
             )}</p>
             // Cancel comes first, so the focus the dialog opens on changes
             // nothing.
             <div class="ambre-dialog-actions">
                 <button class="murmure-hide-cancel" on:click=move |_| cancel()>
-                    {ambre_commands::tr!("Cancel", "Annuler")}
+                    {ambre_commands::tr!("Cancel")}
                 </button>
                 <Show when=move || space().is_some()>
                     <button class="ambre-btn-danger murmure-hide-leave" on:click=leave>
-                        {ambre_commands::tr!("Leave instead", "Quitter plut\u{f4}t")}
+                        {ambre_commands::tr!("Leave instead")}
                     </button>
                 </Show>
                 <button class="ambre-btn-primary murmure-hide-confirm" on:click=confirm>
-                    {ambre_commands::tr!("Hide", "Masquer")}
+                    {ambre_commands::tr!("Hide")}
                 </button>
             </div>
         </ambre_chrome::Dialog>

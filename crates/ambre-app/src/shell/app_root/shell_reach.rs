@@ -17,9 +17,9 @@ pub(super) fn toggle_theme(
         change: ambre_client_core::SettingChange::Theme(crate::settings_view::chosen(next)),
     });
     let label = if next == ambre_canvas::Theme::Dark {
-        ambre_chrome::commands::tr!("Dark theme", "Th\u{e8}me sombre")
+        ambre_chrome::commands::tr!("Dark theme")
     } else {
-        ambre_chrome::commands::tr!("Light theme", "Th\u{e8}me clair")
+        ambre_chrome::commands::tr!("Light theme")
     };
     toasts.info(label);
 }

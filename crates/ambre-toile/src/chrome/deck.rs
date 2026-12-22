@@ -52,10 +52,10 @@ pub fn DeckPanel(
                 <div class="ambre-deck-panel"
                     style:position="fixed" style:top="8px" style:right="8px" style:z-index="60">
                     <div class="ambre-deck-title">
-                        <span class="ambre-deck-heading">"Deck"</span>
+                        <span class="ambre-deck-heading">{ambre_commands::tr!("Deck")}</span>
                         <button
                             class="ambre-deck-close"
-                            aria-label=ambre_commands::tr!("Close", "Fermer")
+                            aria-label=ambre_commands::tr!("Close")
                             on:click=move |_| state.set(PanelState::Closed)
                         >
                             "x"
@@ -74,21 +74,21 @@ pub fn DeckPanel(
                                     <li class="ambre-deck-row">
                                         <button
                                             class="ambre-deck-goto"
-                                            aria-label=ambre_commands::tr!("Go to slide", "Aller \u{e0} la diapositive")
+                                            aria-label=ambre_commands::tr!("Go to slide")
                                             on:click=move |_| on_intent.run(DeckIntent::Goto(rank))
                                         >
                                             <span class="ambre-deck-rank">{rank.number().to_string()}</span>
                                         </button>
                                         <input
                                             class="ambre-deck-name"
-                                            aria-label=ambre_commands::tr!("Frame title", "Titre du cadre")
+                                            aria-label=ambre_commands::tr!("Frame title")
                                             placeholder=deck_label(&frame, rank)
                                             prop:value=frame.name.clone()
                                             on:change=name_handler(on_intent, frame.id.clone())
                                         />
                                         <button
                                             class="ambre-deck-up"
-                                            aria-label=ambre_commands::tr!("Move up", "Monter")
+                                            aria-label=ambre_commands::tr!("Move up")
                                             disabled=rank == Pos::ZERO
                                             on:click=move |_| {
                                                 on_intent.run(DeckIntent::Shift(rank, Move::Up))
@@ -98,7 +98,7 @@ pub fn DeckPanel(
                                         </button>
                                         <button
                                             class="ambre-deck-down"
-                                            aria-label=ambre_commands::tr!("Move down", "Descendre")
+                                            aria-label=ambre_commands::tr!("Move down")
                                             disabled=rank == last
                                             on:click=move |_| {
                                                 on_intent.run(DeckIntent::Shift(rank, Move::Down))
@@ -108,7 +108,7 @@ pub fn DeckPanel(
                                         </button>
                                         <button
                                             class="ambre-deck-remove"
-                                            aria-label=ambre_commands::tr!("Remove from deck", "Retirer de la pr\u{e9}sentation")
+                                            aria-label=ambre_commands::tr!("Remove from deck")
                                             on:click=move |_| on_intent.run(DeckIntent::Remove(rank))
                                         >
                                             "x"
@@ -123,7 +123,7 @@ pub fn DeckPanel(
                         let off = view.get().off_deck;
                         (!off.is_empty()).then(|| view! {
                             <div class="ambre-deck-add">
-                                <span class="ambre-deck-subhead">"Frames"</span>
+                                <span class="ambre-deck-subhead">{ambre_commands::tr!("Frames")}</span>
                                 <ul class="ambre-deck-pool">
                                     {off
                                         .into_iter()
@@ -137,7 +137,7 @@ pub fn DeckPanel(
                                                 <li class="ambre-deck-pool-row">
                                                     <input
                                                         class="ambre-deck-name"
-                                                        aria-label=ambre_commands::tr!("Frame title", "Titre du cadre")
+                                                        aria-label=ambre_commands::tr!("Frame title")
                                                         placeholder=deck_label(&frame, rank)
                                                         prop:value=frame.name.clone()
                                                         on:change=name_handler(
@@ -147,7 +147,7 @@ pub fn DeckPanel(
                                                     />
                                                     <button
                                                         class="ambre-deck-add-btn"
-                                                        aria-label=ambre_commands::tr!("Add to deck", "Ajouter \u{e0} la pr\u{e9}sentation")
+                                                        aria-label=ambre_commands::tr!("Add to deck")
                                                         on:click=move |_| {
                                                             on_intent.run(DeckIntent::Add(id.clone()))
                                                         }
@@ -166,7 +166,7 @@ pub fn DeckPanel(
                     {move || {
                         view.get().slides.is_empty().then(|| view! {
                             <p class="ambre-deck-empty">
-                                {ambre_commands::tr!("No slides yet. Add a frame to start the deck.", "Aucune diapositive pour l'instant. Ajoutez un cadre pour commencer la pr\u{e9}sentation.")}
+                                {ambre_commands::tr!("No slides yet. Add a frame to start the deck.")}
                             </p>
                         })
                     }}
