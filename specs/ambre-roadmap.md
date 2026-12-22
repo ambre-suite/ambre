@@ -135,7 +135,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` Paste as plain text in Trame | MVP | the plain-paste chord and a context-menu entry land the plain-text mirror as literal cells, the typed payload and the tab's own copy ignored |
-| `[ ]` Data tools | MVP | personal filter views, conditional formatting, data validation, and a total that skips filtered rows |
+| `[ ]` Data tools | MVP | saved filter views, shared in the workbook, conditional formatting, data validation, and a total that skips filtered rows |
 | `[ ]` Hide and show a sheet | MVP | an Excel import keeps a hidden sheet hidden, and no gesture shows it again or hides another: a tab menu entry for each, over the `hidden_sheets` container the import writes. Found by the Excel import |
 | `[ ]` Cell comments | MVP | a note anchored to a cell, surviving a sort and a reorder |
 | `[ ]` Links in Trame | MVP | clickable per-cell links, on the link and open-URL model shared with Prose and Toile |

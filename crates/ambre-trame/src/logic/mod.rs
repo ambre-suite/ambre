@@ -49,6 +49,8 @@ mod commands;
 mod comments;
 /// The conditional formats: the store, and the override a window draws.
 mod cond_formats;
+/// What the panel lists of the data rules, and the values of a list.
+mod data_rules;
 /// The `.ambre` native container, Trame side (`ambre-spec-docfile.md`).
 pub mod docfile;
 /// The CRDT document: its layout, schema, stable line identities and the reads derived from them.
@@ -57,6 +59,8 @@ pub mod document;
 mod edit_anchor;
 /// The fill handle: series and copies over a range (`trame-autofill`).
 mod fill;
+/// The filter views: saved in the workbook, and opened for one user alone.
+mod filter_views;
 /// The shared filter: apply, clear and recompute.
 mod filters;
 /// The find and the replace over the workbook (`trame-find-replace`).
@@ -123,9 +127,11 @@ mod sync;
 /// The test double of the Sync thread, which relays CRDT deltas between peers.
 #[cfg(test)]
 pub mod test_support;
+/// The data validations: the store, and the warning on a remote write.
+mod validation_form;
 /// The gate every local write path takes against the data validations.
 mod validation_gate;
-/// The data validations: the store, and the warning on a remote write.
+/// The data validations of a sheet, and the warning on a remote write.
 mod validations;
 /// The Excel import.
 mod xlsx;
@@ -187,9 +193,9 @@ use cells::Unmaterialized;
 #[cfg(test)]
 pub(super) use document::schema::SCHEMA_VERSION;
 pub(super) use document::schema::{
-    Axis, COL_WIDTH, FieldValues, Fields, FilterKey, FilterRecord, MATERIALIZE_COLS,
-    MATERIALIZE_ROWS, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH, MIN_ROW_HEIGHT, ROW_HEIGHT,
-    Root, SheetContainer, SheetLine, SheetRoot, default_sheet,
+    Axis, COL_WIDTH, FieldValues, Fields, FilterKey, FilterRecord, FilterViewRecord,
+    MATERIALIZE_COLS, MATERIALIZE_ROWS, MAX_COL_WIDTH, MAX_ROW_HEIGHT, MIN_COL_WIDTH,
+    MIN_ROW_HEIGHT, ROW_HEIGHT, Root, SheetContainer, SheetLine, SheetRoot, default_sheet,
 };
 use formula_ctx::TrameCtx;
 #[cfg(test)]

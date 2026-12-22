@@ -14,9 +14,11 @@
 mod apply;
 /// The cells a remote batch moved, removed or added.
 mod batch;
+/// The flags the note of an import and the carried step read.
+mod flags;
 
 pub(super) use apply::{ImportSink, Imported, watch};
-pub(super) use apply::{LocalNote, Readers};
+pub(super) use flags::{LocalNote, Readers};
 
 #[cfg(test)]
-pub(super) use apply::RemotePath;
+pub(super) use flags::RemotePath;

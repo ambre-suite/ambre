@@ -50,13 +50,14 @@ pub use command::{
 };
 pub use comments::{CellReply, CellThread};
 pub use event::{
-    CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, Merge,
+    CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, ListArrow, Merge,
     NumericStats, RowFilter, SheetTab, SheetVisibility, TabStrip, TrameConstruct, TrameEvent,
     TrameRefusal, TrameReport,
 };
 pub use features::{
-    CondFormatKind, CondStyle, FillMode, HeaderRow, InvalidNumberBounds, NumberBounds, Percent,
-    RangeBounds, Ranks, SortKey, SortOrder, ValidationKind, ValidationOnInvalid,
+    CondFormatEntry, CondFormatKind, CondStyle, FillMode, FilterViewEntry, HeaderRow,
+    InvalidNumberBounds, NumberBounds, Percent, RangeBounds, Ranks, RuleKind, RuleScope, SortKey,
+    SortOrder, ValidationEntry, ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion,
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use style::{

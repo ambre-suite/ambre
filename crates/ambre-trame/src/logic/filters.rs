@@ -41,6 +41,9 @@ impl TrameState {
                 refusal: crate::message::TrameRefusal::NothingToFilter,
             }]);
         };
+        // A shared filter the user applies leaves their view first.
+        let sheet = self.active_sheet.clone();
+        self.filter_views.leave(&sheet);
         // The sort keys read from the formula cache; make sure it is current.
         let indices = self.engine_indices();
         self.engine.compute_all_dirty(&indices);
@@ -167,6 +170,8 @@ impl TrameState {
         if *sheet_id != self.active_sheet {
             return TrameOutcome::display_only(vec![]);
         }
+        // A clear the user asks for in their view leaves the view first.
+        let left_view = self.filter_views.leave(sheet_id);
         let hidden = self
             .doc
             .get_map(SheetContainer::of(SheetRoot::FilterHidden, &self.active_sheet).as_str());
@@ -176,7 +181,14 @@ impl TrameState {
         let has_hidden = matches!(hidden.get_value(), LoroValue::Map(ref m) if !m.is_empty());
         let has_def = matches!(filters.get_value(), LoroValue::Map(ref m) if !m.is_empty());
         if !has_hidden && !has_def {
-            return TrameOutcome::display_only(vec![]);
+            if !left_view {
+                return TrameOutcome::display_only(vec![]);
+            }
+            self.rebuild_filter();
+            return TrameOutcome::display_only(vec![
+                TrameEvent::FilterCleared,
+                TrameEvent::DataReset,
+            ]);
         }
         clear_loro_map(&hidden);
         clear_loro_map(&filters);
@@ -199,6 +211,8 @@ impl TrameState {
     /// [`flush_delta`]: Self::flush_delta
     pub(super) fn recompute_active_filter(&mut self) {
         let Some((col_uid, kind)) = self.stored_filter() else {
+            // A personal view is tested again on each edit (`TRAME-FEAT-088`).
+            self.overlay_filter_view();
             return;
         };
         if self.index.col_pos(&col_uid).is_none() {
@@ -336,6 +350,9 @@ impl TrameState {
             }
         }
         self.sync_engine_filter();
+        // An active personal view replaces the shared rows in what this user
+        // sees, and the engine keeps the shared marks (`TRAME-FEAT-087`).
+        self.overlay_filter_view();
     }
 
     /// Hand the formula engine the rows the shared filter hides on every

@@ -58,6 +58,9 @@ const HISTORY: StaticKey<Categories> = StaticKey::<Categories>::new("history");
 const STRUCTURE: StaticKey<Categories> = StaticKey::<Categories>::new("structure");
 const SORT: StaticKey<Categories> = StaticKey::<Categories>::new("sort");
 const FILTER: StaticKey<Categories> = StaticKey::<Categories>::new("filter");
+/// The rules a range keeps over its values: its validation and its
+/// conditional formats (`TRAME-UI-234`).
+const DATA: StaticKey<Categories> = StaticKey::<Categories>::new("data");
 const FIND_REPLACE: StaticKey<Categories> = StaticKey::<Categories>::new("find");
 const CLIPBOARD: StaticKey<Categories> = StaticKey::<Categories>::new("clipboard");
 /// The link a cell stores or shows (`trame-cell-links`).
@@ -150,6 +153,12 @@ commands! {
     // The toggle of the number section, beside the decimal steps. A press
     // flips the grouping the active cell shows (`TRAME-331`).
     GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), words!("Group thousands"), Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
+    // The data tools: each opens its section of the panel, empty over a
+    // selection without a rule (`TRAME-UI-234`, `TRAME-UI-238`).
+    DATA_VALIDATION = StaticKey::<Commands>::new("trame.data.validation"), words!("Data validation..."), Some(StaticKey::<Icons>::new("list-checks")), &[], DATA, ContextPanel;
+    COND_FORMAT = StaticKey::<Commands>::new("trame.data.cond_format"), words!("Conditional formatting..."), Some(StaticKey::<Icons>::new("paintbrush")), &[], DATA, ContextPanel;
+    FILTER_VIEW_SAVE = StaticKey::<Commands>::new("trame.filter_view.save"), words!("Save as a filter view"), Some(StaticKey::<Icons>::new("filter-plus")), &[], FILTER, ContextPanel;
+    FILTER_VIEW_LEAVE = StaticKey::<Commands>::new("trame.filter_view.leave"), words!("Close the filter view"), Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
     // The field of the comments section, which the cell menu opens
     // (`TRAME-UI-225`).
     COMMENT = StaticKey::<Commands>::new("trame.comment.add"), words!(ctxt = "commands", "Comment"), Some(StaticKey::<Icons>::new("comment-outline")), &[], COMMENTS, ContextPanel;
@@ -320,6 +329,9 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 /// (`TRAME-UI-174`).
 const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN];
 
+/// The data tools of the cell menu (`TRAME-UI-234`).
+const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT];
+
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];
 
@@ -388,6 +400,9 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter, link: MenuLink) -> V
             rows.push(MenuRow::Separator);
             group(&mut rows, CELL_SORT_GROUP);
             group(&mut rows, &[filter_command(filter), MERGE]);
+            // The data tools, after the merge, as the mockup draws them.
+            rows.push(MenuRow::Separator);
+            group(&mut rows, DATA_GROUP);
             // The comment closes the menu, under its own rule (`TRAME-UI-225`).
             rows.push(MenuRow::Separator);
             group(&mut rows, &[COMMENT]);

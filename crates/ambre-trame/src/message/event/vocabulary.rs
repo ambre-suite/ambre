@@ -314,10 +314,46 @@ pub enum TrameEvent {
     // views / conditional formatting -> Phase 2/3, validation -> Phase 2/3,
     // range protection -> Post-MVP).
     // -------------------------------------------------------------------------
-    /// A personal filter view was persisted to local storage
+    /// A filter view was saved into the workbook
     /// ([`SaveFilterView`](super::super::TrameCommand::SaveFilterView),
-    /// `trame-shared-filter`). `view_id` is its stable local id.
+    /// `trame-shared-filter`). `view_id` is its minted id.
     FilterViewSaved { view_id: Id<FilterView> },
+
+    /// The data rules over the tracked selection, replying to
+    /// [`RequestDataRules`](super::super::TrameCommand::RequestDataRules),
+    /// and sent again after a rule changes (`TRAME-FEAT-093`).
+    DataRules {
+        /// The sheet the rules are of: the active one.
+        sheet_id: Id<Sheet>,
+        /// The live rectangle of the selection, which a new rule covers.
+        selection: CellRect,
+        /// The validation that rules the selection, if any.
+        validation: Option<super::super::ValidationEntry>,
+        /// The conditional formats of the scope asked, in the order they apply.
+        cond_formats: Vec<super::super::CondFormatEntry>,
+        /// Whether a list rule covers the active cell, whose arrow the grid
+        /// then shows.
+        list_arrow: ListArrow,
+    },
+
+    /// The values the list rule over the active cell offers, in its order,
+    /// replying to [`RequestCellList`](super::super::TrameCommand::RequestCellList).
+    CellList {
+        row: Pos<Row>,
+        col: Pos<Col>,
+        values: Vec<String>,
+    },
+
+    /// The saved filter views of `sheet_id`, in the order of their ids, and
+    /// the one this user has open, if any (`TRAME-FEAT-090`). Sent again when
+    /// a member saves, renames or deletes one.
+    FilterViews {
+        sheet_id: Id<Sheet>,
+        views: Vec<super::super::FilterViewEntry>,
+        active: Option<Id<FilterView>>,
+        /// The filter view open and never saved, if any.
+        temporary: Option<super::super::ViewCriterion>,
+    },
 
     /// The sheet's conditional-formatting rules changed
     /// ([`AddCondFormat`](super::super::TrameCommand::AddCondFormat) /
@@ -563,6 +599,15 @@ ambre_core::define_flag! {
         Shown,
         /// The row is collapsed; its values still count in an aggregate.
         Filtered,
+    }
+
+    /// Whether the active cell shows the arrow of a list rule
+    /// (`trame-cell-editing`).
+    pub enum ListArrow {
+        /// No list rule covers the cell.
+        Hidden,
+        /// A list rule covers the cell: its arrow opens the values.
+        Shown,
     }
 
     /// What a cell's computed value is, before any format renders it.

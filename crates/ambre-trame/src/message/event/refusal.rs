@@ -41,10 +41,15 @@ pub enum TrameRefusal {
     FilterOffScreen,
     /// The column holds no data to filter.
     NothingToFilter,
+    /// The sheet holds as many filter views as it keeps.
+    TooManyFilterViews,
     /// A data rule applies to the sheet on screen only.
     RuleOffScreen,
     /// The data rule is of a kind this build does not store yet.
     RuleNotSupported,
+    /// A field of the validation form reads as no value of its kind: no
+    /// list, no reference, no number or no date (`TRAME-FEAT-100`).
+    RuleUnreadable,
     /// The margins leave less than the smallest printable area on the
     /// paper (`TRAME-IO-085`).
     NoPrintableArea,
@@ -107,6 +112,12 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::RuleNotSupported => f.write_str(ambre_commands::tr!(
                 "this kind of rule is not supported yet"
+            )),
+            Self::RuleUnreadable => f.write_str(ambre_commands::tr!(
+                "a field of the rule cannot be read: check its values"
+            )),
+            Self::TooManyFilterViews => f.write_str(ambre_commands::tr!(
+                "this sheet keeps no more filter views: delete one first"
             )),
             Self::NothingToFilter => {
                 f.write_str(ambre_commands::tr!("this column holds no data to filter"))

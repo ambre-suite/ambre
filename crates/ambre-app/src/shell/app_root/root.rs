@@ -674,6 +674,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     }
                 }
             }),
+            data: trame_relay.data,
+            on_data: Callback::new({
+                let commands = commands.clone();
+                move |command| commands.send(command)
+            }),
         })
     } else {
         ambre_chrome::PanelContent::empty()

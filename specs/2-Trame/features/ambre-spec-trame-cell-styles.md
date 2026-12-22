@@ -63,12 +63,20 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-358` | `FAIL` | Given a scale, a bar or a ranking, adding a conditional format MUST be refused with `RuleNotSupported`. | this spec section 3; section 6 | `ambre_trame::logic::tests::group18::a_rule_reaches_a_peer_and_a_gradient_is_refused` -- no delta, and the refusal named | none | verified |
 | `TRAME-FEAT-028` | `FRAME` | A conditional format MUST NOT change the cell's stored style. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_matching_rule_overrides_the_drawn_style_and_stores_none` -- the cell draws the rule's fill while the sheet holds no style register | none | verified |
 
+### 1.4 Write a rule from the panel
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-236` | `OBS` | Each condition the panel offers MUST build the rule it names from as many values as it reads, and refuse a missing value. | this spec section 3; `TRAME-358` | `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows` | none | verified |
+| `TRAME-UI-237` | `OBS` | The panel MUST offer Excel's five style presets with Excel's colours, then Custom, and show a stored style as the preset it matches. | this spec section 3 | `ambre_trame::ui::data_tools::tests::a_preset_is_found_again_from_its_style` | none | verified |
+| `TRAME-UI-240` | `OBS` | Each conditional format MUST show on one line its condition, its values and its range, after a swatch of its fill. | this spec section 3 | `ambre_trame::ui::data_forms::tests::a_format_reads_on_one_line` | none | verified |
+
 * **Budget.** none: a restyle is one LWW register write, and `ambre-spec-budgets.md`
   budgets no style operation. What the styles add to memory sits inside the `LoroDoc` holder of
   `ambre-spec-budgets.md section 6`.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 31 `verified`, 1 `unimplemented`. What holds is the single-register model: where
+* **Verification.** 34 `verified`, 1 `unimplemented`. What holds is the single-register model: where
   a style lives, how it undoes, how it broadcasts, how it reloads and what the toolbar reads. The
   gesture around it is held too. Each preset reaches its own edges over a 3x3 range, a covered cell
   takes no style, and a run keeps every value and the selection. A top-N percentage is held to its

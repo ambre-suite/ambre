@@ -13,8 +13,8 @@
 // -----------------------------------------------------------------------------
 use super::{CellFloat, CellRect, Col, SourceForm};
 use crate::message::CellText;
-use ambre_core::id::{Id, Sheet};
-use ambre_core::index::Len;
+use ambre_core::id::{FilterView, Id, Sheet};
+use ambre_core::index::{Len, Pos};
 use ambre_core::{Bounded, Bounds, Count, Instant, Refusal, Rgb, SheetDateTime};
 
 /// How [`TrameCommand::FillRange`](super::TrameCommand::FillRange) fills `dest \ src`
@@ -240,9 +240,58 @@ impl NumberBounds {
     }
 }
 
+/// A kind of validation the panel's form offers (`trame-cell-editing`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuleKind {
+    /// Values the author types.
+    List,
+    /// The values of a range.
+    ListRange,
+    /// A number between two bounds.
+    Number,
+    /// A whole number between two bounds.
+    Whole,
+    /// A text whose length lies between two bounds.
+    TextLength,
+    /// A date between two bounds.
+    Date,
+}
+
+/// A validation as the panel's form holds it: the texts a person typed,
+/// which the Logic thread reads in the reader's locale (`TRAME-FEAT-100`).
+#[derive(Clone, PartialEq)]
+pub struct ValidationForm {
+    /// The kind of rule.
+    pub kind: RuleKind,
+    /// The values of a list, the reference of a source range, or the lower
+    /// bound.
+    pub first: String,
+    /// The upper bound; unread by a list.
+    pub second: String,
+    /// What an invalid entry meets.
+    pub on_invalid: ValidationOnInvalid,
+    /// The message a refused or warned entry shows.
+    pub message: String,
+}
+
+// A form holds what a person typed: its lengths alone print.
+impl std::fmt::Debug for ValidationForm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use ambre_core::RedactedChars;
+        f.debug_struct("ValidationForm")
+            .field("kind", &self.kind)
+            .field("first", &RedactedChars::of(&self.first))
+            .field("second", &RedactedChars::of(&self.second))
+            .field("on_invalid", &self.on_invalid)
+            .field("message", &RedactedChars::of(&self.message))
+            .finish()
+    }
+}
+
 /// A data-validation predicate (`trame-cell-editing`). The Logic thread
-/// stores `List`, `NumberRange`, `NumberInteger` and `TextLength`; the other
-/// kinds wait for the second pass of the data tools, and are refused.
+/// stores the lists, the number ranges, the date range and the text length.
+/// A pattern and a formula wait for the second pass of the data tools, and
+/// are refused.
 #[derive(Clone)]
 pub enum ValidationKind {
     /// Dropdown over a fixed value set.
@@ -344,3 +393,80 @@ pub enum ValidationOnInvalid {
 #[cfg(test)]
 #[path = "features_tests.rs"]
 mod tests;
+
+/// One saved personal filter view, as the list names it
+/// (`trame-shared-filter`).
+#[derive(Clone, PartialEq)]
+pub struct FilterViewEntry {
+    pub id: Id<FilterView>,
+    /// The name the user gave it.
+    pub name: String,
+    /// The column and the condition, or `None` once the column is gone.
+    pub criterion: Option<ViewCriterion>,
+}
+
+// A view name the user typed prints its length alone.
+impl std::fmt::Debug for FilterViewEntry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FilterViewEntry")
+            .field("id", &self.id)
+            .field("name", &ambre_core::RedactedChars::of(&self.name))
+            .field("criterion", &self.criterion)
+            .finish()
+    }
+}
+
+/// What a filter view keeps: the column it tests and the condition
+/// (`trame-shared-filter`). The condition's `Debug` redacts what was typed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ViewCriterion {
+    /// The grid column, 0-based.
+    pub col: Pos<Col>,
+    pub kind: super::FilterKind,
+}
+
+/// Which conditional formats the panel lists: those over the selection, or
+/// every one of the sheet, as Excel's rule manager offers (`trame-cell-styles`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RuleScope {
+    /// The rules whose range meets the selection.
+    #[default]
+    Selection,
+    /// Every rule of the active sheet.
+    Sheet,
+}
+
+/// The validation over the selection, as the panel shows it
+/// (`trame-cell-editing`).
+#[derive(Clone)]
+pub struct ValidationEntry {
+    /// The range the rule covers.
+    pub range: CellRect,
+    pub kind: ValidationKind,
+    pub on_invalid: ValidationOnInvalid,
+    /// The help text the user wrote, empty when none.
+    pub message: String,
+}
+
+// The help text a person typed prints its length alone.
+impl std::fmt::Debug for ValidationEntry {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ValidationEntry")
+            .field("range", &self.range)
+            .field("kind", &self.kind)
+            .field("on_invalid", &self.on_invalid)
+            .field("message", &ambre_core::RedactedChars::of(&self.message))
+            .finish()
+    }
+}
+
+/// One conditional format, as the panel lists it (`trame-cell-styles`).
+#[derive(Clone, Debug)]
+pub struct CondFormatEntry {
+    pub id: Id<ambre_core::id::CondFormat>,
+    /// The range the rule covers.
+    pub range: CellRect,
+    /// The condition; its operands print redacted.
+    pub rule: CondFormatKind,
+    pub style: CondStyle,
+}

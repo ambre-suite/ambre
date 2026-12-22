@@ -34,6 +34,8 @@ mod color;
 mod commands;
 /// The comments section of the context panel.
 mod comments;
+/// The data sections of the panel: validation, conditional formats, the "+" row and the filter views.
+mod data_panel;
 /// The find and replace panel.
 mod find_replace;
 /// The formula bar: the name box, the `fx` mark and the editable input.
@@ -48,6 +50,8 @@ mod panel;
 mod panel_axis;
 /// The link field of the format section of the panel.
 mod panel_link;
+/// The number format and the fill the panel and the range bar share.
+mod panel_style;
 /// The borders, colour and filter popovers.
 mod popovers;
 /// The format bar over a range.
@@ -73,6 +77,7 @@ pub use commands::{
     command_to_app, context_entries, context_entries_for, init_command_states, mirror_event,
     new_doc_label, notify_event, status_label,
 };
+pub use data_panel::DataSignals;
 pub use find_replace::{FindMode, FindPosition, FindReplace, FindReplaceState, ReplaceRequest};
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;

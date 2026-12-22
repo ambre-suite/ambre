@@ -114,7 +114,7 @@ pub use composed::ComposedName;
 pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
-    show_panel, show_section,
+    SectionHead, show_panel, show_section,
 };
 pub use controls::{
     ChoiceLook, ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout,

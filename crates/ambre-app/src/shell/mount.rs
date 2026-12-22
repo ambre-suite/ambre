@@ -242,6 +242,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             sel_stats,
             locale: trame_locale,
             threads: RwSignal::new(Vec::new()),
+            data: trame_chrome::DataSignals::new(),
         };
         let toile_relay = toile_chrome::ToileRelay {
             sel_stats: sel_stats_toile,
@@ -320,6 +321,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 anchor: anchor_pos,
                 view_cmd: trame_view_cmd,
                 sheets,
+                data: trame_relay.data,
             })
         };
         let commands = CommandPath {

@@ -402,6 +402,7 @@ impl TrameState {
                 on_invalid,
                 message,
             } => self.add_validation(&sheet_id, range, kind, on_invalid, message),
+            TrameCommand::WriteValidation { form } => self.write_validation(form),
             TrameCommand::RemoveValidation { sheet_id, range } => {
                 self.remove_validation(&sheet_id, range)
             }
@@ -423,10 +424,29 @@ impl TrameState {
             TrameCommand::RemoveCondFormat { sheet_id, id } => {
                 self.remove_cond_format(&sheet_id, &id)
             }
-            TrameCommand::SaveFilterView { .. }
-            | TrameCommand::ActivateFilterView { .. }
-            | TrameCommand::SetProtection { .. }
-            | TrameCommand::RemoveProtection { .. } => TrameOutcome::display_only(vec![]),
+            TrameCommand::SaveFilterView {
+                name,
+                sheet_id,
+                criterion,
+            } => self.save_filter_view(name, &sheet_id, criterion),
+            TrameCommand::ActivateFilterView { view_id } => self.activate_filter_view(&view_id),
+            TrameCommand::OpenTemporaryView {
+                sheet_id,
+                criterion,
+            } => self.open_temporary_view(&sheet_id, criterion),
+            TrameCommand::LeaveFilterView { sheet_id } => self.leave_filter_view(&sheet_id),
+            TrameCommand::RenameFilterView { view_id, name } => {
+                self.rename_filter_view(&view_id, name)
+            }
+            TrameCommand::DeleteFilterView { view_id } => self.delete_filter_view(&view_id),
+            TrameCommand::RequestDataRules { scope } => self.data_rules(scope),
+            TrameCommand::RequestCellList => self.cell_list(),
+            TrameCommand::RequestFilterViews { sheet_id } => {
+                TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
+            }
+            TrameCommand::SetProtection { .. } | TrameCommand::RemoveProtection { .. } => {
+                TrameOutcome::display_only(vec![])
+            }
         }
     }
 
@@ -516,6 +536,8 @@ impl TrameState {
                 super::remote::Readers::Always,
                 crate::logic::formula::engine::Removal::Park,
             );
+            // The step may move a value the active view tests (`TRAME-FEAT-088`).
+            self.overlay_filter_view();
             display.push(TrameEvent::DataReset);
             TrameOutcome {
                 display,
@@ -525,6 +547,14 @@ impl TrameState {
         } else {
             self.after_structural(None)
         };
+        // An undone rule or view reaches the panel (`TRAME-FEAT-093`,
+        // `TRAME-FEAT-099`).
+        if written.rules_of(&self.active_sheet) {
+            outcome.display.push(self.data_rules_event());
+        }
+        if written.views_of(&self.active_sheet) {
+            outcome.display.extend(self.filter_views_moved());
+        }
         outcome.display.push(self.sheet_list_event());
         outcome.display.push(self.style_state_event());
         outcome.display.push(self.undo_state_event());

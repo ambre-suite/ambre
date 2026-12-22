@@ -70,12 +70,14 @@ and status values are normative in `ambre-spec-template.md`.
 | `TRAME-356` | `IO` | A workbook of schema version 15 MUST NOT open in a build of version 14, which would take in a write against each validation without a word. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_14_build_refuses_a_workbook_that_holds_a_validation` -- the gate of a version-14 build, its registry of thirteen steps, refuses the snapshot, and the version-15 build reads it with its rule | none | verified |
 | `TRAME-362` | `IO` | A document of schema version 14 MUST read under version 15 with every cell in place and no conditional format. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-018`) | `ambre_trame::logic::document::schema::tests::a_version_14_workbook_reads_with_no_validation` -- the cell reads and no conditional format lists; `ambre_trame::logic::document::schema_shape::each_migration_step_writes_what_its_version_froze` -- the step from 14 rewrites nothing | none | verified |
 | `TRAME-363` | `IO` | A workbook of schema version 15 MUST NOT open in a build of version 14, which would draw each cell without its conditional format. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_14_build_refuses_a_workbook_that_holds_a_conditional_format` -- the gate of a version-14 build, its registry of thirteen steps, refuses the snapshot, and the version-15 build reads it with its rule | none | verified |
+| `TRAME-364` | `IO` | A document of schema version 15 MUST read under version 16 with every cell in place and no saved filter view. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-018`) | `ambre_trame::logic::document::schema::tests::a_version_15_workbook_reads_with_no_saved_view` -- the cell reads and no view lists; `ambre_trame::logic::document::schema_shape::each_migration_step_writes_what_its_version_froze` -- the step from 15 rewrites nothing | none | verified |
+| `TRAME-365` | `IO` | A workbook of schema version 16 MUST NOT open in a build of version 15, which would drop each saved filter view on its next export. | this spec section 7; `1-Foundations/ambre-spec-schema-version.md` (`SCHEMA-008`) | `ambre_trame::logic::document::schema::tests::a_version_15_build_refuses_a_workbook_that_holds_a_saved_view` -- the gate of a version-15 build, its registry of fourteen steps, refuses the snapshot, and the version-16 build reads it with its view | none | verified |
 
 * **Budget.** none: a format has no operation to budget. What loading one costs is legs 3 and 4 of
   `ambre-spec-budgets.md section 4`, and both are recorded there as unbudgeted.
 * **Boundary.** none: `TRAME-010` keeps computed values out of the document, and the containers
   this table declares reach the relay as ciphertext alone (`ZK-001`).
-* **Verification.** 32 `verified` on 2026-12-09, counted from the rows above. What holds is the
+* **Verification.** 34 `verified` on 2026-12-22, counted from the rows above. What holds is the
   shape a merge reads back. The identity a cell keeps, and the single register a style lives in. The
   key set a build writes, which a CI gate holds append-only. A computed value is looked for in the
   whole document, beside the raw text too.
@@ -142,6 +144,7 @@ race: the last writer takes that whole unit.
 | `styles` | Map | `style_id` | style attribute map | the style entry | `trame-cell-styles` | design |
 | `media` | Map | media address, keyed by the document key | `{dims, anchor, mime}` | the media entry | -- (foundation media flow) | design |
 | `cond_formats_{sheet}` | Map | the rule's minted id | `Binary(postcard(CondFormatRecord))`: the cell key of its top-left cell, the rows and columns it spans from there, the priority, the predicate, the style | the whole rule | `trame-cell-styles` | built |
+| `filter_views_{sheet}` | Map | the view's minted id | `Binary(postcard(FilterViewRecord))`: the name, the stable id of the column it tests, the condition | the whole view | `trame-shared-filter` | built |
 | `validations_{sheet}` | Map | the cell key of the rule's top-left cell | `Binary(postcard(ValidationRecord))`: the rows and columns it spans from there, the predicate, what a failure does, the message | the whole rule | `trame-cell-editing` | built |
 | `protections_{sheet}` | Map | `range` | `{owner, allowed, description}` | the range entry | `trame-cell-editing` | design |
 | `page_setup_{sheet}` | Map | `paper`, `orientation`, `margin_top_mm`, `margin_right_mm`, `margin_bottom_mm`, `margin_left_mm` | a word for the first two, millimetres (`f64`) for the margins | the key | `trame-pdf-export` | built |
@@ -170,8 +173,8 @@ container carries a "cleared" marker.
     * `rows_{sheet}`, `cols_{sheet}`, `line_gen_{sheet}`, `line_hidden_{sheet}` -- the axes
     * `cells_{sheet}`, `cellstyle_{sheet}`, `merges_{sheet}` -- the grid content
     * `col_widths_{sheet}`, `row_heights_{sheet}` -- the metrics
-    * `filters_{sheet}`, `filter_hidden_{sheet}`, `cond_formats_{sheet}`, `validations_{sheet}`,
-      `protections_{sheet}`, `page_setup_{sheet}` -- the data tools
+    * `filters_{sheet}`, `filter_hidden_{sheet}`, `filter_views_{sheet}`, `cond_formats_{sheet}`,
+      `validations_{sheet}`, `protections_{sheet}`, `page_setup_{sheet}` -- the data tools
     * `frozen_{sheet}` -- the view the sheet carries
     * `comments_{sheet}` -- the threads anchored to its cells
     * `links_{sheet}` -- the address of each linked cell
@@ -216,6 +219,9 @@ Only where a schema decision needs a reason. 40 words each.
   list, and keyed by `row_uid` so it follows the data through a sort.
 * **`cond_formats_{sheet}`.** Keyed by a minted id, not by a cell: two rules may cover one cell, and
   each draws in its priority. One register holds the rule whole, so two authors race once.
+* **`filter_views_{sheet}`.** Keyed by a minted id: two views may test one column. One register
+  holds the view whole, so a rename and a delete race once. Which view a user has open is never
+  stored: it is that user's alone (`TRAME-FEAT-014`).
 * **`validations_{sheet}`.** Keyed by the top-left cell with the extent counted from it, so a
   whole-column rule materializes one cell and follows its cells. One register holds the rule whole,
   so two authors race once.
@@ -268,8 +274,9 @@ sort and a reorder. A delete of a bound line leaves it without a cell, under the
 |---|---|---|
 | Version | root `meta`, key `schema_version` (`u32`); absent means 0 | architecture section 2.D; `TRAME-025` |
 | Read | equal proceeds, older migrates, newer is refused whole (`SchemaError::DocumentTooNew`), read in a scratch document so a refusal writes nothing | architecture section 2.D; `ambre-spec-schema-version.md section 2` |
-| Migration | the registry lives in `ambre-trame` (`logic/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 stamps the register and rewrites nothing, and so do the rows from 2 to 3, from 3 to 4, from 4 to 5, from 5 to 6, from 6 to 7, from 7 to 8, from 9 to 10, from 10 to 11, from 12 to 13, from 13 to 14 and from 14 to 15 | architecture section 2.D; `SCHEMA-010` |
+| Migration | the registry lives in `ambre-trame` (`logic/schema.rs`), one row per bump; the foundation owns the protocol, never the semantics. Version 1 is the first layout. The row from 1 to 2 stamps the register and rewrites nothing, and so do the rows from 2 to 3, from 3 to 4, from 4 to 5, from 5 to 6, from 6 to 7, from 7 to 8, from 9 to 10, from 10 to 11, from 12 to 13, from 13 to 14, from 14 to 15 and from 15 to 16 | architecture section 2.D; `SCHEMA-010` |
 | Bump | a key, a value type or the meaning of a value changes: `SCHEMA_VERSION` rises and one named fixture is frozen in the same commit | `SCHEMA-018`; `ambre-spec-schema-version.md` `SCHEMA-017`; `ambre-spec-fixtures.md section 2` |
+| Bump to version 16 | one per-sheet family, `filter_views_{sheet}`, the filter views the workbook keeps (`trame-shared-filter`). A view lived in one session before, and an absent map holds none, so the migration from 15 stamps the register and rewrites nothing (`TRAME-364`). A version-15 reader would drop each view on its next export, so the version rises, and a build of version 15 refuses the workbook (`TRAME-365`). `formula_dag@v1-s15` is frozen in the commit that bumps | `TRAME-FEAT-090`; `SCHEMA-018` |
 | Bump to version 15 | two per-sheet families, `validations_{sheet}`, the data validations of the sheet (`trame-cell-editing`), and `cond_formats_{sheet}`, its conditional formats (`trame-cell-styles`). An absent map holds no rule, so the migration from 14 stamps the register and rewrites nothing (`TRAME-355`, `TRAME-362`). A version-14 reader would take in a write against each validation without a word, and draw each cell without its format. It would drop each rule on its next export. So the version rises, and a build of version 14 refuses the workbook (`TRAME-356`, `TRAME-363`). `formula_dag@v1-s14` is frozen in the commit that bumps | `TRAME-FEAT-020`; `TRAME-FEAT-018`; `SCHEMA-018` |
 | Bump to version 14 | one per-sheet family, `links_{sheet}`, the address of each cell's link apart from its text (`trame-cell-links`). An absent map holds no link, so the migration from 13 stamps the register and rewrites nothing (`TRAME-353`). A version-13 reader would drop each link on its next export, so the version rises, and a build of version 13 refuses the workbook (`TRAME-354`) | `TRAME-FEAT-070`; `SCHEMA-018` |
 | Bump to version 13 | one per-sheet family, `comments_{sheet}`, the threads anchored to the cells (`trame-cell-comments`). An absent map holds no comment, so the migration from 12 stamps the register and rewrites nothing (`TRAME-351`). A version-12 reader would drop each comment on its next export, so the version rises, and a build of version 12 refuses the workbook (`TRAME-352`). `formula_dag@v1-s12` is frozen in the commit that bumps | `TRAME-FEAT-051`; `SCHEMA-018` |

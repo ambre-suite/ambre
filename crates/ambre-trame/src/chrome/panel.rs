@@ -13,7 +13,7 @@
 // `StylePatch` routed as `SetCellStyle` (`trame-cell-styles`).
 // ============================================================================
 
-use crate::message::{CellFormat, DecimalsStep, StylePatch};
+use crate::message::{DecimalsStep, StylePatch};
 use ambre_chrome::commands::Reach;
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
@@ -23,11 +23,11 @@ use ambre_chrome::{
 };
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
-use ambre_core::{Commands, FontSize, Rgb, StaticKey};
+use ambre_core::{Commands, FontSize, PanelSections, Rgb, StaticKey};
 use leptos::prelude::*;
 
 use super::color::{theme_bg_default, theme_fg_default};
-use super::popovers::{ColorPopover, FontPopover, NUMBER_FORMATS, WrapList};
+use super::popovers::{ColorPopover, FontPopover, WrapList};
 use super::style::{Flip, StyleState};
 use crate::message::{BorderEdit, CellHAlign};
 use crate::ui::commands as registry;
@@ -75,6 +75,11 @@ pub struct TramePanelSignals {
     pub threads: RwSignal<Vec<crate::message::CellThread>>,
     /// The comment sink: each press of the comments section.
     pub on_comment: Callback<crate::ui::comments::CommentIntent>,
+    /// The data rules, the filter views and the sections opened, which the
+    /// relay fills.
+    pub data: super::data_panel::DataSignals,
+    /// The sink of the data sections: each press is one command.
+    pub on_data: Callback<crate::message::TrameCommand>,
 }
 
 /// The `data-reach` word of a property.
@@ -130,81 +135,7 @@ fn run_place(
     })
 }
 
-/// The number format list of the cells, which the panel and the range bar
-/// share: one copy of the view serves both (`CHROME-246`). The panel shows
-/// the current format; the bar names the list, as the mockup's `Format`
-/// button does (`caption`).
-pub(super) fn number_format(
-    style: StyleState,
-    on_style: Callback<StylePatch>,
-    caption: Option<(icondata::Icon, String)>,
-) -> AnyView {
-    let selected = Signal::derive(move || {
-        let format = style.format.get();
-        NUMBER_FORMATS
-            .iter()
-            .position(|(f, _)| *f == format)
-            .map(Pos::<ChoiceRow>::from_usize)
-    });
-    let pick = Callback::new(move |p: Pos<ChoiceRow>| {
-        if let Some((f, _)) = p.to_index().and_then(|i| NUMBER_FORMATS.get(i)) {
-            on_style.run(StylePatch {
-                format: Some(f.clone()),
-                ..Default::default()
-            });
-        }
-    });
-    // The currency names the symbol of the workbook's locale, so a new
-    // locale rebuilds the list (`CHROME-381`).
-    (move || {
-        let currency = style.currency.get();
-        let choices = NUMBER_FORMATS
-            .iter()
-            .map(|(f, l)| {
-                let name = ambre_commands::shown(l);
-                ChoiceView::text(match f {
-                    CellFormat::Currency => format!("{name} \u{b7} {currency}"),
-                    _ => name.to_owned(),
-                })
-            })
-            .collect::<Vec<_>>();
-        view! {
-            <Select
-                label=label(panel::NUMBER_FORMAT)
-                choices=choices
-                selected=selected
-                on_pick=pick
-                placeholder=ambre_commands::tr!("Custom")
-                reach=Reach::Property(panel::NUMBER_FORMAT)
-                caption=caption.clone()
-            />
-        }
-    })
-    .into_any()
-}
-
-/// The fill of the cells, which the panel and the range bar share.
-pub(super) fn fill(
-    style: StyleState,
-    theme: RwSignal<ambre_canvas::Theme>,
-    on_style: Callback<StylePatch>,
-) -> AnyView {
-    view! {
-        <span class="ambre-kit-control" data-reach=reach(panel::FILL)>
-            <ColorPopover
-                title=label(panel::FILL)
-                icon=icondata::LuPaintBucket
-                current=style.bg
-                default=Signal::derive(move || theme_bg_default(theme.get()))
-                reset_label=ambre_commands::tr!("No fill (transparent)")
-                on_pick=Callback::new(move |bg: Option<Rgb>| {
-                    on_style.run(StylePatch { bg: Some(bg), ..Default::default() })
-                })
-            />
-        </span>
-    }
-    .into_any()
-}
+pub(super) use super::panel_style::{fill, number_format};
 
 /// The property `id`, as the panel describes it.
 fn property(id: StaticKey<ambre_core::Properties>) -> Option<&'static ambre_commands::Property> {
@@ -227,7 +158,21 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         on_rename,
         threads,
         on_comment,
+        data,
+        on_data,
     } = signals;
+    // A new selection asks for its rules and closes the sections opened
+    // empty; a new sheet asks for its views (`TRAME-UI-233`).
+    Effect::new(move |_| {
+        selection.track();
+        data.opened.set(Vec::new());
+        let scope = data.rules.with_untracked(|r| r.scope);
+        on_data.run(crate::message::TrameCommand::RequestDataRules { scope });
+    });
+    Effect::new(move |_| {
+        let sheet_id = active_sheet.get();
+        on_data.run(crate::message::TrameCommand::RequestFilterViews { sheet_id });
+    });
     // The shape of the selection picks the sort commands and the reach of the
     // merge, never the content of the cells (`CHROME-253`).
     let shape = Memo::new(move |_| selection.with(|s| panel::SelectionShape::of(&s.reference)));
@@ -609,6 +554,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // `CHROME-424`).
     let sort_filter = move || {
         view! {
+            {super::data_panel::filter_views(data, on_data)}
             <ActionFlow>
                 {move || {
                     shape
@@ -624,11 +570,10 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
         .into_any()
     };
 
-    // One order of sections over a lone cell and a range (`CHROME-436`).
-    let sections = Signal::derive(move || {
-        panel::SECTIONS
-            .iter()
-            .filter_map(|&key| {
+    let section_of = move |key: StaticKey<PanelSections>| {
+        Some(key)
+            .into_iter()
+            .filter_map(|key| {
                 let section = match key {
                     k if k == panel::SHEET => PanelSection::new(
                         k,
@@ -666,6 +611,18 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         icondata::LuPrinter,
                         print_section,
                     ),
+                    k if k == panel::VALIDATION => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Data validation"),
+                        icondata::LuListChecks,
+                        move || super::data_panel::validation_section(data, on_data),
+                    ),
+                    k if k == panel::COND_FORMATS => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Conditional formatting"),
+                        icondata::LuPaintbrush,
+                        move || super::data_panel::cond_formats_section(data, on_data),
+                    ),
                     k if k == panel::COMMENTS => PanelSection::new(
                         k,
                         ambre_commands::tr!("Comments"),
@@ -679,6 +636,36 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 } else {
                     section
                 })
+            })
+            .next()
+    };
+    // One order of sections over a lone cell and a range (`CHROME-436`).
+    // The data sections and the comments show over what they edit, and the
+    // "+" row before Sheet opens the others.
+    let shown = Memo::new(move |_| {
+        let thread = threads.with(|all| {
+            let at = selection.with(|s| s.active);
+            crate::ui::data_tools::ThreadHere::from_bool(
+                !crate::ui::comments::threads_at(all, at).is_empty(),
+            )
+        });
+        data.opened.with(|opened| {
+            data.rules
+                .with(|rules| crate::ui::data_tools::sections(rules, thread, opened))
+        })
+    });
+    let sections = Signal::derive(move || {
+        let keys = shown.get();
+        // The row keeps its key, so its body reads the sections itself.
+        let add = (!crate::ui::data_tools::add_offers(&keys).is_empty()).then(|| {
+            PanelSection::bare(panel::ADD_ROW, move || {
+                super::data_panel::add_row(shown, data, on_command)
+            })
+        });
+        keys.iter()
+            .flat_map(|&key| {
+                let row = (key == panel::SHEET).then(|| add.clone()).flatten();
+                row.into_iter().chain(section_of(key))
             })
             .collect::<Vec<_>>()
     });

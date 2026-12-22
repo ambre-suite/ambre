@@ -186,7 +186,7 @@ pub(super) enum TypedKind {
 
 /// The day serial of a typed date. A day past the end of its month gives
 /// `None`: `31/02/2026` is no date, rather than the 3rd of March.
-fn day_serial(
+pub(super) fn day_serial(
     date: ambre_client_core::TypedDate,
 ) -> Option<ambre_core::Instant<ambre_core::SheetDay>> {
     let parts = DateParts {
@@ -196,6 +196,23 @@ fn day_serial(
     };
     let serial = parts.serial();
     (DateParts::of_day(serial) == parts).then_some(serial)
+}
+
+/// The day serial of an ISO date, `2027-12-31`, which every reader may
+/// type into a date field (`TRAME-FEAT-100`).
+pub(super) fn iso_day(text: &str) -> Option<ambre_core::Instant<ambre_core::SheetDay>> {
+    let mut parts = text.trim().splitn(3, '-');
+    let year = parts.next()?;
+    if year.len() != 4 {
+        return None;
+    }
+    let date = DateParts {
+        year: ambre_core::Year::new(year.parse().ok()?),
+        month: ambre_core::Bounded::<ambre_core::Month>::numbered(parts.next()?.parse().ok()?)?,
+        day: DayOfMonth::new(parts.next()?.parse().ok()?),
+    };
+    let serial = date.serial();
+    (DateParts::of_day(serial) == date).then_some(serial)
 }
 
 /// Whether `forms` writes a formula with a semicolon between arguments: the

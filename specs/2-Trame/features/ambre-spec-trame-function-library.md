@@ -159,7 +159,7 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 | Where `TODAY` and `NOW` read | the recomputation clock, never the system clock (`TRAME-053`) |
 | What `SUBTOTAL` folds | the aggregate its first argument names, over its range arguments: 1 `AVERAGE`, 2 `COUNT`, 3 `COUNTA`, 4 `MAX`, 5 `MIN`, 6 `PRODUCT`, 7 `STDEV`, 8 the population deviation, 9 `SUM`, 10 `VAR`, 11 the population variance. 101 to 111 name the same eleven: Trame hides no row by hand, so only the filter hides one |
 | Which rows `SUBTOTAL` skips | the rows the shared filter hides, and each cell that holds a `SUBTOTAL` itself (`TRAME-061`, `TRAME-359`). The machine blanks them before the call, so the function still receives values alone (`TRAME-203`) |
-| Which filter `SUBTOTAL` reads | the shared filter alone, never a personal filter view. Its marks are in the document, so every peer reads one total (`TRAME-360`) |
+| Which filter `SUBTOTAL` reads | the shared filter alone, never the filter view a user has open. Its marks are in the document, so every peer reads one total (`TRAME-360`) |
 
 ---
 
@@ -173,7 +173,7 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 | The argument count is not a byte | keeping the compact encoding and capping the call | a `u8` count wrapped at 256, so the 256th argument turned `SUM` into a call with no arguments, which answered the last operand left on the stack instead of the total. A cap makes that a refusal instead of a wrong answer, and still refuses a call the sheet is entitled to make (`TRAME-052`). |
 | A result that is not finite reads `#NUM!` | showing the infinity, or guarding each function on its own | an infinity is no value a sheet can hold, and each operator already answers `#NUM!` for one. One guard at the dispatch holds every function, the one added next included. |
 | One clock per recomputation | reading the system clock in each call | two cells reading `NOW()` in the same pass must agree, or a sheet cannot subtract one from the other. |
-| `SUBTOTAL` reads the shared filter alone | skipping the rows a personal filter view hides too | a personal view is local, so two peers would read two values for one cell, and the document would have no single value (`TRAME-021`). The shared filter's marks are in the document, so the total they give is the same on every peer (`TRAME-360`). |
+| `SUBTOTAL` reads the shared filter alone | skipping the rows an open filter view hides too | the open view is one user's, so two peers would read two values for one cell, and the document would have no single value (`TRAME-021`). The shared filter's marks are in the document, so the total they give is the same on every peer (`TRAME-360`). |
 | A range argument of `SUBTOTAL` compiles to its own operation | handing the function the hidden rows | a function receives values, never the document (`TRAME-203`). The machine blanks the hidden rows when it reads the range, so the body folds values as `SUM` does. |
 | The bodies live in three modules, the dispatch in one | one module per family | it multiplies the imports for no gain. What the split has to fix is 112 arms in one file, a merge conflict per function added, and the dispatch is the part that must stay readable as a list. |
 

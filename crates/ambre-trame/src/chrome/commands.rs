@@ -88,6 +88,9 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::ReplaceDone { .. }
             | TrameEvent::PasteRejected
             | TrameEvent::FilterViewSaved { .. }
+            | TrameEvent::FilterViews { .. }
+            | TrameEvent::DataRules { .. }
+            | TrameEvent::CellList { .. }
             | TrameEvent::CondFormatsUpdated { .. }
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }
@@ -247,6 +250,9 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::SelectionStats { .. }
         | TrameEvent::FindResult { .. }
         | TrameEvent::FilterViewSaved { .. }
+        | TrameEvent::FilterViews { .. }
+        | TrameEvent::DataRules { .. }
+        | TrameEvent::CellList { .. }
         | TrameEvent::Clipboard(_)
         | TrameEvent::CondFormatsUpdated { .. } => {}
     }

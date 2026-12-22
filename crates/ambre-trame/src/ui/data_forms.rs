@@ -1,0 +1,228 @@
+// ambre-trame/src/ui/data_forms.rs
+// ============================================================================
+// What the data sections of the context panel send, and how they name a
+// rule. Pure, so the host tier reads it.
+//
+// The panel keeps the last `DataRules` and `FilterViews` answers of the
+// Logic thread. Each control turns into one `TrameCommand` here, so the
+// chrome builds no command of its own (`TRAME-UI-239`).
+// ============================================================================
+
+use ambre_bus::CellRect;
+use ambre_core::Rank;
+use ambre_core::id::{CondFormat, FilterView, Id, Sheet};
+
+use super::data_tools::{CONDITIONS, Condition, SelectionRules, ViewOpen, build_condition};
+use crate::logic::document::columns::col_to_alpha;
+use crate::message::{
+    CondFormatEntry, CondFormatKind, CondStyle, FilterViewEntry, TrameCommand, TrameEvent,
+    ValidationKind, ViewCriterion,
+};
+
+/// The reference of `rect` as a person reads it: `B2`, or `B2:D5`.
+pub fn a1(rect: CellRect) -> String {
+    let cell = |at: ambre_bus::CellPos| format!("{}{}", col_to_alpha(at.col), at.row.get() + 1);
+    let (from, to) = (rect.top_left, rect.bottom_right);
+    if from == to {
+        cell(from)
+    } else {
+        format!("{}:{}", cell(from), cell(to))
+    }
+}
+
+impl SelectionRules {
+    /// Keep what `event` answers of the data rules. True when it was such
+    /// an answer.
+    pub fn absorb(&mut self, event: &TrameEvent) -> bool {
+        let TrameEvent::DataRules {
+            sheet_id,
+            selection,
+            validation,
+            cond_formats,
+            list_arrow,
+        } = event
+        else {
+            return false;
+        };
+        self.sheet_id = Some(sheet_id.clone());
+        self.selection = Some(*selection);
+        self.validation.clone_from(validation);
+        self.cond_formats.clone_from(cond_formats);
+        self.list_arrow = *list_arrow;
+        true
+    }
+
+    /// The command that adds a format of `condition` over the selection,
+    /// applied after the rules already there. `None` before the first
+    /// answer, or while a value the condition needs is blank.
+    pub fn add_format(
+        &self,
+        condition: Condition,
+        values: &[String],
+        style: CondStyle,
+    ) -> Option<TrameCommand> {
+        let rank = i64::try_from(self.cond_formats.len()).ok()?;
+        Some(TrameCommand::AddCondFormat {
+            sheet_id: self.sheet_id.clone()?,
+            range: self.selection?,
+            rule: build_condition(condition, values)?,
+            style,
+            priority: Rank::new(rank),
+        })
+    }
+
+    /// The command that removes the format `id`.
+    pub fn remove_format(&self, id: Id<CondFormat>) -> Option<TrameCommand> {
+        Some(TrameCommand::RemoveCondFormat {
+            sheet_id: self.sheet_id.clone()?,
+            id,
+        })
+    }
+
+    /// The command that removes the validation the section shows.
+    pub fn remove_validation(&self) -> Option<TrameCommand> {
+        Some(TrameCommand::RemoveValidation {
+            sheet_id: self.sheet_id.clone()?,
+            range: self.validation.as_ref()?.range,
+        })
+    }
+}
+
+/// The two texts the form shows for a stored rule. The Logic thread reads
+/// them back: a list joined by commas, a number in the canonical form, a
+/// date in the ISO form.
+pub fn form_texts(kind: &ValidationKind) -> [String; 2] {
+    let date = |day: Option<ambre_core::Instant<ambre_core::SheetDateTime>>| {
+        day.map(|d| {
+            let p = crate::message::DateParts::of_day(d.day());
+            format!(
+                "{:04}-{:02}-{:02}",
+                p.year.get(),
+                p.month.get(),
+                p.day.get()
+            )
+        })
+        .unwrap_or_default()
+    };
+    match kind {
+        ValidationKind::List(values) => [values.join(", "), String::new()],
+        ValidationKind::NumberRange { limits, .. }
+        | ValidationKind::NumberInteger { limits, .. } => [
+            limits.min().get().to_string(),
+            limits.max().get().to_string(),
+        ],
+        ValidationKind::TextLength { min, max } => [
+            min.map(|n| n.get().to_string()).unwrap_or_default(),
+            max.map(|n| n.get().to_string()).unwrap_or_default(),
+        ],
+        ValidationKind::DateRange { min, max } => [date(*min), date(*max)],
+        ValidationKind::ListRange { range, .. } => [a1(*range), String::new()],
+        ValidationKind::Regex(_) | ValidationKind::Formula(_) => [String::new(), String::new()],
+    }
+}
+
+/// The one line a conditional format shows: its condition, its values and
+/// its range, such as `Greater than 100 \u{b7} C2:E6` (`TRAME-UI-240`).
+pub fn format_line(entry: &CondFormatEntry, language: &ambre_commands::Locale) -> String {
+    let values = match &entry.rule {
+        CondFormatKind::GreaterThan(v)
+        | CondFormatKind::LessThan(v)
+        | CondFormatKind::Equal(v)
+        | CondFormatKind::Contains(v)
+        | CondFormatKind::StartsWith(v) => v.clone(),
+        CondFormatKind::Between { low, high } => format!("{low} \u{2013} {high}"),
+        CondFormatKind::Formula(text) => text.as_str().to_owned(),
+        _ => String::new(),
+    };
+    let label = super::data_tools::condition(&entry.rule)
+        .and_then(|c| CONDITIONS.iter().find(|(k, _)| *k == c))
+        .map_or_else(String::new, |(_, words)| words.pick(language).into_string());
+    let head = [label, values]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    format!("{head} \u{b7} {}", a1(entry.range))
+}
+
+/// The filter views of the active sheet, as the Logic thread last listed
+/// them.
+#[derive(Debug, Clone, Default)]
+pub struct ViewList {
+    /// The sheet the list is of.
+    pub sheet_id: Option<Id<Sheet>>,
+    /// The saved views, in the order of their ids.
+    pub views: Vec<FilterViewEntry>,
+    /// The saved view this user has open.
+    pub active: Option<Id<FilterView>>,
+    /// The view open and never saved.
+    pub temporary: Option<ViewCriterion>,
+}
+
+impl ViewList {
+    /// Keep what `event` lists of the views. True when it was such a list.
+    pub fn absorb(&mut self, event: &TrameEvent) -> bool {
+        let TrameEvent::FilterViews {
+            sheet_id,
+            views,
+            active,
+            temporary,
+        } = event
+        else {
+            return false;
+        };
+        self.sheet_id = Some(sheet_id.clone());
+        self.views.clone_from(views);
+        self.active.clone_from(active);
+        self.temporary.clone_from(temporary);
+        true
+    }
+
+    /// Whether this user has a view open on the sheet.
+    pub fn open(&self) -> ViewOpen {
+        if self.active.is_some() || self.temporary.is_some() {
+            ViewOpen::Open
+        } else {
+            ViewOpen::Closed
+        }
+    }
+
+    /// The command that saves what the sheet shows as a view named `name`.
+    /// `None` for a blank name or before the first list.
+    pub fn save(&self, name: &str) -> Option<TrameCommand> {
+        let name = name.trim();
+        (!name.is_empty()).then_some(())?;
+        Some(TrameCommand::SaveFilterView {
+            name: name.to_owned(),
+            sheet_id: self.sheet_id.clone()?,
+            criterion: None,
+        })
+    }
+
+    /// The command that opens `id`, or leaves it when it is the one open.
+    pub fn toggle(&self, id: &Id<FilterView>) -> Option<TrameCommand> {
+        if self.active.as_ref() == Some(id) {
+            Some(TrameCommand::LeaveFilterView {
+                sheet_id: self.sheet_id.clone()?,
+            })
+        } else {
+            Some(TrameCommand::ActivateFilterView {
+                view_id: id.clone(),
+            })
+        }
+    }
+}
+
+/// The first name `View N` no view of `views` holds, which a save from the
+/// palette takes, as Google Sheets names a new view `Filter N`.
+pub fn next_view_name(views: &[FilterViewEntry]) -> String {
+    (1..)
+        .map(|n| format!("{} {n}", ambre_commands::tr!("View")))
+        .find(|name| !views.iter().any(|v| &v.name == name))
+        .unwrap_or_default()
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "data_forms_tests.rs"]
+mod tests;

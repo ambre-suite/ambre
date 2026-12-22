@@ -84,6 +84,19 @@ pub const COL_WIDTH: StaticKey<Properties> = StaticKey::new("trame.lines.col_wid
 /// The height of the rows the selection spans, in pixels before the zoom.
 pub const ROW_HEIGHT: StaticKey<Properties> = StaticKey::new("trame.lines.row_height");
 
+/// The validation of the selection: its kind and its values
+/// (`TRAME-UI-239`).
+pub const VALIDATION_RULE: StaticKey<Properties> = StaticKey::new("trame.data.validation_rule");
+/// What an invalid entry meets, and the message it shows.
+pub const VALIDATION_ON_INVALID: StaticKey<Properties> =
+    StaticKey::new("trame.data.validation_on_invalid");
+/// The conditional formats listed, one line each (`TRAME-UI-240`).
+pub const COND_FORMAT_RULES: StaticKey<Properties> = StaticKey::new("trame.data.cond_formats");
+/// A new conditional format: its condition, its values and its style.
+pub const COND_FORMAT_NEW: StaticKey<Properties> = StaticKey::new("trame.data.cond_format_new");
+/// The filter views of the sheet, one line each (`TRAME-UI-241`).
+pub const FILTER_VIEWS: StaticKey<Properties> = StaticKey::new("trame.data.filter_views");
+
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
     ($($title_fn:ident: $id:expr, $title:expr;)*) => {
@@ -118,14 +131,40 @@ properties! {
     COMMENT_THREAD: COMMENT_THREAD, words!("Comment thread");
     COL_WIDTH: COL_WIDTH, words!("Column width");
     ROW_HEIGHT: ROW_HEIGHT, words!("Row height");
+    VALIDATION_RULE: VALIDATION_RULE, words!("Validation rule");
+    VALIDATION_ON_INVALID: VALIDATION_ON_INVALID, words!("On an invalid entry");
+    COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");
+    COND_FORMAT_NEW: COND_FORMAT_NEW, words!("New conditional format");
+    FILTER_VIEWS: FILTER_VIEWS, words!("Filter views");
 }
 
-/// The sections the panel shows over a lone cell and over a range, in order
-/// (`CHROME-436`). The panel has no actions section: the merge is the last
-/// row of the cell section (`CHROME-413`). The comments close the list, open
-/// the first time, so the cell menu can reach their field (`TRAME-UI-222`).
-pub const SECTIONS: [StaticKey<PanelSections>; 7] =
-    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT, COMMENTS];
+/// The validation of the selection: its range, its kind and its behaviour.
+pub const VALIDATION: StaticKey<PanelSections> = StaticKey::new("trame.validation");
+/// The conditional formats of the selection, or of the sheet.
+pub const COND_FORMATS: StaticKey<PanelSections> = StaticKey::new("trame.cond_formats");
+
+/// The row before the sheet that opens the data sections and the comments
+/// the selection does not show (`TRAME-UI-234`). It has no head
+/// (`CHROME-654`).
+pub const ADD_ROW: StaticKey<PanelSections> = StaticKey::new("trame.add");
+
+/// Every section the panel may show over a lone cell and over a range, in
+/// order (`CHROME-436`). The panel has no actions section: the merge is the
+/// last row of the cell section (`CHROME-413`). The validation, the
+/// conditional formats and the comments show only over what they edit, or
+/// once opened (`crate::ui::data_tools::sections`). The "+" row that opens
+/// them sits before the sheet.
+pub const SECTIONS: [StaticKey<PanelSections>; 9] = [
+    NUMBER,
+    CELL,
+    ROWS_COLS,
+    SORT_FILTER,
+    VALIDATION,
+    COND_FORMATS,
+    COMMENTS,
+    SHEET,
+    PRINT,
+];
 
 /// The sections that start folded the first time they show. The number and
 /// the cell stay open, over a lone cell as over a range (`CHROME-225`,

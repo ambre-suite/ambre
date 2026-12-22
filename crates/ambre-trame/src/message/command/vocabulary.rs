@@ -8,32 +8,6 @@ use ambre_core::id::{Id, User};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Authored, Instant, Rank, ThreadState, Validated};
 
-// -----------------------------------------------------------------------------
-// Trame (spreadsheet) -- commands (UI -> Logic)
-// -----------------------------------------------------------------------------
-
-/// The family of the tokens the UI knows an open cell-edit session by,
-/// echoed in every event about it (`trame-cell-editing`). The view mints the
-/// tokens, one per session, so an event about a closed session matches no
-/// open editor.
-pub enum EditSession {}
-
-impl ambre_bus::token::TokenKind for EditSession {
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("EditSessionId");
-}
-
-/// Shape of a Trame selection band (`trame-selection`), the bus-side mirror of
-/// `ambre_trame`'s `SelKind`. `Cells` is the ordinary rectangle; `Cols`/`Rows`
-/// are whole-axis bands the Logic thread resolves to the used range.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum SelectionKind {
-    #[default]
-    Cells,
-    Cols,
-    Rows,
-}
-
 /// Commands sent from the UI Thread to the Trame logic for an open document.
 #[derive(Clone)]
 pub enum TrameCommand {
@@ -643,34 +617,63 @@ pub enum TrameCommand {
     /// CRDT delta.
     Interop(TrameInterop),
 
-    // -------------------------------------------------------------------------
-    // Deferred feature surface (Phase 2+)
-    //
-    // The variants below complete the `TrameCommand` surface mandated by `trame-engine`
-    // ("all feature variants are in the enums"). They are part of the typed data plane
-    // now, so the UI Thread and the Logic dispatcher compile against a stable command
-    // vocabulary. Their Logic-thread handlers are no-op stubs until the corresponding
-    // phase lands. Personal filter views and multi-column sort land in Phase 2,
-    // conditional formatting and validation in Phase 2/3, range protection Post-MVP.
-    // -------------------------------------------------------------------------
-    //
-    /// Persist a personal (non-shared) filter view in local storage only
-    /// (`trame-shared-filter`). Never touches the `LoroDoc`, so it
-    /// emits no CRDT delta. Replies with
+    // -- The filter views, the data rules and the multi-column sort.
+    /// Save a filter view of `sheet_id` into the workbook
+    /// (`trame-shared-filter`): a document write, one undo item, which every
+    /// member sees. `criterion` is the column and the condition; `None`
+    /// saves what the sheet shows now: the open view, else the shared
+    /// filter. Replies with
     /// [`TrameEvent::FilterViewSaved`](super::super::TrameEvent::FilterViewSaved).
     SaveFilterView {
         name: String,
         sheet_id: Id<Sheet>,
-        /// Grid column the personal view filters on (0-based).
-        filter_col: Pos<Col>,
-        kind: FilterKind,
+        criterion: Option<ViewCriterion>,
     },
 
-    /// Activate a previously saved personal filter view (`trame-shared-filter`). Loads it
-    /// from local storage, recomputes its hidden rows against the current doc state, and
-    /// re-sends the viewport without them. A purely local view change, no CRDT delta. A
-    /// no-op if `view_id` is unknown.
+    /// Open a saved filter view for this user alone (`trame-shared-filter`).
+    /// Its hidden rows are tested against the document now. Local, no
+    /// delta, no undo item. A no-op if `view_id` is unknown.
     ActivateFilterView { view_id: Id<FilterView> },
+
+    /// Open a filter view of `sheet_id` that is never saved, for this user
+    /// alone (`trame-shared-filter`). A member who cannot write filters
+    /// this way. Local, no delta; leaving it forgets it.
+    OpenTemporaryView {
+        sheet_id: Id<Sheet>,
+        criterion: ViewCriterion,
+    },
+
+    /// Leave the filter view open on `sheet_id`, saved or temporary: the
+    /// shared filter shows again (`trame-shared-filter`). Local, no delta.
+    LeaveFilterView { sheet_id: Id<Sheet> },
+
+    /// Rename a saved filter view (`trame-shared-filter`): a document
+    /// write, one undo item. A no-op if unknown.
+    RenameFilterView {
+        view_id: Id<FilterView>,
+        name: String,
+    },
+
+    /// Delete a saved filter view from the workbook (`trame-shared-filter`):
+    /// a document write, one undo item. A member who has it open leaves
+    /// it. A no-op if unknown.
+    DeleteFilterView { view_id: Id<FilterView> },
+
+    /// Ask for the data rules over the tracked selection: the validation
+    /// and the conditional formats of `scope`. Answered with
+    /// [`TrameEvent::DataRules`](super::super::TrameEvent::DataRules). A
+    /// read-only query.
+    RequestDataRules { scope: RuleScope },
+
+    /// Ask for the values the list rule over the active cell offers.
+    /// Answered with [`TrameEvent::CellList`](super::super::TrameEvent::CellList),
+    /// empty when no list rule covers the cell. A read-only query.
+    RequestCellList,
+
+    /// Ask for the personal filter views of `sheet_id`, answered with
+    /// [`TrameEvent::FilterViews`](super::super::TrameEvent::FilterViews).
+    /// A read-only query.
+    RequestFilterViews { sheet_id: Id<Sheet> },
 
     /// Sort the rows of a range by several keys in decreasing priority
     /// (`trame-sort`, multi-column sort). Like
@@ -732,6 +735,12 @@ pub enum TrameCommand {
         on_invalid: ValidationOnInvalid,
         message: String,
     },
+
+    /// Set the validation of the tracked selection from the panel's form
+    /// (`TRAME-FEAT-100`). The Logic thread reads its texts in the reader's
+    /// locale, and refuses a field it cannot read. Otherwise it acts as
+    /// [`AddValidation`](TrameCommand::AddValidation) over the selection.
+    WriteValidation { form: ValidationForm },
 
     /// Remove the validation rule covering `range` on `sheet_id`
     /// (`trame-cell-editing`). A no-op

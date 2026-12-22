@@ -85,6 +85,9 @@ pub struct TrameRelay {
     /// The comment threads of the active sheet, which the comments section
     /// keeps those of the active cell of (`TRAME-UI-222`).
     pub threads: RwSignal<Vec<crate::message::CellThread>>,
+    /// The data rules over the selection and the filter views of the sheet,
+    /// which the data sections show (`TRAME-UI-239`).
+    pub data: super::data_panel::DataSignals,
 }
 
 impl TrameRelay {
@@ -146,6 +149,19 @@ impl TrameRelay {
         let Some(te) = ev.viewport_event::<TrameEvent>() else {
             return;
         };
+        if self
+            .data
+            .rules
+            .try_update(|r| r.absorb(te))
+            .unwrap_or(false)
+            || self
+                .data
+                .views
+                .try_update(|v| v.absorb(te))
+                .unwrap_or(false)
+        {
+            return;
+        }
         match te {
             // A band selection has no extent the canvas knows. This reply to
             // `RequestSortRange` is what opens the dialog.

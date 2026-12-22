@@ -187,16 +187,28 @@ impl std::fmt::Debug for TrameCommand {
             Self::SaveFilterView {
                 name,
                 sheet_id,
-                filter_col,
-                kind,
+                criterion,
             } => f
                 .debug_struct("SaveFilterView")
                 .field("name", &RedactedChars::of(name))
                 .field("sheet_id", sheet_id)
-                .field("filter_col", filter_col)
-                .field("kind", kind)
+                .field("criterion", criterion)
+                .finish(),
+            Self::OpenTemporaryView {
+                sheet_id,
+                criterion,
+            } => fields!("OpenTemporaryView", sheet_id, criterion),
+            Self::RenameFilterView { view_id, name } => f
+                .debug_struct("RenameFilterView")
+                .field("view_id", view_id)
+                .field("name", &RedactedChars::of(name))
                 .finish(),
             Self::ActivateFilterView { view_id } => fields!("ActivateFilterView", view_id),
+            Self::LeaveFilterView { sheet_id } => fields!("LeaveFilterView", sheet_id),
+            Self::DeleteFilterView { view_id } => fields!("DeleteFilterView", view_id),
+            Self::RequestFilterViews { sheet_id } => fields!("RequestFilterViews", sheet_id),
+            Self::RequestDataRules { scope } => fields!("RequestDataRules", scope),
+            Self::RequestCellList => f.write_str("RequestCellList"),
             Self::SortRangeMulti {
                 sheet_id,
                 rect,
@@ -241,6 +253,7 @@ impl std::fmt::Debug for TrameCommand {
                 .field("on_invalid", on_invalid)
                 .field("message", &RedactedChars::of(message))
                 .finish(),
+            Self::WriteValidation { form } => fields!("WriteValidation", form),
             Self::RemoveValidation { sheet_id, range } => {
                 fields!("RemoveValidation", sheet_id, range)
             }

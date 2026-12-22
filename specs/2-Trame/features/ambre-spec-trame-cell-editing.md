@@ -118,12 +118,31 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-058` | `POST` | A cell reference being typed in a formula MUST offer its completions. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-UI-170` | `FRAME` | Offering a completion MUST NOT ask the Logic thread. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
 
+### 1.10 List the data rules of the selection
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-FEAT-094` | `POST` | The data rules of the selection MUST name the validation whose range meets it, and the conditional formats of the scope asked: those meeting it, or every one of the sheet. | this spec section 3; `ambre-spec-trame-cell-styles.md` | `ambre_trame::logic::tests::group22::the_rules_of_the_selection_and_of_the_sheet` | none | verified |
+| `TRAME-FEAT-093` | `POST` | A validation or a conditional format written here or by a collaborator MUST send the data rules again, in the scope last asked. | this spec section 3 | `ambre_trame::logic::tests::group22::a_rule_change_sends_the_rules_again` | none | verified |
+| `TRAME-FEAT-095` | `POST` | A cell a list rule covers MUST offer the values of the list, those of a source range in its order with its blanks left out. | this spec section 3 | `ambre_trame::logic::tests::group22::a_list_cell_offers_its_values` | none | verified |
+| `TRAME-FEAT-100` | `POST` | The validation form of the panel MUST read its numbers and its dates as cell entry reads them for this reader, a date also in the ISO form, and a source range as a formula reads one. A field that reads as nothing of its kind MUST write nothing and say why. | this spec section 3; `ambre-spec-locale.md` | `ambre_trame::logic::tests::group24::the_form_sets_the_rule_of_the_selection`; `ambre_trame::logic::tests::group24::the_form_reads_the_forms_of_the_reader`; `ambre_trame::logic::tests::group24::the_form_reads_a_source_range`; `ambre_trame::logic::tests::group24::an_unreadable_field_writes_nothing` | none | verified |
+| `TRAME-FEAT-096` | `FRAME` | Listing the data rules or the values of a list MUST reach no collaborator. | this spec section 3 | type-level -- both handlers return `TrameOutcome::display_only`, which builds `update: None` | none | verified |
+
+### 1.11 Show the data rules in the panel
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach the two data sections after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
+| `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
   keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 46 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 55 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -274,6 +293,16 @@ violation raises a warning and changes nothing else (`TRAME-FEAT-022`, `TRAME-FE
 is the `Id<User>` the session carries, never a public key, which rotates (`TRAME-FEAT-024`).
 
 **Code.** `logic/validations.rs` holds the store and the warning a merged delta raises.
+
+`logic/data_rules.rs` answers what the panel lists. `RequestDataRules { scope }` answers with
+`DataRules`. It holds the first validation, in the order of the gate, whose range meets the
+selection. It holds the conditional formats of the scope, and whether a list rule covers the active
+cell. The scope is the selection or the sheet, as Excel's rule manager offers, and the state keeps
+the last one asked. A local or a peer's write of a rule sends the answer again in that scope
+(`TRAME-FEAT-093`).
+
+`RequestCellList` answers with the values of the list over the active cell (`TRAME-FEAT-095`).
+
 `logic/validation_gate.rs` holds the gate every local write path takes, and the values of a list
 from a range. `chrome/commands.rs` turns each event into a toast. The
 protection commands still answer with an empty outcome.
