@@ -249,3 +249,7 @@ fn roman(number: Ordinal<ListItem>) -> String {
     }
     out
 }
+
+#[cfg(test)]
+#[path = "markers_tests.rs"]
+mod tests;

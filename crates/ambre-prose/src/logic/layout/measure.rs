@@ -187,6 +187,12 @@ impl Measurer {
         self.missing = Flags::<LazyScripts>::EMPTY;
     }
 
+    /// The two contexts the measurer shapes on, for a text the layout does
+    /// not measure: the marker a print draws beside its list item.
+    pub(crate) fn contexts(&mut self) -> (&mut FontContext, &mut LayoutContext<ParleyBrush>) {
+        (&mut self.font_cx, &mut self.layout_cx)
+    }
+
     /// Load a face into the measurer, from the bytes of a font file.
     ///
     /// The path a lazily fetched script face takes to the paginator

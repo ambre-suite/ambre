@@ -21,7 +21,8 @@ name: CI
 #   request.
 on:
   push:
-    branches: ['**']
+    # An agent branch runs no CI: it lands on main, whose push runs it.
+    branches-ignore: ['claude/**']
   pull_request:
   schedule:
     - cron: '23 1 * * *'

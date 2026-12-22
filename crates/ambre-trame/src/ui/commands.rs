@@ -146,6 +146,9 @@ commands! {
     // The toggle of the number section, beside the decimal steps. A press
     // flips the grouping the active cell shows (`TRAME-331`).
     GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), words!("Group thousands"), Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
+    // Last, so the palette keeps the rows of the mockup on top. The chord
+    // rides the browser `paste` event, as a paste does (`TRAME-UI-174`).
+    PASTE_PLAIN = shared::PASTE_PLAIN, words!("Paste as plain text"), Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
 }
 
 /// The file entries of the Ambre menu (`CHROME-298`, `CHROME-300`). The
@@ -302,7 +305,9 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 ];
 
 /// Clipboard group (`trame-clipboard`): cell-only, driven by the launcher.
-const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE];
+/// The plain paste closes it, so a grid copy can land as literal text
+/// (`TRAME-UI-174`).
+const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN];
 
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];

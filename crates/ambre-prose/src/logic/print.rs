@@ -317,6 +317,10 @@ impl ProseState {
             .collect();
         job.view
             .take_print_window(paginator.print_window(page.through(page), shaped));
+        // The markers of the list items, shaped as the screen shapes them,
+        // so the page prints the bullet and the number it shows.
+        let (font_cx, layout_cx) = paginator.print_contexts();
+        job.view.shape_print_markers(font_cx, layout_cx);
         // The pictures this page shows, each as the file the export fetched.
         job.view.pictures = job
             .view
