@@ -11194,3 +11194,155 @@ body {
     opacity: 0.6;
     cursor: default;
 }
+
+/* ---------------------------------------------------------------------------
+   The control bar of the show (toile-presentation, section 4). Bottom centre,
+   hidden at rest with the pointer; a move in the lower third or a tap shows
+   it, and it hides 2 s after the pointer leaves it. The show is dark in both
+   themes, so the bar keeps its own dark tokens.
+   --------------------------------------------------------------------------- */
+.ambre-presenter-panel {
+    --show-bar-bg: #1b1916e0;
+    --show-bar-ink: #f3efe8;
+    --show-bar-hover: #ffffff1f;
+    --show-bar-rule: #ffffff2a;
+    --show-bar-on: #ec8a3c;
+    --show-bar-on-ink: #1d1206;
+    --show-bar-end: #ffb4a8;
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    transform: translate(-50%, 8px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    font-family: var(--font-sans);
+    color: var(--show-bar-ink);
+}
+.ambre-presenter-panel.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+.ambre-presenter-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px;
+    border-radius: 12px;
+    background: var(--show-bar-bg);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 30px #0008;
+}
+.ambre-presenter-nav button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ambre-presenter-prev,
+.ambre-presenter-next,
+.ambre-presenter-exit {
+    font-size: 20px !important;
+    line-height: 1;
+}
+.ambre-presenter-nav button:hover {
+    background: var(--show-bar-hover);
+}
+.ambre-presenter-nav button[aria-pressed="true"] {
+    background: var(--show-bar-on);
+    color: var(--show-bar-on-ink);
+}
+.ambre-presenter-nav .ambre-presenter-exit {
+    color: var(--show-bar-end);
+}
+.ambre-presenter-count {
+    min-width: 64px;
+    padding: 0 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.ambre-presenter-sep {
+    width: 1px;
+    height: 22px;
+    margin: 0 4px;
+    background: var(--show-bar-rule);
+}
+.ambre-presenter-notes-box {
+    width: min(560px, calc(100vw - 32px));
+    padding: var(--space-3);
+    border-radius: 12px;
+    background: var(--show-bar-bg);
+    backdrop-filter: blur(10px);
+}
+.ambre-presenter-notes-box[hidden] {
+    display: none;
+}
+.ambre-presenter-notes {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 96px;
+    resize: vertical;
+    border: 1px solid var(--show-bar-rule);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--show-bar-ink);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    padding: var(--space-2) var(--space-3);
+}
+body.ambre-show-idle,
+body.ambre-show-idle * {
+    cursor: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ambre-presenter-panel {
+        transition: none;
+    }
+}
+
+/* The header chip of a co-editor while a peer presents live (`TOILE-UI-089`). */
+.ambre-follow-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 3px 4px 3px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: var(--font-small);
+    white-space: nowrap;
+}
+.ambre-follow-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.ambre-follow-go {
+    appearance: none;
+    border: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}

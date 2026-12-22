@@ -2387,6 +2387,9 @@ ambre-toile | src/chrome/handler.rs | crate::chrome::handler | label() | ret | S
 ambre-toile | src/chrome/launcher.rs | crate::chrome::launcher | new_doc_label() | ret | &'static str	free-text	label, message or user text
 ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | PresenterPanel(notes) | param | RwSignal<String>	free-text	label, message or user text
 ambre-toile | src/chrome/relay.rs | crate::chrome::relay | ToileRelay.presenter_notes | field | RwSignal<String>	free-text	label, message or user text
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | FollowChip(name) | param | Signal<Option<String>>	free-text	the display name of the presenter, as the member list holds it
+ambre-toile | src/chrome/presenter.rs | crate::chrome::presenter | IDLE_CLASS | const | &str	generic	CSS class text
+ambre-toile | src/ui/presenter.rs | crate::ui::presenter | BarShown::is_shown() | ret | bool	generic	predicate result
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64() | ret | f64	generic	the interpolation a + (b - a) * t over any f64 pair: a coordinate or a colour channel by caller
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64(a) | param | f64	generic	the start value of the interpolation: a coordinate or a colour channel by caller
 ambre-toile | src/logic/animate.rs | crate::logic::animate | lerp_f64(b) | param | f64	generic	the end value of the interpolation: a coordinate or a colour channel by caller

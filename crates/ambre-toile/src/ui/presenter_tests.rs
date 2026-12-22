@@ -191,3 +191,32 @@ fn delta_repeated_char_prefers_prefix() {
         })
     );
 }
+
+/// `TOILE-UI-472`: a move in the lower third shows the bar. A move above it
+/// leaves the bar as it is, and the linger timer hides it.
+#[test]
+fn a_move_in_the_lower_third_shows_the_bar() {
+    let h = Px::<View>::new(900.0);
+    let at = |y: f32| Px::<View>::new(y);
+    assert_eq!(
+        bar_after_move(at(600.0), h, BarShown::Hidden),
+        BarShown::Shown
+    );
+    assert_eq!(
+        bar_after_move(at(899.0), h, BarShown::Hidden),
+        BarShown::Shown
+    );
+    assert_eq!(
+        bar_after_move(at(599.0), h, BarShown::Hidden),
+        BarShown::Hidden
+    );
+    assert_eq!(
+        bar_after_move(at(10.0), h, BarShown::Shown),
+        BarShown::Shown
+    );
+    assert_eq!(
+        bar_after_move(at(f32::NAN), h, BarShown::Hidden),
+        BarShown::Hidden
+    );
+    assert_eq!(BAR_LINGER, std::time::Duration::from_secs(2));
+}

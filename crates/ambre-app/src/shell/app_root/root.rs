@@ -689,8 +689,35 @@ pub(crate) fn AppRoot() -> impl IntoView {
         .map(|(id, _)| id)
         .collect()
     });
+    // A co-editor who presents live is offered in the header of a board,
+    // by the name the member list holds.
+    let follow_chip = boot_is_toile.then(|| {
+        ViewFn::from(move || {
+            let on_follow = Callback::new(move |peer| {
+                on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
+            });
+            let name = Signal::derive(move || {
+                let peer = presenter_peer_toile.get()?;
+                members.with(|list| {
+                    list.iter()
+                        .find(|m| m.user_id == peer)
+                        .map(|m| m.display_name.as_str().to_owned())
+                })
+            });
+            view! {
+                <toile_chrome::FollowChip
+                    presenter=presenter_peer_toile
+                    following=following_toile
+                    present=present_toile
+                    name=name
+                    on_follow=on_follow
+                />
+            }
+        })
+    });
     let header = {
         let theme_ctl = theme_ctl.clone();
+        let follow_chip = follow_chip.clone();
         let header_tx = to_logic.clone();
         move || {
             view! {
@@ -715,6 +742,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     disabled=ambre_menu_disabled
                     booted=booted
                     properties=properties
+                    follow_chip=follow_chip.clone()
                 />
             }
         }
@@ -1072,8 +1100,6 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 broadcasting=broadcasting_toile
-                following=following_toile
-                presenter_peer=presenter_peer_toile
                 on_intent=on_present_intent
             />
         })}

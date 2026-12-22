@@ -13,7 +13,7 @@
 // ============================================================================
 
 use ambre_core::index::{Len, Pos};
-use ambre_core::{Char, Utf16, char_len, char_to_utf16, utf16_to_char};
+use ambre_core::{Char, Px, Utf16, View, char_len, char_to_utf16, utf16_to_char};
 
 use crate::message::Broadcast;
 use ambre_core::id::{Id, User};
@@ -135,6 +135,37 @@ pub fn caret_through(before: &str, caret: Pos<Utf16>, after: &str) -> Pos<Utf16>
         delta.at + inserted
     };
     char_to_utf16(after, moved)
+}
+
+/// Whether the control bar of the show is on screen (`TOILE-UI-471`). At
+/// rest it is hidden, and so is the pointer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum BarShown {
+    #[default]
+    Hidden,
+    Shown,
+}
+
+impl BarShown {
+    /// Whether the bar is on screen.
+    pub fn is_shown(self) -> bool {
+        self == Self::Shown
+    }
+}
+
+/// How long the bar stays once the pointer stops off it (`TOILE-UI-472`).
+pub const BAR_LINGER: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What a pointer move at height `y`, on a screen `height` tall, does to the
+/// bar (`TOILE-UI-472`). A move in the lower third shows it. Any other move
+/// leaves it as it is, and the linger timer hides it.
+pub fn bar_after_move(y: Px<View>, height: Px<View>, now: BarShown) -> BarShown {
+    let (y, height) = (y.get(), height.get());
+    if y.is_finite() && height.is_finite() && y * 3.0 >= height * 2.0 {
+        BarShown::Shown
+    } else {
+        now
+    }
 }
 
 /// The unit tests of this module.

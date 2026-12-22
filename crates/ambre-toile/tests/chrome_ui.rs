@@ -1897,20 +1897,16 @@ fn mount_presenter(
     count: usize,
     notes: &str,
 ) -> (web_sys::Element, RwSignal<Option<PresenterIntent>>) {
-    mount_presenter_follow(open, index, count, notes, false, None, None)
+    mount_presenter_live(open, index, count, notes, false)
 }
 
-/// Mount a `PresenterPanel` with full "Follow presenter" state. That is the
-/// broadcast toggle, the active follow target, and the latest broadcasting peer
-/// (which drives whether the Follow button renders).
-fn mount_presenter_follow(
+/// Mount a `PresenterPanel` with the Live switch set as `broadcasting` says.
+fn mount_presenter_live(
     open: bool,
     index: usize,
     count: usize,
     notes: &str,
     broadcasting: bool,
-    following: Option<Id<User>>,
-    presenter_peer: Option<Id<User>>,
 ) -> (web_sys::Element, RwSignal<Option<PresenterIntent>>) {
     let open = RwSignal::new(if open {
         PresentMode::Presenting
@@ -1927,8 +1923,6 @@ fn mount_presenter_follow(
     } else {
         Broadcast::Private
     });
-    let following = RwSignal::new(following);
-    let presenter_peer = RwSignal::new(presenter_peer);
     let fired = RwSignal::new(None::<PresenterIntent>);
     let on_intent = Callback::new(move |i: PresenterIntent| fired.set(Some(i)));
     let root = mount_in_container(move || {
@@ -1938,8 +1932,6 @@ fn mount_presenter_follow(
                 slide=slide
                 notes=notes
                 broadcasting=broadcasting
-                following=following
-                presenter_peer=presenter_peer
                 on_intent=on_intent
             />
         }
@@ -1999,7 +1991,7 @@ fn presenter_nav_buttons_fire_intents() {
     assert!(click_by_aria(&root, "Previous slide"));
     assert_eq!(fired.get_untracked(), Some(PresenterIntent::Prev));
 
-    assert!(click_by_aria(&root, "Exit presentation"));
+    assert!(click_by_aria(&root, "End the show"));
     assert_eq!(fired.get_untracked(), Some(PresenterIntent::Exit));
 
     root.remove();
@@ -2027,54 +2019,46 @@ fn presenter_notes_edit_fires_minimal_delta() {
     root.remove();
 }
 
+/// The Live switch asks for the other broadcast state, and reads the one it has.
 #[wasm_bindgen_test]
-fn presenter_broadcast_button_fires_toggle() {
+fn presenter_live_switch_fires_toggle() {
     let owner = Owner::new();
     owner.set();
-    // Broadcasting off: clicking the button requests turning it on.
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, None, None);
-    assert!(click_by_aria(&root, "Broadcast position"));
+    let (root, fired) = mount_presenter_live(true, 0, 3, "", false);
+    let live = root
+        .query_selector(".ambre-presenter-broadcast")
+        .unwrap()
+        .expect("the Live switch");
+    assert_eq!(live.get_attribute("aria-pressed").as_deref(), Some("false"));
+    assert!(click_by_aria(&root, "Let co-editors follow"));
     assert_eq!(
         fired.get_untracked(),
         Some(PresenterIntent::ToggleBroadcast(Broadcast::Broadcasting))
     );
     root.remove();
-}
 
-#[wasm_bindgen_test]
-fn presenter_follow_button_hidden_without_presenter() {
     let owner = Owner::new();
     owner.set();
-    // No peer is broadcasting -> the Follow affordance is absent.
-    let (root, _fired) = mount_presenter_follow(true, 0, 3, "", false, None, None);
+    let (root, fired) = mount_presenter_live(true, 0, 3, "", true);
+    assert!(click_by_aria(&root, "Let co-editors follow"));
+    assert_eq!(
+        fired.get_untracked(),
+        Some(PresenterIntent::ToggleBroadcast(Broadcast::Private))
+    );
+    root.remove();
+}
+
+/// The bar holds no follow control: a presenter follows no one.
+#[wasm_bindgen_test]
+fn presenter_bar_offers_no_follow() {
+    let owner = Owner::new();
+    owner.set();
+    let (root, _fired) = mount_presenter(true, 0, 3, "");
     assert!(
         root.query_selector("[aria-label=\"Follow presenter\"]")
             .unwrap()
             .is_none()
     );
-    root.remove();
-}
-
-#[wasm_bindgen_test]
-fn presenter_follow_button_fires_with_peer() {
-    let owner = Owner::new();
-    owner.set();
-    let peer = Id::<User>::mint();
-    // A peer is broadcasting and we are not following: clicking follows it.
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, None, Some(peer));
-    assert!(click_by_aria(&root, "Follow presenter"));
-    assert_eq!(
-        fired.get_untracked(),
-        Some(PresenterIntent::Follow(Some(peer)))
-    );
-    root.remove();
-
-    // Already following the peer: clicking stops following (emits `Follow(None)`).
-    let owner = Owner::new();
-    owner.set();
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, Some(peer), Some(peer));
-    assert!(click_by_aria(&root, "Follow presenter"));
-    assert_eq!(fired.get_untracked(), Some(PresenterIntent::Follow(None)));
     root.remove();
 }
 

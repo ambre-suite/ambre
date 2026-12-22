@@ -279,15 +279,26 @@ impl ToileState {
     pub(super) fn follow_presenter(&mut self, who: Option<Id<User>>) -> ToileOutcome {
         self.following = who;
         let mut display = vec![ToileEvent::FollowingChanged(who)];
-        if let Some(u) = who
-            && let Some(idx) = self.peer_presence(&u).and_then(|p| p.present_slide)
-        {
+        // Follow from outside the show enters it, on the presenter's slide
+        // (`TOILE-UI-484`). The follower's own broadcast stays as it was: a
+        // follower is no presenter to follow.
+        let entering =
+            who.is_some() && !self.present.is_presenting() && !self.slide_len().is_zero();
+        if entering {
+            self.present = PresentMode::Presenting;
+            display.push(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+        }
+        if let Some(u) = who {
             let old = self.playback.active;
-            let clamped = idx.within(self.slide_len());
-            if clamped != old {
+            let target = self
+                .peer_presence(&u)
+                .and_then(|p| p.present_slide)
+                .unwrap_or(old);
+            let clamped = target.within(self.slide_len());
+            if entering || clamped != old {
                 self.playback.active = clamped;
-                let change = self.slide_change(Some(old), clamped);
-                display.push(ToileEvent::SlideChanged(change));
+                let from = (!entering).then_some(old);
+                display.push(ToileEvent::SlideChanged(self.slide_change(from, clamped)));
             }
         }
         ToileOutcome::display_only(display)
@@ -362,11 +373,16 @@ impl ToileState {
     }
 
     /// Leave presentation mode. Local only. Broadcasting is turned off on
-    /// exit (a viewer no longer presenting has no position to share); `following`
-    /// is independent of present mode and left untouched.
+    /// exit (a viewer no longer presenting has no position to share), and a
+    /// follow ends with the show.
     pub(super) fn exit_present(&mut self) -> ToileOutcome {
         self.present = PresentMode::Editing;
         let mut display = vec![ToileEvent::PresentModeChanged(PresentMode::Editing)];
+        // A follower who leaves the show stops following, or the next slide
+        // of the presenter would move a board being edited.
+        if self.following.take().is_some() {
+            display.push(ToileEvent::FollowingChanged(None));
+        }
         if !self.broadcasting.is_on() {
             return ToileOutcome::display_only(display);
         }

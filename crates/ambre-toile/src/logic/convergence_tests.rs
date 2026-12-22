@@ -7964,3 +7964,50 @@ fn entering_the_show_starts_the_broadcast() {
         "resuming sends the slide on screen"
     );
 }
+
+/// `TOILE-UI-484`: Follow from outside the show enters it on the presenter's
+/// slide. The follower starts no broadcast of its own.
+#[test]
+fn follow_from_outside_the_show_enters_it_on_the_presenters_slide() {
+    let mut rx = ToileState::new();
+    deck_of_three(&mut rx);
+    let alice = Id::<User>::mint();
+    let frame = postcard::to_allocvec(&PresencePayload {
+        present_slide: Some(Pos::<Slide>::new(2)),
+        ..Default::default()
+    })
+    .unwrap();
+    rx.apply_ephemeral(alice, &frame.into());
+    assert!(!rx.playback().0.is_presenting());
+
+    let out = rx.handle_command(ToileCommand::FollowPresenter(Some(alice)));
+    assert!(
+        rx.playback().0.is_presenting(),
+        "the follower is in the show"
+    );
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::PresentModeChanged(PresentMode::Presenting)))
+    );
+    assert_eq!(slide_changed(&out), Some(2), "on the presenter's slide");
+    assert!(!rx.broadcast().is_on(), "a follower broadcasts nothing");
+    assert!(out.ephemeral.is_none());
+}
+
+/// A follower who leaves the show stops following, so the presenter's next
+/// slide moves no board being edited.
+#[test]
+fn leaving_the_show_ends_the_follow() {
+    let mut rx = ToileState::new();
+    deck_of_three(&mut rx);
+    let alice = Id::<User>::mint();
+    rx.handle_command(ToileCommand::FollowPresenter(Some(alice)));
+    let out = rx.handle_command(ToileCommand::ExitPresent);
+    assert_eq!(rx.following(), None);
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::FollowingChanged(None)))
+    );
+}

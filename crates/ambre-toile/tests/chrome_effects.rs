@@ -12,9 +12,9 @@
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
-use ambre_core::id::{Frame, Id};
+use ambre_core::id::{Frame, Id, User};
 use ambre_core::index::{Len, Pos};
-use ambre_toile::chrome::{DeckIntent, DeckPanel, PresenterIntent, PresenterPanel};
+use ambre_toile::chrome::{DeckIntent, DeckPanel, FollowChip, PresenterIntent, PresenterPanel};
 use ambre_toile::message::{Broadcast, DeckFrame, DeckView, PresentMode, Slide, SlidePosition};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
@@ -50,8 +50,6 @@ async fn a_peer_note_write_keeps_the_caret() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::ONE))
                 notes=notes
                 broadcasting=RwSignal::new(Broadcast::Private)
-                following=RwSignal::new(None)
-                presenter_peer=RwSignal::new(None)
                 on_intent=Callback::new(|_: PresenterIntent| {})
             />
         }
@@ -73,6 +71,165 @@ async fn a_peer_note_write_keeps_the_caret() {
     assert_eq!(area.value(), "Dear Hello world");
     assert_eq!(area.selection_start().unwrap(), Some(10), "after \"Hello\"");
     assert_eq!(area.selection_end().unwrap(), Some(10));
+    root.remove();
+}
+
+/// Resolve after `ms` milliseconds, on a later task.
+async fn sleep(ms: i32) {
+    let promise = js_sys::Promise::new(&mut |resolve, _| {
+        let window = web_sys::window().unwrap();
+        window
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms)
+            .unwrap();
+    });
+    wasm_bindgen_futures::JsFuture::from(promise).await.unwrap();
+}
+
+/// A mouse move at the height `y` of the window.
+fn move_pointer_to(y: i32) {
+    let init = web_sys::PointerEventInit::new();
+    init.set_client_y(y);
+    init.set_pointer_type("mouse");
+    let ev = web_sys::PointerEvent::new_with_event_init_dict("pointermove", &init).unwrap();
+    window().dispatch_event(&ev).unwrap();
+}
+
+/// `TOILE-UI-471`, `TOILE-UI-472`: the bar is up as the show starts, then
+/// hides with the pointer once the pointer rests 2 s. A move near the top
+/// leaves it hidden; a move in the lower third brings both back.
+#[wasm_bindgen_test]
+async fn the_bar_hides_at_rest_and_wakes_in_the_lower_third() {
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterPanel
+                open=RwSignal::new(PresentMode::Presenting)
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::ONE))
+                notes=RwSignal::new(String::new())
+                broadcasting=RwSignal::new(Broadcast::Private)
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let bar = root
+        .query_selector(".ambre-presenter-panel")
+        .unwrap()
+        .expect("the bar");
+    let body = document().body().unwrap();
+    let idle = || body.class_list().contains("ambre-show-idle");
+    assert!(bar.class_list().contains("show"), "up as the show starts");
+    assert!(!idle());
+
+    sleep(2300).await;
+    assert!(!bar.class_list().contains("show"), "hidden at rest");
+    assert!(idle(), "the pointer hides with the bar");
+
+    move_pointer_to(5);
+    leptos::task::tick().await;
+    assert!(
+        !bar.class_list().contains("show"),
+        "a move near the top wakes nothing"
+    );
+
+    let height = window().inner_height().unwrap().as_f64().unwrap() as i32;
+    move_pointer_to(height - 5);
+    leptos::task::tick().await;
+    assert!(
+        bar.class_list().contains("show"),
+        "a move in the lower third wakes it"
+    );
+    assert!(!idle());
+    root.remove();
+}
+
+/// The notes stay hidden until the presenter asks for them, so the audience
+/// never reads them unasked.
+#[wasm_bindgen_test]
+async fn the_notes_hide_behind_their_toggle() {
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterPanel
+                open=RwSignal::new(PresentMode::Presenting)
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::ONE))
+                notes=RwSignal::new("secret".to_owned())
+                broadcasting=RwSignal::new(Broadcast::Private)
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let notes_box = || {
+        root.query_selector(".ambre-presenter-notes-box")
+            .unwrap()
+            .expect("the notes box")
+            .dyn_into::<web_sys::HtmlElement>()
+            .unwrap()
+    };
+    assert!(notes_box().hidden());
+    let toggle: web_sys::HtmlElement = root
+        .query_selector("[aria-label=\"Show speaker notes\"]")
+        .unwrap()
+        .expect("the toggle")
+        .dyn_into()
+        .unwrap();
+    toggle.click();
+    leptos::task::tick().await;
+    assert!(!notes_box().hidden());
+    assert_eq!(
+        toggle.get_attribute("aria-pressed").as_deref(),
+        Some("true")
+    );
+    root.remove();
+}
+
+/// `TOILE-UI-089`: the header names a co-editor who presents live, with
+/// Follow, while this user is outside the show; Follow hands the presenter
+/// on. The chip leaves in the show and with the broadcast.
+#[wasm_bindgen_test]
+async fn the_header_offers_to_follow_a_live_presenter() {
+    let alice = Id::<User>::mint();
+    let presenter = RwSignal::new(None::<Id<User>>);
+    let present = RwSignal::new(PresentMode::Editing);
+    let fired = RwSignal::new(None::<Id<User>>);
+    let root = mount_in_container(move || {
+        view! {
+            <FollowChip
+                presenter=presenter
+                following=RwSignal::new(None)
+                present=present
+                name=Signal::derive(|| Some("Alice".to_owned()))
+                on_follow=Callback::new(move |peer| fired.set(Some(peer)))
+            />
+        }
+    });
+    let chip = || root.query_selector(".ambre-follow-chip").unwrap();
+    leptos::task::tick().await;
+    assert!(chip().is_none(), "no one presents");
+
+    presenter.set(Some(alice));
+    leptos::task::tick().await;
+    let shown = chip().expect("the chip");
+    let label = shown
+        .query_selector(".ambre-follow-label")
+        .unwrap()
+        .unwrap();
+    assert_eq!(label.text_content().as_deref(), Some("Alice is presenting"));
+    let go: web_sys::HtmlElement = shown
+        .query_selector("[aria-label=\"Follow presenter\"]")
+        .unwrap()
+        .expect("Follow")
+        .dyn_into()
+        .unwrap();
+    go.click();
+    assert_eq!(fired.get_untracked(), Some(alice));
+
+    present.set(PresentMode::Presenting);
+    leptos::task::tick().await;
+    assert!(chip().is_none(), "the show covers the header");
+    present.set(PresentMode::Editing);
+    presenter.set(None);
+    leptos::task::tick().await;
+    assert!(chip().is_none(), "the broadcast ended");
     root.remove();
 }
 

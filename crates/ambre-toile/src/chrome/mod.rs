@@ -37,7 +37,7 @@ mod notify;
 pub use notify::notify_event;
 /// The creation bar of the board.
 mod palette;
-/// The presenter overlay panel shown while presenting.
+/// The control bar of the show.
 mod presenter;
 /// What the chrome learns from the events, and what its panels ask of the board.
 mod relay;
@@ -78,7 +78,7 @@ mod launcher;
 pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label};
 
 pub use palette::{ToolPalette, creation_run};
-pub use presenter::PresenterPanel;
+pub use presenter::{FollowChip, PresenterPanel};
 pub use status::StatusBar;
 
 // The presenter panel's pure model (counter + notes diff) is host-tested in

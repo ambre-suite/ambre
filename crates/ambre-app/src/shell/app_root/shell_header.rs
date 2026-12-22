@@ -51,6 +51,10 @@ pub(super) fn ShellHeader(
         Signal<ambre_chrome::Selection>,
         RwSignal<ambre_chrome::Fold>,
     )>,
+    /// The chip that offers to follow a co-editor who presents, on a board
+    /// alone.
+    #[prop(optional_no_strip)]
+    follow_chip: Option<ViewFn>,
 ) -> impl IntoView {
     // A Murmure page names its application after the mark (the Murmure layout spec). Its
     // search field goes to a channel as well as to a command.
@@ -110,6 +114,7 @@ pub(super) fn ShellHeader(
         {properties.map(|(selection, fold)| view! { <DocProperties selection=selection fold=fold current_doc=current_doc /> })}
         {palette.map(|command| view! { <ambre_chrome::CommandSearch command=command on_command=on_command label=search_label /> })}
         <div class="ambre-header-end">
+            {follow_chip.map(|chip| chip.run())}
             <HeaderPeers peers=peers members=members me=me current_doc=current_doc />
             <Show when=move || current_doc.get().is_some()>
                 <ambre_chrome::PrimaryButton
