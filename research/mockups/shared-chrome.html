@@ -14,7 +14,7 @@
   --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
   --ok:#2f8f5b; --danger:#c23a2b;
   --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
-  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --sheet-border:#d6d0c4;
   --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-content:"Noto Sans", system-ui, sans-serif;
   --font-page:"Noto Serif", Georgia, serif;
@@ -26,7 +26,7 @@
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
-  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
@@ -34,7 +34,7 @@
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
-  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
@@ -285,7 +285,9 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 /* ---------- app canvases ---------- */
 /* Prose */
 .prose-scroll{position:absolute;inset:0;overflow:hidden;display:flex;justify-content:center;padding-top:28px}
-.page{width:794px;height:1123px;background:#fffdf9;color:#000;box-shadow:0 1px 3px #0002,0 10px 30px #0001;padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.5;transform-origin:top center;flex:none;position:relative}
+/* the bare number of the page in view, outside the document, at the bottom right of the canvas; a screen reader hears "Page 1 of 2"; gone when the page breaks are hidden (PROSE-UI-428) */
+.pagelabel{position:absolute;right:20px;bottom:6px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
+.page{width:794px;height:1123px;background:#fffdf9;color:#000;outline:1px solid var(--sheet-border);padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.5;transform-origin:top center;flex:none;position:relative}
 :root[data-theme="dark"] .page{background:#fbf8f2}
 .page h2{font-family:var(--font-content);font-size:21px;margin:0 0 14px;letter-spacing:-.01em;color:#1f1b16}
 .page p{margin:0 0 9pt}
@@ -701,7 +703,7 @@ const APP={
    /* the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
    +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
    +(S.multi?"":sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true)),
-  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`))+row("Snap",field("Off ▾")))
+  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`)))
    +sec("Frames",`<button class="act">${ic("square")}Customer journey<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">5 items</span></button><button class="act">${ic("square")}Loose ideas<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">9 items</span></button>`)
  }
 };
@@ -984,7 +986,7 @@ function proseCanvas(phone){
     <p>Dear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
     <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
     ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee</p>`}
-  </div></div>`;
+  </div>${!phone&&S.view.breaks?`<span class="pagelabel" role="status" aria-live="polite" aria-label="Page 1 of 2">1</span>`:""}</div>`;
 }
 function trameCanvas(phone){
   const cols=phone?["A","B","C","D"]:["A","B","C","D","E","F","G","H","I","J"];

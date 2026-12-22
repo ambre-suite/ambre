@@ -113,15 +113,24 @@ impl PenNode {
     }
 }
 
+/// The box a shape drag spans, or `None` while the drag is shorter than
+/// [`MIN_DRAG`] on either axis: the release then places a default box.
+fn dragged_box(start: Point, current: Point) -> Option<Rect> {
+    let rect = Rect::from_points(start, current).abs();
+    (rect.width() >= MIN_DRAG.get() && rect.height() >= MIN_DRAG.get()).then_some(rect)
+}
+
 /// In-flight gesture for the single-commit creation tools (Pen builds across
 /// clicks and lives outside this enum).
 #[derive(Clone, Debug)]
 enum Draft {
-    /// Shape drag-rect (rect / ellipse / triangle / line).
+    /// Shape drag-rect (rect / ellipse / triangle / line). `step` is the
+    /// grid step the shape lands on, read at the press; `None` lands free.
     Shape {
         kind: ShapeKind,
         start: Point,
         current: Point,
+        step: Option<Px<Board>>,
     },
     /// Connector drag from a source element anchor toward the cursor.
     Connector {
@@ -135,10 +144,12 @@ enum Draft {
     /// A click-placed sticky / text element, committed on release. `fill` carries
     /// the sticky's picked card colour (`None` for a text element, which keeps its
     /// per-kind default,).
+    /// `step` is the grid step the box lands on, read at the press.
     Place {
         kind: ElementKind,
         at: Point,
         fill: Option<Rgba>,
+        step: Option<Px<Board>>,
     },
     /// A click-placed comment thread, resolved to its anchor on release
     /// (`TOILE-UI-042`).
@@ -174,10 +185,21 @@ impl ToolMachine {
         self.select.grid = grid;
     }
 
+    /// The step a creation lands on now, `None` when it lands free: the
+    /// snap of this user and the grid they show decide (`TOILE-UI-466`).
+    fn snap_step(&self, display: &DisplayViewport, cam: &ViewportTransform) -> Option<Px<Board>> {
+        super::super::grid::snap_step(
+            self.select.grid,
+            self.select.snap,
+            cam.zoom,
+            display.grid_unit,
+        )
+    }
+
     /// Tell the select gestures whether this user keeps the snap on
     /// (`TOILE-UI-434`).
-    pub fn set_user_snap(&mut self, user_snap: super::super::grid::UserSnap) {
-        self.select.user_snap = user_snap;
+    pub fn set_snap(&mut self, snap: super::super::grid::SnapToGrid) {
+        self.select.snap = snap;
     }
 }
 
@@ -285,10 +307,14 @@ impl ToolMachine {
             ),
             Tool::Hand => ToolOutcome::None,
             Tool::Shape(kind) => {
+                // A drawn shape lands on the grid as a resize does
+                // (`TOILE-UI-466`).
+                let step = self.snap_step(display, cam);
                 self.draft = Some(Draft::Shape {
                     kind,
                     start: world,
                     current: world,
+                    step,
                 });
                 ToolOutcome::None
             }
@@ -303,6 +329,7 @@ impl ToolMachine {
                     kind: ElementKind::Sticky,
                     at: world,
                     fill: Some(color),
+                    step: self.snap_step(display, cam),
                 });
                 ToolOutcome::None
             }
@@ -311,6 +338,7 @@ impl ToolMachine {
                     kind: ElementKind::Text,
                     at: world,
                     fill: None,
+                    step: self.snap_step(display, cam),
                 });
                 ToolOutcome::None
             }
@@ -392,11 +420,11 @@ impl ToolMachine {
                     kind,
                     start,
                     current,
+                    step,
                 } => {
-                    let mut rect = Rect::from_points(start, current).abs();
-                    if rect.width() < MIN_DRAG.get() || rect.height() < MIN_DRAG.get() {
-                        rect = Rect::from_origin_size(start, CLICK_SHAPE_SIZE);
-                    }
+                    let rect = dragged_box(start, current)
+                        .unwrap_or_else(|| Rect::from_origin_size(start, CLICK_SHAPE_SIZE));
+                    let rect = step.map_or(rect, |step| super::super::grid::snap_rect(rect, step));
                     ToolOutcome::Command(ToileCommand::CreateElement {
                         kind: ElementKind::Shape(kind),
                         at: Point::new(rect.x0, rect.y0),
@@ -447,12 +475,23 @@ impl ToolMachine {
                     };
                     ToolOutcome::Comment(anchor)
                 }
-                Draft::Place { kind, at, fill } => {
+                Draft::Place {
+                    kind,
+                    at,
+                    fill,
+                    step,
+                } => {
                     let size = if kind == ElementKind::Sticky {
                         STICKY_SIZE
                     } else {
                         TEXT_SIZE
                     };
+                    // A placed box lands on the grid as a drawn shape does
+                    // (`TOILE-UI-466`).
+                    let placed = Rect::from_origin_size(at, size);
+                    let placed =
+                        step.map_or(placed, |step| super::super::grid::snap_rect(placed, step));
+                    let (at, size) = (placed.origin(), placed.size());
                     ToolOutcome::Command(ToileCommand::CreateElement {
                         kind,
                         at,
@@ -514,9 +553,16 @@ impl ToolMachine {
                     kind,
                     start,
                     current,
+                    step,
                 } => Some(Preview::Shape {
                     kind: *kind,
-                    rect: Rect::from_points(*start, *current).abs(),
+                    // A press shows nothing yet; a drag shows where the
+                    // shape lands.
+                    rect: match (dragged_box(*start, *current), step) {
+                        (Some(rect), Some(step)) => super::super::grid::snap_rect(rect, *step),
+                        (Some(rect), None) => rect,
+                        (None, _) => Rect::from_points(*start, *current).abs(),
+                    },
                 }),
                 Draft::Connector {
                     origin, current, ..

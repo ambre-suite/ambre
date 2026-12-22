@@ -10,7 +10,7 @@
 
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Byte, Count};
-use ambre_core::{Px, Surface};
+use ambre_core::{Doc, Px, Surface};
 use ambre_draw::{Affine, DocumentWalk, DrawSurface, Point, Rect};
 
 use crate::logic::layout::measure::{EffectiveStyle, shape_draft};
@@ -29,9 +29,7 @@ pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, 
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
-#[cfg(test)]
-pub(crate) use super::paint_sheet::shadow_ring;
-use super::paint_sheet::{SHADOW_REACH, paint_flow_slice, paint_sheet};
+use super::paint_sheet::{Outline, Touching, paint_sheet};
 
 /// The width of the local caret and of a remote one.
 pub(super) const CARET_WIDTH: Px<Surface> = Px::<Surface>::new(1.5);
@@ -355,14 +353,20 @@ impl ProseUiState {
         let margins = margin_box(&self.shaped.layout);
         let flow = self.shaped.layout.flow.is_some();
         let outlined = self.ruler_shown == ambre_client_core::RulerShown::Shown;
-        for page in &frame.pages {
-            if flow {
-                paint_flow_slice(surface, palette, page.top, width, height);
-            } else {
-                paint_sheet(surface, palette, page.top, width, height);
-                if outlined {
-                    paint_margins(surface, palette, page.top, margins);
-                }
+        // Hidden page breaks and a flow leave no gutter: the sheets touch
+        // and read as one (`PROSE-UI-426`).
+        let touching = if self.column.gutter > Px::<Doc>::ZERO {
+            Touching::Apart
+        } else {
+            Touching::Touch
+        };
+        // One pixel of the canvas, whatever the zoom (`PROSE-UI-425`).
+        let hair = Px::<Surface>::new(1.0 / f64::from(self.viewport.scale()));
+        for (index, page) in pages.into_iter().zip(&frame.pages) {
+            let outline = Outline::of(index, self.column.page_count, touching);
+            paint_sheet(surface, palette, (page.top, width, height), outline, hair);
+            if !flow && outlined {
+                paint_margins(surface, palette, page.top, margins);
             }
         }
         // The cell fills go under the selections, so an opaque fill never
@@ -451,10 +455,10 @@ impl ProseUiState {
             camera.inverse().transform_rect_bbox(canvas),
             |region, page| {
                 region.union(Rect::new(
-                    -SHADOW_REACH.get(),
-                    page.top.get() - SHADOW_REACH.get(),
-                    width + SHADOW_REACH.get(),
-                    page.top.get() + height + SHADOW_REACH.get(),
+                    0.0,
+                    page.top.get(),
+                    width,
+                    page.top.get() + height,
                 ))
             },
         )

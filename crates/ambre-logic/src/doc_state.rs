@@ -362,10 +362,10 @@ impl DocState {
     }
 
     /// The events that draw again what reads its authors through the signers
-    /// (`AUTHOR-039`). Trame binds no author, so it answers none.
+    /// (`AUTHOR-039`). Trame binds the replies of its cell comments.
     pub(super) fn authored_lists(&self) -> Vec<AppEvent> {
         match self {
-            DocState::Trame(_) => Vec::new(),
+            DocState::Trame(state) => vec![AppEvent::Trame(state.sheet_comments())],
             DocState::Toile(state) => state
                 .whole_state()
                 .into_iter()
@@ -380,22 +380,22 @@ impl DocState {
     }
 
     /// Claim the review a file brought, whose authors nothing proves
-    /// (`DOCFILE-024`). Prose alone keeps a name beside the user.
+    /// (`DOCFILE-024`). Prose and Trame keep a name beside the user.
     pub(super) fn claim_landed_review(&mut self) {
         match self {
             DocState::Prose(state) => state.claim_landed_review(),
-            DocState::Trame(_) | DocState::Toile(_) => {}
+            DocState::Trame(state) => state.claim_landed_review(),
+            DocState::Toile(_) => {}
         }
     }
 
     /// Seed the canonical `Id<User>` into the underlying app state once the
-    /// session is authenticated. Only apps that key per-user state on it react;
-    /// Trame's own `my_user_id` (`trame-engine`) is a separate slice.
+    /// session is authenticated. A comment reply carries it, in every app.
     pub(super) fn set_user_id(&mut self, user_id: Id<User>) {
         match self {
             DocState::Toile(state) => state.set_user_id(user_id),
             DocState::Prose(state) => state.set_user_id(user_id),
-            DocState::Trame(_) => {}
+            DocState::Trame(state) => state.set_user_id(user_id),
         }
     }
 
@@ -505,7 +505,7 @@ impl DocState {
         match self {
             DocState::Toile(state) => state.set_display_name(name.clone()),
             DocState::Prose(state) => state.set_display_name(name.clone()),
-            DocState::Trame(_) => {}
+            DocState::Trame(state) => state.set_display_name(name.clone()),
         }
     }
 

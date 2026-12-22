@@ -586,6 +586,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
             to_logic.clone(),
         );
     }
+    // The snap of this user follows the account, and boots from the word
+    // this device kept (`SETTINGS-069`).
+    if boot_is_toile {
+        super::super::toile_snap::bind_snap(toile_board, account_settings, to_logic.clone());
+    }
     // Whether the document holds a selection, as each application publishes
     // it. A lone cell of a sheet is the cursor, not a selection, as the
     // mockup's panel names it (`CHROME-268`).
@@ -630,6 +635,15 @@ pub(crate) fn AppRoot() -> impl IntoView {
             sheets,
             active_sheet,
             on_rename: on_sheet_rename,
+            threads: trame_relay.threads,
+            on_comment: Callback::new({
+                let commands = commands.clone();
+                move |intent| {
+                    if let Some(command) = trame_relay.comment(intent) {
+                        commands.send(command);
+                    }
+                }
+            }),
         })
     } else {
         ambre_chrome::PanelContent::empty()
@@ -1147,6 +1161,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
+            <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
             <ambre_prose::chrome::ProseTextBar signals=prose_signals />
         })}
 

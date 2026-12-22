@@ -1075,3 +1075,86 @@ async fn the_scroll_bar_sits_on_the_canvas_edge_and_hands_back_each_move() {
     );
     root.remove();
 }
+
+/// A label the view publishes for `page` out of 12, on a canvas of 900 by
+/// 600 pixels.
+fn a_page_label(page: u32) -> ambre_prose::ui::page_label::PageLabel {
+    ambre_prose::ui::page_label::PageLabel {
+        page: Pos::new(page),
+        count: ambre_core::index::Len::new(12),
+        canvas_width: Px::<View>::new(900.0),
+        canvas_height: Px::<View>::new(600.0),
+    }
+}
+
+/// `PROSE-UI-428`, `PROSE-UI-429`: the label rests on the bottom right
+/// corner of the canvas, left of the scroll bar. It shows the bare number,
+/// hidden from a screen reader, which hears a polite atomic status that
+/// reads the page out of the count. A canvas resized under the same page
+/// keeps the text node of the status, so nothing is announced; a page turn
+/// rewrites it. A label the view takes away leaves the page.
+#[wasm_bindgen_test]
+async fn the_page_label_sits_at_the_bottom_right_of_the_canvas() {
+    let signals = ProseSignals::new();
+    signals.canvas_origin.set(origin());
+    let root = mount_in_container(move || view! { <chrome::ProsePageLabel signals=signals /> });
+    leptos::task::tick().await;
+    assert!(
+        one(&root, ".ambre-prose-page-label").is_none(),
+        "no label yet"
+    );
+    signals.page_label.set(Some(a_page_label(2)));
+    leptos::task::tick().await;
+
+    let label = one(&root, ".ambre-prose-page-label").expect("the label shows");
+    let number = one(&root, ".ambre-prose-page-number").expect("the number");
+    assert_eq!(
+        number.text_content().as_deref(),
+        Some("3"),
+        "the bare number"
+    );
+    assert_eq!(number.get_attribute("aria-hidden").as_deref(), Some("true"));
+    let status = one(&root, ".ambre-prose-page-label [role=status]").expect("a status");
+    assert_eq!(status.text_content().as_deref(), Some("Page 3 of 12"));
+    assert_eq!(status.get_attribute("aria-live").as_deref(), Some("polite"));
+    assert_eq!(status.get_attribute("aria-atomic").as_deref(), Some("true"));
+    let style = label.style();
+    // The corner: the right edge of the canvas less the bar, and its foot.
+    assert_eq!(style.get_property_value("left").unwrap(), "928px");
+    assert_eq!(style.get_property_value("top").unwrap(), "630px");
+    let text = status.first_child().expect("one text node");
+
+    signals
+        .page_label
+        .set(Some(ambre_prose::ui::page_label::PageLabel {
+            canvas_height: Px::<View>::new(500.0),
+            ..a_page_label(2)
+        }));
+    leptos::task::tick().await;
+    let same = one(&root, ".ambre-prose-page-label").expect("the label");
+    assert!(same.is_same_node(Some(&label)), "the same element");
+    assert!(
+        status
+            .first_child()
+            .is_some_and(|node| node.is_same_node(Some(&text))),
+        "the same text node"
+    );
+    assert_eq!(status.text_content().as_deref(), Some("Page 3 of 12"));
+    assert_eq!(same.style().get_property_value("top").unwrap(), "530px");
+
+    signals.page_label.set(Some(a_page_label(3)));
+    leptos::task::tick().await;
+    assert_eq!(
+        status.text_content().as_deref(),
+        Some("Page 4 of 12"),
+        "a turn"
+    );
+    assert_eq!(number.text_content().as_deref(), Some("4"));
+
+    signals.page_label.set(None);
+    leptos::task::tick().await;
+    assert!(
+        one(&root, ".ambre-prose-page-label").is_none(),
+        "the sheets touch"
+    );
+}

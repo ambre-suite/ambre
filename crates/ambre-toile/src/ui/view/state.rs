@@ -137,9 +137,10 @@ pub struct ToileView {
     /// Whether this user shows the grid, toggled from the status bar. View
     /// state, never written to the board (`CHROME-149`).
     pub(super) grid: super::grid::GridShown,
-    /// Whether this user keeps the snap of the board on, toggled from the
-    /// status bar. View state too (`CHROME-277`).
-    pub(super) user_snap: super::grid::UserSnap,
+    /// Whether this user's gestures land on the grid, toggled from the
+    /// status bar. A setting of the account, never written to the board
+    /// (`TOILE-UI-434`).
+    pub(super) snap: super::grid::SnapToGrid,
     /// Latched device guess while `pointer_mode == Auto`. Starts `false` (trackpad,
     /// the gentler wrong default, `toile-viewport`) and flips to `true` on a
     /// confident mouse-wheel signature, back on a two-axis trackpad glide.
@@ -379,6 +380,13 @@ pub struct ToileView {
     /// the frames the Logic round-trip takes, which reads as a flicker. The
     /// next display update clears the flag and the overrides together.
     pub(super) gesture_commit_pending: bool,
+
+    /// The creation sent and not yet shown: its draft stays on screen and
+    /// the board input waits behind it (`TOILE-UI-464`, `TOILE-UI-465`).
+    pub(super) landing: Option<super::landing::Landing>,
+    /// The input a landed creation released, handed to the board in order
+    /// once the frame's drain ends (`TOILE-UI-465`).
+    pub(super) replay: std::collections::VecDeque<InputEvent>,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the

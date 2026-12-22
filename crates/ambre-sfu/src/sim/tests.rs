@@ -320,6 +320,41 @@ fn a_receiver_that_names_fewer_videos_gets_that_many() {
     );
 }
 
+/// `CALL-185`: a receiver whose choice names no video gets no camera, and still hears the
+/// speaker. A receiver beside it keeps every video, and the receiver that chooses again gets
+/// them back.
+#[test]
+fn a_choice_of_no_video_forwards_no_camera_and_keeps_the_audio() {
+    let mut net = call(4, Profile::CLEAN);
+    net.run(Duration::from_secs(3));
+    let id = net.member(1).id;
+    net.sfu.choose_videos(id, VideoChoice::none());
+    net.run(Duration::from_secs(3));
+    let from = net.now - Duration::from_secs(1);
+    let senders = video_senders(&net, 1, from);
+    assert!(senders.is_empty(), "no video chosen, yet {senders:?}");
+    let heard = net
+        .member(1)
+        .synth
+        .audio_from
+        .iter()
+        .filter(|(at, sender)| *at >= from && *sender == 0)
+        .count();
+    assert!(heard > 0, "the receiver of no video lost the speaker");
+    assert_eq!(
+        video_senders(&net, 2, from),
+        vec![0, 1, 3],
+        "a receiver of no choice beside it"
+    );
+    net.sfu.choose_videos(id, VideoChoice::default());
+    net.run(Duration::from_secs(3));
+    assert_eq!(
+        video_senders(&net, 1, net.now - Duration::from_secs(1)),
+        vec![0, 2, 3],
+        "the videos come back"
+    );
+}
+
 /// The choice of the senders `senders`, by their sender index, which the simulation draws from
 /// the index of each participant.
 fn choice(senders: &[u64], large: Option<u64>) -> VideoChoice {

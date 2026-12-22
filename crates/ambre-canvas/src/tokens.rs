@@ -400,14 +400,17 @@ struct CanvasColors {
     ground: OpaqueColour,
     /// A dot of the board grid.
     grid_dot: OpaqueColour,
-    /// The colour a page casts its shadow in. The painter lays it at a
-    /// fraction of its strength, so the token itself stays opaque.
+    /// The colour a drawn surface casts its shadow in, such as the ground of
+    /// a chip over a video. A painter lays it at a fraction of its strength,
+    /// so the token itself stays opaque.
     shadow: OpaqueColour,
+    /// The line around a sheet of a page, where a page draws no shadow.
+    sheet_border: OpaqueColour,
 }
 
 impl CanvasColors {
     /// The `Palette` field name of each colour, in field order.
-    fn fields(&self) -> [(&'static str, OpaqueColour); 16] {
+    fn fields(&self) -> [(&'static str, OpaqueColour); 17] {
         [
             ("content_bg", self.content_bg),
             ("content_pending", self.content_pending),
@@ -425,6 +428,7 @@ impl CanvasColors {
             ("ground", self.ground),
             ("grid_dot", self.grid_dot),
             ("shadow", self.shadow),
+            ("sheet_border", self.sheet_border),
         ]
     }
 }

@@ -38,6 +38,8 @@ pub fn resolve(id: StaticKey<Icons>) -> Option<icondata::Icon> {
         "sort-descending" => SORT_DESCENDING,
         "sort" => SORT_DESCENDING,
         "sort-variant" => icondata::LuArrowDownUp,
+        // The bubble Toile's comment tool draws (`TRAME-UI-225`).
+        "comment-outline" => icondata::LuMessageSquare,
         "filter" => icondata::LuFunnel,
         "filter-off" => icondata::LuFunnelX,
         "content-cut" => icondata::LuScissors,

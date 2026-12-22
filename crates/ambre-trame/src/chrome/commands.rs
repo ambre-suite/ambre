@@ -23,9 +23,9 @@ use super::icons;
 use crate::ui::commands as registry;
 
 pub use crate::ui::commands::{
-    ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, DELETE_COLS, DELETE_ROWS, EXPORT_CSV,
-    FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
-    IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE,
+    ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COMMENT, COPY, CUT, DELETE_COLS, DELETE_ROWS,
+    EXPORT_CSV, FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV,
+    IMPORT_ODS, IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE,
     INSERT_ROW_BELOW, ITALIC, MERGE, MERGE_ACROSS, MERGE_DOWN, PALETTE, PASTE, PASTE_PLAIN, REDO,
     REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI,
     SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE, ZOOM_TO_SELECTION, command_to_app,
@@ -67,6 +67,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::SelectRange { .. }
             | TrameEvent::MergeRejected { .. }
             | TrameEvent::MergeConflictDetected { .. }
+            | TrameEvent::SheetComments(_)
             | TrameEvent::SheetList { .. }
             | TrameEvent::LocaleState { .. }
             | TrameEvent::Error { .. }
@@ -225,6 +226,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::CellsChanged { .. }
         | TrameEvent::SelectRange { .. }
         | TrameEvent::UndoState { .. }
+        | TrameEvent::SheetComments(_)
         | TrameEvent::SheetList { .. }
         | TrameEvent::LocaleState { .. }
         | TrameEvent::EditTargetMoved { .. }

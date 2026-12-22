@@ -256,6 +256,21 @@ impl std::fmt::Debug for TrameCommand {
             Self::RemoveProtection { sheet_id, range } => {
                 fields!("RemoveProtection", sheet_id, range)
             }
+            Self::AddComment { text, now } => f
+                .debug_struct("AddComment")
+                .field("text", &RedactedChars::of(text))
+                .field("now", now)
+                .finish(),
+            Self::ReplyComment { thread, text, now } => f
+                .debug_struct("ReplyComment")
+                .field("thread", thread)
+                .field("text", &RedactedChars::of(text))
+                .field("now", now)
+                .finish(),
+            Self::SetCommentState { thread, state } => {
+                fields!("SetCommentState", thread, state)
+            }
+            Self::DeleteComment { thread } => fields!("DeleteComment", thread),
         }
     }
 }

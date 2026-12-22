@@ -506,8 +506,8 @@ impl Entity for Frame {
     type Repr = String;
 }
 
-/// A Toile comment thread. Minted as an element is, and a distinct kind: a
-/// thread is its own entry, never a node of the board.
+/// A comment thread of Toile or Trame, minted as an element is. A distinct
+/// kind: a thread is its own entry, never a board node or a sheet cell.
 pub enum Thread {}
 impl sealed::Sealed for Thread {}
 impl Entity for Thread {
