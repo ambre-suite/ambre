@@ -408,7 +408,7 @@ fn only_a_newer_wire_version_calls_for_an_update() {
 
 /// The digest of one frame per message variant, frozen under the version
 /// byte it was taken at (`ambre-spec-broadcast.md`, `SRV-166`).
-const FROZEN_LAYOUT: (u8, &str) = (9, "5a8cbfdcb6aacfa5611446a28ec62a7e");
+const FROZEN_LAYOUT: (u8, &str) = (10, "1d5e761f065da69194671a59f79d2998");
 
 fn sample_update(fill: u8) -> Update {
     Update {
@@ -484,6 +484,15 @@ fn client_samples() -> Vec<crate::ws::WsClientMsg> {
         C::ClockResync {
             document_id: doc,
             signature: FixedBytes::from_array([41; 64]),
+        },
+        C::Routed {
+            update: sample_update(42),
+            route: Some(ambre_core::PushRoute::Members(vec![
+                Id::<User>::from_bytes([43; 16]),
+            ])),
+        },
+        C::PushDevice {
+            subscription: Id::<ambre_core::id::PushSubscription>::from_bytes([44; 16]),
         },
     ]
 }

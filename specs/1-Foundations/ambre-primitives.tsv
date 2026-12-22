@@ -5834,3 +5834,45 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-core | src/push.rs | crate::push | NotifyLevel::as_str() | ret | &'static str	foreign-api	the word of the level, as the relay stores it in a TEXT column
+ambre-core | src/push.rs | crate::push | NotifyLevel::parse(word) | param | &str	foreign-api	the word a TEXT column hands back, parsed to the level at once
+ambre-core | src/push.rs | crate::push | NotifyLevel::wakes() | ret | bool	generic	predicate result: whether a message wakes a member
+ambre-core | src/push.rs | crate::push | PushRoute::names() | ret | bool	generic	predicate result: whether a route names a member
+ambre-core | src/push.rs | crate::push | ROUTE_NAMED_MAX | const | usize	generic	bound / bit constant
+ambre-server | src/db/push.rs | crate::db::push | PushTarget.endpoint | field | String	foreign-api	the endpoint text a TEXT column hands back, parsed to PushEndpoint before a post
+ambre-server | src/db/push.rs | crate::db::push | SUBSCRIPTIONS_PER_ACCOUNT | const | i64	foreign-api	the cap a SQL LIMIT binds, which Postgres reads as a BIGINT
+ambre-server | src/db/push.rs | crate::db::push | owns_subscription() | ret | Result<bool,AppError>	generic	predicate result: whether the caller owns the subscription
+ambre-server | src/db/push.rs | crate::db::push | subscribe_device(endpoint) | param | &str	foreign-api	the endpoint text a TEXT column stores, admitted to PushEndpoint by the caller
+ambre-server | src/db/push.rs | crate::db::push | unsubscribe_device() | ret | Result<bool,AppError>	generic	predicate result: whether a row of the caller was dropped
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | ENDPOINT_MAX_LEN | const | usize	generic	bound / bit constant
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | PushEndpoint::as_str() | ret | &str	foreign-api	the endpoint text, as reqwest and a TEXT column take it
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | PushEndpoint::audience() | ret | String	foreign-api	the origin of the push service, as the aud claim of a VAPID token takes it
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | PushServices.0 | field | Vec<String>	newtype-inner	the host names of the push services the relay posts to
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | PushServices::admit(text) | param | &str	foreign-api	the endpoint text the browser hands in, parsed to PushEndpoint at once
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | PushServices::from_setting(setting) | param | Option<&str>	foreign-api	the PUSH_SERVICES text the environment holds
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | PushServices::lists() | ret | bool	generic	predicate result: whether a host is a listed push service
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | PushServices::lists(host) | param | &str	foreign-api	the host text url::Url hands back
+ambre-server | src/push/endpoint.rs | crate::push::endpoint | STANDARD_SERVICES | const | [&str;4]	free-text	the host names of the standard push services
+ambre-server | src/push/send.rs | crate::push::send | PushState::admit(text) | param | &str	foreign-api	the endpoint text the browser hands in, parsed to PushEndpoint at once
+ambre-server | src/push/send.rs | crate::push::send | PushState::public_key() | ret | Option<&str>	foreign-api	the public key text a browser hands to pushManager.subscribe
+ambre-server | src/push/send.rs | crate::push::send | Pusher::post(topic) | param | &str	foreign-api	the Topic header text, as reqwest takes it
+ambre-server | src/push/send.rs | crate::push::send | QUEUE_CAPACITY | const | usize	foreign-api	the capacity tokio::sync::mpsc::channel takes
+ambre-server | src/push/send.rs | crate::push::send | Urgency::as_str() | ret | &'static str	foreign-api	the Urgency header word, as reqwest takes it
+ambre-server | src/push/send.rs | crate::push::send | topic_of() | ret | String	foreign-api	the Topic header text, as reqwest takes it
+ambre-server | src/push/vapid.rs | crate::push::vapid | VapidKey.public | field | String	foreign-api	the public key in base64url, as a browser and the k parameter of the header take it
+ambre-server | src/push/vapid.rs | crate::push::vapid | VapidKey::authorization() | ret | String	foreign-api	the Authorization header text, as reqwest takes it
+ambre-server | src/push/vapid.rs | crate::push::vapid | VapidKey::authorization(audience) | param | &str	foreign-api	the origin of the push service, as the aud claim takes it
+ambre-server | src/push/vapid.rs | crate::push::vapid | VapidKey::from_scalar(fill) | param | impl FnOnce(&mut[u8;32])->Result<(),VapidRefusal>	generic	fills the scalar buffer in place, so the key bytes are never copied out of the Secret
+ambre-server | src/push/vapid.rs | crate::push::vapid | VapidKey::public_key() | ret | &str	foreign-api	the public key text a browser hands to pushManager.subscribe
+ambre-server | src/push/vapid.rs | crate::push::vapid | VapidSubject.0 | field | String	newtype-inner	the mailto: or https: contact the newtype wraps
+ambre-server | src/push/vapid.rs | crate::push::vapid | VapidSubject::parse(text) | param | &str	foreign-api	the VAPID_SUBJECT text the environment holds
+ambre-server | src/redis_keys.rs | crate::redis_keys | PushOnlineKey.0 | field | String	newtype-inner	the key text of the open sockets of one device
+ambre-server | src/redis_keys.rs | crate::redis_keys | PushOnlineKey::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
+ambre-server | src/redis_ops/push.rs | crate::redis_ops::push | device_is_online() | ret | Result<bool,AppError>	generic	predicate result: whether a socket holds the device open
+ambre-server | src/redis_ops/push.rs | crate::redis_ops::push | device_is_online::LUA | const | &str	free-text	Lua script text
+ambre-server | src/redis_ops/push.rs | crate::redis_ops::push | device_online::LUA | const | &str	free-text	Lua script text
+ambre-server | src/routes/push.rs | crate::routes::push | PushKeyResponse.public_key | field | String	foreign-api	the public key text a browser hands to pushManager.subscribe
+ambre-server | src/routes/push.rs | crate::routes::push | SubscribeRequest.endpoint | field | String	foreign-api	the endpoint text the browser hands in, parsed to PushEndpoint at once
+ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText.0 | field | Secret<String>	newtype-inner	the VAPID_PRIVATE_KEY text the newtype wraps
+ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText::new(text) | param | String	newtype-inner	the VAPID_PRIVATE_KEY text the newtype wraps
+ambre-server | src/ws/pubsub_hub.rs | crate::ws::pubsub_hub | ConnectionId::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it

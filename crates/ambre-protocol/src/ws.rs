@@ -65,6 +65,21 @@ pub enum WsClientMsg {
         document_id: Id<Document>,
         signature: FixedBytes<Signature>,
     },
+
+    /// An update that adds a message, with the members it names, so the
+    /// relay can wake the devices of its channel (`PUSH-012`). The route
+    /// is no part of the signed envelope: the relay stores and replays the
+    /// update alone. `None` for a message that names nobody.
+    Routed {
+        update: Update,
+        route: Option<ambre_core::PushRoute>,
+    },
+
+    /// Names the push subscription of this socket's device, so the relay
+    /// skips that device while the socket is open (`PUSH-008`).
+    PushDevice {
+        subscription: Id<ambre_core::id::PushSubscription>,
+    },
 }
 
 /// The session tokens on the wire. Each holds its text in an

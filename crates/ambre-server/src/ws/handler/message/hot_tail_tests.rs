@@ -33,6 +33,7 @@ pub(super) async fn writer(
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
         stored_counts: crate::storage_cap::StoredCounts::default(),
+        push_device: None,
     };
     (state, conn, doc_id)
 }
@@ -176,6 +177,7 @@ async fn a_delta_behind_a_refused_clock_waits_for_the_answer(pool: sqlx::PgPool)
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
         stored_counts: crate::storage_cap::StoredCounts::default(),
+        push_device: None,
     };
     let (tx, _rx) = mpsc::channel::<StoredPayload>(8);
     let (second_tx, mut second_rx) = mpsc::channel::<StoredPayload>(8);

@@ -44,6 +44,9 @@ jsonwebtoken      = { workspace = true }
 openidconnect     = { workspace = true }
 reqwest           = { workspace = true }
 url               = { workspace = true }
+# Signs the VAPID token of each push with the key of the relay's secret, and
+# no more: ECDSA alone, without the `ecdh` feature (`ZK-004`, `MURMURE-916`).
+p256              = { workspace = true }
 # The store keys of a refresh token and of a sign-in state are the SHA-256 of the
 # value, so a copy of the ephemeral store holds no token that signs anyone in
 # (`ambre-spec-session.md` section 3, `SRV-267`). A hash, no key: it grants the

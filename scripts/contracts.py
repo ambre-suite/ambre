@@ -157,6 +157,12 @@ APPS = ("1-Foundations", "2-Trame", "3-Toile", "4-Prose", "5-Murmure")
 # the same document already states it, or states its reverse, which are the
 # only other entries this register takes.
 RETIRED = {
+    # Withdrawn to `ambre-spec-push.md`: the relay holds each rule, and a
+    # crate of the relay cites the rules of the foundations alone.
+    "MURMURE-267": "PUSH-001",
+    "MURMURE-271": "PUSH-014",
+    "MURMURE-272": "PUSH-015",
+    "MURMURE-273": "PUSH-017",
     # Withdrawn into the shared row that states the same rule word for word,
     # found by `twin_defects`: each application held a copy of it.
     "TRAME-026": "SCHEMA-018",

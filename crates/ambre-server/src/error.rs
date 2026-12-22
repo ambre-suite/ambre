@@ -177,6 +177,8 @@ pub enum Resource {
     Space,
     Segment,
     Media,
+    /// Push notifications, on a relay that sends none (`PUSH-006`).
+    Push,
 }
 
 impl Resource {
@@ -193,6 +195,7 @@ impl Resource {
             Self::Space => "space",
             Self::Segment => "segment",
             Self::Media => "media",
+            Self::Push => "push",
         }
     }
 }

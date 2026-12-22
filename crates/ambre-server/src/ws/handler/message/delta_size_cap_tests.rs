@@ -29,6 +29,7 @@ async fn test_state(delta_max_bytes: u64) -> Option<Arc<AppState>> {
             &crate::jwt::JwtSeed::from_array([7u8; 32]),
         )),
         oidc_clients: Arc::new(std::collections::HashMap::new()),
+        push: crate::push::PushState::Off,
     }))
 }
 
@@ -53,6 +54,7 @@ fn conn_with(session_key: FixedBytes<PublicKey>, doc_id: Id<Document>) -> WsConn
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
         stored_counts: crate::storage_cap::StoredCounts::default(),
+        push_device: None,
     }
 }
 
@@ -233,6 +235,7 @@ async fn empty_replay_still_sends_missing_updates(pool: sqlx::PgPool) {
             &crate::jwt::JwtSeed::from_array([7u8; 32]),
         )),
         oidc_clients: Arc::new(std::collections::HashMap::new()),
+        push: crate::push::PushState::Off,
     });
     let doc_id = Id::<Document>::mint();
     let session_key = FixedBytes::<PublicKey>::from_array([1u8; 32]);

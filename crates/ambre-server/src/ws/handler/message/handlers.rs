@@ -333,6 +333,29 @@ pub(crate) async fn handle_update(
     update: ambre_protocol::Update,
     outbound_tx: &mpsc::Sender<StoredPayload>,
 ) {
+    handle_routed_update(state, conn, update, Posting::Edit, outbound_tx).await;
+}
+
+/// Whether an update adds a message, and who that message names. A new
+/// message may wake devices of its channel; any other update never does
+/// (`PUSH-012`, `PUSH-014`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Posting {
+    /// An update that adds no message: an edit, a reaction, a record.
+    Edit,
+    /// A new message, with the members it names, `None` for nobody.
+    Message(Option<ambre_core::PushRoute>),
+}
+
+/// As [`handle_update`], for an update the sender marked as a new message.
+/// Once stored and broadcast, its channel's devices may be woken.
+pub(crate) async fn handle_routed_update(
+    state: &Arc<AppState>,
+    conn: &mut WsConnectionState,
+    update: ambre_protocol::Update,
+    posting: Posting,
+    outbound_tx: &mpsc::Sender<StoredPayload>,
+) {
     let doc_id = update.public_data.document_id;
     if !conn.doc_subscriptions.contains(&doc_id) {
         refuse_delta(
@@ -460,6 +483,34 @@ pub(crate) async fn handle_update(
         };
 
     store_numbered(state, conn, update, seq, sequencing, outbound_tx).await;
+    wake_devices(state, conn, &doc_id, posting);
+}
+
+/// Hands the push worker a new message of a channel, without waiting
+/// (`PUSH-016`). A message lives in a segment or a thread; an update of
+/// any other document, or one that adds no message, wakes nobody.
+fn wake_devices(
+    state: &AppState,
+    conn: &WsConnectionState,
+    doc_id: &Id<Document>,
+    posting: Posting,
+) {
+    let Posting::Message(route) = posting else {
+        return;
+    };
+    let Some((channel, kind)) = conn.doc_channels.get(doc_id) else {
+        return;
+    };
+    if matches!(
+        kind,
+        ambre_core::ChannelDocumentKind::Segment | ambre_core::ChannelDocumentKind::Thread
+    ) {
+        state.push.enqueue(crate::push::FanOut {
+            channel: *channel,
+            sender: conn.user_id,
+            route: route.map(ambre_core::PushRoute::bounded),
+        });
+    }
 }
 
 /// Stores delta `seq`, then sends it to the subscribers of its document.

@@ -124,6 +124,9 @@ impl Routed for Space {
 impl Routed for Segment {
     const RESOURCE: Resource = Resource::Segment;
 }
+impl Routed for ambre_core::id::PushSubscription {
+    const RESOURCE: Resource = Resource::Push;
+}
 
 /// A path identifier reads as its text, and names its resource when it does not parse.
 impl<E: Routed> PathPart for Id<E> {

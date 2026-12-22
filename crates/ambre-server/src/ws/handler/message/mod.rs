@@ -9,8 +9,8 @@ use ambre_core::{Sec, TimeSpan};
 /// One handler per wire message of a document socket, and its gates.
 mod handlers;
 pub(super) use handlers::{
-    ClockFences, announce_departure, contiguous_prefix, handle_ephemeral, handle_subscribe,
-    handle_unsubscribe, handle_update, refuse,
+    ClockFences, Posting, announce_departure, contiguous_prefix, handle_ephemeral,
+    handle_routed_update, handle_subscribe, handle_unsubscribe, handle_update, refuse,
 };
 #[cfg(test)]
 pub(super) use handlers::{
@@ -55,6 +55,9 @@ mod hot_tail_tests;
 /// The postcard round trip of each socket message.
 #[cfg(test)]
 mod postcard_tests;
+/// The push worker's job a new message of a channel hands it.
+#[cfg(test)]
+mod push_route_tests;
 /// The refusals a handler sends, and the fence a refused clock sets.
 #[cfg(test)]
 mod refusal_tests;
