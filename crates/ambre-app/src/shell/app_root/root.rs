@@ -494,6 +494,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |id| trame(TrameIntent::DeleteSheet(id))
     });
+    let on_sheet_visibility = Callback::new({
+        let trame = trame.clone();
+        move |(id, visibility)| trame(TrameIntent::SetSheetVisibility(id, visibility))
+    });
     let on_sheet_reorder = Callback::new(move |req| trame(TrameIntent::ReorderSheet(req)));
 
     // The menu layout follows the right-click scope the view published
@@ -826,11 +830,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             tabs=move || view! {
                                 <trame_chrome::SheetTabs
                                     sheets=sheets
+                                    hidden=trame_relay.hidden_sheets
                                     active=active_sheet
                                     on_activate=on_sheet_activate
                                     on_create=on_sheet_create
                                     on_rename=on_sheet_rename
                                     on_delete=on_sheet_delete
+                                    on_visibility=on_sheet_visibility
                                     on_reorder=on_sheet_reorder
                                 />
                             }

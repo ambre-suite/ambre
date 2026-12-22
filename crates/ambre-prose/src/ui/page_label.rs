@@ -14,10 +14,10 @@ use ambre_core::index::{Len, Pos};
 use ambre_core::{Doc, Px, View};
 
 /// What the label at the bottom right of the canvas names, and where the
-/// canvas ends, in pixels of the view from its corner (`PROSE-UI-416`).
+/// canvas ends, in pixels of the view from its corner (`PROSE-UI-428`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PageLabel {
-    /// The page in view (`PROSE-UI-415`).
+    /// The page in view (`PROSE-UI-427`).
     pub page: Pos<Page>,
     /// The pages of the document.
     pub count: Len<Page>,
@@ -42,7 +42,7 @@ impl ProseUiState {
     /// The page in view: the page that holds the caret while the caret is on
     /// the canvas. Else it is the page that takes the most of the canvas, the
     /// earlier of two that take as much. `None` for a layout with no page
-    /// (`PROSE-UI-415`).
+    /// (`PROSE-UI-427`).
     #[must_use]
     pub fn page_in_view(&self) -> Option<Pos<Page>> {
         let visible = self.column.visible_pages(&self.viewport)?;
@@ -72,7 +72,7 @@ impl ProseUiState {
 
     /// The label at the bottom right of the canvas. `None` while the sheets
     /// touch: hidden page breaks and a flow show no page. A canvas that waits
-    /// for its flow shows none either (`PROSE-UI-416`).
+    /// for its flow shows none either (`PROSE-UI-428`).
     #[must_use]
     pub fn page_label(&self) -> Option<PageLabel> {
         let flow = self.shaped.layout.flow.is_some() || self.wanted_flow().is_some();

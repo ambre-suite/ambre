@@ -54,6 +54,8 @@ mod input;
 mod interact;
 /// The construction of the view, and the life of an inline edit.
 mod lifecycle;
+/// The link a cell makes, and its follow through the host.
+mod link;
 /// The cursor moves, the context menu, and the arming of a resize drag.
 mod nav;
 /// The marks and the measures on the page performance timeline.

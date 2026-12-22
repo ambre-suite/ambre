@@ -89,7 +89,7 @@ pub struct ProseSignals {
     /// (`PROSE-UI-399`).
     pub scroll_bar: RwSignal<Option<ScrollBar>>,
     /// The label that names the page in view, `None` while the sheets
-    /// touch (`PROSE-UI-416`).
+    /// touch (`PROSE-UI-428`).
     pub page_label: RwSignal<Option<PageLabel>>,
     /// A move of the column the scroll bar asked for, until the view drains
     /// it (`PROSE-UI-401`, `PROSE-UI-402`).

@@ -2288,7 +2288,7 @@ fn outlined(sheet: ambre_draw::Rect, lines: &[ambre_draw::Rect]) -> Vec<&'static
         .collect()
 }
 
-/// `PROSE-UI-413`: each sheet is outlined by a line one canvas pixel wide,
+/// `PROSE-UI-425`: each sheet is outlined by a line one canvas pixel wide,
 /// in the theme's `sheet_border`, at 100 % and at 200 %. Nothing else is
 /// filled past the edge of a sheet: no shadow falls on the ground.
 #[test]
@@ -2341,7 +2341,7 @@ fn a_sheet_is_outlined_by_one_pixel_of_the_theme_and_casts_no_shadow() {
     }
 }
 
-/// `PROSE-UI-414`: with the page breaks hidden, the sheets touch and read
+/// `PROSE-UI-426`: with the page breaks hidden, the sheets touch and read
 /// as one sheet. No line and no shadow cross the seam between two sheets.
 /// The line runs down the sides of each, over the first and under the last.
 #[test]

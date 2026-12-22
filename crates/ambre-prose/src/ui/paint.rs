@@ -177,9 +177,11 @@ pub(super) fn covered(
     if first == last {
         return (first == block && from < to).then_some(Span::<RunChar>::new(from, to.min(len)));
     }
-    let here = ui.flow_index(&crate::logic::outcome::tree_id(block))?;
-    let first_index = ui.flow_index(&crate::logic::outcome::tree_id(first))?;
-    let last_index = ui.flow_index(&crate::logic::outcome::tree_id(last))?;
+    // Cell blocks sort inside their table, so a selection that enters a
+    // table covers the cells it passes in reading order (`PROSE-UI-418`).
+    let here = ui.reading_rank(block)?;
+    let first_index = ui.reading_rank(first)?;
+    let last_index = ui.reading_rank(last)?;
     if here < first_index || here > last_index {
         return None;
     }
@@ -352,13 +354,13 @@ impl ProseUiState {
         let flow = self.shaped.layout.flow.is_some();
         let outlined = self.ruler_shown == ambre_client_core::RulerShown::Shown;
         // Hidden page breaks and a flow leave no gutter: the sheets touch
-        // and read as one (`PROSE-UI-414`).
+        // and read as one (`PROSE-UI-426`).
         let touching = if self.column.gutter > Px::<Doc>::ZERO {
             Touching::Apart
         } else {
             Touching::Touch
         };
-        // One pixel of the canvas, whatever the zoom (`PROSE-UI-413`).
+        // One pixel of the canvas, whatever the zoom (`PROSE-UI-425`).
         let hair = Px::<Surface>::new(1.0 / f64::from(self.viewport.scale()));
         for (index, page) in pages.into_iter().zip(&frame.pages) {
             let outline = Outline::of(index, self.column.page_count, touching);

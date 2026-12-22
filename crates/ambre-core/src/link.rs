@@ -51,6 +51,20 @@ impl std::fmt::Display for LinkUrl {
     }
 }
 
+/// Whether `text` is a web address a tab may open: `http` or `https`, with a
+/// host, and no blank or control character anywhere in it. The host opens
+/// nothing else. An application that draws a link reads the same rule, so
+/// what reads as a link is what the host opens (`UI-THREAD-017`).
+#[must_use]
+pub fn is_web_address(text: &str) -> bool {
+    let rest = ["https://", "http://"].iter().find_map(|scheme| {
+        let (head, rest) = text.split_at_checked(scheme.len())?;
+        head.eq_ignore_ascii_case(scheme).then_some(rest)
+    });
+    rest.is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/'))
+        && !text.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "link_tests.rs"]

@@ -7,12 +7,12 @@ use super::scroll_bar::BAR_WIDTH;
 use super::signals::ProseSignals;
 
 /// The page in view out of the page count, over the bottom right corner of
-/// the canvas, left of the scroll bar (`PROSE-UI-416`).
+/// the canvas, left of the scroll bar (`PROSE-UI-428`).
 ///
 /// It renders the label the view published, outside the document: it homes
 /// no command and the pointer passes through it. It is a polite status, and
 /// its text is a memo, so a screen reader hears it when the page changes
-/// alone (`PROSE-UI-417`).
+/// alone (`PROSE-UI-429`).
 #[component]
 pub fn ProsePageLabel(signals: ProseSignals) -> impl IntoView {
     let shown = Memo::new(move |_| signals.page_label.with(Option::is_some));

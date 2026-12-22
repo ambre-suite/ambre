@@ -1087,7 +1087,7 @@ fn a_page_label(page: u32) -> ambre_prose::ui::page_label::PageLabel {
     }
 }
 
-/// `PROSE-UI-416`, `PROSE-UI-417`: the label rests on the bottom right
+/// `PROSE-UI-428`, `PROSE-UI-429`: the label rests on the bottom right
 /// corner of the canvas, left of the scroll bar. It names the page out of
 /// the count. It is a polite atomic status. A canvas resized under the same
 /// page keeps its text node and its text, so nothing is announced; a page

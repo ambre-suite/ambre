@@ -262,7 +262,7 @@ impl ProseView {
                 .publish(BusyLevel::from_busy(self.outbox.is_busy()));
         }
         // The page the reader is on is the page in view, the one the label
-        // at the foot of the canvas names (`PROSE-FEAT-339`, `PROSE-UI-415`).
+        // at the foot of the canvas names (`PROSE-FEAT-339`, `PROSE-UI-427`).
         let page = self
             .state
             .page_in_view()
@@ -444,9 +444,9 @@ impl ProseView {
         }
     }
 
-    /// Publish the label that names the page in view (`PROSE-UI-416`). It
+    /// Publish the label that names the page in view (`PROSE-UI-428`). It
     /// changes on a page turn alone, so a screen reader hears each page
-    /// once (`PROSE-UI-417`).
+    /// once (`PROSE-UI-429`).
     fn publish_page_label(&self) {
         let label = self.state.page_label();
         if self

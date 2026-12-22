@@ -27,10 +27,10 @@ mod touch;
 
 pub use state::{CHANNEL_CANVAS, MurmureView, PageReads, SaveFile, THREAD_CANVAS, WindowWidth};
 
+use crate::ui::list::ListOf;
 use state::AT_FRACTION;
 use state::AtLatest;
 use state::Drag;
-use state::ListOf;
 use state::PageStep;
 use state::Press;
 use state::REVEAL_SLACK;

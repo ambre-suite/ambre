@@ -35,7 +35,7 @@ fn caret_low_on(ui: &mut ProseUiState, page: u32) {
     });
 }
 
-/// `PROSE-UI-415`: the caret on the canvas names its page, even while the
+/// `PROSE-UI-427`: the caret on the canvas names its page, even while the
 /// next page takes more of the canvas. Once the caret is scrolled off, the
 /// page that takes the most of the canvas wins. Of two pages that take as
 /// much, the earlier one wins. No layout, no page.
@@ -75,7 +75,7 @@ fn the_page_in_view_holds_the_caret_or_takes_the_most_of_the_canvas() {
     assert_eq!(ui.page_in_view(), Some(Pos::<Page>::new(1)), "the earlier");
 }
 
-/// `PROSE-UI-416`: while the sheets stand apart, the label names the page
+/// `PROSE-UI-428`: while the sheets stand apart, the label names the page
 /// in view out of the page count. It follows a scroll and a caret move.
 /// Hidden page breaks, a canvas that reads a flow and a view with no
 /// layout show none.

@@ -28,7 +28,7 @@ pub struct PagePalette {
     /// The paper's rule: a table border or a footnote separator with no
     /// colour of its own.
     pub rule: Color,
-    /// The line around a sheet on screen (`PROSE-UI-413`).
+    /// The line around a sheet on screen (`PROSE-UI-425`).
     pub sheet_border: Color,
     /// The surface's foreground: body text, bands and footnotes.
     pub text: Color,

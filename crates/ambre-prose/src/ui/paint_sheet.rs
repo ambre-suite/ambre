@@ -8,7 +8,7 @@ use ambre_core::{Px, Surface};
 use ambre_draw::{Affine, DrawSurface, Rect};
 
 /// Which edges of a sheet meet the ground, and so take the line
-/// (`PROSE-UI-414`).
+/// (`PROSE-UI-426`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Outline {
     /// The sheet stands apart: the line runs round it.
@@ -48,7 +48,7 @@ pub(super) enum Touching {
 /// A sheet and the line around it, at `top` down the column. The page
 /// itself is the sheet, so the walk never draws one. The line lies outside
 /// the sheet, `hair` wide: one pixel of the canvas at the zoom in force
-/// (`PROSE-UI-413`). No shadow falls on the ground or on the next sheet.
+/// (`PROSE-UI-425`). No shadow falls on the ground or on the next sheet.
 pub(super) fn paint_sheet<S: DrawSurface>(
     surface: &mut S,
     palette: &PagePalette,

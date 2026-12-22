@@ -16,6 +16,8 @@ pub mod annotate;
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.
 pub mod caret;
+/// The caret's walk through a table: the reading order and the cell under a column.
+pub(crate) mod caret_table;
 /// The page column and the camera over it.
 pub mod column;
 /// The command registry: one command per affordance of the shell.

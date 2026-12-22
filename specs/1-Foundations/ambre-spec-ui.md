@@ -45,8 +45,8 @@ application.
 | `UI-THREAD-013` | `INV` | Every application that zooms MUST accept a two-finger pinch as a zoom. | this spec section 2 | not built | unbuilt -- lands with the `One kinetic scroll` Story (`ambre-roadmap.md` E8), which follows each finger. A trackpad pinch reaches every editor as a wheel with `Ctrl` (`ZOOM-004`). A touch pinch does not: the canvas raises pointer events with no pointer identity, so no editor can tell two fingers apart | unimplemented |
 | `UI-THREAD-015` | `INV` | A row or column resize MUST go through one command, whichever table model asks for it. | this spec section 2 | not built | unbuilt -- lands with the `One resize command` Story (`ambre-roadmap.md` E8) | unimplemented |
 | `UI-THREAD-016` | `INV` | Undo depth MUST be one bounded cap, shared by every application. | this spec section 2 | not built | unbuilt -- lands with the `One undo bound` Story (`ambre-roadmap.md` E8). The two applications that ship an undo stack today bound it nowhere | unimplemented |
-| `UI-THREAD-017` | `INV` | Following a link MUST go through one host affordance. | this spec section 2 | not built | unbuilt -- lands with the `Links in Trame` Story (`ambre-roadmap.md` E8) | unimplemented |
-| `UI-THREAD-052` | `INV` | An application MUST NOT open an address by a path of its own. | this spec section 2; `ambre-spec-zero-knowledge.md` | not built | unbuilt -- lands with the `Links in Trame` Story (`ambre-roadmap.md` E8). The ban outlives the affordance: an address opened outside it leaks the document's content to whoever answers, and no host affordance existing is why nothing refuses one today | unimplemented |
+| `UI-THREAD-017` | `INV` | Following a link MUST go through one host affordance. | this spec section 2 | type-level -- `ambre_app::host::open_address` is the one opener. Each link model hands it a `LinkUrl` and opens nothing itself: Prose and Trame through a `followed` signal, Toile through its `ShellNav`, Murmure through its `open_link` callback; `ambre_core::link::tests::only_a_web_address_with_a_host_and_no_blank_passes` -- the one rule of what the opener opens, which a Trame link reads too (`TRAME-UI-216`); ci-gate -- the boundary of `UI-THREAD-052` refuses a second opener | none | verified |
+| `UI-THREAD-052` | `INV` | An application MUST NOT open an address by a path of its own. | this spec section 2; `ambre-spec-zero-knowledge.md` | ci-gate -- the rustc driver of `crates/ambre-primitives`, run by `just primitives` in the CI `lint` job, reads each path once it resolves. It refuses a window `open` call outside the host's opener, `crates/ambre-app/src/host/links.rs`, and the two host files that open what the page built: a document of the suite by its path, and a decrypted file as a blob. It also refuses an application file that sends the page to an address through its location, through an alias too (`ambre_primitives::driver::bounds::an_address_opened_outside_the_host_opener_is_refused`). A download through an anchor stays open: it carries the page's own bytes, never an address a peer wrote | none | verified |
 
 * **Budget.** the UI-thread rows of `ambre-spec-budgets.md section 1`: the keystroke to a draft,
   the viewport send, the render of a viewport event, the autocompletion. The memory total of
@@ -55,7 +55,7 @@ application.
   names its four exceptions. The operating system clipboard is the other outbound surface and
   `ambre-spec-clipboard.md` fixes what it may carry; everything else leaves through the Sync thread,
   sealed (`ambre-spec-zero-knowledge.md`).
-* **Verification.** 18 `verified`, 6 `unimplemented`. Two held rules rest on a capability ban, which
+* **Verification.** 20 `verified`, 4 `unimplemented`. Two held rules rest on a capability ban, which
   refuses the dependency instead of catching its use. Where no crate can be refused, a scan of the
   UI-thread source refuses the call. That covers a fetch, a storage call, a wait, a drawing context,
   a content hit-test and the engine in a view.
@@ -206,9 +206,9 @@ The user touches nothing here. What they see is whether the interface stays resp
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **Four of the six shared behaviours have no code at all.** One zoom engine, one resize command,
-  one undo bound and one way to open an address are arbitrated and unbuilt. Each application still
-  answers its own way (`UI-THREAD-012` to `UI-THREAD-017`).
+* **Three of the six shared behaviours have no code at all.** One zoom engine, one resize command
+  and one undo bound are arbitrated and unbuilt. Each application still answers its own way
+  (`UI-THREAD-012` to `UI-THREAD-016`).
 * **Nothing refuses the next exception to `UI-THREAD-004`.** The rule is written against what the
   launcher does, and no lint bans a fourth path. The first three were found by reading the crate,
   which is how a fifth will be found.
