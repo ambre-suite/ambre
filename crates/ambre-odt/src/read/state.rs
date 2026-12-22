@@ -25,6 +25,7 @@ pub(super) enum Family {
     Table,
     TableColumn,
     TableCell,
+    TableRow,
     Other,
 }
 
@@ -36,9 +37,25 @@ impl Family {
             Some("table") => Self::Table,
             Some("table-column") => Self::TableColumn,
             Some("table-cell") => Self::TableCell,
+            Some("table-row") => Self::TableRow,
             _ => Self::Other,
         }
     }
+}
+
+/// The `style:drop-cap` a style declares
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
+#[derive(Clone)]
+pub(super) enum DeclaredDropCap {
+    /// A drop cap of one line or no letter, which draws none and hides the
+    /// parent's.
+    Off,
+    /// A drop cap the model holds as the file declares it.
+    Exact(ambre_docx::model::DropCap),
+    /// A drop cap held to the range of the model: more than five lines, a
+    /// distance past an inch, or more than one letter. The report names it
+    /// approximated.
+    Held(ambre_docx::model::DropCap),
 }
 
 /// One style, as the reader resolves it.
@@ -59,6 +76,9 @@ pub(super) struct StyleDef {
     /// The tab stops the style declares, `None` when it declares none and
     /// takes its parent's.
     pub(super) tabs: Option<Vec<ambre_docx::model::TabStop>>,
+    /// The drop cap the style declares, `None` when it declares none and
+    /// takes its parent's.
+    pub(super) drop_cap: Option<DeclaredDropCap>,
     pub(super) list_style: Option<String>,
     pub(super) break_before: Option<BreakKind>,
     pub(super) break_after: Option<BreakKind>,
@@ -68,10 +88,16 @@ pub(super) struct StyleDef {
     pub(super) column_share: Option<f32>,
     /// The width of a table style: `style:width`.
     pub(super) table_width: Option<PrintLength<Pt>>,
+    /// Where a table of the style sits: `table:align`.
+    pub(super) table_place: Option<ambre_docx::model::TablePlace>,
+    /// The height a row of the style keeps at least: `style:min-row-height`.
+    pub(super) row_height: Option<PrintLength<Pt>>,
     pub(super) fill: Option<Rgb>,
     /// Whether a cell of the style draws a border, or `None` when the
     /// style names none.
     pub(super) rules: Option<ambre_docx::model::TableRules>,
+    /// The edges a cell of the style names: top, left, bottom, right.
+    pub(super) edges: [crate::read::borders::NamedEdge; 4],
     /// The display name as the file spells it, decoded.
     pub(super) spelled: String,
     /// The paragraph fields a named style carries into the model.

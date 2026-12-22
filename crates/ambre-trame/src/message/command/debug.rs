@@ -71,6 +71,8 @@ impl std::fmt::Debug for TrameCommand {
                 .finish(),
             Self::CommitEdit => f.write_str("CommitEdit"),
             Self::SetCellStyle { patch } => fields!("SetCellStyle", patch),
+            // A `LinkUrl` prints its length alone.
+            Self::SetCellLink { link } => fields!("SetCellLink", link),
             Self::InsertRow { at } => fields!("InsertRow", at),
             Self::DeleteRow { at } => fields!("DeleteRow", at),
             Self::InsertColumn { at } => fields!("InsertColumn", at),
@@ -99,6 +101,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::DeleteSelectedCols => f.write_str("DeleteSelectedCols"),
             Self::MergeSelection => f.write_str("MergeSelection"),
             Self::MergeSelectionLines { lines } => fields!("MergeSelectionLines", lines),
+            Self::SizeSelection { size } => fields!("SizeSelection", size),
             Self::UnmergeActive => f.write_str("UnmergeActive"),
             Self::SortSelectionAsc => f.write_str("SortSelectionAsc"),
             Self::SortSelectionDesc => f.write_str("SortSelectionDesc"),
@@ -170,6 +173,10 @@ impl std::fmt::Debug for TrameCommand {
                 header,
             } => fields!("SortRange", sheet_id, rect, sort_col, order, header),
             Self::DeleteSheet { sheet_id } => fields!("DeleteSheet", sheet_id),
+            Self::SetSheetVisibility {
+                sheet_id,
+                visibility,
+            } => fields!("SetSheetVisibility", sheet_id, visibility),
             Self::ApplyFilter {
                 sheet_id,
                 col,
@@ -252,6 +259,21 @@ impl std::fmt::Debug for TrameCommand {
             Self::RemoveProtection { sheet_id, range } => {
                 fields!("RemoveProtection", sheet_id, range)
             }
+            Self::AddComment { text, now } => f
+                .debug_struct("AddComment")
+                .field("text", &RedactedChars::of(text))
+                .field("now", now)
+                .finish(),
+            Self::ReplyComment { thread, text, now } => f
+                .debug_struct("ReplyComment")
+                .field("thread", thread)
+                .field("text", &RedactedChars::of(text))
+                .field("now", now)
+                .finish(),
+            Self::SetCommentState { thread, state } => {
+                fields!("SetCommentState", thread, state)
+            }
+            Self::DeleteComment { thread } => fields!("DeleteComment", thread),
         }
     }
 }

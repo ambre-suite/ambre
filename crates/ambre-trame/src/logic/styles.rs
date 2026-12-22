@@ -7,6 +7,7 @@
 
 use super::*;
 use ambre_client_core::{Grouping, NumberForms};
+use ambre_core::CellEdges;
 use ambre_core::Flag as _;
 use ambre_core::id::{Id, Sheet};
 use serde::{Deserialize, Serialize};
@@ -178,49 +179,25 @@ impl TrameState {
             if patch.format.is_some() {
                 style.currency = currency.clone();
             }
-            // Resolve the selection-level border edit into this cell's edges.
-            // Merge-aware: a master's perimeter follows its full span, and
-            // interior edges fall between adjacent selected cells. Every
-            // preset is additive (touches only its own edges) except `None`,
-            // which clears all four.
+            // Resolve the selection-level border edit into this cell's edges,
+            // through the one resolver Prose calls too (`CHROME-637`). A
+            // master's perimeter follows its full span (`CHROME-645`).
             if let Some(edit) = patch.border {
                 let end = self.merges.get(&cell).copied().unwrap_or(cell);
-                let (first, last) = (bounds.top_left, bounds.bottom_right);
-                // Perimeter membership within the selection rectangle.
-                let top_p = cell.row == first.row;
-                let bottom_p = end.row == last.row;
-                let left_p = cell.col == first.col;
-                let right_p = end.col == last.col;
-                // Interior membership (edge shared with an adjacent cell).
-                let top_i = cell.row > first.row;
-                let bottom_i = end.row < last.row;
-                let left_i = cell.col > first.col;
-                let right_i = end.col < last.col;
-                // Targeted edges in [top, right, bottom, left] order.
-                let targeted = match edit.preset {
-                    BorderPreset::None => [true; 4],
-                    BorderPreset::All => [true; 4],
-                    BorderPreset::Outline => [top_p, right_p, bottom_p, left_p],
-                    BorderPreset::Inner => [top_i, right_i, bottom_i, left_i],
-                    BorderPreset::InnerHorizontal => [top_i, false, bottom_i, false],
-                    BorderPreset::InnerVertical => [false, right_i, false, left_i],
-                    BorderPreset::Top => [top_p, false, false, false],
-                    BorderPreset::Bottom => [false, false, bottom_p, false],
-                    BorderPreset::Left => [false, false, false, left_p],
-                    BorderPreset::Right => [false, right_p, false, false],
-                };
-                let new_edge = (edit.preset != BorderPreset::None).then_some(CellBorder {
-                    style: edit.style,
-                    color: edit.color,
-                });
+                let reached = ambre_bus::app::grid::preset_edges(
+                    edit.preset,
+                    bounds,
+                    CellRect::spanning(cell, end),
+                );
+                let new_edge = (edit.preset != BorderPreset::None).then_some(edit.pen);
                 let slots = [
-                    &mut style.borders.top,
-                    &mut style.borders.right,
-                    &mut style.borders.bottom,
-                    &mut style.borders.left,
+                    (&mut style.borders.top, CellEdges::TOP),
+                    (&mut style.borders.right, CellEdges::RIGHT),
+                    (&mut style.borders.bottom, CellEdges::BOTTOM),
+                    (&mut style.borders.left, CellEdges::LEFT),
                 ];
-                for (slot, &hit) in slots.into_iter().zip(targeted.iter()) {
-                    if hit {
+                for (slot, edge) in slots {
+                    if reached.contains(edge) {
                         *slot = new_edge;
                     }
                 }
@@ -263,7 +240,7 @@ impl TrameState {
     }
 
     /// Whether the cell at `at` computes to a number, before its format
-    /// renders it. The one test behind `HAlign::Auto`, for the grid and the
+    /// renders it. The one test behind `CellHAlign::Auto`, for the grid and the
     /// toolbar alike (`TRAME-UI-093`, `TRAME-UI-094`, `TRAME-186`).
     pub(super) fn cell_is_numeric(&self, at: CellPos) -> bool {
         matches!(
@@ -274,7 +251,7 @@ impl TrameState {
 
     /// The master of the merged block covering `cell`, or `cell` itself when no
     /// block covers it.
-    fn merge_master(&self, cell: CellPos) -> CellPos {
+    pub(super) fn merge_master(&self, cell: CellPos) -> CellPos {
         if !self.covered.contains(&cell) {
             return cell;
         }
@@ -302,6 +279,7 @@ impl TrameState {
             ),
             // The test the viewport pack hands the renderer (`TRAME-UI-094`).
             numeric: CellValueKind::from_bool(self.cell_is_numeric(shown)),
+            link: self.cell_link(shown).map(Box::new),
         }
     }
 

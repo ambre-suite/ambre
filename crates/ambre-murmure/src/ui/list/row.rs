@@ -204,7 +204,7 @@ impl CallCard {
 }
 
 /// What the `Join` button of a call card reads (`MURMURE-745`).
-pub const CALL_JOIN: ambre_commands::TitleWords = ambre_commands::words!("Join", "Rejoindre");
+pub const CALL_JOIN: ambre_commands::TitleWords = ambre_commands::words!("Join");
 
 /// The words of a face for `who`, named by `name`.
 fn face(who: Id<User>, name: &str) -> Face {
@@ -250,7 +250,7 @@ fn call_words(view: &CallView, name: &impl Fn(Id<User>) -> String) -> String {
         Some(CallMembers::Live(_)) => format!(
             "{}: {}",
             ambre_commands::shown(&CALL_LIVE),
-            ambre_commands::tr!("nobody yet", "personne pour l'instant")
+            ambre_commands::tr!("nobody yet")
         ),
         Some(CallMembers::Gone) | None => ambre_commands::shown(&CALL_LIVE).to_owned(),
     }
@@ -258,10 +258,7 @@ fn call_words(view: &CallView, name: &impl Fn(Id<User>) -> String) -> String {
 
 /// How many replies a thread holds, in words: `1 reply`, `4 replies`.
 pub fn reply_count(replies: Count<crate::message::Replies>) -> String {
-    match replies.get() {
-        1 => ambre_commands::tr!("1 reply", "1 r\u{e9}ponse").to_owned(),
-        n => ambre_commands::trf!("{} replies", "{} r\u{e9}ponses", n),
-    }
+    ambre_commands::trn!("{count} reply", "{count} replies", replies.get())
 }
 
 /// The words of the root of a thread at the head of its pane: its header,
@@ -332,11 +329,7 @@ impl<'a> Row<'a> {
         let mut edited = None;
         let (body, ink, marks) = match message.notice {
             Some(Notice::MemberAdded { member }) => {
-                let body = ambre_commands::trf!(
-                    "{} joined the conversation",
-                    "{} a rejoint la conversation",
-                    name(member)
-                );
+                let body = ambre_commands::trf!("{} joined the conversation", name(member));
                 (body, BodyInk::Muted, Vec::new())
             }
             None if message.deleted == Deletion::Deleted => (
@@ -358,7 +351,7 @@ impl<'a> Row<'a> {
                 mentions = mention_bytes(message, &bytes, &name_of);
                 if message.edited == Revision::Edited {
                     let start = body.len().saturating_add(1);
-                    body = format!("{body} {EDITED}");
+                    body = format!("{body} {}", ambre_commands::shown(&EDITED));
                     edited = Some(Span::<Byte>::from_usize_range(start..body.len()));
                 }
                 (body, BodyInk::Plain, marks)
@@ -417,7 +410,6 @@ impl<'a> Row<'a> {
                     },
                     started: ambre_commands::trf!(
                         "Started by {} \u{b7} {}",
-                        "Lanc\u{e9} par {} \u{b7} {}",
                         first_name(&name(message.author)),
                         time_of(message.ts)
                     ),
@@ -465,11 +457,19 @@ impl<'a> Row<'a> {
         };
         if !words.reactions.is_empty() {
             let chips: Vec<String> = words.reactions.iter().map(chip_label).collect();
-            heard = format!("{heard}. Reactions: {}", chips.join(", "));
+            heard = ambre_commands::trf!(
+                "{heard}. Reactions: {chips}",
+                heard = heard,
+                chips = chips.join(", ")
+            );
         }
         if !words.files.is_empty() {
             let files: Vec<String> = words.files.iter().map(file_label).collect();
-            heard = format!("{heard}. Files: {}", files.join(", "));
+            heard = ambre_commands::trf!(
+                "{heard}. Files: {files}",
+                heard = heard,
+                files = files.join(", ")
+            );
         }
         heard
     }
@@ -495,17 +495,8 @@ pub fn file_label(file: &Attachment) -> String {
 /// the channel, so it names no failure and no remedy (`MURMURE-219`).
 fn band_words(band: &Band, time_of: impl Fn(Instant<Authored>) -> String) -> RowWords {
     let span = match band.to {
-        Some(to) => ambre_commands::trf!(
-            "Messages from {} to {}",
-            "Messages de {} \u{e0} {}",
-            time_of(band.from),
-            time_of(to)
-        ),
-        None => ambre_commands::trf!(
-            "Messages since {}",
-            "Messages depuis {}",
-            time_of(band.from)
-        ),
+        Some(to) => ambre_commands::trf!("Messages from {} to {}", time_of(band.from), time_of(to)),
+        None => ambre_commands::trf!("Messages since {}", time_of(band.from)),
     };
     let body = match band.cause {
         Unreadable::KeyNotReceived => format!(
@@ -520,7 +511,6 @@ fn band_words(band: &Band, time_of: impl Fn(Instant<Authored>) -> String) -> Row
         ),
         Unreadable::BeforeHistoryBoundary => ambre_commands::trf!(
             "The history before {} was not shared with you.",
-            "L'historique ant\u{e9}rieur \u{e0} {} n'a pas \u{e9}t\u{e9} partag\u{e9} avec vous.",
             time_of(band.to.unwrap_or(band.from))
         ),
     };

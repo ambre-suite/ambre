@@ -6,7 +6,7 @@
 // are `Copy` signal bundles that may live inside the `<Router>` subtree.
 // ============================================================================
 
-use crate::message::{BorderStyle, CellFormat, HAlign, TrameEvent, VAlign};
+use crate::message::{BorderLine, CellFormat, CellHAlign, CellVAlign, TrameEvent};
 use ambre_bus::{Embed, UiEvent};
 use ambre_chrome::{Availability, CommandStates};
 use ambre_core::Rgb;
@@ -98,10 +98,10 @@ pub struct StyleState {
     pub underline: RwSignal<ambre_core::Underline>,
     pub strikethrough: RwSignal<ambre_core::Strikethrough>,
     pub wrap: RwSignal<ambre_core::Wrapping>,
-    pub h_align: RwSignal<HAlign>,
-    pub v_align: RwSignal<VAlign>,
+    pub h_align: RwSignal<CellHAlign>,
+    pub v_align: RwSignal<CellVAlign>,
     /// What the active cell's value is. Lets the alignment control resolve
-    /// [`HAlign::Auto`] the way the renderer does (numbers right, text left)
+    /// [`CellHAlign::Auto`] the way the renderer does (numbers right, text left)
     /// so an `Auto` cell shows its de-facto alignment.
     pub numeric: RwSignal<crate::message::CellValueKind>,
     pub format: RwSignal<CellFormat>,
@@ -111,7 +111,7 @@ pub struct StyleState {
     /// Borders popover picker state: the stroke style and colour the next preset
     /// click applies. Seeded (best-effort) from the active cell's first present
     /// edge so reopening the popover shows the cell's current pen.
-    pub border_line: RwSignal<BorderStyle>,
+    pub border_line: RwSignal<BorderLine>,
     pub border_color: RwSignal<Option<Rgb>>,
     pub fg: RwSignal<Option<Rgb>>,
     pub bg: RwSignal<Option<Rgb>>,
@@ -123,6 +123,9 @@ pub struct StyleState {
     /// The symbol of the workbook's currency, which the format list names
     /// beside `Currency` (`CHROME-381`).
     pub currency: RwSignal<&'static str>,
+    /// The link the active cell stores, which the link field of the panel
+    /// shows (`TRAME-UI-227`).
+    pub link: RwSignal<Option<ambre_core::LinkUrl>>,
 }
 
 impl Default for StyleState {
@@ -140,12 +143,12 @@ impl StyleState {
             underline: RwSignal::new(ambre_core::Underline::Plain),
             strikethrough: RwSignal::new(ambre_core::Strikethrough::Plain),
             wrap: RwSignal::new(ambre_core::Wrapping::Overflow),
-            h_align: RwSignal::new(HAlign::Auto),
-            v_align: RwSignal::new(VAlign::Bottom),
+            h_align: RwSignal::new(CellHAlign::Auto),
+            v_align: RwSignal::new(CellVAlign::Bottom),
             numeric: RwSignal::new(crate::message::CellValueKind::Text),
             format: RwSignal::new(CellFormat::General),
             grouping: RwSignal::new(None),
-            border_line: RwSignal::new(BorderStyle::Solid),
+            border_line: RwSignal::new(BorderLine::Solid),
             border_color: RwSignal::new(None),
             fg: RwSignal::new(None),
             bg: RwSignal::new(None),
@@ -153,6 +156,7 @@ impl StyleState {
             size: RwSignal::new(None),
             merged: RwSignal::new(crate::message::Merge::default()),
             currency: RwSignal::new(ambre_client_core::EURO),
+            link: RwSignal::new(None),
         }
     }
 }
@@ -173,8 +177,10 @@ pub fn apply_style_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         italic,
         merged,
         numeric,
+        link,
     }) = ev.viewport_event()
     {
+        s.link.set(link.as_deref().cloned());
         s.bold.set(*bold);
         s.italic.set(*italic);
         s.merged.set(*merged);

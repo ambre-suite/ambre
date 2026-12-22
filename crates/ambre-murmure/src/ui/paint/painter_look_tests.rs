@@ -391,12 +391,15 @@ fn the_edit_marker_paints_in_an_ink_no_body_takes() {
     edited.edited = crate::message::Revision::Edited;
     assert_eq!(
         muted(edited),
-        plain_body + crate::ui::list::EDITED.chars().count()
+        plain_body
+            + ambre_commands::shown(&crate::ui::list::EDITED)
+                .chars()
+                .count()
     );
     let faked = message(
         author,
         Instant::<Authored>::new(0),
-        &format!("fixed {}", crate::ui::list::EDITED),
+        &format!("fixed {}", ambre_commands::shown(&crate::ui::list::EDITED)),
     );
     assert_eq!(muted(faked), plain_body, "a body takes no muted ink");
 }

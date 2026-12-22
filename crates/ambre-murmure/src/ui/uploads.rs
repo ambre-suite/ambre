@@ -59,9 +59,13 @@ pub fn size_label(size: Count<Octets>) -> String {
     let kilobytes = size.get().div_ceil(KB.get());
     let rounded = Count::<Octets>::new(kilobytes.saturating_mul(KB.get()));
     match size {
-        size if size < KB => format!("{} B", size.get()),
-        _ if rounded < MB => format!("{kilobytes} KB"),
-        size => format!("{:.1} MB", size.get() as f64 / MB.get() as f64),
+        size if size < KB => ambre_commands::trf!("{bytes} B", bytes = size.get()),
+        _ if rounded < MB => ambre_commands::trf!("{kilobytes} KB", kilobytes = kilobytes),
+        size => ambre_commands::trf!(
+            "{megabytes} MB",
+            megabytes = format!("{:.1}", size.get() as f64 / MB.get() as f64)
+                .replace('.', ambre_commands::tr!(ctxt = "decimal mark", "."))
+        ),
     }
 }
 

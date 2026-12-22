@@ -110,6 +110,9 @@ pub struct SelectionValues {
     /// The numberings the document already draws: the style of the number
     /// and the text around it.
     pub used_numberings: Vec<(super::OrderedStyle, super::ListMarker)>,
+    /// The drop cap of the selected paragraphs, `None` for none
+    /// (`PROSE-UI-450`).
+    pub drop_cap: ambre_commands::Reading<Option<super::DropCap>>,
 }
 
 /// A paragraph style of the document, as the paragraph style list offers
@@ -160,6 +163,7 @@ impl Default for SelectionValues {
             list_marker: Uniform(None),
             used_bullets: Vec::new(),
             used_numberings: Vec::new(),
+            drop_cap: Uniform(None),
         }
     }
 }

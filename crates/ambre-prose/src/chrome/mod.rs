@@ -2,6 +2,8 @@
 //! (`PROSE-UI-050`, `PROSE-UI-052`). It renders what the Prose view published
 //! and hands every action back to it: the DOM holds no command channel.
 
+/// The sections of a table in the context panel: Cell, Rows and columns, Table.
+mod cell_bar;
 /// The command handler: what each command id of the page means.
 mod handler;
 /// The context menu of the page, built for the shell to render.
@@ -10,6 +12,8 @@ mod menu;
 mod notify;
 /// The sections of the context panel the page writes.
 mod panel;
+/// The choices of the drop cap field of the context panel.
+mod panel_drop_cap;
 /// The Format source section of the context panel.
 mod panel_format_source;
 /// The lengths the context panel's fields take, in centimetres or inches.
@@ -20,20 +24,21 @@ mod panel_markers;
 mod panel_style_edit;
 /// The Style and the Styles sections of the context panel.
 mod panel_styles;
+mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;
+pub use cell_bar::{quick_entries, quick_focus};
 pub use handler::ProseHandler;
-pub use menu::{MenuSelection, context_entries};
+pub use menu::{MenuSelection, cell_entries, context_entries};
 pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;
 /// The signals the chrome and the shell share with the view.
 mod signals;
 pub use signals::{History, LinkHover, ProseSignals};
-/// The comment panel and the suggestion and spelling popovers.
+/// The comment panel and the suggestion popover.
 mod annotations;
 pub use annotations::{ProseCommentsPanel, ProseCommentsPanelProps};
-pub use annotations::{ProseSpellingPopover, ProseSpellingPopoverProps};
 pub use annotations::{ProseSuggestionPopover, ProseSuggestionPopoverProps};
 /// The format bar, the mode chip, and the glyph of each command.
 mod format_bar;
@@ -50,3 +55,9 @@ pub use ruler::{ProseRuler, ProseRulerProps};
 /// The scroll bar over the right edge of the canvas.
 mod scroll_bar;
 pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};
+/// The label that names the page in view, at the bottom right of the canvas.
+mod page_label;
+pub use page_label::{ProsePageLabel, ProsePageLabelProps};
+
+mod table_picker;
+pub use table_picker::{ProseTablePicker, ProseTablePickerProps, table_entry};

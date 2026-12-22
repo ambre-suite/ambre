@@ -11,7 +11,9 @@ use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
-use super::table::{CellBorder, VAlign};
+use super::table::{
+    CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TablePlace, VAlign,
+};
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::{CodeLang, HeadingLevel, MarkKey};
@@ -19,6 +21,7 @@ use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{self, Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
+use ambre_core::{BorderPen, BorderPreset};
 
 // =============================================================================
 // Commands -- the content plane, UI thread -> Logic thread
@@ -195,10 +198,13 @@ pub enum ProseCommand {
     },
     /// Two grid positions in either order. The handler resolves them to two
     /// block ids before it writes (`PROSE-FEAT-241`).
+    /// `mode` picks one region over the rectangle, one per row or one per
+    /// column (`PROSE-FEAT-408`, `PROSE-FEAT-409`).
     MergeTableCells {
         table_id: BlockId,
         start: CellPos,
         end: CellPos,
+        mode: MergeMode,
     },
     UnmergeTableCell {
         cell_id: BlockId,
@@ -210,6 +216,93 @@ pub enum ProseCommand {
         valign: Option<VAlign>,
         border: Option<CellBorder>,
         padding: Option<PrintLength<Pt>>,
+    },
+    /// A border preset over the rectangle between two cells, drawn with
+    /// `pen` on each edge the shared resolver names (`PROSE-FEAT-399`).
+    DrawTableBorders {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        preset: BorderPreset,
+        pen: BorderPen,
+    },
+    /// One format of the cell section over the rectangle between two cells
+    /// (`PROSE-FEAT-395`, `PROSE-FEAT-396`).
+    FormatTableCells {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        format: CellFormat,
+    },
+    /// One row for each row the rectangle spans, above or below it, or one
+    /// column for each column, left or right (`PROSE-FEAT-412`,
+    /// `PROSE-FEAT-413`).
+    InsertTableLines {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        side: LineSide,
+    },
+    /// Every row or every column the rectangle spans, in one commit
+    /// (`PROSE-FEAT-414`, `PROSE-FEAT-415`).
+    DeleteTableLines {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        axis: LineAxis,
+    },
+    /// A table of the size the picker hands, after a block: it fills the text
+    /// column and takes the caret (`PROSE-FEAT-437` to `PROSE-FEAT-440`).
+    PickTable {
+        after_id: BlockId,
+        rows: Len<Row>,
+        cols: Len<Col>,
+    },
+    /// The table and every block under it (`PROSE-FEAT-424`).
+    DeleteTable {
+        table_id: BlockId,
+    },
+    /// One empty paragraph in each cell of the rectangle
+    /// (`PROSE-FEAT-427`).
+    ClearTableCells {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+    },
+    /// The width of each column from `first` to `last` (`PROSE-FEAT-402`,
+    /// `PROSE-FEAT-405`).
+    SizeTableCols {
+        table_id: BlockId,
+        first: Pos<Col>,
+        last: Pos<Col>,
+        size: ColSize,
+    },
+    /// The height each row from `first` to `last` keeps at least
+    /// (`PROSE-FEAT-403`, `PROSE-FEAT-404`).
+    ResizeTableRows {
+        table_id: BlockId,
+        first: Pos<Row>,
+        last: Pos<Row>,
+        height: PrintLength<Pt>,
+    },
+    /// Scale every column so the table is `width` wide, each keeping its
+    /// share. `None` fills the text column (`PROSE-FEAT-419`,
+    /// `PROSE-FEAT-420`).
+    SetTableWidth {
+        table_id: BlockId,
+        width: Option<PrintLength<Pt>>,
+    },
+    /// Where the table sits in the text column (`PROSE-FEAT-421`).
+    SetTablePlace {
+        table_id: BlockId,
+        place: TablePlace,
+    },
+    /// Repeat header rows over a selection whose last row is `through`. It
+    /// marks the rows from the first to it (`PROSE-FEAT-416`). Over a header
+    /// row it marks none (`PROSE-FEAT-417`).
+    RepeatHeaderRows {
+        table_id: BlockId,
+        through: Pos<Row>,
     },
     /// Tab and Shift-Tab: the next or the previous stop in reading order.
     /// Past the last cell, a row is appended (`PROSE-FEAT-251`).
@@ -425,6 +518,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         style: ParagraphStyle,
     },
+    /// Write the drop cap fields `edit` names on every block a selection
+    /// covers, in one commit (`PROSE-FEAT-382`).
+    SetSelectionDropCap {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        edit: crate::message::DropCapEdit,
+    },
     /// Make every block a selection covers a body paragraph, a heading, a
     /// quote or a list item, in one commit (`PROSE-UI-189`).
     SetSelectionKind {
@@ -561,6 +661,14 @@ pub enum ProseCommand {
     /// Stop underlining the word at `range` for this reader, for the session.
     /// It writes nothing (`PROSE-FEAT-108`).
     IgnoreSpelling {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
+    /// Add the misspelled word at `range` to the reader's personal
+    /// dictionary. The Logic thread writes it into the reader's settings,
+    /// and the document receives nothing (`PROSE-FEAT-043`,
+    /// `PROSE-FEAT-108`).
+    AddToDictionary {
         block_id: BlockId,
         range: Span<DocChar>,
     },

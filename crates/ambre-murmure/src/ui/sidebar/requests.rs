@@ -118,11 +118,7 @@ impl super::Sidebar {
 /// The words of a request row: who asks (`MURMURE-901`).
 #[must_use]
 pub fn request_title(from: &Validated<DisplayName>) -> String {
-    ambre_commands::trf!(
-        "{} wants to message you",
-        "{} souhaite vous \u{e9}crire",
-        from.as_str()
-    )
+    ambre_commands::trf!("{} wants to message you", from.as_str())
 }
 
 /// The words a direct message shows for the members who have not answered
@@ -137,11 +133,7 @@ pub fn awaiting_title(names: &[Validated<DisplayName>]) -> Option<String> {
         .map(Validated::as_str)
         .collect::<Vec<_>>()
         .join(", ");
-    Some(ambre_commands::trf!(
-        "Waiting for {}",
-        "En attente de {}",
-        names
-    ))
+    Some(ambre_commands::trf!("Waiting for {}", names))
 }
 
 /// The unit tests of the request rows.

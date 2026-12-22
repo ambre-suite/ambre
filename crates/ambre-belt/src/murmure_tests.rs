@@ -5,6 +5,10 @@ use serde_json::{Value, json};
 use crate::page::{BOOT, Page, STEP, drag};
 use crate::relay::Relay;
 
+/// The audio-only switch of a call, in the browser.
+#[path = "murmure_audio_only_tests.rs"]
+mod audio_only;
+
 /// The WebDriver codes of the keys these tests press.
 pub(crate) const ENTER: &str = "\u{E007}";
 pub(crate) const UP: &str = "\u{E013}";

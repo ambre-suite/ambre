@@ -35,6 +35,13 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
         board_zoom,
         quick,
     } = p;
+    // The quick sheet of Prose rises over a selection of cells alone: a
+    // caret keeps the text bar.
+    let quick_focus = if kind == DocType::Prose {
+        ambre_prose::chrome::quick_focus(prose)
+    } else {
+        selection
+    };
     let (run, pinch, focus) = match kind {
         DocType::Toile => (
             toile_chrome::creation_run(tool, Some(on_command)),
@@ -74,7 +81,7 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
             />
             {quick.map(|entries| view! {
                 <ambre_chrome::QuickSheet
-                    focus=selection
+                    focus=quick_focus
                     panel=sheet
                     content=content
                     entries=entries

@@ -7,13 +7,16 @@
 
 #[cfg(test)]
 use ambre_client_core::SettingsSection;
+use ambre_client_core::channel_settings::catalogue as channels;
+use ambre_client_core::dictionary::DictionaryEntry;
 use ambre_client_core::settings::catalogue;
 use ambre_client_core::{
-    BootHint, Setting, SettingChange, SettingValue, SettingWord, UserSettings,
+    BootHint, ChannelPrefs, ChannelSetting, ChannelValue, Setting, SettingChange, SettingValue,
+    SettingWord, UserSettings,
 };
 use ambre_core::authorship::PeerEntry;
 use ambre_core::crdt::CrdtName as _;
-use ambre_core::id::{Document, Id, User};
+use ambre_core::id::{Channel, Document, Id, User};
 use ambre_core::{
     DeltaBytes, FixedBytes, Instant, LinkState, Ms, PageLoad, Payload, PeerId, SessionNonce,
     SnapshotBytes, TimeSpan,
@@ -234,6 +237,63 @@ impl SettingsDoc {
         Ok(())
     }
 
+    /// Writes the entry of `channel` in one channel family, in its own
+    /// section alone (`SETTINGS-013`, `SETTINGS-068`).
+    ///
+    /// # Errors
+    /// [`SettingsRefusal::Foreign`], as [`SettingsDoc::write`].
+    pub fn write_channel<V: ChannelValue>(
+        &mut self,
+        setting: ChannelSetting<V>,
+        channel: Id<Channel>,
+        value: &V,
+    ) -> Result<(), SettingsRefusal> {
+        if self.kind() != SettingsKind::Settings {
+            return Err(SettingsRefusal::Foreign);
+        }
+        self.doc
+            .get_map(setting.section().word())
+            .insert(setting.key(channel).as_str(), value.to_word().as_str())
+            .map_err(|_| SettingsRefusal::Foreign)?;
+        Ok(())
+    }
+
+    /// The entries of one channel family: each channel with a word this
+    /// release knows. An unknown word reads as unset, and stays stored
+    /// (`SETTINGS-021`, `SETTINGS-038`).
+    fn read_channels<V: ChannelValue>(&self, setting: ChannelSetting<V>) -> Vec<(Id<Channel>, V)> {
+        let mut entries = Vec::new();
+        if self.kind() != SettingsKind::Settings {
+            return entries;
+        }
+        self.doc
+            .get_map(setting.section().word())
+            .for_each(|key, value| {
+                let (Some(channel), loro::ValueOrContainer::Value(LoroValue::String(word))) =
+                    (setting.channel_of(key), value)
+                else {
+                    return;
+                };
+                if let Some(value) = V::from_word(&SettingWord::new(word.as_str())) {
+                    entries.push((channel, value));
+                }
+            });
+        entries
+    }
+
+    /// The level and the visibility of every channel the document holds.
+    #[must_use]
+    pub fn channel_prefs(&self) -> ChannelPrefs {
+        let mut prefs = ChannelPrefs::default();
+        for (channel, level) in self.read_channels(channels::CHANNEL_LEVEL) {
+            prefs.set_level(channel, level);
+        }
+        for (channel, visibility) in self.read_channels(channels::CHANNEL_VISIBILITY) {
+            prefs.set_visibility(channel, visibility);
+        }
+        prefs
+    }
+
     /// The writes since the last flush, as one delta, or `None` when none
     /// waits. Writes made between two flushes leave together, so a burst of
     /// changes is one delta (`SETTINGS-036`).
@@ -274,6 +334,10 @@ impl SettingsDoc {
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
             prose_ruler: self.read(catalogue::PROSE_RULER),
             sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
+            toile_snap: self.read(catalogue::TOILE_SNAP),
+            dictionary: self.dictionary(),
+            murmure_channels: self.channel_prefs(),
+            prose_marks: self.read(catalogue::PROSE_MARKS),
         }
     }
 
@@ -297,6 +361,18 @@ impl SettingsDoc {
                 self.write(catalogue::NUMBER_CONVENTION, convention)
             }
             SettingChange::ProseRuler(ruler) => self.write(catalogue::PROSE_RULER, ruler),
+            SettingChange::ToileSnap(snap) => self.write(catalogue::TOILE_SNAP, snap),
+            SettingChange::DictionaryAdd(word) => self.add_word(word),
+            SettingChange::DictionaryRemove(word) => {
+                self.write_word(word, DictionaryEntry::Removed)
+            }
+            SettingChange::ChannelLevel(channel, level) => {
+                self.write_channel(channels::CHANNEL_LEVEL, *channel, level)
+            }
+            SettingChange::ChannelVisibility(channel, visibility) => {
+                self.write_channel(channels::CHANNEL_VISIBILITY, *channel, visibility)
+            }
+            SettingChange::ProseMarks(marks) => self.write(catalogue::PROSE_MARKS, marks),
         }
     }
 
@@ -431,6 +507,15 @@ impl HeldChanges {
 fn same_setting(a: &SettingChange, b: &SettingChange) -> bool {
     match (a, b) {
         (SettingChange::PanelFold(left, _), SettingChange::PanelFold(right, _)) => left == right,
+        // One entry per word: an add and a removal of one word change it.
+        (
+            SettingChange::DictionaryAdd(left) | SettingChange::DictionaryRemove(left),
+            SettingChange::DictionaryAdd(right) | SettingChange::DictionaryRemove(right),
+        ) => left == right,
+        (SettingChange::ChannelLevel(left, _), SettingChange::ChannelLevel(right, _))
+        | (SettingChange::ChannelVisibility(left, _), SettingChange::ChannelVisibility(right, _)) => {
+            left == right
+        }
         _ => std::mem::discriminant(a) == std::mem::discriminant(b),
     }
 }
@@ -704,8 +789,26 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
         SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
         SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
         SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
+        SettingChange::ToileSnap(snap) => settings.toile_snap = *snap,
+        SettingChange::DictionaryAdd(word) => {
+            let _ = settings.dictionary.insert(word.clone());
+        }
+        SettingChange::DictionaryRemove(word) => settings.dictionary.remove(word),
+        SettingChange::ChannelLevel(channel, level) => {
+            settings.murmure_channels.set_level(*channel, *level);
+        }
+        SettingChange::ChannelVisibility(channel, visibility) => {
+            settings
+                .murmure_channels
+                .set_visibility(*channel, *visibility);
+        }
+        SettingChange::ProseMarks(marks) => settings.prose_marks = *marks,
     }
 }
+
+/// The personal dictionary in the settings document.
+#[path = "settings_dictionary.rs"]
+mod dictionary_entries;
 
 /// The unit tests of this module.
 #[cfg(test)]

@@ -129,8 +129,8 @@ pub fn SortDialog(
             view! {
                 <div class="ambre-sort-dialog">
                     <div class="ambre-sort-title">
-                        <span class="ambre-sort-heading">"Sort range"</span>
-                        <button class="ambre-sort-close" aria-label="Close" on:click=move |_| close()>
+                        <span class="ambre-sort-heading">{ambre_commands::tr!("Sort range")}</span>
+                        <button class="ambre-sort-close" aria-label=ambre_commands::tr!("Close") on:click=move |_| close()>
                             <Icon icon=icondata::LuX />
                         </button>
                     </div>
@@ -141,7 +141,7 @@ pub fn SortDialog(
                             prop:checked=move || has_header.get()
                             on:change=move |ev| has_header.set(event_target_checked(&ev))
                         />
-                        <span>{ambre_commands::tr!("Data has header row", "Les donn\u{e9}es ont une ligne d'en-t\u{ea}te")}</span>
+                        <span>{ambre_commands::tr!("Data has header row")}</span>
                     </label>
 
                     <div class="ambre-sort-levels">
@@ -149,7 +149,7 @@ pub fn SortDialog(
                             view! {
                                 <div class="ambre-sort-level">
                                     <span class="ambre-sort-rank">
-                                        {if i == 0 { "Sort by" } else { "then by" }}
+                                        {if i == 0 { ambre_commands::tr!("Sort by") } else { ambre_commands::tr!("then by") }}
                                     </span>
                                     <select
                                         class="ambre-sort-col"
@@ -162,7 +162,7 @@ pub fn SortDialog(
                                     >
                                         {cols.get_value().into_iter().map(|(rel, label)| view! {
                                             <option value=rel.get().to_string() selected=rel == key.col>
-                                                {ambre_commands::trf!("Column {label}", "Colonne {label}")}
+                                                {ambre_commands::trf!("Column {label}", label = label)}
                                             </option>
                                         }).collect::<Vec<_>>()}
                                     </select>
@@ -179,12 +179,12 @@ pub fn SortDialog(
                                             });
                                         }
                                     >
-                                        <option value="asc" selected=key.order == SortOrder::Ascending>"Ascending"</option>
-                                        <option value="desc" selected=key.order == SortOrder::Descending>"Descending"</option>
+                                        <option value="asc" selected=key.order == SortOrder::Ascending>{ambre_commands::tr!("Ascending")}</option>
+                                        <option value="desc" selected=key.order == SortOrder::Descending>{ambre_commands::tr!("Descending")}</option>
                                     </select>
                                     <button
                                         class="ambre-sort-remove"
-                                        aria-label=ambre_commands::tr!("Remove sort level", "Retirer le niveau de tri")
+                                        aria-label=ambre_commands::tr!("Remove sort level")
                                         // Keep at least one level.
                                         prop:disabled=move || levels.with(|ls| ls.len() <= 1)
                                         on:click=move |_| levels.update(|ls| {
@@ -212,11 +212,11 @@ pub fn SortDialog(
                             })
                         >
                             <Icon icon=icondata::LuPlus />
-                            <span>{ambre_commands::tr!("Add sort level", "Ajouter un niveau de tri")}</span>
+                            <span>{ambre_commands::tr!("Add sort level")}</span>
                         </button>
                         <span class="ambre-sort-spacer"></span>
-                        <button class="ambre-sort-cancel" on:click=move |_| close()>"Cancel"</button>
-                        <button class="ambre-sort-apply" on:click=move |_| apply()>"Sort"</button>
+                        <button class="ambre-sort-cancel" on:click=move |_| close()>{ambre_commands::tr!("Cancel")}</button>
+                        <button class="ambre-sort-apply" on:click=move |_| apply()>{ambre_commands::tr!("Sort")}</button>
                     </div>
                 </div>
             }
@@ -227,7 +227,7 @@ pub fn SortDialog(
         <ambre_chrome::Dialog
             open=open
             class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-sort-modal")}
-            label=ambre_commands::tr!("Sort range", "Trier la plage")
+            label=ambre_commands::tr!("Sort range")
             on_close=Callback::new(move |()| close())
         >
             {body}

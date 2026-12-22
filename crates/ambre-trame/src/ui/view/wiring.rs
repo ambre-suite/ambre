@@ -55,6 +55,9 @@ pub struct TrameSignals {
     /// What the shell's floating surfaces cover, as each one measures
     /// itself. A zoom to the selection reads it (`ZOOM-011`).
     pub cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// The address of a followed link, which the shell opens through the
+    /// host and clears (`TRAME-UI-217`).
+    pub followed: RwSignal<Option<ambre_core::LinkUrl>>,
 }
 
 /// The wiring of a sheet view: its channels to the Logic thread, its text

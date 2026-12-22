@@ -182,6 +182,45 @@ fn draw_cells_on_fills_each_and_counts_nonempty_text() {
     assert!(s.clips_balanced());
 }
 
+/// A cell that shows a web address draws its text underlined, and a cell
+/// that shows anything else draws none (`TRAME-UI-216`).
+#[test]
+fn a_cell_that_shows_or_stores_a_web_address_draws_underlined() {
+    let l = layout();
+    let palette = Theme::Light.palette();
+    let underlines = |text: &'static str, link: Option<&ambre_core::LinkUrl>| {
+        let (mut s, mut fc, mut tc) = harness();
+        draw_cells_on(
+            &mut s,
+            &l,
+            palette,
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            vec![(
+                at(0, 0),
+                CellContent {
+                    link,
+                    ..CellContent::plain(text)
+                },
+            )],
+            |_| true,
+        );
+        s.count(|op| matches!(op, DrawOp::StrokeLine { .. })).get()
+    };
+    assert!(underlines(" https://ambre.dev ", None) > 0);
+    assert_eq!(underlines("ambre.dev", None), 0);
+    assert_eq!(underlines("javascript:alert(1)", None), 0);
+    // A stored link draws its text underlined, and a stored address the
+    // host opens not draws it plain.
+    let web = ambre_core::LinkUrl::from("https://ambre.dev/report");
+    let mail = ambre_core::LinkUrl::from("mailto:a@b.c");
+    assert!(underlines("Q3 report", Some(&web)) > 0);
+    assert_eq!(underlines("Q3 report", Some(&mail)), 0);
+}
+
 #[test]
 fn spill_width_stops_at_first_non_empty_neighbour() {
     use super::cells::spill_width;
@@ -704,13 +743,13 @@ fn a_spill_runs_in_the_direction_of_the_alignment() {
         c.h_align = h_align;
         the_clip(&draw_one(&l, 0, 3, c))
     };
-    let left = with(crate::message::HAlign::Left);
+    let left = with(crate::message::CellHAlign::Left);
     assert_eq!(left.x0, rect.x0);
     assert!(left.x1 > rect.x1);
-    let right = with(crate::message::HAlign::Right);
+    let right = with(crate::message::CellHAlign::Right);
     assert!(right.x0 < rect.x0);
     assert_eq!(right.x1, rect.x1);
-    let center = with(crate::message::HAlign::Center);
+    let center = with(crate::message::CellHAlign::Centre);
     assert!(center.x0 < rect.x0 && center.x1 > rect.x1);
     for clip in [left, right, center] {
         assert_eq!(
@@ -792,12 +831,12 @@ fn text_taller_than_its_row_is_cut_at_the_row() {
 fn a_vertical_alignment_never_lifts_text_above_the_top() {
     // `TRAME-UI-099`: text taller than the box sits at the top for every align.
     use super::content::{TextFit, cell_v_offset};
-    use crate::message::VAlign;
+    use crate::message::CellVAlign;
     let fit = |box_h: f64, text_h: f64| TextFit {
         box_height: Px::<Surface>::new(box_h),
         text_height: Px::<Surface>::new(text_h),
     };
-    for v in [VAlign::Top, VAlign::Middle, VAlign::Bottom] {
+    for v in [CellVAlign::Top, CellVAlign::Middle, CellVAlign::Bottom] {
         assert_eq!(
             cell_v_offset(v, fit(20.0, 50.0)),
             Px::<Surface>::ZERO,
@@ -809,7 +848,7 @@ fn a_vertical_alignment_never_lifts_text_above_the_top() {
         );
     }
     assert_eq!(
-        cell_v_offset(VAlign::Bottom, fit(20.0, 10.0)),
+        cell_v_offset(CellVAlign::Bottom, fit(20.0, 10.0)),
         Px::<Surface>::new(10.0)
     );
 }
@@ -825,7 +864,7 @@ fn glyphs_scale_with_the_zoom() {
             .cell_rect(CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)))
             .y0;
         let mut c = CellContent::plain("Ag");
-        c.v_align = crate::message::VAlign::Top;
+        c.v_align = crate::message::CellVAlign::Top;
         let ops = draw_one(&l, 0, 0, c);
         let y = ops
             .iter()
@@ -865,9 +904,9 @@ fn a_fill_and_a_border_stop_at_the_cell_edge() {
             assert_eq!(*r, rect);
         }
     }
-    let edge = Some(crate::message::CellBorder {
-        style: crate::message::BorderStyle::Thick,
-        color: None,
+    let edge = Some(crate::message::BorderPen {
+        line: crate::message::BorderLine::Thick,
+        colour: None,
     });
     c.borders = crate::message::Borders {
         top: edge,

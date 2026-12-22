@@ -98,11 +98,11 @@ impl ToileView {
                 self.needs_full = true;
                 return;
             }
-            // The snap of this user, view state alone (`CHROME-149`,
-            // `TOILE-UI-434`). The board keeps its own snap.
+            // The snap of this user, a setting of the account that writes
+            // nothing to the board (`CHROME-149`, `TOILE-UI-434`). The shell
+            // reads it off the look of the board and keeps it.
             mb::SNAP => {
-                self.user_snap = self.user_snap.toggled();
-                self.machine.set_user_snap(self.user_snap);
+                self.set_snap(self.snap.toggled());
                 return;
             }
             _ => {}

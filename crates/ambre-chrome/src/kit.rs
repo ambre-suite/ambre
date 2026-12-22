@@ -41,7 +41,7 @@ fn property_label(property: &Property) -> String {
 
 /// The hint a control shows beside a mixed value.
 fn mixed_hint(mixed: bool) -> impl IntoView {
-    mixed.then(|| view! { <span class="ambre-kit-mixed">"Mixed"</span> })
+    mixed.then(|| view! { <span class="ambre-kit-mixed">{ambre_commands::tr!("Mixed")}</span> })
 }
 
 /// A label before a control, on one line of a section. With `from`, a value
@@ -499,6 +499,26 @@ impl FieldLength for Px<Board> {
     }
 }
 
+/// The size of a line of a sheet, in CSS pixels before the zoom. No floor:
+/// the owner refuses a size outside its range and says why.
+impl FieldLength for Px<ambre_core::Doc> {
+    const UNIT: &'static LengthUnit = &LengthUnit {
+        suffix: "px",
+        step: 1.0,
+        floor: None,
+        scale: 1.0,
+    };
+
+    fn to_field(self) -> f64 {
+        f64::from(self.get())
+    }
+
+    fn of_field(value: f64) -> Self {
+        // A line size is stored in `f32`; the field computes in `f64`.
+        Self::new(value as f32)
+    }
+}
+
 /// An opacity, which the field shows and reads in percent, as the mockup
 /// writes `100 %`. A typed value past either end reads as that end.
 impl FieldLength for ambre_core::Bounded<ambre_core::Opacity> {
@@ -546,12 +566,16 @@ pub fn LengthField<L: FieldLength>(
     property: &'static Property,
     #[prop(into)] value: Signal<Reading<L>>,
     on_write: Callback<L>,
+    /// Why the owner refused the last length, which the field shows.
+    #[prop(optional, into)]
+    refusal: Option<Signal<Option<String>>>,
 ) -> impl IntoView {
     length_core(
         property,
         L::UNIT,
         Signal::derive(move || value.get().uniform().map(L::to_field)),
         Callback::new(move |v: f64| on_write.run(L::of_field(v))),
+        refusal,
     )
 }
 
@@ -562,6 +586,7 @@ fn length_core(
     unit: &'static LengthUnit,
     value: Signal<Option<f64>>,
     on_write: Callback<f64>,
+    refusal: Option<Signal<Option<String>>>,
 ) -> AnyView {
     let step = Callback::new(move |s: Step| {
         if let Some(v) = value.get_untracked() {
@@ -581,6 +606,7 @@ fn length_core(
             on_step=step
             on_text=typed
             reach=Reach::Property(property.id)
+            refusal=refusal.unwrap_or_else(|| Signal::stored(None))
         />
     }
     .into_any()

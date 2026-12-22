@@ -1,4 +1,4 @@
-//! The Prose view, its wiring and its page palette.
+//! The Prose view and its wiring.
 
 use ambre_bus::{Feed, Outbox, Port, SendOutcome, UiEvent};
 use ambre_canvas::theme::{Theme, ThemeControl};
@@ -14,39 +14,17 @@ use ambre_prose::chrome::ProseSignals;
 use ambre_prose::message::BlockId;
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
 use ambre_prose::ui::input::ProseInput;
-use ambre_prose::ui::paint::{Ground, PagePalette, ThemeInks};
 use ambre_prose::ui::probe::{Answer, KeyProbe, Measure, ProbeName};
 use ambre_prose::ui::state::{ProseUiState, send_edit, send_request, status_figures};
 use leptos::prelude::*;
 use parley::{FontContext, LayoutContext};
 
 use super::download::download;
+use super::palette::page_palette;
 
-/// The page palette, read from the theme tokens (`PROSE-UI-014`).
-///
-/// The ink and the rules are the paper's, the set the print reads too, so
-/// no theme reaches them (`PROSE-UI-255`). The dark ground shows the sheet a
-/// shade darker, as the mockup does, and no print reads it (`PROSE-UI-302`).
-/// The shadow falls on the ground of the theme. The accent and the three
-/// statuses are the chrome's own, so a page and the control beside it agree.
-pub(crate) fn page_palette(theme: Theme) -> PagePalette {
-    let canvas = theme.palette();
-    let chrome = theme.chrome_palette();
-    let ground = match theme {
-        Theme::Dark => Ground::Dark,
-        Theme::Light => Ground::Light,
-    };
-    PagePalette::on_screen(
-        ThemeInks {
-            shadow: canvas.shadow,
-            accent: chrome.accent,
-            warning: chrome.warning,
-            success: chrome.success,
-            error: chrome.error,
-        },
-        ground,
-    )
-}
+/// What the panel reads of a table, and the writes of its controls.
+#[path = "view_table.rs"]
+mod table;
 
 /// Where the canvas's top-left corner sits on the page. The chrome moves the
 /// view's positions onto the page by it. A canvas pixel is a CSS pixel
@@ -85,6 +63,9 @@ pub struct ProseView {
     pub(super) text_input: TextInput,
     /// The block the last announcement named.
     announced: Option<BlockId>,
+    /// The misspelled word the caret last announced, so a move inside it
+    /// says nothing again (`PROSE-UI-469`).
+    announced_misspelling: Option<ambre_prose::ui::a11y::AnnouncedWord>,
     pub(super) fatal: bool,
     /// The five figures as the status bar slot shows them.
     figures: RwSignal<Option<ambre_prose::ui::state::StatusFigures>>,
@@ -178,6 +159,7 @@ impl ProseView {
             dirty: true,
             text_input,
             announced: None,
+            announced_misspelling: None,
             fatal: false,
             figures,
             shown: None,
@@ -230,10 +212,7 @@ impl ProseView {
                 Ok(_) => {}
                 Err(ambre_bus::conduit::TryRecvError::Empty) => break,
                 Err(ambre_bus::conduit::TryRecvError::Disconnected) => {
-                    self.signal_fatal(ambre_chrome::commands::tr!(
-                        "Logic thread disconnected",
-                        "Fil logique d\u{e9}connect\u{e9}"
-                    ));
+                    self.signal_fatal(ambre_chrome::commands::tr!("Logic thread disconnected"));
                     break;
                 }
             }
@@ -245,11 +224,14 @@ impl ProseView {
         self.take_format();
         self.take_page();
         self.take_text_write();
+        self.take_table_write();
+        self.take_table_pick();
         self.take_ruler();
         self.take_bar_jump();
         self.take_slash_pick();
         self.sync_page_breaks();
         self.sync_ruler_shown();
+        self.sync_formatting_marks();
         self.sync_zoom();
         self.publish_toolbar();
         // The input held behind a structural command goes out once the
@@ -261,12 +243,12 @@ impl ProseView {
             self.busy_pub
                 .publish(BusyLevel::from_busy(self.outbox.is_busy()));
         }
-        // The page the reader is on is the first one the canvas shows.
+        // The page the reader is on is the page in view, the one the label
+        // at the foot of the canvas names (`PROSE-FEAT-339`, `PROSE-UI-427`).
         let page = self
             .state
-            .column
-            .visible_pages(&self.state.viewport)
-            .map_or(ambre_core::index::Pos::new(0), |pages| pages.start);
+            .page_in_view()
+            .unwrap_or(ambre_core::index::Pos::new(0));
         let now = (self.state.word_count, page);
         if self.shown != Some(now) {
             self.shown = Some(now);
@@ -290,6 +272,16 @@ impl ProseView {
         let shown = self.annotations.ruler_shown.get_untracked();
         if self.state.ruler_shown != shown {
             self.state.ruler_shown = shown;
+            self.dirty = true;
+        }
+    }
+
+    /// Draw the formatting marks while the status bar toggle shows them:
+    /// view state alone, nothing is sent (`PROSE-UI-442`).
+    fn sync_formatting_marks(&mut self) {
+        let shown = self.annotations.formatting_marks.get_untracked();
+        if self.state.formatting_marks != shown {
+            self.state.formatting_marks = shown;
             self.dirty = true;
         }
     }
@@ -349,11 +341,28 @@ impl ProseView {
             return;
         };
         self.annotations.format.set(None);
+        // A pick of cells: view state alone, no command (`PROSE-FEAT-394`).
+        if self.state.pick_command(id).is_some() {
+            self.dirty = true;
+            return;
+        }
+        // The palette's table entry opens the size picker under the caret
+        // (`PROSE-UI-486`).
+        if self.state.picker_command(id).is_some() {
+            self.dirty = true;
+            return;
+        }
         // A row of the zoom menu: view state alone, no command
         // (`PROSE-UI-298`).
         if let Some(change) = self.state.view_command(id) {
             if change == ambre_prose::ui::zoom::ZoomChange::Moved {
                 self.dirty = true;
+            }
+            // The palette and the chord flip the marks in the view; the
+            // toggle of the band and the account follow it (`PROSE-UI-442`).
+            let marks = self.state.formatting_marks;
+            if self.annotations.formatting_marks.get_untracked() != marks {
+                self.annotations.formatting_marks.set(marks);
             }
             return;
         }
@@ -441,6 +450,20 @@ impl ProseView {
             .with_untracked(|shown| *shown != bar)
         {
             self.annotations.scroll_bar.set(bar);
+        }
+    }
+
+    /// Publish the label that names the page in view (`PROSE-UI-428`). It
+    /// changes on a page turn alone, so a screen reader hears each page
+    /// once (`PROSE-UI-429`).
+    fn publish_page_label(&self) {
+        let label = self.state.page_label();
+        if self
+            .annotations
+            .page_label
+            .with_untracked(|shown| *shown != label)
+        {
+            self.annotations.page_label.set(label);
         }
     }
 
@@ -544,6 +567,7 @@ impl ProseView {
         if self.annotations.caret.get_untracked() != caret {
             self.annotations.caret.set(caret);
         }
+        self.publish_table();
         // The page the layout was measured on, for the context panel
         // (`PROSE-UI-253`).
         let page = Some(self.state.shaped.layout.format);
@@ -569,6 +593,7 @@ impl ProseView {
         self.publish_slash();
         self.publish_ruler();
         self.publish_scroll_bar();
+        self.publish_page_label();
     }
 
     /// Publish where the popover goes: the hovered suggestion, else the one
@@ -583,8 +608,8 @@ impl ProseView {
         if self.annotations.hovered.get_untracked() != hovered {
             self.annotations.hovered.set(hovered);
         }
-        // The spelling popover follows the view the same way: a pick, a
-        // press elsewhere or a check that clears the word closes it.
+        // The word the page menu names follows the view the same way. A
+        // pick, a press elsewhere or a check that clears the word ends it.
         if self.annotations.spelling.get_untracked() != self.state.spelling {
             self.annotations.spelling.set(self.state.spelling.clone());
         }
@@ -614,10 +639,7 @@ impl ProseView {
             return;
         }
         if self.outbox.flush() == SendOutcome::Disconnected {
-            self.signal_fatal(ambre_chrome::commands::tr!(
-                "Logic thread disconnected",
-                "Fil logique d\u{e9}connect\u{e9}"
-            ));
+            self.signal_fatal(ambre_chrome::commands::tr!("Logic thread disconnected"));
             return;
         }
         self.busy_pub
@@ -628,17 +650,32 @@ impl ProseView {
     /// block says nothing. A block no layout carries yet is announced once one
     /// does, on a later frame.
     fn announce_caret_block(&mut self) {
+        // One live region takes one text, so a caret that enters a new block
+        // on a misspelled word hears both in one announcement.
+        let mut said: Vec<String> = Vec::new();
         let at = self.state.cursor.map(|c| c.block_id);
-        if at == self.announced {
-            return;
-        }
-        match self.state.caret_announcement() {
-            Some((block, text)) => {
-                self.text_input.announce(&text);
-                self.announced = Some(block);
+        if at != self.announced {
+            match self.state.caret_announcement() {
+                Some((block, text)) => {
+                    said.push(text);
+                    self.announced = Some(block);
+                }
+                None if at.is_none() => self.announced = None,
+                None => {}
             }
-            None if at.is_none() => self.announced = None,
-            None => {}
+        }
+        // A caret that enters a misspelled word hears it as such, after its
+        // block (`PROSE-UI-469`).
+        let misspelled = self.state.misspelling_announcement();
+        let word = misspelled.as_ref().map(|(word, _)| *word);
+        if word != self.announced_misspelling {
+            self.announced_misspelling = word;
+            if let Some((_, text)) = misspelled {
+                said.push(text);
+            }
+        }
+        if !said.is_empty() {
+            self.text_input.announce(&said.join(". "));
         }
     }
 

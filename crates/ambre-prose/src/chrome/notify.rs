@@ -63,7 +63,7 @@ pub fn offer_undo<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
         ambre_chrome::ToastKind::Info,
         crate::ui::style_list::deleted_notice(gone),
         ambre_chrome::ToastAction {
-            label: ambre_commands::tr!("Undo", "Annuler").to_owned(),
+            label: ambre_commands::tr!("Undo").to_owned(),
             run: leptos::prelude::Callback::new(move |()| {
                 signals.pick_text_write(crate::ui::panel::TextValue::RestoreStyle(stored.clone()));
             }),

@@ -155,12 +155,16 @@ pub fn convert(conversion: Conversion) -> Answer {
         #[cfg(feature = "office")]
         Conversion::WriteDocx { form, zone } => write_text(&form, &zone, |document| {
             ambre_docx::write(document)
-                .map(Payload::into_role)
+                .map(|file| (file.into_role(), ambre_docx::WordReport::default()))
                 .map_err(refusal::docx)
         }),
+        // A letter in the margin leaves as a dropped one, and the codec's
+        // report names it.
         #[cfg(feature = "office")]
         Conversion::WriteOdt { form, zone } => write_text(&form, &zone, |document| {
-            ambre_odt::write(document).map_err(refusal::odt)
+            ambre_odt::write_reported(document)
+                .map(|encoded| (encoded.file, encoded.report))
+                .map_err(refusal::odt)
         }),
         #[cfg(feature = "office")]
         Conversion::ReadXlsx { data } => read_workbook(ambre_xlsx::read(&data)),
@@ -306,13 +310,20 @@ fn write_text(
     zone: &ambre_prose_form::TimeZone,
     encode: impl FnOnce(
         &ambre_docx::WordDocument,
-    ) -> Result<Payload<ambre_client_core::FileBytes>, FileRefusal>,
+    ) -> Result<
+        (
+            Payload<ambre_client_core::FileBytes>,
+            ambre_docx::WordReport,
+        ),
+        FileRefusal,
+    >,
 ) -> Answer {
     let zone = ambre_prose_form::zone::Zone::resolve(zone).map_err(|_| FileRefusal::UnknownZone)?;
     let ir: ambre_prose_form::ProseIr =
         ambre_prose_form::decode(form).map_err(|_| FileRefusal::Request)?;
-    let (document, report) = ambre_prose_form::word_write::write(&ir, &zone);
-    let file = encode(&document)?;
+    let (document, mut report) = ambre_prose_form::word_write::write(&ir, &zone);
+    let (file, written) = encode(&document)?;
+    report.absorb(&written);
     let report = ambre_prose_form::encode(&report).map_err(|_| FileRefusal::Unwritable)?;
     Ok(Converted::Written { file, report })
 }

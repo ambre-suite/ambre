@@ -12,7 +12,7 @@ fn a_clip_survives_a_write_and_a_read() {
             ..CellStyle::default()
         };
         let mut report = Report::default();
-        let part = write(&[CellStyle::default(), style.clone()], &mut report);
+        let part = write(&[CellStyle::default(), style.clone()], &[], &mut report);
         assert_eq!(
             report
                 .count(XlsxConstruct::Clip, Outcome::Approximated)
@@ -115,4 +115,31 @@ fn a_tint_lightens_or_darkens_the_colour() {
         apply_tint(Rgb::from_bits(0x000000), 1.0),
         Rgb::from_bits(0xFFFFFF)
     );
+}
+
+/// A differential format reads its weight, its text colour
+/// and its fill. One that also sets an italic says the loss. Each writes
+/// back as it read.
+#[test]
+fn a_differential_format_reads_what_trame_draws() {
+    let highlight = Highlight {
+        fg: Some(Rgb::from_bits(0x9c_00_06)),
+        bg: Some(Rgb::from_bits(0xff_c7_ce)),
+        weight: Weight::Bold,
+    };
+    let mut report = Report::default();
+    let part = write(&[CellStyle::default()], &[highlight], &mut report);
+    let part = part.replace("<b/>", "<b/><i/>");
+    let root = crate::xml::parse_tree(part.as_bytes()).expect("the part parses");
+    let palette = Palette::new(Theme::default(), Some(&root));
+    let read = read(Some(&root), &palette, &mut report);
+    assert_eq!(
+        read.dxfs,
+        vec![(highlight, Outcome::Approximated)],
+        "{part}"
+    );
+    let plain = write(&[CellStyle::default()], &[highlight], &mut report);
+    let root = crate::xml::parse_tree(plain.as_bytes()).expect("the part parses");
+    let read = super::read(Some(&root), &palette, &mut report);
+    assert_eq!(read.dxfs, vec![(highlight, Outcome::Carried)]);
 }

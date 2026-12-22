@@ -18,12 +18,15 @@ use ambre_core::{
 };
 use serde::{Deserialize, Serialize};
 
+pub use crate::drop_cap::{DropCap, DropCapLines, DropCapPosition, MAX_DROP_CAP_DISTANCE};
+
 pub use crate::word_id::{CommentMarker, ListInstance, NoteMarker, RevisionMarker, WordId};
 pub use crate::word_style::{
     KeepLines, KeepNext, LineSpacing, ParagraphFormat, WidowControl, WordStyle, WordStyleKind,
 };
 pub use crate::word_table::{
-    CellBorder, GridSpan, RowRole, RowSplit, Table, TableCell, TableRow, TableRules, VerticalMerge,
+    CellBorder, CellEdge, GridSpan, RowRole, RowSplit, Table, TableCell, TablePlace, TableRow,
+    TableRules, VerticalMerge,
 };
 
 /// The date of a comment or a tracked change. Word writes `w:date` as the
@@ -136,6 +139,12 @@ pub struct Paragraph {
     pub tabs: Vec<TabStop>,
     /// Whether the paragraph stands in a text frame, `w:framePr`.
     pub placement: Placement,
+    /// The drop cap of the paragraph (`features/ambre-spec-prose-drop-caps.md
+    /// section 3`). In a framed paragraph it is `w:framePr/@w:dropCap`, and
+    /// the paragraph holds the letter alone, ahead of the text it starts. In
+    /// the flow, the paragraph draws its own first letter, and the Word
+    /// writer frames it ([`crate::drop_cap`]).
+    pub drop_cap: Option<DropCap>,
     pub inlines: Vec<Inline>,
 }
 

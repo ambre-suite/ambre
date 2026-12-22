@@ -205,6 +205,7 @@ impl ProseState {
                 ambre_core::Weight::Regular,
             )
             .lone_lines;
+            fold.take_drop_cap(self.drop_cap_of(&block));
             fold.take_block(
                 &self.paragraph_style_of(&block),
                 lone_lines,
@@ -566,6 +567,7 @@ struct ValueFold {
     kind: Fold<Option<crate::message::ParagraphKind>>,
     named: Fold<Option<crate::message::StyleId>>,
     list_marker: Fold<Option<crate::message::ListMarker>>,
+    drop_cap: Fold<Option<crate::message::DropCap>>,
 }
 
 impl ValueFold {
@@ -594,6 +596,7 @@ impl ValueFold {
             list_marker: self.list_marker.reading(None),
             used_bullets: Vec::new(),
             used_numberings: Vec::new(),
+            drop_cap: self.drop_cap.reading(None),
         }
     }
 }
@@ -668,6 +671,12 @@ impl MarkFold {
             .with(paragraph.indent_first.unwrap_or(PrintLength::<Pt>::ZERO));
         v.kind = std::mem::take(&mut v.kind).with(kind);
         v.list_marker = std::mem::take(&mut v.list_marker).with(paragraph.list_marker);
+    }
+
+    /// Take in the drop cap of one block of the selection (`PROSE-UI-450`).
+    fn take_drop_cap(&mut self, cap: Option<crate::message::DropCap>) {
+        let v = &mut self.values;
+        v.drop_cap = std::mem::take(&mut v.drop_cap).with(cap);
     }
 
     pub(super) fn take(&mut self, marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>) {

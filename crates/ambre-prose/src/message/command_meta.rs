@@ -105,7 +105,8 @@ impl fmt::Debug for ProseCommand {
                 table_id,
                 start,
                 end,
-            } => fields!("MergeTableCells", table_id, start, end),
+                mode,
+            } => fields!("MergeTableCells", table_id, start, end, mode),
             Self::UnmergeTableCell { cell_id } => fields!("UnmergeTableCell", cell_id),
             Self::SetCellStyle {
                 cell_id,
@@ -114,6 +115,59 @@ impl fmt::Debug for ProseCommand {
                 border,
                 padding,
             } => fields!("SetCellStyle", cell_id, bg, valign, border, padding),
+            Self::DrawTableBorders {
+                table_id,
+                start,
+                end,
+                preset,
+                pen,
+            } => fields!("DrawTableBorders", table_id, start, end, preset, pen),
+            Self::FormatTableCells {
+                table_id,
+                start,
+                end,
+                format,
+            } => fields!("FormatTableCells", table_id, start, end, format),
+            Self::InsertTableLines {
+                table_id,
+                start,
+                end,
+                side,
+            } => fields!("InsertTableLines", table_id, start, end, side),
+            Self::DeleteTableLines {
+                table_id,
+                start,
+                end,
+                axis,
+            } => fields!("DeleteTableLines", table_id, start, end, axis),
+            Self::PickTable {
+                after_id,
+                rows,
+                cols,
+            } => fields!("PickTable", after_id, rows, cols),
+            Self::DeleteTable { table_id } => fields!("DeleteTable", table_id),
+            Self::ClearTableCells {
+                table_id,
+                start,
+                end,
+            } => fields!("ClearTableCells", table_id, start, end),
+            Self::SizeTableCols {
+                table_id,
+                first,
+                last,
+                size,
+            } => fields!("SizeTableCols", table_id, first, last, size),
+            Self::ResizeTableRows {
+                table_id,
+                first,
+                last,
+                height,
+            } => fields!("ResizeTableRows", table_id, first, last, height),
+            Self::SetTableWidth { table_id, width } => fields!("SetTableWidth", table_id, width),
+            Self::SetTablePlace { table_id, place } => fields!("SetTablePlace", table_id, place),
+            Self::RepeatHeaderRows { table_id, through } => {
+                fields!("RepeatHeaderRows", table_id, through)
+            }
             Self::StepTableCell { cell_id, direction } => {
                 fields!("StepTableCell", cell_id, direction)
             }
@@ -207,6 +261,11 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 style,
             } => fields!("SetSelectionParagraph", anchor, focus, style),
+            Self::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            } => fields!("SetSelectionDropCap", anchor, focus, edit),
             Self::SetSelectionKind {
                 anchor,
                 focus,
@@ -265,6 +324,9 @@ impl fmt::Debug for ProseCommand {
                 replacement,
             } => fields!("CorrectSpelling", block_id, range, replacement),
             Self::IgnoreSpelling { block_id, range } => fields!("IgnoreSpelling", block_id, range),
+            Self::AddToDictionary { block_id, range } => {
+                fields!("AddToDictionary", block_id, range)
+            }
             Self::InsertFootnote {
                 block_id,
                 pos,
@@ -364,6 +426,18 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::MergeTableCells { .. }
             | Self::UnmergeTableCell { .. }
             | Self::SetCellStyle { .. }
+            | Self::DrawTableBorders { .. }
+            | Self::FormatTableCells { .. }
+            | Self::InsertTableLines { .. }
+            | Self::DeleteTableLines { .. }
+            | Self::PickTable { .. }
+            | Self::DeleteTable { .. }
+            | Self::ClearTableCells { .. }
+            | Self::SizeTableCols { .. }
+            | Self::ResizeTableRows { .. }
+            | Self::SetTableWidth { .. }
+            | Self::SetTablePlace { .. }
+            | Self::RepeatHeaderRows { .. }
             | Self::StepTableCell { .. }
             | Self::InsertToc { .. }
             | Self::UpdateTocConfig { .. }
@@ -392,6 +466,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::ClearSelectionMarks { .. }
             | Self::MarkSelection { .. }
             | Self::SetSelectionParagraph { .. }
+            | Self::SetSelectionDropCap { .. }
             | Self::SetSelectionKind { .. }
             | Self::SetSelectionList { .. }
             | Self::SetSelectionStyle { .. }
@@ -416,6 +491,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SuggestSpelling { .. }
             | Self::CorrectSpelling { .. }
             | Self::IgnoreSpelling { .. }
+            | Self::AddToDictionary { .. }
             | Self::InsertFootnote { .. }
             | Self::EditFootnote { .. }
             | Self::DeleteFootnote { .. }
@@ -467,6 +543,7 @@ impl ProseCommand {
                 | Self::FindClose
                 | Self::SuggestSpelling { .. }
                 | Self::IgnoreSpelling { .. }
+                | Self::AddToDictionary { .. }
                 | Self::FollowCrossRef { .. }
                 | Self::RetryImageLoad { .. }
         ) && match self {
@@ -523,6 +600,18 @@ impl ProseCommand {
             Self::MergeTableCells { .. } => "merging the cells",
             Self::UnmergeTableCell { .. } => "unmerging the cells",
             Self::SetCellStyle { .. } => "styling the cell",
+            Self::DrawTableBorders { .. } => "drawing the borders",
+            Self::FormatTableCells { .. } => "formatting the cells",
+            Self::InsertTableLines { .. } => "inserting the lines",
+            Self::DeleteTableLines { .. } => "deleting the lines",
+            Self::PickTable { .. } => "inserting the table",
+            Self::DeleteTable { .. } => "deleting the table",
+            Self::ClearTableCells { .. } => "clearing the cells",
+            Self::SizeTableCols { .. } => "sizing the columns",
+            Self::ResizeTableRows { .. } => "sizing the rows",
+            Self::SetTableWidth { .. } => "sizing the table",
+            Self::SetTablePlace { .. } => "placing the table",
+            Self::RepeatHeaderRows { .. } => "repeating the header rows",
             Self::StepTableCell { .. } => "moving to another cell",
             Self::InsertToc { .. } => "inserting a table of contents",
             Self::UpdateTocConfig { .. } => "changing the table of contents",
@@ -554,6 +643,7 @@ impl ProseCommand {
             Self::ClearSelectionMarks { .. } => "clearing the formatting",
             Self::MarkSelection { .. } => "formatting the selection",
             Self::SetSelectionParagraph { .. } => "setting the paragraph",
+            Self::SetSelectionDropCap { .. } => "setting the drop cap",
             Self::SetSelectionKind { .. } => "setting the paragraph style",
             Self::SetSelectionList { .. } => "setting the list marker",
             Self::SetSelectionStyle { .. } => "setting a style of the document",
@@ -576,6 +666,7 @@ impl ProseCommand {
             Self::SuggestSpelling { .. } => "asking for spelling suggestions",
             Self::CorrectSpelling { .. } => "correcting the spelling",
             Self::IgnoreSpelling { .. } => "ignoring the word",
+            Self::AddToDictionary { .. } => "adding the word to the dictionary",
             Self::InsertFootnote { .. } => "inserting a footnote",
             Self::EditFootnote { .. } => "editing the footnote",
             Self::DeleteFootnote { .. } => "deleting the footnote",

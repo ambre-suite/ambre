@@ -23,10 +23,13 @@ use crate::ui::{Highlight, HighlightKind};
 /// of its own.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PagePalette {
-    /// The sheet, its border and its shadow: the `surfaces` group.
+    /// The sheet: the `surfaces` group.
     pub sheet: Color,
+    /// The paper's rule: a table border or a footnote separator with no
+    /// colour of its own.
+    pub rule: Color,
+    /// The line around a sheet on screen (`PROSE-UI-425`).
     pub sheet_border: Color,
-    pub shadow: Color,
     /// The surface's foreground: body text, bands and footnotes.
     pub text: Color,
     /// The caret, and the local selection at a fifth.
@@ -37,6 +40,9 @@ pub struct PagePalette {
     pub success: Color,
     /// A suggested deletion, at three tenths and struck through.
     pub error: Color,
+    /// The formatting marks: the muted ink of the light theme, which reads
+    /// on the paper in either theme (`PROSE-UI-436`).
+    pub muted: Color,
 }
 
 /// The colours of the page itself: the paper, the ink and the rules.
@@ -75,15 +81,16 @@ pub enum Ground {
     Dark,
 }
 
-/// The colours a page takes from the theme: the shadow it casts on the
-/// ground, and the accent and statuses it shares with the chrome.
+/// The colours a page takes from the theme. The line around the sheet sets
+/// it off the ground; the accent and the statuses are the chrome's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ThemeInks {
-    pub shadow: Color,
+    pub sheet_border: Color,
     pub accent: Color,
     pub warning: Color,
     pub success: Color,
     pub error: Color,
+    pub muted: Color,
 }
 
 impl PagePalette {
@@ -94,13 +101,14 @@ impl PagePalette {
     pub const fn on_paper(inks: ThemeInks) -> Self {
         Self {
             sheet: PAPER.sheet,
-            sheet_border: PAPER.rule,
+            rule: PAPER.rule,
             text: PAPER.ink,
-            shadow: inks.shadow,
+            sheet_border: inks.sheet_border,
             accent: inks.accent,
             warning: inks.warning,
             success: inks.success,
             error: inks.error,
+            muted: inks.muted,
         }
     }
 
@@ -196,6 +204,18 @@ pub(crate) struct CellPaint {
     pub style: CellStyle,
     pub bounds: Rect,
     pub blocks: Vec<BlockPaint>,
+    /// Whether the cell is in the selection of cells.
+    pub tint: CellTint,
+}
+
+ambre_core::define_flag! {
+    /// Whether a cell is in the selection of cells, which the screen tints.
+    pub(crate) enum CellTint {
+        /// Out of it, or a print.
+        Plain,
+        /// In it.
+        Tinted,
+    }
 }
 
 /// One thing a page draws, in page coordinates.
@@ -305,6 +325,21 @@ pub(crate) fn fill_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint) {
     }
 }
 
+/// Tint the whole box of each cell of `page` in the selection of cells,
+/// over its fill and under its text (`PROSE-UI-477`).
+pub(crate) fn tint_cells<S: DrawSurface>(surface: &mut S, page: &PagePaint, tint: Color) {
+    for item in &page.items {
+        let PageItem::Table { clip, cells } = item else {
+            continue;
+        };
+        surface.push_clip(*clip);
+        for cell in cells.iter().filter(|cell| cell.tint == CellTint::Tinted) {
+            surface.fill_rect(cell.bounds, tint);
+        }
+        surface.pop_clip();
+    }
+}
+
 /// What each picture address shows, as the view or a print holds it.
 pub(crate) type PictureStore = std::collections::HashMap<
     ambre_core::Validated<ambre_core::ContentHash>,
@@ -378,7 +413,7 @@ impl PageWalk<'_> {
             PageItem::Rule { x0, x1, y } => {
                 surface.stroke_line(
                     ambre_draw::Line::new((x0.get(), y.get()), (x1.get(), y.get())),
-                    palette.sheet_border,
+                    palette.rule,
                     ambre_core::Px::<ambre_core::Surface>::new(1.0),
                 );
             }
@@ -531,7 +566,7 @@ fn draw_picture<S: DrawSurface>(
         }
         Some((_, crate::message::PictureShown::Waiting)) | None => {
             surface.fill_rect(frame, palette.text.multiply_alpha(0.06));
-            surface.stroke_rect(frame, palette.sheet_border, Px::<Surface>::new(1.0));
+            surface.stroke_rect(frame, palette.rule, Px::<Surface>::new(1.0));
             draw_alt(surface, palette, picture);
         }
     }
@@ -585,25 +620,101 @@ fn paint_cell_box<S: DrawSurface>(
     let Some(border) = style.border else {
         surface.stroke_rect(
             bounds,
-            palette.sheet_border,
+            palette.rule,
             ambre_core::Px::<ambre_core::Surface>::new(1.0),
         );
         return;
     };
-    let colour = border.color.map_or(palette.sheet_border, color_of);
+    let colour = border.color.map_or(palette.rule, color_of);
     let (top, bottom) = (f64::from(border.top.get()), f64::from(border.bottom.get()));
     let (left, right) = (f64::from(border.left.get()), f64::from(border.right.get()));
 
     let edges = [
-        Rect::new(bounds.x0, bounds.y0, bounds.x1, bounds.y0 + top),
-        Rect::new(bounds.x0, bounds.y1 - bottom, bounds.x1, bounds.y1),
-        Rect::new(bounds.x0, bounds.y0, bounds.x0 + left, bounds.y1),
-        Rect::new(bounds.x1 - right, bounds.y0, bounds.x1, bounds.y1),
+        (
+            Rect::new(bounds.x0, bounds.y0, bounds.x1, bounds.y0 + top),
+            Axis::Across,
+        ),
+        (
+            Rect::new(bounds.x0, bounds.y1 - bottom, bounds.x1, bounds.y1),
+            Axis::Across,
+        ),
+        (
+            Rect::new(bounds.x0, bounds.y0, bounds.x0 + left, bounds.y1),
+            Axis::Down,
+        ),
+        (
+            Rect::new(bounds.x1 - right, bounds.y0, bounds.x1, bounds.y1),
+            Axis::Down,
+        ),
     ];
-    for edge in edges {
+    for ((edge, axis), pen) in edges.into_iter().zip(border.pens) {
         if edge.width() > 0.0 && edge.height() > 0.0 {
-            surface.fill_rect(edge, colour);
+            let ink = pen.colour.map_or(colour, color_of);
+            paint_edge(surface, edge, axis, (pen.line, ink));
         }
+    }
+}
+
+/// The way an edge runs: across the cell, or down it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Axis {
+    Across,
+    Down,
+}
+
+/// Fill one edge in its line (`PROSE-UI-484`). A double line fills the outer
+/// thirds of its width; a dashed or a dotted one fills a run of pieces.
+fn paint_edge<S: DrawSurface>(
+    surface: &mut S,
+    edge: Rect,
+    axis: Axis,
+    (line, ink): (ambre_core::BorderLine, Color),
+) {
+    use ambre_core::BorderLine;
+    let thick = match axis {
+        Axis::Across => edge.height(),
+        Axis::Down => edge.width(),
+    };
+    let (on, off) = match line {
+        BorderLine::Solid | BorderLine::Medium | BorderLine::Thick => {
+            surface.fill_rect(edge, ink);
+            return;
+        }
+        BorderLine::Double => {
+            let third = thick / 3.0;
+            let (near, far) = match axis {
+                Axis::Across => (
+                    Rect::new(edge.x0, edge.y0, edge.x1, edge.y0 + third),
+                    Rect::new(edge.x0, edge.y1 - third, edge.x1, edge.y1),
+                ),
+                Axis::Down => (
+                    Rect::new(edge.x0, edge.y0, edge.x0 + third, edge.y1),
+                    Rect::new(edge.x1 - third, edge.y0, edge.x1, edge.y1),
+                ),
+            };
+            surface.fill_rect(near, ink);
+            surface.fill_rect(far, ink);
+            return;
+        }
+        // A piece never falls under a pixel, so a hairline still shows.
+        BorderLine::Dashed => ((thick * 3.0).max(3.0), (thick * 2.0).max(2.0)),
+        BorderLine::Dotted => (thick.max(1.0), thick.max(1.0)),
+    };
+    let (start, end) = match axis {
+        Axis::Across => (edge.x0, edge.x1),
+        Axis::Down => (edge.y0, edge.y1),
+    };
+    let mut at = start;
+    while at < end {
+        let stop = (at + on).min(end);
+        surface.fill_rect(
+            match axis {
+                Axis::Across => Rect::new(at, edge.y0, stop, edge.y1),
+                Axis::Down => Rect::new(edge.x0, at, edge.x1, stop),
+            },
+            ink,
+        );
+        at = stop + off;
     }
 }
 

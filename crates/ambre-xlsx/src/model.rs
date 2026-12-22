@@ -89,6 +89,34 @@ pub struct Sheet {
     /// The leading rows and columns that stay on screen while the rest
     /// scrolls.
     pub frozen: FrozenPane,
+    /// The notes of the sheet, at most one per cell, in the order the file
+    /// lists them.
+    pub notes: Vec<Note>,
+    /// The links of the sheet, at most one per cell, in row-major order.
+    pub links: Vec<Link>,
+    /// The data validations, in the order the file holds them.
+    pub validations: Vec<crate::rules::DataValidation>,
+    /// The conditional formats, in the order the file holds them.
+    pub conditional_formats: Vec<crate::conditional::ConditionalFormat>,
+}
+
+/// A link on a cell, what Excel calls a hyperlink: the address outside the
+/// workbook that the cell opens. The text of the cell stays in its value.
+/// Nothing checks the address: a reader of the model opens what it trusts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Link {
+    pub at: CellRef,
+    pub address: String,
+}
+
+/// A note on a cell, what Excel calls a comment: the name it was written
+/// under and its text, its runs flattened.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Note {
+    pub at: CellRef,
+    /// The author the file names, empty when it names none.
+    pub author: String,
+    pub text: String,
 }
 
 impl Sheet {
@@ -103,6 +131,10 @@ impl Sheet {
             column_widths: Vec::new(),
             row_heights: Vec::new(),
             frozen: FrozenPane::NONE,
+            notes: Vec::new(),
+            links: Vec::new(),
+            validations: Vec::new(),
+            conditional_formats: Vec::new(),
         }
     }
 }

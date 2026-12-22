@@ -1056,6 +1056,7 @@ body {
     user-select: none;
     --key-face: var(--surface);
     --key-edge: color-mix(in srgb, var(--accent) 40%, var(--surface));
+    --key-hover: color-mix(in srgb, var(--accent) 35%, var(--surface));
 }
 
 .ambre-ruler-paper {
@@ -1067,7 +1068,8 @@ body {
     cursor: copy;
 }
 
-/* A margin of the sheet: shaded, and no gesture (`PROSE-UI-377`). */
+/* A margin of the sheet: shaded, and no gesture away from its edge
+   (`PROSE-UI-377`). */
 .ambre-ruler-margin {
     position: absolute;
     top: 0;
@@ -1099,18 +1101,41 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+/* The pointer stays the arrow over a key and a stop, so its tip marks the
+   value a drag takes; the key lights instead (`PROSE-UI-453`). A key's hit
+   area widens sideways alone: the first-line, hanging and left keys stack
+   tip to tip, and an area past one shape would cover its neighbour
+   (`PROSE-UI-454`). A key sits over a margin edge and wins its press
+   (`PROSE-UI-456`). */
 .ambre-prose-ruler-handle,
 .ambre-prose-ruler-stop {
     line-height: 0;
-    cursor: grab;
+    cursor: default;
     z-index: 2;
+    pointer-events: none;
 }
 
+/* The hit area alone takes the pointer, so it is the area this sheet
+   draws, and never the box of the glyph. The first-line key stops a pixel
+   short of its tip, and the hanging key starts a pixel below its own. */
 .ambre-prose-ruler-handle::before,
 .ambre-prose-ruler-stop::before {
     content: "";
     position: absolute;
-    inset: -4px -5px;
+    inset: 0 -3px;
+    pointer-events: auto;
+}
+
+.ambre-prose-ruler-handle[data-handle="first"]::before {
+    inset: 0 -3px 1px;
+}
+
+.ambre-prose-ruler-handle[data-handle="hanging"]::before {
+    inset: 1px -3px 0;
+}
+
+.ambre-prose-ruler-stop::before {
+    inset: -4px -5px 0;
 }
 
 .ambre-prose-ruler-handle[data-handle="first"] {
@@ -1152,15 +1177,79 @@ body {
 /* The left block carries the first-line and hanging keys, so it lights
    both (`PROSE-UI-385`). */
 .ambre-prose-ruler-handle:hover .key path,
-.ambre-prose-ruler-handle[data-dragging="true"] .key path,
 .ambre-ruler-paper:has(.ambre-prose-ruler-handle[data-handle="left"]:hover) .ambre-prose-ruler-handle:is([data-handle="hanging"], [data-handle="first"]) .key path {
-    fill: var(--accent-soft);
+    fill: var(--key-hover);
     stroke: var(--accent);
 }
 
-.ambre-prose-ruler-handle:hover .key .g,
-.ambre-prose-ruler-handle[data-dragging="true"] .key .g {
+.ambre-prose-ruler-handle[data-dragging="true"] .key path,
+.ambre-ruler-paper:has(.ambre-prose-ruler-handle[data-handle="left"][data-dragging="true"]) .ambre-prose-ruler-handle:is([data-handle="hanging"], [data-handle="first"]) .key path {
+    fill: var(--accent);
     stroke: var(--accent);
+}
+
+.ambre-prose-ruler-handle:hover .key .g {
+    stroke: var(--accent);
+}
+
+.ambre-prose-ruler-handle[data-dragging="true"] .key .g {
+    stroke: var(--on-accent);
+}
+
+/* The edge of a margin, where the shade meets the paper: a strip of 8 px
+   under a two-headed arrow along its band, lit in the accent under the
+   pointer and while it is dragged (`PROSE-UI-455`). The strip of a side
+   edge runs past the paper into the band, above and below the keys, which
+   sit over it (`PROSE-UI-456`). */
+.ambre-ruler-edge {
+    position: absolute;
+    z-index: 1;
+}
+
+.ambre-ruler-edge[data-edge="left"],
+.ambre-ruler-edge[data-edge="right"] {
+    top: -6px;
+    bottom: -6px;
+    width: 8px;
+    transform: translateX(-50%);
+    cursor: ew-resize;
+}
+
+.ambre-ruler-edge[data-edge="top"],
+.ambre-ruler-edge[data-edge="bottom"] {
+    left: -5px;
+    right: -5px;
+    height: 8px;
+    transform: translateY(-50%);
+    cursor: ns-resize;
+}
+
+.ambre-ruler-edge::after {
+    content: "";
+    position: absolute;
+    background: var(--accent);
+    opacity: 0;
+}
+
+.ambre-ruler-edge[data-edge="left"]::after,
+.ambre-ruler-edge[data-edge="right"]::after {
+    top: 6px;
+    bottom: 6px;
+    left: 3px;
+    width: 2px;
+}
+
+.ambre-ruler-edge[data-edge="top"]::after,
+.ambre-ruler-edge[data-edge="bottom"]::after {
+    left: 5px;
+    right: 5px;
+    top: 3px;
+    height: 2px;
+}
+
+.ambre-ruler-edge:hover::after,
+.ambre-ruler-edge[data-dragging="true"]::after {
+    opacity: 1;
 }
 
 .ambre-prose-ruler-stop {
@@ -1251,6 +1340,47 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+/* The vertical ruler at the left of a Prose canvas (`PROSE-UI-457`): the
+   sheet in view, its top and bottom margins shaded, and their two edges.
+   The band clips the sheet to the canvas, and lets the guide of a drag run
+   right across the page (`PROSE-UI-461`). */
+.ambre-prose-side-ruler {
+    z-index: 58;
+    background: var(--surface-2);
+    border-right: 1px solid var(--border);
+    user-select: none;
+    clip-path: inset(0 -100vw 0 0);
+}
+
+.ambre-prose-side-ruler .ambre-ruler-paper {
+    left: 3px;
+    right: 3px;
+    bottom: auto;
+    cursor: default;
+}
+
+.ambre-prose-side-ruler .ambre-ruler-margin {
+    top: auto;
+    bottom: auto;
+    left: 0;
+    right: 0;
+}
+
+.ambre-prose-side-ruler .ambre-ruler-guide {
+    top: auto;
+    left: calc(100% + 3px);
+    width: 100vw;
+    height: 0;
+    border-left: 0;
+    border-top: 1px dashed var(--accent);
+}
+
+.ambre-prose-side-ruler .ambre-ruler-badge {
+    top: auto;
+    left: calc(100% + var(--space-2));
+    transform: translateY(-50%);
+}
+
 /* The scroll bar over the right edge of a Prose canvas
    (`features/ambre-spec-prose-viewport.md section 2`, the scroll bar). The
    component places the bar and its thumb; this sheet draws them from the
@@ -1290,22 +1420,42 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+/* The label that names the page in view, over the bottom right corner of
+   the canvas, left of the scroll bar (`PROSE-UI-428`): the bare number,
+   discreet, with no box, in the dimmed text that still reads at AA on the
+   ground. The component places its corner; this sheet sets it off the edges
+   and draws it from the tokens. The pointer passes through it. */
+.ambre-prose-page-label {
+    z-index: 57;
+    transform: translate(calc(-100% - var(--space-4)), calc(-100% - var(--space-3)));
+    color: var(--text-dim);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+}
+
 /* A phone fits the page to its width and shows no ruler, whatever the
    choice of its user (`PROSE-UI-346`). The narrow layout is the base, and a
    wider window shows the ruler, and gives the canvas the band's room above
    it, so the page starts below the band (`PROSE-UI-379`). */
-.ambre-prose-ruler {
+.ambre-prose-ruler,
+.ambre-prose-side-ruler {
     display: none;
 }
 
 @media (min-width: 600px) {
-    .ambre-prose-ruler {
+    .ambre-prose-ruler,
+    .ambre-prose-side-ruler {
         display: block;
     }
 
     body:has(.ambre-prose-ruler) .ambre-content {
         --ruler-h: 42px;
+        --ruler-w: 24px;
         padding-top: var(--ruler-h);
+        padding-left: var(--ruler-w);
     }
 }
 
@@ -1401,6 +1551,81 @@ body {
 
     .ambre-prose-text-bar-grow {
         flex: 1;
+    }
+}
+
+/* The size picker of a Prose table (`PROSE-UI-437`). The creation entry
+   drops it under itself; the slash item and the palette hang it under the
+   caret (`PROSE-UI-438`). A grid of 10 by 8 squares shades the size under the
+   pointer. The steppers and Insert follow it (`PROSE-UI-439`). */
+.ambre-prose-table-entry {
+    position: relative;
+    display: inline-flex;
+}
+
+.ambre-prose-table-list {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    z-index: 20;
+    margin-bottom: var(--space-2);
+    transform: translateX(-50%);
+}
+
+.ambre-prose-table-picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-mid);
+    color: var(--text);
+}
+
+.ambre-prose-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 18px);
+    gap: var(--space-1);
+}
+
+.ambre-prose-picker-cell {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+}
+
+.ambre-prose-picker-cell[data-shaded="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.ambre-prose-picker-size {
+    min-height: 1.2em;
+    text-align: center;
+    font-size: var(--font-small);
+}
+
+.ambre-prose-picker-steppers {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.ambre-prose-picker-bound:empty {
+    display: none;
+}
+
+/* On a phone the picker shows the two steppers and Insert, with no grid
+   (`PROSE-UI-440`). */
+@media (max-width: 599px) {
+    .ambre-prose-picker-grid,
+    .ambre-prose-picker-size {
+        display: none;
     }
 }
 
@@ -2646,6 +2871,11 @@ body {
 .murmure-entry[data-activity="true"] {
     color: var(--text);
     font-weight: 650;
+}
+
+/* A muted channel takes the faint ink, unless the user reads it (`MURMURE-917`). */
+.murmure-entry[data-muted="true"]:not([aria-current="page"]) {
+    color: var(--text-faint);
 }
 
 .murmure-entry[aria-current="page"] {
@@ -4984,24 +5214,22 @@ body {
     font-size: var(--font-xs);
 }
 
-.ambre-stepper-step {
-    display: inline-grid;
-    place-items: center;
+/* Each step is a ghost icon button, flattened into the box of the field. */
+.ambre-stepper > .ambre-stepper-step {
     width: var(--control-sm);
     height: 100%;
-    padding: 0;
     border: 0;
+    border-radius: 0;
     background: transparent;
-    color: var(--text-dim);
-    cursor: pointer;
 }
 
-.ambre-stepper-step > svg {
+.ambre-stepper > .ambre-stepper-step > svg {
     width: var(--icon-sm);
     height: var(--icon-sm);
 }
 
-.ambre-stepper-step:hover {
+.ambre-stepper > .ambre-stepper-step:hover {
+    background: transparent;
     color: var(--text);
 }
 
@@ -6484,6 +6712,11 @@ body {
     /* Neutral highlight on the sunken ground, as the mockup's rows. */
     background: var(--surface-2);
     color: var(--text);
+}
+
+/* A spelling suggestion reads bold, apart from the verbs (`PROSE-UI-464`). */
+.ambre-ctx-strong .ambre-ctx-label {
+    font-weight: 600;
 }
 
 .ambre-ctx-disabled,
@@ -10623,6 +10856,43 @@ body {
     margin: 0;
     font-size: var(--font-small);
     font-weight: 600;
+}
+
+/* The personal dictionary closes Settings: one row per word, its remove
+   button at the end (SETTINGS-073). A long list scrolls inside the section. */
+.ambre-settings-dictionary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-6);
+}
+
+.ambre-settings-dictionary h3 {
+    margin: 0;
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-settings-dictionary-list {
+    max-height: 12rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.ambre-settings-dictionary-word {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-inline-start: var(--space-2);
+}
+
+.ambre-settings-dictionary-empty {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: var(--font-small);
 }
 
 /* The pill of a phone tints hang up darker on its green ground, as the

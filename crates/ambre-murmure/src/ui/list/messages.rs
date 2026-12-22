@@ -34,44 +34,34 @@ pub fn row_of(keys: &IdxVec<ListRow, RowKey>, key: RowKey) -> Option<Pos<ListRow
 pub const GROUP_SPAN: TimeSpan<Ms> = TimeSpan::<Ms>::new(5 * 60 * 1000);
 
 /// What a deleted message shows in place of its body (`MURMURE-185`).
-pub const DELETED: ambre_commands::TitleWords = ambre_commands::words!(
-    "This message was deleted.",
-    "Ce message a \u{e9}t\u{e9} supprim\u{e9}."
-);
+pub const DELETED: ambre_commands::TitleWords = ambre_commands::words!("This message was deleted.");
 
 /// What follows the body of an edited message (`MURMURE-186`).
-pub const EDITED: &str = "(edited)";
+pub const EDITED: ambre_commands::TitleWords = ambre_commands::words!("(edited)");
 
 /// What the line above the first unread message reads (`MURMURE-184`,
 /// `MURMURE-750`).
-pub const UNREAD_LINE: ambre_commands::TitleWords = ambre_commands::words!("New", "Nouveau");
+pub const UNREAD_LINE: ambre_commands::TitleWords = ambre_commands::words!("New");
 
 /// What the line under a reply also sent to the channel reads
 /// (`MURMURE-532`).
-pub const FROM_THREAD: ambre_commands::TitleWords =
-    ambre_commands::words!("Replied in a thread", "A r\u{e9}pondu dans un fil");
+pub const FROM_THREAD: ambre_commands::TitleWords = ambre_commands::words!("Replied in a thread");
 
 /// What the control of a list read higher up reads (`MURMURE-505`).
-pub const JUMP_TO_LATEST: ambre_commands::TitleWords =
-    ambre_commands::words!("Jump to latest", "Aller au plus r\u{e9}cent");
+pub const JUMP_TO_LATEST: ambre_commands::TitleWords = ambre_commands::words!("Jump to latest");
 
 /// What a screen reader hears when that control shows (`MURMURE-509`).
-pub const JUMP_HINT: ambre_commands::TitleWords = ambre_commands::words!(
-    "Newer messages below. Press End to jump to latest.",
-    "Messages plus r\u{e9}cents en dessous. Appuyez sur Fin pour aller au plus r\u{e9}cent."
-);
+pub const JUMP_HINT: ambre_commands::TitleWords =
+    ambre_commands::words!("Newer messages below. Press End to jump to latest.");
 
 /// The name a member shows before the view knows theirs.
-pub const UNKNOWN_MEMBER: ambre_commands::TitleWords =
-    ambre_commands::words!("A member", "Un membre");
+pub const UNKNOWN_MEMBER: ambre_commands::TitleWords = ambre_commands::words!("A member");
 
 /// What a call message says while its call runs, before who is in it.
-pub const CALL_LIVE: ambre_commands::TitleWords =
-    ambre_commands::words!("Call in progress", "Appel en cours");
+pub const CALL_LIVE: ambre_commands::TitleWords = ambre_commands::words!("Call in progress");
 
 /// What a call message says once its call ended (`MURMURE-592`).
-pub const CALL_ENDED: ambre_commands::TitleWords =
-    ambre_commands::words!("Call ended", "Appel termin\u{e9}");
+pub const CALL_ENDED: ambre_commands::TitleWords = ambre_commands::words!("Call ended");
 
 /// The messages of one channel or one thread, in the order the list shows
 /// them: oldest at the top (`MURMURE-182`).
@@ -110,23 +100,17 @@ pub struct Band {
 
 /// What a band names when the keys of its segment never reached this
 /// device (`MURMURE-218`).
-pub const BAND_KEYS: ambre_commands::TitleWords = ambre_commands::words!(
-    "the keys for these messages have not reached this device.",
-    "les cl\u{e9}s de ces messages ne sont pas encore arriv\u{e9}es sur cet appareil."
-);
+pub const BAND_KEYS: ambre_commands::TitleWords =
+    ambre_commands::words!("the keys for these messages have not reached this device.");
 
 /// What a band names when its segment opened under its key and failed
 /// its check (`MURMURE-220`).
-pub const BAND_DAMAGED: ambre_commands::TitleWords = ambre_commands::words!(
-    "these messages could not be verified.",
-    "ces messages n'ont pas pu \u{ea}tre v\u{e9}rifi\u{e9}s."
-);
+pub const BAND_DAMAGED: ambre_commands::TitleWords =
+    ambre_commands::words!("these messages could not be verified.");
 
 /// The remedy a band names for a cause that asking again may clear.
-pub const BAND_RETRY: ambre_commands::TitleWords = ambre_commands::words!(
-    "Click, tap or press Enter to try again.",
-    "Cliquez, touchez ou appuyez sur Entr\u{e9}e pour r\u{e9}essayer."
-);
+pub const BAND_RETRY: ambre_commands::TitleWords =
+    ambre_commands::words!("Click, tap or press Enter to try again.");
 
 impl Band {
     /// Whether asking again may clear its cause (`MURMURE-513`). A segment

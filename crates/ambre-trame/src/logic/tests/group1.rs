@@ -140,7 +140,7 @@ fn formatting_survives_snapshot_roundtrip() {
 /// style for the toolbar (`trame-cell-styles`).
 #[test]
 fn set_cell_style_round_trips_and_formats_numbers() {
-    use crate::{CellFormat, HAlign, StylePatch};
+    use crate::{CellFormat, CellHAlign, StylePatch};
 
     let mut state = TrameState::new();
     // A numeric value at A1, selection collapsed on it.
@@ -163,7 +163,7 @@ fn set_cell_style_round_trips_and_formats_numbers() {
         patch: StylePatch {
             format: Some(CellFormat::Percent),
             decimals: Some(ambre_core::Bounded::new(1)),
-            h_align: Some(HAlign::Right),
+            h_align: Some(CellHAlign::Right),
             underline: Some(ambre_core::Underline::Underlined),
             ..Default::default()
         },
@@ -178,7 +178,7 @@ fn set_cell_style_round_trips_and_formats_numbers() {
         })
         .expect("StyleApplied emitted");
     assert_eq!(style_ev.format, CellFormat::Percent);
-    assert_eq!(style_ev.h_align, HAlign::Right);
+    assert_eq!(style_ev.h_align, CellHAlign::Right);
     assert_eq!(style_ev.underline, ambre_core::Underline::Underlined);
 
     // Reload from a snapshot: the style must persist in the CRDT.
@@ -206,7 +206,11 @@ fn set_cell_style_round_trips_and_formats_numbers() {
         ambre_core::Underline::Underlined,
         "underline must survive reload"
     );
-    assert_eq!(a1.h_align, HAlign::Right, "alignment must survive reload");
+    assert_eq!(
+        a1.h_align,
+        CellHAlign::Right,
+        "alignment must survive reload"
+    );
     // 3.14159 -> Percent, 1 decimal -> "314.2%".
     assert_eq!(a1.text, "314.2%");
 }

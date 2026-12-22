@@ -484,6 +484,12 @@ fn block_reading(reader: &ProseState, stored: &Stored) -> Option<String> {
             "its list marker is {:?}",
             document::read_paragraph_style(&tree, &id).list_marker
         ),
+        document::NodeKey::DropCap
+        | document::NodeKey::DropCapLines
+        | document::NodeKey::DropCapFont
+        | document::NodeKey::DropCapDistance => {
+            format!("its drop cap is {:?}", document::read_drop_cap(&tree, &id))
+        }
         document::NodeKey::Attrs => attribute_reading(reader, &id, stored)?,
         document::NodeKey::TabStops => {
             let key = stored.key(2)?;
@@ -554,7 +560,33 @@ fn attribute_reading(reader: &ProseState, id: &TreeID, stored: &Stored) -> Optio
                 document::RegionKey::Stamp => format!("merge stamped {}", region.stamp),
             }
         }
+        document::AttrKey::TablePlace => {
+            format!("placed {:?}", document::table_place(&tree, id))
+        }
+        document::AttrKey::HeaderRows => {
+            format!(
+                "repeats {} header rows",
+                document::header_rows(&tree, id).get()
+            )
+        }
         document::AttrKey::CellBg => format!("filled {}", colour(cell().fill?)),
+        document::AttrKey::EdgePenTop
+        | document::AttrKey::EdgePenBottom
+        | document::AttrKey::EdgePenLeft
+        | document::AttrKey::EdgePenRight => {
+            let side = document::Side::ALL
+                .into_iter()
+                .find(|side| side.pen_key().as_str() == stored.key(2).unwrap_or_default())?;
+            match side.of(&document::cell_edges(&tree, id)) {
+                Some(e) => format!(
+                    "{side:?} edge {} pt {:?} {}",
+                    e.width.get(),
+                    e.line,
+                    colour(e.colour.to_rgba(ambre_core::Alpha::OPAQUE))
+                ),
+                None => format!("no {side:?} edge"),
+            }
+        }
         document::AttrKey::EdgeTop => format!("top edge {} px", edge(|b| b.top.get())),
         document::AttrKey::EdgeBottom => format!("bottom edge {} px", edge(|b| b.bottom.get())),
         document::AttrKey::EdgeLeft => format!("left edge {} px", edge(|b| b.left.get())),

@@ -39,7 +39,6 @@ pub(super) fn viewport(nodes: Vec<DisplayNode>) -> DisplayViewport {
     DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
         viewport: Viewport::default(),

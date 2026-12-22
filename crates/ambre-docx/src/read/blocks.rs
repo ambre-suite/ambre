@@ -6,15 +6,15 @@ use ambre_core::{Bounded, Flag as _, PrintLength};
 use crate::DocxError;
 use crate::construct::WordConstruct;
 use crate::model::{
-    Alignment, Block, GridSpan, Inline, ListDepth, ListKind, ListMembership, Paragraph,
-    ParagraphRole, RowRole, Table, TableCell, TableRow, TableRules, VerticalMerge, WordId,
+    Alignment, Block, DropCap, DropCapLines, DropCapPosition, GridSpan, Inline, ListDepth,
+    ListKind, ListMembership, Paragraph, ParagraphRole, RowRole, Table, TableCell, TableRow,
+    TableRules, VerticalMerge, WordId,
 };
 use crate::opc::Package;
 use crate::read::package::PartContext;
 use crate::read::state::{Exactness, InlineState, ListLevel, Reader, StyleDef};
 use crate::read::values::{
-    alignment, alternate, decimal_id, heading_from_outline, hex_color, on_off, twips,
-    unwrap_content,
+    alignment, alternate, decimal_id, heading_from_outline, on_off, twips, unwrap_content,
 };
 use crate::report::Outcome;
 use crate::xml::{Element, Ns};
@@ -235,7 +235,49 @@ impl Reader {
             &mut state,
             &mut paragraph.inlines,
         )?;
+        paragraph.drop_cap = properties
+            .and_then(|p| p.child(Ns::W, "framePr"))
+            .and_then(|frame| self.drop_cap(frame, &paragraph.inlines));
         Ok(paragraph)
+    }
+
+    /// The drop cap a frame draws, `w:dropCap` `drop` or `margin`, in the
+    /// family of the first run of the letter. A span of lines outside 2 to 5
+    /// and a distance outside 0 to 72 points are held to their range, and
+    /// reported approximated (`features/ambre-spec-prose-drop-caps.md
+    /// section 3`).
+    fn drop_cap(&mut self, frame: &Element, inlines: &[Inline]) -> Option<DropCap> {
+        let position = match frame.w_attr("dropCap")? {
+            "drop" => DropCapPosition::Dropped,
+            "margin" => DropCapPosition::InMargin,
+            _ => return None,
+        };
+        let spanned: i64 = frame
+            .w_attr("lines")
+            .and_then(|lines| lines.trim().parse().ok())
+            .unwrap_or(3);
+        let lines = Bounded::<DropCapLines>::new(u8::try_from(spanned).unwrap_or(u8::MAX))
+            .unwrap_or(if spanned < 2 {
+                Bounded::<DropCapLines>::MIN
+            } else {
+                Bounded::<DropCapLines>::MAX
+            });
+        let spaced = twips(frame.w_attr("hSpace")).unwrap_or(PrintLength::ZERO);
+        let distance = crate::drop_cap::held_distance(spaced);
+        if i64::from(lines.get()) != spanned || distance != spaced {
+            self.report
+                .record(WordConstruct::DropCap, Outcome::Approximated);
+        }
+        let font = inlines.iter().find_map(|inline| match inline {
+            Inline::Run(run) => Some(run.format.font.as_deref()),
+            _ => None,
+        });
+        Some(DropCap {
+            position,
+            lines,
+            font: font.flatten().map(ambre_core::FontFamily::from_label),
+            distance,
+        })
     }
 
     /// The style a paragraph names, and whether it asks for contextual
@@ -384,6 +426,7 @@ impl Reader {
             .map(|col| twips(col.w_attr("w")).unwrap_or(PrintLength::ZERO))
             .collect();
         let mut rows = Vec::new();
+        let mut named = Vec::new();
         for row in unwrap_content(element, "tr") {
             // A row's height, at least as tall, or exactly, which reads as
             // at least: a cell taller than it grows it (`ambre-spec-prose-import-export.md section 3`).
@@ -406,6 +449,7 @@ impl Reader {
                 _ => RowRole::Body,
             };
             let mut cells = Vec::new();
+            let mut row_named = Vec::new();
             for cell in unwrap_content(row, "tc") {
                 let properties = cell.child(Ns::W, "tcPr");
                 let span = properties
@@ -421,19 +465,21 @@ impl Reader {
                     Some(merge) if merge.w_attr("val") == Some("restart") => VerticalMerge::Restart,
                     Some(_) => VerticalMerge::Continue,
                 };
-                let fill = properties
-                    .and_then(|p| p.child(Ns::W, "shd"))
-                    .and_then(|s| s.w_attr("fill"))
-                    .and_then(hex_color);
+                let fill = crate::read::table_look::fill_of(properties);
                 let blocks = self.blocks(package, context, cell)?;
+                row_named.push(crate::read::table_look::read_edges(
+                    properties.and_then(|p| p.child(Ns::W, "tcBorders")),
+                ));
                 cells.push(TableCell {
                     span,
                     merge,
                     fill,
-                    border: cell_border(properties),
+                    // The edges land once the look of the table is known.
+                    border: None,
                     blocks,
                 });
             }
+            named.push(row_named);
             rows.push(TableRow {
                 role,
                 min_height,
@@ -441,35 +487,23 @@ impl Reader {
                 cells,
             });
         }
+        self.flatten_table(element, &mut rows, &named);
+        let place = match element
+            .child(Ns::W, "tblPr")
+            .and_then(|p| p.child(Ns::W, "jc"))
+            .and_then(|jc| jc.w_attr("val"))
+        {
+            Some("center") => crate::model::TablePlace::Centre,
+            Some("right" | "end") => crate::model::TablePlace::Right,
+            _ => crate::model::TablePlace::Left,
+        };
         Ok(Table {
             columns,
             rows,
             rules: rules_of(element),
+            place,
         })
     }
-}
-
-/// The border a cell's `w:tcBorders` draws: its widest edge, in eighths of
-/// a point, and the colour of the first edge that names one. An edge of
-/// `nil` or `none` draws nothing (`ambre-spec-prose-import-export.md section 3`).
-fn cell_border(properties: Option<&Element>) -> Option<crate::model::CellBorder> {
-    let borders = properties?.child(Ns::W, "tcBorders")?;
-    let edges: Vec<&Element> = borders
-        .elements()
-        .filter(|edge| !matches!(edge.w_attr("val"), Some("nil" | "none") | None))
-        .collect();
-    let eighths = edges
-        .iter()
-        .filter_map(|edge| edge.w_attr("sz")?.parse::<u16>().ok())
-        .max()?;
-    let color = edges
-        .iter()
-        .filter_map(|edge| edge.w_attr("color"))
-        .find_map(hex_color);
-    Some(crate::model::CellBorder {
-        width: PrintLength::new(f32::from(eighths) / 8.0),
-        color,
-    })
 }
 
 /// Whether a table draws lines between its cells. It does when it names a

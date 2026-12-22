@@ -6,7 +6,11 @@
 
 use ambre_chrome::{MenuEntry, MenuNote};
 
-use crate::ui::commands::{COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS};
+use crate::ui::annotate::SpellingMenu;
+use crate::ui::commands::{
+    COMMANDS, CONTEXT_MENU, COPY, CUT, MENU_CLIPBOARD, MENU_GROUP_ENDS, SPELLING_COMMANDS,
+    SpellingRow, TABLE_CONTEXT_MENU, spelling_rows,
+};
 
 /// Whether the page holds a selection the menu acts on, which picks the
 /// rows and the note of the menu (`CHROME-355`).
@@ -18,18 +22,53 @@ pub enum MenuSelection {
     Text,
 }
 
+/// The entries of the context menu in a cell: the clipboard, then the
+/// commands of the table (`PROSE-UI-479`). Cut and copy show disabled with
+/// no text selected.
+#[must_use]
+pub fn cell_entries(selection: MenuSelection) -> Vec<MenuEntry> {
+    let language = ambre_chrome::language();
+    let entry = |id| {
+        let command = ambre_commands::find(COMMANDS, id)?;
+        let mut entry = MenuEntry::command_chorded(command, &language);
+        if let Some(icon) = super::icon_of(command) {
+            entry = entry.icon(icon);
+        }
+        Some(entry)
+    };
+    let mut entries: Vec<MenuEntry> = MENU_CLIPBOARD
+        .iter()
+        .filter_map(|&id| {
+            let made = entry(id)?;
+            let off = selection == MenuSelection::Caret && [CUT, COPY].contains(&id);
+            Some(if off { made.disabled() } else { made })
+        })
+        .collect();
+    entries.push(MenuEntry::separator());
+    entries.extend(TABLE_CONTEXT_MENU.iter().filter_map(|&id| entry(id)));
+    entries.push(MenuEntry::note(MenuNote::AfterClipboard));
+    entries
+}
+
 /// The entries of the page's context menu, in menu order. The clipboard
 /// comes first, then the marks and the link, then the comment and clearing
 /// the formatting. A separator closes each group, and the note ends the
 /// menu. A caret alone shows the clipboard alone, as the mockup does with
 /// nothing selected.
+///
+/// Over a misspelled word, the spelling group of that word comes first,
+/// above the clipboard (`CHROME-634`, `PROSE-UI-464`).
 #[must_use]
-pub fn context_entries(selection: MenuSelection) -> Vec<MenuEntry> {
+pub fn context_entries(
+    selection: MenuSelection,
+    spelling: Option<&SpellingMenu>,
+) -> Vec<MenuEntry> {
     let ids: &[_] = match selection {
         MenuSelection::Text => &CONTEXT_MENU,
         MenuSelection::Caret => &MENU_CLIPBOARD,
     };
-    let mut entries = Vec::with_capacity(ids.len() + 3);
+    let mut entries = spelling.map(spelling_group).unwrap_or_default();
+    entries.reserve(ids.len() + 3);
     for command in ids
         .iter()
         .filter_map(|&id| ambre_commands::find(COMMANDS, id))
@@ -51,4 +90,26 @@ pub fn context_entries(selection: MenuSelection) -> Vec<MenuEntry> {
         MenuSelection::Caret => MenuNote::ClipboardOnly,
     }));
     entries
+}
+
+/// The spelling group of the misspelled word the menu names, as
+/// [`spelling_rows`] lays it out, its suggestions in bold (`PROSE-UI-464`).
+fn spelling_group(menu: &SpellingMenu) -> Vec<MenuEntry> {
+    let locale = ambre_chrome::language();
+    let command = |id| ambre_commands::find(SPELLING_COMMANDS, id);
+    spelling_rows(menu)
+        .into_iter()
+        .filter_map(|row| match row {
+            SpellingRow::Suggestion(id, word) => {
+                command(id).map(|command| MenuEntry::suggestion(command, &word))
+            }
+            SpellingRow::Disabled(id) => {
+                command(id).map(|command| MenuEntry::command(command, &locale).disabled())
+            }
+            SpellingRow::Verb(id) => {
+                command(id).map(|command| MenuEntry::command(command, &locale))
+            }
+            SpellingRow::Separator => Some(MenuEntry::separator()),
+        })
+        .collect()
 }

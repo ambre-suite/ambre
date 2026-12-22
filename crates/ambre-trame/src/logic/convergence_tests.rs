@@ -30,9 +30,9 @@ use ambre_core::index::{Len, Pos};
 use proptest::prelude::*;
 
 use crate::message::{
-    BorderEdit, BorderPreset, BorderStyle, Borders, CellFormat, CellStyle, ClipboardCell,
-    ClipboardPayload, FillMode, FilterKind, FilterOp, HAlign, HeaderRow, SortOrder, StylePatch,
-    VAlign,
+    BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CellFormat, CellHAlign, CellStyle,
+    CellVAlign, ClipboardCell, ClipboardPayload, FillMode, FilterKind, FilterOp, HeaderRow,
+    SortOrder, StylePatch,
 };
 
 use super::TrameState;
@@ -598,8 +598,8 @@ type StyleView = (
     ambre_core::Slant,
     ambre_core::Underline,
     ambre_core::Strikethrough,
-    HAlign,
-    VAlign,
+    CellHAlign,
+    CellVAlign,
     ambre_core::Wrapping,
     Option<Rgb>,
     Option<Rgb>,
@@ -667,8 +667,8 @@ fn base_style() -> StylePatch {
         bold: Some(ambre_core::Weight::Bold),
         underline: Some(ambre_core::Underline::Underlined),
         wrap: Some(ambre_core::Wrapping::Wrap),
-        h_align: Some(HAlign::Right),
-        v_align: Some(VAlign::Middle),
+        h_align: Some(CellHAlign::Right),
+        v_align: Some(CellVAlign::Middle),
         fg: Some(Some(Rgb::from_bits(0x00FF_0000))),
         bg: Some(Some(Rgb::from_bits(0x0000_FF00))),
         font: Some(Some(ambre_core::FontFamily::from_label("Arial"))),
@@ -676,8 +676,10 @@ fn base_style() -> StylePatch {
         format: Some(CellFormat::Percent),
         border: Some(BorderEdit {
             preset: BorderPreset::All,
-            style: BorderStyle::Solid,
-            color: Some(Rgb::from_bits(0x00FF_00FF)),
+            pen: BorderPen {
+                line: BorderLine::Solid,
+                colour: Some(Rgb::from_bits(0x00FF_00FF)),
+            },
         }),
         ..Default::default()
     }
@@ -691,8 +693,8 @@ fn clear_style() -> StylePatch {
         underline: Some(ambre_core::Underline::Plain),
         strikethrough: Some(ambre_core::Strikethrough::Plain),
         wrap: Some(ambre_core::Wrapping::Overflow),
-        h_align: Some(HAlign::default()),
-        v_align: Some(VAlign::default()),
+        h_align: Some(CellHAlign::Auto),
+        v_align: Some(CellVAlign::Bottom),
         fg: Some(None),
         bg: Some(None),
         font: Some(None),
@@ -717,8 +719,8 @@ fn other_style() -> StylePatch {
         underline: Some(ambre_core::Underline::Plain),
         strikethrough: Some(ambre_core::Strikethrough::Struck),
         wrap: Some(ambre_core::Wrapping::Overflow),
-        h_align: Some(HAlign::Left),
-        v_align: Some(VAlign::Top),
+        h_align: Some(CellHAlign::Left),
+        v_align: Some(CellVAlign::Top),
         fg: Some(Some(Rgb::from_bits(0x0000_00FF))),
         bg: Some(Some(Rgb::from_bits(0x00FF_FF00))),
         font: Some(Some(ambre_core::FontFamily::from_label("Times"))),
@@ -729,8 +731,10 @@ fn other_style() -> StylePatch {
         grouping: None,
         border: Some(BorderEdit {
             preset: BorderPreset::Outline,
-            style: BorderStyle::Dashed,
-            color: Some(Rgb::from_bits(0x0000_FFFF)),
+            pen: BorderPen {
+                line: BorderLine::Dashed,
+                colour: Some(Rgb::from_bits(0x0000_FFFF)),
+            },
         }),
     }
 }

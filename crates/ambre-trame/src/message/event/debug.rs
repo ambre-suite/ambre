@@ -49,11 +49,13 @@ impl std::fmt::Debug for TrameEvent {
                 italic,
                 merged,
                 numeric,
-            } => fields!("StyleApplied", style, bold, italic, merged, numeric),
+                link,
+            } => fields!("StyleApplied", style, bold, italic, merged, numeric, link),
             Self::DataReset => f.write_str("DataReset"),
             Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
             Self::SelectRange { rect } => fields!("SelectRange", rect),
             Self::MergeRejected { at } => fields!("MergeRejected", at),
+            Self::SheetComments(threads) => f.debug_tuple("SheetComments").field(threads).finish(),
             Self::MergeConflictDetected {
                 master_row,
                 master_col,
@@ -69,10 +71,11 @@ impl std::fmt::Debug for TrameEvent {
             Self::UndoState { undo, redo } => fields!("UndoState", undo, redo),
             Self::SheetList {
                 sheets,
+                hidden,
                 active,
                 page,
                 frozen,
-            } => fields!("SheetList", sheets, active, page, frozen),
+            } => fields!("SheetList", sheets, hidden, active, page, frozen),
             Self::LocaleState { document, reader } => fields!("LocaleState", document, reader),
             Self::Error { refusal } => fields!("Error", refusal),
             Self::EditTargetMoved { session, row, col } => {

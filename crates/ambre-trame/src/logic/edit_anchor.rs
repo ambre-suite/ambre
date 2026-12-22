@@ -140,11 +140,7 @@ impl TrameState {
             let session = anchor.session;
             return TrameOutcome::display_only(vec![TrameEvent::EditTargetGone { session }]);
         };
-        if typed.kind == super::locale::TypedKind::Date {
-            self.format_typed_date(at);
-        }
-        self.write_cell(at, &typed.text);
-        self.finish_cell_writes()
+        self.write_typed(at, typed)
     }
 
     /// Where the anchored cell stands now on the active sheet, or `None` when a

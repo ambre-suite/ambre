@@ -12,7 +12,7 @@ pub(crate) fn cell_announcement(at: CellPos, value: &str) -> String {
         crate::logic::document::columns::row_label(at.row)
     );
     if value.is_empty() {
-        format!("{at}, empty")
+        ambre_commands::trf!("{at}, empty", at = at)
     } else {
         format!("{at}, {value}")
     }

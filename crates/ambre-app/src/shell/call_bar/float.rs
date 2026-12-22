@@ -19,7 +19,7 @@ pub(in crate::shell) fn RingAlert(
             Ring::Incoming(incoming) => {
                 let title = ring_title(incoming.caller.as_ref());
                 view! {
-                    <div class="murmure-ring" role="group" aria-label="Incoming call">
+                    <div class="murmure-ring" role="group" aria-label=ambre_chrome::commands::tr!("Incoming call")>
                         <p class="murmure-ring-title" role="alert">{title}</p>
                         <CallIcon
                             verb=Signal::stored(CallVerb::Accept)
@@ -128,7 +128,7 @@ pub(in crate::shell) fn CallFloat(
             .get()
             .and_then(|(channel, _)| relay.sidebar.with(|s| s.name_of(channel)))
             .map_or_else(
-                || ambre_chrome::commands::tr!("Call", "Appel").to_owned(),
+                || ambre_chrome::commands::tr!("Call").to_owned(),
                 Validated::into_string,
             )
     });
@@ -264,7 +264,7 @@ pub(in crate::shell) fn CallFloat(
                 node_ref=node
                 class="murmure-call-float"
                 role="region"
-                aria-label=ambre_chrome::commands::tr!("Call in progress", "Appel en cours")
+                aria-label=ambre_chrome::commands::tr!("Call in progress")
                 data-mini=move || match (mini.get(), mini_shows.get()) {
                     (Mini::Folded, _) => None,
                     (Mini::Open, MiniShows::Faces) => Some("faces"),
@@ -287,7 +287,7 @@ pub(in crate::shell) fn CallFloat(
                 <button
                     r#type="button"
                     class="murmure-float-grip"
-                    aria-label=move || ambre_chrome::commands::trf!("Back to the call of {}", "Revenir \u{e0} l'appel de {}", channel_name.get())
+                    aria-label=move || ambre_chrome::commands::trf!("Back to the call of {}", channel_name.get())
                     on:click=move |_| back.run(())
                     on:pointerdown=move |ev: web_sys::PointerEvent| {
                         if ev.pointer_type() == "mouse" {
@@ -319,8 +319,8 @@ pub(in crate::shell) fn CallFloat(
                     r#type="button"
                     class="murmure-float-faces"
                     aria-label=move || match mini.get() {
-                        Mini::Folded => ambre_chrome::commands::tr!("Show the video of the call", "Afficher la vid\u{e9}o de l'appel"),
-                        Mini::Open => ambre_chrome::commands::tr!("Hide the video of the call", "Masquer la vid\u{e9}o de l'appel"),
+                        Mini::Folded => ambre_chrome::commands::tr!("Show the video of the call"),
+                        Mini::Open => ambre_chrome::commands::tr!("Hide the video of the call"),
                     }
                     aria-pressed=move || {
                         ambre_chrome::Pressed::from_bool(mini.get() == Mini::Open).aria()
@@ -350,7 +350,7 @@ pub(in crate::shell) fn CallFloat(
                     // alone while no video arrives, and nothing over a picture.
                     <div class="murmure-float-mini" node_ref=mini_box>
                         {move || (mini_shows.get() == MiniShows::Faces).then_some(view! {
-                            <span class="murmure-float-mini-none">"No video"</span>
+                            <span class="murmure-float-mini-none">{ambre_chrome::commands::tr!("No video")}</span>
                         })}
                     </div>
                 </Show>
@@ -439,11 +439,11 @@ pub(in crate::shell) fn FollowBanner(
                             {move || ambre_chrome::avatar_initials(&name())}
                         </span>
                         <span class="murmure-follow-text">
-                            {move || ambre_chrome::commands::tr!("You are following ", "Vous suivez ")}
+                            {move || ambre_chrome::commands::tr!("You are following ")}
                             <b>{first}</b>
                             // A phone has no room for the word (the Murmure calls spec).
                             <span class="murmure-follow-presenting">
-                                {move || ambre_chrome::commands::tr!(" \u{b7} presenting", " \u{b7} pr\u{e9}sente")}
+                                {move || ambre_chrome::commands::tr!(" \u{b7} presenting")}
                             </span>
                         </span>
                         <button
@@ -451,7 +451,7 @@ pub(in crate::shell) fn FollowBanner(
                             class="murmure-follow-stop"
                             on:click=move |_| following.set(Following::Free)
                         >
-                            {move || ambre_chrome::commands::tr!("Stop following", "Ne plus suivre")}
+                            {move || ambre_chrome::commands::tr!("Stop following")}
                         </button>
                     </div>
                 })

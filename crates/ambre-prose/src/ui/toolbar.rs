@@ -277,6 +277,10 @@ impl ProseUiState {
     /// of the creation bar resolves at the caret, with no selection.
     #[must_use]
     pub fn format(&self, id: StaticKey<Commands>) -> Option<ProseCommand> {
+        if crate::ui::table_write::table_command(id).is_some() {
+            // A command of a table writes over the cells it scopes.
+            return self.table_edit(id);
+        }
         if let Some(item) = crate::ui::slash::inserted(id) {
             // A command of the creation bar lands after the block the caret
             // sits in, as the slash menu's item does (`CHROME-254`).
@@ -299,6 +303,9 @@ impl ProseUiState {
                 },
             });
         }
+        if id == crate::ui::commands::DROP_CAP {
+            return self.drop_cap_toggle();
+        }
         let (anchor, focus) = self.selection()?;
         if id == crate::ui::commands::CLEAR_FORMATTING {
             return Some(ProseCommand::ClearSelectionMarks { anchor, focus });
@@ -317,6 +324,39 @@ impl ProseUiState {
             } else {
                 MarkAction::Apply
             },
+        })
+    }
+
+    /// The palette's Drop cap: a dropped letter of three lines over every
+    /// paragraph of the selection, or of the caret. It takes the letter off
+    /// when the first of them has one (`PROSE-UI-451`).
+    fn drop_cap_toggle(&self) -> Option<ProseCommand> {
+        use crate::message::{DropCapEdit, DropCapLines, DropCapPlace};
+        let (anchor, focus) = self.selection().or_else(|| {
+            let cursor = self.cursor.as_ref()?;
+            let spot = (cursor.block_id, cursor.offset);
+            Some((spot, spot))
+        })?;
+        let on = self
+            .run_of(anchor.0)
+            .and_then(|run| run.style())
+            .is_some_and(|style| style.drop_cap.is_some());
+        let edit = if on {
+            DropCapEdit {
+                place: Some(DropCapPlace::Off),
+                ..DropCapEdit::default()
+            }
+        } else {
+            DropCapEdit {
+                place: Some(DropCapPlace::Dropped),
+                lines: Some(ambre_core::Bounded::<DropCapLines>::of_u8::<3>()),
+                ..DropCapEdit::default()
+            }
+        };
+        Some(ProseCommand::SetSelectionDropCap {
+            anchor,
+            focus,
+            edit,
         })
     }
 
@@ -460,6 +500,11 @@ impl ProseUiState {
                 focus,
                 step,
             }),
+            TextValue::DropCap(edit) => Some(ProseCommand::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            }),
             TextValue::NewStyle { name, kind } => Some(ProseCommand::CreateStyleFromSelection {
                 anchor,
                 focus,
@@ -504,14 +549,13 @@ impl ProseUiState {
             .into_iter()
             .next()?;
         let top = Px::<Doc>::new(first.y0 as f32);
-        let (page, piece) = self.fragment_at(start, top)?;
         let corner = Point::new(Px::<Doc>::new(first.x1 as f32), top);
-        let at = self.to_screen(start, page, piece, corner);
+        let at = self.run_to_screen(start, corner)?;
         Some(Point::new(at.x + ambre_commands::shared::MENU_GAP, at.y))
     }
 
     /// The top-centre of the selection's first line, on the canvas.
-    fn selection_top(
+    pub(crate) fn selection_top(
         &self,
         ((start, start_off), (end, end_off)): (Spot, Spot),
     ) -> Option<Point<Px<View>>> {
@@ -534,9 +578,7 @@ impl ProseUiState {
                 (caret.x0 as f32, caret.x0 as f32, caret.y0 as f32)
             }
         };
-        let top = Px::<Doc>::new(y0);
-        let (page, piece) = self.fragment_at(start, top)?;
-        let centre = Point::new(Px::<Doc>::new((x0 + x1) / 2.0), top);
-        Some(self.to_screen(start, page, piece, centre))
+        let centre = Point::new(Px::<Doc>::new((x0 + x1) / 2.0), Px::<Doc>::new(y0));
+        self.run_to_screen(start, centre)
     }
 }

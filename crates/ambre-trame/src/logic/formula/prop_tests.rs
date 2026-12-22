@@ -210,7 +210,8 @@ fn stack_balanced(ops: &[Op]) -> bool {
             | Op::PushEmpty
             | Op::PushError(_)
             | Op::PushCell(_)
-            | Op::EvalRange(_) => (0, 1),
+            | Op::EvalRange(_)
+            | Op::EvalShownRange(_) => (0, 1),
             Op::Add
             | Op::Sub
             | Op::Mul

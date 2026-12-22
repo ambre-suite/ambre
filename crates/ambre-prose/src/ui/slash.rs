@@ -71,52 +71,31 @@ pub struct SlashItem {
 /// The twelve items, in the order the menu lists them.
 pub const ITEMS: [SlashItem; 12] = [
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Text",
-            fr: "Texte",
-        },
+        label: ambre_commands::words!("Text"),
         command: SlashCommand::Paragraph,
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Heading 1",
-            fr: "Titre 1",
-        },
+        label: ambre_commands::words!("Heading 1"),
         command: SlashCommand::Heading(HeadingLevel::H1),
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Heading 2",
-            fr: "Titre 2",
-        },
+        label: ambre_commands::words!("Heading 2"),
         command: SlashCommand::Heading(HeadingLevel::H2),
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Heading 3",
-            fr: "Titre 3",
-        },
+        label: ambre_commands::words!("Heading 3"),
         command: SlashCommand::Heading(HeadingLevel::H3),
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Bullet list",
-            fr: "Liste \u{e0} puces",
-        },
+        label: ambre_commands::words!("Bullet list"),
         command: SlashCommand::List(ListStyle::Bullet),
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Numbered list",
-            fr: "Liste num\u{e9}rot\u{e9}e",
-        },
+        label: ambre_commands::words!("Numbered list"),
         command: SlashCommand::List(ListStyle::Ordered(OrderedStyle::Decimal)),
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Task list",
-            fr: "Liste de t\u{e2}ches",
-        },
+        label: ambre_commands::words!("Task list"),
         command: SlashCommand::List(ListStyle::Todo(crate::message::TodoMark::Open)),
     },
     SlashItem {
@@ -124,10 +103,7 @@ pub const ITEMS: [SlashItem; 12] = [
         command: SlashCommand::Table,
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Code",
-            fr: "Code",
-        },
+        label: ambre_commands::words!("Code"),
         command: SlashCommand::Code,
     },
     SlashItem {
@@ -135,17 +111,11 @@ pub const ITEMS: [SlashItem; 12] = [
         command: SlashCommand::Rule,
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Page break",
-            fr: "Saut de page",
-        },
+        label: ambre_commands::words!("Page break"),
         command: SlashCommand::PageBreak,
     },
     SlashItem {
-        label: ambre_commands::TitleWords {
-            en: "Table of contents",
-            fr: "Table des mati\u{e8}res",
-        },
+        label: ambre_commands::words!("Table of contents"),
         command: SlashCommand::Toc,
     },
 ];
@@ -318,13 +288,14 @@ impl ProseUiState {
     }
 
     /// The bottom of the line holding a place, on the canvas.
-    fn under(&self, (block, offset): Spot) -> Option<Point<Px<View>>> {
+    pub(crate) fn under(&self, (block, offset): Spot) -> Option<Point<Px<View>>> {
         let run = self.run_of(block)?;
         let caret = run.caret_box_at(self.to_laid(block, offset), Affinity::Downstream);
         let (x, y0, y1) = (caret.x0 as f32, caret.y0 as f32, caret.y1 as f32);
-        let (page, piece) = self.fragment_at(block, Px::<Doc>::new(y0))?;
-        let bottom = Point::new(Px::<Doc>::new(x), Px::<Doc>::new(y1));
-        Some(self.to_screen(block, page, piece, bottom))
+        // The top picks the page, so a line that ends a page stays on it.
+        let top = self.run_to_screen(block, Point::new(Px::<Doc>::new(x), Px::<Doc>::new(y0)))?;
+        let height = Px::<View>::new((y1 - y0) * self.viewport.scale());
+        Some(Point::new(top.x, top.y + height))
     }
 }
 

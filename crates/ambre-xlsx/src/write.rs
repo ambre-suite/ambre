@@ -10,11 +10,13 @@ use std::fmt::Write as _;
 use ambre_core::{Count, Payload};
 
 use crate::cellref::CellRef;
+use crate::conditional::{Condition, ConditionalFormat, Highlight};
 use crate::formula::Formula;
 use crate::model::{Cell, Content, FrozenPane, Sheet, Value, Visibility, Workbook};
 use crate::opc::{self, PackageWriter, PartName, RelKind, RelTarget};
 use crate::read::{column_width_attr, row_height_attr};
 use crate::report::{Outcome, Report, XlsxConstruct};
+use crate::rules::{CompareOp, DataValidation, ValidationRule, list_formula};
 use crate::{Exported, XlsxError, styles, xml};
 
 const MAIN_NS: &str = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
@@ -35,6 +37,15 @@ const STYLES_REL: RelKind =
 const STRINGS_REL: RelKind = RelKind::new(
     "http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings",
 );
+const COMMENTS_TYPE: &str =
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml";
+const VML_TYPE: &str = "application/vnd.openxmlformats-officedocument.vmlDrawing";
+const COMMENTS_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments");
+const VML_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing");
+const HYPERLINK_REL: RelKind =
+    RelKind::new("http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink");
 
 /// The shared strings of a written workbook, each text once.
 #[derive(Default)]
@@ -91,6 +102,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     let active = first_visible.unwrap_or(0);
 
     let mut strings = Strings::default();
+    let mut dxfs: Vec<Highlight> = Vec::new();
     let mut sheet_entries = String::new();
     for (n, sheet) in workbook.sheets.iter().enumerate() {
         let name = part(&format!("xl/worksheets/sheet{}.xml", n + 1))?;
@@ -99,7 +111,14 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
         } else {
             Tab::Background
         };
-        let xml = sheet_xml(sheet, tab, workbook, &mut strings, &mut report);
+        let drawing = notes_parts(&mut package, &name, sheet, n + 1, &mut report)?;
+        let links = link_rels(&mut package, &name, sheet, &mut report);
+        let related = Related { drawing, links };
+        let written = Written {
+            strings: &mut strings,
+            dxfs: &mut dxfs,
+        };
+        let xml = sheet_xml(sheet, tab, &related, workbook, written, &mut report);
         package.part(
             name.clone(),
             Some(WORKSHEET_TYPE),
@@ -129,7 +148,7 @@ pub(crate) fn write(workbook: &Workbook) -> Result<Exported, XlsxError> {
     package.part(
         styles_part.clone(),
         Some(STYLES_TYPE),
-        Payload::new(styles::write(&styles, &mut report).into_bytes()),
+        Payload::new(styles::write(&styles, &dxfs, &mut report).into_bytes()),
     );
     package.relate(&main, STYLES_REL, RelTarget::Part(styles_part));
     report.record_count(
@@ -226,14 +245,91 @@ fn sheet_view_xml(out: &mut String, frozen: FrozenPane, tab: Tab, report: &mut R
     report.record(XlsxConstruct::FrozenPane, Outcome::Carried);
 }
 
-/// The worksheet part of `sheet`.
+/// Add the comments part and the VML drawing of the notes of `sheet`, the
+/// sheet numbered `number`, related to its part `name`. Answers the id the
+/// worksheet names its drawing by, `None` for a sheet with no note.
+fn notes_parts(
+    package: &mut PackageWriter,
+    name: &PartName,
+    sheet: &Sheet,
+    number: usize,
+    report: &mut Report,
+) -> Result<Option<opc::RelId>, XlsxError> {
+    if sheet.notes.is_empty() {
+        return Ok(None);
+    }
+    let comments = part(&format!("xl/comments{number}.xml"))?;
+    let vml = part(&format!("xl/drawings/vmlDrawing{number}.vml"))?;
+    package.part(
+        comments.clone(),
+        Some(COMMENTS_TYPE),
+        Payload::new(crate::notes::comments_xml(&sheet.notes).into_bytes()),
+    );
+    package.part(
+        vml.clone(),
+        Some(VML_TYPE),
+        Payload::new(crate::notes::vml_xml(&sheet.notes, number).into_bytes()),
+    );
+    package.relate(name, COMMENTS_REL, RelTarget::Part(comments));
+    let id = package.relate(name, VML_REL, RelTarget::Part(vml));
+    report.record_count(
+        XlsxConstruct::Comment,
+        Outcome::Carried,
+        Count::of(sheet.notes.len()),
+    );
+    Ok(Some(id))
+}
+
+/// What a worksheet names by the id of a relationship of its part.
+struct Related {
+    /// The VML drawing of its notes, when it holds any.
+    drawing: Option<opc::RelId>,
+    /// Each link, and the relationship that holds its address.
+    links: Vec<(crate::cellref::CellRef, opc::RelId)>,
+}
+
+/// Relate the address of each link of `sheet` to its part `name`, an
+/// external target. The address leaves as the document holds it: the file
+/// carries it, and a reader of the file decides what it opens.
+fn link_rels(
+    package: &mut PackageWriter,
+    name: &PartName,
+    sheet: &Sheet,
+    report: &mut Report,
+) -> Vec<(crate::cellref::CellRef, opc::RelId)> {
+    report.record_count(
+        XlsxConstruct::Hyperlink,
+        Outcome::Carried,
+        Count::of(sheet.links.len()),
+    );
+    sheet
+        .links
+        .iter()
+        .map(|link| {
+            let target = RelTarget::External(link.address.clone());
+            (link.at, package.relate(name, HYPERLINK_REL, target))
+        })
+        .collect()
+}
+
+/// What the sheets of one workbook gather for the parts written after them.
+struct Written<'a> {
+    strings: &'a mut Strings,
+    /// The styles of the conditional formats, each once: its place is its
+    /// `dxfId`.
+    dxfs: &'a mut Vec<Highlight>,
+}
+
+/// The worksheet part of `sheet`, with what it names by relationship.
 fn sheet_xml(
     sheet: &Sheet,
     tab: Tab,
+    related: &Related,
     workbook: &Workbook,
-    strings: &mut Strings,
+    written: Written<'_>,
     report: &mut Report,
 ) -> String {
+    let Written { strings, dxfs } = written;
     let mut out = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n\
          <worksheet xmlns=\"{MAIN_NS}\" xmlns:r=\"{REL_NS}\">"
@@ -316,11 +412,163 @@ fn sheet_xml(
         }
         out.push_str("</mergeCells>");
     }
+    conditional_xml(&mut out, &sheet.conditional_formats, dxfs, report);
+    validations_xml(&mut out, &sheet.validations, report);
+    if !related.links.is_empty() {
+        out.push_str("<hyperlinks>");
+        for (at, id) in &related.links {
+            let _ = write!(out, "<hyperlink ref=\"{at}\" r:id=\"{}\"/>", id.as_str());
+        }
+        out.push_str("</hyperlinks>");
+    }
     out.push_str(
-        "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>\
-         </worksheet>",
+        "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>",
     );
+    if let Some(id) = &related.drawing {
+        let _ = write!(out, "<legacyDrawing r:id=\"{}\"/>", id.as_str());
+    }
+    out.push_str("</worksheet>");
     out
+}
+
+/// The `conditionalFormatting` elements of a sheet, after its merges, as the
+/// schema orders them. Each rule stops the rules after it when it holds:
+/// Trame draws the first rule that matches. Each style joins `dxfs` once. A
+/// rule with no range is dropped and counted.
+fn conditional_xml(
+    out: &mut String,
+    rules: &[ConditionalFormat],
+    dxfs: &mut Vec<Highlight>,
+    report: &mut Report,
+) {
+    for rule in rules {
+        let Some(anchor) = rule.ranges.first().map(|r| r.first()) else {
+            report.record(XlsxConstruct::ConditionalFormat, Outcome::Dropped);
+            continue;
+        };
+        let dxf = dxfs
+            .iter()
+            .position(|d| *d == rule.highlight)
+            .unwrap_or_else(|| {
+                dxfs.push(rule.highlight);
+                dxfs.len() - 1
+            });
+        let sqref: Vec<String> = rule.ranges.iter().map(ToString::to_string).collect();
+        let (kind, formulas): (&str, Vec<String>) = match &rule.test {
+            Condition::Compare { op, first, second } => {
+                let mut operands = vec![first.clone()];
+                if op.is_range() {
+                    operands.push(second.clone());
+                }
+                ("cellIs", operands)
+            }
+            Condition::Contains(_) => ("containsText", Vec::new()),
+            Condition::BeginsWith(_) => ("beginsWith", Vec::new()),
+            Condition::Expression(formula) => ("expression", vec![formula.clone()]),
+            Condition::Blank => ("containsBlanks", Vec::new()),
+            Condition::NotBlank => ("notContainsBlanks", Vec::new()),
+            Condition::Error => ("containsErrors", Vec::new()),
+        };
+        let _ = write!(
+            out,
+            "<conditionalFormatting sqref=\"{}\"><cfRule type=\"{kind}\" dxfId=\"{dxf}\" priority=\"{}\" stopIfTrue=\"1\"",
+            sqref.join(" "),
+            rule.priority
+        );
+        match &rule.test {
+            Condition::Compare { op, .. } => {
+                let _ = write!(out, " operator=\"{}\"", op.word());
+            }
+            Condition::Contains(text) => {
+                let _ = write!(
+                    out,
+                    " operator=\"containsText\" text=\"{}\"",
+                    xml::escape(text)
+                );
+            }
+            Condition::BeginsWith(text) => {
+                let _ = write!(
+                    out,
+                    " operator=\"beginsWith\" text=\"{}\"",
+                    xml::escape(text)
+                );
+            }
+            _ => {}
+        }
+        out.push('>');
+        for formula in formulas
+            .iter()
+            .chain(rule.test.implied_formula(anchor).iter())
+        {
+            let _ = write!(out, "<formula>{}</formula>", xml::escape(formula));
+        }
+        out.push_str("</cfRule></conditionalFormatting>");
+        report.record(XlsxConstruct::ConditionalFormat, Outcome::Carried);
+    }
+}
+
+/// The `dataValidations` element of a sheet, after its merges, as the
+/// schema orders them. A list value that holds a comma or a quote has no
+/// spelling, so its rule is dropped and counted.
+fn validations_xml(out: &mut String, rules: &[DataValidation], report: &mut Report) {
+    let written: Vec<(&DataValidation, String, Option<String>)> = rules
+        .iter()
+        .filter_map(|rule| {
+            let operands = match &rule.rule {
+                ValidationRule::List(values) => list_formula(values).map(|f| (f, None)),
+                ValidationRule::ListRef(reference) => Some((reference.clone(), None)),
+                ValidationRule::Decimal(c)
+                | ValidationRule::Whole(c)
+                | ValidationRule::TextLength(c)
+                | ValidationRule::Date(c) => {
+                    let second = (c.op == CompareOp::Between).then(|| c.second.to_string());
+                    Some((c.first.to_string(), second))
+                }
+            };
+            if operands.is_none() {
+                report.record(XlsxConstruct::DataValidation, Outcome::Dropped);
+            }
+            operands.map(|(first, second)| (rule, first, second))
+        })
+        .collect();
+    if written.is_empty() {
+        return;
+    }
+    let _ = write!(out, "<dataValidations count=\"{}\">", written.len());
+    for (rule, first, second) in written {
+        let (kind, op) = match &rule.rule {
+            ValidationRule::List(_) | ValidationRule::ListRef(_) => ("list", None),
+            ValidationRule::Date(c) => ("date", Some(c.op)),
+            ValidationRule::Decimal(c) => ("decimal", Some(c.op)),
+            ValidationRule::Whole(c) => ("whole", Some(c.op)),
+            ValidationRule::TextLength(c) => ("textLength", Some(c.op)),
+        };
+        let sqref: Vec<String> = rule.ranges.iter().map(ToString::to_string).collect();
+        let _ = write!(out, "<dataValidation type=\"{kind}\"");
+        if let Some(op) = op {
+            let _ = write!(out, " operator=\"{}\"", op.word());
+        }
+        let _ = write!(
+            out,
+            " errorStyle=\"{}\" allowBlank=\"1\" showErrorMessage=\"1\"",
+            rule.on_invalid.word()
+        );
+        if !rule.message.is_empty() {
+            let _ = write!(out, " error=\"{}\"", xml::escape(&rule.message));
+        }
+        let _ = write!(
+            out,
+            " sqref=\"{}\"><formula1>{}</formula1>",
+            sqref.join(" "),
+            xml::escape(&first)
+        );
+        if let Some(second) = second {
+            let _ = write!(out, "<formula2>{second}</formula2>");
+        }
+        out.push_str("</dataValidation>");
+        report.record(XlsxConstruct::DataValidation, Outcome::Carried);
+    }
+    out.push_str("</dataValidations>");
 }
 
 /// One `c` element.

@@ -270,7 +270,7 @@ pub(super) fn general_section(signals: ProseSignals) -> AnyView {
             let write = write.clone();
             let mut choices = vec![Pickable {
                 id: None,
-                label: ambre_commands::tr!("Same style", "M\u{ea}me style").to_owned(),
+                label: ambre_commands::tr!("Same style").to_owned(),
             }];
             choices.extend(pickable(
                 signals,
@@ -285,9 +285,9 @@ pub(super) fn general_section(signals: ProseSignals) -> AnyView {
         let name = renamable.then(|| name_field(signals, style.clone()));
         Some(view! {
             {name}
-            <ambre_chrome::Field label=ambre_commands::tr!("Based on", "Bas\u{e9} sur")>{parent}</ambre_chrome::Field>
+            <ambre_chrome::Field label=ambre_commands::tr!("Based on")>{parent}</ambre_chrome::Field>
             {next.map(|next| view! {
-                <ambre_chrome::Field label=ambre_commands::tr!("Next style", "Style suivant")>{next}</ambre_chrome::Field>
+                <ambre_chrome::Field label=ambre_commands::tr!("Next style")>{next}</ambre_chrome::Field>
             })}
         })
     };
@@ -315,15 +315,9 @@ pub(super) fn general_section(signals: ProseSignals) -> AnyView {
             .filter_map(|id| {
                 let command = ambre_commands::find(crate::ui::commands::COMMANDS, id)?;
                 let label = if id == EDIT_STYLE {
-                    Some(ambre_commands::TitleWords {
-                        en: "Done",
-                        fr: "Termin\u{e9}",
-                    })
+                    Some(ambre_commands::words!(ctxt = "panel_style_edit", "Done"))
                 } else {
-                    built_in.then_some(ambre_commands::TitleWords {
-                        en: "Reset to built-in",
-                        fr: "R\u{e9}tablir le style int\u{e9}gr\u{e9}",
-                    })
+                    built_in.then_some(ambre_commands::words!("Reset to built-in"))
                 };
                 Some(view! {
                     <ActionButton command=command icon_of=super::icon_of on_command=on_command face=ActionFace::Text label=label />
@@ -347,7 +341,7 @@ fn name_field(signals: ProseSignals, style: StyleId) -> impl IntoView {
         .into_string();
     let current = name_of(signals, &style);
     view! {
-        <ambre_chrome::Field label=ambre_commands::tr!("Name", "Nom")>
+        <ambre_chrome::Field label=ambre_commands::tr!("Name")>
             <span data-reach=ambre_commands::Reach::Property(STYLE_NAME).marker()>
                 <input
                     type="text"

@@ -860,6 +860,14 @@ crate-boundaries:
 vendor-naga:
     python3 scripts/vendor_naga.py
 
+# The catalogue of words (`SETTINGS-076`): no word of the interface carries its
+# French in the code, and `fr.po` holds no entry that no word reads. A word with
+# no French fails the build of `ambre-commands`, not this gate. After a merge of
+# a branch written before the catalogue, `python3 scripts/po_catalogue.py
+# --migrate` moves its French into `fr.po`.
+po-check:
+    python3 scripts/po_catalogue.py
+
 # The module layout (`ARCH-135`): each `lib.rs` and `mod.rs` a table of
 # contents, a purpose line on each `mod`, and a budget of lines per production
 # file. A crate the script holds fails on a breach; the others are reported.

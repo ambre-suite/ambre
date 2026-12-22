@@ -67,7 +67,7 @@ fn a_tip_shows_a_two_step_chord_and_a_slash_word_and_names_neither_as_a_chord() 
         Some("Ctrl+K K")
     );
     let slash = Command {
-        trigger: ambre_commands::Trigger::Slash(ambre_commands::words!("Table", "Tableau")),
+        trigger: ambre_commands::Trigger::Slash(ambre_commands::words!("Table")),
         keybindings: &[],
         ..HAND
     };

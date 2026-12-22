@@ -152,10 +152,7 @@ impl ReclaimLine {
     /// language, and this table owns the words.
     fn text(self, locale: Locale) -> &'static str {
         match (self, locale) {
-            (Self::Title, Locale::En) => ambre_chrome::commands::tr!(
-                "Your address was reclaimed",
-                "Votre adresse a \u{e9}t\u{e9} r\u{e9}cup\u{e9}r\u{e9}e"
-            ),
+            (Self::Title, Locale::En) => ambre_chrome::commands::tr!("Your address was reclaimed"),
             (Self::Title, Locale::Fr) => "Votre adresse a \u{e9}t\u{e9} reprise",
             (Self::Meaning, Locale::En) => {
                 "An account that its provider verified now holds this address. Documents \
@@ -204,7 +201,7 @@ pub(crate) fn offer_link(to_logic: ShellOutbox) -> impl IntoView {
                 });
             }
         >
-            {ambre_chrome::commands::tr!("Suggest six words", "Proposer six mots")}
+            {ambre_chrome::commands::tr!("Suggest six words")}
         </button>
     }
 }
@@ -274,15 +271,10 @@ pub fn keys_view(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
 fn refusal_line(keys: KeysSignals, local: RwSignal<Option<FieldRefusal>>) -> impl IntoView {
     // A line whose form already unmounted reads no refusal of its own.
     let text = move || match local.try_get().flatten() {
-        Some(FieldRefusal::Empty) => {
-            ambre_chrome::commands::tr!("Type a passphrase.", "Saisissez une phrase de passe.")
-                .to_owned()
+        Some(FieldRefusal::Empty) => ambre_chrome::commands::tr!("Type a passphrase.").to_owned(),
+        Some(FieldRefusal::Mismatch) => {
+            ambre_chrome::commands::tr!("The two passphrases do not match.").to_owned()
         }
-        Some(FieldRefusal::Mismatch) => ambre_chrome::commands::tr!(
-            "The two passphrases do not match.",
-            "Les deux phrases de passe ne correspondent pas."
-        )
-        .to_owned(),
         None => keys
             .refusal
             .get()
@@ -367,30 +359,31 @@ fn change_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
     };
     view! {
         <form class="ambre-keys ambre-keys-change" on:submit=submit>
-            <h2>{ambre_chrome::commands::tr!("Change your passphrase", "Changez votre phrase de passe")}</h2>
+            <h2>{ambre_chrome::commands::tr!("Change your passphrase")}</h2>
             <p class="ambre-keys-note">
                 {ambre_chrome::commands::tr!(
                 "Type your current passphrase, then choose a new one. Your recovery words \
-                 stay the same.",
-                    "Saisissez votre phrase de passe actuelle, puis choisissez-en une nouvelle. Vos mots de r\u{e9}cup\u{e9}ration restent les m\u{ea}mes."
+                 stay the same."
                 )}
             </p>
             <input node_ref=current class="ambre-keys-current" type="password"
-                aria-label=ambre_chrome::commands::tr!("Current passphrase", "Phrase de passe actuelle") placeholder=ambre_chrome::commands::tr!("Current passphrase", "Phrase de passe actuelle")
+                aria-label=ambre_chrome::commands::tr!("Current passphrase") placeholder=ambre_chrome::commands::tr!("Current passphrase")
                 autocomplete="current-password" />
             <input node_ref=first class="ambre-keys-passphrase" type="password"
-                aria-label=ambre_chrome::commands::tr!("New passphrase", "Nouvelle phrase de passe") placeholder=ambre_chrome::commands::tr!("New passphrase", "Nouvelle phrase de passe")
+                aria-label=ambre_chrome::commands::tr!("New passphrase") placeholder=ambre_chrome::commands::tr!("New passphrase")
                 autocomplete="new-password" />
             <input node_ref=second class="ambre-keys-confirm" type="password"
-                aria-label=ambre_chrome::commands::tr!("Confirm the new passphrase", "Confirmez la nouvelle phrase de passe") placeholder=ambre_chrome::commands::tr!("Confirm the new passphrase", "Confirmez la nouvelle phrase de passe")
+                aria-label=ambre_chrome::commands::tr!("Confirm the new passphrase") placeholder=ambre_chrome::commands::tr!("Confirm the new passphrase")
                 autocomplete="new-password" />
             {offer_link(to_offer)}
             {refusal_line(keys, local)}
             <div class="ambre-keys-actions">
                 <button type="button" class="ambre-keys-cancel" on:click=move |_| keys.close()>
-                    {ambre_chrome::commands::tr!("Cancel", "Annuler")}
+                    {ambre_chrome::commands::tr!("Cancel")}
                 </button>
-                <button type="submit" class="ambre-keys-submit">"Change the passphrase"</button>
+                <button type="submit" class="ambre-keys-submit">
+                    {ambre_chrome::commands::tr!("Change the passphrase")}
+                </button>
             </div>
         </form>
     }
@@ -471,7 +464,7 @@ fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl In
                            id: ambre_core::StaticKey<ambre_core::ElementIds>| {
         view! {
             <div class="ambre-fld">
-                <label for=id.as_str()>{ambre_chrome::commands::trf!("Word {}", "Mot {}", place)}</label>
+                <label for=id.as_str()>{ambre_chrome::commands::trf!("Word {}", place)}</label>
                 <div class="ambre-inp" class:bad=move || mismatch.get() == Some(place)>
                     <input
                         id=id.as_str()
@@ -491,17 +484,16 @@ fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl In
         <div class="ambre-face ambre-keys ambre-keys-words">
             <div class="ambre-words-list" hidden=move || stage.get() != WordsStage::List>
                 {crate::keys_gate::step(crate::keys_gate::SetupStep::Words)}
-                <h1>{ambre_chrome::commands::tr!("Write down your recovery words", "Notez vos mots de r\u{e9}cup\u{e9}ration")}</h1>
+                <h1>{ambre_chrome::commands::tr!("Write down your recovery words")}</h1>
                 <p class="ambre-lede">
                     {ambre_chrome::commands::tr!(
-                        "These 24 words are the only way back into your account if you forget your passphrase. Write them on paper, in order, and keep them offline. Ambre shows them once, and cannot show them again.",
-                        "Ces 24 mots sont le seul moyen de revenir dans votre compte si vous oubliez votre phrase de passe. \u{c9}crivez-les sur papier, dans l'ordre, et gardez-les hors ligne. Ambre les affiche une fois, et ne peut plus les afficher ensuite."
+                        "These 24 words are the only way back into your account if you forget your passphrase. Write them on paper, in order, and keep them offline. Ambre shows them once, and cannot show them again."
                     )}
                 </p>
-                <ol node_ref=list class="ambre-recovery-words" aria-label=ambre_chrome::commands::tr!("Recovery words", "Mots de r\u{e9}cup\u{e9}ration")></ol>
+                <ol node_ref=list class="ambre-recovery-words" aria-label=ambre_chrome::commands::tr!("Recovery words")></ol>
                 <div class="ambre-face-actions">
                     <button type="button" class="ambre-btn ambre-words-print" on:click=print>
-                        {ambre_chrome::commands::tr!("Print", "Imprimer")}
+                        {ambre_chrome::commands::tr!("Print")}
                     </button>
                     <button
                         type="button"
@@ -511,19 +503,15 @@ fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl In
                             stage.set(WordsStage::Check);
                         }
                     >
-                        {ambre_chrome::commands::tr!("Continue", "Continuer")}
+                        {ambre_chrome::commands::tr!("Continue")}
                     </button>
                 </div>
             </div>
             <div class="ambre-words-check" hidden=move || stage.get() != WordsStage::Check>
                 {crate::keys_gate::step(crate::keys_gate::SetupStep::Words)}
-                <h1>{ambre_chrome::commands::tr!("Check two of your words", "V\u{e9}rifiez deux de vos mots")}</h1>
+                <h1>{ambre_chrome::commands::tr!("Check two of your words")}</h1>
                 <p class="ambre-lede">{ambre_chrome::commands::trf!(
-                    "Type word {} and word {} from what you wrote down. This proves the copy can bring you back in.",
-                    "Saisissez le mot {} et le mot {} de ce que vous avez not\u{e9}. Cela prouve que la copie peut vous faire revenir.",
-                    check.first,
-                    check.second
-                )}</p>
+                    "Type word {} and word {} from what you wrote down. This proves the copy can bring you back in.", check.first, check.second)}</p>
                 <div class="ambre-check">
                     {word_field(first, check.first, ambre_core::StaticKey::new("ambre-check-first"))}
                     {word_field(second, check.second, ambre_core::StaticKey::new("ambre-check-second"))}
@@ -532,17 +520,14 @@ fn words_panel(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl In
                 // speaks it aloud.
                 <p id=WORDS_ALERT.as_str() class="ambre-alert ambre-words-refusal" role="alert">
                     {move || mismatch.get().map(|place| ambre_chrome::commands::trf!(
-                        "Word {} does not match. Go back to the words and check it.",
-                        "Le mot {} ne correspond pas. Revenez aux mots et v\u{e9}rifiez-le.",
-                        place
-                    )).unwrap_or_default()}
+                        "Word {} does not match. Go back to the words and check it.", place)).unwrap_or_default()}
                 </p>
                 <div class="ambre-face-actions">
                     <button type="button" class="ambre-btn ambre-words-back" on:click=move |_| stage.set(WordsStage::List)>
-                        {ambre_chrome::commands::tr!("Back to the words", "Retour aux mots")}
+                        {ambre_chrome::commands::tr!("Back to the words")}
                     </button>
                     <button type="button" class="ambre-btn ambre-btn-primary ambre-words-done" on:click=done>
-                        {ambre_chrome::commands::tr!("Done", "Terminer")}
+                        {ambre_chrome::commands::tr!("Done")}
                     </button>
                 </div>
             </div>
@@ -567,7 +552,7 @@ fn words_dialog(keys: KeysSignals, words: Confidential<RecoveryWords>) -> impl I
             open=open
             dismissal=ambre_chrome::Dismissal::Explicit
             class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-words-dialog")}
-            label=ambre_chrome::commands::tr!("Recovery words", "Mots de r\u{e9}cup\u{e9}ration").to_owned()
+            label=ambre_chrome::commands::tr!("Recovery words").to_owned()
         >
             {slot
                 .lock()
@@ -705,15 +690,14 @@ fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
             }
         >
             {crate::before_home::brand()}
-            <h1>{ambre_chrome::commands::tr!("Recover your account", "R\u{e9}cup\u{e9}rez votre compte")}</h1>
+            <h1>{ambre_chrome::commands::tr!("Recover your account")}</h1>
             <p class="ambre-lede">
                 {ambre_chrome::commands::tr!(
-                    "Type your 24 recovery words in order, then choose a new passphrase. Your documents and your keys stay as they are.",
-                    "Saisissez vos 24 mots de r\u{e9}cup\u{e9}ration dans l'ordre, puis choisissez une nouvelle phrase de passe. Vos documents et vos cl\u{e9}s restent tels quels."
+                    "Type your 24 recovery words in order, then choose a new passphrase. Your documents and your keys stay as they are."
                 )}
             </p>
             <div class="ambre-fld">
-                <label for="ambre-recover-words">{ambre_chrome::commands::tr!("Recovery words", "Mots de r\u{e9}cup\u{e9}ration")}</label>
+                <label for="ambre-recover-words">{ambre_chrome::commands::tr!("Recovery words")}</label>
                 <div class="ambre-marked">
                     <div node_ref=layer class="ambre-marked-layer" aria-hidden="true"></div>
                     <textarea
@@ -723,7 +707,7 @@ fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
                         class:bad=words_bad
                         aria-describedby=RECOVER_ALERT.as_str()
                         aria-invalid=move || if words_bad() { "true" } else { "false" }
-                        placeholder=ambre_chrome::commands::tr!("24 words, separated by spaces", "24 mots, s\u{e9}par\u{e9}s par des espaces")
+                        placeholder=ambre_chrome::commands::tr!("24 words, separated by spaces")
                         rows="4"
                         autocomplete="off"
                         autocapitalize="off"
@@ -743,17 +727,17 @@ fn recovery_form(keys: KeysSignals, to_logic: ShellOutbox) -> impl IntoView {
             {offer_link(to_offer)}
             <p id=RECOVER_ALERT.as_str() class="ambre-alert ambre-keys-refusal" role="alert">
                 {move || match local.try_get().flatten() {
-                    Some(FieldRefusal::Empty) => ambre_chrome::commands::tr!("Type a passphrase.", "Saisissez une phrase de passe.").to_owned(),
-                    Some(FieldRefusal::Mismatch) => ambre_chrome::commands::tr!("The two passphrases do not match.", "Les deux phrases de passe ne correspondent pas.").to_owned(),
+                    Some(FieldRefusal::Empty) => ambre_chrome::commands::tr!("Type a passphrase.").to_owned(),
+                    Some(FieldRefusal::Mismatch) => ambre_chrome::commands::tr!("The two passphrases do not match.").to_owned(),
                     None => keys.refusal.get().map(|cause| ambre_chrome::commands::failure::auth(&cause)).unwrap_or_default(),
                 }}
             </p>
             <div class="ambre-face-actions">
                 <button type="button" class="ambre-btn ambre-keys-cancel" on:click=move |_| keys.close()>
-                    {ambre_chrome::commands::tr!("Cancel", "Annuler")}
+                    {ambre_chrome::commands::tr!("Cancel")}
                 </button>
                 <button type="submit" class="ambre-btn ambre-btn-primary ambre-keys-submit">
-                    {ambre_chrome::commands::tr!("Recover the account", "R\u{e9}cup\u{e9}rer le compte")}
+                    {ambre_chrome::commands::tr!("Recover the account")}
                 </button>
             </div>
         </form>

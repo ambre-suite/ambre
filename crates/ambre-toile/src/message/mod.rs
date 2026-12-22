@@ -58,7 +58,7 @@ pub use command::{ElementCreation, LockState, ToileCommand};
 pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};
 pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,
-    DisplayViewport, GridSnap,
+    DisplayViewport,
 };
 pub use element::{BoolOp, ElementKind, ShapeKind, Sources};
 pub use error::ToileError;

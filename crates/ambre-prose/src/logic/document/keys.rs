@@ -167,6 +167,15 @@ ambre_core::crdt_names! {
         /// The tab stop map, a mergeable child keyed by the position of each
         /// stop in twentieths of a point (`PROSE-150`).
         TabStops = "tb",
+        /// The place of the drop cap: 1 dropped, 2 in the margin; absent
+        /// for none (`PROSE-172`).
+        DropCap = "dc",
+        /// The lines the drop cap spans, 2 to 5.
+        DropCapLines = "dcl",
+        /// The family of the letter of the drop cap.
+        DropCapFont = "dcf",
+        /// The distance of the drop cap from its text, in points.
+        DropCapDistance = "dcd",
         /// The marks of the paragraph mark of an empty paragraph, as a run
         /// stores them: the look its empty line shows and the panel names.
         MarkLook = "pm",
@@ -205,6 +214,12 @@ ambre_core::crdt_names! {
         /// container, so two regions written at once are two keys rather than
         /// one value overwritten.
         Merged = "merged",
+        /// Where a table sits in the text column: 0 left, 1 centre, 2 right
+        /// (`PROSE-FEAT-421`). Absent reads left.
+        TablePlace = "ta",
+        /// How many rows at the top of a table repeat on each page
+        /// (`PROSE-FEAT-416`). Absent reads none.
+        HeaderRows = "hr",
         /// A cell's background, as `"#rrggbb"`.
         CellBg = "bg",
         /// The four border widths of a cell, in points.
@@ -214,12 +229,21 @@ ambre_core::crdt_names! {
         EdgeRight = "br",
         /// The border colour of a cell, as `"#rrggbb"`.
         EdgeColor = "bc",
+        /// One edge of a cell each: its width in points, its line and its
+        /// colour, in one string value, as `0.5 dashed #1f4e79`
+        /// (`PROSE-FEAT-435`). A peer reads it before the four widths above,
+        /// which stay written for an older peer (`PROSE-FEAT-436`).
+        EdgePenTop = "et",
+        EdgePenBottom = "eb",
+        EdgePenLeft = "el",
+        EdgePenRight = "er",
         /// A cell's padding, in points.
         Padding = "pad",
         /// A cell's vertical alignment: 0 top, 1 middle, 2 bottom.
         VAlign = "va",
         /// The height a table row keeps at least, in points: an imported
-        /// Word row's `w:trHeight` (`PROSE-IO-171`).
+        /// Word row's `w:trHeight` (`PROSE-IO-171`), or a typed height
+        /// (`PROSE-FEAT-404`).
         RowHeight = "rh",
         /// Whether a table row moves to the next page whole rather than
         /// break across two: an imported Word row's `w:cantSplit`
@@ -246,10 +270,9 @@ ambre_core::crdt_names! {
 }
 
 /// The attributes the schema declares and the schema scenario does not write.
-/// A row's height and whether it splits come from an import alone: no
-/// command sets them yet.
+/// Whether a row splits comes from an import alone: no command sets it yet.
 #[cfg(test)]
-pub(crate) const UNWRITTEN_ATTRS: [AttrKey; 2] = [AttrKey::RowHeight, AttrKey::RowWhole];
+pub(crate) const UNWRITTEN_ATTRS: [AttrKey; 1] = [AttrKey::RowWhole];
 
 ambre_core::crdt_names! {
     /// The keys of a merged region's record.

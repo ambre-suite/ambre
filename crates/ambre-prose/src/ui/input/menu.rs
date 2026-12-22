@@ -163,6 +163,12 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         self.set_caret(menu.origin);
+        if item.command == crate::ui::slash::SlashCommand::Table {
+            // The slash item opens the size picker under the caret
+            // (`PROSE-UI-486`).
+            self.open_table_picker();
+            return Consumed::Yes;
+        }
         send(item.command.resolve(menu.origin.0));
         Consumed::Yes
     }

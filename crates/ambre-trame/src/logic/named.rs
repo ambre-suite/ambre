@@ -124,6 +124,9 @@ impl TrameState {
                 );
             }
         }
+        // The reset dropped the filtered rows: the totals of shown rows read
+        // them again before the pass (`TRAME-061`).
+        self.sync_engine_filter();
         self.engine.compute_all_dirty(&indices);
     }
 

@@ -37,7 +37,7 @@ pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
     };
     view! {
         <div class="murmure-shortcuts">
-            {waiting("murmure-shortcut-threads", ambre_commands::tr!("Followed threads", "Fils suivis"))}
+            {waiting("murmure-shortcut-threads", ambre_commands::tr!("Followed threads"))}
             <button
                 r#type="button"
                 class="murmure-shortcut murmure-shortcut-unread"
@@ -45,15 +45,15 @@ pub fn Shortcuts(relay: MurmureRelay) -> impl IntoView {
                 on:click=move |_| relay.narrowing.update(|n| *n = n.toggled())
             >
                 <span class="murmure-shortcut-icon" aria-hidden="true"></span>
-                <span class="murmure-shortcut-name">{ambre_commands::tr!("Unread", "Non lus")}</span>
+                <span class="murmure-shortcut-name">{ambre_commands::tr!("Unread")}</span>
                 {move || {
                     let count = count.get();
                     (!count.is_zero()).then(|| view! {
-                        <span class="murmure-count" aria-label=ambre_commands::tr!("Channels with unread messages", "Canaux avec des messages non lus")>{count.get()}</span>
+                        <span class="murmure-count" aria-label=ambre_commands::tr!("Channels with unread messages")>{count.get()}</span>
                     })
                 }}
             </button>
-            {waiting("murmure-shortcut-bookmarks", ambre_commands::tr!("Bookmarks", "Signets"))}
+            {waiting("murmure-shortcut-bookmarks", ambre_commands::tr!("Bookmarks"))}
         </div>
     }
 }
@@ -111,7 +111,7 @@ pub fn MentionPanel(relay: MurmureRelay) -> impl IntoView {
                                 <span class="murmure-i-megaphone" aria-hidden="true"></span>
                                 <span>{written}</span>
                                 <span class="murmure-mention-hint">
-                                    {ambre_commands::tr!("Notify everyone in the channel", "Notifier tout le canal")}
+                                    {ambre_commands::tr!("Notify everyone in the channel")}
                                 </span>
                             </li>
                         }
@@ -130,7 +130,7 @@ pub fn MentionPanel(relay: MurmureRelay) -> impl IntoView {
                 <ul
                     class="murmure-mention-list"
                     role="listbox"
-                    aria-label=ambre_commands::tr!("Mention a member", "Mentionner un membre")
+                    aria-label=ambre_commands::tr!("Mention a member")
                     style:left=format!("{x}px")
                     style:top=format!("{y}px")
                 >
@@ -210,23 +210,23 @@ pub fn EmojiPicker(
     };
     let title = move || match relay.picking.get() {
         Some(Picking::Reaction(_)) => {
-            ambre_commands::tr!("Add a reaction", "Ajouter une r\u{e9}action")
+            ambre_commands::tr!("Add a reaction")
         }
-        _ => ambre_commands::tr!("Insert an emoji", "Ins\u{e9}rer un emoji"),
+        _ => ambre_commands::tr!("Insert an emoji"),
     };
     view! {
         <ambre_chrome::Dialog
             open=open
             on_close=Callback::new(move |()| relay.picking.set(None))
             class={StaticKey::<ambre_core::CssClasses>::new("murmure-emoji")}
-            label=ambre_commands::tr!("Emoji", "Emoji")
+            label=ambre_commands::tr!("Emoji")
         >
             <h2>{title}</h2>
             <input
                 r#type="search"
                 class="murmure-emoji-search"
-                aria-label=ambre_commands::tr!("Search emoji", "Rechercher un emoji")
-                placeholder=ambre_commands::tr!("Search emoji", "Rechercher un emoji")
+                aria-label=ambre_commands::tr!("Search emoji")
+                placeholder=ambre_commands::tr!("Search emoji")
                 prop:value=move || query.get()
                 on:input=move |ev| query.set(event_target_value(&ev))
                 on:keydown=move |ev| {
@@ -238,7 +238,7 @@ pub fn EmojiPicker(
                     }
                 }
             />
-            <div class="murmure-emoji-grid" role="group" aria-label="Emoji">
+            <div class="murmure-emoji-grid" role="group" aria-label=ambre_commands::tr!("Emoji")>
                 {move || {
                     emoji::search(&query.get())
                         .into_iter()
@@ -248,8 +248,8 @@ pub fn EmojiPicker(
                                 <button
                                     r#type="button"
                                     class="murmure-emoji-pick"
-                                    aria-label=e.name
-                                    title=e.name
+                                    aria-label=e.shown_name()
+                                    title=e.shown_name()
                                     on:click=move |_| pick(&e.emoji)
                                 >
                                     {glyph}
@@ -261,7 +261,7 @@ pub fn EmojiPicker(
             </div>
             <div class="ambre-dialog-actions">
                 <button class="murmure-emoji-cancel" on:click=move |_| relay.picking.set(None)>
-                    {ambre_commands::tr!("Cancel", "Annuler")}
+                    {ambre_commands::tr!("Cancel")}
                 </button>
             </div>
         </ambre_chrome::Dialog>
@@ -285,9 +285,9 @@ pub fn KeyList(relay: MurmureRelay) -> impl IntoView {
             <table class="murmure-keys-table">
                 <thead>
                     <tr>
-                        <th scope="col">{ambre_commands::tr!("Key", "Cl\u{e9}")}</th>
-                        <th scope="col">{ambre_commands::tr!("Action", "Action")}</th>
-                        <th scope="col">{ambre_commands::tr!("Where", "O\u{f9}")}</th>
+                        <th scope="col">{ambre_commands::tr!("Key")}</th>
+                        <th scope="col">{ambre_commands::tr!("Action")}</th>
+                        <th scope="col">{ambre_commands::tr!("Where")}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -313,7 +313,7 @@ pub fn KeyList(relay: MurmureRelay) -> impl IntoView {
             </table>
             <div class="ambre-dialog-actions">
                 <button class="murmure-keys-close" on:click=move |_| relay.keys.set(ambre_chrome::Openness::Closed)>
-                    {ambre_commands::tr!("Close", "Fermer")}
+                    {ambre_commands::tr!("Close")}
                 </button>
             </div>
         </ambre_chrome::Dialog>

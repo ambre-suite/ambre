@@ -64,9 +64,10 @@ pub use interop::{
 };
 pub use mark::MarkValue;
 pub use paragraph::{
-    Align, AspectLock, KeepTogether, KeepWithNext, LineHeight, LineHeightMode, LineSpacingMultiple,
-    LineSpacingRatio, ListMarker, LoneLines, MAX_TAB_STOPS, ParagraphStyle, TabAlignment,
-    TabLeader, TabStop,
+    Align, AspectLock, DropCap, DropCapEdit, DropCapLines, DropCapPlace, DropCapPosition,
+    KeepTogether, KeepWithNext, LetterFont, LineHeight, LineHeightMode, LineSpacingMultiple,
+    LineSpacingRatio, ListMarker, LoneLines, MAX_DROP_CAP_DISTANCE, MAX_TAB_STOPS, ParagraphStyle,
+    TabAlignment, TabLeader, TabStop,
 };
 pub use picture::{
     DecodedPicture, DisplaySize, ImageAlign, MediaFailure, MediaRequest, Orientation, PictureShown,
@@ -76,7 +77,10 @@ pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor}
 pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
-pub use table::{CellBorder, VAlign};
+pub use table::{
+    CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,
+    MOST_TABLE_ROWS, MergeMode, TablePlace, VAlign,
+};
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
     ActiveMarks, DefaultFont, IndentStep, MarkAction, ParagraphKind, SelectionValues, StyleChoice,

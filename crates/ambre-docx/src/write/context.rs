@@ -236,6 +236,13 @@ impl Context {
         default_style: Option<&str>,
         mark: &dyn Fn(&mut XmlWriter),
     ) {
+        // Word frames the letter of a drop cap in a paragraph of its own,
+        // ahead of the paragraph of the rest.
+        if let Some(framed) = crate::drop_cap::framed(paragraph) {
+            self.paragraph(xml, &framed.letter, default_style, mark);
+            self.paragraph(xml, &framed.rest, default_style, &|_| {});
+            return;
+        }
         self.paragraphs += 1;
         let id = paragraph_id(self.paragraphs);
         xml.open("w:p", &[("w14:paraId", &id), ("w14:textId", &id)]);
@@ -270,12 +277,18 @@ impl Context {
             || !paragraph.tabs.is_empty()
             || formatted
             || marked
+            || paragraph.drop_cap.is_some()
         {
             xml.open("w:pPr", &[]);
             if let Some(style) = &style {
                 xml.empty("w:pStyle", &[("w:val", style)]);
             }
             super::styles::keeps(xml, &format);
+            // The schema orders `w:framePr` after the keeps and before the
+            // widow control.
+            if let Some(cap) = &paragraph.drop_cap {
+                write_frame(xml, cap);
+            }
             super::styles::widow_control(xml, &format);
             if let Some(list) = &paragraph.list {
                 self.list(xml, list);
@@ -323,6 +336,11 @@ impl Context {
             xml.empty("w:tblStyle", &[("w:val", "TableGrid")]);
         }
         xml.empty("w:tblW", &[("w:w", "0"), ("w:type", "auto")]);
+        match table.place {
+            crate::model::TablePlace::Left => {}
+            crate::model::TablePlace::Centre => xml.empty("w:jc", &[("w:val", "center")]),
+            crate::model::TablePlace::Right => xml.empty("w:jc", &[("w:val", "right")]),
+        }
         xml.close("w:tblPr");
         xml.open("w:tblGrid", &[]);
         for column in &table.columns {
@@ -373,24 +391,12 @@ impl Context {
                         VerticalMerge::Continue => xml.empty("w:vMerge", &[]),
                     }
                     if let Some(border) = cell.border {
-                        #[expect(
-                            clippy::cast_possible_truncation,
-                            reason = "a border width in eighths of a point fits"
-                        )]
-                        let eighths = (border.width.get() * 8.0).round() as i64;
-                        let size = eighths.to_string();
-                        let color = border.color.map_or_else(|| "auto".to_owned(), hex);
                         xml.open("w:tcBorders", &[]);
-                        for edge in ["w:top", "w:left", "w:bottom", "w:right"] {
-                            xml.empty(
-                                edge,
-                                &[
-                                    ("w:val", "single"),
-                                    ("w:sz", &size),
-                                    ("w:space", "0"),
-                                    ("w:color", &color),
-                                ],
-                            );
+                        for (name, edge) in ["w:top", "w:left", "w:bottom", "w:right"]
+                            .into_iter()
+                            .zip(border.edges())
+                        {
+                            edge_element(xml, name, edge);
                         }
                         xml.close("w:tcBorders");
                     }
@@ -446,4 +452,59 @@ fn write_tabs(xml: &mut XmlWriter, tabs: &[crate::model::TabStop]) {
         xml.empty("w:tab", &attrs);
     }
     xml.close("w:tabs");
+}
+
+/// One edge of `w:tcBorders`: its line, its width in eighths of a point and
+/// its colour, or `nil` for an edge that draws nothing. Word draws a medium
+/// and a thick line as a single line of their width.
+fn edge_element(xml: &mut XmlWriter, name: &str, edge: Option<crate::model::CellEdge>) {
+    let Some(edge) = edge else {
+        xml.empty(name, &[("w:val", "nil")]);
+        return;
+    };
+    let val = match edge.line {
+        ambre_core::BorderLine::Solid
+        | ambre_core::BorderLine::Medium
+        | ambre_core::BorderLine::Thick => "single",
+        ambre_core::BorderLine::Dashed => "dashed",
+        ambre_core::BorderLine::Dotted => "dotted",
+        ambre_core::BorderLine::Double => "double",
+    };
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a border width in eighths of a point fits"
+    )]
+    let eighths = (edge.width.get() * 8.0).round() as i64;
+    let color = edge.color.map_or_else(|| "auto".to_owned(), hex);
+    xml.empty(
+        name,
+        &[
+            ("w:val", val),
+            ("w:sz", &eighths.to_string()),
+            ("w:space", "0"),
+            ("w:color", &color),
+        ],
+    );
+}
+
+/// The `w:framePr` of the letter of a drop cap
+/// (`features/ambre-spec-prose-drop-caps.md section 3`).
+fn write_frame(xml: &mut XmlWriter, cap: &crate::model::DropCap) {
+    let place = match cap.position {
+        crate::model::DropCapPosition::Dropped => "drop",
+        crate::model::DropCapPosition::InMargin => "margin",
+    };
+    let lines = cap.lines.get().to_string();
+    let space = twips(cap.distance);
+    xml.empty(
+        "w:framePr",
+        &[
+            ("w:dropCap", place),
+            ("w:lines", &lines),
+            ("w:hSpace", &space),
+            ("w:wrap", "around"),
+            ("w:vAnchor", "text"),
+            ("w:hAnchor", "text"),
+        ],
+    );
 }

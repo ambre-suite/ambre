@@ -50,6 +50,66 @@ const MICROPHONE_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.call.microp
 /// The local storage key of the chosen speaker.
 const SPEAKER_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.call.speaker");
 
+/// The local storage key of the audio-only switch.
+const AUDIO_ONLY_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.call.audio_only");
+
+/// The word the local storage holds while the audio-only switch is on. The switch off removes
+/// the entry, so a browser that never turned it on holds nothing.
+const AUDIO_ONLY_ON: &str = "on";
+
+/// Whether the calls of this browser go without the cameras (the Murmure calls spec, section 3,
+/// audio only). While it is on, the page sends no camera and asks the SFU for no camera video
+/// (`MURMURE-921`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AudioOnly {
+    /// The call sends and receives the cameras.
+    #[default]
+    Off,
+    /// The call sends no camera and receives none.
+    On,
+}
+
+impl AudioOnly {
+    /// The key of the local storage that holds the switch. The switch stays on the device, and
+    /// no document holds it (`MURMURE-923`, `MURMURE-924`).
+    pub const fn storage_key() -> StaticKey<StorageKeys> {
+        AUDIO_ONLY_KEY
+    }
+
+    /// The switch the local storage holds as `stored`. No entry, or any other word, reads off,
+    /// so a stray entry never takes the videos of a call away.
+    pub fn from_stored(stored: Option<&str>) -> Self {
+        if stored == Some(AUDIO_ONLY_ON) {
+            Self::On
+        } else {
+            Self::Off
+        }
+    }
+
+    /// The word the local storage keeps, `None` for off, whose entry goes.
+    pub fn to_stored(self) -> Option<&'static str> {
+        match self {
+            Self::Off => None,
+            Self::On => Some(AUDIO_ONLY_ON),
+        }
+    }
+
+    /// The switch a checkbox of the panel sets, from its checked state.
+    pub fn from_checked(checked: bool) -> Self {
+        if checked { Self::On } else { Self::Off }
+    }
+
+    /// Whether the checkbox of the panel reads checked.
+    pub fn is_on(self) -> bool {
+        self == Self::On
+    }
+
+    /// The text of the checkbox of the panel.
+    pub fn label() -> &'static str {
+        ambre_commands::tr!("Audio only")
+    }
+}
+
 /// The two kinds of device a call uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeviceKind {
@@ -174,10 +234,10 @@ impl Entry {
         match (self, kind) {
             (Self::Device(device), _) => device.label.as_str(),
             (Self::Default, DeviceKind::Microphone) => {
-                ambre_commands::tr!("Default microphone", "Micro par d\u{e9}faut")
+                ambre_commands::tr!("Default microphone")
             }
             (Self::Default, DeviceKind::Speaker) => {
-                ambre_commands::tr!("Default speaker", "Haut-parleur par d\u{e9}faut")
+                ambre_commands::tr!("Default speaker")
             }
         }
     }
@@ -209,8 +269,7 @@ impl Names {
     pub fn hint(self) -> Option<&'static str> {
         match self {
             Self::Hidden => Some(ambre_commands::tr!(
-                "Device names show once the microphone is allowed",
-                "Les noms des appareils s'affichent une fois le micro autoris\u{e9}"
+                "Device names show once the microphone is allowed"
             )),
             Self::Shown => None,
         }
@@ -276,14 +335,12 @@ impl Fallback {
     /// What the header tells the user, until a choice or the end of the call.
     pub fn notice(self) -> &'static str {
         match self {
-            Self::Microphone => ambre_commands::tr!(
-                "Microphone gone: the call sends the default microphone",
-                "Micro disparu\u{a0}: l'appel utilise le micro par d\u{e9}faut"
-            ),
-            Self::Speaker => ambre_commands::tr!(
-                "Speaker gone: the call plays on the default speaker",
-                "Haut-parleur disparu\u{a0}: l'appel passe par le haut-parleur par d\u{e9}faut"
-            ),
+            Self::Microphone => {
+                ambre_commands::tr!("Microphone gone: the call sends the default microphone")
+            }
+            Self::Speaker => {
+                ambre_commands::tr!("Speaker gone: the call plays on the default speaker")
+            }
         }
     }
 }

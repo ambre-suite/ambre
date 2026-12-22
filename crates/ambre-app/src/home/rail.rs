@@ -16,7 +16,7 @@ pub(super) fn ambre_menu(
     let kinds = RwSignal::new(Openness::Closed);
     view! {
         <ambre_chrome::HeaderMenu
-            label=ambre_chrome::commands::tr!("Ambre menu", "Menu Ambre")
+            label=ambre_chrome::commands::tr!("Ambre menu")
             class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-brand")}
             trigger=move || view! {
                 <span class="ambre-mark" aria-hidden="true"></span>
@@ -26,7 +26,7 @@ pub(super) fn ambre_menu(
         >
             <button role="menuitem" class="ambre-menu-item ambre-home-entry" aria-current="page">
                 <Icon icon=icondata::LuHouse />
-                <span>{ambre_chrome::commands::tr!("Ambre home", "Accueil Ambre")}</span>
+                <span>{ambre_chrome::commands::tr!("Ambre home")}</span>
             </button>
             <div class="ambre-menu-sub">
                 <button
@@ -42,7 +42,7 @@ pub(super) fn ambre_menu(
                     }
                 >
                     <Icon icon=icondata::LuPlus />
-                    <span>{ambre_chrome::commands::tr!("New document", "Nouveau document")}</span>
+                    <span>{ambre_chrome::commands::tr!("New document")}</span>
                     <Icon icon=icondata::LuChevronRight />
                 </button>
                 <Show when=move || kinds.get() == Openness::Open>
@@ -77,7 +77,7 @@ pub(super) fn ambre_menu(
                 on:click=move |_| shortcuts_open.set(Openness::Open)
             >
                 <Icon icon=icondata::LuKeyboard />
-                <span>{ambre_chrome::commands::tr!("Keyboard shortcuts", "Raccourcis clavier")}</span>
+                <span>{ambre_chrome::commands::tr!("Keyboard shortcuts")}</span>
                 <ambre_chrome::Kbd binding=crate::shell::SHORTCUTS_CHORD />
             </button>
             <button
@@ -87,7 +87,7 @@ pub(super) fn ambre_menu(
                 on:click=move |_| about_open.set(Openness::Open)
             >
                 <Icon icon=icondata::LuCircleHelp />
-                <span>{ambre_chrome::commands::tr!("Help", "Aide")}</span>
+                <span>{ambre_chrome::commands::tr!("Help")}</span>
             </button>
         </ambre_chrome::HeaderMenu>
     }
@@ -126,12 +126,12 @@ pub(super) fn navigation(
         }
     };
     view! {
-        <nav class="ambre-home-side" aria-label=ambre_chrome::commands::tr!("Places", "Lieux")>
+        <nav class="ambre-home-side" aria-label=ambre_chrome::commands::tr!("Places")>
             {entry(Place::Documents, icondata::LuFileText)}
             {entry(Place::Shared, icondata::LuUsers)}
             <h2 class="ambre-home-side-head">
                 "Murmure"
-                <a rel="external" href=move || murmure_path(murmure)>{ambre_chrome::commands::tr!("Open", "Ouvrir")}</a>
+                <a rel="external" href=move || murmure_path(murmure)>{ambre_chrome::commands::tr!("Open")}</a>
             </h2>
             {spaces(murmure)}
             <span class="ambre-home-grow"></span>
@@ -173,7 +173,7 @@ pub(super) fn limit_lines(limits: ambre_bus::InstanceLimits, place: FootPlace) -
         let width = [&crate::limits::percent(space).to_string(), "%"].concat();
         lines.push(
             view! {
-                <div class="ambre-home-meter" role="meter" aria-valuemin="0" aria-valuemax=max aria-valuenow=now aria-label=ambre_chrome::commands::tr!("Storage used", "Stockage utilis\u{e9}")>
+                <div class="ambre-home-meter" role="meter" aria-valuemin="0" aria-valuemax=max aria-valuenow=now aria-label=ambre_chrome::commands::tr!("Storage used")>
                     <i style:width=width></i>
                 </div>
             }
@@ -192,7 +192,7 @@ pub(super) fn limit_lines(limits: ambre_bus::InstanceLimits, place: FootPlace) -
         (FootPlace::Navigation, true) => "ambre-home-foot ambre-home-foot-full",
     };
     Some(
-        view! { <div class=class aria-label=ambre_chrome::commands::tr!("Limits of this instance", "Limites de cette instance")>{lines}</div> }
+        view! { <div class=class aria-label=ambre_chrome::commands::tr!("Limits of this instance")>{lines}</div> }
             .into_any(),
     )
 }
@@ -244,8 +244,7 @@ pub(super) fn limit_notices(rows: Rows) -> impl IntoView {
             }
             body.push(
                 ambre_chrome::commands::tr!(
-                    ". Export a document from its Ambre menu to keep a copy.",
-                    ". Exportez un document depuis son menu Ambre pour en garder une copie."
+                    ". Export a document from its Ambre menu to keep a copy."
                 )
                 .into_any(),
             );
@@ -254,16 +253,15 @@ pub(super) fn limit_notices(rows: Rows) -> impl IntoView {
         if let Some(space) = rows.limits.with(|l| l.cap.filter(|c| c.is_full())) {
             let body = vec![
                 [
-                    ambre_chrome::commands::tr!(" your account uses ", " votre compte utilise "),
+                    ambre_chrome::commands::tr!(" your account uses "),
                     &crate::limits::used_line(ambre_bus::StorageUse { stored: space.cap, ..space }),
                     ambre_chrome::commands::tr!(
-                        ". A change stays on this device until you free space",
-                        ". Une modification reste sur cet appareil jusqu'\u{e0} ce que vous lib\u{e9}riez de l'espace"
+                        ". A change stays on this device until you free space"
                     ),
                 ]
                 .concat()
                 .into_any(),
-                view! { <span class="ambre-home-wide">{ambre_chrome::commands::tr!(": delete a document you own", "\u{a0}: supprimez un document dont vous \u{ea}tes propri\u{e9}taire")}</span> }.into_any(),
+                view! { <span class="ambre-home-wide">{ambre_chrome::commands::tr!(": delete a document you own")}</span> }.into_any(),
                 ".".into_any(),
             ];
             notices.push(crate::limits::notice(crate::limits::NoticeKind::Full, body));
@@ -293,10 +291,10 @@ pub(super) fn spaces(murmure: MurmureRelay) -> impl IntoView {
         let list = heads.get();
         if list.is_empty() {
             return view! {
-                <p class="ambre-home-side-empty">{ambre_chrome::commands::tr!("No space yet.", "Aucun espace pour l'instant.")}</p>
+                <p class="ambre-home-side-empty">{ambre_chrome::commands::tr!("No space yet.")}</p>
                 <a class="ambre-home-nav ambre-home-nav-quiet" rel="external" href=murmure_path(murmure)>
                     <Icon icon=icondata::LuPlus />
-                    <span>{ambre_chrome::commands::tr!("Create or join a space", "Cr\u{e9}er ou rejoindre un espace")}</span>
+                    <span>{ambre_chrome::commands::tr!("Create or join a space")}</span>
                 </a>
             }
             .into_any();
@@ -311,7 +309,7 @@ pub(super) fn spaces(murmure: MurmureRelay) -> impl IntoView {
                     .initials
                     .map_or_else(|| "?".to_owned(), Validated::into_string);
                 let label = if active {
-                    ambre_chrome::commands::trf!("{}, new messages", "{}, nouveaux messages", name)
+                    ambre_chrome::commands::trf!("{}, new messages", name)
                 } else {
                     name.clone()
                 };
@@ -334,7 +332,7 @@ pub(super) fn spaces(murmure: MurmureRelay) -> impl IntoView {
             {rows}
             <a class="ambre-home-nav ambre-home-nav-quiet" rel="external" href=murmure_path(murmure)>
                 <Icon icon=icondata::LuPlus />
-                <span>{ambre_chrome::commands::tr!("Create or join a space", "Cr\u{e9}er ou rejoindre un espace")}</span>
+                <span>{ambre_chrome::commands::tr!("Create or join a space")}</span>
             </a>
         }
         .into_any()

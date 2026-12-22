@@ -2,8 +2,9 @@
 //! flag, and the history the undo and redo controls show.
 
 use crate::ui::annotate::{
-    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingPopover,
+    AnnotationIntent, GoChip, HoveredSuggestion, LostReply, PanelThread, SpellingMenu,
 };
+use crate::ui::page_label::PageLabel;
 use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
 use crate::ui::scroll_bar::{BarJump, ScrollBar};
 use crate::ui::slash::SlashMenuState;
@@ -47,9 +48,9 @@ pub struct ProseSignals {
     /// The suggestion at the caret, which the context panel and the palette
     /// accept or reject (`PROSE-UI-273`).
     pub at_caret: RwSignal<Option<HoveredSuggestion>>,
-    /// The spelling popover a press on a misspelled word opened
-    /// (`PROSE-UI-248`).
-    pub spelling: RwSignal<Option<SpellingPopover>>,
+    /// The misspelled word the page menu acts on, its suggestions and its
+    /// wait (`PROSE-UI-464`).
+    pub spelling: RwSignal<Option<SpellingMenu>>,
     /// The Go chip a tap on a cross reference or a contents entry showed
     /// (`PROSE-UI-364`, `PROSE-UI-365`).
     pub go_chip: RwSignal<Option<GoChip>>,
@@ -79,6 +80,10 @@ pub struct ProseSignals {
     /// the account keeps (`PROSE-UI-284`, `PROSE-UI-307`). Hidden until the
     /// host reads the choice.
     pub ruler_shown: RwSignal<RulerShown>,
+    /// Whether this user shows the formatting marks: view state the status
+    /// bar toggles and the account keeps (`PROSE-UI-442`, `PROSE-UI-443`).
+    /// Hidden until the account answers.
+    pub formatting_marks: RwSignal<ambre_client_core::FormattingMarks>,
     /// Whether this user sees the gap between two sheets, which the status
     /// bar toggles; view state alone (`PROSE-UI-297`).
     pub page_breaks: RwSignal<crate::ui::column::PageBreaks>,
@@ -87,6 +92,9 @@ pub struct ProseSignals {
     /// The scroll bar of the canvas, `None` while the column fits it
     /// (`PROSE-UI-399`).
     pub scroll_bar: RwSignal<Option<ScrollBar>>,
+    /// The label that names the page in view, `None` while the sheets
+    /// touch (`PROSE-UI-428`).
+    pub page_label: RwSignal<Option<PageLabel>>,
     /// A move of the column the scroll bar asked for, until the view drains
     /// it (`PROSE-UI-401`, `PROSE-UI-402`).
     pub bar_jump: RwSignal<Option<BarJump>>,
@@ -126,6 +134,30 @@ pub struct ProseSignals {
     /// Whether Page setup... shows the page in the panel. A typed character
     /// or Escape closes it (`PROSE-UI-323`, `PROSE-UI-325`).
     pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
+    /// What of a table holds the focus (`PROSE-UI-472` to `PROSE-UI-474`).
+    pub table_focus: RwSignal<crate::ui::panel::TableFocus>,
+    /// The cells a table control writes over, which a pick copies into its
+    /// write. `None` outside a table.
+    pub cell_scope: RwSignal<Option<crate::ui::table_write::CellScope>>,
+    /// Where the size picker hangs under the caret. `None` closes it
+    /// (`PROSE-UI-486`).
+    pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
+    /// A press of the size picker, until the view drains it.
+    pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// Whether a table may land at the caret (`PROSE-UI-489`).
+    pub table_room: RwSignal<crate::ui::table_picker::TableRoom>,
+    /// Where the bar over a selection of cells sits on the canvas. `None`
+    /// hides it (`PROSE-UI-478`).
+    pub cell_bar: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
+    /// What the table sections show of that scope.
+    pub cell_reading: RwSignal<Option<crate::ui::table_write::CellReading>>,
+    /// A write a table control asked for, until the view drains it into one
+    /// command (`PROSE-FEAT-397`).
+    pub table_write: RwSignal<Option<crate::ui::table_write::TableWrite>>,
+    /// The line of the pen the borders row draws with (`CHROME-646`).
+    pub pen_line: RwSignal<ambre_core::BorderLine>,
+    /// The colour of that pen, `None` for the grid line colour.
+    pub pen_colour: RwSignal<Option<ambre_core::Rgb>>,
     /// Whether the phone sheet of the context panel shows. A selection or a
     /// caret leaves it closed; `Aa`, the properties of the document and
     /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
@@ -175,9 +207,11 @@ impl ProseSignals {
             slash_pick: RwSignal::new(None),
             ruler: RwSignal::new(RulerState::default()),
             ruler_shown: RwSignal::new(RulerShown::default()),
+            formatting_marks: RwSignal::new(ambre_client_core::FormattingMarks::default()),
             page_breaks: RwSignal::new(crate::ui::column::PageBreaks::Shown),
             ruler_release: RwSignal::new(None),
             scroll_bar: RwSignal::new(None),
+            page_label: RwSignal::new(None),
             bar_jump: RwSignal::new(None),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
@@ -190,6 +224,16 @@ impl ProseSignals {
             selection_words: RwSignal::new(None),
             caret: RwSignal::new(None),
             page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
+            table_focus: RwSignal::new(crate::ui::panel::TableFocus::Outside),
+            cell_scope: RwSignal::new(None),
+            cell_bar: RwSignal::new(None),
+            table_picker: RwSignal::new(None),
+            table_pick: RwSignal::new(None),
+            table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
+            cell_reading: RwSignal::new(None),
+            table_write: RwSignal::new(None),
+            pen_line: RwSignal::new(ambre_core::BorderLine::Solid),
+            pen_colour: RwSignal::new(None),
             sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
             style_panel: RwSignal::new(crate::ui::style_list::StylePanel::Closed),
             style_ask: RwSignal::new(None),
@@ -204,6 +248,23 @@ impl ProseSignals {
         let selection = self.selection.get_untracked();
         self.text_write
             .set(Some(crate::ui::panel::TextWrite { value, selection }));
+    }
+
+    /// Hand the view a write of `edit` over the cells shown now. A pick
+    /// outside a table writes nothing.
+    pub fn pick_table_write(&self, edit: crate::ui::table_write::TableEdit) {
+        if let Some(scope) = self.cell_scope.get_untracked() {
+            self.table_write
+                .set(Some(crate::ui::table_write::TableWrite { scope, edit }));
+        }
+    }
+
+    /// The command of the table write a control asked for, taken out of its
+    /// signal. `None` when no write waits, or for a split of no region.
+    pub fn take_table_write(&self) -> Option<crate::message::ProseCommand> {
+        let write = self.table_write.get_untracked()?;
+        self.table_write.set(None);
+        write.command()
     }
 
     /// The command of the text write the context panel asked for, taken

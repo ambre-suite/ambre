@@ -334,7 +334,7 @@ pub(crate) fn FileRows(
     view! {
         <a role="menuitem" class="ambre-menu-item ambre-menu-home" href="/" on:click=move |ev| go_home.run(ev)>
             <Icon icon=icondata::LuHouse />
-            <span>{said(&words!("Ambre home", "Accueil Ambre"))}</span>
+            <span>{said(&words!("Ambre home"))}</span>
         </a>
         <hr class="ambre-menu-sep" />
         <div class="ambre-menu-sub">
@@ -346,15 +346,15 @@ pub(crate) fn FileRows(
                 on:click=move |ev| toggle(ev, Submenu::New)
             >
                 <Icon icon=icondata::LuPlus />
-                <span>{said(&words!("New document", "Nouveau document"))}</span>
+                <span>{said(&words!("New document"))}</span>
                 <span class="ambre-menu-trail" aria-hidden="true">"\u{25b8}"</span>
             </button>
             <Show when=move || sub.get() == Submenu::New>
-                <div class="ambre-submenu ambre-new-menu" role="group" aria-label=words!("New document", "Nouveau document").pick(&ambre_chrome::language()).into_string()>
+                <div class="ambre-submenu ambre-new-menu" role="group" aria-label=words!("New document").pick(&ambre_chrome::language()).into_string()>
                     <div class="ambre-export-grab" aria-hidden="true"></div>
                     <div class="ambre-export-head">
-                        <b>{said(&words!("New document", "Nouveau document"))}</b>
-                        <button class="ambre-export-close" aria-label=words!("Close", "Fermer").pick(&ambre_chrome::language()).into_string()>
+                        <b>{said(&words!("New document"))}</b>
+                        <button class="ambre-export-close" aria-label=words!("Close").pick(&ambre_chrome::language()).into_string()>
                             <Icon icon=icondata::LuX />
                         </button>
                     </div>
@@ -370,7 +370,7 @@ pub(crate) fn FileRows(
             on:click=move |_| on_command.run(import)
         >
             <Icon icon=icondata::LuArrowUpFromLine />
-            <span>{said(&words!("Import...", "Importer..."))}</span>
+            <span>{said(&words!("Import..."))}</span>
             {import_chord.map(|c| view! { <ambre_chrome::Kbd binding=c /> })}
         </button>
         <div class="ambre-menu-sub">
@@ -382,15 +382,15 @@ pub(crate) fn FileRows(
                 on:click=move |ev| toggle(ev, Submenu::Export)
             >
                 <Icon icon=icondata::LuArrowDownToLine />
-                <span>{said(&words!("Export", "Exporter"))}</span>
+                <span>{said(&words!("Export"))}</span>
                 <span class="ambre-menu-trail" aria-hidden="true">"\u{25b8}"</span>
             </button>
             <Show when=move || sub.get() == Submenu::Export>
-                <div class="ambre-submenu ambre-export-menu" role="group" aria-label=words!("Export", "Exporter").pick(&ambre_chrome::language()).into_string()>
+                <div class="ambre-submenu ambre-export-menu" role="group" aria-label=words!("Export").pick(&ambre_chrome::language()).into_string()>
                     <div class="ambre-export-grab" aria-hidden="true"></div>
                     <div class="ambre-export-head">
-                        <b>{said(&words!("Export", "Exporter"))}</b>
-                        <button class="ambre-export-close" aria-label=words!("Close", "Fermer").pick(&ambre_chrome::language()).into_string()>
+                        <b>{said(&words!("Export"))}</b>
+                        <button class="ambre-export-close" aria-label=words!("Close").pick(&ambre_chrome::language()).into_string()>
                             <Icon icon=icondata::LuX />
                         </button>
                     </div>
@@ -408,18 +408,18 @@ pub(crate) fn FileRows(
                     on:click=move |_| on_command.run(id)
                 >
                     <Icon icon=icondata::LuPrinter />
-                    <span>{said(&words!("Print", "Imprimer"))}</span>
+                    <span>{said(&words!("Print"))}</span>
                     <ambre_chrome::Kbd binding=PRINT_CHORD />
                 </button>
             }
             .into_any(),
-            None => unavailable(icondata::LuPrinter, words!("Print", "Imprimer"), StaticKey::new("ambre-menu-print"), Some(PRINT_CHORD)).into_any(),
+            None => unavailable(icondata::LuPrinter, words!("Print"), StaticKey::new("ambre-menu-print"), Some(PRINT_CHORD)).into_any(),
         }}
         {view_rows(menu, booted, on_command)}
-        {unavailable(icondata::LuHistory, words!("Version history", "Historique des versions"), StaticKey::new("ambre-menu-history"), None)}
+        {unavailable(icondata::LuHistory, words!("Version history"), StaticKey::new("ambre-menu-history"), None)}
         <button role="menuitem" class="ambre-menu-item ambre-menu-rename" on:click=move |_| edit_the_name()>
             <Icon icon=icondata::LuPencilLine />
-            <span>{said(&words!("Rename", "Renommer"))}</span>
+            <span>{said(&words!("Rename"))}</span>
             <ambre_chrome::Kbd binding=RENAME_CHORD />
         </button>
         <hr class="ambre-menu-sep" />
@@ -444,7 +444,7 @@ pub(crate) fn FileRows(
             on:click=move |_| shortcuts_open.set(ambre_chrome::Openness::Open)
         >
             <Icon icon=icondata::LuKeyboard />
-            <span>{said(&words!("Keyboard shortcuts", "Raccourcis clavier"))}</span>
+            <span>{said(&words!("Keyboard shortcuts"))}</span>
             <ambre_chrome::Kbd binding=SHORTCUTS_CHORD />
         </button>
         <button
@@ -454,7 +454,7 @@ pub(crate) fn FileRows(
             on:click=move |_| about_open.set(ambre_chrome::Openness::Open)
         >
             <Icon icon=icondata::LuCircleHelp />
-            <span>{said(&words!("Help", "Aide"))}</span>
+            <span>{said(&words!("Help"))}</span>
         </button>
     }
 }
@@ -542,7 +542,7 @@ pub(crate) fn ShortcutsDialog(
     /// The table of the booted application.
     table: &'static [Command],
 ) -> impl IntoView {
-    let title = words!("Keyboard shortcuts", "Raccourcis clavier");
+    let title = words!("Keyboard shortcuts");
     view! {
         <ambre_chrome::Dialog open=open class={StaticKey::<CssClasses>::new("ambre-shortcuts")}>
             <h2>{said(&title)}</h2>
@@ -569,7 +569,7 @@ pub(crate) fn ShortcutsDialog(
                 </tbody>
             </table>
             <div class="ambre-dialog-actions">
-                <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{said(&words!("Close", "Fermer"))}</button>
+                <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{said(&words!("Close"))}</button>
             </div>
         </ambre_chrome::Dialog>
     }

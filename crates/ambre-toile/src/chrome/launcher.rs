@@ -20,7 +20,7 @@ pub const DOC_TYPE: DocType = DocType::Toile;
 
 /// The label of the landing "new document" button for Toile.
 pub fn new_doc_label() -> &'static str {
-    ambre_commands::tr!("New Toile", "Nouvelle Toile")
+    ambre_commands::tr!("New Toile")
 }
 
 /// Bind the Toile command chords into the launcher keymap. Ctrl+F opens Find,

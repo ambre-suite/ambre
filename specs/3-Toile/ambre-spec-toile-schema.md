@@ -95,7 +95,7 @@ code uses.
 | Container | Loro type | Key | Value | LWW unit | Owning feature document | State |
 |---|---|---|---|---|---|---|
 | `meta` | Map | `schema_version`, `locale` | `u32`, a BCP 47 tag | the key | -- (foundation; this spec section 7); `1-Foundations/ambre-spec-locale.md` for `locale` | built |
-| `board` | Map | `name`, `bg_color`, `grid_size`, `grid_snap` | String, `u32`, `f64`, `bool` | the key | viewport | built |
+| `board` | Map | `name`, `bg_color`, `grid_size`, `grid_snap` (retired: the scaffold writes it and no reader reads it, `TOILE-UI-467`) | String, `u32`, `f64`, `bool` | the key | viewport | built |
 | `elements` | Map | `element_id` | one element map | the element entry | elements | built |
 | `elements/{id}` | Map | a field name, per the table below | per field | the field | elements | built |
 | `elements/{id}/children` | MovableList | position | `element_id` | list order, no LWW | frames, groups | built |

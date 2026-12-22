@@ -400,3 +400,31 @@ fn the_palette_lists_each_style_command_homed_in_the_panel() {
         ]
     );
 }
+
+/// `PROSE-UI-440`: the formatting marks are declared once, homed in the
+/// status bar, and `Ctrl+Shift+8` resolves to them. No other command of
+/// the table holds the chord, and no menu of the selection lists them.
+#[test]
+fn the_formatting_marks_home_in_the_status_bar_under_ctrl_shift_8() {
+    let declared: Vec<&Command> = COMMANDS
+        .iter()
+        .filter(|c| c.id == FORMATTING_MARKS)
+        .collect();
+    assert_eq!(declared.len(), 1);
+    assert_eq!(declared[0].home, Home::StatusBar);
+    assert_eq!(FORMATTING_MARKS_CHORD.to_string(), "Ctrl+Shift+8");
+    let mut keymap = Keymap::new();
+    bind_keys(&mut keymap);
+    assert_eq!(
+        keymap.resolve(FORMATTING_MARKS_CHORD),
+        Some(FORMATTING_MARKS)
+    );
+    let holders = COMMANDS
+        .iter()
+        .filter(|c| c.keybindings.contains(&FORMATTING_MARKS_CHORD))
+        .count();
+    assert_eq!(holders, 1, "no other command of the table holds the chord");
+    assert!(!formats_selection(FORMATTING_MARKS));
+    assert!(!CONTEXT_MENU.contains(&FORMATTING_MARKS));
+    assert!(!BAR_MARKS.iter().any(|(id, _)| *id == FORMATTING_MARKS));
+}

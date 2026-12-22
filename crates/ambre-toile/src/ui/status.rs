@@ -85,15 +85,11 @@ pub fn fmt_world(v: Px<Board>) -> String {
 /// id of it is gone, so the band never reads `0 selected`.
 pub fn count_label(stats: &SelStats) -> Option<String> {
     match (stats.tally, stats.count.get()) {
-        (Tally::Board, 1) => Some(ambre_commands::tr!("1 item", "1 \u{e9}l\u{e9}ment").to_owned()),
-        (Tally::Board, n) => Some(ambre_commands::trf!("{} items", "{} \u{e9}l\u{e9}ments", n)),
+        (Tally::Board, n) => Some(ambre_commands::trn!("{count} item", "{count} items", n)),
         (Tally::Selection, 0) => None,
-        (Tally::Selection, 1) => {
-            Some(ambre_commands::tr!("1 selected", "1 s\u{e9}lectionn\u{e9}").to_owned())
-        }
-        (Tally::Selection, n) => Some(ambre_commands::trf!(
-            "{} selected",
-            "{} s\u{e9}lectionn\u{e9}s",
+        (Tally::Selection, n) => Some(ambre_commands::trn!(
+            "{count} selected",
+            "{count} selected",
             n
         )),
     }

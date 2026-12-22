@@ -28,14 +28,15 @@ impl ToileView {
                 Ok(_) => {}
                 Err(ambre_bus::conduit::TryRecvError::Empty) => break,
                 Err(ambre_bus::conduit::TryRecvError::Disconnected) => {
-                    self.signal_fatal(ambre_commands::tr!(
-                        "Logic thread disconnected",
-                        "Fil logique d\u{e9}connect\u{e9}"
-                    ));
+                    self.signal_fatal(ambre_commands::tr!("Logic thread disconnected"));
                     break;
                 }
             }
         }
+
+        // The input a landed creation held goes to the board now, which
+        // holds the new element (`TOILE-UI-465`).
+        self.replay_input();
 
         // Apply any context-menu command the shell forwarded this frame
         // (`toile-menus`).
@@ -123,6 +124,8 @@ impl ToileView {
         // Stash the frame clock for paint-time use (inline-edit caret blink,
         // `toile-text-editing`).
         self.frame_now = now;
+        self.landing_deadline(now);
+        self.replay_input();
         self.sync_pipe_typing();
         // Open / close the nested documents behind the visible `doc_embed`s
         // (`toile-embeds`). Driven here rather than in `update` because
@@ -297,7 +300,10 @@ impl ToileView {
             self.theme.palette(),
             Marks {
                 selection: &self.selection,
-                preview: self.preview.as_ref(),
+                preview: self
+                    .preview
+                    .as_ref()
+                    .or_else(|| self.landing.as_ref().and_then(|l| l.draft())),
                 find_hits: &self.find_hits,
                 find_focus: self.find_focus.as_ref(),
                 gesture: &self.gesture_overrides,
@@ -387,6 +393,11 @@ impl ToileView {
         // the event is what makes the refusal visible: a gesture that fell
         // through to the browser would scroll the page under a frozen board.
         if self.is_busy() {
+            return Consumed::Yes;
+        }
+        // A creation the board does not show yet holds the input behind it,
+        // so a press reads a board that holds the new element (`TOILE-UI-465`).
+        if self.defer_input(ev).is_yes() {
             return Consumed::Yes;
         }
         // The chrome arms a tool and runs a palette command at once, and the

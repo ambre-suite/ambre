@@ -625,7 +625,7 @@ impl<'a> FrameTitle<'a> {
     pub fn label(self) -> &'a str {
         match self {
             Self::Named(title) => title,
-            Self::Untitled => ambre_commands::tr!("Untitled frame", "Cadre sans titre"),
+            Self::Untitled => ambre_commands::tr!("Untitled frame"),
         }
     }
 }

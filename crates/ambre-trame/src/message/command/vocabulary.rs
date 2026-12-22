@@ -3,10 +3,10 @@
 use super::super::*;
 use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
 use super::names::{DefinedName, SheetName};
-use ambre_core::id::{CondFormat, FilterView, Sheet};
+use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
 use ambre_core::id::{Id, User};
 use ambre_core::index::{Len, Pos};
-use ambre_core::{Rank, Validated};
+use ambre_core::{Authored, Instant, Rank, ThreadState, Validated};
 
 // -----------------------------------------------------------------------------
 // Trame (spreadsheet) -- commands (UI -> Logic)
@@ -163,6 +163,14 @@ pub enum TrameCommand {
     /// [`DataReset`]: super::super::TrameEvent::DataReset
     SetCellStyle { patch: StylePatch },
 
+    /// Set the link of the active cell to `link`, or take it off with `None`
+    /// (`trame-cell-links`). A merged block's master carries it. The cell
+    /// keeps its text: the link lives in its own map. A cell with no text
+    /// shows the address. One undo item. It replies with a
+    /// [`TrameEvent::StyleApplied`](super::super::TrameEvent::StyleApplied)
+    /// that carries the new link.
+    SetCellLink { link: Option<ambre_core::LinkUrl> },
+
     /// Insert a blank row at grid position `at`, shifting existing rows at
     /// `>= at` down by one. One `LoroMovableList` op; cells keyed by stable id
     /// pairs follow their row automatically (`trame-rows-and-columns`).
@@ -269,6 +277,11 @@ pub enum TrameCommand {
     /// [`TrameEvent::MergeRejected`] on a non-empty covered cell; a line of
     /// one cell is no merge.
     MergeSelectionLines { lines: MergeLines },
+    /// Write one size on each line the selection spans, in one commit: a
+    /// width on each column, or a height on each row (`TRAME-UI-229`,
+    /// `TRAME-UI-230`). A size outside the range of its axis is refused
+    /// with a notice, and the stored sizes stay (`TRAME-UI-231`).
+    SizeSelection { size: super::LineSize },
     /// Unmerge the merge containing the active cell (equivalent to
     /// [`UnmergeCells`](TrameCommand::UnmergeCells) at the active cell). A no-op outside a merge.
     UnmergeActive,
@@ -582,6 +595,17 @@ pub enum TrameCommand {
     /// targeting the gone id resolve to `#REF!`.
     DeleteSheet { sheet_id: Id<Sheet> },
 
+    /// Hide or show `sheet_id`'s tab (`trame-sheets`). A hide writes its key
+    /// in `hidden_sheets` and a show deletes it. A hide of the last shown
+    /// sheet is refused with [`TrameEvent::Error`](super::super::TrameEvent::Error)
+    /// (`TRAME-345`). A hide of the active sheet leaves the reader on a shown
+    /// one (`TRAME-346`), and a show opens the sheet (`TRAME-347`). A no-op if
+    /// the id is unknown or already in that state.
+    SetSheetVisibility {
+        sheet_id: Id<Sheet>,
+        visibility: crate::message::SheetVisibility,
+    },
+
     /// Apply a shared filter to column `col` of `sheet_id` (`trame-shared-filter`). The
     /// filter is stored in the document CRDT (`filters_{sheet}` + `filter_hidden_{sheet}`),
     /// so every collaborator sees the same hidden rows.
@@ -736,6 +760,32 @@ pub enum TrameCommand {
         sheet_id: Id<Sheet>,
         range: CellRect,
     },
+
+    /// Open a thread on the active cell, seeded with a first reply holding
+    /// `text` (`TRAME-FEAT-058`). The engine stamps the author from the
+    /// session; `now` is the writer's clock, shown and never ordered by.
+    AddComment {
+        text: String,
+        now: Instant<Authored>,
+    },
+
+    /// Append a reply holding `text` to `thread` of the active sheet, which
+    /// reopens it (`TRAME-FEAT-061`).
+    ReplyComment {
+        thread: Id<Thread>,
+        text: String,
+        now: Instant<Authored>,
+    },
+
+    /// Resolve or reopen `thread` of the active sheet (`TRAME-FEAT-063`).
+    SetCommentState {
+        thread: Id<Thread>,
+        state: ThreadState,
+    },
+
+    /// Remove `thread` of the active sheet with its replies
+    /// (`TRAME-FEAT-064`).
+    DeleteComment { thread: Id<Thread> },
 }
 
 /// The unit tests of the command module.

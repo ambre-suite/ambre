@@ -279,6 +279,7 @@ impl LogicState {
             let document_id = session.document_id();
             let holds_every_change = session.holds_every_change();
             if let Some(settings) = settings {
+                self.adopt_dictionary(&settings.dictionary);
                 self.send_to_ui(UiEvent::SettingsChanged { settings });
             }
             if let Some(snapshot) = copy {

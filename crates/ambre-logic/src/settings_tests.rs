@@ -1,5 +1,6 @@
 use super::*;
-use ambre_client_core::{PanelFold, PanelSide, ThemeChoice};
+use ambre_client_core::{PanelFold, PanelSide, PersonalDictionary, SpellWord, ThemeChoice};
+use ambre_core::Validated;
 
 /// `SETTINGS-059`: a setting changed twice keeps the later change, at the
 /// place of its last change. The queue holds one entry per setting of
@@ -7,7 +8,7 @@ use ambre_client_core::{PanelFold, PanelSide, ThemeChoice};
 #[test]
 fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
     use ambre_client_core::{
-        DocumentLocale, NumberConvention, PanelApplication, RulerShown, SidebarFold,
+        DocumentLocale, NumberConvention, PanelApplication, RulerShown, SidebarFold, SnapToGrid,
     };
     let mut held = HeldChanges::default();
     held.push(SettingChange::Theme(ThemeChoice::Dark));
@@ -33,6 +34,8 @@ fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
         SettingChange::ReaderLocale(french),
         SettingChange::NumberConvention(NumberConvention::default()),
         SettingChange::ProseRuler(RulerShown::Shown),
+        SettingChange::ToileSnap(SnapToGrid::On),
+        SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Shown),
     ];
     for _ in 0..50 {
         for change in &every {
@@ -69,6 +72,20 @@ fn a_change_reaches_the_other_device_as_one_delta() {
         .expect("a write");
     sync(&mut laptop, &mut phone);
     assert_eq!(phone.read(catalogue::PANEL_SIDE), PanelSide::Left);
+}
+
+/// `SETTINGS-069`: the snap of Toile, turned on on one device, reads on on
+/// the other, and the settings the view reads carry it.
+#[test]
+fn the_snap_of_toile_follows_the_account_to_another_device() {
+    use ambre_client_core::SnapToGrid;
+    let (mut laptop, mut phone) = two_devices();
+    assert_eq!(phone.settings().toile_snap, SnapToGrid::Off);
+    laptop
+        .apply(&SettingChange::ToileSnap(SnapToGrid::On))
+        .expect("a write");
+    sync(&mut laptop, &mut phone);
+    assert_eq!(phone.settings().toile_snap, SnapToGrid::On);
 }
 
 /// `SETTINGS-016`, `SETTINGS-004`: two devices that change one setting
@@ -227,6 +244,8 @@ fn the_whole_catalogue_stays_within_its_byte_budget() {
         SettingChange::ReaderLocale(longest),
         SettingChange::NumberConvention(ambre_client_core::NumberConvention::TypeMine),
         SettingChange::ProseRuler(ambre_client_core::RulerShown::Hidden),
+        SettingChange::ToileSnap(ambre_client_core::SnapToGrid::Off),
+        SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Hidden),
         SettingChange::SidebarFold(ambre_client_core::SidebarFold::Folded),
     ] {
         settings.apply(&change).expect("a write");
@@ -244,4 +263,206 @@ fn the_whole_catalogue_stays_within_its_byte_budget() {
 fn an_imported_delta_is_never_sent_back() {
     let (_, mut phone) = two_devices();
     assert!(phone.flush().is_none());
+}
+
+fn spell(text: &str) -> Validated<SpellWord> {
+    Validated::<SpellWord>::parse(text).expect("a word")
+}
+
+/// `SETTINGS-071`: each word is an entry of its own, so two devices that
+/// add two words apart keep both. A word removed on one device and kept on
+/// the other converges on one state on both.
+#[test]
+fn two_devices_that_add_two_words_apart_keep_both() {
+    let (mut laptop, mut phone) = two_devices();
+    laptop
+        .apply(&SettingChange::DictionaryAdd(spell("Ambre")))
+        .expect("a write");
+    phone
+        .apply(&SettingChange::DictionaryAdd(spell("Trame")))
+        .expect("a write");
+    let from_laptop = laptop.flush().expect("a delta");
+    let from_phone = phone.flush().expect("a delta");
+    laptop.import(&from_phone).expect("imports");
+    phone.import(&from_laptop).expect("imports");
+    let both: PersonalDictionary = [spell("Ambre"), spell("Trame")].into_iter().collect();
+    assert_eq!(laptop.dictionary(), both);
+    assert_eq!(phone.dictionary(), both);
+    assert_eq!(laptop.settings().dictionary, both);
+
+    laptop
+        .apply(&SettingChange::DictionaryRemove(spell("Ambre")))
+        .expect("a write");
+    phone
+        .apply(&SettingChange::DictionaryAdd(spell("Toile")))
+        .expect("a write");
+    let from_laptop = laptop.flush().expect("a delta");
+    let from_phone = phone.flush().expect("a delta");
+    laptop.import(&from_phone).expect("imports");
+    phone.import(&from_laptop).expect("imports");
+    let after: PersonalDictionary = [spell("Toile"), spell("Trame")].into_iter().collect();
+    assert_eq!(laptop.dictionary(), after, "a removal travels as well");
+    assert_eq!(phone.dictionary(), after);
+    // The dictionary sits in the Prose section beside the ruler, and moves it not.
+    assert_eq!(
+        laptop.read(catalogue::PROSE_RULER),
+        ambre_client_core::RulerShown::Hidden
+    );
+}
+
+/// `SETTINGS-072`: a full dictionary of the longest words
+/// stays within the byte budget, and an add past the cap writes nothing.
+#[test]
+fn a_full_personal_dictionary_stays_within_the_byte_budget() {
+    const BUDGET: usize = 256 * 1024;
+    let mut settings = SettingsDoc::create();
+    let cap = ambre_client_core::MAX_DICTIONARY_WORDS.get();
+    for at in 0..cap {
+        let word = format!("{at:04}{}", "x".repeat(60));
+        settings
+            .apply(&SettingChange::DictionaryAdd(spell(&word)))
+            .expect("a write");
+    }
+    let delta = settings.flush().expect("a delta");
+    settings
+        .apply(&SettingChange::DictionaryAdd(spell("past-the-cap")))
+        .expect("a refusal writes nothing");
+    assert!(settings.flush().is_none(), "nothing past the cap");
+    assert_eq!(settings.dictionary().len().get(), cap);
+    let snapshot = settings.snapshot().expect("a snapshot");
+    assert!(
+        delta.as_bytes().len() < BUDGET && snapshot.as_bytes().len() < BUDGET,
+        "{} and {} bytes",
+        delta.as_bytes().len(),
+        snapshot.as_bytes().len()
+    );
+}
+
+/// `SETTINGS-071`: one held entry per word, whatever the gesture.
+#[test]
+fn held_changes_keep_one_entry_per_word() {
+    let mut held = HeldChanges::default();
+    held.push(SettingChange::DictionaryAdd(spell("ambre")));
+    held.push(SettingChange::DictionaryAdd(spell("trame")));
+    held.push(SettingChange::DictionaryRemove(spell("ambre")));
+    assert_eq!(
+        held.take().collect::<Vec<_>>(),
+        vec![
+            SettingChange::DictionaryAdd(spell("trame")),
+            SettingChange::DictionaryRemove(spell("ambre")),
+        ]
+    );
+}
+/// `SETTINGS-068`: two devices that mute or hide two channels
+/// apart both keep each choice, since each channel is its own entry. One
+/// channel changed on both converges on one value.
+#[test]
+fn two_devices_that_mute_and_hide_two_channels_apart_keep_both() {
+    use ambre_client_core::{ChannelVisibility, Muting, NotifyLevel};
+    let (busy, old, shared) = (
+        Id::<Channel>::mint(),
+        Id::<Channel>::mint(),
+        Id::<Channel>::mint(),
+    );
+    let (mut laptop, mut phone) = two_devices();
+    laptop
+        .apply(&SettingChange::ChannelLevel(busy, NotifyLevel::Mentions))
+        .expect("a mute");
+    phone
+        .apply(&SettingChange::ChannelVisibility(
+            old,
+            ChannelVisibility::Hidden,
+        ))
+        .expect("a hide");
+    laptop
+        .apply(&SettingChange::ChannelLevel(shared, NotifyLevel::Mentions))
+        .expect("a mute");
+    phone
+        .apply(&SettingChange::ChannelLevel(shared, NotifyLevel::All))
+        .expect("an unmute");
+    sync(&mut laptop, &mut phone);
+    sync(&mut phone, &mut laptop);
+    let (on_laptop, on_phone) = (laptop.channel_prefs(), phone.channel_prefs());
+    assert_eq!(on_laptop, on_phone);
+    assert_eq!(on_laptop.muting(busy), Muting::Muted);
+    assert_eq!(on_laptop.level(busy), Some(NotifyLevel::Mentions));
+    assert_eq!(on_laptop.visibility(old), ChannelVisibility::Hidden);
+    assert_eq!(on_laptop.level(old), None, "a hide sets no level");
+    assert_eq!(on_laptop.visibility(busy), ChannelVisibility::Shown);
+    assert!(on_laptop.level(shared).is_some(), "one value wins");
+    assert_eq!(laptop.settings().murmure_channels, on_laptop);
+}
+
+/// `SETTINGS-038`, `SETTINGS-021`: a channel entry of a word this release
+/// does not know reads as unset, and a channel write keeps it.
+#[test]
+fn an_unknown_channel_word_reads_as_unset_and_survives() {
+    let channel = Id::<Channel>::mint();
+    let level = ambre_client_core::channel_settings::catalogue::CHANNEL_LEVEL;
+    let mut settings = SettingsDoc::create();
+    settings.write_raw(
+        SettingsSection::Murmure,
+        level.key(channel).as_str(),
+        "loud",
+    );
+    assert_eq!(settings.channel_prefs().level(channel), None);
+    let other = Id::<Channel>::mint();
+    settings
+        .apply(&SettingChange::ChannelLevel(
+            other,
+            ambre_client_core::NotifyLevel::Mentions,
+        ))
+        .expect("a write");
+    assert!(settings.holds(SettingsSection::Murmure, level.key(channel).as_str()));
+}
+
+/// `SETTINGS-059`: a channel changed twice holds one entry, and two channels
+/// hold two.
+#[test]
+fn held_changes_keep_one_entry_per_channel_and_kind() {
+    use ambre_client_core::{ChannelVisibility, NotifyLevel};
+    let (one, two) = (Id::<Channel>::mint(), Id::<Channel>::mint());
+    let mut held = HeldChanges::default();
+    held.push(SettingChange::ChannelLevel(one, NotifyLevel::Mentions));
+    held.push(SettingChange::ChannelLevel(two, NotifyLevel::Mentions));
+    held.push(SettingChange::ChannelVisibility(
+        one,
+        ChannelVisibility::Hidden,
+    ));
+    held.push(SettingChange::ChannelLevel(one, NotifyLevel::All));
+    assert_eq!(
+        held.take().collect::<Vec<_>>(),
+        vec![
+            SettingChange::ChannelLevel(two, NotifyLevel::Mentions),
+            SettingChange::ChannelVisibility(one, ChannelVisibility::Hidden),
+            SettingChange::ChannelLevel(one, NotifyLevel::All),
+        ]
+    );
+}
+
+/// `SETTINGS-006`: a user who mutes and hides a thousand channels keeps the
+/// settings document within its byte budget.
+#[test]
+fn a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget() {
+    use ambre_client_core::{ChannelVisibility, NotifyLevel};
+    const BUDGET: usize = 256 * 1024;
+    let mut settings = SettingsDoc::create();
+    for _ in 0..1000 {
+        let channel = Id::<Channel>::mint();
+        settings
+            .apply(&SettingChange::ChannelLevel(channel, NotifyLevel::Mentions))
+            .expect("a mute");
+        settings
+            .apply(&SettingChange::ChannelVisibility(
+                channel,
+                ChannelVisibility::Hidden,
+            ))
+            .expect("a hide");
+    }
+    let snapshot = settings.snapshot().expect("a snapshot");
+    assert!(
+        snapshot.as_bytes().len() < BUDGET,
+        "{} bytes",
+        snapshot.as_bytes().len()
+    );
 }

@@ -56,7 +56,7 @@ fn source_row(signals: ProseSignals, row: SourceRow, styles: &[StyleChoice]) -> 
         .into_any(),
     };
     let clear = direct.then(|| {
-        let label = format!("{}: {}", ambre_commands::tr!("Clear", "Effacer"), property);
+        let label = format!("{}: {}", ambre_commands::tr!("Clear"), property);
         let property = row.property.clone();
         view! {
             <ambre_chrome::IconButton
@@ -93,7 +93,7 @@ pub(super) fn source_section(signals: ProseSignals, values: Memo<SelectionValues
         if read.is_empty() {
             return view! {
                 <p class="ambre-ctx-hint">
-                    {ambre_commands::tr!("Place the caret in text.", "Placez le curseur dans le texte.")}
+                    {ambre_commands::tr!("Place the caret in text.")}
                 </p>
             }
             .into_any();
@@ -107,7 +107,7 @@ pub(super) fn source_section(signals: ProseSignals, values: Memo<SelectionValues
         <div
             class="ambre-prose-source"
             role="table"
-            aria-label=ambre_commands::tr!("Format source", "Source du format")
+            aria-label=ambre_commands::tr!("Format source")
             data-reach=ambre_commands::Reach::Command(SHOW_FORMAT_SOURCE).marker()
         >
             {rows}

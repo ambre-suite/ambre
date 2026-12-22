@@ -43,8 +43,7 @@ impl FamilyChoice {
 }
 
 /// The label of the entry that names no family.
-const DEFAULT_LABEL: ambre_commands::TitleWords =
-    ambre_commands::words!("Default", "Par d\u{e9}faut");
+const DEFAULT_LABEL: ambre_commands::TitleWords = ambre_commands::words!("Default");
 
 /// The font families offered by the picker, in the order it lists them.
 pub const FONT_FAMILIES: &[FamilyChoice] = &[
@@ -119,7 +118,7 @@ pub fn FontPicker(
     view! {
         <span class="ambre-font">
             <Select
-                label=ambre_commands::tr!("Font", "Police")
+                label=ambre_commands::tr!("Font")
                 choices=choices
                 selected=selected
                 on_pick=pick

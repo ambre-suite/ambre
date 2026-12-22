@@ -25,7 +25,7 @@
 | `toile-pptx-import` | A user receives a PowerPoint deck, or an OpenDocument presentation, and opens it on the board. | implemented | 39 |  |
 | `toile-presence` | A user sees where the others are: a pointer in their colour, and the elements they hold. | implemented | 31 |  |
 | `toile-status-bar` | A user selects a handful of elements and reads how many there are and what box they occupy, without drawing a rectangle to find out. | implemented | 14 |  |
-| `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 37 |  |
+| `toile-tools` | A user picks a tool and the board obeys one rule: the gesture shows what it will make, and the release makes it once. | implemented | 39 |  |
 | `toile-undo` | Toile's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a board, and which caches an undo refreshes. | implemented | 7 |  |
 | `toile-z-order` | What overlaps what. | implemented | 16 |  |
 | `toile-auto-layout` | A frame lays its children out by a rule instead of by their coordinates. | partial | 27 |  |
@@ -45,6 +45,6 @@
 | `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 36 |  |
 | `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 47 |  |
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
-| `toile-viewport` | A user pans and zooms an endless plane. | partial | 47 |  |
+| `toile-viewport` | A user pans and zooms an endless plane. | partial | 50 |  |
 
-**31 features: 13 implemented, 18 partial, 0 design-only. 1080 contract rows, 0 loose.**
+**31 features: 13 implemented, 18 partial, 0 design-only. 1085 contract rows, 0 loose.**

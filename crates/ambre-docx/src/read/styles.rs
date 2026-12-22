@@ -81,6 +81,7 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .map(RunProps::read)
                     .unwrap_or_default(),
                 structural,
+                table: crate::read::table_look::TableLook::read(style),
                 name,
             };
             Some((id, def))

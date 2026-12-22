@@ -39,14 +39,14 @@ pub fn StatusBar(
     #[prop(optional)]
     on_command: Option<Callback<ambre_core::StaticKey<ambre_core::Commands>>>,
 ) -> impl IntoView {
-    // The grid and the snap of this user, view state alone: each toggle
-    // writes nothing (`CHROME-149`). The board keeps its own snap, which the
-    // panel writes (`CHROME-277`, `TOILE-UI-434`).
+    // The grid and the snap of this user: each toggle writes nothing to the
+    // board (`CHROME-149`). The snap is a setting of the account, which the
+    // shell keeps (`CHROME-277`, `TOILE-UI-434`).
     let grid = on_command.map(|on_command| {
         view_toggle(
             crate::ui::menu_bar::GRID,
             icondata::LuGrid3x3,
-            ambre_commands::words!("Grid", "Grille"),
+            ambre_commands::words!("Grid"),
             Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(
                     board.with(|b| b.grid == crate::ui::grid::GridShown::Shown),
@@ -59,15 +59,12 @@ pub fn StatusBar(
         view_toggle(
             crate::ui::menu_bar::SNAP,
             icondata::LuRuler,
-            ambre_commands::words!("Snap", "Aimanter"),
-            // Pressed while the snap applies: the board asks it, and this
-            // user lets it. The toggle then never reads on beside a board
-            // whose snap the panel shows off (`CHROME-502`).
+            ambre_commands::words!("Snap"),
+            // Pressed while this user keeps the snap on (`CHROME-502`).
             Signal::derive(move || {
-                ambre_chrome::Pressed::from_bool(board.with(|b| {
-                    b.user_snap == crate::ui::grid::UserSnap::On
-                        && b.snap == crate::message::GridSnap::Snapped
-                }))
+                ambre_chrome::Pressed::from_bool(
+                    board.with(|b| b.snap == crate::ui::grid::SnapToGrid::On),
+                )
             }),
             on_command,
         )
@@ -144,7 +141,7 @@ pub fn StatusBar(
         <ZoomChip
             zoom=zoom
             range=crate::message::ZOOM_RANGE
-            title=ambre_commands::tr!("Board zoom", "Zoom du tableau")
+            title=ambre_commands::tr!("Board zoom")
             app="Toile"
             foot=foot
             on_command=on_command.unwrap_or_else(|| Callback::new(|_| {}))

@@ -24,13 +24,13 @@ pub struct CellContent<'a> {
     pub underline: Underline,
     /// Strikethrough run drawn through the glyphs.
     pub strikethrough: Strikethrough,
-    /// Horizontal alignment ([`HAlign::Auto`](crate::message::HAlign::Auto) resolves numbers right,
+    /// Horizontal alignment ([`CellHAlign::Auto`](crate::message::CellHAlign::Auto) resolves numbers right,
     /// text left).
-    pub h_align: crate::message::HAlign,
-    /// What the computed value is: what [`HAlign::Auto`](crate::message::HAlign::Auto) resolves on.
+    pub h_align: crate::message::CellHAlign,
+    /// What the computed value is: what [`CellHAlign::Auto`](crate::message::CellHAlign::Auto) resolves on.
     pub numeric: CellValueKind,
     /// Vertical alignment within the cell (or the span rect for a merge master).
-    pub v_align: crate::message::VAlign,
+    pub v_align: crate::message::CellVAlign,
     /// Text colour, packed `0xRRGGBB` (`None` = the palette default).
     pub fg: Option<Rgb>,
     /// Fill colour, packed `0xRRGGBB` (`None` = the palette `content_bg`).
@@ -43,6 +43,8 @@ pub struct CellContent<'a> {
     pub wrap: Wrapping,
     /// Per-edge border (style + colour each); `None` edges are not drawn.
     pub borders: crate::message::Borders,
+    /// The link the cell stores, unchecked (`trame-cell-links`).
+    pub link: Option<&'a ambre_core::LinkUrl>,
 }
 
 impl<'a> CellContent<'a> {
@@ -55,17 +57,18 @@ impl<'a> CellContent<'a> {
             italic: Slant::Upright,
             underline: Underline::Plain,
             strikethrough: Strikethrough::Plain,
-            h_align: crate::message::HAlign::Auto,
+            h_align: crate::message::CellHAlign::Auto,
             numeric: CellValueKind::from_bool(
                 crate::logic::formula::types::finite_number(text).is_some(),
             ),
-            v_align: crate::message::VAlign::Bottom,
+            v_align: crate::message::CellVAlign::Bottom,
             fg: None,
             bg: None,
             font: None,
             size: None,
             wrap: Wrapping::Overflow,
             borders: crate::message::Borders::default(),
+            link: None,
         }
     }
 }
@@ -83,10 +86,21 @@ use ambre_core::{Slant, Weight, Wrapping};
 pub use ambre_core::{Strikethrough, Underline};
 
 impl Decoration {
-    /// The lines the style of `content` asks for.
+    /// The lines the style of `content` asks for. A cell that shows a web
+    /// address, or stores one as its link, is a link and reads as one,
+    /// underlined whatever its style (`TRAME-UI-216`). The screen and the
+    /// printed page both ask here.
     pub fn of(content: &CellContent<'_>) -> Self {
+        let stored = content
+            .link
+            .is_some_and(|link| ambre_core::link::is_web_address(link.as_str()));
+        let underline = if stored || ambre_core::link::is_web_address(content.text.trim()) {
+            Underline::Underlined
+        } else {
+            content.underline
+        };
         Self {
-            underline: content.underline,
+            underline,
             strikethrough: content.strikethrough,
         }
     }
@@ -98,17 +112,18 @@ pub(super) fn rgb(packed: Rgb) -> Color {
     Color::from_rgb8(r, g, b)
 }
 
-/// Resolve a cell's parley alignment from its [`HAlign`], deferring `Auto` to
+/// Resolve a cell's parley alignment from its [`CellHAlign`], deferring `Auto` to
 /// whether the cell computes to a number. The formatted text is not asked: a
 /// currency or a fraction no longer parses as one (`TRAME-UI-093`).
-pub(super) fn cell_alignment(h: crate::message::HAlign, numeric: CellValueKind) -> Alignment {
+pub(super) fn cell_alignment(h: crate::message::CellHAlign, numeric: CellValueKind) -> Alignment {
     match (h, numeric) {
-        (crate::message::HAlign::Left, _) | (crate::message::HAlign::Auto, CellValueKind::Text) => {
-            Alignment::Start
-        }
-        (crate::message::HAlign::Center, _) => Alignment::Center,
-        (crate::message::HAlign::Right, _)
-        | (crate::message::HAlign::Auto, CellValueKind::Number) => Alignment::End,
+        // Trame never stores Justify, the alignment of a Prose paragraph: a
+        // cell that carries one reads as Left.
+        (crate::message::CellHAlign::Left | crate::message::CellHAlign::Justify, _)
+        | (crate::message::CellHAlign::Auto, CellValueKind::Text) => Alignment::Start,
+        (crate::message::CellHAlign::Centre, _) => Alignment::Center,
+        (crate::message::CellHAlign::Right, _)
+        | (crate::message::CellHAlign::Auto, CellValueKind::Number) => Alignment::End,
     }
 }
 
@@ -123,18 +138,18 @@ pub(super) struct TextFit {
 }
 
 /// Vertical text offset of a text block inside its box, honouring the cell's
-/// [`VAlign`](crate::message::VAlign). Clamped to `>= 0` so oversized text never
+/// [`CellVAlign`](crate::message::CellVAlign). Clamped to `>= 0` so oversized text never
 /// lifts above the box top.
-pub(super) fn cell_v_offset(v: crate::message::VAlign, fit: TextFit) -> Px<Surface> {
+pub(super) fn cell_v_offset(v: crate::message::CellVAlign, fit: TextFit) -> Px<Surface> {
     let room = fit.box_height - fit.text_height;
     match v {
-        crate::message::VAlign::Top => Px::<Surface>::ZERO,
-        crate::message::VAlign::Middle => (room / 2.0).max(Px::<Surface>::ZERO),
-        crate::message::VAlign::Bottom => room.max(Px::<Surface>::ZERO),
+        crate::message::CellVAlign::Top => Px::<Surface>::ZERO,
+        crate::message::CellVAlign::Middle => (room / 2.0).max(Px::<Surface>::ZERO),
+        crate::message::CellVAlign::Bottom => room.max(Px::<Surface>::ZERO),
     }
 }
 
-/// The stroke a [`BorderStyle`] draws with. `Double` is handled by the
+/// The stroke a [`BorderLine`] draws with. `Double` is handled by the
 /// caller (two passes).
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct BorderStroke {
@@ -143,9 +158,9 @@ struct BorderStroke {
     dash_period: Px<Surface>,
 }
 
-/// Resolve a [`BorderStyle`] into the stroke it draws with.
-fn border_stroke(style: crate::message::BorderStyle) -> BorderStroke {
-    use crate::message::BorderStyle as Bs;
+/// Resolve a [`BorderLine`] into the stroke it draws with.
+fn border_stroke(style: crate::message::BorderLine) -> BorderStroke {
+    use crate::message::BorderLine as Bs;
     let (width, dash_period) = match style {
         Bs::Solid | Bs::Double => (1.0, 0.0),
         Bs::Dashed => (1.0, 6.0),
@@ -167,9 +182,9 @@ fn styled_segment<S: DrawSurface>(
     surface: &mut S,
     segment: ambre_draw::Line,
     color: Color,
-    style: crate::message::BorderStyle,
+    style: crate::message::BorderLine,
 ) {
-    use crate::message::BorderStyle as Bs;
+    use crate::message::BorderLine as Bs;
     let (x0, y0, x1, y1) = (segment.p0.x, segment.p0.y, segment.p1.x, segment.p1.y);
     let stroke = border_stroke(style);
     // The surface draws in bare f64: the period unwraps once, here.
@@ -231,10 +246,10 @@ fn draw_cell_border<S: DrawSurface>(
     default_color: Color,
 ) {
     let b = &content.borders;
-    let mut edge = |cb: Option<crate::message::CellBorder>, from: (f64, f64), to: (f64, f64)| {
+    let mut edge = |cb: Option<crate::message::BorderPen>, from: (f64, f64), to: (f64, f64)| {
         if let Some(cb) = cb {
-            let color = cb.color.map(rgb).unwrap_or(default_color);
-            styled_segment(surface, ambre_draw::Line::new(from, to), color, cb.style);
+            let color = cb.colour.map(rgb).unwrap_or(default_color);
+            styled_segment(surface, ambre_draw::Line::new(from, to), color, cb.line);
         }
     };
     edge(b.top, (rect.x0, rect.y0), (rect.x1, rect.y0));

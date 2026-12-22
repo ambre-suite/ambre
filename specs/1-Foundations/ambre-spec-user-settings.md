@@ -26,7 +26,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-003` | `INV` | Each setting MUST belong to exactly one section, and each section to one owning document. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::each_setting_belongs_to_one_section_under_one_key` | none | verified |
 | `SETTINGS-004` | `INV` | A setting MUST be one last-writer-wins entry, keyed by what it configures. | this spec section 3, the merge | `ambre_logic::settings::tests::two_devices_converge_after_writing_apart` | none | verified |
 | `SETTINGS-005` | `INV` | The settings document MUST stay pinned while its user is signed in. | this spec section 3, the store; `RESID-003` | structural -- the Logic thread holds the settings session beside the document table that residency evicts, and no eviction reads it | none | verified |
-| `SETTINGS-006` | `INV` | The settings document MUST stay within its byte budget. | this spec section 3, the store; `ambre-spec-budgets.md section 6` | `ambre_logic::settings::tests::the_whole_catalogue_stays_within_its_byte_budget` -- every setting of the catalogue at its longest word | none | verified |
+| `SETTINGS-006` | `INV` | The settings document MUST stay within its byte budget. | this spec section 3, the store; `ambre-spec-budgets.md section 6` | `ambre_logic::settings::tests::the_whole_catalogue_stays_within_its_byte_budget` -- every setting of the catalogue at its longest word; `ambre_logic::settings::tests::a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget` -- the entries of a thousand channels | none | verified |
 | `SETTINGS-009` | `CONC` | Two devices signing in for the first time at once MUST converge on one settings document. | this spec section 3, the store; `SETTINGS-002` | `ambre_server::routes::tests::handler_tests::two_first_claims_at_once_converge_on_one_document` | none | verified |
 | `SETTINGS-016` | `CONC` | Two devices that change one setting, one of them offline, MUST converge on one value once both reach the relay. | this spec section 3, the merge; `ambre-spec-delta-order.md` | `ambre_logic::settings::tests::two_devices_converge_after_writing_apart` | none | verified |
 | `SETTINGS-017` | `INV` | The key of the settings document MUST be wrapped for the exchange key of its user, as the key of any document. | this spec section 3, the key; `ambre-spec-membership.md section 3` | `ambre_sync::settings::tests::an_account_with_none_claims_one_and_opens_the_relay_answer` -- the self-wrap of the creation rides the claim | none | verified |
@@ -34,16 +34,23 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-018` | `INV` | The settings document MUST declare its kind inside its sealed content. | this spec section 3, the store | `ambre_logic::settings::tests::a_created_document_names_its_kind_in_its_first_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` -- the first delta names the kind | none | verified |
 | `SETTINGS-019` | `INV` | Every setting MUST declare a default value. | this spec section 3, the catalogue | type-level -- `SettingValue` requires `Default`, and `Setting::read` falls back on it | none | verified |
 | `SETTINGS-020` | `INV` | A setting whose meaning or type changes MUST take a new key, and never reuse the old one. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
-| `SETTINGS-021` | `INV` | A setting whose stored value a client cannot decode MUST read as its default on that client. | this spec section 3, the merge | `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default`; `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client` | none | verified |
+| `SETTINGS-021` | `INV` | A setting whose stored value a client cannot decode MUST read as its default on that client. | this spec section 3, the merge | `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default`; `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client`; `ambre_logic::settings::tests::an_unknown_channel_word_reads_as_unset_and_survives` -- an entry per channel too | none | verified |
 | `SETTINGS-022` | `INV` | The width of the context panel MUST stay on the device, outside the settings document. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` -- the frozen catalogue holds no width | none | verified |
 | `SETTINGS-023` | `INV` | The theme MUST be a setting of the account. | this spec section 3, the catalogue; `ambre-spec-design-tokens.md section 2` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-024` | `INV` | The interface language MUST be a setting of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-056` | `INV` | The ruler of Prose MUST be a setting of the account, hidden by default. | this spec section 3, the catalogue; `features/ambre-spec-prose-ruler.md`, `PROSE-UI-307` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as hidden | none | verified |
+| `SETTINGS-069` | `INV` | The snap of Toile MUST be a setting of the account, off by default. | this spec section 3, the catalogue; `3-Toile/features/ambre-spec-toile-viewport.md`, `TOILE-UI-434` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as off; `ambre_logic::settings::tests::the_snap_of_toile_follows_the_account_to_another_device`; `ambre_app::shell::toile_snap::tests::the_snap_follows_the_account` -- wasm tier, a press reaches the account; `ambre_toile::ui::view::driver::view_tests::the_view_adopts_the_snap_the_account_keeps` | none | verified |
+| `SETTINGS-070` | `INV` | The formatting marks of Prose MUST be a setting of the account, hidden by default. | this spec section 3, the catalogue; `features/ambre-spec-prose-formatting-marks.md`, `PROSE-UI-443` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name`; `ambre_client_core::settings::tests::an_absent_or_unknown_word_reads_as_the_default` -- an absent or unknown word reads as hidden | none | verified |
 | `SETTINGS-044` | `INV` | Every command and property title MUST carry its words in each interface language that ships. | this spec section 3, the catalogue | type-level -- `ambre_commands::TitleWords` holds one field per language, so a table that omits one does not compile; `ambre_commands::tests::a_table_names_each_missing_part_of_a_description` -- a blank language is a defect | none | verified |
+| `SETTINGS-074` | `INV` | Every French word of the interface MUST come from the catalogue `fr.po`, under its English words. | this spec section 3, the catalogue of words; `SETTINGS-044` | type-level -- `ambre_commands::tr!`, `trf!`, `trn!` and `words!` read the French from the catalogue at compile time, so a word with no French does not compile; `ambre_commands::catalogue::tests::the_catalogue_reads_every_form_of_an_entry`; `ambre_commands::catalogue::tests::a_key_held_twice_and_an_unknown_line_are_refused`; `ambre_commands::catalogue::tests::the_french_must_name_the_values_of_the_english`; `ambre_commands::locale::tests::a_counted_sentence_reads_its_plural_from_the_catalogue` | none | verified |
+| `SETTINGS-076` | `INV` | The catalogue MUST hold no entry that no word of the interface reads, and no word in the two-language form. | this spec section 3, the catalogue of words | ci-gate -- `just po-check` runs `scripts/po_catalogue.py`, which `scripts/test_po_catalogue.py` holds | none | verified |
 | `SETTINGS-025` | `INV` | The side of the context panel MUST be a setting of the account. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-026` | `INV` | The fold of the context panel MUST be a setting of the account, one value per application. | this spec section 3, the catalogue | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
 | `SETTINGS-027` | `INV` | The number convention of a reader and their own locale MUST be settings of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3` | `ambre_client_core::settings::tests::every_released_key_keeps_its_section_and_its_name` | none | verified |
-| `SETTINGS-059` | `INV` | The held changes MUST number at most one per setting of the catalogue, the later change of a setting replacing the earlier. | this spec section 3, a change before the name; `SETTINGS-004` | `ambre_logic::settings::tests::held_changes_keep_one_entry_per_setting_in_the_order_of_the_last` -- every setting changed fifty times leaves one entry each, in the order of the last change | none | verified |
+| `SETTINGS-071` | `INV` | The personal dictionary MUST be a setting of the account, one entry per word in the Prose section, so two devices that add two words apart keep both. | this spec section 3, the catalogue; `features/ambre-spec-prose-spell-check.md`, `PROSE-FEAT-043` | `ambre_client_core::dictionary::tests::each_word_takes_its_own_key_under_a_frozen_prefix`; `ambre_logic::settings::tests::two_devices_that_add_two_words_apart_keep_both` -- and a word removed on one device and kept on the other converges on one state; `ambre_logic::settings::tests::held_changes_keep_one_entry_per_word` -- an add then a remove of one word hold one change; `ambre_logic::dispatch::tests::add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document` -- the add from the page menu lands there, and no sync command names the word | none | verified |
+| `SETTINGS-072` | `INV` | The personal dictionary MUST hold at most 1 000 words. An add past that count MUST change nothing. | this spec section 3, the catalogue; `SETTINGS-006` | `ambre_client_core::dictionary::tests::an_add_past_the_cap_changes_nothing`; `ambre_logic::settings::tests::a_full_personal_dictionary_stays_within_the_byte_budget` | none | verified |
+| `SETTINGS-068` | `INV` | The notification level and the sidebar visibility of each channel MUST be settings of the account, one entry per channel in the Murmure section. | this spec section 3, the catalogue; `5-Murmure/features/ambre-spec-murmure-sidebar.md section 3`, mute and hide | `ambre_client_core::channel_settings::tests::each_channel_entry_takes_its_own_key_under_a_frozen_prefix` -- one key per channel under a frozen prefix, which no static key of the section starts with; `ambre_logic::settings::tests::two_devices_that_mute_and_hide_two_channels_apart_keep_both`; `ambre_logic::settings::tests::a_thousand_muted_and_hidden_channels_stay_within_the_byte_budget` | none | verified |
+| `SETTINGS-059` | `INV` | The held changes MUST number at most one per setting of the catalogue, the later change of a setting replacing the earlier. | this spec section 3, a change before the name; `SETTINGS-004` | `ambre_logic::settings::tests::held_changes_keep_one_entry_per_setting_in_the_order_of_the_last` -- every setting changed fifty times leaves one entry each, in the order of the last change; `ambre_logic::settings::tests::held_changes_keep_one_entry_per_channel_and_kind` -- one entry per channel and kind | none | verified |
 | `SETTINGS-028` | `INV` | The boot hint MUST carry the theme and the interface language, and no other setting. | this spec section 3, the boot | type-level -- `BootHint` holds the theme and the interface language alone | none | verified |
 
 ### 1.2 Open the settings on a device
@@ -73,13 +80,17 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-064` | `POST` | Once a session holds, the client MUST send a language picked before it as one change of the interface language. | this spec section 3, the boot; `SETTINGS-028`; `SETTINGS-058`; `ambre-spec-launcher.md`, `CHROME-571` | `ambre_app::before_home::tests::a_pick_before_the_session_joins_the_settings_and_a_written_hint_does_not` -- wasm tier, a pick leaves as one change once, and a sign-out drops a pick | none | verified |
 | `SETTINGS-065` | `FRAME` | The client MUST NOT send a boot hint it wrote back itself as a change of the interface language. | this spec section 3, the boot; `SETTINGS-064`; `SETTINGS-029` | `ambre_app::before_home::tests::a_pick_before_the_session_joins_the_settings_and_a_written_hint_does_not` -- wasm tier, a hint written back with no pick leaves no change | none | verified |
 | `SETTINGS-042` | `POST` | A pick in the language picker of the settings dialog MUST change the interface language of the page and of the account. | this spec section 3, the catalogue; `ambre-spec-locale.md section 3`; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the French option writes `fr` | none | verified |
+| `SETTINGS-077` | `POST` | The language picker of the settings dialog MUST offer the language of the browser, then each language that ships. | this spec section 3, the interface language; `SETTINGS-042` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_offers_the_language_of_the_browser` -- wasm tier, three options, the first names the browser; `ambre_chrome::language::tests::the_choices_list_the_browser_then_each_language` | none | verified |
+| `SETTINGS-078` | `POST` | A pick of the language of the browser MUST store a tag of none, so each boot of each device follows its browser. | this spec section 3, the interface language; `SETTINGS-024`; `SETTINGS-033` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_offers_the_language_of_the_browser` -- wasm tier, the pick writes no tag to the account and to the boot hint; `ambre_chrome::language::tests::a_choice_stores_its_tag_and_reads_it_back` | none | verified |
+| `SETTINGS-079` | `POST` | A stored tag of none MUST show the language of the browser as the choice of the picker, never the language it resolves to. | this spec section 3, the interface language | `ambre_chrome::language::tests::a_choice_stores_its_tag_and_reads_it_back`; `ambre_app::shell::settings_dialog::tests::the_settings_dialog_offers_the_language_of_the_browser` -- wasm tier, a hint of no tag marks the browser | none | verified |
 | `SETTINGS-043` | `POST` | A new interface language MUST redraw every label that reads it, with no reload. | this spec section 3, the boot | `ambre_chrome::language::tests::a_label_read_in_a_reactive_scope_follows_a_new_language` | none | verified |
 | `SETTINGS-047` | `POST` | A word of the Prose chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_prose::ui::slash::language_tests::the_slash_menu_reads_and_finds_its_items_in_the_interface_language` | none | verified |
 | `SETTINGS-048` | `POST` | A change of the interface language MUST show every word in the new language, the titles at once and the rest from the next load of the page. | this spec section 3, the interface language; `SETTINGS-035` | `ambre_logic::settings_flow::tests::a_language_change_reloads_the_page_after_its_copy` -- the reload follows its copy; `ambre_app::local_store::tests::the_page_reloads_once_the_copy_before_the_reload_landed` -- wasm tier, no reload while a write is in flight; `ambre_app::shell::settings_dialog::tests::the_settings_dialog_picks_the_interface_language` -- wasm tier, the pick writes the boot hint first | none | verified |
+| `SETTINGS-075` | `POST` | A sentence that counts MUST take the plural form its language gives the count. | this spec section 3, the catalogue of words | `ambre_commands::locale::tests::a_count_picks_the_plural_form_of_each_language`; `ambre_commands::locale::tests::a_counted_sentence_reads_its_plural_from_the_catalogue`; `ambre_commands::catalogue::tests::the_catalogue_reads_every_form_of_an_entry`; `ambre_commands::catalogue::tests::a_catalogue_with_another_plural_rule_is_refused` | none | verified |
 | `SETTINGS-049` | `POST` | After a reload, the page MUST keep the interface language of its local copy over an earlier one the relay replays. | this spec section 3, the interface language; `SETTINGS-035` | `ambre_logic::settings_flow::tests::the_reloaded_page_keeps_the_language_of_its_copy_over_the_replay` | none | verified |
 | `SETTINGS-051` | `POST` | A word of the Trame chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_trame::ui::locale::tests::the_locale_notice_reads_the_interface_language`; `ambre_trame::message::event::vocabulary::tests::a_refusal_reads_the_interface_language` | none | verified |
 | `SETTINGS-052` | `POST` | A word of the Toile chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_toile::ui::a11y::tests::a_board_announces_its_selection_in_the_interface_language` | none | verified |
-| `SETTINGS-053` | `POST` | A word of the Murmure chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_murmure::ui::sidebar::entries::tests::the_phone_tabs_and_the_notices_read_the_interface_language` | none | verified |
+| `SETTINGS-053` | `POST` | A word of the Murmure chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_murmure::ui::sidebar::entries::tests::the_phone_tabs_and_the_notices_read_the_interface_language`; `ambre_murmure::ui::emoji::tests::the_picker_names_and_finds_each_emoji_in_the_interface_language` | none | verified |
 | `SETTINGS-054` | `POST` | A word of the shell and of the shared chrome MUST show in the interface language of the page. | this spec section 3, the interface language | `ambre_app::doc_list::tests::the_band_headings_read_the_interface_language`; `ambre_chrome::color::tests::the_swatches_name_their_colour_in_the_interface_language`; `ambre_app::switchboard::tests::a_sync_warning_reads_the_interface_language`; `ambre_commands::failure::tests::a_failure_reads_the_interface_language`; `ambre_commands::interop::tests::a_report_and_a_failure_read_the_interface_language` | none | verified |
 
 ### 1.4 Change a setting
@@ -89,6 +100,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-012` | `POST` | A change MUST reach every other signed-in device of the user as a delta of the settings document. | this spec section 3, the merge | `ambre_logic::settings::tests::a_change_reaches_the_other_device_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` -- a second device takes the delta | none | verified |
 | `SETTINGS-041` | `POST` | Once the settings document answers, the side and the fold of the context panel MUST follow the account on every device. | this spec section 3, the catalogue; `SETTINGS-025`; `SETTINGS-026` | `ambre_app::shell::panel::tests::the_side_and_the_fold_follow_the_account` -- wasm tier, the account moves the panel, a change of the person reaches it, and no value of the account is written back; `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, the fold across two devices of one account | none | verified |
 | `SETTINGS-057` | `POST` | On a page with a context panel, a pick in the side control of the settings dialog MUST dock the panel to that side and write the side to the account. | this spec section 3, the catalogue; `SETTINGS-041`; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_sets_the_side_of_the_panel` -- wasm tier, a press on the left segment docks the panel left, checks the segment and sends one change of the side; `ambre_app::shell::settings_dialog::tests::a_page_with_no_panel_shows_no_side_control` -- wasm tier | none | verified |
+| `SETTINGS-073` | `POST` | The Personal dictionary section of the settings dialog MUST list the words of the account in alphabetical order, and a press on the remove of a word MUST send the removal of that word alone. | this spec section 3, the catalogue; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_lists_the_personal_dictionary_and_removes_a_word` -- wasm tier | none | verified |
 | `SETTINGS-046` | `POST` | A change of the interface language MUST reach the boot hint of every other signed-in device of the user. | this spec section 3, the boot; `SETTINGS-024`; `SETTINGS-037` | `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, two devices of one account, one way and back, the language picked in the avatar menu | none | verified |
 | `SETTINGS-035` | `POST` | A change made while the socket is down MUST reach the relay once the socket is back. | this spec section 3, the merge; `RESID-019` | `ambre_logic::settings_flow::tests::a_change_made_while_the_socket_is_down_leaves_once_it_is_back` -- in the page, the change past the last echo leaves again; `ambre_logic::settings_flow::tests::a_change_left_offline_by_an_earlier_page_leaves_at_the_next_open` -- after a reload, the local copy sends it under the nonce of its session once the replay is in | none | verified |
 | `SETTINGS-036` | `POST` | Changes made within one coalescing delay MUST leave the device as one delta. | this spec section 3, the budget; `ambre-spec-budgets.md section 8` | `ambre_logic::settings::tests::a_burst_of_writes_leaves_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` | none | verified |
@@ -98,7 +110,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 | `SETTINGS-063` | `POST` | Once the settings document is loaded, the view MUST show each change still held over the value the document stores. | this spec section 3, a change before the name; `SETTINGS-055` | `ambre_logic::settings_flow::tests::a_change_before_the_name_leaves_in_the_first_delta_after` -- a light theme held before the name shows over the dark theme of the local copy; `ambre_logic::settings_flow::tests::a_change_before_the_identity_shows_at_once_and_lands_after` | none | verified |
 | `SETTINGS-062` | `POST` | A change of the interface language MUST reload the page only once a local copy that holds it is written. | this spec section 3, a change before the name; `SETTINGS-048` | `ambre_logic::settings_flow::tests::a_held_language_change_reloads_once_the_copy_holds_it` -- no reload before the identity, then one reload after a copy that holds the language; `ambre_logic::settings_flow::tests::a_language_change_reloads_the_page_after_its_copy` | none | verified |
 | `SETTINGS-013` | `FRAME` | Changing a setting MUST NOT change a setting of another section. | this spec section 3, the catalogue; `SETTINGS-003` | `ambre_logic::settings::tests::a_write_changes_no_other_section` | none | verified |
-| `SETTINGS-038` | `FRAME` | Changing a setting MUST NOT remove or rewrite a setting the client does not know. | this spec section 3, the merge; `SETTINGS-021` | `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client` | none | verified |
+| `SETTINGS-038` | `FRAME` | Changing a setting MUST NOT remove or rewrite a setting the client does not know. | this spec section 3, the merge; `SETTINGS-021` | `ambre_logic::settings::tests::an_unknown_setting_survives_an_older_client`; `ambre_logic::settings::tests::an_unknown_channel_word_reads_as_unset_and_survives` -- a channel write keeps it | none | verified |
 
 ### 1.5 Sign out
 
@@ -114,7 +126,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 67 `verified`.
+* **Verification.** 79 `verified`.
 
 ---
 
@@ -267,8 +279,13 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | the reader's own locale | `locale` | a BCP 47 tag, or none | the browser's language at the first run | `ambre-spec-locale.md` |
 | number convention | `locale` | `document`, `type-mine`, `all-mine` | `type-mine` | `ambre-spec-locale.md` |
 | ruler above the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-ruler.md` |
-| the Murmure layout and levels, the macro approvals, the personal dictionary | `murmure`, `macros`, `prose` | the rule of each owner | the rule of each owner | the owner of each section |
-| no entry yet | `trame`, `toile` | -- | -- | the Trame engine, the Toile engine |
+| a word of the personal dictionary, one entry per word, under the key `dictionary.` then the word | `prose` | `added`, `removed` | `removed`: the word is not in it | `features/ambre-spec-prose-spell-check.md` |
+| snap of the gestures on a board | `toile` | `off`, `on` | `off` | `3-Toile/features/ambre-spec-toile-viewport.md` |
+| notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `MURMURE-267` | `features/ambre-spec-murmure-notifications.md` |
+| visibility of a channel in the sidebar, one per channel | `murmure` | `shown`, `hidden` | `shown` | `features/ambre-spec-murmure-sidebar.md` |
+| formatting marks over the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-formatting-marks.md` |
+| the rest of the Murmure layout, the macro approvals | `murmure`, `macros` | the rule of each owner | the rule of each owner | the owner of each section |
+| no entry yet | `trame` | -- | -- | the Trame engine |
 
 Each application has a section, even one that holds no setting yet. A section with no entry is an
 empty map, so a later setting of an application adds a declaration and never a section.
@@ -277,15 +294,35 @@ A theme at `system` follows the scheme of each device. So two devices of one acc
 themes, each the one its system asks for.
 
 **The interface language.** The settings dialog, which Settings in the avatar menu opens, holds a
-picker with one choice per language that ships: English and French (`SETTINGS-042`, `CHROME-313`). A
-French tag of any region shows French, and every other tag shows English. A stored tag of none takes
-the browser's language. The page holds one language, and every label that reads it redraws on a
-change (`SETTINGS-043`). Each title carries its words in every language, on its description
+picker. Its first choice is the language of the browser, then one choice per language that ships:
+English and French (`SETTINGS-042`, `SETTINGS-077`, `CHROME-313`). The first choice names the language
+it shows today, as `Language of the browser (English)`.
+
+A pick of the first choice stores a tag of none (`SETTINGS-078`). So each device follows its own
+browser, and a new browser language shows at the next boot. A stored tag of none marks the first
+choice, never the language it resolves to (`SETTINGS-079`).
+
+A French tag of any region shows French, and every other tag shows English. A stored tag of none
+takes the browser's language. The page holds one language, and every label that reads it redraws on
+a change (`SETTINGS-043`). Each title carries its words in every language, on its description
 (`SETTINGS-044`).
 
 **The side of the panel.** The settings dialog holds the side of the context panel, left or right
 (`SETTINGS-057`). A pick moves the panel at once, and the panel writes the side to the account. A
 Murmure page lays out no context panel, so its dialog shows no side control.
+
+**The catalogue of words.** English is written in the code, and is the key of each word. The French
+lives in one catalogue, `crates/ambre-commands/locales/fr.po`, in the gettext format (`SETTINGS-074`).
+A build script reads it, and each word reads its French at compile time. So a word with no French
+fails the build, and the page fetches and parses nothing. The catalogue is UTF-8: it holds French,
+not English prose.
+
+A sentence that counts names its singular and its plural. Each language picks its form from the
+count (`SETTINGS-075`). The plural rule of each language is written in Rust, and the build refuses a
+catalogue whose `Plural-Forms` header states another. The build also refuses a French that names
+other values than its English, so a translated sentence never loses a value. The catalogue gate
+refuses an entry no word reads, and a word that still carries its French in the code
+(`SETTINGS-076`).
 
 Every other word reads the language once, where the view draws it: in Prose (`SETTINGS-047`),
 Trame (`SETTINGS-051`), Toile (`SETTINGS-052`), Murmure (`SETTINGS-053`) and the shell
@@ -295,12 +332,33 @@ language reloads the page once the local copy holds it (`SETTINGS-048`). The cha
 the relay after the coalescing delay, as any change does. The copy opens before the relay answers,
 so the reloaded page keeps the new language over an earlier one the relay replays (`SETTINGS-049`).
 
+**The personal dictionary.** Each word is an entry of its own, so the merge of two devices keeps
+every word each one added (`SETTINGS-071`). A removal writes `removed` under the word, and the
+later write of the CRDT order wins, as for any entry. The dictionary holds at most 1 000 words
+(`SETTINGS-072`). A word holds at most 64 code points, so a full dictionary stays far under the
+budget of `SETTINGS-006`.
+
+The settings dialog lists the words in alphabetical order, each with a remove button
+(`SETTINGS-073`). An add happens in the Prose page menu, never in the dialog.
+
+| Value | Figure | Reason |
+| :--- | :--- | :--- |
+| the most words of the personal dictionary | 1 000 | a reader adds names and terms of a trade, tens or hundreds of words. 1 000 words of 64 code points stay well under the budget of `SETTINGS-006`. Proposed on 2026-12-22, for the owner to confirm |
+
 **The width stays on the device.** A width in CSS pixels takes another share of each screen. So
 300 px is a quarter of a laptop and a tenth of a large monitor. The width lives in the local store of the
 device (`SETTINGS-022`).
 
 **A new setting.** An owner adds one declaration: a section, a key, a type and a default
 (`SETTINGS-019`). A key is frozen. A new meaning or a new type takes a new key (`SETTINGS-020`).
+
+**A setting per channel.** A family of settings names one entry per channel (`SETTINGS-068`). Its
+declaration is a section, a frozen prefix and a type. The key of an entry is the prefix, then the
+hyphenated identifier of the channel, so each channel is its own last-writer-wins entry. An unset
+entry carries a meaning the owner states, so a family declares no default.
+
+No static key of the section starts with a prefix, which a test holds. The budget row bounds the
+entries: a thousand channels muted and hidden stay under it.
 
 ```rust
 pub enum SettingsSection { Shell, Locale, Prose, Trame, Toile, Murmure, Macros }
@@ -319,6 +377,7 @@ pub enum ThemeChoice { System, Light, Dark }
 pub enum PanelSide { Left, Right }
 pub enum PanelFold { Open, Folded }
 pub enum RulerShown { Hidden, Shown }
+pub enum FormattingMarks { Hidden, Shown }
 
 /// What the shell reads: every setting, read whole (`SETTINGS-010`).
 pub struct UserSettings { pub theme: ThemeChoice, pub panel_side: PanelSide, /* one field per setting */ }
@@ -347,6 +406,7 @@ metadata `ambre-spec-zero-knowledge.md` accepts (`ZK-055`).
 **Code.**
 
 * `crates/ambre-client-core/src/settings.rs` -- the catalogue, the values, the boot hint;
+* `crates/ambre-client-core/src/channel_settings.rs` -- the settings per channel;
 * `crates/ambre-logic/src/settings.rs` -- the document, its checks and the coalescing delay;
 * `crates/ambre-logic/src/settings_flow.rs` -- the open, the imports, the writes, the copy and the view;
 * `crates/ambre-logic/src/persistence/store.rs` and `crates/ambre-app/src/persist.rs` -- the kept identifier;
@@ -354,6 +414,8 @@ metadata `ambre-spec-zero-knowledge.md` accepts (`ZK-055`).
 * `crates/ambre-server/src/routes/settings.rs` and `src/db/settings.rs` -- the pointer and the claim;
 * `crates/ambre-app/src/settings_view.rs` and `src/platform.rs` -- the boot and the hint;
 * `crates/ambre-chrome/src/language.rs` -- the interface language of the page;
+* `crates/ambre-commands/locales/fr.po`, `build.rs` and `src/catalogue.rs` -- the catalogue of words;
+* `scripts/po_catalogue.py` -- the catalogue gate and the move of a word into the catalogue;
 * `crates/ambre-app/src/shell/settings_dialog.rs` -- the settings dialog, its language and its side.
 
 ---
@@ -392,6 +454,9 @@ changes them. The theme sits in the avatar menu, the side in the settings dialog
 | Held changes in memory alone | a sealed row of the local store for the held changes | each row is sealed and filed under a document (`RESID-025`), and no document is named yet. A row of its own adds a row kind and its merge with the copy, for a window that only a device with no kept name and no relay keeps open |
 | Held changes in memory alone | the held changes in the clear beside the boot hint | each setting in the clear tells more to whoever holds the device, and the hint holds two settings alone (`SETTINGS-028`) |
 | One held entry per setting | every held change replayed in order | the held changes leave in one delta, and the later write of an entry hides the earlier on every device. The replay changes nothing a device reads, and leaves the queue with no bound |
+| French in a gettext catalogue, read at compile time | the French beside the English at each call site | a translator works on one file with the usual tools, and a third language adds a catalogue, not an argument at each of about 1 500 sites |
+| French in a gettext catalogue, read at compile time | a compiled `.mo` read at run time | the page would fetch or embed a catalogue and a parser, and a missing word would show only at run time |
+| French in a gettext catalogue, read at compile time | a procedural macro that reads the catalogue | a new crate, and a procedural macro cannot tell Cargo to rebuild when the catalogue changes. A build script can |
 | A boot hint in the clear | the default theme until the unlock | each unlock screen would flash the wrong theme, in the wrong language, before the settings load |
 | A boot hint in the clear | a sealed boot hint | no key exists before the unlock (`RESID-025`), so a sealed hint cannot be read when it is needed |
 | A pick record in the storage of the tab | a mark in the boot hint for a pick | the hint carries two settings and nothing else (`SETTINGS-028`) |

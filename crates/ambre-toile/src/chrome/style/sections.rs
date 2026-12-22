@@ -1,7 +1,7 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::icon_of;
-use super::board::{css_of, grid_select, grounds, snap_select};
+use super::board::{css_of, grid_select, grounds};
 use crate::message::{ElementStyle, FontFamily, FontSizeChoice};
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
@@ -236,22 +236,19 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             let view = deck.view.get();
             let rows: Vec<_> = view.slides.into_iter().chain(view.off_deck).collect();
             if rows.is_empty() {
-                return view! { <p class="ambre-kit-empty">"No frames"</p> }.into_any();
+                return view! { <p class="ambre-kit-empty">{ambre_commands::tr!("No frames")}</p> }
+                    .into_any();
             }
             rows.into_iter()
                 .map(|f| {
                     let id = f.id.clone();
                     let name = if f.name.is_empty() {
-                        ambre_commands::tr!("Untitled frame", "Cadre sans titre").to_owned()
+                        ambre_commands::tr!("Untitled frame").to_owned()
                     } else {
                         f.name
                     };
                     let count = f.items.get();
-                    let items = if count == 1 {
-                        "1 item".to_owned()
-                    } else {
-                        format!("{count} items")
-                    };
+                    let items = ambre_commands::trn!("{count} item", "{count} items", count);
                     view! {
                         <button
                             class="ambre-kit-command ambre-kit-frame"
@@ -270,9 +267,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         view! { <div class="ambre-kit-row">{list}</div> }.into_any()
     };
 
-    // The ground, the grid and the snap of the board, as the mockup draws
-    // them (`CHROME-334`). The snap is document state, so it lives here and
-    // never in the status bar (`CHROME-163`, `TOILE-UI-429`).
+    // The ground and the grid of the board, as the mockup draws them
+    // (`CHROME-334`). The snap is a setting of the user, so it lives in the
+    // status bar alone (`TOILE-UI-429`, `TOILE-UI-434`).
     // The Grid row names the unit the board holds now: the first frame
     // brings it after the mount, and a peer can rewrite it (`CHROME-365`).
     let unit = Memo::new(move |_| look.with(|l| l.unit));
@@ -280,10 +277,9 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     let board = move || {
         view! {
             <Field label=ambre_commands::shown(&prop(panel::BACKGROUND).title)>{grounds(look)}</Field>
-            <Field label=ambre_commands::tr!("Grid", "Grille")>
+            <Field label=ambre_commands::tr!("Grid")>
                 {move || grid_select(look, on_command, unit.get(), grid.get())}
             </Field>
-            <Field label=ambre_commands::tr!("Snap", "Aimanter")>{snap_select(look)}</Field>
             <ActionFlow>{further()}</ActionFlow>
         }
         .into_any()
@@ -302,7 +298,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 {fills(Signal::derive(move || base().and_then(|(b, m)| (!m.fill.is_mixed()).then_some(b.fill).flatten())), commit)}
             </Field>
             {stroke_fields(base, commit)}
-            <Field label=ambre_commands::tr!("Corners", "Coins")>
+            <Field label=ambre_commands::tr!("Corners")>
                 <span class="toile-plain">
                     <LengthField
                         property=prop(panel::CORNERS)
@@ -368,24 +364,24 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                             on_pick=Callback::new(move |p: Option<FontSize>| {
                                 commit(StyleEdit::Size(FontSizeChoice::picked(p)))
                             })
-                            auto_label=ambre_commands::tr!("Auto", "Auto")
+                            auto_label=ambre_commands::tr!("Auto")
                             drawn=drawn
                         />
                     </span>
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("Colour", "Couleur")>
+            <Field label=ambre_commands::tr!("Colour")>
                 <ColourField
                     property=prop(panel::TEXT_COLOUR)
                     icon=icondata::LuBaseline
                     value=colour(|s| s.text_color, |m| m.text_color)
                     default=Signal::derive(|| Rgba::from_bits(0x1a1a_1aff))
-                    reset_label=ambre_commands::tr!("Default", "Par d\u{e9}faut")
+                    reset_label=ambre_commands::tr!("Default")
                     on_write=Callback::new(move |c| commit(StyleEdit::TextColor(c)))
                     layout=ambre_chrome::ColourLayout::Current
                 />
             </Field>
-            <Field label=ambre_commands::tr!("Style", "Style")>
+            <Field label=ambre_commands::tr!("Style")>
                 {toggle(panel::BOLD, icondata::LuBold, |s| s.font.weight.is_bold(), |m| m.bold,
                     |on| StyleEdit::Bold(ambre_core::Weight::from_bool(on)))}
                 {toggle(panel::ITALIC, icondata::LuItalic, |s| s.font.italic.as_bool(), |m| m.italic,
@@ -406,7 +402,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                             command=c
                             icon_of=icon_of
                             on_command=on_command
-                            label=Some(ambre_commands::words!("Edit the text", "Modifier le texte"))
+                            label=Some(ambre_commands::words!("Edit the text"))
                         />
                     })}
                 </ActionFlow>
@@ -429,10 +425,10 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
             (move || scope.with(when).then(|| labelled(id))).into_any()
         };
         view! {
-            <Field label=ambre_commands::tr!("Order", "Ordre")>
-                {icon_bar(ambre_commands::tr!("Order", "Ordre"), &panel::ORDER)}
+            <Field label=ambre_commands::tr!("Order")>
+                {icon_bar(ambre_commands::tr!("Order"), &panel::ORDER)}
             </Field>
-            <Field label=ambre_commands::tr!("Element", "\u{c9}l\u{e9}ment")>
+            <Field label=ambre_commands::tr!("Element")>
                 {shown_icon(|s| s.locks.any_unlocked(), menu::LOCK)}
                 {shown_icon(|s| s.locks.any_locked(), menu::UNLOCK)}
                 {icon(menu::DELETE)}
@@ -451,14 +447,14 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     let align = move || {
         let [horizontal, vertical, distribute] = panel::ALIGNED;
         view! {
-            <Field label=ambre_commands::tr!("Horizontal", "Horizontal")>
-                {icon_bar(ambre_commands::tr!("Align horizontally", "Aligner horizontalement"), horizontal)}
+            <Field label=ambre_commands::tr!("Horizontal")>
+                {icon_bar(ambre_commands::tr!("Align horizontally"), horizontal)}
             </Field>
-            <Field label=ambre_commands::tr!("Vertical", "Vertical")>
-                {icon_bar(ambre_commands::tr!("Align vertically", "Aligner verticalement"), vertical)}
+            <Field label=ambre_commands::tr!("Vertical")>
+                {icon_bar(ambre_commands::tr!("Align vertically"), vertical)}
             </Field>
-            <Field label=ambre_commands::tr!("Distribute", "R\u{e9}partir")>
-                {icon_bar(ambre_commands::tr!("Distribute", "R\u{e9}partir"), distribute)}
+            <Field label=ambre_commands::tr!("Distribute")>
+                {icon_bar(ambre_commands::tr!("Distribute"), distribute)}
             </Field>
         }
         .into_any()
@@ -481,19 +477,19 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 Some(match key {
                     k if k == panel::BOARD => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Board", "Tableau"),
+                        ambre_commands::tr!("Board"),
                         icondata::LuLayoutDashboard,
                         board,
                     ),
                     k if k == panel::FRAMES => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Frames", "Cadres"),
+                        ambre_commands::tr!("Frames"),
                         icondata::LuFrame,
                         frames,
                     ),
                     k if k == panel::POSITION => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Position", "Position"),
+                        ambre_commands::tr!("Position"),
                         icondata::LuMove,
                         position,
                     )
@@ -501,32 +497,29 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     .folded_first(),
                     k if k == panel::SHAPE => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Appearance", "Apparence"),
+                        ambre_commands::tr!("Appearance"),
                         icondata::LuShapes,
                         shape,
                     ),
-                    k if k == panel::TEXT => PanelSection::new(
-                        k,
-                        ambre_commands::tr!("Text", "Texte"),
-                        icondata::LuType,
-                        text,
-                    ),
+                    k if k == panel::TEXT => {
+                        PanelSection::new(k, ambre_commands::tr!("Text"), icondata::LuType, text)
+                    }
                     k if k == panel::ARRANGE => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Arrange", "Disposer"),
+                        ambre_commands::tr!("Arrange"),
                         icondata::LuBringToFront,
                         arrange,
                     )
                     .folded_first(),
                     k if k == panel::ALIGN => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Align", "Aligner"),
+                        ambre_commands::tr!("Align"),
                         icondata::LuAlignStartVertical,
                         align,
                     ),
                     k if k == panel::CONNECTOR => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Connector", "Connecteur"),
+                        ambre_commands::tr!("Connector"),
                         icondata::LuSpline,
                         connector,
                     ),
@@ -621,7 +614,7 @@ fn stroke_fields(
         })
     });
     view! {
-        <Field label=ambre_commands::tr!("Stroke", "Contour")>
+        <Field label=ambre_commands::tr!("Stroke")>
             <div class="toile-pair">
                 <span class="toile-plain">
                     <LengthField
@@ -635,7 +628,7 @@ fn stroke_fields(
                     icon=icondata::LuPenLine
                     value=stroke
                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
-                    reset_label=ambre_commands::tr!("No stroke", "Aucun contour")
+                    reset_label=ambre_commands::tr!("No stroke")
                     on_write=Callback::new(move |c| commit(StyleEdit::Stroke(c)))
                     face=ambre_chrome::ColourFace::Dot
                 />

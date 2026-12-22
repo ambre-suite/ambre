@@ -14,7 +14,7 @@
   --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
   --ok:#2f8f5b; --danger:#c23a2b;
   --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
-  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --sheet-border:#d6d0c4;
   --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-content:"Noto Sans", system-ui, sans-serif;
   --font-page:"Noto Serif", Georgia, serif;
@@ -26,7 +26,7 @@
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
-  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
@@ -34,7 +34,7 @@
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
-  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
@@ -330,30 +330,73 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 /* ---------- app canvases ---------- */
 /* Prose */
 .prose-scroll{position:absolute;inset:0;overflow:hidden;display:flex;justify-content:center;padding-top:28px}
-.page{width:794px;height:1123px;background:#fffdf9;color:#000;box-shadow:0 1px 3px #0002,0 10px 30px #0001;padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.5;transform-origin:top center;flex:none;position:relative}
+/* the bare number of the page in view, outside the document, at the bottom right of the canvas; a screen reader hears "Page 1 of 2"; gone when the page breaks are hidden (PROSE-UI-428) */
+.pagelabel{position:absolute;right:20px;bottom:6px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
+.page{width:794px;height:1123px;background:#fffdf9;color:#000;outline:1px solid var(--sheet-border);padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.5;transform-origin:top center;flex:none;position:relative}
 :root[data-theme="dark"] .page{background:#fbf8f2}
+/* formatting marks (PROSE-UI-430..457): drawn over the text in the muted ink of the light theme in
+   both themes, since the paper is the same; each mark takes no room, so no line moves; aria-hidden */
+.page .fm-sp,.page .fm-nb{position:relative}
+.page .fm-pil,.page .fm-br{display:inline-block;width:0;overflow:visible}
+.page .tb{display:inline-block;width:1.25cm;position:relative}
+.page .fm-empty{min-height:1.5em}
+.page .fm-break{height:1.5em;margin:0 0 9pt;position:relative;background:inherit}
+.page.marks .fm-sp::after,.page.marks .fm-nb::after{position:absolute;left:50%;transform:translateX(-50%);color:#6f675c}
+.page.marks .fm-sp::after{content:"\00B7" / ""}
+.page.marks .fm-nb::after{content:"\00B0" / ""}
+.page.marks .fm-pil::after{content:"\00B6" / "";color:#6f675c}
+.page.marks .fm-br::after{content:"\21B5" / "";color:#6f675c}
+.page.marks .tb::after{content:"\2192" / "";position:absolute;top:0;left:0;right:0;text-align:center;color:#6f675c}
+.page.marks .fm-break::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dotted #6f675c}
+.page.marks .fm-break::after{content:"Page break" / "";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0 6px;background:inherit;font:11px var(--font-ui);color:#6f675c}
 .page h2{font-family:var(--font-content);font-size:21px;margin:0 0 14px;letter-spacing:-.01em;color:#1f1b16}
 .page p{margin:0 0 9pt}
+/* A drop cap: the letter spans three lines, its top on the cap height of the first (PROSE-FEAT-386) */
+.page .dropcap{float:left;font-size:4.1em;line-height:.78;margin:.07em .06em 0 0;color:#1f1b16}
 .margins{position:absolute;inset:44px 46px;border:1px dashed #b4530b55;pointer-events:none}
 /* The ruler band (features/ambre-spec-prose-ruler.md): a row on the canvas's top edge, as wide as the
-   canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded and
-   taking no gesture (PROSE-UI-377). A figure each centimetre, a tick each half, zero on the left
+   canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded, and
+   their edges drag the page margins (PROSE-UI-377, PROSE-UI-460). A figure each centimetre, a tick each half, zero on the left
    margin (PROSE-UI-376). Keys: a surface face with a pale accent edge, pointed at their value; the
    first-line and hanging keys meet tip to tip, and the left block carries both (PROSE-UI-385). A stop
    is a bare accent glyph anchored on its upright stroke, a halo under the pointer (PROSE-UI-380). */
 .ruler{position:absolute;top:0;left:0;right:0;height:42px;background:var(--sunken);border-bottom:1px solid var(--line);z-index:3;user-select:none;
-  --key-face:var(--surface);--key-edge:color-mix(in srgb,var(--accent) 40%,var(--surface));--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
+  --key-face:var(--surface);--key-edge:color-mix(in srgb,var(--accent) 40%,var(--surface));--key-hover:color-mix(in srgb,var(--accent) 35%,var(--surface));--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
 .ruler .rpage{position:absolute;top:5px;bottom:5px;border:1px solid var(--line-strong);border-radius:6px;cursor:copy;
   background:linear-gradient(to right,var(--ruler-margin) 0 var(--ml),var(--surface) var(--ml) calc(100% - var(--mr)),var(--ruler-margin) calc(100% - var(--mr)) 100%)}
 .ruler .tick{position:absolute;top:50%;width:1px;height:6px;transform:translate(-50%,-50%);background:var(--faint);pointer-events:none}
 .ruler .num{position:absolute;top:50%;transform:translate(-50%,-50%);font:500 9.5px/1 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
-.ruler .mk{position:absolute;transform:translateX(-50%);cursor:grab;z-index:2;line-height:0}
-.ruler .mk::before{content:"";position:absolute;inset:-4px -5px}
+.ruler .mk{position:absolute;transform:translateX(-50%);cursor:default;z-index:2;line-height:0;pointer-events:none}
+.ruler .mk::before{content:"";position:absolute;inset:0 -3px;pointer-events:auto}
+.ruler .mk.first::before{inset:0 -3px 1px}.ruler .mk.hang::before{inset:1px -3px 0}
 .ruler .key{display:block;overflow:visible;filter:drop-shadow(0 1px 0 var(--key-edge))}
 .ruler .key path{fill:var(--key-face);stroke:var(--key-edge);stroke-width:1;stroke-linejoin:round;transition:fill .12s,stroke .12s}
 .ruler .key .g{fill:none;stroke:color-mix(in srgb,var(--accent) 55%,var(--muted));stroke-linecap:round}
-.ruler .mk:hover .key path,.ruler .mk.drag .key path,.ruler .rpage:has(.mk.left:hover) :is(.mk.hang,.mk.first) .key path{fill:var(--accent-soft);stroke:var(--accent)}
-.ruler .mk:hover .key .g,.ruler .mk.drag .key .g{stroke:var(--accent)}
+/* The pointer stays the arrow over a key, its tip on the value; the key lights instead (PROSE-UI-453),
+   and takes the accent in a drag. A key's hit area widens sideways alone (PROSE-UI-454). */
+.ruler .mk:hover .key path,.ruler .rpage:has(.mk.left:hover) :is(.mk.hang,.mk.first) .key path{fill:var(--key-hover);stroke:var(--accent)}
+.ruler .mk.drag .key path,.ruler .rpage:has(.mk.left.drag) :is(.mk.hang,.mk.first) .key path{fill:var(--accent);stroke:var(--accent)}
+.ruler .mk:hover .key .g{stroke:var(--accent)}.ruler .mk.drag .key .g{stroke:var(--accent-ink)}
+/* The edge of a margin, where the shade meets the paper: a strip of 8 px under a two-headed arrow, lit
+   in the accent; a key over it wins the press, and the strip runs into the band above and below the
+   keys (PROSE-UI-455, PROSE-UI-456). */
+.redge{position:absolute;z-index:1}
+.redge.x{top:-6px;bottom:-6px;width:8px;transform:translateX(-50%);cursor:ew-resize}
+.redge.y{left:-5px;right:-5px;height:8px;transform:translateY(-50%);cursor:ns-resize}
+.redge::after{content:"";position:absolute;background:var(--accent);opacity:0;transition:opacity .12s}
+.redge.x::after{top:6px;bottom:6px;left:3px;width:2px}.redge.y::after{left:5px;right:5px;top:3px;height:2px}
+.redge:hover::after,.redge.drag::after{opacity:1}
+/* The vertical ruler (PROSE-UI-457): a band of 24 px at the left of the canvas, the sheet in view, its
+   top and bottom margins shaded, zero on the top margin. */
+.vruler{position:absolute;top:42px;left:0;bottom:0;width:24px;background:var(--sunken);border-right:1px solid var(--line);z-index:3;user-select:none;
+  clip-path:inset(0 -100vw 0 0);--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
+.vruler .rpage{position:absolute;left:3px;right:3px;border:1px solid var(--line-strong);border-radius:6px;
+  background:linear-gradient(to bottom,var(--ruler-margin) 0 var(--mt),var(--surface) var(--mt) calc(100% - var(--mb)),var(--ruler-margin) calc(100% - var(--mb)) 100%)}
+.vruler .tick{position:absolute;left:50%;width:6px;height:1px;transform:translate(-50%,-50%);background:var(--faint);pointer-events:none}
+.vruler .num{position:absolute;left:50%;transform:translate(-50%,-50%);font:500 9.5px/1 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
+.vruler .guide{position:absolute;left:calc(100% + 3px);width:100vw;height:0;border-top:1px dashed var(--accent);pointer-events:none;display:none}
+.vruler .vbadge{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);background:var(--accent);color:var(--accent-ink);font:600 11.5px/1 var(--font-ui);padding:4px 6px;border-radius:5px;white-space:nowrap;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
+.vruler.dragging .guide,.vruler.dragging .vbadge{display:block}
 .ruler .mk.first{top:-1px}.ruler .mk.hang{bottom:8px}.ruler .mk.hang .key{filter:none}.ruler .mk.left,.ruler .mk.right{bottom:0}
 .ruler .mk.tab{bottom:1px}
 .ruler .mk.tab.l{transform:translateX(-1px)}.ruler .mk.tab.r{transform:translateX(-8px)}
@@ -373,6 +416,20 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .hit.on{background:#b4530b2e;box-shadow:0 0 0 1px #b4530b40}
 .sugg{color:#2f6fd6;text-decoration:underline;text-decoration-color:#2f6fd680;text-underline-offset:3px}
 .sugg.on{background:#2f6fd61a;box-shadow:0 0 0 1px #2f6fd640;border-radius:2px}
+/* a misspelled word: the wavy underline of the spell check (PROSE-UI-247); a right click opens the page menu on its spelling group */
+.miss{text-decoration:underline wavy #d33;text-decoration-skip-ink:none;text-underline-offset:3px;cursor:context-menu}
+.pop .it.strong{font-weight:600}
+/* Settings: the personal dictionary closes the dialog, one row per word and its remove (SETTINGS-073) */
+.setdlg{width:420px;max-width:92%;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:18px 20px}
+.setdlg h2{margin:0 0 12px;font-size:17px}
+.setdlg h3{margin:16px 0 8px;font-size:13px;font-weight:600}
+.setdlg ul{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.setdlg li{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 10px;font-size:14px}
+.setdlg li+li{border-top:1px solid var(--line)}
+.setdlg li button{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px;border-radius:6px;display:flex}
+.setdlg li button:hover{background:var(--sunken);color:var(--ink)}
+.setdlg .empty{font-size:12.5px;color:var(--muted);margin:0}
+.setdlg .acts{display:flex;justify-content:flex-end;margin-top:16px}
 .caret{display:inline-block;width:2px;height:1.15em;background:var(--accent);vertical-align:-2px;margin-left:1px}
 
 /* Trame */
@@ -490,6 +547,26 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .tip-l2{margin-top:4px;font-weight:400;font-size:12px;color:color-mix(in srgb,var(--bg) 72%,var(--ink))}
 @keyframes tipin{from{opacity:0;transform:translateY(var(--tip-dy,2px))}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.tip{animation:none}}
+/* Prose tables (features/ambre-spec-prose-table-configuration.md) */
+.ptable-wrap{position:relative;margin:4pt 0 12pt}
+.ptable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt;line-height:1.35}
+.ptable td{border:1px solid #8a8174;padding:4px 7px;height:30px;box-sizing:border-box;vertical-align:top;cursor:cell;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptable tr.th td{font-weight:600;background:#f3ede3}
+.ptable td.on{background:#b4530b2e;box-shadow:inset 0 0 0 1px #b4530b66}
+.thandle{position:absolute;left:-24px;top:4px;width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted)}
+.thandle svg.i{width:13px;height:13px}
+.tbar{position:absolute;height:1px}
+.tpick{left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);min-width:0;padding:10px}
+.tp-grid{display:grid;grid-template-columns:repeat(10,18px);gap:3px}
+.tp-grid span{width:18px;height:18px;border:1px solid var(--line);border-radius:3px;background:var(--sunken);cursor:pointer}
+.tp-grid span.on{background:var(--accent-soft);border-color:var(--accent)}
+.tp-size{text-align:center;font-size:12.5px;color:var(--ink);margin-top:6px;font-variant-numeric:tabular-nums}
+.tpick hr{border:none;border-top:1px solid var(--line);margin:8px 0}
+.tp-steps{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.tpick .hint{white-space:normal;width:226px}
+.tp-steps .mini{white-space:nowrap}
+.shared-note{display:flex;gap:6px;align-items:flex-start}
+.shared-note svg.i{width:13px;height:13px;margin-top:1px}
 </style>
 
 <div class="wrap">
@@ -527,10 +604,10 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       <div class="tbl"><table>
         <thead><tr><th>Region</th><th>What it holds</th><th>Criterion</th></tr></thead>
         <tbody>
-          <tr><td><span class="dot" style="background:var(--role-view)"></span>Status bar</td><td>zoom, ruler, gridlines, page breaks, statistics, sheet tabs, the Editing or Suggesting mode of Prose</td><td><b>My view</b>: writes nothing to the document</td></tr>
+          <tr><td><span class="dot" style="background:var(--role-view)"></span>Status bar</td><td>zoom, ruler, gridlines, page breaks, formatting marks, statistics, sheet tabs, the Editing or Suggesting mode of Prose</td><td><b>My view</b>: writes nothing to the document</td></tr>
           <tr><td><span class="dot" style="background:var(--role-doc)"></span>Context panel</td><td>formatting, merge, sort, filter; with no selection: margins, format, background</td><td><b>The document</b>: writes to the CRDT; the home of every command of the selection</td></tr>
           <tr><td><span class="dot" style="background:var(--role-near)"></span>Context bar</td><td>the 5 or 6 most frequent actions, near the selection</td><td><b>Frequency</b>: a shortcut to the panel, nothing the panel lacks</td></tr>
-          <tr><td><span class="dot" style="background:var(--role-ctx)"></span>Context menu</td><td>right click: cut, copy, paste, then the panel commands that apply under the pointer</td><td><b>The clipboard first</b>, then panel commands: nothing the panel lacks, except the clipboard</td></tr>
+          <tr><td><span class="dot" style="background:var(--role-ctx)"></span>Context menu</td><td>right click: cut, copy, paste, then the panel commands that apply under the pointer</td><td><b>The clipboard first</b>, then panel commands: nothing the panel lacks, except the clipboard. In Prose, over a misspelled word, its spelling group alone comes before the clipboard</td></tr>
           <tr><td><span class="dot" style="background:var(--role-modes)"></span>Creation bar</td><td>insert text, a picture, a table, a shape, a chart, a comment</td><td><b>A mode</b>: creates, does not modify</td></tr>
           <tr><td><span class="dot" style="background:var(--role-file)"></span>Ambre menu ▾</td><td>home, import, export, print, versions</td><td><b>The file</b>: nothing visual</td></tr>
           <tr><td><span class="dot" style="background:var(--role-me)"></span>Avatar menu</td><td>account, settings, theme, sign out</td><td><b>Me</b></td></tr>
@@ -573,7 +650,7 @@ const P={
  sigma:"M18 7V4H6l6 8-6 8h12v-3",filter:"M22 3H2l8 9.5V19l4 2v-8.5z",merge:"M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2",mergev:"M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2",unmerge:"M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2",
  sort:"M3 6h12 M3 12h8 M3 18h4 M18 4v16 M15 17l3 3 3-3",search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",
  share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
- plus:"M12 5v14 M5 12h14",minus:"M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",
+ plus:"M12 5v14 M5 12h14",minus:"M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",pilcrow:"M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13",
  pagebreak:"M5 3v6h14V3 M5 21v-6h14v6 M3 12h2 M8 12h2 M14 12h2 M19 12h2",grid:"M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16",
  home:"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",up:"M12 15V3 M7 8l5-5 5 5 M5 21h14",down:"M12 3v12 M7 10l5 5 5-5 M5 21h14",
  print:"M6 9V3h12v6 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v7H6z",
@@ -614,8 +691,8 @@ const ic=(n)=>{const [d,f]=(P[n]||"").split("||");
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
-  zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,grid:true,heads:true,snap:false},
-  phoneSheet:null,kb:true,folds:{},lim:"none",styCur:"body",styEdit:null,styNew:false,styNm:"Style 1",styKind:"p",styGone:[],styRen:null,docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
+  zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,marks:false,grid:true,heads:true,snap:false},
+  phoneSheet:null,kb:true,folds:{},lim:"none",spell:false,settings:false,dict:["Ambre","Loro","Toile"],fixed:false,styCur:"body",styEdit:null,styNew:false,styNm:"Style 1",styKind:"p",styGone:[],styRen:null,docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
@@ -627,7 +704,7 @@ def("Context menu","ctx",[["cut","cut","Cut","Ctrl+X"],["copy","copy","Copy","Ct
 def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…"],["print","print","Print","Ctrl+P"],
  ["history","history","Version history"],["pagesetup","sliders","Page setup…","","Opens the context panel on the page: format, orientation, margins"],["present","play","Start presentation","F5","Shows the frames of the board one by one"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
 def("Status bar","view",[["mode","pen","Editing or Suggesting","Ctrl+Alt+Shift+Z","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","minus","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
- ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
+ ["ruler","ruler","Show the ruler"],["marks","pilcrow","Formatting marks","Ctrl+Shift+8","Shows the spaces, tabs, line ends and page breaks; writes nothing to the document"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
  ["addsheet","plus","Add a sheet","Shift+F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
 def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","Italic","Ctrl+I"],["underline","underline","Underline","Ctrl+U"],
  ["link","link","Link","Ctrl+K K","Links the text to an address or to another document"],["comment","comment","Comment","Ctrl+Alt+M","Opens a discussion thread in the margin"],
@@ -654,7 +731,7 @@ def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"]
  ["cur","euro","Currency format","","Formats the number in the currency of the sheet"],["pctf","pctc","Percent format"],["decl","decl","Decrease decimal places"],["decm","decm","Increase decimal places"],["grp","grp","Group thousands"],
  ["numall","chev","All number formats","","Number, currency, accounting, date, time, percent, scientific, text"],
  ["borders","bd_all","Borders","","All, inner, outer, top, bottom, left, right or none"],["bordin","bd_in","Inner borders"],["bordt","bd_t","Top border"],["bordb","bd_b","Bottom border"],
- ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","fill","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
+ ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","pen","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
  ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["bulfmt","chev","Bullet","","The character each item of the list draws"],["numfmt2","chev","Numbering","","How each item of the list writes its number"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
  ["fwd","fwd","Bring forward","Ctrl+]","Moves the element one step up the stack"],["bwd","bwd","Send backward","Ctrl+[","Moves the element one step down the stack"]]);
 /* the styles of Prose: each command homes in the context panel; the palette reaches it */
@@ -702,7 +779,7 @@ const APP={
   tools:[["ptext",1],"pimage","ptable","psep","addcomment"],
   stats:()=>`<span class="stat">Prose</span><span class="stat">312 words</span><span class="stat">1,840 characters</span><span class="stat">page 1 of 2</span>`,
   mode:()=>`<button class="mode${S.mode==="sug"?" sug":""}" data-act="mode" ${tipAttrs("mode")} aria-pressed="${S.mode==="sug"}">${ic("pen")}${S.mode==="sug"?"Suggesting":"Editing"}</button>`,
-  views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"]],
+  views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"],["marks","pilcrow","Formatting marks"]],
   selTitle:"Selection",selCtx:"3 words",docTitle:"Document",docCtx:"nothing in focus",
   /* the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
@@ -710,7 +787,7 @@ const APP={
   selPanel:()=>""
    +styleSec()
    +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",colourRow()))
-   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`))
+   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`)+row("Drop cap",`<div><div class="segi" role="group" aria-label="Drop cap"><button aria-pressed="false">None</button><button aria-pressed="true">Dropped</button><button aria-pressed="false">In margin</button></div><div class="grid2" style="margin-top:6px">${mini("Lines","3 ▾")}${mini("Font","Paragraph ▾")}</div></div>`))
    +sec("Actions",acts(["link","comment","erase"]),true)
    +sec("Format source",sourceBody(),true),
   /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
@@ -734,7 +811,7 @@ const APP={
   /* one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
   /* the Sheets pattern € % .0 .00 then one text dropdown of every format */
   sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}${iconBtn("grp","")}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
-   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
+   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+fillRow()+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec(tr("rows"),rowsCols(),true,"Rows and columns")
    +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
    +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
@@ -756,16 +833,16 @@ const APP={
    /* the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
    +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
    +(S.multi?"":sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true)),
-  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`))+row("Snap",field("Off ▾")))
+  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`)))
    +sec("Frames",`<button class="act">${ic("square")}Customer journey<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">5 items</span></button><button class="act">${ic("square")}Loose ideas<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">9 items</span></button>`)
  }
 };
 /* the head of the panel: a multiple selection of Toile names its count */
-const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
+const selT=A=>S.table&&A===APP.prose?TB.title():S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.table&&A===APP.prose?TB.sub():S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
 /* a Prose caret, alone or on a suggestion, shows the formatting; the document panel needs nothing in focus */
 const atCaret=A=>!S.sel&&(S.caret||S.sug)&&!!A.caretPanel;
 /* Page setup… shows the full Page view while the caret keeps its place; typing or Escape ends it */
-const fmtPanel=A=>S.app==="prose"&&S.styEdit?styleEditView():S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
+const fmtPanel=A=>S.app==="prose"&&S.styEdit?styleEditView():S.table&&A===APP.prose?TB.panel():S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
 const headT=A=>S.app==="prose"&&S.styEdit?"Style":S.pageView?A.docTitle:S.sel?selT(A):atCaret(A)?A.caretTitle:A.docTitle;
 const headC=A=>S.app==="prose"&&S.styEdit?styleCtx():S.pageView?"page setup · the caret keeps its place":S.sel?selC(A):S.sug?A.sugCtx:atCaret(A)?A.caretCtx:A.docCtx;
 /* a section folds from its head; the default comes from the study, the user's choice is remembered */
@@ -795,13 +872,17 @@ const SHADES={"#000000":["#7f7f7f","#595959","#3f3f3f","#262626","#0d0d0d"],"#ff
  "#5b9bd5":["#deebf6","#bdd7ee","#9cc3e5","#2e75b5","#1e4e79"],"#70ad47":["#e2efd9","#c5e0b3","#a8d08d","#538135","#375623"]};
 const STANDARD=["#c00000","#ff0000","#ffc000","#ffff00","#92d050","#00b050","#00b0f0","#0070c0","#002060","#7030a0"];
 const HIGHLIGHTS=["#ffff00","#00ff00","#00ffff","#ff00ff","#0000ff","#ff0000","#000080","#008080","#008000","#800080","#800000","#808000","#808080","#c0c0c0","#000000"];
+/* one colour dropdown for every colour of the suite: the text colour, the highlight, the fill of a cell and the colour of a border (owner, 2026-12-22) */
+const COLOUR_NOW={tcolor:"#e00000",hlite:"#ffff00",fill:"#fbe7d2",bordcolor:"#000000"};
 function colourPop(kind){
-  const text=kind==="tcolor",cur=text?"#e00000":"#ffff00";
+  const text=kind!=="hlite",cur=COLOUR_NOW[kind];
   const sw=(c,cls="")=>`<button class="sw${c===cur?" cur":""}${cls}" style="background:${c}" title="${c}" aria-label="${c}"></button>`;
   const grid=(cs,cls="")=>`<div class="cgrid${cls}">${cs.map(c=>sw(c)).join("")}</div>`;
   const tones=`<div class="cgrid tones">${TONES.map(c=>sw(c," first")).join("")}${[0,1,2,3,4].map(r=>TONES.map(c=>sw(SHADES[c][r],r===0?" top":r===4?" bot":"")).join("")).join("")}</div>`;
+  const none=kind==="fill"?"No fill":"Automatic",noneSw=kind==="fill"
+    ?"linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)":"#000";
   const body=text
-    ?`<button class="auto"><span class="sw" style="background:#000"></span>Automatic</button>
+    ?`<button class="auto"><span class="sw" style="background:${noneSw}"></span>${none}</button>
       <h6>In this document</h6>${grid(["#e00000","#0b2a6b","#000000"])}
       <h6>Palette</h6>${tones}
       <h6>Standard</h6>${grid(STANDARD)}
@@ -809,7 +890,7 @@ function colourPop(kind){
     :`<button class="auto"><span class="sw" style="background:linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)"></span>No highlight</button>
       <h6>Highlights</h6>${grid(HIGHLIGHTS)}
       <h6>Recent</h6>${grid(["#ffc000"])}`;
-  return `<div class="ppop cpop" role="dialog" aria-label="${text?"Text colour":"Highlight"}">${body}
+  return `<div class="ppop cpop" role="dialog" aria-label="${CMD[kind].name}">${body}
     <div class="ccustom"><span class="prev" style="background:${cur}"></span><span class="hex">${cur.toUpperCase()}</span>
     <button class="wheel" title="More colours…" aria-label="More colours…"></button>${iconBtn("eyedrop","")}</div></div>`;
 }
@@ -850,15 +931,18 @@ function listsRow(){
   const pop=S.pop==="bulfmt"||S.pop==="numfmt2"?listPop(S.pop):"";
   return `<div class="chips" style="gap:6px;flex-wrap:nowrap">${split("bul","bulfmt")}${split("num","numfmt2")}${iconBtn("todo","")}${segIcons("Indent steps",["outdent","indent"])}</div>${pop}`;
 }
+/* the colour dropdown: an icon over a strip of the current colour, and the picker under it */
+const colourBtn=id=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${COLOUR_NOW[id]}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
+const colourPopOf=(...ids)=>ids.includes(S.pop)?colourPop(S.pop):"";
 function colourRow(){
-  const btn=(id,colour)=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${colour}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
-  const pop=S.pop==="tcolor"||S.pop==="hlite"?colourPop(S.pop):"";
-  return `<div class="chips" style="flex-wrap:nowrap">${btn("tcolor","#e00000")}${btn("hlite","#ffff00")}</div>${pop}`;
+  return `<div class="chips" style="flex-wrap:nowrap">${colourBtn("tcolor")}${colourBtn("hlite")}</div>${colourPopOf("tcolor","hlite")}`;
 }
+/* Fill: the same colour dropdown as the text colour, never a row of swatches */
+const fillRow=()=>row("Fill",`<div class="chips" style="flex-wrap:nowrap">${colourBtn("fill")}</div>${colourPopOf("fill")}`);
 /* the borders of Trame: one icon button opens the grid of eight, then a colour and a style (rules 1 and 2) */
 function bordersRow(){
   const grid=S.pop==="borders"?`<div class="ppop" role="menu" aria-label="Borders"><div class="bgrid">${["bordall","bordin","bordout","bordclr","bordt","bordb","bordl","bordr"].map(id=>iconBtn(id,"",'role="menuitem"')).join("")}</div></div>`:"";
-  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${ddb("bordcolor",`<span class="sw" style="background:var(--ink);width:14px;height:14px"></span>`)}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}`);
+  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${colourBtn("bordcolor")}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}${colourPopOf("bordcolor")}`);
 }
 /* Merge: an icon-only split button; a click merges, the arrow offers the three variants in text with their icons (rule 4) */
 function mergeRow(range){
@@ -984,12 +1068,92 @@ const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","p
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
 const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
 
+/* ---------- Prose tables (features/ambre-spec-prose-table-configuration.md) ----------
+   The Cell and the Rows and columns sections are the shared cell controls of Trame
+   (1-Foundations/ambre-spec-cell-controls.md): the same bordersRow, mergeRow and rowsCols draw them.
+   S.table: false, "cells" (a rectangle of cells) or "all" (the whole table). */
+Object.assign(P,{
+ selrow:P.selrow||"M3 9h18v6H3z M3 4h18 M3 20h18",selcol:P.selcol||"M9 3h6v18H9z M4 3v18 M20 3v18",
+ seltab:P.seltab||"M4 4h16v16H4z M4 10h16 M10 4v16",thead:P.thead||"M4 4h16v16H4z M4 9h16 M4 4h16v5H4z",
+ twidth:P.twidth||"M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4",tmove:P.tmove||"M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3",
+ trash:P.trash||"M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3"});
+def("Context panel","doc",[["tselrow","selrow","Select row"],["tselcol","selcol","Select column"],["tseltab","seltab","Select table"],
+ ["thead","thead","Repeat header rows","","Repeats the first rows of the table on each page it runs onto"],["tdel","trash","Delete table"],
+ ["tleft","tal","Table at the left"],["tcentre","tac","Table at the centre"],["tright","tar","Table at the right"],
+ ["tdistc","disth","Distribute columns","","Gives each selected column the mean of their widths"],["tfull","twidth","Full width","","Fills the width of the text column"]]);
+CMDS_FIRST.prose.push("tseltab","thead","tdistc","tdel");
+const TB={
+ near:["fill","borders","merge","|","rowdn","colins2","rowdel"],
+ ctx:["rowup","rowdn","colins","colins2","rowdel","coldel","|","merge","unmerge","|","tselrow","tselcol","tseltab","|","tdel"],
+ title:()=>S.table==="all"?"Table":"Cells",
+ sub:()=>S.table==="all"?"4 rows, 3 columns":"4 cells · 2 rows, 2 columns",
+ shared:`<p class="hint shared-note">${ic("link")}Fill, Borders, Alignment, Vertical and Merge: the component Trame draws, shared through ambre-chrome.</p>`,
+ cell:folded=>sec("Cell",fillRow()
+   +bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))
+   +row("Vertical",segIcons("Vertical alignment",["valt","valm","valb"],"valt"))+mergeRow(true)
+   +row("Padding",field("0.19 cm"))+TB.shared,folded,"Table cell"),
+ rows:folded=>sec(tr("rows"),rowsCols()
+   +`<div class="tgroup" role="group" aria-label="Size"><span class="tg-l" aria-hidden="true">Size</span><div class="grid2">${mini("Column width","4.25 cm")}${mini("Row height","at least 0.8 cm")}</div></div>`
+   +acts(["tdistc"]),folded,"Table rows and columns"),
+ table:folded=>sec("Table",row("Width",`<button class="field" ${tipAttrs("tfull")} aria-haspopup="menu">Full width ▾</button>`)
+   +row("Place",segIcons("Place on the page",["tleft","tcentre","tright"],"tleft"))
+   +row("Header",`<button class="chip tact" ${tipAttrs("thead")} aria-pressed="true" style="border-color:var(--accent);color:var(--accent);background:var(--accent-soft)">${ic("thead")}Repeat header rows</button>`)
+   +row("Select",acts(["tselrow","tselcol","tseltab"]))
+   +row("Table",`<div class="chips">${iconBtn("tdel","chip")}</div>`),folded,"Table "+S.table),
+ text:()=>sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",field("11 pt ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`),true,"Text in cells")
+   +sec("Paragraph",row("Line spacing",field("1.15 ▾")),true,"Paragraph in cells"),
+ panel:()=>S.table==="all"?TB.table(false)+TB.cell(false)+TB.rows(true)+TB.text():TB.cell(false)+TB.rows(false)+TB.table(true)+TB.text(),
+ canvas:phone=>{
+  const R=[["Topic","Lead","Date"],["Next year's budget","Chloé","9 Jan"],["Workshop calendar","Bruno","16 Jan"],["Room booking","Alice","23 Jan"]];
+  const on=(r,c)=>S.table==="all"||(r>=1&&r<=2&&c>=1);
+  const bar=phone?"":S.table==="all"?`<span class="tbar" style="left:0;width:100%;top:0">${floatBar(TB.near,"near","near","Context bar")}</span>`
+    :`<span class="tbar" style="left:50%;width:50%;top:30px">${floatBar(TB.near,"near","near","Context bar")}</span>`;
+  return `<div class="ptable-wrap"><button class="thandle" ${tipAttrs("tseltab")} data-thandle>${ic("tmove")}</button>
+   <table class="ptable"><colgroup><col style="width:50%"><col style="width:25%"><col style="width:25%"></colgroup>${R.map((row,r)=>`<tr${r===0?' class="th"':""}>${row.map((v,c)=>`<td data-tcell data-hit class="${on(r,c)?"on":""}">${v}</td>`).join("")}</tr>`).join("")}</table>${bar}</div>`;
+ },
+ /* the table entry of the creation bar opens the size picker: a grid of 10 by 8, then two steppers */
+ tool:()=>{const off=!!S.table;
+  return `<span class="anchor"><button class="b" data-menu="ptable" aria-haspopup="dialog" aria-expanded="${S.menu==="ptable"}" ${tipAttrs("ptable")}${off?' disabled title="A cell holds no table"':""}>${ic("table")}</button>${S.menu==="ptable"&&!off?TB.picker():""}</span>`;},
+ picker:()=>{const h=S.tp||{r:3,c:4};let g="";
+  for(let r=1;r<=8;r++)for(let c=1;c<=10;c++)g+=`<span data-tp="${r},${c}" class="${r<=h.r&&c<=h.c?"on":""}"></span>`;
+  return `<div class="pop tpick" role="dialog" aria-label="Insert a table"><div class="tp-grid">${g}</div><div class="tp-size" id="tp-size">${h.c} × ${h.r}</div><hr>
+   <div class="tp-steps">${mini("Rows",`<span id="tp-r">${h.r}</span><span style="color:var(--faint)">▴▾</span>`)}${mini("Columns",`<span id="tp-c">${h.c}</span><span style="color:var(--faint)">▴▾</span>`)}<button class="share tp-insert" data-tpins>Insert</button></div>
+   <p class="hint">Up to 64 columns and 1,000 rows. The table fills the text column; the caret lands in its first cell.</p></div>`;},
+ before:()=>{if(S.app!=="prose"||!S.sel)S.table=false;},
+ after:()=>{const seg=document.getElementById("seg-sel");
+  seg.querySelectorAll('button[data-v="tcells"],button[data-v="tall"]').forEach(b=>{b.hidden=S.app!=="prose";});
+  if(S.table)seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===(S.table==="all"?"tall":"tcells"))));}
+};
+document.getElementById("seg-sel").insertAdjacentHTML("beforeend",`<button data-v="tcells">Table cells</button><button data-v="tall">Whole table</button>`);
+document.getElementById("seg-sel").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  /* after the main handler of the bar, which runs next and resets the selection */
+  const v=b.dataset.v;setTimeout(()=>{
+    if(v==="tcells"||v==="tall"){S.sel=true;S.multi=false;S.sug=false;S.caret=false;S.table=v==="tall"?"all":"cells";render();}
+    else if(S.table){S.table=false;render();}},0);});
+/* registered before the main handlers: a press on a cell selects cells, the handle selects the table, the picker inserts */
+document.getElementById("stage").addEventListener("click",e=>{const t=e.target;
+  const tp=t.closest("[data-tp],[data-tpins]");
+  if(tp){e.stopImmediatePropagation();const h=S.tp||{r:3,c:4};S.menu=null;S.tp=null;render();
+    flash(`A ${h.c} × ${h.r} table lands after the paragraph of the caret, at the full width of the text column; the caret goes to its first cell.`);return;}
+  if(t.closest(".tpick")){e.stopImmediatePropagation();return;}
+  if(S.app!=="prose"||t.closest(".float"))return;
+  if(t.closest("[data-thandle]")){e.stopImmediatePropagation();S.sel=true;S.table="all";S.menu=null;S.pop=null;render();return;}
+  if(t.closest("[data-tcell]")&&!S.pop){e.stopImmediatePropagation();S.sel=true;S.table=S.table||"cells";S.menu=null;render();}
+});
+document.getElementById("stage").addEventListener("contextmenu",e=>{if(S.app==="prose"&&e.target.closest("[data-tcell]")){S.sel=true;S.table=S.table||"cells";}});
+document.getElementById("stage").addEventListener("mouseover",e=>{const tp=e.target.closest("[data-tp]");if(!tp)return;
+  const [r,c]=tp.dataset.tp.split(",").map(Number);S.tp={r,c};
+  tp.closest(".tp-grid").querySelectorAll("[data-tp]").forEach(s=>{const [sr,sc]=s.dataset.tp.split(",").map(Number);s.className=sr<=r&&sc<=c?"on":"";});
+  const z=document.getElementById("tp-size");if(z)z.textContent=`${c} × ${r}`;
+  for(const [id,v] of [["tp-r",r],["tp-c",c]]){const el=document.getElementById(id);if(el)el.textContent=v;}});
+
 /* ---------- builders ---------- */
 const roleAttr=(rc,label)=>`data-rc="${rc}" data-role="${label}"`;
 function floatBar(items,cls,rc,label){
   return `<span class="float ${cls}" ${roleAttr(rc,label)}>`+items.map(it=>{
     if(it==="|")return `<span class="sep"></span>`;
     const [id,on,txt]=typeof it==="string"?[it]:it, c=CMD[id];
+    if(id==="ptable"&&S.app==="prose")return TB.tool();
     if(SUB[id])return `<span class="anchor"><button class="b" data-menu="${id}" aria-haspopup="menu" aria-expanded="${S.menu===id}" ${tipAttrs(id)}>${ic(c.icon)}<svg class="i subchev" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>${S.menu===id?subMenu(id):""}</span>`;
     return txt?`<button class="b${on?" on":""}">${ic(c.icon)}<span style="font-size:12px">${typeof txt==="string"?txt:c.name} ▾</span></button>`:iconBtn(id,"b"+(on?" on":""),on?'aria-pressed="true"':"");
   }).join("")+`</span>`;
@@ -1083,7 +1247,7 @@ const LIM_NOTES={
 };
 function accountMenu(pos){
   return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>${limSpace()}
-    <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
+    <button class="it" data-act="settings">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
     <button class="it" data-act="theme">${ic("moon")}Theme<span class="sub">${document.documentElement.dataset.theme==="dark"?"dark":document.documentElement.dataset.theme==="light"?"light":"system"}</span></button>
     <hr><button class="it">${ic("logout")}Sign out</button></div>`;
 }
@@ -1091,10 +1255,22 @@ function accountMenu(pos){
 /* context menu: the clipboard first, then commands whose home is the panel */
 function ctxItems(phone){
   const full=S.sel;
+  /* over a misspelled word, its spelling group heads the menu, above the clipboard (CHROME-634, PROSE-UI-464):
+     the suggestions in bold, Ignore all, Add to dictionary, then a separator */
+  const spell=S.spell&&S.app==="prose"&&!S.fixed?["members","member","embers"].map(w=>`<button class="it strong" role="menuitem" data-spell="pick" data-w="${w}">${w}</button>`).join("")
+    +`<button class="it" role="menuitem" data-spell="ignore">Ignore all</button><button class="it" role="menuitem" data-spell="add">Add to dictionary</button><hr>`:"";
   const item=(id,clip,off)=>{const c=CMD[id];return `<button class="it" role="menuitem" data-ctx="${id}"${clip?' data-clip="1"':""}${off?" disabled":""}>${ic(c.icon)}${c.name}${phone?"":kbdHTML(c.chord)}</button>`;};
   const clip=CLIP.map(id=>item(id,true,!full&&id!=="paste")).join("");
-  const rest=full?`<hr>`+APP[S.app].ctx.map(id=>id==="|"?`<hr>`:item(id)).join(""):"";
-  return clip+rest+`<div class="note">${full?"After the clipboard, each row is also in the context panel.":"Nothing selected: only the clipboard applies."}</div>`;
+  const rest=full?`<hr>`+(S.table&&S.app==="prose"?TB.ctx:APP[S.app].ctx).map(id=>id==="|"?`<hr>`:item(id)).join(""):"";
+  return spell+clip+rest+`<div class="note">${spell?"Over a misspelled word, its spelling group comes first. While the suggestions load, one disabled row, Looking for suggestions…, holds the place of the first.":full?"After the clipboard, each row is also in the context panel.":"Nothing selected: only the clipboard applies."}</div>`;
+}
+function settingsHTML(){
+  const words=[...S.dict].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+  const list=words.length?`<ul>${words.map(w=>`<li><span>${w}</span><button data-act="dictrm" data-w="${w}" aria-label="Remove ${w}" title="Remove ${w}">${ic("x")}</button></li>`).join("")}</ul>`
+    :`<p class="empty">Add a word from the spelling menu of a document.</p>`;
+  return `<div class="scrim" data-act="closeset"><div class="setdlg" role="dialog" aria-label="Settings"><h2>Settings</h2>
+    <h3>Personal dictionary</h3>${list}
+    <div class="acts"><button class="it" data-act="closeset">Close</button></div></div></div>`;
 }
 function ctxMenu(){
   return `<div class="pop ctxmenu" role="menu" aria-label="Context menu" style="left:${S.ctx.x}px;top:${S.ctx.y}px" ${roleAttr("ctx","Context menu")}>${ctxItems(false)}</div>`;
@@ -1128,7 +1304,25 @@ function rulerBand(){
       <div class="mk hang" style="left:${m}px" role="slider" aria-label="Hanging indent" aria-valuetext="0 cm">${KEY.hang}</div>
       <div class="mk left" style="left:${m}px" role="slider" aria-label="Left indent" aria-valuetext="0 cm">${KEY.left}</div>
       <div class="mk right" style="left:${w-m}px" role="slider" aria-label="Right indent" aria-valuetext="0 cm">${KEY.right}</div>
+      <div class="redge x" style="left:${m}px" role="slider" aria-label="Left margin" aria-valuetext="2.5 cm" data-edge="l"></div>
+      <div class="redge x" style="left:${w-m}px" role="slider" aria-label="Right margin" aria-valuetext="2.5 cm" data-edge="r"></div>
       ${stops}<div class="guide"></div><div class="vbadge"></div>
+    </div></div>`;
+}
+/* The vertical ruler beside the page (PROSE-UI-457): the sheet in view, 1123 px tall for 29.7 cm at
+   the zoom of the page, its top on the page's, its margins 2.5 cm, zero on the top margin. */
+function vrulerBand(){
+  const z=S.zoom.prose/100, h=1123*z, cm=h/29.7, m=2.5*cm, top=28;
+  let ticks="";
+  for(let q=Math.ceil(-m/(cm/2));q<=Math.floor((h-m)/(cm/2));q++){
+    const y=m+q*cm/2;
+    ticks+=q%2===0?(q?`<span class="num" style="top:${y}px">${Math.abs(q/2)}</span>`:""):`<span class="tick" style="top:${y}px"></span>`;
+  }
+  return `<div class="vruler" role="group" aria-label="Vertical ruler">
+    <div class="rpage" style="top:${top}px;height:${h}px;--mt:${m}px;--mb:${m}px" data-cm="${cm}" data-m="${m}" data-w="${h}">${ticks}
+      <div class="redge y" style="top:${m}px" role="slider" aria-label="Top margin" aria-valuetext="2.5 cm" data-edge="t"></div>
+      <div class="redge y" style="top:${h-m}px" role="slider" aria-label="Bottom margin" aria-valuetext="2.5 cm" data-edge="b"></div>
+      <div class="guide"></div><div class="vbadge"></div>
     </div></div>`;
 }
 /* app canvases */
@@ -1136,15 +1330,16 @@ function rulerBand(){
 function proseCanvas(phone){
   const w=phone?330:794, z=S.zoom.prose/100;
   const sys=`<span class="sysmenu" aria-hidden="true" ${roleAttr("cat","System menu")}><span>Cut</span><span>Copy</span><span>Paste</span><span>Select all</span></span>`;
-  const selSpan=S.sel?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
+  const selSpan=S.sel&&!S.table?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
   const ruled=S.view.ruler&&!phone;
-  return `${ruled?rulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px"':""}><div class="page" style="transform:scale(${phone?1:z})">
+  return `${ruled?rulerBand()+vrulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px;left:24px"':""}><div class="page${S.view.marks?" marks":""}" style="transform:scale(${phone?1:z})">
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
-    <h2>Meeting of 12 December</h2>
-    <p>Dear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
-    <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
-    ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee</p>`}
-  </div></div>`;
+    <h2>Meeting of 12<span class="fm-nb">&nbsp;</span>December</h2>
+    <p><span class="dropcap">D</span>ear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
+    <p style="position:relative">${phone&&S.sel&&!S.table?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new ${S.fixed?"members":`<span class="miss" data-miss>membres</span>`}.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
+    ${S.table?TB.canvas(phone):""}
+    ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee<span class="fm-br" aria-hidden="true"></span><br>Secretary<span class="tb">&nbsp;</span>A. Martin</p><p class="fm-empty"></p><div class="fm-break" aria-hidden="true"></div>`}
+  </div>${!phone&&S.view.breaks?`<span class="pagelabel" role="status" aria-live="polite" aria-label="Page 1 of 2">1</span>`:""}</div>`;
 }
 function trameCanvas(phone){
   const cols=phone?["A","B","C","D"]:["A","B","C","D","E","F","G","H","I","J"];
@@ -1216,6 +1411,7 @@ function desktop(){
     ${limOpen()?"":panel}
     ${S.ctx?ctxMenu():""}
     ${S.palette?paletteHTML():""}
+    ${S.settings?settingsHTML():""}
   </div>`;
 }
 
@@ -1223,11 +1419,11 @@ function desktop(){
 function phone(){
   const A=APP[S.app];
   let bottom="", overlay="";
-  const proseEditing=S.app==="prose"&&(S.sel||S.caret||S.sug);
+  const proseEditing=S.app==="prose"&&!S.table&&(S.sel||S.caret||S.sug);
   if(S.phoneSheet==="format"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:62%"><div class="grab"></div>
       <div class="sh-head"><b>${headT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${headC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="sh-body">${S.app==="prose"&&S.styEdit?styleEditView():S.sel?A.selPanel():fmtPanel(A)}</div></div>`;
+      <div class="sh-body">${S.app==="prose"&&S.styEdit?styleEditView():S.sel&&!S.table?A.selPanel():fmtPanel(A)}</div></div>`;
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
       <div class="sh-head"><b>${A.docTitle}</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -1254,11 +1450,11 @@ function phone(){
   }else if(S.sel&&!S.phoneSheet){
     overlay+=`<div class="sheetp" style="height:auto" ${roleAttr("doc","Context panel · the selection")}><div class="grab" data-act="sheet-format"></div>
       <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("showall","icobtn",'data-act="sheet-format"')}</div>
-      <div class="quick">${A.near.filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
+      <div class="quick">${(S.table&&S.app==="prose"?TB.near:A.near).filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
   }
   const showFab=!S.sel&&!proseEditing&&!S.phoneSheet;
-  const lpHint=S.app!=="prose"&&S.sel&&!S.phoneSheet?`<button class="lp-hint" data-act="sheet-ctx" title="Simulates a long press on the selection"><span class="dot2"></span>Long press on the ${S.app==="trame"?"cell":"shape"}: context menu</button>`:"";
-  const proseNote=S.app==="prose"&&S.sel&&S.phoneSheet!=="format"?`<span class="pnote">On text, the system menu carries cut, copy and paste: Ambre draws no context menu there.</span>`:"";
+  const lpHint=(S.app!=="prose"||S.table)&&S.sel&&!S.phoneSheet?`<button class="lp-hint" data-act="sheet-ctx" title="Simulates a long press on the selection"><span class="dot2"></span>Long press on the ${S.app==="toile"?"shape":"cell"}: context menu</button>`:"";
+  const proseNote=S.app==="prose"&&S.sel&&!S.table&&S.phoneSheet!=="format"?`<span class="pnote">On text, the system menu carries cut, copy and paste: Ambre draws no context menu there.</span>`:"";
   return `<div class="phone-frame${S.roles?" roles":""}" id="mock">
     <div class="os"><span>9:41</span><span class="notch"></span><span>5G ▮▮▮</span></div>
     <div class="ptop">
@@ -1298,6 +1494,7 @@ function paletteHTML(){
 const stage=document.getElementById("stage");
 function render(){
   hideTip();
+  TB.before();
   if(S.app!=="prose")S.sug=false;
   if(S.sel)S.sug=false;
   if(S.app!=="toile"||!S.sel)S.multi=false;
@@ -1311,6 +1508,7 @@ function render(){
   document.querySelector('#seg-sel button[data-v="sug"]').hidden=S.app!=="prose";
   document.querySelector('#seg-sel button[data-v="multi"]').hidden=S.app!=="toile";
   document.querySelector('#seg-sel button[data-v="caret"]').hidden=S.app!=="prose";
+  TB.after();
   if(S.menu!=="file")S.sub=null;
   const mv=S.sub==="export"||S.phoneSheet==="export"?"file-export":S.menu==="file"?"file":"none";
   document.querySelectorAll("#seg-menu button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===mv)));
@@ -1319,12 +1517,25 @@ function render(){
   const ln=document.getElementById("lim-note");ln.hidden=S.lim==="none";ln.innerHTML=LIM_NOTES[S.lim]||"";
   stage.className="stage"+(S.dev==="phone"?" phone":"");
   stage.innerHTML=S.dev==="phone"?phone():desktop();
+  markPage(stage.querySelector(".page.marks"));
   placeCtx();
   if(S.focusPage){S.focusPage=false;const f=stage.querySelector("[data-pagefirst]");if(f)f.focus();}
   if(S.palette){const q=document.getElementById("palq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
   save();
 }
 function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.styEdit=null;S.styNew=false;S.styRen=null;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();});}
+/* the marks of the spaces and paragraph ends, added over the text of the page: a span per space, a
+   zero-width pilcrow after each paragraph, empty ones included; the menus that float in it are left.
+   A space keeps its text for a screen reader; the sign drawn over it has an empty alternative */
+function markPage(page){
+  if(!page)return;
+  const w=document.createTreeWalker(page,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".sysmenu,.float,.fm-nb,.tb")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const texts=[];while(w.nextNode())texts.push(w.currentNode);
+  texts.forEach(t=>{if(!t.data.includes(" ")||!t.data.trim())return;const fr=document.createDocumentFragment();
+    t.data.split(" ").forEach((part,i)=>{if(i){const sp=document.createElement("span");sp.className="fm-sp";sp.textContent=" ";fr.append(sp);}if(part)fr.append(part);});
+    t.replaceWith(fr);});
+  page.querySelectorAll("h2,p").forEach(b=>{const m=document.createElement("span");m.className="fm-pil";m.setAttribute("aria-hidden","true");b.append(m);});
+}
 /* keep the open context menu inside the mock: flip left or up like a native menu */
 function placeCtx(){
   if(!S.ctx||S.dev!=="desktop")return;
@@ -1343,7 +1554,7 @@ function openCtxAtSelection(){
   if(S.app==="trame")S.sel=true;
   render();
   const m=document.getElementById("mock"),mr=m.getBoundingClientRect();
-  const h=m.querySelector(".hit.on,.selbox,.shape.on");
+  const h=m.querySelector(".hit.on,.selbox,.shape.on,.ptable td.on");
   if(!h){openCtx(mr.width/2-120,mr.height/2-80);return;}
   const r=h.getBoundingClientRect();
   openCtx(r.right-mr.left+10,Math.max(8,r.top-mr.top),r.bottom-mr.top,r.left-mr.left-10);
@@ -1382,6 +1593,11 @@ document.getElementById("sw-roles").addEventListener("click",()=>{S.roles=!S.rol
 stage.addEventListener("click",e=>{
   const t=e.target;
   if(lpFired){lpFired=false;return;}
+  const sp=t.closest("[data-spell]");
+  if(sp){const k=sp.dataset.spell;S.ctx=null;S.phoneSheet=null;S.spell=false;
+    if(k==="add"&&!S.dict.includes("membres"))S.dict.push("membres");
+    S.fixed=true;render();
+    flash(k==="pick"?`“${sp.dataset.w}” replaces the word, in one undo step.`:k==="ignore"?"Ignore all: the word is underlined nowhere else in this document, for this session.":"Added to the personal dictionary: no document underlines it again, on any of your devices. Settings lists it.");return;}
   const ci=t.closest("[data-ctx]");
   if(ci){if(!ci.disabled)runCtx(CMD[ci.dataset.ctx].name,!!ci.dataset.clip);return;}
   if(S.ctx){if(!t.closest(".ctxmenu")){S.ctx=null;render();}return;}
@@ -1395,6 +1611,10 @@ stage.addEventListener("click",e=>{
   if(a){const act=a.dataset.act;
     if(act==="export-sub"){if(S.dev==="phone"){S.menu=null;S.phoneSheet="export";}else S.sub=S.sub?null:"export";render();return;}
     if(act==="closepal"&&t.closest(".palette"))return;
+    if(act==="closeset"&&t.closest(".setdlg")&&!t.closest('button[data-act="closeset"]'))return;
+    if(act==="settings"){S.menu=null;S.settings=true;render();return;}
+    if(act==="closeset"){S.settings=false;render();return;}
+    if(act==="dictrm"){S.dict=S.dict.filter(w=>w!==a.dataset.w);if(a.dataset.w==="membres")S.fixed=false;render();return;}
     if(act==="pagesetup"){pageSetup();return;}
     if(act==="pop"){S.pop=S.pop===a.dataset.pop?null:a.dataset.pop;render();return;}
     if(act==="fold"){const k=a.dataset.sec;const cur=k in S.folds?S.folds[k]:a.dataset.def==="1";S.folds[k]=!cur;render();return;}
@@ -1436,7 +1656,9 @@ stage.addEventListener("contextmenu",e=>{
   }
   if(!t.closest(".content")||t.closest(".float")||t.closest(".ctxmenu"))return;
   e.preventDefault();
-  if(t.closest("[data-hit]")||S.app==="trame")S.sel=true; else S.sel=false;
+  S.spell=!!t.closest("[data-miss]");
+  if(S.spell)S.sel=false;
+  else if(t.closest("[data-hit]")||S.app==="trame")S.sel=true; else S.sel=false;
   const mr=document.getElementById("mock").getBoundingClientRect();
   openCtx(e.clientX-mr.left,e.clientY-mr.top);
 });
@@ -1449,6 +1671,10 @@ let rdrag=null;
 stage.addEventListener("pointerdown",e=>{
   const sel=e.target.closest("[data-rsel]");
   if(sel){const order=["left","center","right","decimal"];RULER.sel=order[(order.indexOf(RULER.sel)+1)%4];render();return;}
+  const ed=e.target.closest(".redge");
+  if(ed){e.stopPropagation();const rp=ed.closest(".rpage"),band=rp.parentElement,y=ed.classList.contains("y");
+    redrag={ed,rp,band,y,cm:+rp.dataset.cm,w:+rp.dataset.w,x0:parseFloat(y?ed.style.top:ed.style.left),px:y?e.clientY:e.clientX};
+    ed.classList.add("drag");band.classList.add("dragging");remove(e);return;}
   const rp=e.target.closest(".ruler .rpage");if(!rp)return;
   e.stopPropagation();
   const cm=+rp.dataset.cm, m=+rp.dataset.m, w=+rp.dataset.w, box=rp.getBoundingClientRect();
@@ -1470,13 +1696,30 @@ function rmove(e){
   b.textContent=off?"Remove":(Math.round(v*20)/20).toString()+" cm";d.at=Math.round(v*4)/4;d.off=off;
 }
 addEventListener("pointermove",rmove);
+/* A margin edge: a quarter-centimetre snap from the edge of the sheet, a column of 72 pt (2.54 cm) at
+   least, the shade following it, a guide across the page and the margin on a badge (PROSE-UI-460 to 452). */
+let redrag=null;
+function remove(e){
+  if(!redrag)return;const d=redrag,side=d.ed.dataset.edge,far=side==="r"||side==="b";
+  const other=parseFloat(getComputedStyle(d.rp).getPropertyValue(far?(d.y?"--mt":"--ml"):(d.y?"--mb":"--mr")));
+  let at=d.x0+((d.y?e.clientY:e.clientX)-d.px);let mg=far?d.w-at:at;
+  mg=Math.round(mg/(d.cm/4))*(d.cm/4);mg=Math.max(0,Math.min(d.w-other-2.54*d.cm,mg));at=far?d.w-mg:mg;
+  d.ed.style[d.y?"top":"left"]=at+"px";d.rp.style.setProperty({l:"--ml",r:"--mr",t:"--mt",b:"--mb"}[side],mg+"px");
+  const g=d.rp.querySelector(".guide"),b=d.rp.querySelector(".vbadge");g.style[d.y?"top":"left"]=b.style[d.y?"top":"left"]=at+"px";
+  b.textContent=(Math.round(mg/d.cm*20)/20).toString()+" cm";
+}
+addEventListener("pointermove",remove);
+addEventListener("pointerup",()=>{if(!redrag)return;redrag.ed.classList.remove("drag");redrag.band.classList.remove("dragging");redrag=null;});
 addEventListener("pointerup",()=>{if(!rdrag)return;const d=rdrag;rdrag=null;
   if(d.mk.dataset.tab){const t=RULER.stops.find(s=>String(s.at)===d.mk.dataset.tab);
     if(t){if(d.off)RULER.stops.splice(RULER.stops.indexOf(t),1);else t.at=d.at;}render();return;}
   d.mk.classList.remove("drag");d.band.classList.remove("dragging");});
 stage.addEventListener("pointerdown",e=>{
+  /* a long press on a misspelled word opens the same menu as a sheet (PROSE-UI-470) */
+  if(S.dev==="phone"&&S.app==="prose"&&e.target.closest("[data-miss]")){
+    lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.sel=false;S.spell=true;S.phoneSheet="ctx";render();},550);return;}
   if(S.dev!=="phone"||S.app==="prose"||!e.target.closest("[data-hit]"))return;
-  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.sel=true;S.phoneSheet="ctx";render();},550);
+  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.spell=false;S.sel=true;S.phoneSheet="ctx";render();},550);
 });
 ["pointerup","pointerleave","pointercancel","pointermove"].forEach(n=>stage.addEventListener(n,e=>{if(lpTimer&&(n!=="pointermove"||Math.abs(e.movementX)+Math.abs(e.movementY)>4)){clearTimeout(lpTimer);lpTimer=null;}}));
 stage.addEventListener("input",e=>{
@@ -1493,7 +1736,7 @@ document.addEventListener("keydown",e=>{
   {const r=e.target.closest&&e.target.closest(".styrow .sty[data-sty]");if(r&&(e.key==="F2"||e.key==="Delete")){e.preventDefault();styleAct(e.key==="F2"?"ren":"del",r.dataset.sty);return;}}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();S.palette=!S.palette;S.q="";S.hl=0;S.menu=null;render();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==="."){e.preventDefault();S.panel=!S.panel;render();return;}
-  if(e.key==="Escape"){if(S.styEdit||S.styNew||S.styRen){S.styEdit=null;S.styNew=false;S.styRen=null;render();return;}if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();}return;}
+  if(e.key==="Escape"){if(S.styEdit||S.styNew||S.styRen){S.styEdit=null;S.styNew=false;S.styRen=null;render();return;}if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView||S.settings){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;S.settings=false;render();}return;}
   /* typing returns to the text: the panel shows Text and Paragraph again */
   if(S.pageView&&!S.palette&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.("input,[contenteditable]")){S.pageView=false;render();return;}
   if(((e.shiftKey&&e.key==="F10")||e.key==="ContextMenu")&&!S.palette&&!e.target.closest?.("[contenteditable],input")){e.preventDefault();openCtxAtSelection();return;}

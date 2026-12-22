@@ -78,18 +78,18 @@ impl Month {
     /// The short name the mockups write: `Jan`, `Dec`.
     fn short(self) -> &'static str {
         match self {
-            Self::Jan => ambre_chrome::commands::tr!("Jan", "janv."),
-            Self::Feb => ambre_chrome::commands::tr!("Feb", "f\u{e9}vr."),
-            Self::Mar => ambre_chrome::commands::tr!("Mar", "mars"),
-            Self::Apr => ambre_chrome::commands::tr!("Apr", "avr."),
-            Self::May => ambre_chrome::commands::tr!("May", "mai"),
-            Self::Jun => ambre_chrome::commands::tr!("Jun", "juin"),
-            Self::Jul => ambre_chrome::commands::tr!("Jul", "juil."),
-            Self::Aug => ambre_chrome::commands::tr!("Aug", "ao\u{fb}t"),
-            Self::Sep => ambre_chrome::commands::tr!("Sep", "sept."),
-            Self::Oct => ambre_chrome::commands::tr!("Oct", "oct."),
-            Self::Nov => ambre_chrome::commands::tr!("Nov", "nov."),
-            Self::Dec => ambre_chrome::commands::tr!("Dec", "d\u{e9}c."),
+            Self::Jan => ambre_chrome::commands::tr!("Jan"),
+            Self::Feb => ambre_chrome::commands::tr!("Feb"),
+            Self::Mar => ambre_chrome::commands::tr!("Mar"),
+            Self::Apr => ambre_chrome::commands::tr!("Apr"),
+            Self::May => ambre_chrome::commands::tr!("May"),
+            Self::Jun => ambre_chrome::commands::tr!("Jun"),
+            Self::Jul => ambre_chrome::commands::tr!("Jul"),
+            Self::Aug => ambre_chrome::commands::tr!("Aug"),
+            Self::Sep => ambre_chrome::commands::tr!("Sep"),
+            Self::Oct => ambre_chrome::commands::tr!("Oct"),
+            Self::Nov => ambre_chrome::commands::tr!("Nov"),
+            Self::Dec => ambre_chrome::commands::tr!("Dec"),
         }
     }
 }
@@ -148,11 +148,7 @@ impl Expiry {
     /// (`CHROME-479`, `CHROME-480`, `CHROME-488`).
     pub(crate) fn chip(self) -> String {
         match self {
-            Self::Kept(on) => [
-                ambre_chrome::commands::tr!("Kept until ", "Conserv\u{e9} jusqu'au "),
-                &on.short(),
-            ]
-            .concat(),
+            Self::Kept(on) => [ambre_chrome::commands::tr!("Kept until "), &on.short()].concat(),
             Self::Soon { days, .. } => days_left(days, DaysWords::Deleted),
         }
     }
@@ -169,10 +165,7 @@ impl Expiry {
             Self::Kept(_) => retention.map(rule_sentence).unwrap_or_default(),
             Self::Soon { .. } => [
                 &retention.map(|r| self.sheet_lead(r)).unwrap_or_default(),
-                ambre_chrome::commands::tr!(
-                    " Export it to keep a copy.",
-                    " Exportez-le pour en garder une copie."
-                ),
+                ambre_chrome::commands::tr!(" Export it to keep a copy."),
             ]
             .concat(),
         }
@@ -186,19 +179,13 @@ impl Expiry {
     /// warning window.
     pub(crate) fn sheet_lead(self, retention: TimeSpan<Sec>) -> String {
         let (lead, on) = match self {
-            Self::Kept(on) => (
-                ambre_chrome::commands::tr!("Kept until ", "Conserv\u{e9} jusqu'au "),
-                on,
-            ),
-            Self::Soon { on, .. } => (
-                ambre_chrome::commands::tr!("Deleted on ", "Supprim\u{e9} le "),
-                on,
-            ),
+            Self::Kept(on) => (ambre_chrome::commands::tr!("Kept until "), on),
+            Self::Soon { on, .. } => (ambre_chrome::commands::tr!("Deleted on "), on),
         };
         [
             lead,
             &on.long(),
-            ambre_chrome::commands::tr!(": ", "\u{a0}: "),
+            ambre_chrome::commands::tr!(": "),
             &rule_clause(retention),
         ]
         .concat()
@@ -218,13 +205,13 @@ pub(crate) enum DaysWords {
 pub(crate) fn days_left(days: Count<Days>, words: DaysWords) -> String {
     let n = days.get();
     let lead = match words {
-        DaysWords::Deleted => ambre_chrome::commands::tr!("Deleted in ", "Supprim\u{e9} dans "),
+        DaysWords::Deleted => ambre_chrome::commands::tr!("Deleted in "),
         DaysWords::Bare => "",
     };
     let unit = if n == 1 {
-        ambre_chrome::commands::tr!(" day", " jour")
+        ambre_chrome::commands::tr!(" day")
     } else {
-        ambre_chrome::commands::tr!(" days", " jours")
+        ambre_chrome::commands::tr!(" days")
     };
     [lead, &n.to_string(), unit].concat()
 }
@@ -238,10 +225,7 @@ pub(crate) fn retention_days(span: TimeSpan<Sec>) -> Count<Days> {
 /// document 30 days after its creation.` (`CHROME-532`).
 pub(crate) fn rule_sentence(span: TimeSpan<Sec>) -> String {
     [
-        ambre_chrome::commands::tr!(
-            "This instance deletes a document ",
-            "Cette instance supprime un document "
-        ),
+        ambre_chrome::commands::tr!("This instance deletes a document "),
         &rule_tail(span),
     ]
     .concat()
@@ -251,10 +235,7 @@ pub(crate) fn rule_sentence(span: TimeSpan<Sec>) -> String {
 fn rule_tail(span: TimeSpan<Sec>) -> String {
     [
         &retention_days(span).get().to_string(),
-        ambre_chrome::commands::tr!(
-            " days after its creation.",
-            " jours apr\u{e8}s sa cr\u{e9}ation."
-        ),
+        ambre_chrome::commands::tr!(" days after its creation."),
     ]
     .concat()
 }
@@ -263,10 +244,7 @@ fn rule_tail(span: TimeSpan<Sec>) -> String {
 /// days after its creation.`
 pub(crate) fn rule_clause(span: TimeSpan<Sec>) -> String {
     [
-        ambre_chrome::commands::tr!(
-            "this instance deletes a document ",
-            "cette instance supprime un document "
-        ),
+        ambre_chrome::commands::tr!("this instance deletes a document "),
         &rule_tail(span),
     ]
     .concat()
@@ -281,15 +259,33 @@ pub(crate) fn size(bytes: Count<Octets>) -> String {
     const GB: Count<Octets> = Count::<Octets>::new(1_000_000_000);
     let n = bytes.get();
     let (whole, tenth, unit) = if bytes < MB {
-        (n.saturating_add(KB.get() - 1) / KB.get(), None, "\u{a0}KB")
+        (
+            n.saturating_add(KB.get() - 1) / KB.get(),
+            None,
+            ambre_chrome::commands::tr!("\u{a0}KB"),
+        )
     } else if bytes < GB {
-        (n.saturating_add(MB.get() / 2) / MB.get(), None, "\u{a0}MB")
+        (
+            n.saturating_add(MB.get() / 2) / MB.get(),
+            None,
+            ambre_chrome::commands::tr!("\u{a0}MB"),
+        )
     } else {
         let tenths = n.saturating_add(GB.get() / 20) / (GB.get() / 10);
-        (tenths / 10, Some(tenths % 10), "\u{a0}GB")
+        (
+            tenths / 10,
+            Some(tenths % 10),
+            ambre_chrome::commands::tr!("\u{a0}GB"),
+        )
     };
     let tenth = tenth
-        .map(|t| [".", &t.to_string()].concat())
+        .map(|t| {
+            [
+                ambre_chrome::commands::tr!(ctxt = "decimal mark", "."),
+                &t.to_string(),
+            ]
+            .concat()
+        })
         .unwrap_or_default();
     [&whole.to_string(), tenth.as_str(), unit].concat()
 }
@@ -299,7 +295,7 @@ pub(crate) fn size(bytes: Count<Octets>) -> String {
 pub(crate) fn used_line(space: StorageUse) -> String {
     [
         &size(space.stored),
-        ambre_chrome::commands::tr!(" of ", " sur "),
+        ambre_chrome::commands::tr!(" of "),
         &size(space.cap),
     ]
     .concat()
@@ -309,17 +305,9 @@ pub(crate) fn used_line(space: StorageUse) -> String {
 /// is reached.
 pub(crate) fn left_line(space: StorageUse) -> String {
     if space.is_full() {
-        ambre_chrome::commands::tr!(
-            "Delete a document you own to free space.",
-            "Supprimez un document dont vous \u{ea}tes propri\u{e9}taire pour lib\u{e9}rer de l'espace."
-        )
-        .to_owned()
+        ambre_chrome::commands::tr!("Delete a document you own to free space.").to_owned()
     } else {
-        [
-            &size(space.left()),
-            ambre_chrome::commands::tr!(" left.", " restants."),
-        ]
-        .concat()
+        [&size(space.left()), ambre_chrome::commands::tr!(" left.")].concat()
     }
 }
 
@@ -353,7 +341,7 @@ pub(crate) enum SpaceTail {
 #[cfg(target_arch = "wasm32")]
 pub(crate) fn space_view(space: StorageUse, tail: SpaceTail) -> leptos::prelude::AnyView {
     use leptos::prelude::*;
-    let head = ambre_chrome::commands::tr!("Storage: ", "Stockage\u{a0}: ");
+    let head = ambre_chrome::commands::tr!("Storage: ");
     let used = used_line(space);
     let end = match (tail, space.is_full()) {
         (SpaceTail::None, _) => None,
@@ -364,8 +352,7 @@ pub(crate) fn space_view(space: StorageUse, tail: SpaceTail) -> leptos::prelude:
                 .into_any(),
         ),
     };
-    view! { <div>{head}<b>{used}</b>{ambre_chrome::commands::tr!(" used", " utilis\u{e9}s")}{end}</div> }
-        .into_any()
+    view! { <div>{head}<b>{used}</b>{ambre_chrome::commands::tr!(" used")}{end}</div> }.into_any()
 }
 
 /// One line of plain words.
@@ -396,15 +383,12 @@ pub(crate) fn notice(
         NoticeKind::Soon => (
             "ambre-home-notice ambre-home-notice-soon",
             icondata::LuClock,
-            ambre_chrome::commands::tr!(
-                "Deleted within 7 days:",
-                "Supprim\u{e9}s sous 7 jours\u{a0}:"
-            ),
+            ambre_chrome::commands::tr!("Deleted within 7 days:"),
         ),
         NoticeKind::Full => (
             "ambre-home-notice ambre-home-notice-full",
             icondata::LuCloudOff,
-            ambre_chrome::commands::tr!("Storage full:", "Stockage plein\u{a0}:"),
+            ambre_chrome::commands::tr!("Storage full:"),
         ),
     };
     view! {
@@ -456,7 +440,7 @@ pub(crate) fn chip_view(
             let (lead, tail) = match shown {
                 Expiry::Kept(_) => (shown.chip(), String::new()),
                 Expiry::Soon { days, .. } => (
-                    ambre_chrome::commands::tr!("Deleted in ", "Supprim\u{e9} dans ").to_owned(),
+                    ambre_chrome::commands::tr!("Deleted in ").to_owned(),
                     days_left(days, DaysWords::Bare),
                 ),
             };

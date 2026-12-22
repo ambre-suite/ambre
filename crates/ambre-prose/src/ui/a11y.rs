@@ -32,35 +32,57 @@ impl ProseUiState {
             return None;
         }
         let kind = match laid {
-            Some(BlockType::Heading) => ambre_commands::tr!("Heading", "Titre"),
+            Some(BlockType::Heading) => ambre_commands::tr!("Heading"),
             Some(BlockType::ListItem) => {
-                ambre_commands::tr!("List item", "\u{c9}l\u{e9}ment de liste")
+                ambre_commands::tr!("List item")
             }
-            Some(BlockType::CodeBlock) => ambre_commands::tr!("Code", "Code"),
-            Some(BlockType::Image) => ambre_commands::tr!("Image", "Image"),
+            Some(BlockType::CodeBlock) => ambre_commands::tr!("Code"),
+            Some(BlockType::Image) => ambre_commands::tr!("Image"),
             Some(BlockType::Toc) => {
-                ambre_commands::tr!("Table of contents", "Table des mati\u{e8}res")
+                ambre_commands::tr!("Table of contents")
             }
             Some(BlockType::Table | BlockType::TableRow | BlockType::TableCell) => {
-                ambre_commands::tr!("Table cell", "Cellule de tableau")
+                ambre_commands::tr!("Table cell")
             }
             Some(BlockType::PageBreak | BlockType::HRule) => {
-                ambre_commands::tr!("Separator", "S\u{e9}parateur")
+                ambre_commands::tr!("Separator")
             }
             Some(BlockType::Paragraph) | None if in_cell => {
-                ambre_commands::tr!("Table cell", "Cellule de tableau")
+                ambre_commands::tr!("Table cell")
             }
-            Some(BlockType::Paragraph) | None => ambre_commands::tr!("Paragraph", "Paragraphe"),
+            Some(BlockType::Paragraph) | None => ambre_commands::tr!("Paragraph"),
         };
         let text = text.unwrap_or_default();
         let text = text.trim();
         let said = if text.is_empty() {
-            format!("{kind}, empty")
+            ambre_commands::trf!("{kind}, empty", kind = kind)
         } else {
             let start: String = text.chars().take(TEXT_LIMIT).collect();
             format!("{kind}, {start}")
         };
         Some((block, said))
+    }
+}
+
+/// The misspelled word the caret sits in, as the misspelling announcement
+/// names it: its block and its range.
+pub type AnnouncedWord = (BlockId, ambre_core::index::Span<crate::message::DocChar>);
+
+impl ProseUiState {
+    /// The misspelled word the caret sits in, and what a screen reader hears
+    /// of it: the word, then that it is misspelled (`PROSE-UI-469`). `None`
+    /// when the caret sits in no misspelled word.
+    #[must_use]
+    pub fn misspelling_announcement(&self) -> Option<(AnnouncedWord, String)> {
+        let (block, range) = self.misspelling_at_caret()?;
+        let text = self.shown_text(block)?;
+        let word: String = text
+            .chars()
+            .skip(range.start.to_usize())
+            .take(range.len().to_usize())
+            .collect();
+        let said = ambre_commands::trf!("{word}, misspelled", word = word);
+        Some(((block, range), said))
     }
 }
 

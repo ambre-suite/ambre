@@ -119,8 +119,7 @@ fn face_of(family: Option<&ambre_core::FontFamily>) -> Option<&'static str> {
 
 /// The tag a character style shows at the end of its row.
 fn kind_tag(kind: StyleKind) -> Option<String> {
-    (kind == StyleKind::Character)
-        .then(|| ambre_commands::tr!("character", "caract\u{e8}re").to_owned())
+    (kind == StyleKind::Character).then(|| ambre_commands::tr!("character").to_owned())
 }
 
 /// The Style section: the style list, then New style and Update to match
@@ -160,7 +159,7 @@ pub(super) fn style_section(signals: ProseSignals, values: Memo<SelectionValues>
         });
         view! {
             <ambre_chrome::Select
-                label=ambre_commands::tr!("Style", "Style")
+                label=ambre_commands::tr!("Style")
                 choices=choices
                 selected=selected
                 on_pick=pick
@@ -262,8 +261,8 @@ fn name_form(signals: ProseSignals, renamed: Option<StyleId>) -> AnyView {
             <Segmented
                 property=panel::property(STYLE_KIND)
                 choices=vec![
-                    Choice { value: StyleKind::Paragraph, label: ambre_commands::tr!("Paragraph", "Paragraphe"), icon: None },
-                    Choice { value: StyleKind::Character, label: ambre_commands::tr!("Character", "Caract\u{e8}re"), icon: None },
+                    Choice { value: StyleKind::Paragraph, label: ambre_commands::tr!("Paragraph"), icon: None },
+                    Choice { value: StyleKind::Character, label: ambre_commands::tr!("Character"), icon: None },
                 ]
                 value=value
                 on_write=Callback::new(move |kind| signals.style_panel.set(StylePanel::New(kind)))

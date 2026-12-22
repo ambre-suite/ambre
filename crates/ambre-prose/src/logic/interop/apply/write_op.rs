@@ -10,7 +10,8 @@ use crate::logic::outcome::ProseOutcome;
 use crate::logic::tables::Grid;
 use crate::logic::text::write_runs;
 use crate::message::{BlockInit, DocChar};
-use ambre_core::index::Pos;
+use ambre_bus::app::grid::Row;
+use ambre_core::index::{Len, Pos};
 use loro::TreeID;
 
 impl ProseState {
@@ -55,6 +56,7 @@ impl ProseState {
                 init: BlockInit::Paragraph,
                 runs,
                 tabs,
+                drop_cap,
                 style,
                 paragraph,
                 ..
@@ -80,6 +82,9 @@ impl ProseState {
             if let Err(e) = self.write_tab_stops(&first, tabs) {
                 return Err(Self::err_write(e));
             }
+            if let Err(e) = self.write_drop_cap(&first, drop_cap.as_ref()) {
+                return Err(Self::err_write(e));
+            }
             if let Err(e) = self.write_own_paragraph(&first, paragraph) {
                 return Err(Self::err_write(e));
             }
@@ -93,6 +98,7 @@ impl ProseState {
                 init,
                 runs,
                 tabs,
+                drop_cap,
                 style,
                 paragraph,
                 ..
@@ -107,6 +113,9 @@ impl ProseState {
                     return Err(Self::err_write(e));
                 }
                 if let Err(e) = self.write_tab_stops(&id, tabs) {
+                    return Err(Self::err_write(e));
+                }
+                if let Err(e) = self.write_drop_cap(&id, drop_cap.as_ref()) {
                     return Err(Self::err_write(e));
                 }
                 // A file that replaces the empty paragraph gives each of its
@@ -153,9 +162,22 @@ impl ProseState {
                 heights,
                 whole,
                 borders,
+                fills,
+                headers,
+                place,
                 ..
             } => {
                 let id = self.mint_table(parent_id, after, *rows, *cols)?;
+                if *headers != Len::<Row>::ZERO
+                    && let Err(e) = self.write_header_rows(&id, *headers)
+                {
+                    return Err(Self::err_write(e));
+                }
+                if *place != crate::message::TablePlace::Left
+                    && let Err(e) = self.write_table_place(&id, *place)
+                {
+                    return Err(Self::err_write(e));
+                }
                 // The widths of the source replace the default ones, column
                 // for column (`PROSE-IO-151`).
                 if let Some(list) = document::col_widths_read(&document::blocks(&self.doc), &id) {
@@ -188,8 +210,7 @@ impl ProseState {
                             }
                         }
                     }
-                    // A row keeps its height, and a cell its border
-                    // (`PROSE-IO-171`).
+                    // A row keeps its height (`PROSE-IO-171`).
                     let tree = document::blocks(&self.doc);
                     for (row, height) in grid.rows.iter().zip(heights) {
                         let Some(height) = height else { continue };
@@ -217,30 +238,42 @@ impl ProseState {
                             return Err(Self::err_write(e));
                         }
                     }
+                    // Each edge lands with its width, its line and its
+                    // colour; Word's automatic colour is black
+                    // (`PROSE-IO-180`).
                     for (cells, row_borders) in grid.cells.iter().zip(borders) {
                         for (cell, border) in cells.iter().zip(row_borders) {
                             let Some(border) = border else { continue };
+                            let edges = [
+                                (document::Side::Top, border.top),
+                                (document::Side::Left, border.left),
+                                (document::Side::Bottom, border.bottom),
+                                (document::Side::Right, border.right),
+                            ];
+                            for (side, edge) in edges {
+                                let edge = edge.map(|edge| crate::message::CellEdge {
+                                    width: edge.width,
+                                    line: edge.line,
+                                    colour: edge.color.unwrap_or(ambre_core::Rgb::from_bits(0)),
+                                });
+                                if let Err(e) = self.write_edges(cell, &[side], edge) {
+                                    return Err(Self::err_write(e));
+                                }
+                            }
+                        }
+                    }
+                    // Each fill lands as the cell's own (`PROSE-IO-186`).
+                    let tree = document::blocks(&self.doc);
+                    for (cells, row_fills) in grid.cells.iter().zip(fills) {
+                        for (cell, fill) in cells.iter().zip(row_fills) {
+                            let Some(fill) = fill else { continue };
                             let Some(attrs) =
                                 document::node_of(&tree, cell).and_then(|n| document::attrs_at(&n))
                             else {
                                 continue;
                             };
-                            let width = f64::from(border.width.get());
-                            for key in [
-                                document::AttrKey::EdgeTop,
-                                document::AttrKey::EdgeBottom,
-                                document::AttrKey::EdgeLeft,
-                                document::AttrKey::EdgeRight,
-                            ] {
-                                if let Err(e) = attrs.insert(key, width) {
-                                    return Err(Self::err_write(e));
-                                }
-                            }
-                            if let Some(color) = border.color
-                                && let Err(e) = attrs.insert(
-                                    document::AttrKey::EdgeColor,
-                                    format!("#{:06x}", color.bits()),
-                                )
+                            if let Err(e) =
+                                attrs.insert(document::AttrKey::CellBg, fill.to_string())
                             {
                                 return Err(Self::err_write(e));
                             }
@@ -319,6 +352,23 @@ impl ProseState {
             document::RefusalCause::NewBlockVanished,
         ))?;
         document::write_paragraph_style(&node, paragraph)
+    }
+
+    /// Write the drop cap an imported block carries, every field of it
+    /// (`features/ambre-spec-prose-drop-caps.md section 3`).
+    fn write_drop_cap(
+        &self,
+        id: &TreeID,
+        cap: Option<&crate::message::DropCap>,
+    ) -> Result<(), document::WriteError> {
+        let Some(cap) = cap else {
+            return Ok(());
+        };
+        let tree = document::blocks(&self.doc);
+        let node = document::node_of(&tree, id).ok_or(document::WriteError::Refused(
+            document::RefusalCause::BlockVanished,
+        ))?;
+        document::write_drop_cap(&node, &document::drop_cap_edit_of(cap)).map(|_| ())
     }
 
     /// Write the stops an imported block carries (`PROSE-FEAT-353`).

@@ -12,10 +12,16 @@
 pub mod a11y;
 /// Where the annotations sit on the canvas, for the chrome beside them.
 pub mod annotate;
+/// The misspelled word the page menu acts on, and the keys that name it.
+mod annotate_spelling;
 /// What the view builds from a shaped run to draw it, kept between frames.
 pub mod cache;
 /// The caret and the selection, and what a press or a drag makes of them.
 pub mod caret;
+/// The caret's walk through a table: the reading order and the cell under a column.
+pub(crate) mod caret_table;
+/// The selection of cells: a rectangle of one table's grid.
+pub mod cell_selection;
 /// The page column and the camera over it.
 pub mod column;
 /// The command registry: one command per affordance of the shell.
@@ -34,10 +40,18 @@ mod highlight;
 pub mod hit;
 /// The key, press and typed-text handlers of the view.
 pub mod input;
+/// The page in view, and the label at the bottom right of the canvas.
+pub mod page_label;
 /// The paint of the pages.
 pub mod paint;
 /// What the context panel of the page shows, and what its controls write.
 pub mod panel;
+/// The choices of the drop cap control, and the write each one makes.
+mod panel_drop_cap;
+/// The properties the context panel of the page edits, each with its title.
+pub mod panel_properties;
+/// What the context panel shows of a table: its sections and its head.
+pub mod panel_table;
 /// The handles of a selected picture and the resize a drag sends.
 pub mod picture_handles;
 /// A page as a print draws it.
@@ -58,6 +72,11 @@ pub mod state;
 pub(crate) mod status;
 /// The rows of the style list and of the Styles section.
 pub mod style_list;
+/// The handle at the top left corner of the table that holds the caret.
+pub(crate) mod table_handle;
+/// What a control of the table sections writes, and the command it asks for.
+pub mod table_picker;
+pub mod table_write;
 /// The state of the format bar, published to the chrome.
 pub mod toolbar;
 /// The document walk of the pages.
@@ -72,7 +91,9 @@ pub use highlight::{Highlight, HighlightKind};
 mod paint_caret;
 /// The dashed outline of the margins of a sheet, while the ruler shows.
 mod paint_margins;
-/// The sheets of the pages and their soft shadow.
+/// The formatting marks over the text, while their user shows them.
+pub(crate) mod paint_marks;
+/// The sheets of the pages and the line around them.
 mod paint_sheet;
 /// The layout the view holds and the scroll over its pages.
 mod scroll;

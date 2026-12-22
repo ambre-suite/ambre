@@ -241,17 +241,24 @@ async fn every_label_of_a_section_sits_in_one_column_and_every_control_in_the_ne
 async fn every_icon_of_the_panel_sits_in_a_box_of_one_size() {
     let root = mount_kit_panel();
     leptos::task::tick().await;
-    // The open frame: its rail is out of the layout.
-    let buttons = all(&root, ".ambre-ctx-body .ambre-icon-button");
+    // The open frame: its rail is out of the layout. The steps of a stepper
+    // are icon buttons flattened into the box of their field.
+    let buttons = all(
+        &root,
+        ".ambre-ctx-body .ambre-icon-button:not(.ambre-stepper-step)",
+    );
     // The collapse button, the bold command and the italic property.
     assert!(buttons.len() >= 3, "{} icon buttons", buttons.len());
-    let section_boxes: Vec<(f64, f64)> = all(&root, ".ambre-ctx-section-body .ambre-icon-button")
-        .iter()
-        .map(|b| {
-            let r = b.get_bounding_client_rect();
-            (r.width(), r.height())
-        })
-        .collect();
+    let section_boxes: Vec<(f64, f64)> = all(
+        &root,
+        ".ambre-ctx-section-body .ambre-icon-button:not(.ambre-stepper-step)",
+    )
+    .iter()
+    .map(|b| {
+        let r = b.get_bounding_client_rect();
+        (r.width(), r.height())
+    })
+    .collect();
     assert_eq!(section_boxes.len(), 2);
     assert!(
         section_boxes.iter().all(|b| *b == (28.0, 28.0)),

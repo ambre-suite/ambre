@@ -51,10 +51,10 @@ impl StyleRow {
     pub fn spoken(&self) -> String {
         let kind = match self.kind {
             StyleKind::Paragraph => {
-                ambre_commands::tr!("paragraph style", "style de paragraphe")
+                ambre_commands::tr!("paragraph style")
             }
             StyleKind::Character => {
-                ambre_commands::tr!("character style", "style de caract\u{e8}re")
+                ambre_commands::tr!("character style")
             }
         };
         format!("{}, {kind}", self.label)
@@ -146,28 +146,14 @@ pub fn deleted_notice(gone: &crate::message::StyleGone) -> String {
     };
     let head = format!(
         "{} \u{201c}{name}\u{201d} {}.",
-        tr!("Style", "Style"),
-        tr!("deleted", "supprim\u{e9}")
+        tr!("Style"),
+        tr!("deleted")
     );
     let count = gone.restyled.get();
     let tail = match count {
-        0 => tr!(
-            "No paragraph used it.",
-            "Aucun paragraphe ne l\u{2019}utilisait."
-        )
-        .to_owned(),
-        1 => tr!(
-            "1 paragraph now takes its parent style.",
-            "1 paragraphe prend d\u{e9}sormais le style parent."
-        )
-        .to_owned(),
-        _ => format!(
-            "{count} {}",
-            tr!(
-                "paragraphs now take its parent style.",
-                "paragraphes prennent d\u{e9}sormais le style parent."
-            )
-        ),
+        0 => tr!("No paragraph used it.").to_owned(),
+        1 => tr!("1 paragraph now takes its parent style.").to_owned(),
+        _ => format!("{count} {}", tr!("paragraphs now take its parent style.")),
     };
     format!("{head} {tail}")
 }
@@ -253,34 +239,22 @@ pub const STYLE_KIND: ambre_core::StaticKey<ambre_core::Properties> =
 pub const STYLE_PROPERTIES: [ambre_commands::Property; 4] = [
     ambre_commands::Property {
         id: STYLE_PARENT,
-        title: ambre_commands::TitleWords {
-            en: "Based on",
-            fr: "Bas\u{e9} sur",
-        },
+        title: ambre_commands::words!("Based on"),
         icon: None,
     },
     ambre_commands::Property {
         id: STYLE_NEXT,
-        title: ambre_commands::TitleWords {
-            en: "Next style",
-            fr: "Style suivant",
-        },
+        title: ambre_commands::words!("Next style"),
         icon: None,
     },
     ambre_commands::Property {
         id: STYLE_NAME,
-        title: ambre_commands::TitleWords {
-            en: "Style name",
-            fr: "Nom du style",
-        },
+        title: ambre_commands::words!("Style name"),
         icon: None,
     },
     ambre_commands::Property {
         id: STYLE_KIND,
-        title: ambre_commands::TitleWords {
-            en: "Style kind",
-            fr: "Type de style",
-        },
+        title: ambre_commands::words!("Style kind"),
         icon: None,
     },
 ];
@@ -385,16 +359,10 @@ pub fn refusal_words(refusal: crate::message::StyleRefusal) -> &'static str {
     use crate::message::StyleRefusal;
     match refusal {
         StyleRefusal::EmptyName => {
-            ambre_commands::tr!("A style needs a name.", "Un style a besoin d'un nom.")
+            ambre_commands::tr!("A style needs a name.")
         }
-        StyleRefusal::NameTaken => ambre_commands::tr!(
-            "Another style has this name.",
-            "Un autre style porte ce nom."
-        ),
-        _ => ambre_commands::tr!(
-            "This style cannot take this name.",
-            "Ce style ne peut pas prendre ce nom."
-        ),
+        StyleRefusal::NameTaken => ambre_commands::tr!("Another style has this name."),
+        _ => ambre_commands::tr!("This style cannot take this name."),
     }
 }
 

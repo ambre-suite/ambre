@@ -13,6 +13,7 @@ use ambre_xlsx::cellref::{CellRange, CellRef};
 use ambre_xlsx::formula::Formula;
 use ambre_xlsx::model as xl;
 use ambre_xlsx::report::{Outcome as XlOutcome, Report as XlReport, XlsxConstruct};
+use ambre_xlsx::rules::{CompareOp, Comparison, DataValidation, ErrorStyle, ValidationRule};
 use proptest::prelude::*;
 
 /// The Office converter, linked in place.
@@ -457,6 +458,180 @@ fn merges_survive_an_import_and_an_export() {
     assert_eq!(back.sheets.last().unwrap().merges, vec![merge]);
 }
 
+/// A validation of `ranges` as Excel states it.
+fn rule(ranges: &str, rule: ValidationRule, on_invalid: ErrorStyle) -> DataValidation {
+    DataValidation {
+        ranges: ranges
+            .split(' ')
+            .map(|r| CellRange::parse(r).unwrap())
+            .collect(),
+        rule,
+        on_invalid,
+        message: String::new(),
+    }
+}
+
+fn compare(op: CompareOp, first: f64, second: f64) -> Comparison {
+    Comparison { op, first, second }
+}
+
+/// `TRAME-IO-117`, `TRAME-IO-118`: a data validation survives an import
+/// and an export. A whole column is clipped to the grid. A rule whose
+/// operands cross is dropped and reported. An imported `Stop` rule gates
+/// the next local write.
+#[test]
+fn data_validations_survive_an_import_and_an_export() {
+    let list = rule(
+        "B2:B10",
+        ValidationRule::List(vec!["a".into(), "b".into()]),
+        ErrorStyle::Stop,
+    );
+    let positive = rule(
+        "C1:C1048576",
+        ValidationRule::Decimal(compare(CompareOp::Greater, 0.0, 0.0)),
+        ErrorStyle::Warning,
+    );
+    let short = rule(
+        "D2:D5 F2:F5",
+        ValidationRule::TextLength(compare(CompareOp::LessOrEqual, 3.0, 3.0)),
+        ErrorStyle::Information,
+    );
+    let crossed = rule(
+        "E2",
+        ValidationRule::Whole(compare(CompareOp::Between, 5.0, 1.0)),
+        ErrorStyle::Stop,
+    );
+    let mut data = sheet("Data", vec![("A1", num(1.0))]);
+    data.validations = vec![list.clone(), positive, short.clone(), crossed];
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![data])));
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::DataValidation),
+                Outcome::Dropped
+            )
+            .get(),
+        1
+    );
+    assert_eq!(state.validations().len(), 4);
+    set(&mut state, 2, 1, "c");
+    assert_eq!(stored(&state, "B3"), "");
+    set(&mut state, 2, 1, "B");
+    assert_eq!(stored(&state, "B3"), "B");
+    let (back, _) = export(&mut state);
+    let mut rules = back.sheets.last().unwrap().validations.clone();
+    rules.sort_by_key(|r| (r.ranges[0].first().col.get(), r.ranges[0].first().row.get()));
+    let clipped = rule(
+        &format!("C1:C{}", crate::TOTAL_ROWS.get()),
+        ValidationRule::Decimal(compare(CompareOp::Greater, 0.0, 0.0)),
+        ErrorStyle::Warning,
+    );
+    let split = |at: &str| DataValidation {
+        ranges: vec![CellRange::parse(at).unwrap()],
+        ..short.clone()
+    };
+    assert_eq!(rules, vec![list, clipped, split("D2:D5"), split("F2:F5")]);
+}
+
+/// `TRAME-IO-125`, `TRAME-IO-126`: a date rule and a list from a range
+/// survive an import and an export. The list reads its values on another
+/// sheet, and leaves anchored. An unanchored source over several cells is
+/// reported approximated.
+#[test]
+fn date_and_list_range_validations_survive_an_import_and_an_export() {
+    let january = rule(
+        "A2:A5",
+        ValidationRule::Date(compare(CompareOp::Between, 46_023.0, 46_053.0)),
+        ErrorStyle::Stop,
+    );
+    let anchored = rule(
+        "B2:B5",
+        ValidationRule::ListRef("Lists!$A$1:$A$3".to_owned()),
+        ErrorStyle::Stop,
+    );
+    let moving = rule(
+        "C2:C5",
+        ValidationRule::ListRef("Lists!A1:A3".to_owned()),
+        ErrorStyle::Warning,
+    );
+    let mut data = sheet("Data", vec![("A1", num(1.0))]);
+    data.validations = vec![january.clone(), anchored.clone(), moving.clone()];
+    let lists = sheet(
+        "Lists",
+        vec![("A1", text("x")), ("A2", text("y")), ("A3", text("z"))],
+    );
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![data, lists])));
+    let count = |outcome| {
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::DataValidation),
+                outcome,
+            )
+            .get()
+    };
+    assert_eq!(count(Outcome::Dropped), 0);
+    assert_eq!(count(Outcome::Approximated), 1, "the unanchored source");
+    assert_eq!(state.validations().len(), 3);
+    set(&mut state, 2, 1, "q");
+    assert_eq!(stored(&state, "B3"), "", "a value the list lacks");
+    set(&mut state, 2, 1, "Y");
+    assert_eq!(stored(&state, "B3"), "Y");
+    set(&mut state, 2, 0, "46060");
+    assert_eq!(stored(&state, "A3"), "", "a day past the range");
+
+    let (back, _) = export(&mut state);
+    let data = back
+        .sheets
+        .iter()
+        .find(|s| s.name.as_str() == "Data")
+        .expect("the data sheet");
+    let mut rules = data.validations.clone();
+    rules.sort_by_key(|r| r.ranges[0].first().col.get());
+    let quoted = |r: DataValidation| DataValidation {
+        rule: ValidationRule::ListRef("'Lists'!$A$1:$A$3".to_owned()),
+        ..r
+    };
+    assert_eq!(rules, vec![january, quoted(anchored), quoted(moving)]);
+}
+
+/// `TRAME-IO-119`: an exclusive range closed on both sides leaves as
+/// Excel's `between`, and the report names it approximated once.
+#[test]
+fn an_exclusive_closed_range_is_reported_approximated() {
+    let mut state = TrameState::new();
+    let sheet_id = state.active_sheet.clone();
+    let limits = crate::message::NumberBounds::new(
+        ambre_core::Bounded::new(1.0).unwrap(),
+        ambre_core::Bounded::new(5.0).unwrap(),
+    )
+    .unwrap();
+    state.handle_command(TrameCommand::AddValidation {
+        sheet_id,
+        range: CellRect::spanning(
+            CellPos::new(Pos::new(0), Pos::new(0)),
+            CellPos::new(Pos::new(4), Pos::new(0)),
+        ),
+        kind: crate::message::ValidationKind::NumberRange {
+            limits,
+            bounds: crate::message::RangeBounds::Exclusive,
+        },
+        on_invalid: crate::message::ValidationOnInvalid::Reject,
+        message: String::new(),
+    });
+    set(&mut state, 0, 1, "x");
+    let (back, out) = export(&mut state);
+    let report = report_of(&out).expect("an export reports");
+    let construct = TrameConstruct::Excel(XlsxConstruct::DataValidation);
+    assert_eq!(report.count(construct, Outcome::Approximated).get(), 1);
+    assert_eq!(report.count(construct, Outcome::Carried).get(), 1);
+    assert_eq!(
+        back.sheets.last().unwrap().validations[0].rule,
+        ValidationRule::Decimal(compare(CompareOp::Between, 1.0, 5.0))
+    );
+}
+
 /// `TRAME-IO-017`: a reference leaves at its position today. A row inserted
 /// above the cell it reads moves it, and the export follows.
 #[test]
@@ -635,7 +810,9 @@ proptest! {
 #[test]
 fn the_style_twin_writes_the_bytes_trame_stores() {
     use super::styles::StyleRecord;
-    use crate::message::{BorderStyle, Borders, CellBorder, CellFormat, CellStyle, HAlign, VAlign};
+    use crate::message::{
+        BorderLine, BorderPen, Borders, CellFormat, CellHAlign, CellStyle, CellVAlign,
+    };
     let styles = [
         StyleRecord::default(),
         StyleRecord {
@@ -643,8 +820,8 @@ fn the_style_twin_writes_the_bytes_trame_stores() {
             italic: ambre_core::Slant::Italic,
             style: CellStyle {
                 underline: ambre_core::Underline::Underlined,
-                h_align: HAlign::Right,
-                v_align: VAlign::Top,
+                h_align: CellHAlign::Right,
+                v_align: CellVAlign::Top,
                 fg: Some(ambre_core::Rgb::from_bits(0x12_34_56)),
                 bg: Some(ambre_core::Rgb::from_bits(0xab_cd_ef)),
                 size: Some(ambre_core::FontSize::from_whole_points(14)),
@@ -653,13 +830,13 @@ fn the_style_twin_writes_the_bytes_trame_stores() {
                 grouping: Some(ambre_core::Grouping::Grouped),
                 currency: ambre_core::Validated::parse("GBP").ok(),
                 borders: Borders {
-                    top: Some(CellBorder {
-                        style: BorderStyle::Double,
-                        color: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+                    top: Some(BorderPen {
+                        line: BorderLine::Double,
+                        colour: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
                     }),
-                    left: Some(CellBorder {
-                        style: BorderStyle::Dotted,
-                        color: None,
+                    left: Some(BorderPen {
+                        line: BorderLine::Dotted,
+                        colour: None,
                     }),
                     ..Borders::default()
                 },
@@ -1388,4 +1565,279 @@ fn a_text_that_opens_with_an_equals_sign_stays_text_through_an_import() {
             );
         }
     }
+}
+
+/// A note on `at` written under `author`.
+fn note(at: &str, author: &str, text: &str) -> xl::Note {
+    xl::Note {
+        at: cell_ref(at),
+        author: author.to_owned(),
+        text: text.to_owned(),
+    }
+}
+
+/// A workbook signed in as a user named `name`.
+fn signed_in(name: &str) -> TrameState {
+    let mut state = TrameState::new();
+    state.set_user_id(ambre_core::id::Id::<ambre_core::id::User>::mint());
+    state.set_display_name(ambre_core::Validated::try_from(name.to_owned()).expect("a name"));
+    state
+}
+
+/// `TRAME-IO-111`: each note of the file lands as one thread on its cell,
+/// its text the note's and its name the file's. The reply binds to the user
+/// who imports it. A session with no user opens no thread, and the report
+/// counts the note dropped.
+#[test]
+fn a_note_imports_as_a_thread_under_the_name_the_file_gives() {
+    let mut data = sheet("Data", vec![("B2", num(1.0))]);
+    data.notes = vec![note("B2", "Ada", "check\nthis"), note("D4", "", "bare")];
+    let bytes = file(&workbook(vec![data]));
+    let mut state = signed_in("Importer");
+    import(&mut state, bytes.clone());
+    let threads = state.threads_of(&state.active_sheet.clone(), &state.index);
+    let read: Vec<_> = threads
+        .iter()
+        .map(|t| {
+            let reply = &t.replies[0];
+            (
+                t.at,
+                reply.author.as_ref().map(|n| n.as_str().to_owned()),
+                reply.text.clone(),
+                reply.user,
+            )
+        })
+        .collect();
+    let me = state.my_user_id.expect("a user");
+    let at = |row, col| Some(CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col)));
+    assert_eq!(read.len(), 2);
+    assert!(read.contains(&(
+        at(1, 1),
+        Some("Ada".to_owned()),
+        "check\nthis".to_owned(),
+        me
+    )));
+    assert!(read.contains(&(at(3, 3), None, "bare".to_owned(), me)));
+    let mut anonymous = TrameState::new();
+    let report = import(&mut anonymous, bytes);
+    assert!(
+        anonymous
+            .threads_of(&anonymous.active_sheet.clone(), &anonymous.index)
+            .is_empty()
+    );
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::Comment),
+                Outcome::Dropped
+            )
+            .get(),
+        2
+    );
+}
+
+/// `TRAME-IO-112`: the threads of a cell leave as one note on that cell,
+/// each reply a line under its author, in thread order. The note names the
+/// author of its first reply, and the reader strips the line Excel opens a
+/// note with.
+#[test]
+fn the_threads_of_a_cell_leave_as_one_note() {
+    let mut state = signed_in("Ada");
+    select(&mut state, 1, 1);
+    let now = ambre_core::Instant::<ambre_core::Authored>::new(1);
+    state.handle_command(TrameCommand::AddComment {
+        text: "why?".to_owned(),
+        now,
+    });
+    let thread = state.threads_of(&state.active_sheet.clone(), &state.index)[0]
+        .id
+        .clone();
+    state.handle_command(TrameCommand::ReplyComment {
+        thread,
+        text: "because".to_owned(),
+        now,
+    });
+    let (back, _) = export(&mut state);
+    let notes = &back.sheets[0].notes;
+    assert_eq!(notes.len(), 1);
+    assert_eq!(notes[0].at, cell_ref("B2"));
+    assert_eq!(notes[0].author, "Ada");
+    assert_eq!(notes[0].text, "why?\nAda:\nbecause");
+}
+
+/// `TRAME-IO-113`: a thread whose row was deleted leaves no note.
+#[test]
+fn a_thread_without_a_cell_leaves_no_note() {
+    let mut state = signed_in("Ada");
+    set(&mut state, 5, 0, "kept");
+    select(&mut state, 2, 1);
+    state.handle_command(TrameCommand::AddComment {
+        text: "orphan".to_owned(),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(1),
+    });
+    state.handle_command(TrameCommand::DeleteRow {
+        at: Pos::<Row>::new(2),
+    });
+    assert_eq!(
+        state.threads_of(&state.active_sheet.clone(), &state.index)[0].at,
+        None
+    );
+    let (back, _) = export(&mut state);
+    assert!(back.sheets[0].notes.is_empty());
+}
+
+/// `TRAME-IO-114`: each link of the file lands on its cell, apart from the
+/// cell's text. A link on a cell with no text keeps the cell empty.
+/// `TRAME-IO-115`: each link leaves on its cell, wherever a line moved it.
+#[test]
+fn a_link_imports_onto_its_cell_and_leaves_from_it() {
+    let link = |at: &str, address: &str| xl::Link {
+        at: cell_ref(at),
+        address: address.to_owned(),
+    };
+    let mut data = sheet("Data", vec![("B2", text("Q3 report"))]);
+    data.links = vec![
+        link("B2", "https://ambre.dev/q3"),
+        link("D4", "mailto:a@b.c"),
+    ];
+    let mut state = TrameState::new();
+    import(&mut state, file(&workbook(vec![data])));
+    let at = |row, col| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    assert_eq!(state.cell_raw(at(1, 1)).as_str(), "Q3 report");
+    assert_eq!(
+        state.cell_link(at(1, 1)).map(|l| l.as_str().to_owned()),
+        Some("https://ambre.dev/q3".to_owned())
+    );
+    assert!(state.cell_raw(at(3, 3)).as_str().is_empty());
+    assert_eq!(
+        state.cell_link(at(3, 3)).map(|l| l.as_str().to_owned()),
+        Some("mailto:a@b.c".to_owned())
+    );
+    state.handle_command(TrameCommand::InsertRow {
+        at: Pos::<Row>::new(0),
+    });
+    let (back, _) = export(&mut state);
+    assert_eq!(
+        back.sheets[0].links,
+        vec![
+            link("B3", "https://ambre.dev/q3"),
+            link("D5", "mailto:a@b.c"),
+        ]
+    );
+}
+
+/// A conditional format over `ranges` as Excel states it, filled red.
+fn condition(
+    ranges: &str,
+    priority: u32,
+    test: ambre_xlsx::conditional::Condition,
+) -> ambre_xlsx::conditional::ConditionalFormat {
+    ambre_xlsx::conditional::ConditionalFormat {
+        ranges: ranges
+            .split(' ')
+            .map(|r| CellRange::parse(r).unwrap())
+            .collect(),
+        priority,
+        test,
+        highlight: ambre_xlsx::conditional::Highlight {
+            fg: None,
+            bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+            weight: ambre_core::Weight::Bold,
+        },
+    }
+}
+
+/// The fill the cell `at` of the active sheet is drawn with.
+fn fill_at(state: &TrameState, at: &str) -> Option<ambre_core::Rgb> {
+    let at = cell_ref(at);
+    let pos = CellPos::new(Pos::new(at.row.get()), Pos::new(at.col.get()));
+    state.pack_cells(CellRect::spanning(pos, pos))[0].bg
+}
+
+/// `TRAME-IO-122`, `TRAME-IO-123`: a conditional format survives an import
+/// and an export, and draws on the grid between them. A formula written for
+/// the first range reads from the second range's own cells. An operator
+/// Trame has no kind for lands as the formula it stands for. A ranking is
+/// dropped and reported.
+#[test]
+fn conditional_formats_survive_an_import_and_an_export() {
+    use ambre_xlsx::conditional::{CellIs, Condition};
+    let mut data = sheet(
+        "Data",
+        vec![
+            ("A1", num(9.0)),
+            ("A2", num(1.0)),
+            ("C1", num(1.0)),
+            ("C2", num(9.0)),
+            ("E1", text("Total due")),
+        ],
+    );
+    let greater = Condition::Compare {
+        op: CellIs::Greater,
+        first: "5".into(),
+        second: String::new(),
+    };
+    data.conditional_formats = vec![
+        condition("A1:A2", 1, greater.clone()),
+        condition("B1:B2 D1:D2", 2, Condition::Expression("A1>5".into())),
+        condition(
+            "F1",
+            3,
+            Condition::Compare {
+                op: CellIs::GreaterOrEqual,
+                first: "0".into(),
+                second: String::new(),
+            },
+        ),
+        condition("E1", 4, Condition::Contains("DUE".into())),
+    ];
+    let mut ranked = data.clone();
+    ranked
+        .conditional_formats
+        .push(condition("G1", 5, Condition::Error));
+    ranked.conditional_formats[4].test = Condition::Compare {
+        op: CellIs::Greater,
+        first: "[1]Other!A1".into(),
+        second: String::new(),
+    };
+    let mut state = TrameState::new();
+    let report = import(&mut state, file(&workbook(vec![ranked])));
+    assert_eq!(
+        report
+            .count(
+                TrameConstruct::Excel(XlsxConstruct::ConditionalFormat),
+                Outcome::Dropped
+            )
+            .get(),
+        1,
+        "the rule on another workbook is dropped"
+    );
+    let red = Some(ambre_core::Rgb::from_bits(0xff_00_00));
+    assert_eq!(fill_at(&state, "A1"), red);
+    assert_eq!(fill_at(&state, "A2"), None);
+    assert_eq!(fill_at(&state, "B1"), red, "B1 reads A1");
+    assert_eq!(fill_at(&state, "D1"), None, "D1 reads C1");
+    assert_eq!(fill_at(&state, "D2"), red, "D2 reads C2");
+    assert_eq!(fill_at(&state, "E1"), red);
+    let (back, _) = export(&mut state);
+    let rules = &back.sheets.last().unwrap().conditional_formats;
+    let tests: Vec<(String, &Condition)> = rules
+        .iter()
+        .map(|r| (r.ranges[0].to_string(), &r.test))
+        .collect();
+    assert_eq!(
+        tests,
+        vec![
+            ("A1:A2".to_owned(), &greater),
+            ("B1:B2".to_owned(), &Condition::Expression("A1>5".into())),
+            ("D1:D2".to_owned(), &Condition::Expression("C1>5".into())),
+            ("F1".to_owned(), &Condition::Expression("F1>=0".into())),
+            ("E1".to_owned(), &Condition::Contains("DUE".into())),
+        ]
+    );
+    assert_eq!(
+        rules.iter().map(|r| r.priority).collect::<Vec<_>>(),
+        [1, 2, 3, 4, 5]
+    );
+    assert_eq!(rules[0].highlight, data.conditional_formats[0].highlight);
 }

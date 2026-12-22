@@ -36,8 +36,8 @@ use ambre_trame::chrome::{
     StyleState, UNDO,
 };
 use ambre_trame::message::{
-    BorderStyle, CellFormat, CellStyle, HAlign, SheetName, SheetTab, TrameCommand, TrameEvent,
-    VAlign,
+    BorderLine, CellFormat, CellHAlign, CellStyle, CellVAlign, SheetName, SheetTab,
+    SheetVisibility, TrameCommand, TrameEvent,
 };
 use ambre_trame::ui::commands as registry;
 use leptos::mount::mount_to;
@@ -69,6 +69,7 @@ fn style_applied(
             italic,
             merged,
             numeric,
+            link: None,
         },
     }
 }
@@ -89,8 +90,8 @@ fn style_applied_mirrors_into_style_state() {
     let style = CellStyle {
         underline: ambre_core::Underline::Underlined,
         wrap: ambre_core::Wrapping::Clip,
-        h_align: HAlign::Right,
-        v_align: VAlign::Bottom,
+        h_align: CellHAlign::Right,
+        v_align: CellVAlign::Bottom,
         format: CellFormat::Percent,
         ..CellStyle::default()
     };
@@ -123,8 +124,8 @@ fn style_applied_mirrors_into_style_state() {
         ambre_trame::message::CellValueKind::Number,
         "numeric gates Auto-alignment resolution"
     );
-    assert_eq!(state.h_align.get(), HAlign::Right);
-    assert_eq!(state.v_align.get(), VAlign::Bottom);
+    assert_eq!(state.h_align.get(), CellHAlign::Right);
+    assert_eq!(state.v_align.get(), CellVAlign::Bottom);
     assert_eq!(state.format.get(), CellFormat::Percent);
 }
 
@@ -518,11 +519,13 @@ fn the_sheet_tabs_sit_in_the_status_bar_before_the_zoom() {
                 tabs=move || view! {
                     <SheetTabs
                         sheets=sheets
+                        hidden=RwSignal::new(Vec::new())
                         active=active
                         on_activate=Callback::new(move |id| activated.set(Some(id)))
                         on_create=Callback::new(move |()| created.update(|n| *n += 1))
                         on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
                         on_delete=Callback::new(move |_: Id<Sheet>| {})
+                        on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                         on_reorder=Callback::new(move |_: ReorderSheet| {})
                     />
                 }
@@ -732,8 +735,11 @@ fn item_commands(
 #[wasm_bindgen_test]
 fn cell_menu_has_clipboard_and_merge() {
     use ambre_chrome::MenuEntry;
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Cell, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Cell,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     for expected in [
         chrome::CUT,
@@ -753,8 +759,8 @@ fn cell_menu_has_clipboard_and_merge() {
         .filter(|e| matches!(e, MenuEntry::Separator))
         .count();
     assert_eq!(
-        seps, 2,
-        "clipboard | rows and columns | sort, filter and merge"
+        seps, 3,
+        "clipboard | rows and columns | sort, filter and merge | comment"
     );
     for entry in &entries {
         if let MenuEntry::Item(item) = entry {
@@ -772,8 +778,11 @@ fn cell_menu_has_clipboard_and_merge() {
 
 #[wasm_bindgen_test]
 fn column_menu_keeps_column_ops_drops_cell_and_row_ops() {
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Column, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Column,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     // Column-axis structural + sort/filter survive...
     for expected in [
@@ -801,8 +810,11 @@ fn column_menu_keeps_column_ops_drops_cell_and_row_ops() {
 
 #[wasm_bindgen_test]
 fn row_menu_keeps_row_ops_drops_column_inserts() {
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Row, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Row,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     for expected in [
         chrome::INSERT_ROW_ABOVE,
@@ -819,8 +831,11 @@ fn row_menu_keeps_row_ops_drops_column_inserts() {
 
 #[wasm_bindgen_test]
 fn corner_menu_has_sheet_sort_only() {
-    let entries =
-        chrome::context_entries_for(chrome::CtxScope::Corner, chrome::SheetFilter::Unfiltered);
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Corner,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+    );
     let cmds = item_commands(&entries);
     assert!(cmds.contains(&chrome::SORT_SHEET_ASC));
     // No per-row/column structural or clipboard ops on a whole-sheet selection.
@@ -840,6 +855,7 @@ fn filter_entry_toggles_with_filter_state() {
     let none = item_commands(&chrome::context_entries_for(
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
     ));
     assert!(none.contains(&chrome::FILTER_COLUMN));
     assert!(!none.contains(&chrome::CLEAR_FILTER));
@@ -847,6 +863,7 @@ fn filter_entry_toggles_with_filter_state() {
     let active = item_commands(&chrome::context_entries_for(
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Filtered,
+        chrome::MenuLink::None,
     ));
     assert!(active.contains(&chrome::CLEAR_FILTER));
     assert!(!active.contains(&chrome::FILTER_COLUMN));
@@ -871,11 +888,13 @@ fn sheet_tabs_render_active_and_emit_intents() {
         view! {
             <SheetTabs
                 sheets=sheets
+                hidden=RwSignal::new(Vec::new())
                 active=active
                 on_activate=Callback::new(move |id| activated.set(Some(id)))
                 on_create=Callback::new(move |()| created.update(|n| *n += 1))
                 on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
                 on_delete=Callback::new(move |_: Id<Sheet>| {})
+                on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                 on_reorder=Callback::new(move |_: ReorderSheet| {})
             />
         }
@@ -911,6 +930,81 @@ fn sheet_tabs_render_active_and_emit_intents() {
     container.remove();
 }
 
+/// The menu of a tab offers to hide its sheet, and to show each hidden sheet
+/// by its name (`TRAME-UI-215`).
+#[wasm_bindgen_test]
+async fn the_tab_menu_hides_a_sheet_and_shows_a_hidden_one() {
+    let asked = RwSignal::new(Vec::<(Id<Sheet>, SheetVisibility)>::new());
+    let container = mount_in_container(move || {
+        let tab = |id: &str, name: &str| SheetTab {
+            id: Id::<Sheet>::from_text(id.to_owned()),
+            name: SheetName::new(name).unwrap(),
+        };
+        let sheets = RwSignal::new(vec![tab("s0", "One"), tab("s1", "Two")]);
+        let hidden = RwSignal::new(vec![tab("s2", "Secret")]);
+        view! {
+            <SheetTabs
+                sheets=sheets
+                hidden=hidden
+                active=RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()))
+                on_activate=Callback::new(move |_: Id<Sheet>| {})
+                on_create=Callback::new(move |()| {})
+                on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
+                on_delete=Callback::new(move |_: Id<Sheet>| {})
+                on_visibility=Callback::new(move |pair| asked.update(|a| a.push(pair)))
+                on_reorder=Callback::new(move |_: ReorderSheet| {})
+            />
+        }
+    });
+    // Open the menu of the second tab, as a right-click does.
+    let open_menu = || {
+        let tabs = container.query_selector_all(".tab").unwrap();
+        let second: web_sys::Element = tabs.item(1).unwrap().dyn_into().unwrap();
+        // The listener sits on the tab itself, so the event needs no bubbling.
+        let ev = web_sys::MouseEvent::new("contextmenu").unwrap();
+        second.dispatch_event(&ev).unwrap();
+    };
+    let item = |selector: &str| -> web_sys::HtmlElement {
+        document()
+            .query_selector(selector)
+            .unwrap()
+            .expect("the menu holds the entry")
+            .dyn_into()
+            .unwrap()
+    };
+
+    open_menu();
+    settle().await;
+    let show = item(".ambre-tab-menu .ambre-tab-show");
+    assert_eq!(show.text_content().unwrap_or_default(), "Show Secret");
+    item(".ambre-tab-menu .ambre-tab-hide").click();
+    settle().await;
+    assert!(
+        document()
+            .query_selector(".ambre-tab-menu")
+            .unwrap()
+            .is_none(),
+        "the menu stayed open"
+    );
+    open_menu();
+    settle().await;
+    item(".ambre-tab-menu .ambre-tab-show").click();
+    assert_eq!(
+        asked.get_untracked(),
+        vec![
+            (
+                Id::<Sheet>::from_text("s1".to_owned()),
+                SheetVisibility::Hidden
+            ),
+            (
+                Id::<Sheet>::from_text("s2".to_owned()),
+                SheetVisibility::Shown
+            ),
+        ]
+    );
+    container.remove();
+}
+
 /// A rename to a name the rule refuses keeps the editor open, its reason on
 /// the field, and sends nothing. A valid name is sent (`TRAME-234`).
 #[wasm_bindgen_test]
@@ -924,11 +1018,13 @@ async fn sheet_tabs_refuse_a_name_the_rule_refuses() {
         view! {
             <SheetTabs
                 sheets=sheets
+                hidden=RwSignal::new(Vec::new())
                 active=RwSignal::new(Id::<Sheet>::from_text("s0".to_owned()))
                 on_activate=Callback::new(move |_: Id<Sheet>| {})
                 on_create=Callback::new(move |()| {})
                 on_rename=Callback::new(move |pair| renamed.set(Some(pair)))
                 on_delete=Callback::new(move |_: Id<Sheet>| {})
+                on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                 on_reorder=Callback::new(move |_: ReorderSheet| {})
             />
         }
@@ -995,6 +1091,7 @@ async fn the_panel_announces_the_registry_labels() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..Default::default()
     });
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
@@ -1002,11 +1099,15 @@ async fn the_panel_announces_the_registry_labels() {
             theme: RwSignal::new(ambre_canvas::Theme::Dark),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -1027,6 +1128,7 @@ async fn the_panel_announces_the_registry_labels() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..Default::default()
     });
     leptos::task::tick().await;
     let shown = panel::ROW_COL_COMMANDS
@@ -1188,10 +1290,11 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
     use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
     use ambre_trame::ui::panel;
     let style = StyleState::new();
-    assert_eq!(style.v_align.get_untracked(), VAlign::Bottom);
+    assert_eq!(style.v_align.get_untracked(), CellVAlign::Bottom);
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..Default::default()
     });
     let container = mount_in_container(move || {
         let content = chrome::trame_panel(chrome::TramePanelSignals {
@@ -1199,11 +1302,15 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
             theme: RwSignal::new(ambre_canvas::Theme::Light),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -1315,6 +1422,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..Default::default()
     });
     let sheet = RwSignal::new(Some(panel::ActiveSheet {
         page: PageSetup {
@@ -1333,6 +1441,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             theme: RwSignal::new(ambre_canvas::Theme::Dark),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet,
             sheets: RwSignal::new(vec![ambre_trame::message::SheetTab {
@@ -1340,7 +1449,10 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
                 name: SheetName::new("Budget").unwrap(),
             }]),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! {
@@ -1382,7 +1494,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     assert_eq!(order(), sections);
     // `CHROME-321` to `CHROME-323`: the cell section lists the rows of the
     // mockup in its order, then the vertical alignment it does not draw. The
-    // fill shows its common colours inline.
+    // fill is the colour dropdown of the text colour, with no swatch inline.
     let labels = |key: ambre_core::StaticKey<ambre_core::PanelSections>| {
         let list = container
             .query_selector_all(&format!(
@@ -1405,21 +1517,26 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Borders",
             "Alignment",
             "Vertical",
+            "Link",
             "Merge"
         ]
     );
     // `CHROME-415`: the number section ends on the list of every format.
     assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
-    let swatches = container
-        .query_selector_all(&format!(
-            ".ambre-ctx-section[data-section=\"{}\"] .ambre-swatch",
-            panel::CELL.as_str()
-        ))
-        .unwrap();
+    let in_cell = |selector: &str| {
+        container
+            .query_selector_all(&format!(
+                ".ambre-ctx-section[data-section=\"{}\"] {selector}",
+                panel::CELL.as_str()
+            ))
+            .unwrap()
+            .length()
+    };
+    assert_eq!(in_cell(".ambre-swatch"), 0, "no swatch inline");
     assert_eq!(
-        swatches.length(),
-        4,
-        "no fill, then the three of the mockup"
+        in_cell(".ambre-colour-strip"),
+        2,
+        "the fill and the border colour open the dropdown of the text colour"
     );
     let within = |key: ambre_core::StaticKey<ambre_core::PanelSections>, selector: &str| {
         container
@@ -1585,6 +1702,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("C3"),
         cells: ambre_core::Count::new(1),
+        ..Default::default()
     });
     leptos::task::tick().await;
     // `CHROME-437`, `CHROME-316`, `CHROME-315`: a lone cell reads the cell,
@@ -1948,8 +2066,10 @@ fn relay() -> chrome::TrameRelay {
         filter_popover: RwSignal::new(None),
         filter_values: RwSignal::new(Vec::new()),
         sheets: RwSignal::new(Vec::new()),
+        hidden_sheets: RwSignal::new(Vec::new()),
         sel_stats: RwSignal::new(None),
         locale: RwSignal::new(None),
+        threads: RwSignal::new(Vec::new()),
     }
 }
 
@@ -2392,11 +2512,13 @@ async fn the_sheet_tabs_take_the_look_of_the_mockup() {
                     tabs=move || view! {
                         <SheetTabs
                             sheets=sheets
+                            hidden=RwSignal::new(Vec::new())
                             active=active
                             on_activate=Callback::new(move |_: Id<Sheet>| {})
                             on_create=Callback::new(move |()| {})
                             on_rename=Callback::new(move |_: (Id<Sheet>, SheetName)| {})
                             on_delete=Callback::new(move |_: Id<Sheet>| {})
+                            on_visibility=Callback::new(move |_: (Id<Sheet>, SheetVisibility)| {})
                             on_reorder=Callback::new(move |_: ReorderSheet| {})
                         />
                     }
@@ -2473,14 +2595,19 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             theme: RwSignal::new(ambre_canvas::Theme::Light),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection: RwSignal::new(panel::PanelSelection {
                 reference: ambre_core::Validated::new("B2:D5"),
                 cells: ambre_core::Count::new(12),
+                ..Default::default()
             }),
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -2613,11 +2740,15 @@ fn mount_sheet_panel(
             theme: RwSignal::new(ambre_canvas::Theme::Light),
             on_command: Callback::new(|_| {}),
             on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
             selection,
             sheet: RwSignal::new(None),
             sheets: RwSignal::new(Vec::new()),
             active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
             on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -2646,6 +2777,7 @@ async fn the_grouping_toggle_takes_a_number_in_general() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..Default::default()
     });
     let style = StyleState::new();
     let container = mount_sheet_panel(selection, style);
@@ -2712,6 +2844,7 @@ async fn the_merge_arrow_is_off_on_a_lone_cell() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2"),
         cells: ambre_core::Count::new(1),
+        ..Default::default()
     });
     let container = mount_sheet_panel(selection, StyleState::new());
     leptos::task::tick().await;
@@ -2732,6 +2865,7 @@ async fn the_merge_arrow_is_off_on_a_lone_cell() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..Default::default()
     });
     leptos::task::tick().await;
     assert_eq!(halves(), [false, false], "a range merges");
@@ -2749,6 +2883,7 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..Default::default()
     });
     let style = StyleState::new();
     let container = mount_sheet_panel(selection, style);
@@ -2842,7 +2977,7 @@ async fn the_cell_lists_preview_their_value_and_the_number_icons_join() {
             .inner_html()
     };
     let solid = stroke(&borders);
-    style.border_line.set(BorderStyle::Dashed);
+    style.border_line.set(BorderLine::Dashed);
     leptos::task::tick().await;
     assert_ne!(stroke(&borders), solid, "the button previews the stroke");
     assert!(borders.query_selector(".swatch-strip").unwrap().is_some());
@@ -2933,6 +3068,7 @@ async fn the_sheet_actions_lead_with_their_icon_and_the_trash_stands_alone() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..Default::default()
     });
     let container = mount_sheet_panel(selection, StyleState::new());
     leptos::task::tick().await;
@@ -2980,6 +3116,7 @@ async fn the_sheet_actions_lead_with_their_icon_and_the_trash_stands_alone() {
     selection.set(panel::PanelSelection {
         reference: ambre_core::Validated::new("C3"),
         cells: ambre_core::Count::new(1),
+        ..Default::default()
     });
     leptos::task::tick().await;
     for &id in &panel::CELL_SORT_COMMANDS {
@@ -2999,6 +3136,7 @@ async fn a_sheet_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
     let selection = RwSignal::new(panel::PanelSelection {
         reference: ambre_core::Validated::new("B2:D5"),
         cells: ambre_core::Count::new(12),
+        ..Default::default()
     });
     let root = mount_sheet_panel(selection, StyleState::new());
     let anchor = RwSignal::new(Some(panel::RangeBarAnchor {
@@ -3110,6 +3248,7 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
         let selection = RwSignal::new(panel::PanelSelection {
             reference: ambre_core::Validated::new("B2:D5"),
             cells: ambre_core::Count::new(12),
+            ..Default::default()
         });
         let handle = mount_to(inner.body().unwrap(), move || {
             let content = chrome::trame_panel(chrome::TramePanelSignals {
@@ -3117,11 +3256,15 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
                 theme: RwSignal::new(ambre_canvas::Theme::Light),
                 on_command: Callback::new(|_| {}),
                 on_style: Callback::new(|_| {}),
+                on_link: Callback::new(|_| {}),
                 selection,
                 sheet: RwSignal::new(None),
                 sheets: RwSignal::new(Vec::new()),
                 active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+                on_size: Callback::new(|_| {}),
                 on_rename: Callback::new(|_| {}),
+                threads: RwSignal::new(Vec::new()),
+                on_comment: Callback::new(|_| {}),
             });
             let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::MIN, Fold::Open);
             view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -3174,4 +3317,265 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
         frame.remove();
     }
     ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+}
+
+/// `TRAME-UI-222`: the comments section shows the threads of the active
+/// cell under their names, and no other. Its field opens a thread, and a
+/// thread's buttons resolve it and delete it.
+#[wasm_bindgen_test]
+async fn the_comments_section_shows_the_threads_of_the_active_cell() {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_core::id::{Thread, User};
+    use ambre_core::{Authored, DisplayName, Instant, ThreadState, Validated};
+    use ambre_trame::message::{CellPos, CellReply, CellThread};
+    use ambre_trame::ui::comments::CommentIntent;
+    use ambre_trame::ui::panel;
+    let at = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    let thread = |n: u64, cell: CellPos, text: &str| CellThread {
+        id: Id::<Thread>::mint_from(ambre_core::PeerId::new(n), ambre_core::IdCounter::ZERO),
+        at: Some(cell),
+        state: ThreadState::Open,
+        replies: vec![CellReply {
+            author: Some(Validated::<DisplayName>::try_from("Ada".to_owned()).expect("a name")),
+            user: Id::<User>::mint(),
+            created_at: Instant::<Authored>::new(0),
+            text: text.to_owned(),
+        }],
+    };
+    let shown = thread(1, at(1, 1), "why?");
+    let threads = RwSignal::new(vec![shown.clone(), thread(2, at(2, 2), "elsewhere")]);
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2"),
+        cells: ambre_core::Count::new(1),
+        active: at(1, 1),
+        ..panel::PanelSelection::default()
+    });
+    let sent = RwSignal::new(Vec::<CommentIntent>::new());
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
+            on_rename: Callback::new(|_| {}),
+            threads,
+            on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    let section = format!(
+        ".ambre-ctx-section[data-section=\"{}\"]",
+        panel::COMMENTS.as_str()
+    );
+    let texts = |selector: &str| {
+        let list = container
+            .query_selector_all(&format!("{section} {selector}"))
+            .unwrap();
+        (0..list.length())
+            .filter_map(|i| list.item(i))
+            .filter_map(|n| n.text_content())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(texts(".ambre-trame-comment-text"), ["why?"]);
+    assert_eq!(texts(".ambre-trame-comment-author"), ["Ada"]);
+
+    let marker =
+        ambre_chrome::commands::Reach::Command(ambre_trame::ui::commands::COMMENT).marker();
+    let field: web_sys::HtmlTextAreaElement = container
+        .query_selector(&format!("{section} [data-reach=\"{marker}\"] textarea"))
+        .unwrap()
+        .expect("the field that opens a thread")
+        .dyn_into()
+        .unwrap();
+    field.set_value("a note");
+    field
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    button(&container, &format!("{section} .ambre-trame-comment-post")).click();
+    button(&container, &format!("{section} .ambre-trame-comment-state")).click();
+    button(
+        &container,
+        &format!("{section} .ambre-trame-comment-delete"),
+    )
+    .click();
+    assert!(
+        sent.get_untracked()
+            == [
+                CommentIntent::Add {
+                    text: "a note".into()
+                },
+                CommentIntent::SetState {
+                    thread: shown.id.clone(),
+                    state: ThreadState::Resolved
+                },
+                CommentIntent::Delete {
+                    thread: shown.id.clone()
+                },
+            ]
+    );
+
+    // Another active cell shows its own threads.
+    selection.update(|s| s.active = at(2, 2));
+    leptos::task::tick().await;
+    assert_eq!(texts(".ambre-trame-comment-text"), ["elsewhere"]);
+    container.remove();
+}
+
+/// `CHROME-650`: the rows and columns section ends on the Size group. A
+/// column width field comes first, then a row height field, each in
+/// pixels. `TRAME-UI-231`: a size out of range is refused, says why and
+/// sends nothing. `TRAME-UI-229`: a size in range leaves as a column width.
+#[wasm_bindgen_test]
+async fn the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range() {
+    use ambre_trame::message::LineSize;
+    use ambre_trame::ui::panel;
+    let sent = RwSignal::new(None::<LineSize>);
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:C4"),
+        cells: ambre_core::Count::new(6),
+        width: ambre_chrome::commands::Reading::Uniform(ambre_core::Px::new(120.0)),
+        height: ambre_chrome::commands::Reading::Mixed,
+        ..panel::PanelSelection::default()
+    });
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Dark),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(move |size| sent.set(Some(size))),
+            on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
+        });
+        let prefs = ambre_chrome::PanelPrefs::new(
+            ambre_chrome::DockSide::Right,
+            ambre_chrome::PanelWidth::DEFAULT,
+            ambre_chrome::Fold::Open,
+        );
+        view! {
+            <ambre_chrome::ContextPanel
+                prefs=prefs
+                title=content.title
+                subtitle=content.subtitle
+                sections=content.sections
+                cover=RwSignal::new(ambre_client_core::cover::Cover::default())
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let section = format!(
+        ".ambre-ctx-section[data-section=\"{}\"]",
+        panel::ROWS_COLS.as_str()
+    );
+    let list = container
+        .query_selector_all(&format!("{section} .ambre-kit-label"))
+        .unwrap();
+    let labels: Vec<String> = (0..list.length())
+        .filter_map(|i| list.item(i))
+        .filter_map(|n| n.text_content())
+        .collect();
+    let tail: Vec<&str> = labels
+        .iter()
+        .rev()
+        .take(2)
+        .rev()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(tail, ["Column width", "Row height"], "{labels:?}");
+    let input = |name: &str| -> web_sys::HtmlInputElement {
+        container
+            .query_selector(&format!("{section} input[aria-label=\"{name}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("the {name} field"))
+            .dyn_into()
+            .unwrap()
+    };
+    assert_eq!(input("Column width").value(), "120");
+    assert_eq!(input("Row height").value(), "", "the rows disagree");
+    assert_eq!(input("Row height").placeholder(), "Mixed");
+    let change = || {
+        let ev = web_sys::Event::new("change").unwrap();
+        ev.init_event_with_bubbles("change", true);
+        ev
+    };
+
+    input("Column width").set_value("5000");
+    input("Column width").dispatch_event(&change()).unwrap();
+    leptos::task::tick().await;
+    assert_eq!(sent.get_untracked(), None, "a refused size is not sent");
+    assert_eq!(
+        input("Column width")
+            .get_attribute("aria-invalid")
+            .as_deref(),
+        Some("true")
+    );
+    assert_eq!(
+        input("Column width").title(),
+        "a column is 24 to 4096 pixels wide"
+    );
+
+    input("Column width").set_value("150");
+    input("Column width").dispatch_event(&change()).unwrap();
+    leptos::task::tick().await;
+    assert_eq!(
+        sent.get_untracked(),
+        Some(LineSize::ColWidth(ambre_core::Px::new(150.0)))
+    );
+    assert_eq!(input("Column width").get_attribute("aria-invalid"), None);
+    container.remove();
+}
+
+/// `CHROME-651`, `CHROME-641`: over a range, the cell section draws the
+/// shared fill, borders, two alignments and merge split button of the
+/// toolkit, in that order. `CHROME-643`: the rows and columns section draws
+/// the shared Row and Column groups.
+#[wasm_bindgen_test]
+async fn the_cell_sections_draw_the_shared_cell_parts() {
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
+    });
+    let container = mount_sheet_panel(selection, StyleState::new());
+    leptos::task::tick().await;
+    let parts_of = |section: &str| {
+        let section = container
+            .query_selector(&format!(".ambre-ctx-section[data-section=\"{section}\"]"))
+            .unwrap()
+            .expect("the section");
+        ambre_chrome::cell::cell_parts(&section)
+    };
+    assert_eq!(
+        parts_of(panel::CELL.as_str()),
+        [
+            "fill",
+            "borders",
+            "border-colour",
+            "border-line",
+            "h-align",
+            "v-align",
+            "merge",
+        ]
+        .map(str::to_owned)
+    );
+    assert_eq!(
+        parts_of(panel::ROWS_COLS.as_str()),
+        ["line-group", "line-group"].map(str::to_owned)
+    );
+    container.remove();
 }

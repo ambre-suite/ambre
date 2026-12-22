@@ -2,6 +2,7 @@
 //! file entries of the Ambre menu, and the key bindings the shell holds
 //! (`UI-THREAD-019`).
 
+use super::cells::*;
 use super::ids::*;
 use super::titles::*;
 use ambre_commands::{Command, ExportGlyph, Home, KeyBinding, KeyChar, Keymap};
@@ -16,51 +17,42 @@ pub const FILE_MENU: ambre_commands::FileMenu = ambre_commands::FileMenu {
     exports: &[
         export_row(
             EXPORT_PDF,
-            ambre_commands::words!("PDF (.pdf)...", "PDF (.pdf)..."),
+            ambre_commands::words!("PDF (.pdf)..."),
             ExportGlyph::Print,
         ),
         export_row(
             EXPORT_WORD,
-            ambre_commands::words!("Microsoft Word (.docx)", "Microsoft Word (.docx)"),
+            ambre_commands::words!("Microsoft Word (.docx)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_MARKDOWN,
-            ambre_commands::words!("Markdown (.md)", "Markdown (.md)"),
+            ambre_commands::words!("Markdown (.md)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_WORD_REVIEWED,
-            ambre_commands::words!(
-                "Microsoft Word with comments and suggestions (.docx)",
-                "Microsoft Word avec commentaires et suggestions (.docx)"
-            ),
+            ambre_commands::words!("Microsoft Word with comments and suggestions (.docx)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_ODT,
-            ambre_commands::words!("OpenDocument text (.odt)", "Texte OpenDocument (.odt)"),
+            ambre_commands::words!("OpenDocument text (.odt)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_ODT_REVIEWED,
-            ambre_commands::words!(
-                "OpenDocument text with comments and suggestions (.odt)",
-                "Texte OpenDocument avec commentaires et suggestions (.odt)"
-            ),
+            ambre_commands::words!("OpenDocument text with comments and suggestions (.odt)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_HTML,
-            ambre_commands::words!("Web page (.html)", "Page web (.html)"),
+            ambre_commands::words!("Web page (.html)"),
             ExportGlyph::Download,
         ),
         export_row(
             EXPORT_HTML_REVIEWED,
-            ambre_commands::words!(
-                "Web page with comments and suggestions (.html)",
-                "Page web avec commentaires et suggestions (.html)"
-            ),
+            ambre_commands::words!("Web page with comments and suggestions (.html)"),
             ExportGlyph::Download,
         ),
     ],
@@ -143,7 +135,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: EXPORT_MENU,
-        title: ambre_commands::words!("Export...", "Exporter..."),
+        title: ambre_commands::words!("Export..."),
         icon: Some(StaticKey::<Icons>::new("file-export-outline")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -153,7 +145,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: PAGE_SETUP,
-        title: ambre_commands::words!("Page setup...", "Mise en page..."),
+        title: ambre_commands::words!("Page setup..."),
         icon: Some(StaticKey::<Icons>::new("page-setup")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -352,6 +344,16 @@ pub const COMMANDS: &[Command] = &[
         icon: Some(StaticKey::<Icons>::new("format-align-justify")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[KeyBinding::primary_shift(KeyChar::J)],
+        category: PARAGRAPH,
+        home: Home::ContextPanel,
+        description: None,
+    },
+    Command {
+        id: DROP_CAP,
+        title: DROP_CAP_TITLE,
+        icon: None,
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
         category: PARAGRAPH,
         home: Home::ContextPanel,
         description: None,
@@ -572,6 +574,16 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: FORMATTING_MARKS,
+        title: FORMATTING_MARKS_TITLE,
+        icon: Some(StaticKey::<Icons>::new("pilcrow")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[FORMATTING_MARKS_CHORD],
+        category: VIEW,
+        home: Home::StatusBar,
+        description: None,
+    },
+    Command {
         id: PALETTE,
         title: PALETTE_TITLE,
         icon: None,
@@ -583,10 +595,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: NEW_STYLE,
-        title: ambre_commands::words!(
-            "New style from selection",
-            "Nouveau style \u{e0} partir de la s\u{e9}lection"
-        ),
+        title: ambre_commands::words!("New style from selection"),
         icon: Some(StaticKey::<Icons>::new("style-new")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -596,10 +605,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: UPDATE_STYLE,
-        title: ambre_commands::words!(
-            "Update style to match selection",
-            "Mettre \u{e0} jour le style selon la s\u{e9}lection"
-        ),
+        title: ambre_commands::words!("Update style to match selection"),
         icon: Some(StaticKey::<Icons>::new("style-update")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -609,7 +615,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: SHOW_FORMAT_SOURCE,
-        title: ambre_commands::words!("Show the format source", "Afficher la source du format"),
+        title: ambre_commands::words!("Show the format source"),
         icon: Some(StaticKey::<Icons>::new("style-source")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -619,7 +625,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: EDIT_STYLE,
-        title: ambre_commands::words!("Edit style", "Modifier le style"),
+        title: ambre_commands::words!("Edit style"),
         icon: Some(StaticKey::<Icons>::new("style-edit")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -629,7 +635,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: RENAME_STYLE,
-        title: ambre_commands::words!("Rename style", "Renommer le style"),
+        title: ambre_commands::words!("Rename style"),
         icon: Some(StaticKey::<Icons>::new("style-rename")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -639,7 +645,7 @@ pub const COMMANDS: &[Command] = &[
     },
     Command {
         id: DELETE_STYLE,
-        title: ambre_commands::words!("Delete style", "Supprimer le style"),
+        title: ambre_commands::words!("Delete style"),
         icon: Some(StaticKey::<Icons>::new("style-delete")),
         trigger: ambre_commands::Trigger::Chords,
         keybindings: &[],
@@ -647,6 +653,22 @@ pub const COMMANDS: &[Command] = &[
         home: Home::ContextPanel,
         description: None,
     },
+    INSERT_ABOVE_ENTRY,
+    INSERT_BELOW_ENTRY,
+    INSERT_LEFT_ENTRY,
+    INSERT_RIGHT_ENTRY,
+    DELETE_ROWS_ENTRY,
+    DELETE_COLS_ENTRY,
+    MERGE_ENTRY,
+    MERGE_ACROSS_ENTRY,
+    MERGE_DOWN_ENTRY,
+    UNMERGE_ENTRY,
+    SELECT_ROW_ENTRY,
+    SELECT_COL_ENTRY,
+    SELECT_TABLE_ENTRY,
+    DISTRIBUTE_ENTRY,
+    REPEAT_HEADER_ENTRY,
+    DELETE_ENTRY,
 ];
 
 /// Bind the chords the shell routes for Prose.
@@ -655,7 +677,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
         .map(|(id, _)| id)
         .into_iter()
         .chain(ALIGNMENTS.map(|(id, _)| id))
-        .chain([PALETTE, SUGGEST_CHANGES])
+        .chain([PALETTE, SUGGEST_CHANGES, FORMATTING_MARKS])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {
             keymap.bind(chord, id);
@@ -695,15 +717,15 @@ impl PdfLanguage {
 pub const PDF_LANGUAGES: &[ambre_commands::options::Choice<PdfLanguage>] = &[
     ambre_commands::options::Choice {
         value: PdfLanguage::Document,
-        words: ambre_commands::words!("The language of the document", "La langue du document"),
+        words: ambre_commands::words!("The language of the document"),
     },
     ambre_commands::options::Choice {
         value: PdfLanguage::English,
-        words: ambre_commands::words!("English", "Anglais"),
+        words: ambre_commands::words!("English"),
     },
     ambre_commands::options::Choice {
         value: PdfLanguage::French,
-        words: ambre_commands::words!("French", "Fran\u{e7}ais"),
+        words: ambre_commands::words!("French"),
     },
 ];
 
@@ -715,13 +737,12 @@ pub const PDF_LANGUAGES: &[ambre_commands::options::Choice<PdfLanguage>] = &[
 pub fn pdf_options() -> ambre_commands::options::OptionsAsk<crate::message::ProseCommand> {
     use ambre_commands::options::{Choice, OptionsAsk, Question, Questions};
     OptionsAsk {
-        title: ambre_commands::words!("Export as PDF", "Exporter en PDF"),
+        title: ambre_commands::words!("Export as PDF"),
         notes: vec![ambre_commands::words!(
-            "The file holds the pages the screen shows, on the paper of the document.",
-            "Le fichier contient les pages que l'\u{e9}cran montre, sur le papier du document."
+            "The file holds the pages the screen shows, on the paper of the document."
         )],
         questions: [Question::of(
-            ambre_commands::words!("Language of the file", "Langue du fichier"),
+            ambre_commands::words!("Language of the file"),
             PDF_LANGUAGES,
         )]
         .into_iter()

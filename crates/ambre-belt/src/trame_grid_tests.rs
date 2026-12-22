@@ -225,8 +225,9 @@ async fn escape_leaves_the_cell_as_it_was_stored() {
 }
 
 /// `TRAME-UI-188`, `TRAME-UI-190`, `CHROME-027`: with a value in `B2`, `Shift+F10` opens
-/// the grid menu at that cell, with the focus on its first entry. Three
-/// presses of the down arrow reach Insert a row above, and Enter runs it.
+/// the grid menu at that cell, with the focus on its first entry. Four
+/// presses of the down arrow pass the clipboard entries, the plain paste
+/// last (`TRAME-UI-174`), and reach Insert a row above. Enter runs it.
 /// The value moves down to `B3`, and the focus returns to the grid. An
 /// arrow that reached the grid would insert the row under `B2` instead.
 #[tokio::test(flavor = "multi_thread")]
@@ -266,7 +267,7 @@ async fn the_menu_key_opens_the_grid_menu_and_runs_an_entry() {
             STEP,
         )
         .await;
-    press(&page, &[DOWN, DOWN, DOWN]).await;
+    press(&page, &[DOWN, DOWN, DOWN, DOWN]).await;
     page.browser
         .wait_for(
             "the focus on Insert a row above",

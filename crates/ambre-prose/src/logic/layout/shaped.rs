@@ -6,7 +6,7 @@ use super::run::{CellBlock, CellStyle, Flow, RunChar, ShapeCell, ShapedRun};
 use crate::logic::layout::pass::PageLayout;
 use crate::logic::layout::place::BlockLayout;
 use crate::message::Page;
-use ambre_bus::app::grid::Row;
+use ambre_bus::app::grid::{Col, Row};
 use ambre_core::id::{Footnote, Id};
 use ambre_core::index::{Axis, IdxVec, Len, MeasuresAs, Pos, Span};
 use ambre_core::{Doc, Px};
@@ -199,6 +199,15 @@ impl ShapedLayout {
         Some((cell, run))
     }
 
+    /// The table that holds text block `block`, the cell of its shape that
+    /// holds it, and its place in that cell.
+    #[must_use]
+    pub fn cell_at(&self, block: &TreeID) -> Option<(TreeID, Pos<ShapeCell>, Pos<CellBlock>)> {
+        self.cells
+            .get(block)
+            .map(|at| (at.table, at.cell, at.block))
+    }
+
     /// The same layout, read as the window `window` describes.
     #[must_use]
     pub fn with_window(mut self, window: Window) -> Self {
@@ -332,6 +341,14 @@ pub struct TableShape {
     /// its bottom: the lines the page cuts count (`PROSE-FEAT-369`).
     pub break_tops: Vec<Px<Doc>>,
     pub cells: IdxVec<ShapeCell, CellShape>,
+    /// The left edge of each column from the left of the text column, and
+    /// the right edge of the last.
+    pub col_x: IdxVec<Col, Px<Doc>>,
+    /// Where the table sits in the text column (`PROSE-FEAT-421`).
+    pub place: crate::message::TablePlace,
+    /// The top rows that repeat on each page the table runs onto
+    /// (`PROSE-FEAT-416`).
+    pub header_rows: ambre_core::index::Len<Row>,
 }
 
 impl TableShape {
@@ -339,6 +356,24 @@ impl TableShape {
     /// answers the bottom of the table, and a row past that `None`.
     pub(crate) fn row_top(&self, row: Pos<Row>) -> Option<Px<Doc>> {
         self.row_tops.get(row).copied()
+    }
+
+    /// The height the header rows take, which each page the table runs
+    /// onto draws again (`PROSE-UI-482`). Zero for a table with none. A
+    /// head taller than half the body repeats nowhere. The page would hold
+    /// little else, and a head the body cannot hold would never leave it.
+    pub(crate) fn repeated_head(&self, body: Px<Doc>) -> Px<Doc> {
+        let head = if self.header_rows.is_zero() {
+            Px::<Doc>::ZERO
+        } else {
+            self.row_top(Pos::<Row>::ZERO + self.header_rows)
+                .unwrap_or(Px::<Doc>::ZERO)
+        };
+        if head * 2.0 <= body {
+            head
+        } else {
+            Px::<Doc>::ZERO
+        }
     }
 }
 
@@ -373,6 +408,8 @@ pub struct CellShape {
     pub width: Px<Doc>,
     /// The rows the cell spans.
     pub rows: Span<Row>,
+    /// The columns the cell spans.
+    pub cols: Span<Col>,
     /// The text blocks the cell holds, each with its top from the top of the
     /// padded box, before the vertical alignment moves them.
     pub blocks: IdxVec<CellBlock, (TreeID, Px<Doc>, ShapedRun)>,

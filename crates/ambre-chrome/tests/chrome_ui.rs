@@ -2421,11 +2421,11 @@ async fn the_export_options_dialog_sends_its_choices_on_export_alone() {
     const SIDES: &[Choice<u8>] = &[
         Choice {
             value: 1,
-            words: words!("Left", "Gauche"),
+            words: words!("Left"),
         },
         Choice {
             value: 2,
-            words: words!("Right", "Droite"),
+            words: words!("Right"),
         },
     ];
     let ask_of = || OptionsAsk {

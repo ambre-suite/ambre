@@ -9,7 +9,9 @@ use loro::{LoroTree, LoroValue, TreeID};
 
 use crate::logic::document::{self, AttrKey, RefusalCause, WriteError};
 use crate::logic::outcome::{ProseOutcome, block_id};
-use crate::message::{BlockType, CellBorder, ProseEvent, ProseRefusal, TableValue, VAlign};
+use crate::message::{
+    BlockType, CellBorder, MergeMode, ProseEvent, ProseRefusal, TableValue, VAlign,
+};
 use ambre_bus::app::grid::{CellPos, CellRect, Col};
 
 use super::ProseState;
@@ -18,18 +20,21 @@ use ambre_core::crdt::CrdtName as _;
 use super::tables::*;
 
 impl ProseState {
-    /// Merge the rectangle between two grid positions into one region.
+    /// Merge the rectangle between two grid positions: into one region, or
+    /// one region per row or per column (`PROSE-FEAT-408`, `PROSE-FEAT-409`).
     ///
-    /// The positions are resolved to two block ids before anything is written
+    /// The positions are resolved to block ids before anything is written
     /// (`PROSE-FEAT-241`). A shape that is not a solid rectangle is refused
-    /// (`PROSE-FEAT-047`), and so is a covered cell that holds text
-    /// (`PROSE-FEAT-046`). Every region the rectangle meets is removed, then
-    /// one entry is written (`PROSE-FEAT-242`, `PROSE-FEAT-243`).
+    /// (`PROSE-FEAT-047`). Every region the rectangle meets is removed, then
+    /// one entry is written per region (`PROSE-FEAT-242`, `PROSE-FEAT-243`).
+    /// The text of each covered cell moves into its anchor (`PROSE-FEAT-046`,
+    /// `PROSE-FEAT-410`). The whole gesture is one commit.
     pub(super) fn merge_table_cells(
         &mut self,
         table: &TreeID,
         start: CellPos,
         end: CellPos,
+        mode: MergeMode,
     ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
@@ -42,27 +47,29 @@ impl ProseState {
         {
             return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
         }
-        if rect.is_single_cell() {
-            // One cell is already one cell (`PROSE-FEAT-244`).
+        // One cell is already one cell (`PROSE-FEAT-244`).
+        let parts: Vec<CellRect> = merge_parts(rect, mode)
+            .into_iter()
+            .filter(|part| !part.is_single_cell())
+            .collect();
+        if parts.is_empty() {
             return ProseOutcome::nothing();
         }
-        let mut covered = Vec::new();
-        for position in rect.cells() {
-            let Some(cell) = grid.cell(position) else {
+        let mut planned = Vec::with_capacity(parts.len());
+        for part in parts {
+            let mut covered = Vec::new();
+            for position in part.cells() {
+                let Some(cell) = grid.cell(position) else {
+                    return ProseOutcome::refused(ProseRefusal::MergeNotRectangular);
+                };
+                covered.push(cell);
+            }
+            let (Some(anchor), Some(extent)) =
+                (grid.cell(part.top_left), grid.cell(part.bottom_right))
+            else {
                 return ProseOutcome::refused(ProseRefusal::MergeNotRectangular);
             };
-            covered.push(cell);
-        }
-        let (Some(anchor), Some(extent)) = (grid.cell(rect.top_left), grid.cell(rect.bottom_right))
-        else {
-            return ProseOutcome::refused(ProseRefusal::MergeNotRectangular);
-        };
-        if covered
-            .iter()
-            .filter(|cell| **cell != anchor)
-            .any(|cell| holds_text(&self.doc, &tree, cell))
-        {
-            return ProseOutcome::refused(ProseRefusal::MergeOverText);
+            planned.push((part, anchor, extent, covered));
         }
         let stamp = next_stamp(&self.doc);
         let (standing, _) = surviving_regions(&grid, &document::regions(&tree, table));
@@ -73,10 +80,39 @@ impl ProseState {
                 return Self::err_write(e);
             }
         }
-        if let Err(e) = self.write_region(table, &anchor, &extent, stamp) {
-            return Self::err_write(e);
+        for (_, anchor, extent, covered) in planned {
+            if let Err(e) = self.gather_into(&tree, &anchor, &covered) {
+                return Self::err_write(e);
+            }
+            if let Err(e) = self.write_region(table, &anchor, &extent, stamp) {
+                return Self::err_write(e);
+            }
         }
         self.commit_with(Vec::new())
+    }
+
+    /// Move the blocks of each covered cell that holds text to the end of
+    /// `anchor`, in reading order. That cell keeps one empty paragraph
+    /// (`PROSE-FEAT-046`). The caller commits.
+    fn gather_into(
+        &self,
+        tree: &LoroTree,
+        anchor: &TreeID,
+        covered: &[TreeID],
+    ) -> Result<(), WriteError> {
+        for cell in covered.iter().filter(|cell| *cell != anchor) {
+            if !holds_text(&self.doc, tree, cell) {
+                continue;
+            }
+            for block in document::children_of(tree, Some(*cell)) {
+                let at = document::children_of(tree, Some(*anchor)).len();
+                tree.mov_to(block, *anchor, at)?;
+            }
+            if document::create_block(&self.doc, Some(*cell), BlockType::Paragraph).is_none() {
+                return Err(WriteError::Refused(RefusalCause::TreeRefusedBlock));
+            }
+        }
+        Ok(())
     }
 
     /// Write one region record: its anchor, its extent and its stamp
@@ -301,5 +337,28 @@ impl ProseState {
     /// The refusal of a dimension, a width or a colour the format cannot hold.
     pub(super) fn err_table(what: TableValue) -> ProseOutcome {
         ProseOutcome::refused(ProseRefusal::BadTableValue(what))
+    }
+}
+
+/// The regions a merge of `rect` writes in `mode`, before the single cells
+/// are dropped.
+fn merge_parts(rect: CellRect, mode: MergeMode) -> Vec<CellRect> {
+    let (first, last) = (rect.top_left, rect.bottom_right);
+    match mode {
+        MergeMode::All => vec![rect],
+        MergeMode::Across => rect
+            .rows()
+            .into_iter()
+            .map(|row| {
+                CellRect::spanning(CellPos::new(row, first.col), CellPos::new(row, last.col))
+            })
+            .collect(),
+        MergeMode::Down => rect
+            .cols()
+            .into_iter()
+            .map(|col| {
+                CellRect::spanning(CellPos::new(first.row, col), CellPos::new(last.row, col))
+            })
+            .collect(),
     }
 }

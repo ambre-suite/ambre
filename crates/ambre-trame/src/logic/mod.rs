@@ -29,9 +29,9 @@ use crate::logic::formula::types::CellValue;
 use crate::logic::formula::types::Expr;
 use crate::logic::formula::{AxisId, CellId, EngineSheet, NameTarget, render};
 use crate::message::{
-    BorderPreset, CellBorder, CellFormat, CellStyle, CellValueKind, ClipboardCell,
-    ClipboardPayload, Decimals, FilterKind, FilterOp, Merge, RowFilter, SheetName, SheetNameKey,
-    SheetTab, SortKey, StylePatch, TabStrip,
+    BorderPreset, CellFormat, CellStyle, CellValueKind, ClipboardCell, ClipboardPayload, Decimals,
+    FilterKind, FilterOp, Merge, RowFilter, SheetName, SheetNameKey, SheetTab, SortKey, StylePatch,
+    TabStrip,
 };
 pub(crate) use crate::message::{HeaderRow, SortOrder};
 use crate::{DefinedName, DisplayCell, TrameCommand, TrameEvent};
@@ -45,6 +45,10 @@ mod cells;
 mod clipboard;
 /// The command dispatch and the undo and redo history.
 mod commands;
+/// The comment threads of a sheet (`trame-cell-comments`).
+mod comments;
+/// The conditional formats: the store, and the override a window draws.
+mod cond_formats;
 /// The `.ambre` native container, Trame side (`ambre-spec-docfile.md`).
 pub mod docfile;
 /// The CRDT document: its layout, schema, stable line identities and the reads derived from them.
@@ -76,6 +80,8 @@ mod history;
 mod interop;
 /// The cells of each line, kept by a subscription to the document.
 mod line_cells;
+/// The link a cell stores, apart from its text.
+mod links;
 /// The locale of the workbook and the reader's half.
 mod locale;
 /// The merge, the unmerge and the merge rebuild.
@@ -117,10 +123,18 @@ mod sync;
 /// The test double of the Sync thread, which relays CRDT deltas between peers.
 #[cfg(test)]
 pub mod test_support;
+/// The gate every local write path takes against the data validations.
+mod validation_gate;
+/// The data validations: the store, and the warning on a remote write.
+mod validations;
 /// The Excel import.
 mod xlsx;
+/// The conditional formats across the Excel import and export.
+mod xlsx_conditions;
 /// The Excel export.
 mod xlsx_export;
+/// The data validations across the Excel import and export.
+mod xlsx_rules;
 
 /// The round trips of the Excel import and export.
 #[cfg(test)]

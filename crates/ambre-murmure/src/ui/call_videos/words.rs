@@ -69,12 +69,9 @@ pub fn initials_of(text: &str) -> String {
 pub fn label(who: Who, name: Option<&Validated<DisplayName>>) -> String {
     match who {
         Who::Member(_) => name
-            .map_or(
-                ambre_commands::tr!("A participant", "Un participant"),
-                Validated::as_str,
-            )
+            .map_or(ambre_commands::tr!("A participant"), Validated::as_str)
             .to_owned(),
-        Who::Own => ambre_commands::tr!("You", "Vous").to_owned(),
+        Who::Own => ambre_commands::tr!("You").to_owned(),
     }
 }
 
@@ -196,13 +193,7 @@ fn pages_words(stage: &CallStage) -> String {
     let first = grid.off.before.len() + 1;
     let last = grid.off.before.len() + grid.shown.len();
     let all = grid.off.before.len() + grid.shown.len() + grid.off.after.len();
-    ambre_commands::trf!(
-        "{}\u{2013}{} of {}",
-        "{}\u{2013}{} sur {}",
-        first,
-        last,
-        all
-    )
+    ambre_commands::trf!("{}\u{2013}{} of {}", first, last, all)
 }
 
 /// The texts of the region, in the order the paint draws them. Each tile with no picture gives
@@ -241,9 +232,9 @@ pub fn words(stage: &CallStage, placed: &Placed, name_of: NameOf<'_>) -> Vec<Wor
         let text = match stage.sharer.and_then(name_of) {
             Some(name) => {
                 let first = first_name(&name);
-                ambre_commands::trf!("{}'s screen", "\u{c9}cran de {}", first.as_str())
+                ambre_commands::trf!("{}'s screen", first.as_str())
             }
-            None => ambre_commands::tr!("A shared screen", "Un \u{e9}cran partag\u{e9}").to_owned(),
+            None => ambre_commands::tr!("A shared screen").to_owned(),
         };
         out.push(Words {
             text,

@@ -320,6 +320,8 @@ impl TrameState {
             return Vec::new();
         }
         let imported = self.take_imported();
+        let threads = self.moves_threads(&imported);
+        let written = imported.cells_of(&self.active_sheet);
         let mut events = if self.carries(&imported) {
             tracing::info!("[Logic] {origin} merged, carried");
             self.carry_after_merge(&imported)
@@ -332,6 +334,14 @@ impl TrameState {
             events.push(self.locale_state_event());
             events.push(TrameEvent::DataReset);
         }
+        // A peer's thread, or a peer's move of a commented line, reaches the
+        // view with the batch (`TRAME-UI-223`).
+        if threads {
+            events.push(self.sheet_comments_event());
+        }
+        // A peer's write stays applied whatever local rule it breaks, and
+        // the reader is told (`TRAME-FEAT-022`, `TRAME-FEAT-050`).
+        events.extend(self.remote_validation_warning(&written));
         events
     }
 
@@ -362,9 +372,10 @@ impl TrameState {
     ) -> Vec<TrameEvent> {
         // The whole state is read again, so what the import wrote is not.
         drop(self.take_imported());
-        // A peer may have deleted the sheet this reader is on (`TRAME-075`).
+        // A peer may have deleted or hidden the sheet this reader is on
+        // (`TRAME-075`, `TRAME-346`).
         // Leave it before any cache is rebuilt from it.
-        self.leave_a_deleted_sheet(order);
+        self.leave_an_unshown_sheet(order);
         // Rebuild the position <-> id cache first: the merged doc may carry rows
         // or columns this cache does not yet know about. Both the engine reseed
         // and the formatting reseed below resolve cell keys through it.

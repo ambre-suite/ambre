@@ -253,6 +253,7 @@ fn a_refusal_midway_leaves_nothing_for_the_next_commit() {
             marks: Vec::new(),
         }],
         tabs: Vec::new(),
+        drop_cap: None,
         style: None,
         paragraph: crate::message::ParagraphStyle::default(),
     };
@@ -677,15 +678,19 @@ mod word {
                     }],
                     tabs: Vec::new(),
                     format: Default::default(),
+                    drop_cap: None,
                 },
                 IrBlock::Table {
                     columns: Vec::new(),
                     rules: ambre_docx::model::TableRules::Drawn,
+                    place: ambre_docx::model::TablePlace::Left,
                     merged: Merging::Unmerged,
                     rows: vec![IrTableRow {
+                        role: ambre_docx::model::RowRole::Body,
                         min_height: None,
                         cant_split: ambre_prose_form::RowSplit::Splits,
                         cells: vec![IrTableCell {
+                            fill: None,
                             border: None,
                             styled: OwnStyle::Styled,
                             blocks: Vec::new(),
@@ -1449,6 +1454,7 @@ mod word {
                     ..TableRow::default()
                 }],
                 rules: TableRules::Hidden,
+                place: ambre_docx::model::TablePlace::Left,
             })],
             ..WordDocument::default()
         };
@@ -1493,10 +1499,12 @@ mod word {
     fn a_word_row_keeps_its_height_and_a_cell_its_border() {
         use ambre_core::{PrintLength, Pt};
         use ambre_docx::model::{CellBorder, Table, TableCell, TableRow, TableRules};
-        let border = CellBorder {
+        let color = Some(ambre_core::Rgb::from_bits(0x00cc_cccc));
+        let border = CellBorder::uniform(ambre_docx::model::CellEdge {
             width: PrintLength::<Pt>::new(1.0),
-            color: Some(ambre_core::Rgb::from_bits(0x00cc_cccc)),
-        };
+            line: ambre_core::BorderLine::Solid,
+            color,
+        });
         let cell = |text: &str| TableCell {
             blocks: vec![Block::Paragraph(Paragraph {
                 inlines: vec![Inline::Run(Run::plain(text))],
@@ -1520,6 +1528,7 @@ mod word {
                     },
                 ],
                 rules: TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
             })],
             ..WordDocument::default()
         };
@@ -1545,7 +1554,7 @@ mod word {
             assert!((stored.top.get() - pt(1.0)).abs() < 0.01, "{stored:?}");
             assert_eq!(
                 stored.color.map(ambre_core::Rgba::rgb),
-                border.color,
+                color,
                 "and its colour"
             );
         }
@@ -1587,15 +1596,22 @@ mod word {
                                 inlines: vec![Inline::Run(Run::plain(TEXT))],
                                 ..Paragraph::default()
                             })],
-                            border: border.map(|width| CellBorder {
-                                width: PrintLength::<Pt>::new(width),
-                                color: None,
-                            }),
+                            // A cell of no border names each edge as
+                            // drawing nothing, so the table's lines reach
+                            // none of them.
+                            border: Some(border.map_or(CellBorder::default(), |width| {
+                                CellBorder::uniform(ambre_docx::model::CellEdge {
+                                    width: PrintLength::<Pt>::new(width),
+                                    line: ambre_core::BorderLine::Solid,
+                                    color: None,
+                                })
+                            })),
                             ..TableCell::default()
                         }],
                         ..TableRow::default()
                     }],
                     rules: TableRules::Drawn,
+                    place: ambre_docx::model::TablePlace::Left,
                 })],
                 ..WordDocument::default()
             };
@@ -1651,6 +1667,8 @@ mod word {
                     })
                 })
                 .collect(),
+            // No edge draws, so the rows stand as tall as their lines.
+            border: Some(ambre_docx::model::CellBorder::default()),
             ..TableCell::default()
         };
         let row = |cant_split: ambre_prose_form::RowSplit| TableRow {
@@ -1666,6 +1684,7 @@ mod word {
                     row(ambre_prose_form::RowSplit::Splits),
                 ],
                 rules: TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
             })],
             ..WordDocument::default()
         };
@@ -1729,6 +1748,7 @@ mod word {
             }),
             body: vec![Block::Table(Table {
                 rules: ambre_docx::model::TableRules::Drawn,
+                place: ambre_docx::model::TablePlace::Left,
                 columns: vec![pt(400.0), pt(200.0)],
                 rows: vec![TableRow {
                     cells: vec![cell("a"), cell("b")],

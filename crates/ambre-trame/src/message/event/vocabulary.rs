@@ -1,6 +1,6 @@
 //! The event vocabulary of Trame and its display types.
 
-use super::super::{CellPos, CellRect, Col, EditSession, MergeSpan, Row, SheetName};
+use super::super::{CellPos, CellRect, CellThread, Col, EditSession, MergeSpan, Row, SheetName};
 use super::construct::TrameConstruct;
 use super::refusal::TrameRefusal;
 use super::stats::NumericStats;
@@ -78,10 +78,14 @@ pub enum TrameEvent {
         /// cell), driving the toolbar's merge/unmerge toggle pressed state.
         merged: Merge,
         /// Whether the active cell's display value parses as a number. Lets the toolbar
-        /// resolve [`HAlign::Auto`](super::super::HAlign::Auto) the same way the renderer does,
+        /// resolve [`CellHAlign::Auto`](super::super::CellHAlign::Auto) the same way the renderer does,
         /// numbers right and text left. The alignment control then reflects the de-facto
         /// alignment of an `Auto` cell.
         numeric: CellValueKind,
+        /// The link the active cell stores, which the link field of the
+        /// panel shows (`trame-cell-links`). Boxed: the event crosses the
+        /// bus by move, and most cells store none.
+        link: Option<Box<ambre_core::LinkUrl>>,
     },
 
     /// The document's content was replaced wholesale (local snapshot restore at
@@ -113,6 +117,12 @@ pub enum TrameEvent {
     /// chrome words the refusal; no CRDT mutation was produced.
     MergeRejected { at: CellPos },
 
+    /// Every comment thread of the active sheet, each with its cell or none
+    /// (`trame-cell-comments`). It replaces whatever the view held: the
+    /// marks and the panel show this answer and keep nothing of their own
+    /// (`TRAME-UI-223`).
+    SheetComments(Vec<CellThread>),
+
     /// A merge ended up covering a non-empty cell after a concurrent edit
     /// converged (`trame-cell-merges`). The covered value is masked (not
     /// destroyed) while the merge is active; it reappears on unmerge. Purely
@@ -139,11 +149,15 @@ pub enum TrameEvent {
     /// ([`CreateSheet`](super::super::TrameCommand::CreateSheet) /
     /// [`RenameSheet`](super::super::TrameCommand::RenameSheet) /
     /// [`MoveSheet`](super::super::TrameCommand::MoveSheet) /
-    /// [`DeleteSheet`](super::super::TrameCommand::DeleteSheet)) and on load, so
+    /// [`DeleteSheet`](super::super::TrameCommand::DeleteSheet) /
+    /// [`SetSheetVisibility`](super::super::TrameCommand::SetSheetVisibility)) and on load, so
     /// the tab strip stays in sync (`trame-sheets`). `active`
     /// is the id of the sheet currently shown.
     SheetList {
         sheets: Vec<SheetTab>,
+        /// The hidden sheets, in tab order, which the tab menu offers to
+        /// show by their name (`TRAME-UI-215`).
+        hidden: Vec<SheetTab>,
         active: Id<Sheet>,
         /// The page setup of the active sheet, which the print group of the
         /// context panel shows.
@@ -398,6 +412,16 @@ pub struct SheetTab {
     pub name: SheetName,
 }
 
+/// Whether the tab strip shows a sheet (`trame-sheets`). A hidden sheet
+/// keeps its cells, and its formulas keep reading (`TRAME-344`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SheetVisibility {
+    /// The strip shows the sheet's tab.
+    Shown,
+    /// The strip leaves the sheet's tab out.
+    Hidden,
+}
+
 /// A single cell ready for display.
 ///
 /// Flat, data-oriented. The UI Thread stores these in a
@@ -405,7 +429,7 @@ pub struct SheetTab {
 /// are blank (white background, no text), so only non-empty cells are sent.
 /// `Debug` prints the length of `text` and `raw` alone, so a log carries
 /// none of the cell's content.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct DisplayCell {
     pub row: Pos<Row>,
     pub col: Pos<Col>,
@@ -424,14 +448,14 @@ pub struct DisplayCell {
     /// Strikethrough run applied to this cell.
     pub strikethrough: super::super::Strikethrough,
     /// Horizontal text alignment.
-    pub h_align: super::super::HAlign,
+    pub h_align: super::super::CellHAlign,
     /// The cell's computed value is a number, before any format renders it.
-    /// `HAlign::Auto` aligns such a cell right. The Logic thread decides it
+    /// `CellHAlign::Auto` aligns such a cell right. The Logic thread decides it
     /// once, and the toolbar reads the same test (`TRAME-UI-093`, `TRAME-186`).
     /// The formatted `text` of a currency or a fraction no longer parses as one.
     pub numeric: CellValueKind,
     /// Vertical text alignment.
-    pub v_align: super::super::VAlign,
+    pub v_align: super::super::CellVAlign,
     /// Whether a line wider than the cell overflows, wraps or is clipped.
     pub wrap: super::super::Wrapping,
     /// Text colour, packed `0xRRGGBB` (`None` = theme default).
@@ -457,6 +481,40 @@ pub struct DisplayCell {
     /// rows; the value is still present, and the aggregates such as `=SUM` still
     /// count it.
     pub is_filtered: RowFilter,
+    /// The link the cell stores, apart from its text (`trame-cell-links`).
+    /// `None` on a covered cell and on a cell with no stored link. A peer
+    /// wrote it, so the view checks it before the host opens it.
+    pub link: Option<ambre_core::LinkUrl>,
+}
+
+/// A blank cell, aligned as a sheet cell with no stored style
+/// (`TRAME-326`).
+impl Default for DisplayCell {
+    fn default() -> Self {
+        Self {
+            row: Default::default(),
+            col: Default::default(),
+            text: Default::default(),
+            raw: Default::default(),
+            bold: Default::default(),
+            italic: Default::default(),
+            underline: Default::default(),
+            strikethrough: Default::default(),
+            h_align: super::super::CellHAlign::Auto,
+            numeric: Default::default(),
+            v_align: super::super::CellVAlign::Bottom,
+            wrap: Default::default(),
+            fg: Default::default(),
+            bg: Default::default(),
+            font: Default::default(),
+            size: Default::default(),
+            borders: Default::default(),
+            is_merged: Default::default(),
+            merge_span: Default::default(),
+            is_filtered: Default::default(),
+            link: Default::default(),
+        }
+    }
 }
 
 impl std::fmt::Debug for DisplayCell {
@@ -482,6 +540,8 @@ impl std::fmt::Debug for DisplayCell {
             .field("is_merged", &self.is_merged)
             .field("merge_span", &self.merge_span)
             .field("is_filtered", &self.is_filtered)
+            // A `LinkUrl` prints its length alone.
+            .field("link", &self.link)
             .finish()
     }
 }
@@ -506,7 +566,7 @@ ambre_core::define_flag! {
     }
 
     /// What a cell's computed value is, before any format renders it.
-    /// `HAlign::Auto` aligns a number right and text left (`TRAME-UI-093`).
+    /// `CellHAlign::Auto` aligns a number right and text left (`TRAME-UI-093`).
     pub enum CellValueKind {
         /// Text, an error, an empty value or a number that is not finite.
         Text,

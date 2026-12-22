@@ -23,6 +23,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::SetCellsBatch { .. }
             | Self::CommitEdit
             | Self::SetCellStyle { .. }
+            | Self::SetCellLink { .. }
             | Self::InsertRow { .. }
             | Self::DeleteRow { .. }
             | Self::InsertColumn { .. }
@@ -41,6 +42,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DeleteSelectedCols
             | Self::MergeSelection
             | Self::MergeSelectionLines { .. }
+            | Self::SizeSelection { .. }
             | Self::UnmergeActive
             | Self::SortSelectionAsc
             | Self::SortSelectionDesc
@@ -75,6 +77,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::MoveSheet { .. }
             | Self::SortRange { .. }
             | Self::DeleteSheet { .. }
+            | Self::SetSheetVisibility { .. }
             | Self::ApplyFilter { .. }
             | Self::ClearFilter { .. }
             | Self::Interop(_)
@@ -87,7 +90,11 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::AddValidation { .. }
             | Self::RemoveValidation { .. }
             | Self::SetProtection { .. }
-            | Self::RemoveProtection { .. } => ambre_bus::Traffic::Lossless,
+            | Self::RemoveProtection { .. }
+            | Self::AddComment { .. }
+            | Self::ReplyComment { .. }
+            | Self::SetCommentState { .. }
+            | Self::DeleteComment { .. } => ambre_bus::Traffic::Lossless,
         }
     }
 }

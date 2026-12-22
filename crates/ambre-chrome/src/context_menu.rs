@@ -56,14 +56,12 @@ impl MenuNote {
     /// The words a person reads at the foot of the menu.
     fn words(self) -> &'static str {
         match self {
-            Self::AfterClipboard => ambre_commands::tr!(
-                "After the clipboard, each row is also in the context panel.",
-                "Apr\u{e8}s le presse-papiers, chaque ligne est aussi dans le panneau contextuel."
-            ),
-            Self::ClipboardOnly => ambre_commands::tr!(
-                "Nothing selected: only the clipboard applies.",
-                "Rien de s\u{e9}lectionn\u{e9}\u{a0}: seul le presse-papiers s'applique."
-            ),
+            Self::AfterClipboard => {
+                ambre_commands::tr!("After the clipboard, each row is also in the context panel.")
+            }
+            Self::ClipboardOnly => {
+                ambre_commands::tr!("Nothing selected: only the clipboard applies.")
+            }
         }
     }
 }
@@ -82,6 +80,17 @@ pub struct MenuItem {
     icon: Option<icondata::Icon>,
     shortcut: Option<Chip>,
     disabled: bool,
+    weight: RowWeight,
+}
+
+/// How heavy a row's label reads. A spelling suggestion reads bold, so the
+/// corrections stand apart from the verbs below them (`CHROME-634`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RowWeight {
+    /// The weight of every command row.
+    Regular,
+    /// A suggestion for the word under the pointer.
+    Strong,
 }
 
 impl MenuItem {
@@ -113,6 +122,12 @@ impl MenuItem {
         }
     }
 
+    /// How heavy the label reads.
+    #[must_use]
+    pub const fn weight(&self) -> RowWeight {
+        self.weight
+    }
+
     /// The chip the row ends on, if it shows one: a chord, a two-step
     /// chord or a slash word (`CHROME-353`, `CHROME-574`).
     #[must_use]
@@ -132,6 +147,26 @@ impl MenuEntry {
             icon: None,
             shortcut: None,
             disabled: false,
+            weight: RowWeight::Regular,
+        })
+    }
+
+    /// The row of one spelling suggestion: `command` runs it, and the row
+    /// reads `word`, in bold. The word is a correction of the document's
+    /// text, never a label, so a row takes a label of its own here alone
+    /// (`UI-THREAD-036`, `CHROME-634`).
+    #[must_use]
+    pub fn suggestion(
+        command: &Command,
+        word: &ambre_core::Validated<ambre_client_core::SpellWord>,
+    ) -> Self {
+        Self::Item(MenuItem {
+            command: command.id,
+            label: word.as_str().to_owned(),
+            icon: None,
+            shortcut: None,
+            disabled: false,
+            weight: RowWeight::Strong,
         })
     }
 
@@ -408,6 +443,7 @@ pub fn ContextMenu(
                     icon,
                     shortcut,
                     disabled: is_disabled,
+                    weight,
                 }) => {
                     let i = focus_idx;
                     focus_idx += 1;
@@ -415,6 +451,7 @@ pub fn ContextMenu(
                         <li
                             class="ambre-ctx-item"
                             class:ambre-ctx-disabled=is_disabled
+                            class:ambre-ctx-strong=weight == RowWeight::Strong
                             role="menuitem"
                             aria-disabled=is_disabled.then_some("true")
                             tabindex="-1"
@@ -450,7 +487,7 @@ pub fn ContextMenu(
         // the count of the selection, and a close button. The stylesheet
         // hides it on a desktop, where the menu floats (`CHROME-359`).
         let head = title.map(|title| {
-            let close = ambre_commands::tr!("Close", "Fermer");
+            let close = ambre_commands::tr!("Close");
             view! {
                 <li class="ambre-ctx-sheet-head" role="presentation">
                     <span class="ambre-ctx-sheet-grab" aria-hidden="true"></span>
@@ -478,7 +515,7 @@ pub fn ContextMenu(
                 class="ambre-ctx-menu"
                 role="menu"
                 aria-orientation="vertical"
-                aria-label=ambre_commands::tr!("Context menu", "Menu contextuel")
+                aria-label=ambre_commands::tr!("Context menu")
                 tabindex="-1"
                 style:left=move || format!("{}px", menu_at.get().x.get())
                 style:top=move || format!("{}px", menu_at.get().y.get())
