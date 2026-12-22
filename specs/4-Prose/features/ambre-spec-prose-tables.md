@@ -278,8 +278,8 @@ traversal lands on the anchor and skips the cells it covers.
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **The table style is not built.** A header row and two banding flags have no key in
-  `ambre-spec-prose-schema.md section 3` and no rule on what they paint, so no command writes them.
+* **The table style is not built.** Banding has no key, and an import flattens a table style.
+  The header rows are `features/ambre-spec-prose-table-configuration.md section 3`.
 * **A row insert and a column insert at the same moment leave one row short.** Each peer adds its
   cells to the rows it saw, so the new row lacks the new column's cell. `PROSE-FEAT-227` binds a
   command, not a merge, and nothing repairs the row after the merge.
@@ -288,11 +288,10 @@ traversal lands on the anchor and skips the cells it covers.
   which column is not ruled.
 * **Nothing rules on a caret inside a cell a merge covers.** Traversal skips a covered cell
   (section 4), and no row says where a caret already sitting in one goes when the merge lands.
-* **Nothing rules on the selection inside a table.** Every gesture above needs a rectangle of
-  cells, and `features/ambre-spec-prose-selection.md` describes a selection as two positions in the
-  text. What a drag across two cells selects is undecided.
-* **A repeated header row is deferred**, and a table taller than a page is clipped. Both are gaps
-  of `features/ambre-spec-prose-pagination.md section 5`, and both are visible in a table before
-  they are visible anywhere else.
+* **The selection of cells is not built.** Every gesture above needs a rectangle of cells, and
+  `features/ambre-spec-prose-table-configuration.md section 3` rules it.
+* **A table taller than a page is clipped.** It is a gap of
+  `features/ambre-spec-prose-pagination.md section 5`. The header rows a table repeats are
+  `features/ambre-spec-prose-table-configuration.md` (`PROSE-UI-422`).
 * **Nothing bounds a table.** No rule caps the column count, the row count or the smallest column
   width, so a paste can produce a table no page can show.

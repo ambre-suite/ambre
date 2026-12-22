@@ -184,9 +184,9 @@ attribute carries no `a` map.
 | Paragraph | 0 | -- |
 | Heading | 1 | `level` (`u8`, `1..=6`) |
 | ListItem | 2 | `ls` (`u8`: 0 bullet, 1 ordered, 2 todo), `lo` (`u8` when `ls` is 1: 0 decimal, 1 lower alpha, 2 upper alpha, 3 lower roman, 4 upper roman), `tc` (`bool` when `ls` is 2) |
-| Table | 3 | `col_widths` (a list of `f32`, one per column), `merged` (a map keyed on the anchor `TreeID`, each entry a map of `e`, the extent `TreeID`, and `n`, the Lamport stamp of the merge) |
+| Table | 3 | `col_widths` (a list of `f32`, one per column), `merged` (a map keyed on the anchor `TreeID`, each entry a map of `e`, the extent `TreeID`, and `n`, the Lamport stamp of the merge); design: `ta` (`u8`, the place: 0 left, 1 centre, 2 right), `hr` (`u8`, the count of header rows) |
 | TableRow | 4 | `rh` (`f32`, the height the row keeps at least, in points), `rw` (`bool`, the row moves to the next page whole); only an import writes them (`PROSE-IO-171`, `PROSE-IO-172`) |
-| TableCell | 5 | `bg` (`"#rrggbb"`), `bt`, `bb`, `bl`, `br` (`f32`, the four border widths), `bc` (`"#rrggbb"`, the border colour), `pad` (`f32`), `va` (`u8`: 0 top, 1 middle, 2 bottom) |
+| TableCell | 5 | `bg` (`"#rrggbb"`), `bt`, `bb`, `bl`, `br` (`f32`, the four border widths), `bc` (`"#rrggbb"`, the border colour), `pad` (`f32`), `va` (`u8`: 0 top, 1 middle, 2 bottom); design: `et`, `eb`, `el`, `er` (one string per edge: its width, its line and its colour, `features/ambre-spec-prose-table-configuration.md section 3`) |
 | CodeBlock | 6 | `lang` (String) |
 | Image | 7 | `content_hash` (String, the media address), `alt` (String), `w`, `h` (`i64`, the display size in page pixels, never the native one), `align` (`i64`: 0 block, 1 left, 2 right, 3 centre), `caption` (String) |
 | PageBreak | 8 | -- |
