@@ -15,6 +15,8 @@ mod header;
 mod panels;
 /// The prompts that name a channel or invite a member.
 mod prompts;
+/// The mute, the hide and the show of the channel shown.
+mod quiet;
 /// The view state of the page, fed by the events of the Logic thread.
 mod relay;
 /// The message search box and its results.
@@ -34,6 +36,7 @@ pub use dialogs::{
 pub use handler::MurmureHandler;
 pub use header::{ChannelHeader, InviteControl, MemberList, ThreadHeader};
 pub use panels::{EmojiPicker, KeyList, MarkBarPanel, MentionPanel, Shortcuts};
+pub use quiet::ChannelQuiet;
 pub use relay::{
     MurmureRelay, Notice, PageVisibility, SearchBox, SearchGroup, UnprovenThreads, coverage,
 };
