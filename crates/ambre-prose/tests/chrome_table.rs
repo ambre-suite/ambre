@@ -276,3 +276,76 @@ fn the_menu_of_a_cell_lists_the_table_after_the_clipboard() {
         ]
     );
 }
+
+/// The bar of the page, mounted.
+fn mount_bar(signals: ProseSignals) -> web_sys::Element {
+    let container = document().create_element("div").unwrap();
+    document().body().unwrap().append_child(&container).unwrap();
+    let target: web_sys::HtmlElement = container.clone().dyn_into().unwrap();
+    StoredValue::new_local(mount_to(target, move || {
+        view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    }));
+    container
+}
+
+/// `PROSE-UI-430`: over a selection of cells, the bar reads Fill, Borders,
+/// Merge, a separator, a row below, a column to the right and Delete row.
+/// Each entry is a control the panel shows for the cells.
+#[wasm_bindgen_test]
+async fn the_bar_over_cells_reads_fill_borders_merge_then_the_lines() {
+    let signals = ProseSignals::new();
+    in_a_table(
+        signals,
+        TableFocus::Cells {
+            cells: n(4),
+            rows: n(2),
+            cols: n(2),
+        },
+    );
+    let bar = mount_bar(signals);
+    leptos::task::tick().await;
+    assert!(bar.query_selector(".ambre-format-bar").unwrap().is_none());
+    signals.cell_bar.set(Some(ambre_core::Point::new(
+        ambre_core::Px::<ambre_core::View>::new(200.0),
+        ambre_core::Px::<ambre_core::View>::new(100.0),
+    )));
+    leptos::task::tick().await;
+    let found = bar.query_selector_all("[data-reach]").unwrap();
+    let reaches: Vec<String> = (0..found.length())
+        .filter_map(|i| {
+            found
+                .item(i)?
+                .dyn_into::<web_sys::Element>()
+                .ok()?
+                .get_attribute("data-reach")
+        })
+        .collect();
+    let mut seen = reaches.clone();
+    seen.dedup();
+    let expected: Vec<String> = panel::PanelKind::Cells
+        .bar()
+        .iter()
+        .map(|entry| entry.marker())
+        .collect();
+    assert_eq!(seen, expected);
+    assert_eq!(
+        bar.query_selector_all(".ambre-format-sep")
+            .unwrap()
+            .length(),
+        1
+    );
+
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    for entry in panel::PanelKind::Cells.bar() {
+        let marker = entry.marker();
+        assert!(
+            root.query_selector(&format!("[data-reach=\"{marker}\"]"))
+                .unwrap()
+                .is_some(),
+            "{marker} is a control of the panel"
+        );
+    }
+    bar.remove();
+    root.remove();
+}

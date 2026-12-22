@@ -70,6 +70,13 @@ pub fn ProseFormatBar(
     // text the field opens on.
     let draft = RwSignal::new(None::<String>);
     move || {
+        // Over a selection of cells, the bar of the cells takes its place
+        // (`PROSE-UI-430`).
+        if let Some(at) = signals.cell_bar.get() {
+            signals.prompt.set(None);
+            let at = at.on_page(signals.canvas_origin.get());
+            return Some(super::cell_bar::cell_bar(signals, at, cover));
+        }
         let bar = signals.toolbar.get();
         let Some(anchor) = bar.anchor else {
             // The selection went: a field it opened goes with it.
@@ -102,19 +109,22 @@ pub fn ProseFormatBar(
                 "closed"
             }
         };
-        Some(view! {
-            <div class="ambre-prose-format-bar" data-field=field>
-            <FormatBar anchor=anchor controls=controls cover=cover>
-                <span class="ambre-format-sep" aria-hidden="true"></span>
-                {bar_kind_list(signals, bar.active.as_ref().map_or_else(
-                    crate::message::SelectionValues::default,
-                    |m| m.values.clone(),
-                ))}
-                {bar_comment(signals)}
-                {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
-            </FormatBar>
-            </div>
-        })
+        Some(
+            view! {
+                <div class="ambre-prose-format-bar" data-field=field>
+                <FormatBar anchor=anchor controls=controls cover=cover>
+                    <span class="ambre-format-sep" aria-hidden="true"></span>
+                    {bar_kind_list(signals, bar.active.as_ref().map_or_else(
+                        crate::message::SelectionValues::default,
+                        |m| m.values.clone(),
+                    ))}
+                    {bar_comment(signals)}
+                    {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
+                </FormatBar>
+                </div>
+            }
+            .into_any(),
+        )
     }
 }
 

@@ -9,9 +9,9 @@ use leptos::prelude::*;
 use super::ProseView;
 
 impl ProseView {
-    /// Publish what of a table holds the focus, the cells a control would
-    /// write over and what the sections show of them (`PROSE-UI-425` to
-    /// `PROSE-UI-428`).
+    /// Publish what of a table holds the focus and the cells a control would
+    /// write over (`PROSE-UI-425` to `PROSE-UI-430`). Where the bar over them
+    /// sits and what the sections show of them follow.
     pub(super) fn publish_table(&self) {
         let focus = self.state.table_focus();
         if self.annotations.table_focus.get_untracked() != focus {
@@ -20,6 +20,10 @@ impl ProseView {
         let scope = self.state.cell_scope();
         if self.annotations.cell_scope.get_untracked() != scope {
             self.annotations.cell_scope.set(scope);
+        }
+        let bar = self.state.cell_bar();
+        if self.annotations.cell_bar.get_untracked() != bar {
+            self.annotations.cell_bar.set(bar);
         }
         let reading = self.state.cell_reading();
         if self.annotations.cell_reading.get_untracked() != reading {

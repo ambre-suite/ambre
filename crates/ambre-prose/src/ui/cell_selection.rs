@@ -176,6 +176,45 @@ impl ProseUiState {
         });
     }
 
+    /// Where the bar over the selection of cells sits on the canvas: the
+    /// top-centre of its first row, on the page that shows it
+    /// (`PROSE-UI-430`). `None` with no selection of cells.
+    #[must_use]
+    pub fn cell_bar(&self) -> Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>> {
+        use ambre_core::{Px, View};
+        let range = self.cell_range()?;
+        let table = tree_id(range.table);
+        let shape = self.shaped.tables.get(&table)?;
+        let top = shape.row_top(range.rect.top_left.row)?;
+        let left = *shape.col_x.get(range.rect.top_left.col)?;
+        let right = shape
+            .col_x
+            .get(range.rect.bottom_right.col.next())
+            .copied()
+            .unwrap_or(left);
+        let index = self.flow_index(&table)?;
+        let block = self.shaped.block(index)?;
+        let last = block.last_page();
+        let layout = &self.shaped.layout;
+        let scale = self.viewport.scale();
+        block.page_span().into_iter().find_map(|page| {
+            let (pieces, _) = self.pieces(page);
+            let piece = pieces.iter().find(|piece| piece.index == index)?.fragment;
+            if page != last && top >= piece.run_top + piece.height {
+                return None;
+            }
+            let x = layout.margin_left + (left + right) / 2.0;
+            let y = self.column.page_top_y(page)
+                + layout.body_top()
+                + piece.top
+                + (top.max(piece.run_top) - piece.run_top);
+            Some(ambre_core::Point::new(
+                self.column.left(&self.viewport) + Px::<View>::new(x.get() * scale),
+                Px::<View>::new((y - self.viewport.scroll_y).get() * scale),
+            ))
+        })
+    }
+
     /// What of a table holds the focus, for the panel (`PROSE-UI-425` to
     /// `PROSE-UI-428`).
     #[must_use]

@@ -119,15 +119,22 @@ use crate::logic::document::Orientation;
 #[test]
 fn each_bar_reaches_the_panel_and_holds_no_clipboard() {
     for kind in PanelKind::ALL {
-        assert_eq!(
-            ambre_commands::bar_defects(kind.bar(), commands::COMMANDS, PROPERTIES),
-            vec![],
-            "{kind:?}"
-        );
+        // The properties of a table are declared in their own table.
+        let defects: Vec<_> =
+            ambre_commands::bar_defects(kind.bar(), commands::COMMANDS, PROPERTIES)
+                .into_iter()
+                .filter(|defect| {
+                    !matches!(defect, ambre_commands::ReachDefect::Undeclared(Reach::Property(id))
+                    if crate::ui::panel::TABLE_PROPERTIES.iter().any(|p| p.id == *id))
+                })
+                .collect();
+        assert_eq!(defects, vec![], "{kind:?}");
         for entry in kind.bar() {
             if let Reach::Command(id) = entry {
                 assert!(
-                    TEXT_COMMANDS.contains(id) || ACTION_COMMANDS.contains(id),
+                    TEXT_COMMANDS.contains(id)
+                        || ACTION_COMMANDS.contains(id)
+                        || commands::TABLE_MENU.contains(id),
                     "{id:?} is in a section of the panel"
                 );
             }

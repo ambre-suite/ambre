@@ -2,6 +2,8 @@
 //! (`PROSE-UI-050`, `PROSE-UI-052`). It renders what the Prose view published
 //! and hands every action back to it: the DOM holds no command channel.
 
+/// The sections of a table in the context panel: Cell, Rows and columns, Table.
+mod cell_bar;
 /// The command handler: what each command id of the page means.
 mod handler;
 /// The context menu of the page, built for the shell to render.
@@ -14,7 +16,6 @@ mod panel;
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
-/// The sections of a table in the context panel: Cell, Rows and columns, Table.
 mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
 mod text_bar;

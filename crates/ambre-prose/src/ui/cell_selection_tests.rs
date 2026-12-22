@@ -166,3 +166,18 @@ fn the_view_names_a_caret_in_a_cell_a_selection_of_cells_or_nothing() {
         }
     );
 }
+
+/// `PROSE-UI-430`: the bar over cells has a place while they are held, a
+/// pick included. A caret in a cell gives it none.
+#[test]
+fn the_bar_of_the_cells_has_a_place_while_cells_are_held() {
+    let mut page = Page::new(2, 2);
+    page.ui.set_caret((page.cell(0, 0), Pos::<DocChar>::ZERO));
+    assert_eq!(page.ui.cell_bar(), None, "a caret shows no bar");
+    page.drag((0, 0), (1, 1));
+    assert!(page.ui.cell_bar().is_some());
+    page.ui.set_caret((page.cell(0, 0), Pos::<DocChar>::ZERO));
+    page.ui
+        .pick_cells(crate::ui::cell_selection::CellPickKind::Rows);
+    assert!(page.ui.cell_bar().is_some(), "a pick shows it too");
+}

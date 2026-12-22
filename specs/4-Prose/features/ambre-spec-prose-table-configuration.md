@@ -27,7 +27,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-427` | `OBS` | Over a selected table, the panel MUST show Table and Cell, open, then Rows and columns, Text and Paragraph, folded. | this spec section 4, the panel | `ambre_prose::tests::chrome_table::a_selected_table_opens_table_and_cell`; `ambre_prose::ui::panel::tests::a_selected_table_opens_table_and_cell` | none | verified |
 | `PROSE-UI-428` | `OBS` | The head of the panel MUST read `Cells` over the count of a selection of cells, and `Table` over the rows and columns of a selected table. | this spec section 4, the panel; `CHROME-241` | `ambre_prose::tests::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns`; `ambre_prose::tests::chrome_table::a_selected_table_opens_table_and_cell`; `ambre_prose::ui::panel::tests::the_head_names_the_cells_or_the_table_and_counts_them` | none | verified |
 | `PROSE-UI-429` | `OBS` | Each cell of a selection of cells MUST be drawn tinted over its whole box, with no text selection inside it. | this spec section 4, the selection | `ambre_prose::ui::paint::tests::a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection` | none | verified |
-| `PROSE-UI-430` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-430` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | `ambre_prose::tests::chrome_table::the_bar_over_cells_reads_fill_borders_merge_then_the_lines`; `ambre_prose::ui::cell_selection::tests::the_bar_of_the_cells_has_a_place_while_cells_are_held` | none | verified |
 | `PROSE-UI-431` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | `ambre_prose::tests::chrome_table::the_menu_of_a_cell_lists_the_table_after_the_clipboard` | none | verified |
 | `PROSE-UI-432` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-UI-433` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -168,9 +168,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 53 `verified`, 24 `unimplemented`. Every gesture of section 3 is built as a
-  command. The view holds and tints the selection of cells, the panel shows the table sections
-  and the menu lists the table. The bar, the picker and the two file formats are not.
+* **Verification.** 54 `verified`, 23 `unimplemented`. Every gesture of section 3 is built as a
+  command. The view holds and tints the selection of cells, and the panel, the bar and the menu
+  show the table. The picker and the two file formats are not.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.
 
 ---

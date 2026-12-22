@@ -131,6 +131,9 @@ pub struct ProseSignals {
     /// The cells a table control writes over, which a pick copies into its
     /// write. `None` outside a table.
     pub cell_scope: RwSignal<Option<crate::ui::table_write::CellScope>>,
+    /// Where the bar over a selection of cells sits on the canvas. `None`
+    /// hides it (`PROSE-UI-430`).
+    pub cell_bar: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// What the table sections show of that scope.
     pub cell_reading: RwSignal<Option<crate::ui::table_write::CellReading>>,
     /// A write a table control asked for, until the view drains it into one
@@ -198,6 +201,7 @@ impl ProseSignals {
             page_setup: RwSignal::new(crate::ui::panel::PageSetup::Closed),
             table_focus: RwSignal::new(crate::ui::panel::TableFocus::Outside),
             cell_scope: RwSignal::new(None),
+            cell_bar: RwSignal::new(None),
             cell_reading: RwSignal::new(None),
             table_write: RwSignal::new(None),
             pen_line: RwSignal::new(ambre_core::BorderLine::Solid),

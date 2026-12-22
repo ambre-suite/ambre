@@ -211,12 +211,26 @@ impl PanelKind {
                 Reach::Property(KIND),
                 Reach::Command(commands::COMMENT_SELECTION),
             ],
-            // No bar shows without a selection (`PROSE-UI-053`). The bar of
-            // the cells lands with their commands (`PROSE-UI-430`).
-            Self::Page | Self::Caret | Self::CaretInCell | Self::Cells | Self::Table => &[],
+            // The bar over a selection of cells, whole table included
+            // (`PROSE-UI-430`).
+            Self::Cells | Self::Table => &CELL_BAR,
+            // No bar shows without a selection (`PROSE-UI-053`).
+            Self::Page | Self::Caret | Self::CaretInCell => &[],
         }
     }
 }
+
+/// The entries of the bar over a selection of cells (`PROSE-UI-430`). Fill,
+/// borders and merge come first. A row below, a column to the right and the
+/// delete of the rows follow.
+pub const CELL_BAR: [Reach; 6] = [
+    Reach::Property(crate::ui::panel_table::CELL_FILL),
+    Reach::Property(crate::ui::panel_table::CELL_BORDERS),
+    Reach::Command(commands::TABLE_MERGE),
+    Reach::Command(commands::TABLE_INSERT_BELOW),
+    Reach::Command(commands::TABLE_INSERT_RIGHT),
+    Reach::Command(commands::TABLE_DELETE_ROWS),
+];
 
 /// The commands the actions section shows: the link, the comment of the
 /// selection, then clearing the formatting. The comment is the panel's own

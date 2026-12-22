@@ -476,7 +476,7 @@ impl ProseUiState {
     }
 
     /// The top-centre of the selection's first line, on the canvas.
-    fn selection_top(
+    pub(crate) fn selection_top(
         &self,
         ((start, start_off), (end, end_off)): (Spot, Spot),
     ) -> Option<Point<Px<View>>> {

@@ -40,7 +40,10 @@ const H_ALIGNS: [CellHAlign; 4] = [
 const NO_FILL: Rgb = Rgb::from_bits(0xff_ffff);
 
 /// The button of a command of a table, with the icon it declares.
-fn command_button(id: StaticKey<ambre_core::Commands>, signals: ProseSignals) -> Option<AnyView> {
+pub(super) fn command_button(
+    id: StaticKey<ambre_core::Commands>,
+    signals: ProseSignals,
+) -> Option<AnyView> {
     let command = ambre_chrome::commands::find(registry::COMMANDS, id)?;
     let on_command = Callback::new(move |id| signals.format.set(Some(id)));
     Some(
@@ -83,10 +86,10 @@ fn length_field(
     }
 }
 
-/// The Cell section: fill, borders, alignments, merge, then padding
-/// (`CHROME-634`, `CHROME-640`).
-pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
-    let on_edit = Callback::new(move |edit: CellEdit| {
+/// Where a shared cell control hands its edit: one write over the cells
+/// the view shows (`PROSE-FEAT-397`).
+pub(super) fn cell_editor(signals: ProseSignals) -> Callback<CellEdit> {
+    Callback::new(move |edit: CellEdit| {
         signals.pick_table_write(match edit {
             CellEdit::Fill(fill) => TableEdit::Fill(fill),
             CellEdit::Borders { preset, pen } => TableEdit::Borders { preset, pen },
@@ -97,7 +100,33 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
             CellEdit::Merge(MergeGesture::Down) => TableEdit::Merge(MergeMode::Down),
             CellEdit::Merge(MergeGesture::Unmerge) => TableEdit::Unmerge,
         });
-    });
+    })
+}
+
+/// The fill of the cells: the colour dropdown of the text colour, as a
+/// strip under the bucket (`CHROME-641`).
+pub(super) fn fill_field(signals: ProseSignals) -> AnyView {
+    let on_edit = cell_editor(signals);
+    view! {
+        <ColourField
+            property=property(CELL_FILL)
+            icon=icondata::LuPaintBucket
+            value=Signal::derive(move || {
+                Reading::Uniform(signals.cell_reading.get().and_then(|r| r.fill))
+            })
+            default=Signal::stored(NO_FILL)
+            reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
+            on_write=Callback::new(move |fill: Option<Rgb>| on_edit.run(CellEdit::Fill(fill)))
+            face=ambre_chrome::ColourFace::Strip
+        />
+    }
+    .into_any()
+}
+
+/// The Cell section: fill, borders, alignments, merge, then padding
+/// (`CHROME-634`, `CHROME-640`).
+pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
+    let on_edit = cell_editor(signals);
     let reading = move || signals.cell_reading.get();
     // The alignment the paragraph of the caret shows, as the paragraph
     // section reads it.
@@ -131,15 +160,7 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
     .collect_view();
     view! {
         <Field label=ambre_commands::tr!("Fill", "Remplissage")>
-            <ColourField
-                property=property(CELL_FILL)
-                icon=icondata::LuPaintBucket
-                value=Signal::derive(move || Reading::Uniform(reading().and_then(|r| r.fill)))
-                default=Signal::stored(NO_FILL)
-                reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
-                on_write=Callback::new(move |fill: Option<Rgb>| on_edit.run(CellEdit::Fill(fill)))
-                face=ambre_chrome::ColourFace::Strip
-            />
+            {fill_field(signals)}
         </Field>
         <Field label=ambre_commands::tr!("Borders", "Bordures")>
             <span class="ambre-kit-control" data-reach=Reach::Property(CELL_BORDERS).marker()>
