@@ -55,7 +55,7 @@ The user allowed notifications, and the browser subscribed under the key of the 
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PUSH-012` | `POST` | A new message of a channel MUST hand the push worker its channel, its sender and its routing header. | this spec section 3; `MURMURE-270` | `ambre_server::ws::handler::message::push_route_tests::a_new_message_hands_the_worker_its_route_and_an_edit_hands_it_nothing` -- database tier | none | verified |
+| `PUSH-012` | `POST` | A new message of a channel MUST hand the push worker its channel, its sender and its routing header. | this spec section 3; `PUSH-019` | `ambre_server::ws::handler::message::push_route_tests::a_new_message_hands_the_worker_its_route_and_an_edit_hands_it_nothing` -- database tier | none | verified |
 | `PUSH-013` | `FRAME` | An update that adds no message MUST NOT wake a device. | this spec section 3 | `ambre_server::ws::handler::message::push_route_tests::a_new_message_hands_the_worker_its_route_and_an_edit_hands_it_nothing` -- database tier | none | verified |
 | `PUSH-014` | `POST` | The relay MUST push a message to a member whose level is all, or mentions when the message names them or the channel. | this spec section 3 | `ambre_server::push::send::tests::a_message_wakes_the_offline_devices_whose_level_admits_it` -- database tier; `ambre_core::push::tests::each_level_wakes_a_member_on_the_routes_it_admits` | none | verified |
 | `PUSH-015` | `FRAME` | The relay MUST NOT push to a device that holds an open connection. | this spec section 3 | `ambre_server::push::send::tests::a_message_wakes_the_offline_devices_whose_level_admits_it` -- database tier, a device with an open socket is skipped until it closes | none | verified |
@@ -68,6 +68,20 @@ The user allowed notifications, and the browser subscribed under the key of the 
   as `ZK-016` bounds them. A push carries no payload, so the relay holds no key of a subscription.
 * **Verification.** 18 `verified`. The relay side runs on the database tier. The post to a push
   service is read by its status alone: no test reaches a real service.
+
+### 1.6 Mark a message for the relay
+
+The Sync worker seals an update, and its sealed summary says what the update adds.
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PUSH-019` | `POST` | An update whose sealed summary says new content MUST travel as a new message, with the members and the channel its summary names. | this spec section 3; `PUSH-002`; `ZK-016` | `ambre_sync::pipeline::tests::only_new_content_posts_a_message_and_names_its_mentions`; `ambre_sync::seal_tests::a_summary_handed_with_a_delta_leaves_sealed_beside_it` -- the Sync worker sends the routed frame | none | verified |
+| `PUSH-020` | `FRAME` | An edit, a reaction or an update with no summary MUST travel as an update that adds no message. | this spec section 3; `PUSH-013` | `ambre_sync::pipeline::tests::only_new_content_posts_a_message_and_names_its_mentions` | none | verified |
+
+* **Budget.** none: the route reads a summary the worker already wrote.
+* **Boundary.** the route copies the members and the `@channel` of the sealed summary, and nothing
+  else of it (`ZK-016`).
+* **Verification.** 20 `verified`, a host test of the seal.
 
 ---
 
@@ -100,7 +114,8 @@ The user allowed notifications, and the browser subscribed under the key of the 
 **A message wakes devices, in steps.**
 
 1. The Sync worker sends a new message as a routed update. Its routing header names the members its
-   sealed summary names, or the channel (`PUSH-002`). Any other update travels unrouted.
+   sealed summary names, or the channel (`PUSH-002`, `PUSH-019`). Any other update travels
+   unrouted (`PUSH-020`).
 2. The relay stores and broadcasts the update. Then it hands the push worker one job, without
    waiting: a full queue drops the job (`PUSH-012`, `PUSH-016`).
 3. The worker reads each device of the other members, with the level each member set

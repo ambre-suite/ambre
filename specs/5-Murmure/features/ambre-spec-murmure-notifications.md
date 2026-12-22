@@ -53,17 +53,15 @@ The client subscribes its device and names who a message mentions. The relay's s
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-270` | `POST` | A message that mentions members MUST name them to the relay in its routing header, and a message that mentions the channel MUST say so. | this spec section 3; `ZK-016` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-274` | `POST` | Signing out MUST remove the push subscription of the device. | this spec section 3; `SETTINGS-014` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `MURMURE-914` | `FAIL` | Given a relay with push off, the client MUST NOT subscribe the device. | this spec section 3; `PUSH-006` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `MURMURE-915` | `FRAME` | An edit or a reaction MUST NOT reach the relay as a new message. | this spec section 3; `PUSH-013` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
-
+| `MURMURE-918` | `FAIL` | Given a relay with push off, the client MUST NOT subscribe the device. | this spec section 3; `PUSH-006` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `MURMURE-919` | `FRAME` | Signing out MUST NOT remove the push subscription of another device of the account. | this spec section 3; `PUSH-007` | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
 
 * **Budget.** none of its own: a notification reads a summary the client already opened.
 * **Boundary.** in an open tab the client decides from the sealed summary (`SYNC-113`), so the
   relay learns nothing. A push is the one path that tells the relay the levels and the members a
   message names, and `ZK-016` bounds it to those.
-* **Verification.** 8 `verified`, 9 `unimplemented`. Logic reads the news off the summaries, a host
+* **Verification.** 8 `verified`, 8 `unimplemented`. Logic reads the news off the summaries, a host
   test. The view decides which news notifies, and the page raises it: browser-tier tests. The levels
   and the client side of the push are not built.
 
@@ -102,8 +100,8 @@ A hidden tab gets no animation frame, so a timer runs the relay instead (`CANVAS
 **A push, in steps.**
 
 1. The Sync worker sends a new message as a routed update. Its header names the members the sealed
-   summary names, or the channel for an `@channel` (`MURMURE-270`). An edit or a reaction travels
-   unrouted (`MURMURE-915`).
+   summary names, or the channel for an `@channel` (`PUSH-019`). An edit or a reaction travels
+   unrouted (`PUSH-020`).
 2. The relay picks the devices to wake and posts each an empty push (`PUSH-014`).
 3. The service worker raises one notification at once, since a push that shows nothing is refused
    (`MURMURE-265`). It names no channel and no text: the push carries no payload (`MURMURE-266`).

@@ -914,3 +914,67 @@ fn an_update_body_keeps_the_bytes_of_the_old_layout() {
         );
     }
 }
+
+/// `PUSH-019`, `PUSH-020`: a frame whose summary says new content posts a
+/// message and carries who it names. An edit, a reaction or a frame with no
+/// summary posts none, so the relay wakes no device for it.
+#[test]
+fn only_new_content_posts_a_message_and_names_its_mentions() {
+    use ambre_core::activity::{ActivityKind, MentionScope};
+    use ambre_core::id::User;
+    let nonce = FixedBytes::<SessionNonce>::from_array([3; 16]);
+    let delta: Payload<ambre_core::DeltaBytes> = b"delta".to_vec().into();
+    let ada = Id::<User>::from_bytes([1; 16]);
+    let summary = |kind, mentions: Vec<Id<User>>, scope| ActivitySummary {
+        kind,
+        mentions,
+        mentions_all: scope,
+        anchor: None,
+        call: None,
+    };
+    let posting = |summary: Option<ActivitySummary>| {
+        update_body(&nonce, summary.as_ref(), &delta)
+            .expect("within bounds")
+            .posting()
+    };
+    assert_eq!(
+        posting(Some(summary(
+            ActivityKind::Content,
+            vec![ada, ada],
+            MentionScope::Named
+        ))),
+        Posting::Message(Some(PushRoute::Members(vec![ada])))
+    );
+    assert_eq!(
+        posting(Some(summary(
+            ActivityKind::Content,
+            vec![ada],
+            MentionScope::All
+        ))),
+        Posting::Message(Some(PushRoute::Channel))
+    );
+    assert_eq!(
+        posting(Some(summary(
+            ActivityKind::Content,
+            Vec::new(),
+            MentionScope::Named
+        ))),
+        Posting::Message(None)
+    );
+    for kind in [
+        ActivityKind::Edit,
+        ActivityKind::Reaction,
+        ActivityKind::Other,
+    ] {
+        assert_eq!(
+            posting(Some(summary(kind, vec![ada], MentionScope::All))),
+            Posting::Other,
+            "{kind:?}"
+        );
+    }
+    assert_eq!(posting(None), Posting::Other);
+    assert_eq!(
+        UpdateFrame::from_bytes(Vec::new()).posting(),
+        Posting::Other
+    );
+}
