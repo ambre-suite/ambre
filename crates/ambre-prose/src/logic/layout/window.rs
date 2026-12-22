@@ -85,6 +85,17 @@ impl Paginator {
         self.window_with(pages, shaped)
     }
 
+    /// The contexts the layout was shaped on. A print shapes the marker of
+    /// each list item on them, as the view shapes it on its own.
+    pub(crate) fn print_contexts(
+        &mut self,
+    ) -> (
+        &mut parley::FontContext,
+        &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
+    ) {
+        self.measurer.contexts()
+    }
+
     /// The text of each band that holds a field, shaped for each page of
     /// `pages` in the band's alignment (`PROSE-UI-047`). Its fields take the
     /// values of that page. A band of plain text draws its own run.
