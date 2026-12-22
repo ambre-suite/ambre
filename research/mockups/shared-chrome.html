@@ -445,6 +445,152 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .tip-l2{margin-top:4px;font-weight:400;font-size:12px;color:color-mix(in srgb,var(--bg) 72%,var(--ink))}
 @keyframes tipin{from{opacity:0;transform:translateY(var(--tip-dy,2px))}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.tip{animation:none}}
+/* Presenting a board (Toile): the Present split of the header, then the study below the rules. */
+.prsplit{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface)}
+.prsplit button{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.prsplit .prgo{padding:5px 10px;font-weight:600;border-radius:7px 0 0 7px}
+.prsplit .prchev{padding:5px 6px;border-left:1px solid var(--line);color:var(--muted);border-radius:0 7px 7px 0}
+.prsplit button:hover{background:var(--sunken)}
+.pr-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:320px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.pr-pop .it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left;font-size:13px;color:var(--ink)}
+.pr-pop .it:hover{background:var(--sunken)}
+.pr-pop .it svg{flex:none}
+.pr-pop .it .kbd{margin-left:auto;color:var(--faint);font-size:12px}
+.pr-pop hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.pr{display:grid;gap:18px}
+.pr .lead{color:var(--muted);font-size:13px;max-width:980px;margin:0 0 12px}
+.pr .controls{margin-bottom:12px}
+.pr-hint{font-size:12.5px;color:var(--muted);margin:10px 0 0;max-width:980px}
+.pr-hint .kbd,.pr-cols .kbd{font-family:var(--font-mono);font-size:11.5px;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--sunken);color:var(--ink)}
+.pr-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:1100px){.pr-cols{grid-template-columns:minmax(0,1fr)}}
+.pr-cols ol{margin:0;padding-left:20px}.pr-cols ol li{margin:8px 0}
+.pr-cols .rec{color:var(--ok);font-weight:600}
+.pr-stage{overflow-x:auto;border-radius:12px}
+/* the audience screen: a neutral letterbox, the slide fitted inside, nothing else */
+.pr-screen{position:relative;min-width:960px;height:560px;border-radius:12px;background:#0b0a09;overflow:hidden;display:grid;place-items:center;container-type:size;outline:none}
+.pr-screen:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+.pr-screen.idle{cursor:none}
+.pr-screen.white{background:#fff}
+.pr-fit{width:min(100cqw,calc(100cqh*16/9));aspect-ratio:16/9;position:relative}
+.pr-slide{position:absolute;inset:0;container-type:inline-size;background:#fbf9f5;color:#1f1b16;font-family:var(--font-content);overflow:hidden}
+.pr-slide.thumb{position:relative;inset:auto;width:100%;aspect-ratio:16/9;border-radius:4px}
+.pr-slide .t{position:absolute;left:6cqw;top:5cqw;font-size:4.2cqw;font-weight:700;letter-spacing:-.01em}
+.pr-slide .k{position:absolute;left:6cqw;top:10.6cqw;font-size:1.7cqw;color:#6f675c}
+.pr-slide .bar{position:absolute;left:6cqw;top:20cqw;width:9cqw;height:.7cqw;background:#b4530b;border-radius:1cqw}
+.pr-slide .big{position:absolute;left:6cqw;top:23cqw;font-size:6.4cqw;font-weight:700;line-height:1.05;letter-spacing:-.02em;max-width:80cqw}
+.pr-slide .sub{position:absolute;left:6cqw;top:40cqw;font-size:2.2cqw;color:#6f675c}
+.pr-slide .note{position:absolute;width:17cqw;height:15cqw;padding:1.4cqw;font-size:1.7cqw;line-height:1.3;box-shadow:0 .3cqw .8cqw #0002;border-radius:.4cqw}
+.pr-slide .box{position:absolute;top:24cqw;width:21cqw;height:11cqw;border:.3cqw solid #b4530b;border-radius:1.4cqw;display:grid;place-items:center;font-size:1.9cqw;font-weight:600;background:#fff}
+.pr-slide .arr{position:absolute;top:29.2cqw;height:.3cqw;width:6cqw;background:#b4530b}
+.pr-slide .arr::after{content:"";position:absolute;right:-.3cqw;top:-.9cqw;border:1cqw solid transparent;border-left:1.4cqw solid #b4530b;border-right:0}
+.pr-slide .card{position:absolute;top:19cqw;width:26cqw;height:24cqw;padding:2cqw;border-radius:1.4cqw;background:#fff;border:.2cqw solid #e3ddd3}
+.pr-slide .card b{display:block;font-size:5.4cqw;color:#b4530b;letter-spacing:-.02em}
+.pr-slide .card span{font-size:1.8cqw;color:#4a443c}
+.pr-slide ul{position:absolute;left:6cqw;top:17cqw;margin:0;padding:0;list-style:none;font-size:2.4cqw;line-height:1.9}
+.pr-slide li::before{content:"";display:inline-block;width:1.6cqw;height:1.6cqw;border:.25cqw solid #b4530b;border-radius:.4cqw;margin-right:1.6cqw;vertical-align:-.2cqw}
+.pr-slide li.done::before{background:#b4530b}
+@keyframes pr-in-f{from{opacity:0;transform:translateX(1.5%)}to{opacity:1;transform:none}}
+@keyframes pr-in-b{from{opacity:0;transform:translateX(-1.5%)}to{opacity:1;transform:none}}
+.pr-slide.in-f{animation:pr-in-f .38s cubic-bezier(.65,0,.35,1)}
+.pr-slide.in-b{animation:pr-in-b .38s cubic-bezier(.65,0,.35,1)}
+.pr-rm .pr-slide.in-f,.pr-rm .pr-slide.in-b{animation:none}
+@media (prefers-reduced-motion: reduce){.pr-slide.in-f,.pr-slide.in-b{animation:none}}
+/* the control bar: shown on a pointer move in the lower part of the screen, gone 2 s later */
+.pr-ctl{position:absolute;left:50%;bottom:22px;transform:translate(-50%,8px);display:flex;align-items:center;gap:2px;padding:5px;border-radius:12px;background:#1b1916e0;backdrop-filter:blur(10px);color:#f3efe8;box-shadow:0 8px 30px #0008;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.pr-ctl.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.pr-rm .pr-ctl{transition:none}
+.pr-ctl button{height:36px;min-width:36px;display:grid;place-items:center;border-radius:8px;color:inherit;padding:0 8px}
+.pr-ctl button:hover{background:#ffffff1f}
+.pr-ctl button[aria-pressed="true"]{background:#ec8a3c;color:#1d1206}
+.pr-ctl .cnt{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;padding:0 10px;min-width:64px}
+.pr-ctl .sep{width:1px;height:22px;background:#ffffff2a;margin:0 4px}
+.pr-ctl .live{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600}
+.pr-ctl .live i{width:8px;height:8px;border-radius:50%;background:#4fbf83;box-shadow:0 0 0 3px #4fbf8333}
+.pr-ctl .end{color:#ffb4a8}
+.pr-prog{position:absolute;left:0;bottom:0;height:3px;background:#ec8a3c;transition:width .3s;opacity:0}
+.pr-ctl.show~.pr-prog{opacity:1}
+.pr-chip{position:absolute;top:16px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:#1b1916e0;color:#f3efe8;font-size:12.5px;display:flex;gap:10px;align-items:center;transition:opacity .4s}
+.pr-chip button{color:#ec8a3c;font-weight:600}
+.pr-chip.gone{opacity:0}
+.pr-jump{position:absolute;top:16px;right:16px;padding:6px 10px;border-radius:8px;background:#1b1916e0;color:#f3efe8;font:600 14px var(--font-mono)}
+.pr-laser{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff3b2f;box-shadow:0 0 12px 4px #ff3b2f99;pointer-events:none}
+.pr-grid{position:absolute;inset:0;background:#0b0a09f2;padding:26px 34px;overflow:auto;color:#f3efe8}
+.pr-grid h3{margin:0 0 14px;font-size:14px;font-weight:600;color:#c9c0b2}
+.pr-grid .g{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.pr-grid button{text-align:left;color:inherit;font-size:12.5px}
+.pr-grid button .pr-slide{outline:2px solid transparent;outline-offset:3px}
+.pr-grid button.on .pr-slide{outline-color:#ec8a3c}
+.pr-grid button span{display:block;margin-top:8px;color:#c9c0b2}
+/* the presenter view: a window of its own, in the theme of the app */
+.pr-pv{min-width:960px;height:600px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);display:grid;grid-template-rows:48px minmax(0,1fr) 116px;overflow:hidden;color:var(--ink)}
+.pr-pv .top{display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.pr-pv .top .clock,.pr-pv .top .timer{font:600 15px var(--font-mono);font-variant-numeric:tabular-nums}
+.pr-pv .top .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);margin-right:-8px}
+.pr-pv .ib{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
+.pr-pv .ib:hover{background:var(--sunken);color:var(--ink)}
+.pr-pv .endb{margin-left:auto;padding:6px 12px;border-radius:8px;background:var(--danger);color:#fff;font-weight:600}
+.pr-pv .mid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding:16px;min-height:0}
+.pr-pv .cur{display:flex;flex-direction:column;gap:8px;min-height:0}
+.pr-pv .curbox{flex:1;min-height:0;container-type:size}
+.pr-pv .curbox .pr-fit{border-radius:6px;overflow:hidden;box-shadow:var(--shadow)}
+.pr-pv .cap{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.pr-pv .side{display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;min-height:0}
+.pr-pv .nxt{width:62%}
+.pr-pv .notes{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;overflow:auto;min-height:0;line-height:1.5}
+.pr-pv .notes .h{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.pr-pv .notes .h span{margin-right:auto}
+.pr-pv .strip{display:flex;gap:10px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line);overflow-x:auto}
+.pr-pv .strip button{flex:none;width:128px;font-size:11px;color:var(--muted);text-align:left}
+.pr-pv .strip button .pr-slide{outline:2px solid transparent;outline-offset:2px}
+.pr-pv .strip button.on .pr-slide{outline-color:var(--accent)}
+/* the editor: the Slides section of the context panel */
+.pr-ed{min-width:960px;height:560px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:48px 1fr;overflow:hidden}
+.pr-ed .top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid var(--line)}
+.pr-ed .top .dn{font-weight:600}
+.pr-ed .top .right{margin-left:auto}
+.pr-board{position:relative;background-color:var(--bg);background-image:radial-gradient(var(--line-strong) 1px,transparent 1px);background-size:20px 20px;overflow:hidden}
+.pr-frame{position:absolute;width:180px}
+.pr-frame .fl{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.pr-frame .num{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;display:grid;place-items:center}
+.pr-frame .num.off{background:var(--sunken);color:var(--faint);border:1px dashed var(--line-strong)}
+.pr-frame.sel .pr-slide{outline:2px solid var(--accent);outline-offset:2px}
+.pr-panel{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.pr-panel .ph{padding:12px 14px 10px;border-bottom:1px solid var(--line);font-weight:600}
+.pr-panel .ph small{display:block;font-weight:400;color:var(--faint);font-size:12px}
+.pr-panel .sb{padding:10px 12px;overflow:auto;min-height:0;flex:1}
+.pr-panel .sh{display:flex;align-items:center;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:4px 2px 8px}
+.pr-panel .sh button{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:var(--accent);font-size:12.5px}
+.pr-row{display:grid;grid-template-columns:14px 18px 72px 1fr 24px;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:13px;cursor:grab}
+.pr-row:hover{background:var(--sunken)}
+.pr-row.sel{background:var(--accent-soft)}
+.pr-row.drag{opacity:.4}
+.pr-row.over{box-shadow:0 -2px 0 var(--accent)}
+.pr-row .gr{color:var(--faint);font-size:12px;letter-spacing:-2px}
+.pr-row .n{font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.pr-row .x{color:var(--faint);border-radius:6px;height:24px;display:grid;place-items:center}
+.pr-row .x:hover{color:var(--danger);background:var(--surface)}
+.pr-add{display:flex;gap:8px;margin:8px 2px}
+.pr-add button{flex:1;padding:7px;border:1px dashed var(--line-strong);border-radius:8px;color:var(--muted);font-size:12.5px}
+.pr-add button:hover{color:var(--ink);border-style:solid}
+.pr-panel textarea{width:100%;min-height:92px;resize:vertical;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:13px/1.45 var(--font-ui)}
+.pr-follow{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--ink);font-size:12.5px}
+.pr-follow i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.pr-follow button{padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+/* the phone: the slide in landscape, and the phone as the presenter's remote */
+.pr-phones{display:flex;gap:28px;align-items:center;justify-content:center;min-width:960px;padding:10px 0}
+.pr-land{width:600px;height:290px;border:10px solid #1a1814;border-radius:40px;background:#000;position:relative;overflow:hidden;display:grid;place-items:center;container-type:size;touch-action:pan-y}
+.pr-land .pr-fit{width:min(100cqw,calc(100cqh*16/9))}
+.pr-port{width:300px;height:600px;border:10px solid #1a1814;border-radius:40px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;color:var(--ink)}
+.pr-port .os{height:30px}
+.pr-port .bd{padding:8px 14px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.pr-port .row2{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.pr-port .row2 b{font:600 15px var(--font-mono);color:var(--ink)}
+.pr-port .pn{flex:1;overflow:auto;font-size:15px;line-height:1.5;padding:10px 12px;background:var(--sunken);border-radius:10px}
+.pr-port .nav{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.pr-port .nav button{height:56px;border-radius:12px;background:var(--sunken);font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px}
+.pr-port .nav .nx{background:var(--accent);color:var(--accent-ink)}
+.pr-swipe{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:11.5px;color:#f3efe8;background:#1b1916c0;padding:4px 10px;border-radius:999px;white-space:nowrap}
 </style>
 
 <div class="wrap">
@@ -506,6 +652,67 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
         <li>No action exists on hover alone.</li>
         <li>On text, the context bar leaves cut, copy and paste to the system menu; on a cell or a shape, a long press opens the context menu as a bottom sheet.</li>
       </ul>
+    </div>
+  </section>
+  <section class="pr" id="present-study" aria-labelledby="pr-h">
+    <div class="card">
+      <h2 id="pr-h">Presenting a board (Toile)</h2>
+      <p class="lead">A slide is a frame, and the show is the order of the frames. <b>Present</b> in the header starts the show from the first slide; its arrow offers the presenter view, a start from the selected frame and the slide order. The show takes the whole screen: the slide fits inside a neutral letterbox, and nothing else is drawn. A pointer move near the bottom brings the control bar, which leaves 2 s after the pointer stops. Click the screen below, then try the keys of the table.</p>
+      <div class="controls" role="toolbar" aria-label="Presentation states">
+        <div class="ctl"><span class="ctl-label">State</span>
+          <div class="seg" id="pr-seg"><button data-v="order">Slide order</button><button data-v="stage">The show</button><button data-v="controls">Control bar</button><button data-v="grid">Slide grid</button><button data-v="blank">Black screen</button><button data-v="presenter">Presenter view</button><button data-v="follow">A co-editor follows</button><button data-v="phone">Phone</button></div></div>
+        <button class="switch" id="pr-rm" aria-pressed="false"><span class="knob"></span>Reduce motion</button>
+      </div>
+      <div class="pr-stage" id="pr-stage"></div>
+      <p class="pr-hint" id="pr-hint"></p>
+    </div>
+    <div class="pr-cols">
+      <div class="card">
+        <h2>Keys during the show</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Key</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><span class="kbd">F5</span> <span class="kbd">Shift+F5</span></td><td>start from the first slide; from the selected frame</td></tr>
+            <tr><td><span class="kbd">Alt+F5</span></td><td>start with the presenter view</td></tr>
+            <tr><td><span class="kbd">&rarr;</span> <span class="kbd">&darr;</span> <span class="kbd">Space</span> <span class="kbd">PageDown</span> <span class="kbd">Enter</span></td><td>next slide</td></tr>
+            <tr><td><span class="kbd">&larr;</span> <span class="kbd">&uarr;</span> <span class="kbd">PageUp</span> <span class="kbd">Backspace</span></td><td>previous slide</td></tr>
+            <tr><td><span class="kbd">Home</span> <span class="kbd">End</span></td><td>first slide; last slide</td></tr>
+            <tr><td>digits, then <span class="kbd">Enter</span></td><td>slide n</td></tr>
+            <tr><td><span class="kbd">G</span></td><td>slide grid; a click or <span class="kbd">Enter</span> jumps</td></tr>
+            <tr><td><span class="kbd">B</span> <span class="kbd">W</span></td><td>black screen; white screen; any key comes back</td></tr>
+            <tr><td><span class="kbd">L</span></td><td>laser pointer</td></tr>
+            <tr><td><span class="kbd">S</span></td><td>open the presenter view</td></tr>
+            <tr><td><span class="kbd">Esc</span></td><td>closes the grid or the blank screen, then ends the show. In true fullscreen the browser takes <span class="kbd">Esc</span> to leave fullscreen, and leaving fullscreen ends the show</td></tr>
+            <tr><td>phone</td><td>swipe left or right; a tap shows the control bar</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>What goes away, and why</h2>
+        <ul class="gone">
+          <li><s>The floating panel at the bottom right</s> (Prev, <code>k / n</code>, Next, Exit, Broadcast, Follow and the notes): it sits on the slide, so the audience reads the speaker notes. The control bar replaces it, and the notes move to the presenter view.</li>
+          <li><s>The board painted around the slide</s>: a neighbouring frame shows at the edges. The show clips the slide to its frame, as the PDF export does.</li>
+          <li><s>The wheel and the drag that pan and zoom the show</s>: one accidental scroll leaves the slide. The show has no camera of its own.</li>
+          <li><s>The Exit button as the only way out</s>: <span class="kbd">Esc</span> ends the show, and so does leaving fullscreen.</li>
+          <li><s>The Follow button inside the presenter panel</s>: a co-editor had to start a presentation to see it. A chip in the header of each co-editor offers it.</li>
+          <li><s>The Broadcast button</s>: a show on a shared board is followable while it runs, and a switch of the control bar stops it.</li>
+          <li><s>The floating deck panel with up and down buttons</s>: the slide order becomes a section of the context panel, with thumbnails and a drag. <span class="kbd">Alt+&uarr;</span> and <span class="kbd">Alt+&darr;</span> move a row by keyboard.</li>
+          <li><s>The notes editable only while presenting</s>: a selected frame shows its speaker notes in the context panel.</li>
+          <li><s>The entry on an empty deck, reading <code>0 / 0</code></s>: see question 1.</li>
+          <li><s>The focus flag</s>: no reader, and the mode it named cannot be asked for.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Open product questions</h2>
+        <ol>
+          <li><b>A board with frames and no slide order.</b> <span class="rec">(a)</span> show every frame in reading order, top to bottom then left to right, writing nothing; (b) refuse, and open the Slides section; (c) show the whole board as one slide.</li>
+          <li><b>Where the presenter view lives.</b> <span class="rec">(a)</span> its own window, where the first window shows the audience view and follows it through the follow path the board has today; (b) one window split in two, for a presenter who shares a tab in a call; (c) later, and the phone carries the notes first.</li>
+          <li><b>Who can follow.</b> <span class="rec">(a)</span> a show on a shared board is followable by default, with a switch in the control bar; (b) keep the explicit Broadcast opt-in.</li>
+          <li><b>The laser pointer.</b> <span class="rec">(a)</span> local only; (b) followers see it, carried by the presence cursor sample, which <code>ZK-005</code> seals.</li>
+          <li><b>The wheel during the show.</b> <span class="rec">(a)</span> it does nothing; (b) it steps the slides, as PowerPoint does. A trackpad's inertia skips slides.</li>
+        </ol>
+        <p style="font-size:12.5px;color:var(--muted)">Kept as is: a frame shared by two slides glides, the rest cross-fades, over the length the deck carries (<code>TOILE-FEAT-004</code>, <code>TOILE-FEAT-028</code>). Under reduced motion the change is a cut. Nothing new reaches the relay: the slide index of a follow still rides a sealed presence sample.</p>
+      </div>
     </div>
   </section>
 </div>
@@ -1039,6 +1246,7 @@ function desktop(){
       <button class="cmdk" data-act="palette" ${roleAttr("cat","Command palette")}>${ic("search")}Search for a command<kbd>Ctrl+K</kbd></button>
       <div class="right">
         <div class="peers" title="Also in the document: Bruno, Chloé"><span class="av" style="background:#2f6fd6">BR</span><span class="av" style="background:#2f8f5b">CH</span></div>
+        ${S.app==="toile"?`<span class="anchor prsplit" ${roleAttr("file","Present: a reach of Start presentation, whose home is the Ambre menu")}><button class="prgo" data-pr-go="stage" title="Present from the first slide (F5)">${ic("play")}Present</button><button class="prchev" data-pr-menu aria-haspopup="menu" aria-label="Presentation options">${ic("chev")}</button></span>`:""}
         <button class="share">${ic("share")}Share</button>
         <span class="anchor"><button class="me" data-menu="account" aria-haspopup="menu" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
       </div>
@@ -1106,6 +1314,7 @@ function phone(){
       <span class="docname">${limOpen()?"":S.docName[S.app]}</span>
       ${S.lim==="soon"?`<span class="sync soon">3 days</span>`:limRefused()?`<span class="sync bad">Not saved</span>`:""}
       ${S.sel||proseEditing||limOpen()?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
+      ${S.app==="toile"&&!S.sel&&!limOpen()?iconBtn("present","icobtn",'data-pr-go="phone"'):""}
       <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
     </div>
     <div class="pcontent">${limOpen()?goneCard():canvas(true)}${limToast()}${lpHint}${proseNote}
@@ -1393,4 +1602,228 @@ function flash(msg){const d=document.createElement("div");d.textContent=msg;d.se
 render();
 })();
 
+</script>
+<script>
+/* Presenting a board (Toile): a self-contained mock of the show, the presenter view, the slide order and the phone. */
+(function(){
+const I={
+ prev:"M15 6l-6 6 6 6",next:"M9 6l6 6-6 6",grid:"M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+ laser:"M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 9a3 3 0 1 0 .01 0",pv:"M3 4h18v12H3z M8 20h8 M12 16v4",
+ x:"M18 6 6 18 M6 6l12 12",play:"M7 4l13 8-13 8z",pause:"M7 4h4v16H7z M13 4h4v16h-4z",reset:"M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5",
+ fs:"M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",more:"M5 12h.01 M12 12h.01 M19 12h.01",minus:"M5 12h14",plus:"M12 5v14 M5 12h14",
+ chev:"M6 9l6 6 6-6",slides:"M3 5h18v11H3z M7 20h10"};
+const ic=(k,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+const NOTES=[
+ "Welcome everyone. Thank the team for the twelve interviews. Goal of the day: agree on the three moments that matter, and leave with owners.",
+ "Read the four notes aloud. Ask the room which one surprised them. Keep it under five minutes.",
+ "Recruiting took two weeks, not one: say why. The synthesis board is linked from this frame.",
+ "62% is the headline. Do not linger on the 2 days: it is the next slide's topic.",
+ "Assign an owner to each line before we leave. Next review: 28 January."];
+const SLIDES=[
+ {name:"Kick-off",html:`<div class="bar" style="top:16cqw"></div><div class="big" style="top:19cqw">Customer journey<br>workshop</div><div class="sub" style="top:36cqw">Kick-off &middot; 14 January 2027</div>`},
+ {name:"Discovery",html:`<div class="t">Discovery</div><div class="k">What we heard before the interviews</div>
+   ${[["#ffe58a","Sign-up asks for too much, too early",6],["#ffc2d4","Nobody reads the welcome email",28],["#c8efc0","Support answers in under 1 h",50],["#bfe0ff","Pricing page is the most visited",72]].map(([c,t,x],k)=>`<div class="note" style="left:${x}cqw;top:${20+(k%2)*3}cqw;background:${c};transform:rotate(${k%2?1.5:-1.5}deg)">${t}</div>`).join("")}`},
+ {name:"Interviews",html:`<div class="t">Interviews</div><div class="k">Twelve users, three steps</div>
+   <div class="box" style="left:6cqw">Recruit 12 users</div><div class="arr" style="left:28cqw"></div>
+   <div class="box" style="left:36cqw">45 min interview</div><div class="arr" style="left:58cqw"></div>
+   <div class="box" style="left:66cqw">Synthesis board</div>`},
+ {name:"Insights",html:`<div class="t">Insights</div><div class="k">Three numbers to remember</div>
+   ${[["62%","drop off at the second step of sign-up"],["3 of 12","found the pricing page by themselves"],["2 days","between sign-up and the first document"]].map(([b,s],k)=>`<div class="card" style="left:${6+k*30}cqw"><b>${b}</b><span>${s}</span></div>`).join("")}`},
+ {name:"Next steps",html:`<div class="t">Next steps</div><ul><li class="done">Share the synthesis board</li><li>Shorten sign-up to one step</li><li>Rewrite the welcome email</li><li>Review on 28 January</li></ul>`}];
+const P={view:"order",order:[0,1,2,3,4],sel:2,i:0,dir:"f",ctl:false,grid:false,blank:null,laser:false,live:true,digits:"",
+  timer:252,run:true,fs:17,follow:false,took:false,rm:false,menu:false};
+const N=()=>P.order.length;
+const slide=(k,cls="")=>`<div class="pr-slide ${cls}" aria-label="Slide: ${SLIDES[k].name}">${SLIDES[k].html}</div>`;
+const thumb=k=>slide(k,"thumb");
+const stage=document.getElementById("pr-stage"),hint=document.getElementById("pr-hint");
+const HINTS={
+ order:"The slide order is document data, so it lives in the context panel. With nothing selected the panel shows the board, and its Slides section lists the show: drag a row, or press Alt+Up and Alt+Down. A numbered badge marks each frame of the show on the board; a dashed one marks a frame left out. A selected row selects its frame and shows its speaker notes.",
+ stage:"The show at rest: the slide fitted in a neutral letterbox, no chrome and no cursor. Click the screen, then press the arrows, G, B, L or a digit and Enter. Move the pointer to the lower part of the screen to bring the control bar.",
+ controls:"The control bar: previous, the slide counter, next, the slide grid, the laser, the presenter view, the follow switch and the end. It shows while the pointer moves in the lower third, and leaves 2 s after it stops, unless the pointer rests on it. A thin progress line shows with it.",
+ grid:"G opens the slide grid over the show. The current slide carries the accent. A click or Enter jumps; Esc or G closes the grid.",
+ blank:"B blacks the screen, W whitens it, and any key comes back to the same slide. The audience sees nothing of the board or of the controls.",
+ presenter:"The presenter view opens in a window of its own, in the theme of the app. The current slide, the next one, the notes with their font size, the elapsed time with pause and reset, the clock and the slide strip. Its arrows drive the audience window.",
+ follow:"Bruno edits the same board while Alice presents. His header shows a chip naming her, and Follow puts him on her slide in the audience view. A key he presses takes control back, and the chip offers to follow again (TOILE-FEAT-082).",
+ phone:"On a phone the show turns the device to landscape: a swipe steps, a tap shows the control bar. In portrait, the same phone is the presenter's remote, with the notes, the next slide, the timer and two large buttons."};
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+const clock=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;};
+
+function ctlBar(){
+  return `<div class="pr-ctl${P.ctl||P.view==="controls"?" show":""}" role="toolbar" aria-label="Show controls">
+    <button data-pr="prev" title="Previous (Left)">${ic("prev")}</button>
+    <span class="cnt" aria-live="polite">${P.i+1} / ${N()}</span>
+    <button data-pr="next" title="Next (Right, Space)">${ic("next")}</button><span class="sep"></span>
+    <button data-pr="grid" title="Slide grid (G)" aria-pressed="${P.grid}">${ic("grid")}</button>
+    <button data-pr="laser" title="Laser pointer (L)" aria-pressed="${P.laser}">${ic("laser")}</button>
+    <button data-pr="pv" title="Presenter view (S)">${ic("pv")}</button><span class="sep"></span>
+    <button data-pr="live" title="Let co-editors follow this show" aria-pressed="false" class="live">${P.live?`<i></i>Live &middot; 2 following`:`Private`}</button><span class="sep"></span>
+    <button data-pr="end" class="end" title="End the show (Esc)">${ic("x")}</button>
+  </div><div class="pr-prog" style="width:${(P.i+1)/N()*100}%"></div>`;
+}
+function screen(){
+  const k=P.order[P.i];
+  const inner=P.blank?"":`<div class="pr-fit">${slide(k,P.dir?"in-"+P.dir:"")}</div>`;
+  const grid=P.grid?`<div class="pr-grid" role="dialog" aria-label="Slide grid"><h3>${N()} slides &middot; Esc closes</h3><div class="g">${P.order.map((s,j)=>`<button data-pr-go-to="${j}" class="${j===P.i?"on":""}">${thumb(s)}<span>${j+1}. ${SLIDES[s].name}</span></button>`).join("")}</div></div>`:"";
+  const chip=P.view==="follow"?(P.took?`<div class="pr-chip">You took control<button data-pr="refollow">Follow Alice again</button></div>`:`<div class="pr-chip" id="pr-fchip">Following Alice<button data-pr="unfollow">Stop</button></div>`):"";
+  return `<div class="pr-screen${P.blank==="w"?" white":""}${P.ctl?"":" idle"}" tabindex="0" id="pr-screen" aria-label="The show: slide ${P.i+1} of ${N()}">${inner}${grid}${chip}${P.digits?`<div class="pr-jump">Go to ${P.digits}</div>`:""}${P.blank?"":ctlBar()}</div>`;
+}
+function presenter(){
+  const k=P.order[P.i],n=P.order[P.i+1];
+  return `<div class="pr-pv" id="pr-pv" tabindex="0" aria-label="Presenter view">
+    <div class="top"><b>Customer journey workshop</b><span style="color:var(--muted)">Slide ${P.i+1} of ${N()}</span>
+      <span style="margin-left:24px" class="lbl">Elapsed</span><span class="timer">${fmt(P.timer)}</span>
+      <button class="ib" data-pr="run" title="${P.run?"Pause":"Resume"} the timer">${ic(P.run?"pause":"play",16)}</button><button class="ib" data-pr="reset" title="Reset the timer">${ic("reset",16)}</button>
+      <span style="margin-left:16px" class="lbl">Clock</span><span class="clock">${clock()}</span>
+      <button class="endb" data-pr="end">End show</button></div>
+    <div class="mid"><div class="cur"><span class="cap">Current &middot; ${SLIDES[k].name}</span><div class="curbox"><div class="pr-fit">${slide(k)}</div></div></div>
+      <div class="side"><div><span class="cap">Next</span><div class="nxt">${n===undefined?`<div class="pr-slide thumb" style="display:grid;place-items:center;background:#0b0a09;color:#c9c0b2;font-size:12px">End of the show</div>`:thumb(n)}</div></div>
+        <div class="notes"><div class="h"><span>Speaker notes</span><button class="ib" data-pr="fs-" title="Smaller text">${ic("minus",14)}</button><button class="ib" data-pr="fs+" title="Larger text">${ic("plus",14)}</button></div><div style="font-size:${P.fs}px">${NOTES[k]}</div></div></div></div>
+    <div class="strip">${P.order.map((s,j)=>`<button data-pr-go-to="${j}" class="${j===P.i?"on":""}">${thumb(s)}${j+1}. ${SLIDES[s].name}</button>`).join("")}</div></div>`;
+}
+const POS=[[40,40],[260,40],[480,40],[40,250],[260,250]];
+function order(){
+  const inShow=new Set(P.order);
+  const frames=SLIDES.map((s,k)=>{const j=P.order.indexOf(k);return `<div class="pr-frame${P.sel===k?" sel":""}" style="left:${POS[k][0]}px;top:${POS[k][1]}px" data-pr-sel="${k}"><div class="fl"><span class="num${j<0?" off":""}">${j<0?"&ndash;":j+1}</span>${s.name}</div>${thumb(k)}</div>`;}).join("");
+  const rows=P.order.map((k,j)=>`<div class="pr-row${P.sel===k?" sel":""}" draggable="true" data-pr-row="${j}" data-pr-sel="${k}" tabindex="0" aria-label="Slide ${j+1}: ${SLIDES[k].name}"><span class="gr">&#8942;&#8942;</span><span class="n">${j+1}</span>${thumb(k)}<span>${SLIDES[k].name}</span><button class="x" data-pr-drop="${j}" title="Leave out of the show">${ic("x",14)}</button></div>`).join("");
+  const out=SLIDES.map((s,k)=>k).filter(k=>!inShow.has(k));
+  return `<div class="pr-ed"><div class="top"><span class="dn">Customer journey workshop</span><span class="right"></span>
+      <span class="prsplit"><button class="prgo" data-pr-start="stage">${ic("play",16)}Present</button><button class="prchev" data-pr-menu2 aria-haspopup="menu" aria-label="Presentation options">${ic("chev",16)}</button></span></div>
+    <div class="pr-board">${frames}</div>
+    <aside class="pr-panel"><div class="ph">Board<small>Context panel &middot; no selection</small></div><div class="sb">
+      <div class="sh">Slides &middot; ${N()}<button data-pr="sortpos" title="Order the show by position on the board">Order by position</button></div>
+      ${rows}
+      <div class="pr-add">${out.length?out.map(k=>`<button data-pr-add="${k}">+ ${SLIDES[k].name}</button>`).join(""):`<button disabled>Every frame is in the show</button>`}</div>
+      <div class="sh" style="margin-top:14px">Speaker notes &middot; ${SLIDES[P.sel].name}</div>
+      <textarea aria-label="Speaker notes of ${SLIDES[P.sel].name}">${NOTES[P.sel]}</textarea>
+    </div></aside></div>`;
+}
+function follow(){
+  if(P.follow)return screen();
+  return `<div class="pr-ed" style="grid-template-columns:1fr"><div class="top"><span class="dn">Customer journey workshop</span><span style="color:var(--muted);font-size:12.5px">Bruno's screen</span><span class="right"></span>
+    <span class="pr-follow"><i></i>Alice is presenting &middot; slide ${P.i+1} of ${N()}<button data-pr="dofollow">Follow</button></span></div>
+    <div class="pr-board">${SLIDES.map((s,k)=>`<div class="pr-frame" style="left:${POS[k][0]+60}px;top:${POS[k][1]}px"><div class="fl"><span class="num">${P.order.indexOf(k)+1}</span>${s.name}</div>${thumb(k)}</div>`).join("")}</div></div>`;
+}
+function phone(){
+  const k=P.order[P.i],n=P.order[P.i+1];
+  return `<div class="pr-phones"><div class="pr-land" id="pr-land" aria-label="Phone, landscape: the show"><div class="pr-fit">${slide(k,P.dir?"in-"+P.dir:"")}</div><span class="pr-swipe">Swipe to step &middot; tap for the controls</span></div>
+    <div class="pr-port" aria-label="Phone, portrait: the presenter's remote"><div class="os"></div><div class="bd">
+      <div class="row2"><span>Slide ${P.i+1} of ${N()}</span><b>${fmt(P.timer)}</b></div>
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;align-items:end">${thumb(k)}<div><div style="font-size:11px;color:var(--muted)">Next</div>${n===undefined?"":thumb(n)}</div></div>
+      <div class="pn">${NOTES[k]}</div>
+      <div class="nav"><button data-pr="prev">${ic("prev")}Back</button><button class="nx" data-pr="next">Next${ic("next")}</button></div></div></div></div>`;
+}
+function render(focus){
+  document.querySelectorAll("#pr-seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===P.view)));
+  document.getElementById("pr-rm").setAttribute("aria-pressed",String(P.rm));
+  stage.classList.toggle("pr-rm",P.rm);
+  stage.innerHTML=P.view==="order"?order():P.view==="presenter"?presenter():P.view==="follow"?follow():P.view==="phone"?phone():screen();
+  hint.textContent=HINTS[P.view];
+  P.dir="";
+  if(focus){const f=stage.querySelector("#pr-screen,#pr-pv");if(f)f.focus({preventScroll:true});}
+  if(P.view==="follow"&&P.follow&&!P.took){setTimeout(()=>{const c=document.getElementById("pr-fchip");if(c)c.classList.add("gone");},2500);}
+}
+function go(j,by){
+  if(j<0||j>=N()||j===P.i)return;
+  P.dir=j>P.i?"f":"b";P.i=j;
+  if(by&&P.view==="follow"&&P.follow)P.took=true;
+  render(true);
+}
+function set(v){P.view=v;P.grid=v==="grid";P.blank=v==="blank"?"b":null;P.ctl=v==="controls";P.laser=false;P.digits="";
+  if(v!=="follow"){P.follow=false;P.took=false;}render(v!=="order");}
+document.getElementById("pr-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set(b.dataset.v);});
+document.getElementById("pr-rm").addEventListener("click",()=>{P.rm=!P.rm;render();});
+let hideT=null;
+function showCtl(){if(!P.ctl){P.ctl=true;const c=stage.querySelector(".pr-ctl");if(c){c.classList.add("show");stage.querySelector("#pr-screen")?.classList.remove("idle");}}
+  clearTimeout(hideT);hideT=setTimeout(()=>{if(P.view==="controls")return;if(stage.querySelector(".pr-ctl:hover"))return showCtl();P.ctl=false;
+    stage.querySelector(".pr-ctl")?.classList.remove("show");stage.querySelector("#pr-screen")?.classList.add("idle");},2000);}
+stage.addEventListener("pointermove",e=>{
+  const s=e.target.closest("#pr-screen");if(!s)return;const r=s.getBoundingClientRect();
+  if(P.laser){let d=s.querySelector(".pr-laser");if(!d){d=document.createElement("div");d.className="pr-laser";s.appendChild(d);}d.style.left=(e.clientX-r.left)+"px";d.style.top=(e.clientY-r.top)+"px";}
+  if(e.clientY-r.top>r.height*0.66)showCtl();
+});
+/* the phone: a horizontal swipe steps */
+let sx=null;
+stage.addEventListener("pointerdown",e=>{if(e.target.closest("#pr-land"))sx=e.clientX;});
+stage.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)go(P.i+(dx<0?1:-1),true);});
+stage.addEventListener("click",e=>{
+  const t=e.target;
+  const a=t.closest("[data-pr]");
+  const to=t.closest("[data-pr-go-to]");
+  if(to){P.grid=false;if(P.view==="grid")P.view="stage";const j=+to.dataset.prGoTo;if(j===P.i)render(true);else go(j,true);return;}
+  if(t.closest("[data-pr-start]")){set("stage");return;}
+  if(t.closest("[data-pr-menu2]")){flash2("The arrow opens the same menu as the header's Present: see the Toile header above.");return;}
+  const drop=t.closest("[data-pr-drop]");
+  if(drop){e.stopPropagation();P.order.splice(+drop.dataset.prDrop,1);P.i=Math.min(P.i,N()-1);render();return;}
+  const add=t.closest("[data-pr-add]");
+  if(add){P.order.push(+add.dataset.prAdd);render();return;}
+  const sel=t.closest("[data-pr-sel]");
+  if(sel&&!a){P.sel=+sel.dataset.prSel;render();return;}
+  if(!a){if(t.closest("#pr-screen")&&!P.ctl)showCtl();return;}
+  const v=a.dataset.pr;
+  if(v==="prev")go(P.i-1,true);else if(v==="next")go(P.i+1,true);
+  else if(v==="grid"){P.grid=!P.grid;render(true);}
+  else if(v==="laser"){P.laser=!P.laser;render(true);}
+  else if(v==="pv")set("presenter");
+  else if(v==="live"){P.live=!P.live;render(true);}
+  else if(v==="end")set("order");
+  else if(v==="run")P.run=!P.run,render();
+  else if(v==="reset")P.timer=0,render();
+  else if(v==="fs-")P.fs=Math.max(12,P.fs-2),render();
+  else if(v==="fs+")P.fs=Math.min(32,P.fs+2),render();
+  else if(v==="dofollow"){P.follow=true;P.took=false;render(true);}
+  else if(v==="unfollow"){P.follow=false;render();}
+  else if(v==="refollow"){P.took=false;P.dir="f";render(true);}
+  else if(v==="sortpos"){P.order.sort((x,y)=>POS[x][1]-POS[y][1]||POS[x][0]-POS[y][0]);render();}
+});
+function flash2(m){hint.textContent=m;}
+/* drag to reorder, and Alt+Up / Alt+Down on a focused row */
+let dragFrom=null;
+stage.addEventListener("dragstart",e=>{const r=e.target.closest?.("[data-pr-row]");if(!r)return;dragFrom=+r.dataset.prRow;r.classList.add("drag");e.dataTransfer.effectAllowed="move";});
+stage.addEventListener("dragover",e=>{const r=e.target.closest?.("[data-pr-row]");if(!r||dragFrom===null)return;e.preventDefault();stage.querySelectorAll(".pr-row.over").forEach(x=>x.classList.remove("over"));r.classList.add("over");});
+stage.addEventListener("drop",e=>{const r=e.target.closest?.("[data-pr-row]");if(!r||dragFrom===null)return;e.preventDefault();const to=+r.dataset.prRow;const [m]=P.order.splice(dragFrom,1);P.order.splice(to,0,m);dragFrom=null;render();});
+stage.addEventListener("dragend",()=>{dragFrom=null;stage.querySelectorAll(".pr-row").forEach(x=>x.classList.remove("drag","over"));});
+stage.addEventListener("keydown",e=>{
+  const row=e.target.closest?.("[data-pr-row]");
+  if(row&&e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();const j=+row.dataset.prRow,k=j+(e.key==="ArrowUp"?-1:1);
+    if(k<0||k>=N())return;[P.order[j],P.order[k]]=[P.order[k],P.order[j]];render();stage.querySelector(`[data-pr-row="${k}"]`)?.focus();return;}
+  if(!e.target.closest?.("#pr-screen,#pr-pv"))return;
+  const key=e.key;
+  if(P.blank){e.preventDefault();P.blank=null;if(P.view==="blank")P.view="stage";render(true);return;}
+  if(P.grid){
+    if(key==="Escape"||key==="g"||key==="G"){e.preventDefault();P.grid=false;if(P.view==="grid")P.view="stage";render(true);}
+    return;}
+  if(/^[0-9]$/.test(key)){e.preventDefault();P.digits+=key;render(true);return;}
+  if(key==="Enter"&&P.digits){e.preventDefault();const j=Math.min(Math.max(+P.digits,1),N())-1;P.digits="";if(j===P.i)render(true);else go(j,true);return;}
+  const map={ArrowRight:1,ArrowDown:1," ":1,PageDown:1,Enter:1,n:1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1,Backspace:-1,p:-1};
+  if(key in map){e.preventDefault();P.digits="";go(P.i+map[key],true);return;}
+  if(key==="Home"){e.preventDefault();go(0,true);return;}
+  if(key==="End"){e.preventDefault();go(N()-1,true);return;}
+  if(key==="g"||key==="G"){P.grid=true;render(true);return;}
+  if(key==="b"||key==="B"){P.blank="b";render(true);return;}
+  if(key==="w"||key==="W"){P.blank="w";render(true);return;}
+  if(key==="l"||key==="L"){P.laser=!P.laser;if(!P.laser)stage.querySelector(".pr-laser")?.remove();return;}
+  if(key==="s"||key==="S"){set("presenter");return;}
+  if(key==="Escape"){e.preventDefault();if(P.digits){P.digits="";render(true);return;}set("order");}
+});
+setInterval(()=>{if(P.run){P.timer++;if(P.view==="presenter"||P.view==="phone"){const t=stage.querySelector(".timer,.row2 b");if(t)t.textContent=fmt(P.timer);}}},1000);
+/* the Present split of the header in the shared mock above */
+function popHTML(){return `<div class="pr-pop" role="menu">
+  <button class="it" data-pr-h="stage">${ic("play",16)}Present from the first slide<span class="kbd">F5</span></button>
+  <button class="it" data-pr-h="stage-sel">${ic("play",16)}Present from the selected frame<span class="kbd">Shift+F5</span></button>
+  <button class="it" data-pr-h="presenter">${ic("pv",16)}Presenter view<span class="kbd">Alt+F5</span></button><hr>
+  <button class="it" data-pr-h="order">${ic("slides",16)}Slide order</button>
+  <button class="it" data-pr-h="live">${P.live?"&#10003;":"&nbsp;&nbsp;"}&nbsp;Let co-editors follow</button></div>`;}
+document.addEventListener("click",e=>{
+  const go2=e.target.closest?.("[data-pr-go]"),chev=e.target.closest?.("[data-pr-menu]"),h=e.target.closest?.("[data-pr-h]");
+  const open=document.querySelector("#mock .pr-pop");
+  if(h){e.stopPropagation();e.preventDefault();open?.remove();const v=h.dataset.prH;
+    if(v==="live"){P.live=!P.live;return;}
+    if(v==="stage-sel")P.i=Math.max(0,P.order.indexOf(P.sel));else if(v==="stage")P.i=0;
+    set(v==="stage-sel"?"stage":v);document.getElementById("present-study").scrollIntoView({behavior:P.rm?"auto":"smooth"});return;}
+  if(chev){e.stopPropagation();e.preventDefault();if(open){open.remove();return;}chev.parentElement.insertAdjacentHTML("beforeend",popHTML());return;}
+  if(go2){e.stopPropagation();e.preventDefault();P.i=0;set(go2.dataset.prGo==="phone"?"phone":"stage");document.getElementById("present-study").scrollIntoView({behavior:P.rm?"auto":"smooth"});return;}
+  if(open&&!e.target.closest(".pr-pop"))open.remove();
+},true);
+render();
+})();
 </script>

@@ -144,6 +144,7 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` Presenting a board reads as a slide show | MVP | the show today keeps the board around the slide, lays a panel with the speaker notes over it, takes no key and leaves by one button. Done when the show takes the whole screen with the slide clipped to its frame, a fading control bar and the keys of `research/mockups/shared-chrome.html` drive it, a co-editor can follow from the header, and each row bound to this story reads `verified` |
 
 ### Prose
 
