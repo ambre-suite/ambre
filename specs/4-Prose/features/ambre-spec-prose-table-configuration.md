@@ -67,7 +67,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-FEAT-390` | `POST` | Shift with an arrow at the edge of the text of a cell MUST grow the selection into the next cell, as a selection of cells. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::shift_with_an_arrow_past_a_cell_grows_a_selection_of_cells` | none | verified |
 | `PROSE-FEAT-391` | `POST` | Select row MUST select every cell of the rows the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
 | `PROSE-FEAT-392` | `POST` | Select column MUST select every cell of the columns the selection spans. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name` | none | verified |
-| `PROSE-FEAT-393` | `POST` | Select table, or a press on the handle a table shows at its top left corner while it holds the caret, MUST select the whole table. | this spec section 3, the selection | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-393` | `POST` | Select table, or a press on the handle a table shows at its top left corner while it holds the caret, MUST select the whole table. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::select_row_column_and_table_take_in_every_cell_they_name`; `ambre_prose::ui::table_handle::tests::the_handle_shows_while_the_table_holds_the_caret`; `ambre_prose::ui::table_handle::tests::a_press_on_the_handle_selects_the_whole_table` | none | verified |
 | `PROSE-FEAT-394` | `FRAME` | A selection of cells MUST NOT change the document. | this spec section 3, the selection | `ambre_prose::ui::cell_selection::tests::a_selection_of_cells_writes_nothing` | none | verified |
 
 ### 1.4 Format the selected cells
@@ -170,7 +170,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 75 `verified`, 4 `unimplemented`. Every gesture of section 3 is built as a
+* **Verification.** 76 `verified`, 3 `unimplemented`. Every gesture of section 3 is built as a
   command. The view holds and tints the selection of cells, and the panel, the bar, the menu and
   the size picker show the table. The two file formats are not.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.

@@ -62,6 +62,8 @@ pub mod slash;
 pub mod state;
 /// The figures the status bar shows.
 pub(crate) mod status;
+/// The handle at the top left corner of the table that holds the caret.
+pub(crate) mod table_handle;
 /// What a control of the table sections writes, and the command it asks for.
 pub mod table_picker;
 pub mod table_write;

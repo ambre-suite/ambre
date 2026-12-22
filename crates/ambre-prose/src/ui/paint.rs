@@ -426,6 +426,7 @@ impl ProseUiState {
                 Some((camera * Affine::translate((0.0, top.get()))).transform_rect_bbox(bar));
         }
         self.paint_picture_handles(surface, palette);
+        self.paint_table_handle(surface, palette);
         // Last, so a collaborator's caret never hides the text under it.
         for block in frame
             .blocks

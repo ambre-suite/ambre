@@ -225,7 +225,7 @@ impl PictureResize {
 impl ProseUiState {
     /// A canvas point on the column: document pixels from the page's left
     /// edge and from the top of the column.
-    fn column_point(&self, at: Point<Px<View>>) -> Point<Px<Doc>> {
+    pub(crate) fn column_point(&self, at: Point<Px<View>>) -> Point<Px<Doc>> {
         let scale = self.viewport.scale();
         Point::new(
             Px::<Doc>::new((at.x - self.column.left(&self.viewport)).get() / scale),
