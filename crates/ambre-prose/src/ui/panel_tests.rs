@@ -44,20 +44,26 @@ fn the_head_names_the_caret_and_its_paragraph_or_nothing_in_focus() {
 /// each kind, in order, and the two that start folded.
 #[test]
 fn each_kind_shows_its_sections_in_the_order_of_the_mockup() {
-    let text = [PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS];
+    let source = crate::ui::format_source::FORMAT_SOURCE;
+    let text = [PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, source];
     assert_eq!(PanelKind::Text.sections(), &text);
     assert_eq!(
-        PanelKind::Caret.sections()[..4],
+        PanelKind::Caret.sections()[..5],
         text,
         "a caret shows the text sections"
     );
+    assert!(PanelKind::Text.folds_first(source) && PanelKind::Caret.folds_first(source));
     assert_eq!(PanelKind::Caret.sections().last(), Some(&PAGE_AT_CARET));
     assert!(
         !PanelKind::Text.sections().contains(&PAGE)
             && !PanelKind::Text.sections().contains(&PAGE_AT_CARET),
         "a selection shows no page"
     );
-    assert_eq!(PanelKind::Page.sections(), &[PAGE, DEFAULT_STYLES]);
+    // The Styles section follows the default styles.
+    assert_eq!(
+        PanelKind::Page.sections(),
+        &[PAGE, DEFAULT_STYLES, crate::ui::style_list::STYLES]
+    );
     for kind in [
         PanelKind::Page,
         PanelKind::Caret,
@@ -280,7 +286,9 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
         .filter(|c| c.category.as_str() == "format")
     {
         assert!(
-            TEXT_COMMANDS.contains(&command.id) || ACTION_COMMANDS.contains(&command.id),
+            TEXT_COMMANDS.contains(&command.id)
+                || ACTION_COMMANDS.contains(&command.id)
+                || commands::STYLE_COMMANDS.contains(&command.id),
             "{:?} is in the panel",
             command.id
         );

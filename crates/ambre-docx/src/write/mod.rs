@@ -12,6 +12,8 @@ mod context;
 mod inlines;
 /// The package and its fixed parts.
 mod package;
+/// The list each numbered style names.
+mod style_lists;
 /// The styles and the numbering.
 pub(crate) mod styles;
 /// The section properties and the values the format spells.

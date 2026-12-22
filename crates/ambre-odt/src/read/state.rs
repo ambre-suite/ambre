@@ -65,6 +65,9 @@ pub(super) struct StyleDef {
     /// gives.
     pub(super) name: String,
     pub(super) parent: Option<String>,
+    /// The style of the paragraph after one of this style:
+    /// `style:next-style-name`.
+    pub(super) next: Option<String>,
     /// Whether the style sits among the automatic styles: a paragraph's own
     /// format, not a style the user named.
     pub(super) automatic: bool,

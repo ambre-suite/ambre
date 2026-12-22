@@ -10,8 +10,13 @@
 //
 // Shared, app-agnostic: an app pushes messages through the `Toasts` handle; the
 // `ToastHost` renders + auto-dismisses them. Written once for every Ambre app.
+//
+// A toast may carry one action, such as Undo. Its button sits in the tab order,
+// and the toast stays while the focus or the pointer is in it (`CHROME-652`,
+// `CHROME-653`).
 // ============================================================================
 
+use std::collections::HashSet;
 use std::time::Duration;
 
 use ambre_core::{Seq, SeqKind};
@@ -69,12 +74,25 @@ impl SeqKind for ToastId {
         ambre_core::StaticKey::new("ToastId");
 }
 
+/// The one action a toast offers, such as Undo: the words of its button and
+/// what a press runs. A press also dismisses the toast.
+#[derive(Clone)]
+pub struct ToastAction {
+    pub label: String,
+    pub run: Callback<()>,
+}
+
+/// How long a toast that offers an action stays: long enough to reach its
+/// button from the keyboard.
+const ACTION_DWELL: Duration = Duration::from_millis(10_000);
+
 #[derive(Clone)]
 struct Toast {
     id: Seq<ToastId>,
     message: String,
     kind: ToastKind,
     voice: ToastVoice,
+    action: Option<ToastAction>,
 }
 
 /// Shared toast store. Cheap to copy (just signals); created inside the Leptos
@@ -83,6 +101,10 @@ struct Toast {
 pub struct Toasts {
     items: RwSignal<Vec<Toast>>,
     next_id: RwSignal<Seq<ToastId>>,
+    /// The toasts that hold the focus or the pointer: their timers wait.
+    held: RwSignal<HashSet<Seq<ToastId>>>,
+    /// How long a toast that offers an action stays.
+    action_dwell: Duration,
 }
 
 impl Default for Toasts {
@@ -96,6 +118,18 @@ impl Toasts {
         Self {
             items: RwSignal::new(Vec::new()),
             next_id: RwSignal::new(Seq::ZERO),
+            held: RwSignal::new(HashSet::new()),
+            action_dwell: ACTION_DWELL,
+        }
+    }
+
+    /// The same store, whose action toasts stay `dwell`. A test waits less
+    /// than the ten seconds a person gets.
+    #[must_use]
+    pub fn with_action_dwell(self, dwell: Duration) -> Self {
+        Self {
+            action_dwell: dwell,
+            ..self
         }
     }
 
@@ -119,26 +153,74 @@ impl Toasts {
 
     /// Raise a toast under `voice` and schedule its auto-dismiss.
     pub fn raise(self, kind: ToastKind, voice: ToastVoice, message: impl Into<String>) {
+        self.add(kind, voice, message.into(), None);
+    }
+
+    /// Raise an announced toast that offers `action`, and schedule its
+    /// auto-dismiss (`CHROME-652`). It stays longer than a plain toast, and
+    /// while the focus or the pointer is in it (`CHROME-653`).
+    pub fn raise_with_action(
+        self,
+        kind: ToastKind,
+        message: impl Into<String>,
+        action: ToastAction,
+    ) {
+        self.add(kind, ToastVoice::Announced, message.into(), Some(action));
+    }
+
+    fn add(self, kind: ToastKind, voice: ToastVoice, message: String, action: Option<ToastAction>) {
         let id = self.next_id.get_untracked();
         self.next_id.set(id.next());
+        let dwell = if action.is_some() {
+            self.action_dwell
+        } else {
+            kind.dwell()
+        };
         self.items.update(|v| {
             v.push(Toast {
                 id,
-                message: message.into(),
+                message,
                 kind,
                 voice,
-            })
+                action,
+            });
         });
+        self.expire(id, dwell);
+    }
 
-        let items = self.items;
+    /// Dismiss toast `id` after `dwell`, unless it is held then: a held
+    /// toast waits one more dwell.
+    fn expire(self, id: Seq<ToastId>, dwell: Duration) {
         set_timeout(
-            move || items.update(|v| v.retain(|t| t.id != id)),
-            kind.dwell(),
+            move || {
+                let held = self.held.try_with_untracked(|h| h.contains(&id));
+                match held {
+                    Some(true) => self.expire(id, dwell),
+                    Some(false) => self.dismiss(id),
+                    None => {}
+                }
+            },
+            dwell,
         );
     }
 
     fn dismiss(self, id: Seq<ToastId>) {
-        self.items.update(|v| v.retain(|t| t.id != id));
+        self.held.try_update(|h| h.remove(&id));
+        self.items.try_update(|v| v.retain(|t| t.id != id));
+    }
+
+    /// Mark toast `id` held: its timer waits.
+    fn hold(self, id: Seq<ToastId>) {
+        self.held.update(|h| {
+            h.insert(id);
+        });
+    }
+
+    /// Let toast `id` go: its next timer dismisses it.
+    fn release(self, id: Seq<ToastId>) {
+        self.held.update(|h| {
+            h.remove(&id);
+        });
     }
 }
 
@@ -153,8 +235,24 @@ pub fn ToastHost(toasts: Toasts) -> impl IntoView {
                     class=format!("ambre-toast {}", toast.kind.class())
                     aria-hidden=(toast.voice == ToastVoice::Visual).then_some("true")
                     on:click=move |_| toasts.dismiss(toast.id)
+                    on:focusin=move |_| toasts.hold(toast.id)
+                    on:focusout=move |_| toasts.release(toast.id)
+                    on:pointerenter=move |_| toasts.hold(toast.id)
+                    on:pointerleave=move |_| toasts.release(toast.id)
                 >
-                    {toast.message.clone()}
+                    <span class="ambre-toast-message">{toast.message.clone()}</span>
+                    {toast.action.clone().map(|action| {
+                        let run = action.run;
+                        view! {
+                            <button
+                                type="button"
+                                class="ambre-toast-action"
+                                on:click=move |_| run.run(())
+                            >
+                                {action.label}
+                            </button>
+                        }
+                    })}
                 </div>
             </For>
         </div>

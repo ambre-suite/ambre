@@ -43,9 +43,10 @@
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 30 |  |
+| `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | partial | 82 |  |
 | `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | partial | 79 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**32 features: 23 implemented, 8 partial, 1 design-only. 1230 contract rows, 0 loose.**
+**33 features: 23 implemented, 9 partial, 1 design-only. 1312 contract rows, 0 loose.**

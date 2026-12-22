@@ -57,6 +57,9 @@ impl ChromeMirror {
         toile_chrome::notify_event(&self.toasts, ev);
         // Prose's conversion reports, the same way (`prose-import-export`).
         ambre_prose::chrome::notify_event(&self.toasts, ev);
+        // The notice of a deleted style, whose Undo writes through Prose's
+        // signals.
+        ambre_prose::chrome::offer_undo(&self.toasts, self.prose_signals, ev);
         // Murmure's root of a copy not reached, the same way.
         ambre_murmure::chrome::notify_event(&self.toasts, ev);
         // Each application fills its own panels from its own events

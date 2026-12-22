@@ -4280,6 +4280,23 @@ body {
     white-space: nowrap;
 }
 
+/* A field that takes its value from elsewhere, such as the parent of a
+   style: the name of the giver under the label, and the control in the
+   faint ink until the user sets it (`PROSE-STYLE-017`). */
+.ambre-kit-from {
+    display: block;
+    font-size: var(--font-xs);
+    color: var(--text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ambre-kit-field[data-inherited] > .ambre-kit-control {
+    opacity: 0.7;
+}
+.ambre-kit-field[data-inherited] > .ambre-kit-control:focus-within {
+    opacity: 1;
+}
+
 /* A row with no label starts in the control column, under the controls of
    the fields above it. A text button spans the whole section. */
 .ambre-kit-row {
@@ -6839,6 +6856,33 @@ body {
 .ambre-toast.warning { border-left-color: var(--warning); }
 .ambre-toast.error   { border-left-color: var(--error); }
 
+/* A toast that offers an action, such as Undo: the message, then a quiet
+   accent button at the end of the line (`CHROME-652`). */
+.ambre-toast:has(.ambre-toast-action) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+}
+.ambre-toast-message {
+    flex: 1;
+    min-width: 0;
+}
+.ambre-toast-action {
+    flex: none;
+    font: inherit;
+    font-weight: 600;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-4);
+    cursor: pointer;
+}
+.ambre-toast-action:hover,
+.ambre-toast-action:focus-visible {
+    background: var(--surface-2);
+}
+
 @keyframes ambre-toast-in {
     from {
         opacity: 0;
@@ -8474,7 +8518,7 @@ body {
 
 .ambre-sign-out:disabled {
     cursor: default;
-    opacity: 0.6;
+    opacity: 0.7;
 }
 
 /* -- Delete confirmation dialog ------------------------------------------- */
@@ -11466,6 +11510,54 @@ body {
 }
 
 .murmure-request-answers button[disabled] {
-    opacity: 0.6;
+    opacity: 0.7;
     cursor: default;
+}
+
+/* The Format source section of Prose
+   (`features/ambre-spec-prose-style-management.md section 3`): one row per
+   property, its value, the level that gives it, then the clear of a direct
+   row, an icon button of the frame. A direct level takes the accent; a style name is a quiet button that
+   opens the style. */
+.ambre-prose-source {
+    display: grid;
+    grid-template-columns: minmax(64px, auto) 1fr auto auto;
+    gap: 2px 8px;
+    align-items: center;
+    font-size: var(--font-small);
+}
+.ambre-prose-source-row {
+    display: contents;
+}
+.ambre-prose-source-row > span:first-child {
+    color: var(--text-dim);
+}
+.ambre-prose-source-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ambre-prose-source-level {
+    font: inherit;
+    font-size: var(--font-xs);
+    color: var(--text);
+    background: none;
+    border: 0;
+    padding: 0;
+    white-space: nowrap;
+    text-align: left;
+}
+button.ambre-prose-source-level {
+    cursor: pointer;
+    text-decoration: underline dotted var(--text-faint);
+}
+.ambre-prose-source-level[data-direct] {
+    color: var(--accent);
+    font-weight: 600;
+}
+.ambre-prose-style-error {
+    margin: 4px 0 0;
+    font-size: var(--font-xs);
+    color: var(--error);
 }

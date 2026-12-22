@@ -20,7 +20,10 @@ use ambre_core::Flag as _;
 /// file read in does, carries them in their place, with its defaults. Both
 /// carry the styles of the structures the writer draws. These are the marks
 /// of the notes and the comments, a link and the grid of a table.
-pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
+pub(super) fn styles(
+    document: &WordDocument,
+    lists: &crate::write::style_lists::StyleLists,
+) -> Payload<PartBytes> {
     if document.styles.is_empty() {
         return role_styles(document.default_paragraph.line);
     }
@@ -36,7 +39,7 @@ pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
         }
         if paragraph_default {
             xml.open("w:pPrDefault", &[]);
-            paragraph_properties(&mut xml, &document.default_paragraph);
+            paragraph_properties(&mut xml, &document.default_paragraph, None);
             xml.close("w:pPrDefault");
         }
         xml.close("w:docDefaults");
@@ -51,11 +54,14 @@ pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
         if let Some(parent) = &style.based_on {
             xml.empty("w:basedOn", &[("w:val", parent)]);
         }
+        if let Some(next) = &style.next {
+            xml.empty("w:next", &[("w:val", next)]);
+        }
         if let Some(linked) = &style.linked {
             xml.empty("w:link", &[("w:val", linked)]);
         }
         if style.kind == WordStyleKind::Paragraph {
-            paragraph_properties(&mut xml, &style.paragraph);
+            paragraph_properties(&mut xml, &style.paragraph, lists.get(&style.id).copied());
         }
         run_properties(&mut xml, &style.run, None);
         xml.close("w:style");
@@ -74,13 +80,23 @@ pub(super) fn styles(document: &WordDocument) -> Payload<PartBytes> {
 
 /// The `w:pPr` of a style or of the defaults, each property in the order of
 /// the schema. Nothing when the format sets nothing.
-fn paragraph_properties(xml: &mut XmlWriter, format: &ParagraphFormat) {
-    if *format == ParagraphFormat::default() {
+/// `list` is the list a numbered style names.
+fn paragraph_properties(
+    xml: &mut XmlWriter,
+    format: &ParagraphFormat,
+    list: Option<WordId<ListInstance>>,
+) {
+    if *format == ParagraphFormat::default() && list.is_none() {
         return;
     }
     xml.open("w:pPr", &[]);
     keeps(xml, format);
     widow_control(xml, format);
+    if let Some(list) = list {
+        xml.open("w:numPr", &[]);
+        xml.empty("w:numId", &[("w:val", &list.get().to_string())]);
+        xml.close("w:numPr");
+    }
     spacing_and_indent(xml, format);
     if let Some(align) = format.align {
         xml.empty("w:jc", &[("w:val", alignment_value(align))]);
@@ -198,6 +214,7 @@ pub(crate) fn role_styles(line: Option<crate::word_style::LineSpacing>) -> Paylo
             line: Some(line.unwrap_or(ROLE_LINE)),
             ..ParagraphFormat::default()
         },
+        None,
     );
     xml.close("w:pPrDefault");
     xml.close("w:docDefaults");

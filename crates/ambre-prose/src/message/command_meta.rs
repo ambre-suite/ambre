@@ -282,6 +282,26 @@ impl fmt::Debug for ProseCommand {
                 focus,
                 style,
             } => fields!("SetSelectionStyle", anchor, focus, style),
+            Self::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            } => fields!("CreateStyleFromSelection", anchor, focus, name, kind),
+            Self::EditStyle { style, edit } => fields!("EditStyle", style, edit),
+            Self::UpdateStyleToMatch { anchor, focus } => {
+                fields!("UpdateStyleToMatch", anchor, focus)
+            }
+            Self::RenameStyle { style, name } => fields!("RenameStyle", style, name),
+            Self::DeleteStyle { style } => fields!("DeleteStyle", style),
+            Self::RestoreStyle { style } => fields!("RestoreStyle", style),
+            Self::StopReadingStyle => fields!("StopReadingStyle"),
+            Self::ReadStyle { style } => fields!("ReadStyle", style),
+            Self::ClearSourceProperty {
+                anchor,
+                focus,
+                property,
+            } => fields!("ClearSourceProperty", anchor, focus, property),
             Self::IndentSelection {
                 anchor,
                 focus,
@@ -450,6 +470,15 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionKind { .. }
             | Self::SetSelectionList { .. }
             | Self::SetSelectionStyle { .. }
+            | Self::CreateStyleFromSelection { .. }
+            | Self::EditStyle { .. }
+            | Self::UpdateStyleToMatch { .. }
+            | Self::RenameStyle { .. }
+            | Self::DeleteStyle { .. }
+            | Self::RestoreStyle { .. }
+            | Self::ClearSourceProperty { .. }
+            | Self::ReadStyle { .. }
+            | Self::StopReadingStyle
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
@@ -506,6 +535,8 @@ impl ProseCommand {
                 | Self::ShowBlock { .. }
                 | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
+                | Self::ReadStyle { .. }
+                | Self::StopReadingStyle
                 | Self::FindStart { .. }
                 | Self::FindNext
                 | Self::FindPrev
@@ -593,6 +624,8 @@ impl ProseCommand {
             Self::SetImageCaption { .. } => "setting the picture's caption",
             Self::RetryImageLoad { .. } => "asking for the picture again",
             Self::CountWords => "counting the words",
+            Self::ReadStyle { .. } => "reading the style",
+            Self::ClearSourceProperty { .. } => "clearing the property",
             Self::ShowPages { .. } => "showing the pages",
             Self::ShowBlock { .. } => "showing the block",
             Self::FlowWidth { .. } => "reflowing the view",
@@ -614,6 +647,13 @@ impl ProseCommand {
             Self::SetSelectionKind { .. } => "setting the paragraph style",
             Self::SetSelectionList { .. } => "setting the list marker",
             Self::SetSelectionStyle { .. } => "setting a style of the document",
+            Self::CreateStyleFromSelection { .. } => "making a style of the selection",
+            Self::EditStyle { .. } => "editing the style",
+            Self::UpdateStyleToMatch { .. } => "updating the style to match the selection",
+            Self::RenameStyle { .. } => "renaming the style",
+            Self::DeleteStyle { .. } => "deleting the style",
+            Self::RestoreStyle { .. } => "restoring the style",
+            Self::StopReadingStyle => "closing the style",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",

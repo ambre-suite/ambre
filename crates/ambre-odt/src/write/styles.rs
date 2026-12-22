@@ -9,6 +9,8 @@ use ambre_docx::model::{
     WordStyleKind,
 };
 
+use crate::read::COLON;
+use crate::write::parts::HEADINGS;
 use crate::xml::XmlWriter;
 
 /// The kind and the marker of one level of a list, as its first paragraph
@@ -74,7 +76,10 @@ impl Styles {
         if *format == RunFormat::default() && style.is_none() {
             return None;
         }
-        let key = (format.clone(), style.map(str::to_owned));
+        let key = (
+            format.clone(),
+            style.map(|name| odf_name(name).into_owned()),
+        );
         let at = match self.texts.iter().position(|held| *held == key) {
             Some(at) => at,
             None => {
@@ -133,42 +138,7 @@ impl Styles {
             xml.close("style:style");
         }
         for (at, levels) in self.lists.iter().enumerate() {
-            let name = format!("L{}", at + 1);
-            xml.open("text:list-style", &[("style:name", &name)]);
-            for (level, held) in levels.iter().enumerate() {
-                let number = (level + 1).to_string();
-                // A list of no marker of its own draws the plain one
-                // (`ambre-spec-prose-import-export.md section 3`).
-                let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
-                let marker = held
-                    .and_then(|(_, marker)| marker)
-                    .unwrap_or(MarkerText::plain(kind));
-                let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
-                match kind {
-                    ListKind::Numbered(format) => {
-                        let (prefix, suffix) = (spelled(marker.before), spelled(marker.after));
-                        let mut attrs = vec![
-                            ("text:level", number.as_str()),
-                            ("style:num-format", number_format(format)),
-                        ];
-                        if !prefix.is_empty() {
-                            attrs.push(("style:num-prefix", &prefix));
-                        }
-                        if !suffix.is_empty() {
-                            attrs.push(("style:num-suffix", &suffix));
-                        }
-                        xml.empty("text:list-level-style-number", &attrs);
-                    }
-                    ListKind::Bullet => {
-                        let bullet = marker.before.unwrap_or('\u{2022}').to_string();
-                        xml.empty(
-                            "text:list-level-style-bullet",
-                            &[("text:level", &number), ("text:bullet-char", &bullet)],
-                        );
-                    }
-                }
-            }
-            xml.close("text:list-style");
+            list_style(&mut xml, &format!("L{}", at + 1), levels);
         }
         for (at, styles) in self.tables.iter().enumerate() {
             let table = format!("Table{}", at + 1);
@@ -259,6 +229,65 @@ impl Styles {
     }
 }
 
+/// One `text:list-style` under `name`, each level showing what `levels`
+/// holds, the plain bullet where it holds nothing.
+fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Option<MarkerText>)>]) {
+    xml.open("text:list-style", &[("style:name", name)]);
+    for (level, held) in levels.iter().enumerate() {
+        let number = (level + 1).to_string();
+        // A list of no marker of its own draws the plain one
+        // (`ambre-spec-prose-import-export.md section 3`).
+        let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
+        let marker = held
+            .and_then(|(_, marker)| marker)
+            .unwrap_or(MarkerText::plain(kind));
+        let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
+        match kind {
+            ListKind::Numbered(format) => {
+                let (prefix, suffix) = (spelled(marker.before), spelled(marker.after));
+                let mut attrs = vec![
+                    ("text:level", number.as_str()),
+                    ("style:num-format", number_format(format)),
+                ];
+                if !prefix.is_empty() {
+                    attrs.push(("style:num-prefix", &prefix));
+                }
+                if !suffix.is_empty() {
+                    attrs.push(("style:num-suffix", &suffix));
+                }
+                xml.empty("text:list-level-style-number", &attrs);
+            }
+            ListKind::Bullet => {
+                let bullet = marker.before.unwrap_or('\u{2022}').to_string();
+                xml.empty(
+                    "text:list-level-style-bullet",
+                    &[("text:level", &number), ("text:bullet-char", &bullet)],
+                );
+            }
+        }
+    }
+    xml.close("text:list-style");
+}
+
+/// The ODF name of the style a model names by `id`. A Word role id becomes
+/// the name OpenDocument gives that role. So a style in the place of a role
+/// replaces the writer's own. Any other id is its own name, with each colon
+/// spelled `_3a_`: a style name is an `NCName`, which holds no colon.
+pub(super) fn odf_name(id: &str) -> std::borrow::Cow<'_, str> {
+    let heading = id
+        .strip_prefix("Heading")
+        .and_then(|level| level.parse::<usize>().ok())
+        .and_then(|level| HEADINGS.get(level.checked_sub(1)?));
+    match (id, heading) {
+        (_, Some(name)) => std::borrow::Cow::Borrowed(name),
+        ("Normal", _) => std::borrow::Cow::Borrowed("Standard"),
+        ("Quote", _) => std::borrow::Cow::Borrowed("Quotations"),
+        ("SourceCode", _) => std::borrow::Cow::Borrowed("Preformatted_20_Text"),
+        _ if id.contains(':') => std::borrow::Cow::Owned(id.replace(':', COLON)),
+        _ => std::borrow::Cow::Borrowed(id),
+    }
+}
+
 /// The named styles of `document`, each with its parent, its paragraph
 /// fields and its run format, as `office:styles` holds them.
 pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
@@ -267,13 +296,32 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
             WordStyleKind::Paragraph => "paragraph",
             WordStyleKind::Character => "text",
         };
+        let name = odf_name(&style.id);
+        let parent = style.based_on.as_deref().map(odf_name);
+        let next = style.next.as_deref().map(odf_name);
         let mut attrs = vec![
-            ("style:name", style.id.as_str()),
+            ("style:name", name.as_ref()),
             ("style:display-name", style.name.as_str()),
             ("style:family", family),
         ];
-        if let Some(parent) = &style.based_on {
+        if let Some(parent) = &parent {
             attrs.push(("style:parent-style-name", parent));
+        }
+        if let Some(next) = &next {
+            attrs.push(("style:next-style-name", next));
+        }
+        let list = style.numbering.map(|kind| {
+            // The list style a numbered paragraph style names.
+            let name = format!("{}_numbering", style.id);
+            let mut levels = vec![None; 9];
+            if let Some(first) = levels.first_mut() {
+                *first = Some((kind, None));
+            }
+            list_style(xml, &name, &levels);
+            name
+        });
+        if let Some(list) = &list {
+            attrs.push(("style:list-style-name", list));
         }
         xml.open("style:style", &attrs);
         if style.kind == WordStyleKind::Paragraph {

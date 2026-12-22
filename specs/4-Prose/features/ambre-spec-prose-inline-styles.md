@@ -312,7 +312,8 @@ Which control sits where, and what the format bar shows for the current selectio
   resolves to for the reader who does not have it, only that measurement may then differ.
 * **No user writes the style store yet.** The import of a Word file fills it
   (`ambre-spec-prose-import-export.md`, `PROSE-IO-136`). No command creates, edits or deletes a
-  style. An OpenDocument text brings none of its styles: its reader keeps them on the model of
+  style: `features/ambre-spec-prose-style-management.md` rules each of
+  them. An OpenDocument text brings none of its styles: its reader keeps them on the model of
   Word, and maps none.
 * **Nothing rules on a link's target.** The link mark carries a string, and no rule constrains the
   scheme, the length or what happens on an empty one. Opening it is a click rule

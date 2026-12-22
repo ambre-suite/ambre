@@ -664,7 +664,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Paragraph style", "Text", "Paragraph", "Actions"].map(str::to_owned),
+        ["Style", "Text", "Paragraph", "Actions", "Format source"].map(str::to_owned),
         "a selection shows no page section"
     );
     assert_eq!(
@@ -971,7 +971,15 @@ async fn a_caret_shows_the_text_sections_then_a_folded_page() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Paragraph style", "Text", "Paragraph", "Actions", "Page"].map(str::to_owned)
+        [
+            "Style",
+            "Text",
+            "Paragraph",
+            "Actions",
+            "Format source",
+            "Page"
+        ]
+        .map(str::to_owned)
     );
     assert_eq!(folded(&root, panel::PAGE_AT_CARET), Some(true));
     assert_eq!(folded(&root, panel::ACTIONS), Some(true));
@@ -1048,7 +1056,7 @@ async fn with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles(
     assert_eq!(head_text(&root, ".ambre-ctx-subtitle"), "nothing in focus");
     assert_eq!(
         section_heads(&root),
-        ["Page", "Default styles"].map(str::to_owned)
+        ["Page", "Default styles", "Styles"].map(str::to_owned)
     );
     assert!(
         root.query_selector("[aria-label=\"Paper\"] .ambre-select-value")
@@ -1098,6 +1106,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1109,7 +1118,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Page", "Default styles"].map(str::to_owned)
+        ["Page", "Default styles", "Styles"].map(str::to_owned)
     );
     assert_eq!(folded(&root, panel::PAGE), Some(false));
     assert_eq!(folded(&root, panel::DEFAULT_STYLES), Some(false));
@@ -1140,7 +1149,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root).first().map(String::as_str),
-        Some("Paragraph style")
+        Some("Style")
     );
     root.remove();
 }
@@ -1291,6 +1300,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1324,6 +1334,7 @@ fn the_alignment_chords_take_the_key_from_the_browser() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1472,7 +1483,7 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     );
     // The paragraph style is one list in text (`PROSE-UI-331`).
     assert_eq!(
-        root.query_selector("[aria-label=\"Paragraph style\"] .ambre-select-value")
+        root.query_selector("[aria-label=\"Style\"] .ambre-select-value")
             .unwrap()
             .unwrap()
             .text_content()
@@ -1886,6 +1897,7 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1907,6 +1919,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };

@@ -616,7 +616,11 @@ impl ProseUiState {
             | ProseEvent::DocumentRefused { .. }
             | ProseEvent::Interop(_)
             | ProseEvent::UndoState { .. }
-            | ProseEvent::Error(_) => {}
+            | ProseEvent::Error(_)
+            // The chrome mirrors the values of a style, as the edit view
+            // alone reads them.
+            | ProseEvent::StyleValues(_)
+            | ProseEvent::StyleDeleted(_) => {}
         }
     }
 

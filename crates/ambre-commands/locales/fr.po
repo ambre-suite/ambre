@@ -103,6 +103,10 @@ msgstr ". Votre modification reste sur cet appareil jusqu'à ce que de l'espace 
 msgid "1"
 msgstr "1"
 
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "1 paragraph now takes its parent style."
+msgstr "1 paragraphe prend désormais le style parent."
+
 #: crates/ambre-prose/src/ui/panel.rs
 msgid "1.1"
 msgstr "1,1"
@@ -283,6 +287,10 @@ msgstr "Un espace n'a pas pu s'ouvrir : ses canaux à rejoindre manquent pour l
 msgid "A sticky note on the board"
 msgstr "Une note adhésive sur le tableau"
 
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "A style needs a name."
+msgstr "Un style a besoin d'un nom."
+
 #: crates/ambre-prose/src/ui/table_picker.rs
 msgid "A table needs a row and a column"
 msgstr "Un tableau demande une ligne et une colonne"
@@ -461,7 +469,7 @@ msgstr "Centrer verticalement"
 msgid "Align vertically"
 msgstr "Aligner verticalement"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Alignment"
 msgstr "Alignement"
 
@@ -585,6 +593,10 @@ msgstr "Autre caractère"
 #: crates/ambre-murmure/src/ui/call_controls.rs
 msgid "Another member shares the screen now"
 msgstr "Un autre membre partage maintenant l'écran"
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "Another style has this name."
+msgstr "Un autre style porte ce nom."
 
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Anywhere"
@@ -728,6 +740,10 @@ msgctxt "emoji"
 msgid "backhand index pointing up"
 msgstr "index pointant vers le haut"
 
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs crates/ambre-prose/src/ui/style_list.rs
+msgid "Based on"
+msgstr "Basé sur"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "beaming face with smiling eyes"
@@ -802,7 +818,7 @@ msgstr "Corps"
 msgid "Body font"
 msgstr "Police du corps"
 
-#: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Bold"
 msgstr "Gras"
 
@@ -887,6 +903,10 @@ msgstr "cœur brisé"
 msgctxt "emoji"
 msgid "bug"
 msgstr "insecte"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "built-in"
+msgstr "intégré"
 
 #: crates/ambre-prose/src/chrome/panel_markers.rs
 msgid "Bullet"
@@ -1022,6 +1042,10 @@ msgstr "cellules hors de la grille"
 msgid "Centre"
 msgstr "Centrer"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "centre"
+msgstr "centre"
+
 #: crates/ambre-prose/src/chrome/panel_table.rs
 msgctxt "panel_table"
 msgid "Centre"
@@ -1055,9 +1079,17 @@ msgstr "Canaux"
 msgid "Channels with unread messages"
 msgstr "Canaux avec des messages non lus"
 
-#: crates/ambre-prose/src/ui/status.rs
+#: crates/ambre-prose/src/chrome/panel_styles.rs
+msgid "Character"
+msgstr "Caractère"
+
+#: crates/ambre-prose/src/chrome/panel_styles.rs crates/ambre-prose/src/ui/status.rs
 msgid "character"
 msgstr "caractère"
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "character style"
+msgstr "style de caractère"
 
 #: crates/ambre-prose/src/ui/status.rs
 msgid "characters"
@@ -1121,6 +1153,10 @@ msgstr "Choisissez votre phrase de passe"
 msgctxt "emoji"
 msgid "clapping hands"
 msgstr "mains qui applaudissent"
+
+#: crates/ambre-prose/src/chrome/panel_format_source.rs
+msgid "Clear"
+msgstr "Effacer"
 
 #: crates/ambre-chrome/src/cell/model.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Clear borders"
@@ -1199,7 +1235,7 @@ msgstr "Suite bureautique collaborative, 100 % Rust, chiffrée de bout en bout.
 msgid "Collapse the panel"
 msgstr "Réduire le panneau"
 
-#: crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-toile/src/chrome/style/sections.rs
+#: crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Colour"
 msgstr "Couleur"
 
@@ -1567,6 +1603,10 @@ msgstr "Diminuer le retrait"
 msgid "Default"
 msgstr "Par défaut"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "default"
+msgstr "par défaut"
+
 #: crates/ambre-murmure/src/ui/call_devices.rs
 msgid "Default microphone"
 msgstr "Micro par défaut"
@@ -1607,6 +1647,10 @@ msgstr "Supprimer le message"
 msgid "Delete row"
 msgstr "Supprimer la ligne"
 
+#: crates/ambre-prose/src/ui/commands/table.rs
+msgid "Delete style"
+msgstr "Supprimer le style"
+
 #: crates/ambre-prose/src/ui/commands/cells.rs
 msgid "Delete table"
 msgstr "Supprimer le tableau"
@@ -1618,6 +1662,10 @@ msgstr "Supprimer ce message ?"
 #: crates/ambre-app/src/home/row.rs
 msgid "Delete..."
 msgstr "Supprimer..."
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "deleted"
+msgstr "supprimé"
 
 #: crates/ambre-app/src/limits.rs
 msgid "Deleted in "
@@ -1646,6 +1694,10 @@ msgstr "Les noms des appareils s'affichent une fois le micro autorisé"
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "diagonal border"
 msgstr "bordure diagonale"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Direct"
+msgstr "Direct"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -1688,6 +1740,10 @@ msgstr "Document"
 msgid "document"
 msgstr "document"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Document default"
+msgstr "Défaut du document"
+
 #: crates/ambre-app/src/shell/app_root/shell_header.rs
 msgid "Document name"
 msgstr "Nom du document"
@@ -1712,6 +1768,11 @@ msgstr "tête de chien"
 #: crates/ambre-app/src/account.rs
 msgid "Done"
 msgstr "Terminer"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgctxt "panel_style_edit"
+msgid "Done"
+msgstr "Terminé"
 
 #: crates/ambre-toile/src/chrome/style/board.rs
 msgid "Dots"
@@ -1808,6 +1869,10 @@ msgstr "Modification bloquée : {description}"
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "Edit message"
 msgstr "Modifier le message"
+
+#: crates/ambre-prose/src/ui/commands/table.rs
+msgid "Edit style"
+msgstr "Modifier le style"
 
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Edit the text"
@@ -2253,7 +2318,7 @@ msgctxt "emoji"
 msgid "fire"
 msgstr "feu"
 
-#: crates/ambre-prose/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs
 msgid "First line"
 msgstr "Première ligne"
 
@@ -2320,7 +2385,7 @@ msgstr "Suivre le présentateur"
 msgid "Followed threads"
 msgstr "Fils suivis"
 
-#: crates/ambre-chrome/src/font.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-chrome/src/font.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Font"
 msgstr "Police"
 
@@ -2352,9 +2417,13 @@ msgstr "Phrase de passe oubliée ? Utilisez vos mots de récupération"
 msgid "form control"
 msgstr "contrôle de formulaire"
 
-#: crates/ambre-chrome/src/format.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/range_bar.rs
+#: crates/ambre-chrome/src/format.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/range_bar.rs
 msgid "Format"
 msgstr "Format"
+
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_format_source.rs
+msgid "Format source"
+msgstr "Source du format"
 
 #: crates/ambre-chrome/src/context_panel.rs crates/ambre-prose/src/chrome/text_bar.rs
 msgid "Formatting"
@@ -2429,6 +2498,10 @@ msgstr "Figer jusqu'à cette ligne"
 msgid "French"
 msgstr "Français"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "from"
+msgstr "via"
+
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Frozen columns"
 msgstr "Colonnes figées"
@@ -2453,6 +2526,11 @@ msgstr "roue dentée"
 #: crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "General"
 msgstr "Standard"
+
+#: crates/ambre-prose/src/chrome/panel.rs
+msgctxt "panel"
+msgid "General"
+msgstr "Général"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -2709,7 +2787,7 @@ msgctxt "emoji"
 msgid "high voltage"
 msgstr "haute tension"
 
-#: crates/ambre-prose/src/ui/panel.rs
+#: crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
 msgid "Highlight"
 msgstr "Surlignage"
 
@@ -3000,7 +3078,7 @@ msgstr "Il ouvre "
 msgid "It opens your account on each new device. Nobody can reset it, Ambre included: your recovery words, shown next, are the only other way in."
 msgstr "Elle ouvre votre compte sur chaque nouvel appareil. Personne ne peut la réinitialiser, Ambre compris : vos mots de récupération, affichés ensuite, sont le seul autre moyen d'entrer."
 
-#: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Italic"
 msgstr "Italique"
 
@@ -3048,6 +3126,10 @@ msgstr "juin"
 msgid "just now"
 msgstr "à l'instant"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "justified"
+msgstr "justifié"
+
 #: crates/ambre-chrome/src/cell/model.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/commands/titles.rs
 msgid "Justify"
 msgstr "Justifier"
@@ -3055,6 +3137,14 @@ msgstr "Justifier"
 #: crates/ambre-murmure/src/chrome/dialogs.rs
 msgid "Keep"
 msgstr "Garder"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep together"
+msgstr "Lignes solidaires"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Keep with next"
+msgstr "Paragraphes solidaires"
 
 #: crates/ambre-app/src/limits.rs
 msgid "Kept until "
@@ -3130,6 +3220,10 @@ msgstr "Quitter..."
 msgid "Left"
 msgstr "Gauche"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "left"
+msgstr "gauche"
+
 #: crates/ambre-prose/src/chrome/panel_table.rs
 msgctxt "panel_table"
 msgid "Left"
@@ -3144,7 +3238,7 @@ msgstr "À gauche"
 msgid "Left border"
 msgstr "Bordure gauche"
 
-#: crates/ambre-prose/src/chrome/ruler.rs crates/ambre-prose/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/ruler.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
 msgid "Left indent"
 msgstr "Retrait gauche"
 
@@ -3205,7 +3299,7 @@ msgstr "Limites de cette instance"
 msgid "Line"
 msgstr "Ligne"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
 msgid "Line spacing"
 msgstr "Interligne"
 
@@ -3551,7 +3645,7 @@ msgstr "Couper le micro"
 msgid "Mute the channel"
 msgstr "Rendre le canal muet"
 
-#: crates/ambre-app/src/dev_login.rs crates/ambre-app/src/home/row.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-app/src/dev_login.rs crates/ambre-app/src/home/row.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-prose/src/chrome/panel_style_edit.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Name"
 msgstr "Nom"
 
@@ -3625,6 +3719,10 @@ msgstr "Nouvelle phrase de passe"
 msgid "New passphrase again"
 msgstr "Nouvelle phrase de passe, à nouveau"
 
+#: crates/ambre-prose/src/ui/commands/table.rs
+msgid "New style from selection"
+msgstr "Nouveau style à partir de la sélection"
+
 #: crates/ambre-prose/src/chrome/ruler.rs
 msgid "New tab stop"
 msgstr "Nouveau taquet"
@@ -3668,6 +3766,10 @@ msgstr "Page suivante de l'appel"
 #: crates/ambre-toile/src/chrome/presenter.rs
 msgid "Next slide"
 msgstr "Diapositive suivante"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs crates/ambre-prose/src/ui/style_list.rs
+msgid "Next style"
+msgstr "Style suivant"
 
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "Next: your recovery words."
@@ -3740,6 +3842,10 @@ msgstr "aucun chemin de migration depuis la version de schéma {from}"
 #: crates/ambre-prose/src/chrome/panel_markers.rs
 msgid "No numbering"
 msgstr "Aucune numérotation"
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "No paragraph used it."
+msgstr "Aucun paragraphe ne l’utilisait."
 
 #: crates/ambre-app/src/tofu.rs
 msgid "No provider has proven this address. Whoever set up the account first holds it, and may not be the person you mean. Compare the fingerprint with them before you invite."
@@ -3940,6 +4046,10 @@ msgstr "main qui fait OK"
 #: crates/ambre-app/src/doc_list.rs
 msgid "Older"
 msgstr "Plus ancien"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "on"
+msgstr "activé"
 
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "On each page"
@@ -4214,7 +4324,7 @@ msgctxt "emoji"
 msgid "paperclip"
 msgstr "trombone"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/a11y.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_styles.rs crates/ambre-prose/src/ui/a11y.rs
 msgid "Paragraph"
 msgstr "Paragraphe"
 
@@ -4233,6 +4343,14 @@ msgstr "mise en forme de paragraphe"
 #: crates/ambre-prose/src/chrome/format_bar.rs crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/panel.rs
 msgid "Paragraph style"
 msgstr "Style de paragraphe"
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "paragraph style"
+msgstr "style de paragraphe"
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "paragraphs now take its parent style."
+msgstr "paragraphes prennent désormais le style parent."
 
 #: crates/ambre-murmure/src/ui/commands/call.rs
 msgid "Participants"
@@ -4398,6 +4516,10 @@ msgstr "pizza"
 #: crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs
 msgid "Place"
 msgstr "Position"
+
+#: crates/ambre-prose/src/chrome/panel_format_source.rs
+msgid "Place the caret in text."
+msgstr "Placez le curseur dans le texte."
 
 #: crates/ambre-app/src/home/rail.rs crates/ambre-app/src/home/screen.rs
 msgid "Places"
@@ -4683,6 +4805,10 @@ msgstr "Retirer {shown}"
 msgid "Rename"
 msgstr "Renommer"
 
+#: crates/ambre-prose/src/ui/commands/table.rs
+msgid "Rename style"
+msgstr "Renommer le style"
+
 #: crates/ambre-toile/src/chrome/comments.rs crates/ambre-trame/src/chrome/comments.rs
 msgid "Reopen"
 msgstr "Rouvrir"
@@ -4722,6 +4848,10 @@ msgstr "Répondre…"
 #: crates/ambre-murmure/src/chrome/channel_list.rs
 msgid "Requests"
 msgstr "Demandes"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Reset to built-in"
+msgstr "Rétablir le style intégré"
 
 #: crates/ambre-prose/src/chrome/annotations.rs crates/ambre-toile/src/chrome/comments.rs crates/ambre-trame/src/chrome/comments.rs
 msgid "Resolve"
@@ -4764,6 +4894,10 @@ msgctxt "panel_table"
 msgid "Right"
 msgstr "À droite"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "right"
+msgstr "droite"
+
 #: crates/ambre-app/src/shell/settings_dialog.rs
 msgctxt "side"
 msgid "Right"
@@ -4773,7 +4907,7 @@ msgstr "À droite"
 msgid "Right border"
 msgstr "Bordure droite"
 
-#: crates/ambre-prose/src/chrome/ruler.rs
+#: crates/ambre-prose/src/chrome/ruler.rs crates/ambre-prose/src/ui/format_source.rs
 msgid "Right indent"
 msgstr "Retrait droit"
 
@@ -4864,6 +4998,10 @@ msgstr "lancer"
 msgctxt "emoji"
 msgid "saluting face"
 msgstr "visage qui fait le salut"
+
+#: crates/ambre-prose/src/chrome/panel_style_edit.rs
+msgid "Same style"
+msgstr "Même style"
 
 #: crates/ambre-prose/src/ui/panel_drop_cap.rs
 msgid "Sans serif"
@@ -5195,6 +5333,10 @@ msgstr "Afficher l'espace 8"
 msgid "Show space 9"
 msgstr "Afficher l'espace 9"
 
+#: crates/ambre-prose/src/ui/commands/table.rs
+msgid "Show the format source"
+msgstr "Afficher la source du format"
+
 #: crates/ambre-app/src/shell/prose_status.rs
 msgid "Show the formatting marks"
 msgstr "Afficher les marques de mise en forme"
@@ -5293,7 +5435,7 @@ msgstr "Déconnexion..."
 msgid "Signing you in..."
 msgstr "Connexion en cours..."
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-toile/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/ui/panel.rs
 msgid "Size"
 msgstr "Taille"
 
@@ -5457,6 +5599,14 @@ msgstr "Trier de Z à A"
 msgid "space"
 msgstr "espace"
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Space after"
+msgstr "Espace après"
+
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Space before"
+msgstr "Espace avant"
+
 #: crates/ambre-murmure/src/chrome/spaces.rs
 msgid "Spaces"
 msgstr "Espaces"
@@ -5564,6 +5714,10 @@ msgstr "Stockage utilisé"
 msgid "Storage: "
 msgstr "Stockage : "
 
+#: crates/ambre-prose/src/ui/format_source.rs
+msgid "Strike-through"
+msgstr "Barré"
+
 #: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Strikethrough"
 msgstr "Barré"
@@ -5580,13 +5734,25 @@ msgstr "Contour"
 msgid "Stroke width"
 msgstr "Épaisseur du contour"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-trame/src/chrome/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/panel_styles.rs crates/ambre-prose/src/ui/style_list.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-trame/src/chrome/panel.rs
 msgid "Style"
 msgstr "Style"
 
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "style"
 msgstr "style"
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "Style kind"
+msgstr "Type de style"
+
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "Style name"
+msgstr "Nom du style"
+
+#: crates/ambre-prose/src/chrome/panel.rs
+msgid "Styles"
+msgstr "Styles"
 
 #: crates/ambre-prose/src/message/interop.rs
 msgid "stylesheet or font"
@@ -6302,6 +6468,10 @@ msgstr "cette session n'a plus d'identifiant de ligne ou de colonne libre ; rou
 msgid "this session has no fresh sheet id; reopen the document to add a sheet"
 msgstr "cette session n'a plus d'identifiant de feuille libre ; rouvrez le document pour ajouter une feuille"
 
+#: crates/ambre-prose/src/ui/style_list.rs
+msgid "This style cannot take this name."
+msgstr "Ce style ne peut pas prendre ce nom."
+
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "This takes a second or two. The key is slow to derive on purpose, so a guess is slow too."
 msgstr "Cela prend une seconde ou deux. La clé est lente à dériver à dessein, et une tentative l'est donc aussi."
@@ -6475,7 +6645,7 @@ msgctxt "emoji"
 msgid "unamused face"
 msgstr "visage blasé"
 
-#: crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Underline"
 msgstr "Souligné"
 
@@ -6483,7 +6653,7 @@ msgstr "Souligné"
 msgid "underline"
 msgstr "souligné"
 
-#: crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/chrome/notify.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Undo"
 msgstr "Annuler"
 
@@ -6591,6 +6761,10 @@ msgstr "Jusqu'à cette colonne"
 #: crates/ambre-trame/src/chrome/panel.rs
 msgid "Up to this row"
 msgstr "Jusqu'à cette ligne"
+
+#: crates/ambre-prose/src/ui/commands/table.rs
+msgid "Update style to match selection"
+msgstr "Mettre à jour le style selon la sélection"
 
 #: crates/ambre-murmure/src/ui/composer/state.rs
 msgid "uploading"
@@ -6720,7 +6894,7 @@ msgstr "widget"
 msgid "widgets"
 msgstr "widgets"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/panel.rs
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-prose/src/ui/panel.rs
 msgid "Widows and orphans"
 msgstr "Veuves et orphelines"
 

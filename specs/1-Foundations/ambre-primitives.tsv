@@ -3717,6 +3717,7 @@ ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | ta
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | char_style_v4() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | list_marker_v5() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | table_look_v7() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-prose | src/logic/document/schema.rs | crate::logic::document::schema | style_life_v8() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview() | ret | Option<String>	free-text	the long form of a typed date, as the formula bar shows it to a reader
 ambre-trame | src/ui/locale.rs | crate::ui::locale | date_preview(typed) | param | &str	free-text	what a reader is typing in the formula bar
 ambre-trame | src/ui/locale.rs | crate::ui::locale | locale_notice() | ret | Option<String>	free-text	the notice the status bar shows a reader
@@ -5985,6 +5986,48 @@ ambre-app | src/call/share.rs | crate::call::share | down_by(height) | param | f
 ambre-app | src/call/share.rs | crate::call::share | down_by(width) | param | f64	foreign-api	the width a MediaTrackSettings reports, a double of the browser
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_HEIGHT | const | u32	foreign-api	the max height of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
 ambre-core | src/call.rs | crate::call | SCREEN_MAX_WIDTH | const | u32	foreign-api	the max width of a getDisplayMedia constraint, a pixel count the capture and the texture bound both read
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | NamedStyle::is_deleted() | ret | bool	generic	predicate result: whether the entry carries the deletion marker
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | is_style_mark() | ret | bool	generic	predicate result: whether a style may carry the mark
+ambre-prose | src/logic/styles.rs | crate::logic::styles | OwnSettings::is_empty() | ret | bool	generic	predicate result
+ambre-prose | src/logic/styles.rs | crate::logic::styles | closes_cycle() | ret | bool	generic	predicate result: whether a parent closes a cycle
+ambre-prose | src/logic/styles.rs | crate::logic::styles | display_name() | ret | String	free-text	the name a user gave a style, compared without case to refuse a taken one
+ambre-prose | src/logic/document/sheet.rs | crate::logic::document::sheet | has_own_list_kind() | ret | bool	generic	predicate result: whether a list item stores its own marker
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow.label | field | String	free-text	the name a user gave a style, as the list shows it
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | StyleRow::spoken() | ret | String	free-text	the words a screen reader says for a row
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | folded() | ret | String	free-text	a style name with no case, as the name check compares it
+ambre-prose | src/chrome/panel_styles.rs | crate::chrome::panel_styles | kind_tag() | ret | Option<String>	free-text	the tag a person reads at the end of the row of a character style
+ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | name_of() | ret | String	free-text	the name of a style a person reads in the head of the edit view
+ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | Pickable.label | field | String	free-text	the name of a style a person reads in a list of the edit view
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | style_label() | ret | String	free-text	the name of a style a person reads: a built-in label or a name a user typed
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | refusal_words() | ret | &'static str	free-text	the reason a person reads under the name field of a style
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | level_words() | ret | String	free-text	The words a level of the format source reads as, for the panel and the screen reader.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | points() | ret | String	free-text	A length in points as a row of the format source reads it.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | property_words() | ret | &'static str	free-text	The translated words a property of the format source reads as.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | spoken() | ret | String	free-text	The line a screen reader hears for a row of the format source.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | value_words() | ret | String	free-text	The words a value of the format source reads as.
+ambre-chrome | src/toast.rs | crate::toast | ToastAction.label | field | String	free-text	The translated words of the button of a toast action.
+ambre-chrome | src/toast.rs | crate::toast | Toasts::add(message) | param | String	free-text	text, label or user content
+ambre-chrome | src/toast.rs | crate::toast | Toasts::raise_with_action(message) | param | impl Into<String>	free-text	text, label or user content
+ambre-prose | src/ui/style_list.rs | crate::ui::style_list | deleted_notice() | ret | String	free-text	The translated words of the notice of a deleted style.
+ambre-chrome | src/kit.rs | crate::kit | Field(from) | param | Option<Signal<Option<String>>>	free-text	The name of what gives a field its value, shown under its label.
+ambre-prose | src/chrome/panel_style_edit.rs | crate::chrome::panel_style_edit | inherited() | ret | Signal<Option<String>>	free-text	The name of what gives a field of the edit view, as the field shows it.
+ambre-prose | src/ui/format_source.rs | crate::ui::format_source | inherited_from() | ret | Option<String>	free-text	The name of what gives a field of the edit view, as a person reads it.
+ambre-chrome | src/controls/kinds.rs | crate::controls::kinds | ChoiceLook::css_size() | ret | Option<String>	foreign-api	A CSS font-size value, which the DOM takes as a string.
+ambre-prose | src/chrome/panel_styles.rs | crate::chrome::panel_styles | face_of() | ret | Option<&'static str>	foreign-api	A CSS font-family stack, which the DOM takes as a string.
+ambre-docx | src/word_style.rs | crate::word_style | WordStyle.next | field | Option<String>	foreign-api	the style id of the next style, as the file spells it
+ambre-docx | src/read/state.rs | crate::read::state | StyleDef.next | field | Option<String>	foreign-api	the style id of the next style, as the file spells it, around its parse
+ambre-odt | src/read/state.rs | crate::read::state | StyleDef.next | field | Option<String>	foreign-api	the style name of the next style, as the file spells it, around its parse
+ambre-docx | src/read/styles.rs | crate::read::styles | word_styles(numbering) | param | &BTreeMap<String,[Option<ListLevel>;9]>	foreign-api	the numbering definitions keyed by the numId the file spells
+ambre-docx | src/write/style_lists.rs | crate::write::style_lists | StyleLists | alias | BTreeMap<String,WordId<ListInstance>>	foreign-api	the list of each numbered style, keyed by the style id the file spells
+ambre-docx | src/write/style_lists.rs | crate::write::style_lists | style_lists() | ret | (StyleLists,BTreeMap<WordId<ListInstance>,ListLevels>)	foreign-api	the list of each numbered style, keyed by the style id the file spells, and the levels of each list
+ambre-docx | src/write/styles.rs | crate::write::styles | styles(lists) | param | &crate::write::style_lists::StyleLists	foreign-api	the list of each numbered style, keyed by the style id the file spells
+ambre-odt | src/write/styles.rs | crate::write::styles | list_style(name) | param | &str	foreign-api	the style:name of a list style, as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | odf_name() | ret | std::borrow::Cow<'_,str>	foreign-api	the style:name of a style, as the file spells it
+ambre-odt | src/write/styles.rs | crate::write::styles | odf_name(id) | param | &str	foreign-api	the Word style id the model names a style by
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | file_id() | ret | Option<String>	foreign-api	the style id a file names a style by, as the format spells it
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | heading_number() | ret | &'static str	foreign-api	the digit of a heading level in a Word style id
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | role_id() | ret | String	foreign-api	the style id Word gives the style of a role
+ambre-prose | src/logic/interop/apply/export_styles.rs | crate::logic::interop::apply::export_styles | role_name() | ret | String	foreign-api	the name Word gives the style of a role
 ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::ALL | const | u64	generic	the four bits that name an edge of a cell, the mask every set of edges lies in
 ambre-core | src/cell.rs | crate::cell | <CellEdges as FlagsKind>::Repr | assoc | u64	newtype-inner	the integer a set of edges holds its four bits in, the inside of Flags
 ambre-core | src/cell.rs | crate::cell | BorderLine::css_word() | ret | &'static str	newtype-inner	the spelling of a fieldless enum that the stylesheet matches back, as the class of the preview of each border line
@@ -6224,3 +6267,6 @@ ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText.0 | fiel
 ambre-server | src/secrets/vapid.rs | crate::secrets::vapid | VapidText::new(text) | param | String	newtype-inner	the VAPID_PRIVATE_KEY text the newtype wraps
 ambre-server | src/ws/pubsub_hub.rs | crate::ws::pubsub_hub | ConnectionId::as_str() | ret | &str	newtype-inner	the key text, as a store command takes it
 ambre-app | src/host/prose/view_table.rs | crate::host::prose::view::table | ProseView::take_table_command() | ret | bool	generic	predicate result: whether the command moved the view and needs no other step
+ambre-odt | src/read/values.rs | crate::read::values | COLON | const | &str	foreign-api	the escape ODF spells a colon of a style name with
+ambre-odt | src/read/values.rs | crate::read::values | model_id() | ret | String	foreign-api	the Word style id the model names a style by
+ambre-odt | src/read/values.rs | crate::read::values | model_id(name) | param | &str	foreign-api	the style:name of a style, as the file spells it

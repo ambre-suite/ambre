@@ -727,9 +727,9 @@ fn the_styles_fixture_lands_its_custom_derived_and_redefined_styles() {
     assert_eq!(lede.kind, StyleKind::Paragraph);
     assert_eq!(lede.based_on, Some(id("BodyText")));
     // pandoc's `Normal` is the one the Word writer writes, so it reads as no
-    // style, and the body text rests on the body itself.
+    // style, and the body text rests on the body itself (`PROSE-STYLE-038`).
     let body = sheet.get(&id("BodyText")).expect("its parent lands");
-    assert_eq!(body.based_on, None);
+    assert_eq!(body.based_on, Some(id("body")));
     assert!(sheet.get(&id("Normal")).is_none());
     let heading = sheet
         .get(&id("Heading1"))

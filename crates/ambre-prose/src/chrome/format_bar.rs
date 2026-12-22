@@ -135,7 +135,12 @@ pub fn ProseFormatBar(
 /// (`PROSE-UI-290`).
 fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues) -> impl IntoView {
     use crate::ui::panel::{BAR_KINDS, KIND, TextValue, bar_kind, bar_style_words};
-    let styles = values.styles;
+    // The bar names paragraph styles alone: a character style formats a run.
+    let styles: Vec<_> = values
+        .styles
+        .into_iter()
+        .filter(|style| style.kind == crate::logic::document::sheet::StyleKind::Paragraph)
+        .collect();
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
@@ -370,6 +375,12 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "content-save" => icondata::LuSave,
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
+        "style-new" => icondata::LuPlus,
+        "style-update" => icondata::LuRefreshCw,
+        "style-rename" => icondata::LuPencil,
+        "style-edit" => icondata::LuSlidersHorizontal,
+        "style-source" => icondata::LuLayers,
+        "style-delete" => icondata::LuTrash2,
         _ => return None,
     })
 }

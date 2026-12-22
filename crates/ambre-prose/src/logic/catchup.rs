@@ -406,6 +406,24 @@ impl ProseState {
                     style,
                 }
             }
+            ProseCommand::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::CreateStyleFromSelection {
+                    anchor,
+                    focus,
+                    name,
+                    kind,
+                }
+            }
+            ProseCommand::UpdateStyleToMatch { anchor, focus } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::UpdateStyleToMatch { anchor, focus }
+            }
             ProseCommand::IndentSelection {
                 anchor,
                 focus,

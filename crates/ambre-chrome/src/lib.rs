@@ -114,11 +114,11 @@ pub use composed::ComposedName;
 pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
-    show_panel,
+    show_panel, show_section,
 };
 pub use controls::{
-    ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout, SegmentBar,
-    Select, Slider, Stepper,
+    ChoiceLook, ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout,
+    SegmentBar, Select, Slider, Stepper,
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
@@ -162,4 +162,4 @@ pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};
-pub use toast::{ToastHost, ToastKind, ToastVoice, Toasts};
+pub use toast::{ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};

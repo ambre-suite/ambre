@@ -621,9 +621,9 @@ fn a_tab_in_a_run_is_written_as_a_tab_element() {
     );
 }
 
-/// `PROSE-IO-132`, `PROSE-IO-133`: the styles of a file read back whole, with
-/// their parents, their links and the defaults. So does the style each
-/// paragraph and each run names.
+/// `PROSE-IO-132`, `PROSE-IO-133`, `PROSE-STYLE-033`: the styles of a file
+/// read back whole, with their parents, their next styles, their links and
+/// the defaults. So does the style each paragraph and each run names.
 #[test]
 fn a_document_with_its_own_styles_reads_back_whole() {
     use ambre_core::Redacted;
@@ -669,6 +669,8 @@ fn a_document_with_its_own_styles_reads_back_whole() {
     };
     let heading = WordStyle {
         based_on: Some("Normal".to_owned()),
+        // The paragraph after a heading takes the style of the body.
+        next: Some("Fancy".to_owned()),
         paragraph: ParagraphFormat {
             keep_next: Some(KeepNext::WithNext),
             space_before: Some(pt(12.0)),

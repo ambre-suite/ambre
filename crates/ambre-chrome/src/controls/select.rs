@@ -200,6 +200,10 @@ pub fn Select(
                     tabindex="-1"
                     data-reach=choice.reach.map(|r| r.marker())
                     style:font-family=choice.face
+                    style:font-size=choice.look.and_then(|l| l.css_size())
+                    style:font-weight=choice.look.map(|l| if l.weight == ambre_core::Weight::Bold { "700" } else { "400" })
+                    style:font-style=choice.look.map(|l| if l.slant == ambre_core::Slant::Italic { "italic" } else { "normal" })
+                    style:color=choice.look.and_then(|l| l.ink).map(|ink| ink.to_string())
                     aria-selected=move || Selected::from_bool(is()).aria()
                     on:mousedown=move |ev| ev.prevent_default()
                     on:click=move |_| pick(p)

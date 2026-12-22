@@ -59,7 +59,7 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, DocxError> {
     }
 
     let mut document = WordDocument {
-        styles: word_styles(&reader.styles),
+        styles: word_styles(&reader.styles, &reader.numbering),
         ..WordDocument::default()
     };
     // The writer gives a document with no style of its own the styles of
@@ -194,7 +194,10 @@ fn renamed_role(style: &WordStyle, own_styles: &[WordStyle]) -> bool {
 
 fn writer_role_styles() -> Result<(Vec<WordStyle>, (RunFormat, ParagraphFormat)), DocxError> {
     let root = xml::parse(&crate::write::styles::role_styles(None))?;
-    Ok((word_styles(&read_styles(&root)), read_defaults(&root)))
+    Ok((
+        word_styles(&read_styles(&root), &BTreeMap::new()),
+        read_defaults(&root),
+    ))
 }
 
 pub(super) fn parse_part(package: &mut Package<'_>, part: &PartName) -> Result<Element, DocxError> {

@@ -22,6 +22,9 @@ use crate::logic::layout::run::Flow;
 use crate::message::Words;
 use crate::ui::commands;
 
+/// The Format source section, which closes the panel and starts folded.
+const SOURCE: StaticKey<PanelSections> = crate::ui::format_source::FORMAT_SOURCE;
+
 pub use super::panel_drop_cap::{DROP_CAP_FONTS, DROP_CAP_PLACES, drop_cap_write};
 pub use crate::ui::panel_properties::{
     ALIGN, BODY_FONT, COLOUR, DROP_CAP, DROP_CAP_FONT, DROP_CAP_LINES, FONT, HEADING_FONT,
@@ -157,9 +160,16 @@ impl PanelKind {
     #[must_use]
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
-            Self::Page => &[PAGE, DEFAULT_STYLES],
-            Self::Caret => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, PAGE_AT_CARET],
-            Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS],
+            Self::Page => &[PAGE, DEFAULT_STYLES, crate::ui::style_list::STYLES],
+            Self::Caret => &[
+                PARAGRAPH_STYLE,
+                TEXT,
+                PARAGRAPH,
+                ACTIONS,
+                SOURCE,
+                PAGE_AT_CARET,
+            ],
+            Self::Text => &[PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, SOURCE],
             Self::CaretInCell => &[
                 PARAGRAPH_STYLE,
                 TEXT,
@@ -184,7 +194,7 @@ impl PanelKind {
     /// start folded (`PROSE-UI-472` to `PROSE-UI-474`).
     pub fn folds_first(self, section: StaticKey<PanelSections>) -> bool {
         let folded: &[StaticKey<PanelSections>] = match self {
-            Self::Page | Self::Caret | Self::Text => &[ACTIONS, PAGE_AT_CARET],
+            Self::Page | Self::Caret | Self::Text => &[ACTIONS, SOURCE, PAGE_AT_CARET],
             Self::CaretInCell => &[ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET],
             Self::Cells => &[TABLE, TEXT, PARAGRAPH],
             Self::Table => &[ROWS_COLS, TEXT, PARAGRAPH],
@@ -356,6 +366,42 @@ pub enum TextValue {
     Indent(crate::message::IndentStep),
     /// A default font of the document. It needs no selection.
     DefaultFont(crate::message::DefaultFont),
+    /// A style made of the selection, under a name, of one kind
+    /// (`PROSE-STYLE-043`).
+    NewStyle {
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+        kind: crate::logic::document::sheet::StyleKind,
+    },
+    /// The style of the first block of the selection takes what that block
+    /// sets over it (`PROSE-STYLE-057`).
+    UpdateStyle,
+    /// One field of a style, written or taken back. It needs no selection.
+    EditStyle {
+        style: crate::message::StyleId,
+        edit: crate::message::StyleEdit,
+    },
+    /// A new name for a style. It needs no selection.
+    RenameStyle {
+        style: crate::message::StyleId,
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+    },
+    /// A style marked deleted. It needs no selection.
+    DeleteStyle(crate::message::StyleId),
+    /// A deleted entry made live again. It needs no selection.
+    RestoreStyle(crate::message::StyleId),
+    /// The edit view closed, so a remote change no longer reads its style.
+    StopReadingStyle,
+    /// The character style the text of the selection takes, or `None` to
+    /// take it off.
+    CharacterStyle(Option<crate::message::StyleId>),
+    /// A write of a control of the edit view, into the style it edits.
+    InStyle(crate::message::StyleId, Box<TextValue>),
+    /// The clear of a direct row of the format source over the selection
+    /// (`PROSE-STYLE-075`).
+    ClearSource(crate::message::SourceProperty),
+    /// A read of the values of a style, which the edit view shows. It
+    /// writes nothing and needs no selection.
+    ReadStyle(crate::message::StyleId),
     /// The fields of the drop cap every paragraph of the selection takes
     /// (`PROSE-UI-449`).
     DropCap(crate::message::DropCapEdit),

@@ -118,10 +118,11 @@ fn a_document_from_a_newer_client_is_refused_and_changes_nothing() {
     );
 }
 
-/// The styled document as a version 1 build wrote it, frozen before the
-/// heading font raised the version (`PROSE-146`).
-const VERSION_1: &[u8] =
-    include_bytes!("../../../../../fixtures/frozen/prose/styled_document@v1-s1.ambre");
+/// The styled document as the oldest build the corpus keeps wrote it. The
+/// retention cap holds three frozen versions, so this one is version 5. It
+/// holds no heading font, no tab stop, no character style and no drop cap.
+const OLDEST: &[u8] =
+    include_bytes!("../../../../../fixtures/frozen/prose/styled_document@v1-s5.ambre");
 
 /// The same generator, run by this build.
 const CURRENT: &[u8] =
@@ -148,12 +149,12 @@ fn every_run(
         .collect()
 }
 
-/// A version 1 document opens under version 2. Every block resolves as
-/// this build resolves the same commands, so no heading moves to
-/// another font (`PROSE-146`).
+/// An older document opens under this version. Every block resolves as
+/// this build resolves the same commands, so no heading moves to another
+/// font (`PROSE-146`).
 #[test]
-fn a_version_1_document_opens_with_every_block_resolved_as_before() {
-    let old = opened(VERSION_1, 1);
+fn an_older_document_opens_with_every_block_resolved_as_before() {
+    let old = opened(OLDEST, 1);
     assert_eq!(old.schema_version(), SCHEMA_VERSION);
     assert_eq!(old.defaults().heading_font_family, None);
     let runs = every_run(&old);
@@ -171,12 +172,12 @@ fn a_version_1_document_opens_with_every_block_resolved_as_before() {
     }
 }
 
-/// Two peers open one version 1 document, and each migrates it and
-/// types. Both edits survive with equal version vectors, so the step
-/// wrote one set of operations, not two rivals (`SCHEMA-020`).
+/// Two peers open one older document, and each migrates it and types.
+/// Both edits survive with equal version vectors, so the step wrote one set
+/// of operations, not two rivals (`SCHEMA-020`).
 #[test]
-fn two_peers_migrating_a_version_1_document_keep_both_edits() {
-    let (mut alice, mut bob) = (opened(VERSION_1, 1), opened(VERSION_1, 2));
+fn two_peers_migrating_an_older_document_keep_both_edits() {
+    let (mut alice, mut bob) = (opened(OLDEST, 1), opened(OLDEST, 2));
     let first = alice.root_blocks()[0];
     assert_eq!(bob.root_blocks()[0], first);
     let write = |state: &mut ProseState, text: &str| {
@@ -232,7 +233,7 @@ fn bytes_the_crdt_engine_refuses_never_reach_the_version_check() {
 /// any block. Each tab so lays out at the default stops, as it did.
 #[test]
 fn an_older_document_opens_with_no_tab_stop_on_any_block() {
-    let old = opened(VERSION_1, 1);
+    let old = opened(OLDEST, 1);
     assert_eq!(old.schema_version(), SCHEMA_VERSION);
     let blocks = old.root_blocks();
     assert!(!blocks.is_empty());
@@ -246,7 +247,7 @@ fn an_older_document_opens_with_no_tab_stop_on_any_block() {
 /// alone, as it did.
 #[test]
 fn an_older_document_opens_with_no_character_style_on_any_run() {
-    let old = opened(VERSION_1, 1);
+    let old = opened(OLDEST, 1);
     assert_eq!(old.schema_version(), SCHEMA_VERSION);
     let blocks = old.root_blocks();
     assert!(!blocks.is_empty());
@@ -266,11 +267,42 @@ fn an_older_document_opens_with_no_character_style_on_any_run() {
 /// any block. Each first letter so draws as the text around it, as it did.
 #[test]
 fn an_older_document_opens_with_no_drop_cap_on_any_block() {
-    let old = opened(VERSION_1, 1);
+    let old = opened(OLDEST, 1);
     assert_eq!(old.schema_version(), SCHEMA_VERSION);
     let blocks = old.root_blocks();
     assert!(!blocks.is_empty());
     for id in blocks {
         assert_eq!(old.drop_cap_of(&id), None);
     }
+}
+
+/// `PROSE-STYLE-080`: a style a version 7 build wrote opens under this
+/// version live, with no next style and no numbering. A split so keeps the
+/// version 7 rule, and its paragraphs take no list.
+#[test]
+fn a_version_7_style_opens_live_with_no_next_style_and_no_numbering() {
+    let doc = LoroDoc::new();
+    let style = doc
+        .get_map(crate::logic::document::Root::Styles.as_str())
+        .insert_container("u:lead", loro::LoroMap::new())
+        .expect("a style");
+    style.insert("n", "Lead").expect("a name");
+    style.insert("p", "body").expect("a parent");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 7_i64)
+        .expect("stamp");
+    doc.commit();
+    let bytes = Payload::new(doc.export(ExportMode::Snapshot).expect("snapshot"));
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
+    state
+        .import_snapshot(&bytes)
+        .expect("a version 7 document opens");
+    assert_eq!(state.schema_version(), SCHEMA_VERSION);
+    let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
+    let lead = sheet
+        .get(&crate::message::StyleId::new("u:lead".to_owned()))
+        .expect("the style reads");
+    assert!(!lead.is_deleted());
+    assert_eq!(lead.next, None);
+    assert_eq!(lead.numbering, None);
 }

@@ -162,6 +162,14 @@ pub struct ProseSignals {
     /// caret leaves it closed; `Aa`, the properties of the document and
     /// Page setup... open it (`PROSE-UI-333`, `CHROME-459`).
     pub sheet: RwSignal<ambre_chrome::PhoneSheet>,
+    /// What the style controls of the panel show beside their list.
+    pub style_panel: RwSignal<crate::ui::style_list::StylePanel>,
+    /// A style command the palette invoked, until the panel resolves it
+    /// against its state (`PROSE-STYLE-023`).
+    pub style_ask: RwSignal<Option<StaticKey<Commands>>>,
+    /// The values of the style the edit view shows, as the Logic thread
+    /// last read them.
+    pub style_values: RwSignal<Option<crate::message::StyleShown>>,
 }
 
 /// What the local history holds, as the Logic thread last reported it. A
@@ -227,6 +235,9 @@ impl ProseSignals {
             pen_line: RwSignal::new(ambre_core::BorderLine::Solid),
             pen_colour: RwSignal::new(None),
             sheet: RwSignal::new(ambre_chrome::PhoneSheet::Closed),
+            style_panel: RwSignal::new(crate::ui::style_list::StylePanel::Closed),
+            style_ask: RwSignal::new(None),
+            style_values: RwSignal::new(None),
         }
     }
 
@@ -285,8 +296,9 @@ impl ProseSignals {
     }
 
     /// Take in the history's availability from a Prose
-    /// [`UndoState`](crate::message::ProseEvent::UndoState). Every other event
-    /// leaves it as it was (`UNDO-006`).
+    /// [`UndoState`](crate::message::ProseEvent::UndoState), and the values of
+    /// a style from [`StyleValues`](crate::message::ProseEvent::StyleValues).
+    /// Every other event leaves them as they were (`UNDO-006`).
     pub fn mirror_event<
         S: ambre_bus::Embed<crate::message::ProseEvent>,
         P: ambre_bus::ChannelPlane,
@@ -294,11 +306,17 @@ impl ProseSignals {
         &self,
         ev: &ambre_bus::UiEvent<S, P>,
     ) {
-        if let Some(crate::message::ProseEvent::UndoState { undo, redo }) = ev.viewport_event() {
-            self.history.set(History {
-                undo: *undo,
-                redo: *redo,
-            });
+        match ev.viewport_event() {
+            Some(crate::message::ProseEvent::UndoState { undo, redo }) => {
+                self.history.set(History {
+                    undo: *undo,
+                    redo: *redo,
+                });
+            }
+            Some(crate::message::ProseEvent::StyleValues(shown)) => {
+                self.style_values.set(Some(shown.as_ref().clone()));
+            }
+            _ => {}
         }
     }
 

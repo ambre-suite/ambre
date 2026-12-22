@@ -422,6 +422,45 @@ impl ProseState {
                 focus,
                 style,
             } => self.set_selection_style(anchor, focus, &style),
+            ProseCommand::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            } => self.create_style_from_selection(anchor, focus, &name, kind),
+            ProseCommand::EditStyle { style, edit } => {
+                let outcome = self.edit_style(&style, &edit);
+                self.with_style_values(outcome, &style)
+            }
+            ProseCommand::UpdateStyleToMatch { anchor, focus } => {
+                self.update_style_to_match(anchor, focus)
+            }
+            ProseCommand::RenameStyle { style, name } => {
+                let outcome = self.rename_style(&style, &name);
+                self.with_style_values(outcome, &style)
+            }
+            ProseCommand::ReadStyle { style } => {
+                let out = self.read_style(&style);
+                self.shown_style = super::styles::shown_in(&out);
+                out
+            }
+            ProseCommand::StopReadingStyle => {
+                self.shown_style = None;
+                ProseOutcome::nothing()
+            }
+            ProseCommand::ClearSourceProperty {
+                anchor,
+                focus,
+                property,
+            } => self.clear_source_property(anchor, focus, &property),
+            ProseCommand::DeleteStyle { style } => {
+                // The edit view of a style closes as it deletes it.
+                if self.shown_style.as_ref().is_some_and(|s| s.style == style) {
+                    self.shown_style = None;
+                }
+                self.delete_style(&style)
+            }
+            ProseCommand::RestoreStyle { style } => self.restore_style(&style),
             ProseCommand::IndentSelection {
                 anchor,
                 focus,

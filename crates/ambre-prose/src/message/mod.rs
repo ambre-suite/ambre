@@ -36,6 +36,10 @@ pub mod picture;
 mod presence;
 /// The refusals and errors a command answers with.
 mod refusal;
+/// The format source of the text at the caret.
+mod source;
+/// The values of the style commands.
+mod style;
 /// The vertical alignment and the border of a table cell.
 mod table;
 /// The heading numbers and the entries of a table of contents.
@@ -50,13 +54,13 @@ pub use annotation::{
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
 pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, stored_code_lang};
-pub use command::{ProseCommand, ProseImport, ProseInterop};
+pub use command::ProseCommand;
 pub use count::{Graphemes, Paragraphs, WordCount, Words};
 pub use event::{ChangeOrigin, ProseEvent, SharedLayout, TextEdit};
 pub use find::{FindMatch, FindOptions, FindRefusal, PatternKind};
 pub use interop::{
     ConversionReport, ExportFormat, ImportFormat, LiftedBlock, PdfExport, ProseConstruct,
-    ReviewExport, WordExport,
+    ProseImport, ProseInterop, ReviewExport, WordExport,
 };
 pub use mark::MarkValue;
 pub use paragraph::{
@@ -71,6 +75,8 @@ pub use picture::{
 };
 pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
 pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
+pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
+pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use table::{
     CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,
     MOST_TABLE_ROWS, MergeMode, TablePlace, VAlign,
@@ -78,7 +84,7 @@ pub use table::{
 pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
     ActiveMarks, DefaultFont, IndentStep, MarkAction, ParagraphKind, SelectionValues, StyleChoice,
-    TriState,
+    StyleLook, TriState,
 };
 // The kinds the intermediate form names live in its own crate, so the Office
 // module can link the form (`features/ambre-spec-prose-import-export.md`).

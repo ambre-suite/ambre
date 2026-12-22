@@ -3,6 +3,7 @@
 //! (`features/ambre-spec-prose-import-export.md`).
 
 use super::{DroppedElement, MarkdownFlavor, UnsupportedFeature};
+use ambre_core::{Authored, Instant};
 use std::fmt;
 
 /// The formats a file enters the editor in
@@ -492,4 +493,21 @@ impl ExportFormat {
             Self::Pdf(_) => "application/pdf",
         })
     }
+}
+
+/// The shared import and export command, over the formats Prose reads and
+/// writes (`INTEROP-001`).
+pub type ProseInterop = ambre_bus::interop::InteropRequest<ProseImport, ExportFormat>;
+
+/// A file to bring into the document, and the format to read it as.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProseImport {
+    pub format: ImportFormat,
+    pub data: ambre_core::Payload<ambre_client_core::FileBytes>,
+    /// When the user chose the file: the date a reply the file leaves
+    /// undated lands at.
+    pub now: Instant<Authored>,
+    /// The session's zone, which a date the file wrote as a wall time
+    /// alone is read in (`PROSE-IO-084`).
+    pub zone: ambre_prose_form::TimeZone,
 }

@@ -316,7 +316,7 @@ pick the sections:
 
 | State | Sections, in order | Rows |
 |---|---|---|
-| a selection of text | Paragraph style, Text, Paragraph, Actions folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
+| a selection of text | Paragraph style, Text, Paragraph, Actions folded, Format source folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
 | a caret, no selection | the same, then Page folded | `PROSE-UI-309`, `PROSE-UI-310` |
 | the caret in a suggestion | Suggestion, then the sections of the caret | `PROSE-UI-317` |
 | nothing in focus | Page, then Default styles, both open | `PROSE-UI-253`, `PROSE-UI-291` |
@@ -406,7 +406,7 @@ respecified here (`ambre-spec-chrome.md`).
 
 * **The context panel offers the built-in styles alone.** The list of the bar offers the styles of
   the document (`PROSE-UI-397`). The panel's list takes labels the build names, so a name a file
-  brought has no row there yet.
+  brought has no row there yet. `features/ambre-spec-prose-style-management.md` rules the list.
 * **No control opens a suggestion.** The comment of the creation bar opens a thread
   (`PROSE-UI-262`); a suggestion is still started by the mode alone
   (`features/ambre-spec-prose-track-changes.md section 6`).

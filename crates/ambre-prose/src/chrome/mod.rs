@@ -14,10 +14,18 @@ mod notify;
 mod panel;
 /// The choices of the drop cap field of the context panel.
 mod panel_drop_cap;
+/// The focus the context panel takes when it opens.
+mod panel_focus;
+/// The Format source section of the context panel.
+mod panel_format_source;
 /// The lengths the context panel's fields take, in centimetres or inches.
 mod panel_lengths;
 /// The marker menus of the lists row of the context panel.
 mod panel_markers;
+/// The edit view of a style in the context panel.
+mod panel_style_edit;
+/// The Style and the Styles sections of the context panel.
+mod panel_styles;
 /// The sections of a table in the context panel.
 mod panel_table;
 /// The phone text bar that rests on the on-screen keyboard.
@@ -25,7 +33,7 @@ mod text_bar;
 pub use cell_bar::{quick_entries, quick_focus};
 pub use handler::ProseHandler;
 pub use menu::{MenuSelection, cell_entries, context_entries};
-pub use notify::notify_event;
+pub use notify::{notify_event, offer_undo};
 pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;
 /// The signals the chrome and the shell share with the view.

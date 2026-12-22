@@ -636,9 +636,11 @@ fn measure_one(
         run,
         table,
         picture,
-        list: super::markers::ListMark::of(tree, id).map(|mark| super::markers::ListMark {
-            at: style.marker_at,
-            ..mark
+        list: super::markers::ListMark::of(tree, &defaults.styles, id).map(|mark| {
+            super::markers::ListMark {
+                at: style.marker_at,
+                ..mark
+            }
         }),
     }
 }

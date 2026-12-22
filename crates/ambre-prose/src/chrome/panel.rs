@@ -21,6 +21,7 @@ use leptos::prelude::*;
 use super::ProseSignals;
 use super::panel_lengths::{Centimetres, Inches};
 use super::panel_markers::{MarkerMenu, marker_menu};
+use super::panel_style_edit::Inheritable;
 use crate::logic::document::{Orientation, PageFormat};
 use crate::message::{Align, ParagraphStyle, TriState};
 use crate::message::{DefaultFont, IndentStep, ParagraphKind, SelectionValues};
@@ -39,7 +40,6 @@ pub(super) enum Pick {
     Orientation(Orientation),
     Align(Align),
     Spacing(Option<crate::message::LineHeight>),
-    Kind(Option<ParagraphKind>),
     Lone(crate::message::LoneLines),
     Place(crate::message::TablePlace),
     DropCap(crate::message::DropCapPlace),
@@ -84,7 +84,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     // page section, once the panel draws it (`PROSE-UI-324`).
     Effect::new(move |_| {
         if signals.page_setup.get() == PageSetup::Shown {
-            request_animation_frame(focus_page_first);
+            request_animation_frame(super::panel_focus::focus_page_first);
         }
     });
     let page = move || signals.page.get().unwrap_or_default();
@@ -185,18 +185,24 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
     // What the Logic thread read for this selection. While its answer is on
     // its way, what it read last (`PROSE-UI-409`). Before any answer, the
     // defaults (`PROSE-UI-258`).
-    let values = Memo::new(move |_| {
-        signals
+    // The edit view shows the values of its style in the same controls, and
+    // their writes go into that style.
+    let editing = super::panel_style_edit::editing(signals);
+    let active = super::panel_style_edit::active_marks(signals, editing);
+    let values = Memo::new(move |_| match editing.get() {
+        Some(_) => active
+            .with(|m| m.as_ref().map(|m| m.values.clone()))
+            .unwrap_or_default(),
+        None => signals
             .toolbar
-            .with(|bar| bar.values.clone().unwrap_or_default())
+            .with(|bar| bar.values.clone().unwrap_or_default()),
     });
-    let text_write = move |value: TextValue| signals.pick_text_write(value);
-    let paragraph = move |style: ParagraphStyle| text_write(TextValue::Paragraph(style));
-    let write_kind = move |pick: Pick| {
-        if let Pick::Kind(Some(kind)) = pick {
-            text_write(TextValue::Kind(kind));
-        }
+    let from = move |field| super::panel_style_edit::inherited(signals, editing, field);
+    let text_write = move |value: TextValue| match editing.get_untracked() {
+        Some(style) => signals.pick_text_write(TextValue::InStyle(style, Box::new(value))),
+        None => signals.pick_text_write(value),
     };
+    let paragraph = move |style: ParagraphStyle| text_write(TextValue::Paragraph(style));
     let command_buttons = move |ids: &'static [ambre_core::StaticKey<ambre_core::Commands>],
                                 labelled: Labelled| {
         ids.iter()
@@ -205,10 +211,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     let mark = crate::ui::commands::mark_key(id);
                     let pressed = mark.map(|key| {
                         Signal::derive(move || {
-                            match signals
-                                .toolbar
-                                .with(|bar| bar.active.as_ref().map(|m| state_of(m, key)))
-                            {
+                            match active.with(|m| m.as_ref().map(|m| state_of(m, key))) {
                                 Some(TriState::On) => Pressed::On,
                                 Some(TriState::Mixed) => Pressed::Mixed,
                                 _ => Pressed::Off,
@@ -218,7 +221,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     // The link and the comment open their field in the bar;
                     // every other id reaches the view.
                     let on_command = Callback::new(move |id| {
-                        if signals.open_prompt(id).is_none() {
+                        if let (Some(style), Some(key)) = (editing.get_untracked(), mark) {
+                            let shown = active
+                                .with_untracked(|m| m.as_ref().map(|m| state_of(m, key)))
+                                .unwrap_or(TriState::Off);
+                            let edit = crate::ui::style_list::mark_toggle_of(key, shown);
+                            signals.pick_text_write(TextValue::EditStyle { style, edit });
+                        } else if signals.open_prompt(id).is_none() {
                             signals.format.set(Some(id));
                         }
                     });
@@ -251,7 +260,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 .map(|own| own.unwrap_or_else(|| defaults().size))
         });
         view! {
-            <Field label=ambre_commands::tr!("Font")>
+            <Field label=ambre_commands::tr!("Font") from=from(Inheritable::Font)>
                 <FontField
                     property=prop(panel::FONT)
                     value=Signal::derive(move || {
@@ -263,7 +272,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     on_write=Callback::new(move |f| text_write(TextValue::Font(f)))
                 />
             </Field>
-            <Field label=ambre_commands::tr!("Size")>
+            <Field label=ambre_commands::tr!("Size") from=from(Inheritable::Size)>
                 <div class="ambre-prose-pair">
                     // The size names its unit, as the mockup's `11 pt`
                     // (`PROSE-UI-348`).
@@ -284,12 +293,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     </div>
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("Style")>
+            <Field label=ambre_commands::tr!("Style") from=from(Inheritable::Marks)>
                 {command_buttons(marks, Labelled::Icon)}
             </Field>
             // The swatches of the text colour, then the highlight as an icon
             // (`PROSE-UI-301`, `PROSE-UI-316`).
-            <Field label=ambre_commands::tr!("Colour")>
+            <Field label=ambre_commands::tr!("Colour") from=from(Inheritable::Colour)>
                 <div class="ambre-prose-chips">
                     <ColourField
                         property=prop(panel::COLOUR)
@@ -468,7 +477,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         view! {
             // One joined group, the chosen side on the soft accent
             // (`CHROME-495`).
-            <Field label=ambre_commands::tr!("Alignment")>
+            <Field label=ambre_commands::tr!("Alignment") from=from(Inheritable::Align)>
                 <div class="ambre-prose-align">
                     <Segmented
                         property=prop(panel::ALIGN)
@@ -498,7 +507,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     </JoinedGroup>
                 </div>
             </Field>
-            <Field label=ambre_commands::tr!("Line spacing")>
+            <Field label=ambre_commands::tr!("Line spacing") from=from(Inheritable::LineSpacing)>
                 <SelectField
                     property=prop(panel::LINE_SPACING)
                     choices=spacings
@@ -528,7 +537,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     })
                 />
             </Field>
-            <Field label=ambre_commands::tr!("Indents")>
+            <Field label=ambre_commands::tr!("Indents") from=from(Inheritable::Indents)>
                 <div class="ambre-prose-minis ambre-prose-minis-2">
                     {indent(panel::INDENT_LEFT, ambre_commands::tr!("Left"), |v| v.indent_left, |pt| ParagraphStyle { indent_left: Some(pt), ..ParagraphStyle::default() })}
                     {indent(panel::INDENT_FIRST, ambre_commands::tr!("First line"), |v| v.indent_first, |pt| ParagraphStyle { indent_first: Some(pt), ..ParagraphStyle::default() })}
@@ -592,30 +601,9 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
         .into_any()
     };
 
-    let kind_section = move || {
-        let kinds = panel::KINDS
-            .into_iter()
-            .map(|(kind, label)| Choice {
-                value: Pick::Kind(Some(kind)),
-                label: ambre_commands::shown(&label),
-                icon: None,
-            })
-            .collect::<Vec<_>>();
-        // The paragraph style is one list in text: the styles are named
-        // concepts with no icon (`PROSE-UI-331`, `CHROME-400`).
-        view! {
-            <SelectField
-                property=prop(panel::KIND)
-                choices=kinds
-                value=Signal::derive(move || match values.with(|v| v.kind) {
-                    Reading::Uniform(kind) => Reading::Uniform(Pick::Kind(panel::kind_chip(kind))),
-                    Reading::Mixed => Reading::Mixed,
-                })
-                on_write=Callback::new(write_kind)
-            />
-        }
-        .into_any()
-    };
+    let style_section = move || super::panel_styles::style_section(signals, values);
+    let styles_section = move || super::panel_styles::styles_section(signals, values);
+    super::panel_styles::answer_palette(signals, values);
 
     // The link, the comment and clearing the formatting, each a text action
     // that leads with its icon; the tooltip names the chord
@@ -706,8 +694,10 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             CaretSuggestion::Outside
         }
     });
+    let general_section = move || super::panel_style_edit::general_section(signals);
     let sections = Signal::derive(move || {
-        panel::sections(kind.get(), at_caret.get())
+        super::panel_style_edit::edit_sections(editing.get())
+            .unwrap_or_else(|| panel::sections(kind.get(), at_caret.get()))
             .into_iter()
             .filter_map(|key| {
                 Some(match key {
@@ -731,9 +721,21 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                     ),
                     k if k == panel::PARAGRAPH_STYLE => PanelSection::new(
                         k,
-                        ambre_commands::tr!("Paragraph style"),
+                        ambre_commands::tr!("Style"),
                         icondata::LuHeading,
-                        kind_section,
+                        style_section,
+                    ),
+                    k if k == crate::ui::style_list::GENERAL => PanelSection::new(
+                        k,
+                        ambre_commands::tr!(ctxt = "panel", "General"),
+                        icondata::LuSlidersHorizontal,
+                        general_section,
+                    ),
+                    k if k == crate::ui::style_list::STYLES => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Styles"),
+                        icondata::LuPalette,
+                        styles_section,
                     ),
                     k if k == panel::ACTIONS => PanelSection::new(
                         k,
@@ -746,6 +748,12 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                         ambre_commands::tr!("Default styles"),
                         icondata::LuALargeSmall,
                         defaults_section,
+                    ),
+                    k if k == crate::ui::format_source::FORMAT_SOURCE => PanelSection::new(
+                        k,
+                        ambre_commands::tr!("Format source"),
+                        icondata::LuLayers,
+                        move || super::panel_format_source::source_section(signals, values),
                     ),
                     k if k == panel::SUGGESTION => PanelSection::new(
                         k,
@@ -766,34 +774,18 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .collect::<Vec<_>>()
     });
     PanelContent {
-        title: Signal::derive(move || kind.get().title().to_owned()),
-        subtitle: Signal::derive(move || {
-            kind.get().subtitle(
+        title: Signal::derive(move || match editing.get() {
+            Some(_) => ambre_commands::tr!("Edit style").to_owned(),
+            None => kind.get().title().to_owned(),
+        }),
+        subtitle: Signal::derive(move || match editing.get() {
+            Some(style) => super::panel_style_edit::name_of(signals, &style),
+            None => kind.get().subtitle(
                 signals.selection_words.get(),
                 signals.caret.get(),
                 signals.table_focus.get(),
-            )
+            ),
         }),
         sections,
-    }
-}
-
-/// Move the keyboard focus to the first control of the page section
-/// (`PROSE-UI-324`). A panel that shows no page section takes no focus.
-fn focus_page_first() {
-    use leptos::wasm_bindgen::JsCast;
-    let first = web_sys::window()
-        .and_then(|w| w.document())
-        .and_then(|d| {
-            d.query_selector(&format!(
-                "[data-section=\"{}\"] .ambre-ctx-section-body button",
-                panel::PAGE.as_str()
-            ))
-            .ok()
-            .flatten()
-        })
-        .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
-    if let Some(first) = first {
-        let _ = first.focus();
     }
 }

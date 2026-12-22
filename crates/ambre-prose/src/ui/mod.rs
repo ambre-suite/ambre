@@ -32,6 +32,8 @@ pub(crate) mod draft;
 pub mod fling;
 /// The flow a narrow canvas reads, its lines broken to its width.
 pub mod flow;
+/// The words of the rows of the Format source section.
+pub mod format_source;
 /// The inline highlights a block paint carries.
 mod highlight;
 /// From a point on the canvas to a place in the text.
@@ -68,6 +70,8 @@ pub mod slash;
 pub mod state;
 /// The figures the status bar shows.
 pub(crate) mod status;
+/// The rows of the style list and of the Styles section.
+pub mod style_list;
 /// The handle at the top left corner of the table that holds the caret.
 pub(crate) mod table_handle;
 /// What a control of the table sections writes, and the command it asks for.

@@ -247,7 +247,10 @@ impl ProseState {
             }
         }
         let mut marks = fold.finish();
-        marks.values.styles = style_choices(&sheet);
+        marks.values.styles = super::style_list::style_choices(&sheet);
+        marks.values.looks = super::style_list::style_looks(&sheet, &defaults);
+        marks.values.matchable = self.matchable(anchor, focus);
+        marks.source = self.format_source(anchor, focus);
         (marks.values.used_inks, marks.values.used_highlights) = self.used_colours();
         (marks.values.used_bullets, marks.values.used_numberings) = self.used_markers();
         let mut outcome = ProseOutcome::nothing();
@@ -310,9 +313,10 @@ impl ProseState {
     ) {
         const ROW: usize = 5;
         let tree = document::blocks(&self.doc);
+        let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
         let (mut bullets, mut numberings) = (Vec::new(), Vec::new());
         for id in self.document_order() {
-            let Some(style) = document::list_style_of(&tree, &id) else {
+            let Some(style) = document::sheet::list_style_resolved(&tree, &sheet, &id) else {
                 continue;
             };
             let marker = document::read_paragraph_style(&tree, &id)
@@ -506,24 +510,6 @@ impl ProseState {
     }
 }
 
-/// The paragraph styles of `sheet`, as the paragraph style list offers
-/// them: each under its name, or its id when it has none (`PROSE-UI-397`).
-fn style_choices(sheet: &document::sheet::StyleSheet) -> Vec<crate::message::StyleChoice> {
-    sheet
-        .iter()
-        .filter(|(_, style)| style.kind == document::sheet::StyleKind::Paragraph)
-        .map(|(id, style)| crate::message::StyleChoice {
-            id: id.clone(),
-            name: ambre_core::Redacted::new(
-                style
-                    .name
-                    .as_ref()
-                    .map_or_else(|| id.as_str().to_owned(), |name| name.as_str().to_owned()),
-            ),
-        })
-        .collect()
-}
-
 /// The seven on-or-off keys of the format bar and the context panel, in the
 /// order of [`ActiveMarks`].
 const BAR_KEYS: [MarkRoot; 7] = [
@@ -603,6 +589,8 @@ impl ValueFold {
             },
             named: self.named.reading(None),
             styles: Vec::new(),
+            looks: Vec::new(),
+            matchable: empty.matchable,
             used_inks: Vec::new(),
             used_highlights: Vec::new(),
             list_marker: self.list_marker.reading(None),
@@ -651,7 +639,7 @@ impl KeySeen {
 
 /// What the selected runs carry, run by run.
 #[derive(Default)]
-struct MarkFold {
+pub(super) struct MarkFold {
     /// Per bar key: whether the runs carry it.
     seen: [KeySeen; 7],
     /// The link every run carries so far: `None` before the first run, and
@@ -664,7 +652,7 @@ struct MarkFold {
 impl MarkFold {
     /// Take in one block of the selection: its paragraph properties and
     /// its kind.
-    fn take_block(
+    pub(super) fn take_block(
         &mut self,
         paragraph: &crate::message::ParagraphStyle,
         lone_lines: crate::message::LoneLines,
@@ -691,7 +679,7 @@ impl MarkFold {
         v.drop_cap = std::mem::take(&mut v.drop_cap).with(cap);
     }
 
-    fn take(&mut self, marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>) {
+    pub(super) fn take(&mut self, marks: &BTreeMap<MarkKey, Opaque<StoredMarkValues>>) {
         let get = |root: MarkRoot| marks.get(root.as_str()).map(Opaque::as_str);
         let v = &mut self.values;
         v.font_family = std::mem::take(&mut v.font_family).with(
@@ -718,7 +706,7 @@ impl MarkFold {
         };
     }
 
-    fn finish(self) -> ActiveMarks {
+    pub(super) fn finish(self) -> ActiveMarks {
         let [
             bold,
             italic,
@@ -738,6 +726,7 @@ impl MarkFold {
             subscript,
             link: self.link.flatten(),
             values: self.values.finish(),
+            source: Vec::new(),
         }
     }
 }

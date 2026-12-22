@@ -6,7 +6,7 @@ use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
 use super::block::{BlockId, BlockInit, ListStyle, StyleId};
 use super::find::FindOptions;
-use super::interop::{ExportFormat, ImportFormat};
+use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
@@ -547,6 +547,60 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         style: StyleId,
     },
+    /// Make a style of what the first block of a selection sets over its own
+    /// style. The selection then names it, in the same commit
+    /// (`features/ambre-spec-prose-style-management.md section 1.3`).
+    CreateStyleFromSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+        kind: crate::logic::document::sheet::StyleKind,
+    },
+    /// Write one field of a style, or take one back. A built-in name edits
+    /// the style that takes its place (`PROSE-STYLE-053`).
+    EditStyle {
+        style: StyleId,
+        edit: super::StyleEdit,
+    },
+    /// Move what the first block of a selection sets over its style into
+    /// that style. The blocks of the selection then lose it
+    /// (`features/ambre-spec-prose-style-management.md section 1.5`).
+    UpdateStyleToMatch {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    /// Write the name of a stored style, and nothing else (`PROSE-STYLE-061`).
+    RenameStyle {
+        style: StyleId,
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+    },
+    /// Mark a stored style deleted, and write no block (`PROSE-STYLE-065`).
+    DeleteStyle {
+        style: StyleId,
+    },
+    /// The edit view closed: a remote change no longer reads its style
+    /// again. It writes nothing and answers nothing.
+    StopReadingStyle,
+    /// Take the deletion marker off stored entry `style`, as the Undo of the
+    /// notice of a deletion does (`PROSE-STYLE-066`, `PROSE-STYLE-067`).
+    RestoreStyle {
+        style: StyleId,
+    },
+    /// Remove one property that the text or the paragraphs of a selection
+    /// set themselves. The clear of a direct row of the format source sends
+    /// it (`PROSE-STYLE-075`).
+    ClearSourceProperty {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        property: super::SourceProperty,
+    },
+    /// Read the values a style resolves to, as the edit view shows them. It
+    /// writes nothing; the answer is [`ProseEvent::StyleValues`].
+    ///
+    /// [`ProseEvent::StyleValues`]: super::ProseEvent::StyleValues
+    ReadStyle {
+        style: StyleId,
+    },
     /// Move every block a selection covers one step in or out, in one
     /// commit (`PROSE-UI-267`). A list item changes level, and any other
     /// block moves its left indent one step.
@@ -732,21 +786,4 @@ pub enum ProseCommand {
     /// batch (`PROSE-IO-027`, `PROSE-IO-051`). Each answers one
     /// [`ProseEvent::Interop`](super::ProseEvent::Interop).
     Interop(ProseInterop),
-}
-
-/// The shared import and export command, over the formats Prose reads and
-/// writes (`INTEROP-001`).
-pub type ProseInterop = ambre_bus::interop::InteropRequest<ProseImport, ExportFormat>;
-
-/// A file to bring into the document, and the format to read it as.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ProseImport {
-    pub format: ImportFormat,
-    pub data: ambre_core::Payload<ambre_client_core::FileBytes>,
-    /// When the user chose the file: the date a reply the file leaves
-    /// undated lands at.
-    pub now: Instant<Authored>,
-    /// The session's zone, which a date the file wrote as a wall time
-    /// alone is read in (`PROSE-IO-084`).
-    pub zone: ambre_prose_form::TimeZone,
 }

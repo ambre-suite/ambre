@@ -254,6 +254,10 @@ pub enum ProseRefusal {
     /// A write the CRDT engine itself refused.
     #[error("the document engine could not write the change")]
     WriteFailed,
+    /// A style command the document cannot take
+    /// (`features/ambre-spec-prose-style-management.md`).
+    #[error("{0}")]
+    Style(super::StyleRefusal),
 }
 
 impl fmt::Debug for ProseRefusal {
@@ -301,6 +305,7 @@ impl fmt::Debug for ProseRefusal {
             Self::PictureUnreadable => f.write_str("PictureUnreadable"),
             Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::WriteFailed => f.write_str("WriteFailed"),
+            Self::Style(refusal) => tuple!("Style", refusal),
         }
     }
 }

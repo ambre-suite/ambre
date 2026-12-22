@@ -39,6 +39,9 @@ pub struct ProseHandler {
     pub intent: RwSignal<Option<AnnotationIntent>>,
     /// Whether Page setup... shows the page in the panel (`PROSE-UI-323`).
     pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
+    /// Where the palette leaves a style command, which the panel resolves
+    /// (`PROSE-STYLE-023`).
+    pub style_ask: RwSignal<Option<StaticKey<Commands>>>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
     pub now: fn() -> ambre_core::Instant<ambre_core::Authored>,
@@ -107,6 +110,13 @@ impl CommandHandler for ProseHandler {
         // each format (`CHROME-629`).
         if id == crate::ui::commands::EXPORT_MENU {
             ambre_chrome::show_export();
+            return Vec::new();
+        }
+        // A style command opens the panel, which resolves it against the
+        // selection and the style it shows (`PROSE-STYLE-023`).
+        if crate::ui::commands::STYLE_COMMANDS.contains(&id) {
+            self.style_ask.set(Some(id));
+            ambre_chrome::show_panel();
             return Vec::new();
         }
         if id == crate::ui::commands::PAGE_SETUP {

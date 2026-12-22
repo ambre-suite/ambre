@@ -111,6 +111,9 @@ const UNNAMED: Property = Property {
 /// The property of `id`, as the panel's controls take it.
 #[must_use]
 pub fn property(id: StaticKey<Properties>) -> &'static Property {
-    let all = PROPERTIES.iter().chain(TABLE_PROPERTIES);
+    let all = PROPERTIES
+        .iter()
+        .chain(TABLE_PROPERTIES)
+        .chain(crate::ui::style_list::STYLE_PROPERTIES.iter());
     all.into_iter().find(|p| p.id == id).unwrap_or(&UNNAMED)
 }

@@ -1,8 +1,6 @@
 //! The entry of the writer: the package, its namespaces and content types,
 //! and the core properties and settings parts.
 
-use std::collections::BTreeMap;
-
 use ambre_core::{Becomes, Payload};
 
 use crate::model::{ImageBytes, NoteKind, WordDocument};
@@ -91,19 +89,21 @@ pub fn write(document: &WordDocument) -> Result<Payload<PackageBytes>, DocxError
     );
     package.part(core, Some(TYPE_CORE), core_properties(&document));
 
+    // A numbered style names a list of its own.
+    let (style_lists, lists) = crate::write::style_lists::style_lists(&document);
     let mut context = Context {
         package,
         source: main.clone(),
         images: 0,
         paragraphs: 0,
-        lists: BTreeMap::new(),
+        lists,
         taken: crate::write::styles::taken_ids(&document),
     };
     context.relate_part(
         rel::STYLES,
         "word/styles.xml",
         TYPE_STYLES,
-        styles(&document),
+        styles(&document, &style_lists),
     );
     context.relate_part(
         rel::SETTINGS,

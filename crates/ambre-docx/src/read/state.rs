@@ -317,6 +317,8 @@ pub(super) struct StyleDef {
     /// The paragraph properties the style itself sets.
     pub(super) paragraph: crate::model::ParagraphFormat,
     pub(super) based_on: Option<String>,
+    /// The `w:next` of the style: the style of the paragraph after it.
+    pub(super) next: Option<String>,
     /// The outline level, 0 for a first-level heading.
     pub(super) outline: Option<u8>,
     /// The `numId` and the `ilvl` the style gives its paragraphs.

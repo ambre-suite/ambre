@@ -376,6 +376,31 @@ fn the_text_mode_reads_write_text() {
     assert_eq!(mode.home, Home::CreationBar);
 }
 
+/// `PROSE-STYLE-023`: the palette lists each style command under its name,
+/// homed in the context panel, Show the format source among them.
+#[test]
+fn the_palette_lists_each_style_command_homed_in_the_panel() {
+    let titles: Vec<_> = STYLE_COMMANDS
+        .iter()
+        .map(|&id| {
+            let command = ambre_commands::find(COMMANDS, id).expect("a row of the table");
+            assert_eq!(command.home, Home::ContextPanel, "{}", id.as_str());
+            command.title.en
+        })
+        .collect();
+    assert_eq!(
+        titles,
+        [
+            "New style from selection",
+            "Update style to match selection",
+            "Edit style",
+            "Rename style",
+            "Delete style",
+            "Show the format source"
+        ]
+    );
+}
+
 /// `PROSE-UI-440`: the formatting marks are declared once, homed in the
 /// status bar, and `Ctrl+Shift+8` resolves to them. No other command of
 /// the table holds the chord, and no menu of the selection lists them.
