@@ -30,7 +30,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-UI-430` | `OBS` | The context bar over a selection of cells MUST read Fill, Borders, Merge, a separator, Insert a row below, Insert a column to the right and Delete row. | this spec section 4, the context bar; `CHROME-208` | `ambre_prose::tests::chrome_table::the_bar_over_cells_reads_fill_borders_merge_then_the_lines`; `ambre_prose::ui::cell_selection::tests::the_bar_of_the_cells_has_a_place_while_cells_are_held` | none | verified |
 | `PROSE-UI-431` | `OBS` | The context menu over a cell MUST list, after the clipboard, the row and column inserts and deletes, merge, unmerge, the three selects and Delete table. | this spec section 4, the context menu; `CHROME-179`; `CHROME-182` | `ambre_prose::tests::chrome_table::the_menu_of_a_cell_lists_the_table_after_the_clipboard` | none | verified |
 | `PROSE-UI-432` | `OBS` | On a phone, a selection of cells MUST raise the quick sheet of `CHROME-474`, with the entries of the context bar. | this spec section 4, the phone; `CHROME-474` | `ambre_prose::tests::chrome_table::a_selection_of_cells_raises_the_quick_sheet` | none | verified |
-| `PROSE-UI-433` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-433` | `OBS` | On a phone, a long press on a cell MUST open the context menu as a sheet. | this spec section 4, the phone; `CHROME-359` | `ambre_prose::ui::fling::tests::a_long_press_on_a_cell_asks_for_the_page_menu`; `ambre_prose::ui::fling::tests::a_short_tap_or_a_press_outside_a_table_asks_for_no_menu` | none | verified |
 | `PROSE-UI-434` | `OBS` | The header rows of a table MUST be drawn again at the top of each page the table runs onto. | this spec section 3, the header rows; `features/ambre-spec-prose-pagination.md section 5` | `ambre_prose::ui::paint::tests::the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto` | none | verified |
 | `PROSE-UI-435` | `OBS` | A table MUST be drawn at the left, the centre or the right of the text column, as it stores. | this spec section 3, the place | `ambre_prose::logic::table_frame::tests::a_table_is_drawn_at_its_place` | none | verified |
 | `PROSE-UI-436` | `OBS` | Each edge of a cell MUST be drawn in its own line, width and colour, on screen and in the PDF. | this spec section 3, the stored edge; `PROSE-UI-179` | `ambre_prose::ui::paint::tests::each_edge_draws_in_its_own_line_and_colour` | none | verified |
@@ -170,9 +170,10 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 76 `verified`, 3 `unimplemented`. Every gesture of section 3 is built as a
-  command. The view holds and tints the selection of cells, and the panel, the bar, the menu and
-  the size picker show the table. The two file formats are not.
+* **Verification.** 77 `verified`, 2 `unimplemented`. Every gesture of section 3 is built as a
+  command, and the view tints the selection of cells. The panel, the bar, the menu and the size
+  picker show the table, and Word and OpenDocument carry it. The two keys of section 4 are
+  not built.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.
 
 ---

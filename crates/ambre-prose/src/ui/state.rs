@@ -236,6 +236,9 @@ pub struct ProseUiState {
     /// A finger on the canvas, and the motion a flick left
     /// (`PROSE-UI-217`).
     pub(crate) kinetic: ambre_draw::kinetic::Kinetic,
+    /// When the finger that is down went down, for a long press
+    /// (`PROSE-UI-433`).
+    pub(crate) touched_at: Option<ambre_core::Instant<ambre_core::PageLoad>>,
     /// The last press, to count a second and a third one in place.
     pub(crate) last_press: Option<crate::ui::input::Press>,
     /// A press asked for a first block, and the caret goes to it once a

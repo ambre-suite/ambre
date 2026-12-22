@@ -247,6 +247,12 @@ impl ProseView {
                 if let Some(at) = self.state.touch_end(now) {
                     let _ = self.feed(&ProseInput::Tap { at, now });
                     let _ = self.feed(&ProseInput::Release);
+                    // A long press on a cell opens the page menu where it
+                    // held, once the tap put the caret in the cell
+                    // (`PROSE-UI-433`).
+                    if let Some(at) = self.state.menu_at.take() {
+                        self.annotations.menu.set(Some(at));
+                    }
                 }
             }
         }

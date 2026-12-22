@@ -147,7 +147,8 @@ variant, so no stored byte moves (`CHROME-638`).
 applications (`CHROME-637`). A region resolves its perimeter on its whole span (`CHROME-645`).
 
 **Code:** the values in `crates/ambre-core/src/cell.rs`, the resolver in
-`crates/ambre-bus/src/app/grid.rs`, and the controls in `crates/ambre-chrome/src/cell/`. Trame mounts them from `crates/ambre-trame/src/chrome/panel.rs`, and Prose from
+`crates/ambre-bus/src/app/grid.rs`, and the controls in `crates/ambre-chrome/src/cell/`. Trame
+mounts them from `crates/ambre-trame/src/chrome/panel.rs`, and Prose from
 `crates/ambre-prose/src/chrome/panel_table.rs`. Each part marks its root with the name of the part,
 which the tests of both applications read.
 
