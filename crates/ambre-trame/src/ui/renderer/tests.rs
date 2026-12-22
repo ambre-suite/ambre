@@ -719,6 +719,44 @@ fn draw_overlay_draws_headers_and_active_border() {
     assert!(surface.clips_balanced());
 }
 
+/// `TRAME-UI-261`: an open filter view draws both header strips on the
+/// grey ground, and the headers of the active cell keep their accent tint.
+#[test]
+fn an_open_view_greys_the_headers_and_keeps_the_active_tint() {
+    let palette = Theme::Light.palette();
+    let fills = |view: crate::ui::data_tools::ViewOpen| {
+        let mut state = fixture(&[]);
+        state.view_open = view;
+        let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+        draw_overlay(
+            &mut surface,
+            &state,
+            palette,
+            TextPen {
+                font_cx: &mut font_cx,
+                cache: &mut cache,
+                pass: TextPass::WithText,
+            },
+            &clock,
+            &mut stats,
+        );
+        let count = |c: ambre_draw::Color| {
+            surface
+                .count(|op| matches!(op, DrawOp::FillRect { color, .. } if *color == c))
+                .get()
+        };
+        (
+            count(palette.header_bg),
+            count(palette.grid_line),
+            count(palette.header_active),
+        )
+    };
+    let (plain, grey, active) = fills(crate::ui::data_tools::ViewOpen::Closed);
+    assert!(plain >= 2 && grey == 0 && active >= 2);
+    let (plain, grey, active) = fills(crate::ui::data_tools::ViewOpen::Open);
+    assert!(plain == 0 && grey >= 2 && active >= 2);
+}
+
 /// A lone selected cell shows its border and no range fill
 /// (`TRAME-UI-131`). The tint is the one a range takes.
 #[test]

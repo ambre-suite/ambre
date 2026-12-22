@@ -83,6 +83,11 @@ pub struct TrameUiState {
     /// `TrameEvent::FilterApplied` / `FilterCleared`; UI-only derived state.
     pub filtered_col: Option<Pos<Col>>,
 
+    /// Whether this reader has a filter view open on the active sheet. The
+    /// header strips then draw on a grey ground (`TRAME-UI-261`). Tracked
+    /// from `TrameEvent::FilterViews`; UI-only, and no peer sees it.
+    pub view_open: crate::ui::data_tools::ViewOpen,
+
     /// Absolute grid rows hidden by the active shared filter, sorted ascending
     /// (`trame-shared-filter`). Derived from the `is_filtered` flag of cached cells and
     /// rebuilt whenever the cache changes. The row axis collapses over these (see
@@ -185,6 +190,7 @@ impl TrameUiState {
             full_request: None,
             frozen: crate::message::FrozenPane::NONE,
             filtered_col: None,
+            view_open: crate::ui::data_tools::ViewOpen::Closed,
             hidden_rows: Vec::new(),
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),

@@ -65,6 +65,11 @@ impl TrameView {
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 let _ = (page, frozen);
+                // A view is open on one sheet: the next sheet starts plain,
+                // and its `FilterViews` answer says whether a view is open.
+                if self.state.active_sheet != active {
+                    self.state.view_open = crate::ui::data_tools::ViewOpen::Closed;
+                }
                 self.state.active_sheet = active;
                 self.needs_full = true;
             }
@@ -111,6 +116,24 @@ impl TrameView {
                 self.filter_active
                     .set(crate::chrome::SheetFilter::Unfiltered);
                 self.needs_full = true;
+            }
+            // The views of a sheet: the header strips of the active sheet
+            // take the grey ground while this reader has a view open
+            // (`TRAME-UI-261`). The relay hands the same event to the bar.
+            TrameEvent::FilterViews {
+                sheet_id,
+                active,
+                temporary,
+                ..
+            } => {
+                if sheet_id == self.state.active_sheet {
+                    self.state.view_open = if active.is_some() || temporary.is_some() {
+                        crate::ui::data_tools::ViewOpen::Open
+                    } else {
+                        crate::ui::data_tools::ViewOpen::Closed
+                    };
+                    self.needs_full = true;
+                }
             }
             // Find & Replace (`trame-find-replace`): highlight the match set and jump the
             // active cell onto the focused match. That reuses the navigation path, so an
@@ -228,7 +251,6 @@ impl TrameView {
             | TrameEvent::ReplaceDone { .. }
             | TrameEvent::PasteRejected
             | TrameEvent::FilterViewSaved { .. }
-            | TrameEvent::FilterViews { .. }
             | TrameEvent::DataRules { .. }
             | TrameEvent::CellList { .. }
             | TrameEvent::ValidationError { .. }

@@ -9208,6 +9208,77 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
+   The bar of an open filter view (TRAME-UI-260): under the formula bar, over
+   the grid. It names the view, opens a menu of one entry, and leaves the view
+   through a labelled button. The view is this reader's alone.
+   --------------------------------------------------------------------------- */
+.ambre-trame-view-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 28px;
+    padding: 0 var(--space-2) 0 var(--space-3);
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-bottom: 1px solid var(--accent);
+    font-family: var(--font-sans);
+    font-size: var(--font-ui);
+}
+
+.ambre-trame-view-name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-trame-view-anchor {
+    position: relative;
+    display: inline-flex;
+}
+
+.ambre-trame-view-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + var(--space-1));
+    left: 0;
+    z-index: 20;
+    min-width: 180px;
+    padding: var(--space-1);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-mid);
+}
+
+.ambre-trame-view-menu[data-open="true"] {
+    display: block;
+}
+
+.ambre-trame-view-menu button {
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    text-align: left;
+    color: var(--text);
+}
+
+.ambre-trame-view-menu button:hover,
+.ambre-trame-view-menu button:focus-visible {
+    background: var(--surface-hover);
+}
+
+.ambre-trame-view-leave {
+    margin-left: auto;
+    padding: 0 var(--space-3);
+    height: 22px;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
    Borders popover (trame-cell-styles): a toolbar button toggling a small panel
    with the "pen" (line style + colour) over a grid of preset icon buttons.
    Each preset applies the current pen to its edges; the per-edge model lets a

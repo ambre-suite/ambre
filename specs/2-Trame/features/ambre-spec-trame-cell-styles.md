@@ -70,8 +70,13 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-252` | `OBS` | Each condition the panel offers MUST build the rule it names from as many values as it reads, and refuse a missing value. | this spec section 3; `TRAME-358` | `ambre_trame::ui::data_tools::tests::each_condition_builds_the_rule_it_shows` | none | verified |
 | `TRAME-UI-253` | `OBS` | The panel MUST offer Excel's five style presets with Excel's colours, then Custom, and show a stored style as the preset it matches. | this spec section 3 | `ambre_trame::ui::data_tools::tests::a_preset_is_found_again_from_its_style` | none | verified |
 | `TRAME-UI-258` | `OBS` | The style list MUST end with Custom, which shows a fill, a text colour and a bold control and writes the style they hold. | this spec section 3; `TRAME-UI-253` | `ambre_trame::ui::data_tools::tests::custom_writes_the_style_its_controls_hold` | none | verified |
-| `TRAME-UI-259` | `FAIL` | A Custom style with no fill, no text colour and no bold MUST write no rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::an_empty_custom_style_writes_no_rule` | none | verified |
 | `TRAME-UI-256` | `OBS` | Each conditional format MUST show on one line its condition, its values and its range, after a swatch of its fill. | this spec section 3 | `ambre_trame::ui::data_forms::tests::a_format_reads_on_one_line` | none | verified |
+
+### 1.5 Refuse a style that sets nothing
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-259` | `FAIL` | A Custom style with no fill, no text colour and no bold MUST write no rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::an_empty_custom_style_writes_no_rule` | none | verified |
 
 * **Budget.** none: a restyle is one LWW register write, and `ambre-spec-budgets.md`
   budgets no style operation. What the styles add to memory sits inside the `LoroDoc` holder of

@@ -11,6 +11,28 @@ use ambre_core::index::{Len, Pos};
 // draw_col_headers_on / draw_row_headers_on -- fixed header strips
 // -----------------------------------------------------------------------------
 
+/// The ground of the header strips. A reader with a filter view open sees a
+/// warm grey, a neutral token. The headers of the active cell then stay the
+/// only accent ones (`TRAME-UI-261`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum HeaderGround {
+    /// The plain strip of every sheet.
+    #[default]
+    Plain,
+    /// The strip while this reader has a filter view open.
+    View,
+}
+
+impl HeaderGround {
+    /// The colour the strip fills with under `palette`.
+    pub fn color(self, palette: &Palette) -> Color {
+        match self {
+            Self::Plain => palette.header_bg,
+            Self::View => palette.grid_line,
+        }
+    }
+}
+
 /// Draw the top column-header strip. The order is the opaque background, then
 /// the hover tint (when `hover_col` is visible and not the active column). Then
 /// the active-column tint (when `active_col` is visible), the bottom separator,
@@ -22,6 +44,7 @@ pub fn draw_col_headers_on<S: DrawSurface>(
     surface: &mut S,
     layout: &GridLayout<'_>,
     palette: &Palette,
+    ground: HeaderGround,
     active_col: Option<Pos<Col>>,
     hover_col: Option<Pos<Col>>,
     pen: TextPen<'_>,
@@ -37,7 +60,7 @@ pub fn draw_col_headers_on<S: DrawSurface>(
     let top = layout.top.get();
 
     // Opaque background over the full top strip (corner included).
-    surface.fill_rect(Rect::new(0.0, top, w, top + hh), palette.header_bg);
+    surface.fill_rect(Rect::new(0.0, top, w, top + hh), ground.color(palette));
 
     // Hover tint, under the active tint so the active column always wins when a
     // hover lands on it. Skipped when the hovered column is the active one.
@@ -154,10 +177,15 @@ ambre_core::define_flag! {
 ///
 /// `active_row == None` (PDF) skips the highlight; `hover_row == None` skips the
 /// row hover tint; `hover_corner` tints the top-left select-all corner.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the surface, the layout, the two inks and the three marks of one strip"
+)]
 pub fn draw_row_headers_on<S: DrawSurface>(
     surface: &mut S,
     layout: &GridLayout<'_>,
     palette: &Palette,
+    ground: HeaderGround,
     active_row: Option<Pos<Row>>,
     hover_row: Option<Pos<Row>>,
     hover_corner: CornerHover,
@@ -175,7 +203,7 @@ pub fn draw_row_headers_on<S: DrawSurface>(
     let cells_top = layout.cells_top().get();
 
     // Opaque background over the full left strip (below the formula bar band).
-    surface.fill_rect(Rect::new(0.0, top, hw, h), palette.header_bg);
+    surface.fill_rect(Rect::new(0.0, top, hw, h), ground.color(palette));
 
     // Hover tint on the top-left corner (select-all affordance). The corner is
     // the last bg drawn over this region, so the tint sits cleanly on top.

@@ -3572,3 +3572,72 @@ async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
     assert!(ambre_chrome::native_controls(&container).is_empty());
     container.remove();
 }
+
+/// `TRAME-UI-260`: the bar shows only while this reader has a view open. It
+/// names the view, its menu deletes it, and Leave sends the sheet back to
+/// the shared filter.
+#[wasm_bindgen_test]
+async fn the_view_bar_names_the_open_view_and_leaves_it() {
+    use ambre_trame::message::{FilterViewEntry, TrameCommand, TrameEvent};
+    use ambre_trame::ui::data_forms::ViewList;
+    let views = RwSignal::new(ViewList::default());
+    let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let container = mount_in_container(move || {
+        view! {
+            <chrome::FilterViewBar
+                views=views
+                on_data=Callback::new(move |c| sent.update(|all| all.push(c)))
+            />
+        }
+    });
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-trame-view-bar")
+            .unwrap()
+            .is_none()
+    );
+    let sheet = Id::<Sheet>::from_text("s0".to_owned());
+    let id = Id::from_text("v1".to_owned());
+    let list = |active| TrameEvent::FilterViews {
+        sheet_id: sheet.clone(),
+        views: vec![FilterViewEntry {
+            id: Id::from_text("v1".to_owned()),
+            name: "Large items".to_owned(),
+            criterion: None,
+        }],
+        active,
+        temporary: None,
+    };
+    views.update(|v| {
+        v.absorb(&list(Some(id.clone())));
+    });
+    leptos::task::tick().await;
+    let name = container
+        .query_selector(".ambre-trame-view-bar .ambre-trame-view-name")
+        .unwrap()
+        .expect("the bar names the view");
+    assert_eq!(name.text_content().as_deref(), Some("Large items"));
+    button(&container, ".ambre-trame-view-menu button").click();
+    assert!(sent.with_untracked(|all| matches!(
+        all.as_slice(),
+        [TrameCommand::DeleteFilterView { view_id }] if *view_id == id
+    )));
+    sent.set(Vec::new());
+    button(&container, ".ambre-trame-view-leave").click();
+    assert!(sent.with_untracked(|all| matches!(
+        all.as_slice(),
+        [TrameCommand::LeaveFilterView { sheet_id }] if *sheet_id == sheet
+    )));
+    views.update(|v| {
+        v.absorb(&list(None));
+    });
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector(".ambre-trame-view-bar")
+            .unwrap()
+            .is_none()
+    );
+    container.remove();
+}

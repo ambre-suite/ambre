@@ -777,6 +777,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
         }
         .into_any()
     } else {
+        // The bar of an open filter view sends Leave and its menu entry on the
+        // shared command path (`trame-shared-filter`).
+        let on_view_data = Callback::new({
+            let commands = commands.clone();
+            move |command| commands.send(command)
+        });
         view! {
         <AppShell rows=shell_rows(booted)>
             <Header slot>{header.clone()}</Header>
@@ -829,6 +835,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         content=formula_text
                         on_action=Callback::new(move |action| formula_action.set(Some(action)))
                         locale=trame_locale
+                    />
+                    // The bar of the view this reader has open, under the
+                    // formula bar and over the grid (`trame-shared-filter`).
+                    <trame_chrome::FilterViewBar
+                        views=trame_relay.data.views
+                        on_data=on_view_data
                     />
                 })}
             </FormulaBar>

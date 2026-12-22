@@ -6080,6 +6080,7 @@ ambre-trame | src/message/features.rs | crate::message::features | ValidationFor
 ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.second | field | String	free-text	the upper bound a person typed
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::absorb() | ret | bool	generic	whether the event was such an answer
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::add_format(values) | param | &[String]	free-text	the values a person typed for the condition
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | OpenView::Saved.name | field | String	free-text	the name a person gave the view, which the bar shows
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::absorb() | ret | bool	generic	whether the event was such a list
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::save(name) | param | &str	free-text	the name a person typed for the view
 ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | a1() | ret | String	free-text	a reference as a person reads it
