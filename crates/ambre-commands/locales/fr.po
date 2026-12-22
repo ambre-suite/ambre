@@ -850,7 +850,7 @@ msgstr "Corps"
 msgid "Body font"
 msgstr "Police du corps"
 
-#: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/commands.rs crates/ambre-trame/src/ui/data_tools.rs
+#: crates/ambre-murmure/src/ui/markers.rs crates/ambre-prose/src/ui/commands/titles.rs crates/ambre-prose/src/ui/format_source.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/ui/commands.rs crates/ambre-trame/src/ui/data_tools.rs
 msgid "Bold"
 msgstr "Gras"
 
@@ -1218,7 +1218,7 @@ msgstr "Presse-papiers indisponible ici (HTTPS requis) ; collez avec Ctrl+V"
 msgid "clipped text"
 msgstr "texte rogné"
 
-#: crates/ambre-app/src/home/row.rs crates/ambre-app/src/home/screen.rs crates/ambre-app/src/shell/app_root/root.rs crates/ambre-app/src/shell/header.rs crates/ambre-app/src/shell/settings_dialog.rs crates/ambre-app/src/shell/share.rs crates/ambre-chrome/src/context_menu.rs crates/ambre-chrome/src/context_panel.rs crates/ambre-chrome/src/phone.rs crates/ambre-murmure/src/chrome/panels.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-toile/src/chrome/deck.rs
+#: crates/ambre-app/src/home/row.rs crates/ambre-app/src/home/screen.rs crates/ambre-app/src/shell/app_root/root.rs crates/ambre-app/src/shell/header.rs crates/ambre-app/src/shell/settings_dialog.rs crates/ambre-app/src/shell/share.rs crates/ambre-chrome/src/context_menu.rs crates/ambre-chrome/src/context_panel.rs crates/ambre-chrome/src/phone.rs crates/ambre-murmure/src/chrome/panels.rs crates/ambre-murmure/src/chrome/spaces.rs crates/ambre-toile/src/chrome/deck.rs crates/ambre-trame/src/chrome/cell_list.rs
 msgid "Close"
 msgstr "Fermer"
 
@@ -1575,7 +1575,7 @@ msgstr "Phrase de passe actuelle"
 msgid "Current slide"
 msgstr "Diapositive en cours"
 
-#: crates/ambre-chrome/src/format.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel_style.rs
+#: crates/ambre-chrome/src/format.rs crates/ambre-prose/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/panel_style.rs crates/ambre-trame/src/ui/data_tools.rs
 msgid "Custom"
 msgstr "Personnalisé"
 
@@ -1715,7 +1715,7 @@ msgstr "Supprimer le style"
 msgid "Delete table"
 msgstr "Supprimer le tableau"
 
-#: crates/ambre-trame/src/chrome/data_panel.rs
+#: crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/view_bar.rs
 msgid "Delete the view"
 msgstr "Supprimer la vue"
 
@@ -2339,7 +2339,7 @@ msgstr "champs"
 msgid "Figma file"
 msgstr "fichier Figma"
 
-#: crates/ambre-prose/src/chrome/cell_bar.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/range_bar.rs
+#: crates/ambre-prose/src/chrome/cell_bar.rs crates/ambre-prose/src/chrome/panel_table.rs crates/ambre-prose/src/ui/panel_table.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/panel.rs crates/ambre-trame/src/chrome/range_bar.rs
 msgid "Fill"
 msgstr "Remplissage"
 
@@ -2370,6 +2370,10 @@ msgstr "Filtrer la colonne {}"
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "Filter the column"
 msgstr "Filtrer la colonne"
+
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Filter view"
+msgstr "Vue filtrée"
 
 #: crates/ambre-trame/src/ui/panel.rs
 msgid "Filter views"
@@ -2698,8 +2702,8 @@ msgid "green circle"
 msgstr "disque vert"
 
 #: crates/ambre-trame/src/ui/data_tools.rs
-msgid "Green fill, dark green text"
-msgstr "Remplissage vert, texte vert foncé"
+msgid "Green fill, green text"
+msgstr "Fond vert, texte vert"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -3342,7 +3346,7 @@ msgstr "Dernière réponse de {} {}"
 msgid "Last step."
 msgstr "Dernière étape."
 
-#: crates/ambre-app/src/shell/call_bar/controls.rs crates/ambre-app/src/shell/share.rs
+#: crates/ambre-app/src/shell/call_bar/controls.rs crates/ambre-app/src/shell/share.rs crates/ambre-trame/src/chrome/view_bar.rs
 msgid "Leave"
 msgstr "Quitter"
 
@@ -3441,10 +3445,6 @@ msgstr "ampoule"
 msgid "Light grey"
 msgstr "Gris clair"
 
-#: crates/ambre-trame/src/ui/data_tools.rs
-msgid "Light red fill, dark red text"
-msgstr "Remplissage rouge clair, texte rouge foncé"
-
 #: crates/ambre-app/src/shell/app_root/shell_reach.rs
 msgid "Light theme"
 msgstr "Thème clair"
@@ -3534,7 +3534,7 @@ msgstr "formats de numérotation de liste"
 msgid "list numbering style"
 msgstr "style de numérotation de liste"
 
-#: crates/ambre-trame/src/ui/data_tools.rs
+#: crates/ambre-trame/src/chrome/cell_list.rs crates/ambre-trame/src/ui/data_tools.rs
 msgid "List of values"
 msgstr "Liste de valeurs"
 
@@ -5020,6 +5020,10 @@ msgctxt "emoji"
 msgid "red exclamation mark"
 msgstr "point d’exclamation rouge"
 
+#: crates/ambre-trame/src/ui/data_tools.rs
+msgid "Red fill, red text"
+msgstr "Fond rouge, texte rouge"
+
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
 msgid "red heart"
@@ -5329,7 +5333,7 @@ msgstr "Sans serif"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-trame/src/chrome/view_bar.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Save as a filter view"
 msgstr "Enregistrer comme vue filtrée"
 
@@ -5694,6 +5698,10 @@ msgstr "Afficher la phrase de passe"
 #: crates/ambre-app/src/shell/prose_status.rs
 msgid "Show the ruler"
 msgstr "Afficher la règle"
+
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Show the sheet as the others see it"
+msgstr "Afficher la feuille comme les autres la voient"
 
 #: crates/ambre-app/src/shell/call_bar/float.rs
 msgid "Show the video of the call"
@@ -6237,7 +6245,11 @@ msgstr "Liste de tâches"
 msgid "Teal"
 msgstr "Sarcelle"
 
-#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/text_bar.rs crates/ambre-prose/src/ui/slash.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/popovers/style.rs
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Temporary view"
+msgstr "Vue temporaire"
+
+#: crates/ambre-prose/src/chrome/panel.rs crates/ambre-prose/src/chrome/text_bar.rs crates/ambre-prose/src/ui/slash.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/ui/a11y.rs crates/ambre-toile/src/ui/commands.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/chrome/popovers/style.rs
 msgid "Text"
 msgstr "Texte"
 
@@ -6249,7 +6261,7 @@ msgstr "texte"
 msgid "text alignment"
 msgstr "alignement du texte"
 
-#: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/ui/panel.rs
+#: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Text colour"
 msgstr "Couleur du texte"
 
@@ -6312,6 +6324,14 @@ msgstr "les octets désignent une clé que cet appareil n'a pas"
 #: crates/ambre-murmure/src/ui/call_controls.rs
 msgid "The camera did not open: the call goes on with its audio"
 msgstr "La caméra ne s'est pas ouverte : l'appel continue avec le son"
+
+#: crates/ambre-trame/src/chrome/data_panel.rs
+msgid "The cell's own colour"
+msgstr "La couleur de la cellule"
+
+#: crates/ambre-trame/src/chrome/data_panel.rs
+msgid "The cell's own fill"
+msgstr "Le remplissage de la cellule"
 
 #: crates/ambre-murmure/src/ui/notices.rs
 msgid "The channel could not be changed. Try again."
@@ -7185,6 +7205,10 @@ msgstr "Valeur"
 msgid "Values"
 msgstr "Valeurs"
 
+#: crates/ambre-trame/src/chrome/cell_list.rs
+msgid "Values of {}"
+msgstr "Valeurs de {}"
+
 #: crates/ambre-toile/src/message/interop.rs
 msgid "vector path"
 msgstr "tracé vectoriel"
@@ -7225,6 +7249,10 @@ msgstr "vidéo"
 #: crates/ambre-trame/src/ui/data_forms.rs
 msgid "View"
 msgstr "Vue"
+
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "View options"
+msgstr "Options de la vue"
 
 #: crates/ambre-app/src/home/row.rs crates/ambre-app/src/shell/app_root/root.rs crates/ambre-app/src/shell/share.rs
 msgid "Viewer"
@@ -7405,8 +7433,8 @@ msgid "Y"
 msgstr "Y"
 
 #: crates/ambre-trame/src/ui/data_tools.rs
-msgid "Yellow fill, dark yellow text"
-msgstr "Remplissage jaune, texte jaune foncé"
+msgid "Yellow fill, yellow text"
+msgstr "Fond jaune, texte jaune"
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"
@@ -7492,6 +7520,10 @@ msgstr "Votre session est toujours sur cet appareil. Ambre réessaie de lui-mêm
 #: crates/ambre-app/src/before_home.rs
 msgid "Your session on this device ended."
 msgstr "Votre session sur cet appareil a pris fin."
+
+#: crates/ambre-trame/src/chrome/view_bar.rs
+msgid "Your view alone: nothing changes for the others."
+msgstr "Votre vue seule : rien ne change pour les autres."
 
 #: crates/ambre-murmure/src/ui/emoji.rs
 msgctxt "emoji"

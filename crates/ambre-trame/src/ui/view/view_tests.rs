@@ -61,6 +61,8 @@ struct Rig {
     clock: TestClock,
     /// The switch the chrome toggles, shared with the view.
     theme: ThemeControl,
+    /// The intent the arrow of a list cell raises, shared with the view.
+    list_open: ambre_canvas::ListOpenPublisher,
 }
 
 impl Rig {
@@ -76,6 +78,7 @@ impl Rig {
         >::of::<256>());
         let clock = TestClock::default();
         let theme = ThemeControl::default();
+        let list_open = ambre_canvas::ListOpenPublisher::new();
         let view = TrameView::new(
             Id::<Document>::mint(),
             ambre_core::Size::new(
@@ -91,6 +94,7 @@ impl Rig {
                 perf_pub: PerfPublisher::new(),
                 busy_pub: BusyPublisher::new(),
                 filter_open: FilterOpenPublisher::new(),
+                list_open: list_open.clone(),
                 theme_ctl: theme.clone(),
                 clock: Box::new(clock.clone()),
             },
@@ -101,6 +105,7 @@ impl Rig {
             from_logic,
             clock,
             theme,
+            list_open,
         }
     }
 
@@ -3003,4 +3008,71 @@ fn a_stored_link_follows_from_the_press_and_from_the_menu() {
     assert!(rig.followed().is_empty());
     rig.view.select_cell(CellPos::new(Pos::new(5), Pos::new(1)));
     assert_eq!(rig.view.menu_link(), MenuLink::None);
+}
+
+/// The `StyleApplied` answer for a plain active cell, with or without a list.
+fn style_with_list(list: crate::message::ListArrow) -> TrameEvent {
+    TrameEvent::StyleApplied {
+        style: crate::message::CellStyle::default(),
+        bold: ambre_core::Weight::Regular,
+        italic: ambre_core::Slant::Upright,
+        merged: crate::message::Merge::Single,
+        numeric: crate::message::CellValueKind::Text,
+        link: None,
+        list,
+    }
+}
+
+/// `TRAME-UI-246`, `TRAME-UI-247`, `TRAME-UI-250`: a list rule over the active cell draws an
+/// arrow at its right edge. A press of the arrow, or Alt+Down, raises the
+/// dropdown at the bottom-left corner of the cell and keeps the selection.
+/// Without a list, Alt+Down moves down as a plain Down does.
+#[test]
+fn the_arrow_of_a_list_cell_opens_its_values() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.view.select_cell(at(2, 1));
+    assert!(
+        rig.view.state.list_button_rect().is_none(),
+        "no rule, no arrow"
+    );
+    assert!(rig.chord(Key::ArrowDown, ModifierKeys::ALT));
+    assert_eq!(rig.active(), (3, 1), "Alt+Down moves without a list");
+    assert!(rig.list_open.take().is_none());
+
+    rig.view.select_cell(at(2, 1));
+    rig.answer(style_with_list(crate::message::ListArrow::Shown));
+    let cell = rig
+        .view
+        .state
+        .cell_pixel_rect(at(2, 1))
+        .expect("B3 is in view");
+    let arrow = rig.view.state.list_button_rect().expect("the arrow shows");
+    assert!(
+        arrow.x1 <= cell.x1 && arrow.x0 > cell.center().x,
+        "at the right edge"
+    );
+    assert!(arrow.y0 >= cell.y0 && arrow.y1 <= cell.y1);
+    let corner = view_point(ambre_draw::Point::new(cell.x0, cell.y1));
+
+    let _ = rig.sent();
+    assert!(rig.chord(Key::ArrowDown, ModifierKeys::ALT));
+    assert_eq!(rig.active(), (2, 1), "the selection stays");
+    assert_eq!(rig.list_open.take(), Some(corner));
+    assert!(!writes(&rig.sent()), "opening writes nothing");
+
+    let (x, y) = (arrow.center().x, arrow.center().y);
+    let _ = rig.view.handle_input(&InputEvent::PointerDown {
+        at: pointer(x, y),
+        button: PointerButton::Primary,
+        mods: ModifierKeys::NONE,
+    });
+    assert_eq!(rig.active(), (2, 1));
+    assert_eq!(rig.list_open.take(), Some(corner));
+
+    rig.answer(style_with_list(crate::message::ListArrow::Hidden));
+    assert!(
+        rig.view.state.list_button_rect().is_none(),
+        "the arrow goes"
+    );
 }

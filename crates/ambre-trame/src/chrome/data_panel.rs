@@ -10,16 +10,21 @@
 // ============================================================================
 
 use ambre_chrome::commands::Reach;
-use ambre_chrome::{ChoiceRow, ChoiceView, Field, IconButton, IconLook, Select};
+use ambre_chrome::{
+    ChoiceRow, ChoiceView, ColorPopover, Field, IconButton, IconLook, Pressed, Select,
+};
 use ambre_core::index::Pos;
-use ambre_core::{Commands, PanelSections, StaticKey};
+use ambre_core::{Commands, PanelSections, Rgb, StaticKey};
 use leptos::prelude::*;
 
+use super::color::{theme_bg_default, theme_fg_default};
 use super::panel::{label, reach};
-use crate::message::{RuleKind, RuleScope, TrameCommand, ValidationForm, ValidationOnInvalid};
+use crate::message::{
+    CondStyle, RuleKind, RuleScope, TrameCommand, ValidationForm, ValidationOnInvalid, Weight,
+};
 use crate::ui::data_forms::{ViewList, a1, form_texts, format_line};
 use crate::ui::data_tools::{
-    CONDITIONS, Condition, RULE_KINDS, STYLE_PRESETS, SelectionRules, add_offers, rule_kind,
+    CONDITIONS, Condition, RULE_KINDS, SelectionRules, StyleChoice, add_offers, rule_kind,
     section_of,
 };
 use crate::ui::panel;
@@ -35,6 +40,8 @@ pub struct DataSignals {
     /// The sections the "+" row or the cell menu opened since the selection
     /// last changed (`TRAME-UI-233`).
     pub opened: RwSignal<Vec<StaticKey<PanelSections>>>,
+    /// The dropdown of a list cell (`TRAME-UI-248`).
+    pub list: RwSignal<crate::ui::cell_list::CellList>,
 }
 
 impl DataSignals {
@@ -44,6 +51,7 @@ impl DataSignals {
             rules: RwSignal::new(SelectionRules::default()),
             views: RwSignal::new(ViewList::default()),
             opened: RwSignal::new(Vec::new()),
+            list: RwSignal::new(crate::ui::cell_list::CellList::Closed),
         }
     }
 
@@ -256,12 +264,21 @@ const SCOPES: [RuleScope; 2] = [RuleScope::Selection, RuleScope::Sheet];
 
 /// The body of the conditional formats section: the scope, then one line per
 /// format (`TRAME-UI-240`). A new format follows, from a condition, its
-/// values and a style (`TRAME-UI-236`).
-pub fn cond_formats_section(data: DataSignals, on_data: Callback<TrameCommand>) -> AnyView {
+/// values and a style (`TRAME-UI-236`). The style is a preset, or Custom with
+/// a fill, a text colour and a bold (`TRAME-UI-242`).
+pub fn cond_formats_section(
+    data: DataSignals,
+    theme: RwSignal<ambre_canvas::Theme>,
+    on_data: Callback<TrameCommand>,
+) -> AnyView {
     let condition = RwSignal::new(Condition::GreaterThan);
     let first = RwSignal::new(String::new());
     let second = RwSignal::new(String::new());
-    let preset = RwSignal::new(0_usize);
+    let choices = StyleChoice::all().collect::<Vec<_>>();
+    let choice = RwSignal::new(choices.first().copied().unwrap_or(StyleChoice::Custom));
+    let fill = RwSignal::new(None::<Rgb>);
+    let text = RwSignal::new(None::<Rgb>);
+    let bold = RwSignal::new(Weight::Regular);
     let scope_at = Signal::derive(move || {
         let s = data.rules.with(|r| r.scope);
         SCOPES
@@ -296,16 +313,34 @@ pub fn cond_formats_section(data: DataSignals, on_data: Callback<TrameCommand>) 
             condition.set(*c);
         }
     });
-    let pick_preset = Callback::new(move |p: Pos<ChoiceRow>| {
-        if let Some(i) = p.to_index().filter(|i| *i < STYLE_PRESETS.len()) {
-            preset.set(i);
-        }
-    });
+    let choice_at = {
+        let choices = choices.clone();
+        Signal::derive(move || {
+            let c = choice.get();
+            choices
+                .iter()
+                .position(|v| *v == c)
+                .map(Pos::<ChoiceRow>::from_usize)
+        })
+    };
+    let pick_choice = {
+        let choices = choices.clone();
+        Callback::new(move |p: Pos<ChoiceRow>| {
+            if let Some(c) = p.to_index().and_then(|i| choices.get(i)) {
+                choice.set(*c);
+            }
+        })
+    };
     let add = Callback::new(move |()| {
         let values = [first.get_untracked(), second.get_untracked()];
-        let style = STYLE_PRESETS
-            .get(preset.get_untracked())
-            .map_or(STYLE_PRESETS[0].style, |p| p.style);
+        let custom = CondStyle {
+            fg: text.get_untracked(),
+            bg: fill.get_untracked(),
+            bold: bold.get_untracked(),
+        };
+        let Some(style) = choice.get_untracked().style(custom) else {
+            return;
+        };
         let command = data
             .rules
             .with_untracked(|r| r.add_format(condition.get_untracked(), &values, style));
@@ -320,9 +355,9 @@ pub fn cond_formats_section(data: DataSignals, on_data: Callback<TrameCommand>) 
         .iter()
         .map(|(_, w)| ChoiceView::text(ambre_commands::shown(w)))
         .collect::<Vec<_>>();
-    let presets = STYLE_PRESETS
+    let styles = choices
         .iter()
-        .map(|p| ChoiceView::text(ambre_commands::shown(&p.label)))
+        .map(|c| ChoiceView::text(ambre_commands::shown(&c.label())))
         .collect::<Vec<_>>();
     view! {
         <Field label=ambre_commands::tr!("Rules for")>
@@ -390,11 +425,12 @@ pub fn cond_formats_section(data: DataSignals, on_data: Callback<TrameCommand>) 
             <Field label=ambre_commands::tr!("Style")>
                 <Select
                     label=ambre_commands::tr!("Style")
-                    choices=presets
-                    selected=Signal::derive(move || Some(Pos::<ChoiceRow>::from_usize(preset.get())))
-                    on_pick=pick_preset
+                    choices=styles
+                    selected=choice_at
+                    on_pick=pick_choice
                 />
             </Field>
+            {move || (choice.get() == StyleChoice::Custom).then(|| custom_style(fill, text, bold, theme))}
             <IconButton
                 look=IconLook::Ghost
                 icon=icondata::LuPlus
@@ -402,6 +438,55 @@ pub fn cond_formats_section(data: DataSignals, on_data: Callback<TrameCommand>) 
                 on_press=add
             />
         </span>
+    }
+    .into_any()
+}
+
+/// The controls of a custom style: the fill and the text colour from the
+/// pickers of the cell section, then the bold (`TRAME-UI-242`). A reset
+/// leaves the cell's own colour, as an absent field of the style does.
+fn custom_style(
+    fill: RwSignal<Option<Rgb>>,
+    text: RwSignal<Option<Rgb>>,
+    bold: RwSignal<Weight>,
+    theme: RwSignal<ambre_canvas::Theme>,
+) -> AnyView {
+    view! {
+        <Field label=ambre_commands::tr!("Fill")>
+            <span class="ambre-kit-control ambre-trame-cf-custom">
+                <ColorPopover
+                    title=ambre_commands::tr!("Fill")
+                    icon=icondata::LuPaintBucket
+                    current=fill
+                    default=Signal::derive(move || theme_bg_default(theme.get()))
+                    reset_label=ambre_commands::tr!("The cell's own fill")
+                    on_pick=Callback::new(move |c: Option<Rgb>| fill.set(c))
+                />
+            </span>
+        </Field>
+        <Field label=ambre_commands::tr!("Text")>
+            <span class="ambre-kit-control ambre-trame-cf-custom">
+                <ColorPopover
+                    title=ambre_commands::tr!("Text colour")
+                    icon=icondata::LuBaseline
+                    current=text
+                    default=Signal::derive(move || theme_fg_default(theme.get()))
+                    reset_label=ambre_commands::tr!("The cell's own colour")
+                    on_pick=Callback::new(move |c: Option<Rgb>| text.set(c))
+                />
+                <IconButton
+                    icon=icondata::LuBold
+                    label=ambre_commands::tr!("Bold")
+                    pressed=Some(Signal::derive(move || Pressed::from_bool(bold.get() == Weight::Bold)))
+                    on_press=Callback::new(move |()| bold.update(|w| {
+                        *w = match w {
+                            Weight::Regular => Weight::Bold,
+                            Weight::Bold => Weight::Regular,
+                        };
+                    }))
+                />
+            </span>
+        </Field>
     }
     .into_any()
 }

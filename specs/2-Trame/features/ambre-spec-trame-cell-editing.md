@@ -137,12 +137,27 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
 | `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 
+### 1.12 Show the values of a list cell
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-246` | `OBS` | While a list rule covers the active cell, the grid MUST draw an arrow at the right edge of that cell, and no arrow on a cell no list rule covers. | this spec section 4 | `ambre_trame::ui::renderer::tests::a_list_cell_draws_its_arrow`; `ambre_trame::ui::view::view_tests::the_arrow_of_a_list_cell_opens_its_values` -- the arrow follows the answer of the Logic thread | none | verified |
+| `TRAME-UI-249` | `OBS` | On a phone, the values MUST show as a sheet along the foot of the window, with a grab bar, the name of the cell, and rows of at least 44 px. | this spec section 4; `CHROME-476` | `ambre_app::shell::phone_sheets::the_list_of_a_cell_is_a_sheet_on_a_phone` -- wasm tier, a phone and a desktop width | none | verified |
+
+### 1.13 Pick a value from a list
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-247` | `POST` | A press of the arrow, or `Alt+Down` on a list cell, MUST open its values under the cell and keep the selection. On any other cell, `Alt+Down` MUST move down as `Down` does. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_arrow_of_a_list_cell_opens_its_values` | none | verified |
+| `TRAME-UI-248` | `POST` | The values MUST open with the focus on the value the cell holds. The arrows move it, and `Enter` or a press writes the value to the cell as one write and closes the list. `Escape` and a press outside MUST close it with no write, and an empty answer MUST open nothing. The list is a menu of radio items, as the other menus of the chrome are. | this spec section 4; `CHROME-026` | `ambre_trame::ui::cell_list::tests::a_pick_writes_the_value_to_its_cell`; `ambre_trame::ui::cell_list::tests::an_empty_or_unasked_answer_opens_nothing`; `ambre_trame::tests::chrome_ui::the_dropdown_of_a_list_cell_picks_with_the_keyboard` -- wasm tier, the keys, the pick and a press outside | none | verified |
+| `TRAME-UI-250` | `FRAME` | Opening the values, moving in them, and closing them with no pick MUST write no cell and move no selection. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_arrow_of_a_list_cell_opens_its_values` -- the view sends no write as it opens; `ambre_trame::ui::cell_list::tests::an_empty_or_unasked_answer_opens_nothing`; `ambre_trame::tests::chrome_ui::the_dropdown_of_a_list_cell_picks_with_the_keyboard` -- wasm tier, `Escape` and a press outside send nothing | none | verified |
+
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
   keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 55 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 60 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -301,7 +316,13 @@ cell. The scope is the selection or the sheet, as Excel's rule manager offers, a
 the last one asked. A local or a peer's write of a rule sends the answer again in that scope
 (`TRAME-FEAT-093`).
 
-`RequestCellList` answers with the values of the list over the active cell (`TRAME-FEAT-095`).
+`RequestCellList` answers with the values of the list over the active cell (`TRAME-FEAT-095`), and
+with what the cell shows now. `StyleApplied` and `DataRules` both say whether a list rule covers the
+active cell, so the grid knows when to draw its arrow (`TRAME-UI-246`).
+
+`ui/cell_list.rs` holds the dropdown of a list cell: closed, asked, or shown with the values. The
+view raises the intent with the bottom-left corner of the cell, and the launcher asks the values.
+A pick sends one `SetCellsBatch` of one cell, so one undo takes it back (`TRAME-UI-248`).
 
 `logic/validation_gate.rs` holds the gate every local write path takes, and the values of a list
 from a range. `chrome/commands.rs` turns each event into a toast. The
@@ -347,6 +368,12 @@ session is open. The two undo chords are read before that split and reach the do
 The four committing chords take effect just after the paint flush, because the buffer is only final
 there (`TRAME-UI-051`). A text or an editing key typed before that flush waits behind the commit, and
 reaches the next cell (`TRAME-UI-183`).
+
+**A list cell.** A cell a list rule covers draws an arrow at its right edge while it is active
+(`TRAME-UI-246`). A press of the arrow, or `Alt+Down`, opens the values under the cell
+(`TRAME-UI-247`). The values are a menu of the shared keyboard: the arrows move, `Enter` picks, and
+`Escape` closes. The menu holds the focus, so the grid under it stays put until it closes
+(`TRAME-UI-248`). On a phone the values are a sheet at the foot of the window (`TRAME-UI-249`).
 
 **Pointer.** A press inside the edited cell starts a text selection; a press anywhere else commits
 and selects the cell under it. A right-click commits too, so the menu opens on the cell it points

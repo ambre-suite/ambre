@@ -260,23 +260,24 @@ pub struct StylePreset {
 }
 
 /// Excel's presets, with its colours, so a workbook round-trips them
-/// (`TRAME-UI-237`). Custom follows them in the list and shows the fill, the
-/// text colour and the bold.
+/// (`TRAME-UI-237`). The labels name no shade: a dark theme draws the text
+/// light, and "dark red text" would then be false. Custom follows them in the
+/// list and shows the fill, the text colour and the bold.
 pub const STYLE_PRESETS: [StylePreset; 5] = [
     preset(
-        ambre_commands::words!("Light red fill, dark red text"),
+        ambre_commands::words!("Red fill, red text"),
         Some(Rgb::from_bits(0x9C_00_06)),
         Some(Rgb::from_bits(0xFF_C7_CE)),
         Weight::Regular,
     ),
     preset(
-        ambre_commands::words!("Yellow fill, dark yellow text"),
+        ambre_commands::words!("Yellow fill, yellow text"),
         Some(Rgb::from_bits(0x9C_57_00)),
         Some(Rgb::from_bits(0xFF_EB_9C)),
         Weight::Regular,
     ),
     preset(
-        ambre_commands::words!("Green fill, dark green text"),
+        ambre_commands::words!("Green fill, green text"),
         Some(Rgb::from_bits(0x00_61_00)),
         Some(Rgb::from_bits(0xC6_EF_CE)),
         Weight::Regular,
@@ -293,6 +294,48 @@ pub const STYLE_PRESETS: [StylePreset; 5] = [
 /// The preset a stored style matches, or `None` for a custom one.
 pub fn preset_of(style: CondStyle) -> Option<usize> {
     STYLE_PRESETS.iter().position(|p| p.style == style)
+}
+
+/// A row of the style list of a new format: a preset, or Custom, whose
+/// fill, text colour and weight the user picks (`TRAME-UI-242`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StyleChoice {
+    /// One of Excel's presets.
+    Preset(StylePreset),
+    /// The style the custom controls hold.
+    Custom,
+}
+
+impl StyleChoice {
+    /// The rows of the style list: the presets, then Custom.
+    pub fn all() -> impl Iterator<Item = Self> {
+        STYLE_PRESETS
+            .iter()
+            .copied()
+            .map(Self::Preset)
+            .chain(std::iter::once(Self::Custom))
+    }
+
+    /// What the list shows for this row.
+    pub fn label(self) -> TitleWords {
+        match self {
+            Self::Preset(p) => p.label,
+            Self::Custom => ambre_commands::words!("Custom"),
+        }
+    }
+
+    /// The style a new format takes from this row. A custom style that sets
+    /// no field draws the cell as it is. So it gives no style, and the form
+    /// writes no rule (`TRAME-UI-243`).
+    pub fn style(self, custom: CondStyle) -> Option<CondStyle> {
+        match self {
+            Self::Preset(p) => Some(p.style),
+            Self::Custom => {
+                (custom.fg.is_some() || custom.bg.is_some() || custom.bold == Weight::Bold)
+                    .then_some(custom)
+            }
+        }
+    }
 }
 
 /// The commands of the filter views under the filter controls

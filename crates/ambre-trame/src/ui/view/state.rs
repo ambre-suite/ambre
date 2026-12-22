@@ -11,8 +11,8 @@ use crate::ui::renderer::DrawStats;
 use crate::{CellRect, Col, MergeSpan, Row};
 use ambre_bus::{Feed, Outbox};
 use ambre_canvas::{
-    AnchorPublisher, BusyPublisher, FilterOpenPublisher, InputEvent, PerfPublisher, TextInput,
-    Theme, ThemeControl,
+    AnchorPublisher, BusyPublisher, FilterOpenPublisher, InputEvent, ListOpenPublisher,
+    PerfPublisher, TextInput, Theme, ThemeControl,
 };
 use ambre_core::id::{Document, Id};
 use ambre_core::index::{Delta, Pos};
@@ -115,6 +115,9 @@ pub struct TrameView {
     /// `FilterPopover` over the active cell. That is the same path as the context-menu
     /// "Filter by column" entry, so there is one filter code path.
     pub(super) filter_open: FilterOpenPublisher,
+    /// The intent the arrow of a list cell, or Alt+Down, raises: the launcher
+    /// opens the dropdown of its values (`TRAME-UI-247`).
+    pub(super) list_open: ListOpenPublisher,
     /// Status-bar selection aggregates signal (`trame-status-bar`). The view
     /// clears it to `None` on a single-cell selection. The Logic round-trip
     /// (`RequestSelectionStats` -> `SelectionStats`) sets it from the launcher's

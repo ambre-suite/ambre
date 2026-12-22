@@ -155,3 +155,60 @@ fn the_view_list_opens_leaves_and_saves() {
         Some(TrameCommand::SaveFilterView { name, criterion: None, .. }) if name == "Team"
     ));
 }
+
+/// `TRAME-UI-244`: the bar names the view open, saved or temporary. Leave
+/// sends the sheet back to the shared filter. Its menu deletes a saved view
+/// and saves a temporary one under a fresh name. With no view open, the bar
+/// shows nothing and sends nothing.
+#[test]
+fn the_bar_names_the_open_view_and_leaves_it() {
+    let id: Id<FilterView> =
+        Id::mint_from(ambre_core::PeerId::new(1), ambre_core::IdCounter::new(3));
+    let mut list = ViewList::default();
+    assert!(list.absorb(&TrameEvent::FilterViews {
+        sheet_id: sheet(),
+        views: vec![FilterViewEntry {
+            id: id.clone(),
+            name: "Large items".to_owned(),
+            criterion: None,
+        }],
+        active: None,
+        temporary: None,
+    }));
+    assert_eq!(list.open_view(), None);
+    assert!(list.leave().is_none());
+    assert_eq!(list.bar_action(), None);
+
+    list.active = Some(id.clone());
+    assert_eq!(
+        list.open_view(),
+        Some(OpenView::Saved {
+            id: id.clone(),
+            name: "Large items".to_owned()
+        })
+    );
+    assert!(matches!(
+        list.leave(),
+        Some(TrameCommand::LeaveFilterView { sheet_id }) if sheet_id == sheet()
+    ));
+    assert_eq!(list.bar_action(), Some(BarAction::Delete));
+    assert!(matches!(
+        list.bar_command(BarAction::Delete),
+        Some(TrameCommand::DeleteFilterView { view_id }) if view_id == id
+    ));
+    assert!(list.bar_command(BarAction::Save).is_none());
+
+    list.active = None;
+    list.temporary = Some(ViewCriterion {
+        col: Pos::new(5),
+        kind: crate::message::FilterKind::Values(vec!["Paid".to_owned()]),
+    });
+    assert_eq!(list.open_view(), Some(OpenView::Temporary));
+    assert!(list.leave().is_some());
+    assert_eq!(list.bar_action(), Some(BarAction::Save));
+    assert!(matches!(
+        list.bar_command(BarAction::Save),
+        Some(TrameCommand::SaveFilterView { name, criterion: None, .. }) if !name.is_empty()
+    ));
+    assert!(list.bar_command(BarAction::Delete).is_none());
+}

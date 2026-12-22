@@ -213,6 +213,72 @@ impl ViewList {
     }
 }
 
+/// The view this reader has open on the sheet, as the bar above the grid
+/// names it (`TRAME-UI-244`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OpenView {
+    /// A view saved in the workbook, with the name the user gave it.
+    Saved { id: Id<FilterView>, name: String },
+    /// A view opened and never saved (`TRAME-FEAT-098`).
+    Temporary,
+}
+
+/// The one entry of the menu of the bar: delete a saved view, or save a
+/// temporary one under a fresh name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarAction {
+    /// Delete the saved view from the workbook.
+    Delete,
+    /// Save what the temporary view shows.
+    Save,
+}
+
+impl ViewList {
+    /// The view the bar names, or `None` when this reader has none open.
+    pub fn open_view(&self) -> Option<OpenView> {
+        if let Some(id) = &self.active {
+            let name = self
+                .views
+                .iter()
+                .find(|v| &v.id == id)
+                .map(|v| v.name.clone())
+                .unwrap_or_default();
+            return Some(OpenView::Saved {
+                id: id.clone(),
+                name,
+            });
+        }
+        self.temporary.as_ref().map(|_| OpenView::Temporary)
+    }
+
+    /// The command of Leave: the sheet shows the shared filter again.
+    pub fn leave(&self) -> Option<TrameCommand> {
+        (self.open() == ViewOpen::Open).then_some(())?;
+        Some(TrameCommand::LeaveFilterView {
+            sheet_id: self.sheet_id.clone()?,
+        })
+    }
+
+    /// What the menu of the bar offers over the open view.
+    pub fn bar_action(&self) -> Option<BarAction> {
+        Some(match self.open_view()? {
+            OpenView::Saved { .. } => BarAction::Delete,
+            OpenView::Temporary => BarAction::Save,
+        })
+    }
+
+    /// The command the menu entry sends.
+    pub fn bar_command(&self, action: BarAction) -> Option<TrameCommand> {
+        match (action, self.open_view()?) {
+            (BarAction::Delete, OpenView::Saved { id, .. }) => {
+                Some(TrameCommand::DeleteFilterView { view_id: id })
+            }
+            (BarAction::Save, OpenView::Temporary) => self.save(&next_view_name(&self.views)),
+            _ => None,
+        }
+    }
+}
+
 /// The first name `View N` no view of `views` holds, which a save from the
 /// palette takes, as Google Sheets names a new view `Filter N`.
 pub fn next_view_name(views: &[FilterViewEntry]) -> String {

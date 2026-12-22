@@ -280,6 +280,7 @@ impl TrameState {
             // The test the viewport pack hands the renderer (`TRAME-UI-094`).
             numeric: CellValueKind::from_bool(self.cell_is_numeric(shown)),
             link: self.cell_link(shown).map(Box::new),
+            list: self.list_arrow_at(self.active),
         }
     }
 

@@ -23,6 +23,7 @@ impl TrameView {
             perf_pub,
             busy_pub,
             filter_open,
+            list_open,
             theme_ctl,
             clock,
             #[cfg(target_arch = "wasm32")]
@@ -69,6 +70,7 @@ impl TrameView {
             last_anchor: None,
             perf_pub,
             filter_open,
+            list_open,
             #[cfg(target_arch = "wasm32")]
             sel_stats,
             #[cfg(target_arch = "wasm32")]

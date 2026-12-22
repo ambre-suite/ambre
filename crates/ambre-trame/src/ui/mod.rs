@@ -12,6 +12,8 @@
 // the grid dimensions live in the crate root (`crate::TOTAL_ROWS` / `TOTAL_COLS`).
 // ============================================================================
 
+/// The dropdown of a list cell: closed, asked, or shown with its values.
+pub mod cell_list;
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
 /// What the comments section of the context panel shows and asks.

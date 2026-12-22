@@ -5,7 +5,8 @@ use crate::message::{TrameCommand, TrameEvent};
 use crate::render::FormulaAction;
 use ambre_bus::{Feed, Port};
 use ambre_canvas::{
-    AnchorPublisher, BusyPublisher, FilterOpenPublisher, PerfPublisher, TextInput, ThemeControl,
+    AnchorPublisher, BusyPublisher, FilterOpenPublisher, ListOpenPublisher, PerfPublisher,
+    TextInput, ThemeControl,
 };
 #[cfg(target_arch = "wasm32")]
 use ambre_core::id::Id;
@@ -84,6 +85,8 @@ pub struct TrameWiring {
     pub busy_pub: BusyPublisher,
     /// The intent an in-canvas filter button raises.
     pub filter_open: FilterOpenPublisher,
+    /// The intent the arrow of a list cell raises.
+    pub list_open: ListOpenPublisher,
     /// The active theme.
     pub theme_ctl: ThemeControl,
     /// The clock the view reads time from: the page's on screen, a test's

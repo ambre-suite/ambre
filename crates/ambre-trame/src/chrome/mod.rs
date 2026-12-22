@@ -28,6 +28,8 @@
 //   - `color`       : shared hex/theme colour helpers (module-private).
 // ============================================================================
 
+/// The dropdown of a list cell, under the cell or as a phone sheet.
+mod cell_list;
 /// The themed colour defaults of the formatting controls.
 mod color;
 /// The chrome half of the command surface: ids, keymap, dispatch, event mirror.
@@ -66,7 +68,10 @@ mod sort_dialog;
 mod status;
 /// The reactive style state the toolbars read.
 mod style;
+/// The bar of an open filter view, above the grid.
+mod view_bar;
 
+pub use cell_list::CellListPopover;
 pub use commands::{
     ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, CtxScope, DELETE_COLS, DELETE_ROWS,
     DOC_TYPE, EXPORT_CSV, FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV,
@@ -90,3 +95,4 @@ pub use sheet_tabs::{ReorderSheet, SheetTabs};
 pub use sort_dialog::{SortApply, SortDialog, SortDialogState};
 pub use status::{SelStats, StatusBar};
 pub use style::{StyleState, Toggles, apply_style_event};
+pub use view_bar::FilterViewBar;

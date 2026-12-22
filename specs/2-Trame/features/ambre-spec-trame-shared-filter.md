@@ -92,12 +92,14 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-238` | `OBS` | Under the filter controls, a sheet filtered for everyone MUST offer to save its filter as a view, and an open view MUST offer to close it. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_filter_views_offer_to_save_and_to_close` | none | verified |
 | `TRAME-UI-241` | `OBS` | The sort and filter section MUST list each view of the sheet on one line that opens it, or leaves it when open. A name typed under the list MUST save what the sheet shows, and a blank one MUST save nothing. | this spec section 3 | `ambre_trame::ui::data_forms::tests::the_view_list_opens_leaves_and_saves` | none | verified |
+| `TRAME-UI-244` | `OBS` | While this reader has a filter view open, a bar over the grid MUST name the view, offer a menu, and offer a labelled Leave that shows the shared filter again. With no view open, no bar MUST show. | this spec section 4; `TRAME-FEAT-087` | `ambre_trame::ui::data_forms::tests::the_bar_names_the_open_view_and_leaves_it`; `ambre_trame::tests::chrome_ui::the_view_bar_names_the_open_view_and_leaves_it` -- wasm tier, a saved view, its menu, Leave, then no view | none | verified |
+| `TRAME-UI-245` | `OBS` | While this reader has a filter view open, the header strips MUST draw on the grey ground of the grid lines, and the headers of the active cell MUST keep their accent tint. | this spec section 4 | `ambre_trame::ui::renderer::tests::an_open_view_greys_the_headers_and_keeps_the_active_tint` | none | verified |
 
 * **Budget.** none: the filter is one predicate pass over the rows a sheet holds, and
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 44 `verified`, 4 `unimplemented`. The definition is one register, so a
+* **Verification.** 46 `verified`, 4 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.
@@ -266,8 +268,14 @@ The list arrives through a read-only round trip -- `RequestActiveColumnValues`, 
 * vertical navigation steps over it;
 * hit-testing uses the geometry the drawing uses, so a click lands on the row the user sees.
 
-**An open filter view** tints the frame and shows a slim bar with its name, its menu and a close.
-Its hidden rows are hidden for this user alone.
+**An open filter view** shows a slim bar under the formula bar. The bar names the view, opens a
+menu, and offers a labelled Leave (`TRAME-UI-244`). The menu deletes a saved view, or saves a
+temporary one under the first free name `View N`.
+
+The header strips draw on the grey of the grid
+lines, a neutral token. The headers of the active cell stay the only accent ones
+(`TRAME-UI-245`). The grid takes no outline, as the owner ruled on 2026-12-22. The bar, the tint and
+the hidden rows are this reader's alone (`TRAME-FEAT-014`).
 
 **Events reaching the user.** `FilterApplied` and `FilterCleared` are chrome-only: the canvas tracks
 the filtered column for the glyph, and the chrome relay turns each into a notice.
@@ -305,4 +313,3 @@ the filtered column for the glyph, and the chrome relay turns each into a notice
 * **Colour filters** are not built: the kinds are values and condition.
 * **The view a user has open does not survive a reload.** A saved view does; reopening the last
   one is not ruled.
-* **The tint and the bar of an open view** have no surface yet.

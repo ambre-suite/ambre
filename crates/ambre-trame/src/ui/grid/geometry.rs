@@ -702,4 +702,24 @@ impl TrameUiState {
             })
         })
     }
+
+    /// Screen pixel rect of the arrow of a list cell: the square of a filter
+    /// button, at the right edge of the active cell (`TRAME-UI-246`). `None`
+    /// when no list rule covers the active cell, or the cell is out of view.
+    pub fn list_button_rect(&self) -> Option<ambre_draw::Rect> {
+        if self.list_arrow != crate::message::ListArrow::Shown {
+            return None;
+        }
+        self.filter_button_rect(self.active_cell())
+    }
+
+    /// Whether `at` (logical px) falls on the arrow of a list cell. The margin
+    /// is wider than a filter button's, so a finger finds the arrow.
+    pub fn list_button_at(&self, at: Point<Px<View>>) -> bool {
+        let (x, y) = (f64::from(at.x.get()), f64::from(at.y.get()));
+        self.list_button_rect().is_some_and(|b| {
+            let m = 4.0;
+            x >= b.x0 - m && x <= b.x1 + m && y >= b.y0 - m && y <= b.y1 + m
+        })
+    }
 }
