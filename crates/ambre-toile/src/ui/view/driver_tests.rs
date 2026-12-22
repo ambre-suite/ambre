@@ -4551,3 +4551,24 @@ fn a_follower_sees_the_presenters_laser_over_the_slide() {
         "the dot"
     );
 }
+
+/// `TOILE-UI-468`: the start from the selected frame names the selection to
+/// the Logic thread, and starts on the first slide with nothing selected.
+#[test]
+fn the_start_from_the_selected_frame_names_the_selection() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_FROM);
+    assert!(
+        rig.sent()
+            .iter()
+            .any(|c| matches!(c, ToileCommand::EnterPresent { .. }))
+    );
+    rig.view.selection = vec![eid("a")];
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_FROM);
+    assert!(rig.sent().iter().any(|c| matches!(
+        c,
+        ToileCommand::EnterPresentAt(id) if *id == eid("a")
+    )));
+}

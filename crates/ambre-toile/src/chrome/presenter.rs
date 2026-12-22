@@ -17,16 +17,19 @@ use crate::message::{Broadcast, PresentMode, SlidePosition};
 use ambre_core::Utf16;
 use ambre_core::id::{Id, User};
 use ambre_core::index::Pos;
+use ambre_core::{Commands, StaticKey};
 use ambre_core::{Px, View};
 use leptos::html;
 use leptos::prelude::*;
 
 use crate::ui::PanelState;
 use crate::ui::presenter::{
-    BAR_LINGER, BarShown, PresenterIntent, bar_after_move, caret_through, notes_delta,
-    slide_counter_label,
+    BAR_LINGER, BarShown, PresenterIntent, Screen, ShowEnds, after_screen_change, bar_after_move,
+    caret_through, notes_delta, slide_counter_label,
 };
 use crate::ui::show::{Laser, ShowBar, ShowIntent};
+use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
 /// The class the body takes while the show is at rest: it hides the pointer
 /// (`TOILE-UI-471`).
@@ -89,6 +92,42 @@ pub fn PresenterPanel(
         }
     });
 
+    // The show takes the whole screen on entry and gives it back on exit.
+    // The request rides the activation of the key or press that started it.
+    // Leaving the whole screen ends the show (`TOILE-UI-469`).
+    let screen = StoredValue::new(Screen::Windowed);
+    Effect::new(move |_| {
+        let doc = document();
+        if open.get().is_presenting() {
+            if doc.fullscreen_element().is_none()
+                && let Some(root) = doc.document_element()
+            {
+                // A refusal leaves the show in the window.
+                let _ = root.request_fullscreen();
+            }
+        } else if screen.get_value() == Screen::Whole {
+            screen.set_value(Screen::Windowed);
+            if doc.fullscreen_element().is_some() {
+                doc.exit_fullscreen();
+            }
+        }
+    });
+    let on_screen = Closure::<dyn Fn()>::new(move || {
+        let now = if document().fullscreen_element().is_some() {
+            Screen::Whole
+        } else {
+            Screen::Windowed
+        };
+        let (held, ends) = after_screen_change(screen.get_value(), now, open.get_untracked());
+        screen.set_value(held);
+        if ends == ShowEnds::Ends {
+            on_intent.run(PresenterIntent::Exit);
+        }
+    });
+    let _ = document()
+        .add_event_listener_with_callback("fullscreenchange", on_screen.as_ref().unchecked_ref());
+    let on_screen = StoredValue::new_local(on_screen);
+
     // The pointer hides with the bar, during the show alone.
     Effect::new(move |_| {
         let idle = open.get().is_presenting() && !shown.get().is_shown();
@@ -125,6 +164,12 @@ pub fn PresenterPanel(
         }
     });
     on_cleanup(move || {
+        on_screen.with_value(|f| {
+            let _ = document().remove_event_listener_with_callback(
+                "fullscreenchange",
+                f.as_ref().unchecked_ref(),
+            );
+        });
         on_move.remove();
         on_down.remove();
         if let Some(t) = timer.get_value() {
@@ -323,5 +368,50 @@ pub fn FollowChip(
                 </button>
             </span>
         })
+    }
+}
+
+/// Present in the header of a board, a split button (`TOILE-UI-493`). Its
+/// face starts the show as Start presentation does. Its arrow opens a menu
+/// with the start from the selected frame and the slide order.
+#[component]
+pub fn PresentSplit(on_command: Callback<StaticKey<Commands>>) -> impl IntoView {
+    use crate::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM};
+    view! {
+        <div
+            class="ambre-present-split"
+            role="group"
+            aria-label=ambre_commands::tr!("Present", "Pr\u{e9}senter")
+        >
+            <button
+                class="ambre-present-go"
+                title=ambre_commands::tr!("Present (F5)", "Pr\u{e9}senter (F5)")
+                on:click=move |_| on_command.run(PRESENT)
+            >
+                <span class="ambre-present-play" aria-hidden="true">"\u{25b6}"</span>
+                <span>{ambre_commands::tr!("Present", "Pr\u{e9}senter")}</span>
+            </button>
+            <ambre_chrome::HeaderMenu
+                label=ambre_commands::tr!("More ways to present", "Autres fa\u{e7}ons de pr\u{e9}senter")
+                class={StaticKey::<ambre_core::CssClasses>::new("ambre-present-menu")}
+                trigger={|| view! { <span aria-hidden="true">"\u{25be}"</span> }}
+            >
+                <button
+                    class="ambre-menu-item"
+                    role="menuitem"
+                    on:click=move |_| on_command.run(PRESENT_FROM)
+                >
+                    {ambre_commands::tr!("From the selected frame", "Depuis le cadre s\u{e9}lectionn\u{e9}")}
+                    <span class="ambre-kbd">"Shift+F5"</span>
+                </button>
+                <button
+                    class="ambre-menu-item"
+                    role="menuitem"
+                    on:click=move |_| on_command.run(DECK)
+                >
+                    {ambre_commands::tr!("Slide order", "Ordre des diapositives")}
+                </button>
+            </ambre_chrome::HeaderMenu>
+        </div>
     }
 }

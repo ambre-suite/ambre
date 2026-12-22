@@ -202,6 +202,21 @@ impl ToileState {
     /// (`TOILE-FEAT-118`). The show is live from its first slide: entering
     /// starts the broadcast, which the Live switch stops (`TOILE-FEAT-119`).
     pub(super) fn enter_present(&mut self, focus: PresentFocus) -> ToileOutcome {
+        self.enter_present_on(focus, Pos::<Slide>::ZERO)
+    }
+
+    /// Enter the show on the slide of the frame `frame` names, or on the
+    /// first slide when it names no frame of the show (`TOILE-UI-468`).
+    pub(super) fn enter_present_at(&mut self, frame: &Id<Element>) -> ToileOutcome {
+        let start = self
+            .frame(frame)
+            .and_then(|f| self.show_order().iter().position(|s| *s == f))
+            .map_or(Pos::<Slide>::ZERO, Pos::<Slide>::from_usize);
+        self.enter_present_on(PresentFocus::Focus, start)
+    }
+
+    /// Enter the show on `start`, a slide inside the deck.
+    fn enter_present_on(&mut self, focus: PresentFocus, start: Pos<Slide>) -> ToileOutcome {
         if self.slide_len().is_zero() {
             return ToileOutcome::display_only(vec![ToileEvent::Error(
                 ToileError::NoFrameToPresent,
@@ -211,9 +226,10 @@ impl ToileState {
         self.broadcasting = Broadcast::Broadcasting;
         self.present = PresentMode::Presenting;
         self.playback.focus = focus;
-        self.playback.active = Pos::<Slide>::ZERO;
-        // No source frame on entry: `from` is empty so slide 0's content fades in.
-        let change = self.slide_change(None, Pos::<Slide>::ZERO);
+        let start = start.within(self.slide_len());
+        self.playback.active = start;
+        // No source frame on entry: `from` is empty so the slide fades in.
+        let change = self.slide_change(None, start);
         let mut display = vec![
             ToileEvent::PresentModeChanged(PresentMode::Presenting),
             ToileEvent::SlideChanged(change),

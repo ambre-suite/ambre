@@ -34,6 +34,19 @@ impl ToileView {
                 self.show_deck_panel();
                 return;
             }
+            // Start on the selected frame; the Logic thread finds its slide,
+            // and the first slide stands in for a selection of no frame
+            // (`TOILE-UI-468`).
+            mb::PRESENT_FROM => {
+                let cmd = match self.selection.first() {
+                    Some(id) => ToileCommand::EnterPresentAt(id.clone()),
+                    None => ToileCommand::EnterPresent {
+                        focus: crate::message::PresentFocus::Focus,
+                    },
+                };
+                self.send_edit(cmd);
+                return;
+            }
             mb::ZOOM_IN => {
                 self.cam.step_zoom(ambre_core::ZoomStep::In);
                 self.needs_full = true;

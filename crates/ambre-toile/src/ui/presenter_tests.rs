@@ -220,3 +220,27 @@ fn a_move_in_the_lower_third_shows_the_bar() {
     );
     assert_eq!(BAR_LINGER, std::time::Duration::from_secs(2));
 }
+
+/// `TOILE-UI-469`: leaving the whole screen the show held ends the show. A
+/// refusal of the browser, which never gave the whole screen, ends nothing.
+#[test]
+fn leaving_the_whole_screen_ends_the_show() {
+    use crate::message::PresentMode::{Editing, Presenting};
+    use Screen::{Whole, Windowed};
+    assert_eq!(
+        after_screen_change(Windowed, Whole, Presenting),
+        (Whole, ShowEnds::Stays)
+    );
+    assert_eq!(
+        after_screen_change(Whole, Windowed, Presenting),
+        (Windowed, ShowEnds::Ends)
+    );
+    assert_eq!(
+        after_screen_change(Windowed, Windowed, Presenting),
+        (Windowed, ShowEnds::Stays)
+    );
+    assert_eq!(
+        after_screen_change(Whole, Windowed, Editing),
+        (Windowed, ShowEnds::Stays)
+    );
+}

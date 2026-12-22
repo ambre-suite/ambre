@@ -79,7 +79,7 @@ mod launcher;
 pub use launcher::{DOC_TYPE, bind_keys, icon_of, new_doc_label};
 
 pub use palette::{ToolPalette, creation_run};
-pub use presenter::{FollowChip, PresenterPanel};
+pub use presenter::{FollowChip, PresentSplit, PresenterPanel};
 pub use status::StatusBar;
 
 // The presenter panel's pure model (counter + notes diff) is host-tested in

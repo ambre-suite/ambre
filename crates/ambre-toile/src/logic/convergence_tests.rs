@@ -8011,3 +8011,23 @@ fn leaving_the_show_ends_the_follow() {
             .any(|e| matches!(e, ToileEvent::FollowingChanged(None)))
     );
 }
+
+/// `TOILE-UI-468`: the start from a frame opens the show on that frame's
+/// slide. An element that names no frame of the show starts on the first.
+#[test]
+fn the_start_from_a_frame_opens_its_slide() {
+    let mut st = ToileState::new();
+    let a = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let b = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    st.handle_command(ToileCommand::SetSlideOrder {
+        order: vec![a, b.clone()],
+    });
+    let out = st.handle_command(ToileCommand::EnterPresentAt(b.into()));
+    assert!(st.playback().0.is_presenting());
+    assert_eq!(slide_changed(&out), Some(1), "the slide of the frame");
+
+    st.handle_command(ToileCommand::ExitPresent);
+    let stray = Id::<Element>::from_text("nothing".to_owned());
+    let out = st.handle_command(ToileCommand::EnterPresentAt(stray));
+    assert_eq!(slide_changed(&out), Some(0), "the first slide");
+}

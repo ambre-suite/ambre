@@ -14,7 +14,9 @@
 
 use ambre_core::id::{Frame, Id, User};
 use ambre_core::index::{Len, Pos};
-use ambre_toile::chrome::{DeckIntent, DeckPanel, FollowChip, PresenterIntent, PresenterPanel};
+use ambre_toile::chrome::{
+    DeckIntent, DeckPanel, FollowChip, PresentSplit, PresenterIntent, PresenterPanel,
+};
 use ambre_toile::message::{Broadcast, DeckFrame, DeckView, PresentMode, Slide, SlidePosition};
 use leptos::mount::mount_to;
 use leptos::prelude::*;
@@ -236,6 +238,43 @@ async fn the_header_offers_to_follow_a_live_presenter() {
     presenter.set(None);
     leptos::task::tick().await;
     assert!(chip().is_none(), "the broadcast ended");
+    root.remove();
+}
+
+/// `TOILE-UI-493`: Present in the header starts the show as Start
+/// presentation does. Its menu starts from the selected frame
+/// (`TOILE-UI-468`) and opens the slide order.
+#[wasm_bindgen_test]
+async fn present_in_the_header_starts_the_show() {
+    use ambre_toile::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM};
+    let fired = RwSignal::new(Vec::new());
+    let root = mount_in_container(move || {
+        view! { <PresentSplit on_command=Callback::new(move |id| fired.update(|f| f.push(id))) /> }
+    });
+    leptos::task::tick().await;
+    let press = |selector: &str| {
+        let el: web_sys::HtmlElement = root
+            .query_selector(selector)
+            .unwrap()
+            .expect("the element")
+            .dyn_into()
+            .unwrap();
+        el.click();
+    };
+    press(".ambre-present-go");
+    assert_eq!(fired.get_untracked(), [PRESENT]);
+    press(".ambre-present-menu .ambre-header-menu-button");
+    leptos::task::tick().await;
+    let items = root.query_selector_all("[role=\"menuitem\"]").unwrap();
+    assert_eq!(items.length(), 2);
+    press("[role=\"menuitem\"]");
+    assert_eq!(fired.get_untracked(), [PRESENT, PRESENT_FROM]);
+    press(".ambre-present-menu .ambre-header-menu-button");
+    leptos::task::tick().await;
+    let items = root.query_selector_all("[role=\"menuitem\"]").unwrap();
+    let order: web_sys::HtmlElement = items.item(1).unwrap().dyn_into().unwrap();
+    order.click();
+    assert_eq!(fired.get_untracked(), [PRESENT, PRESENT_FROM, DECK]);
     root.remove();
 }
 

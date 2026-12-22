@@ -286,3 +286,15 @@ fn the_zoom_rows_show_the_chords_that_zoom_the_board() {
         );
     }
 }
+
+/// `TOILE-UI-468`: the start from the selected frame announces `Shift+F5`,
+/// and the keymap seeded from the table resolves the chord to it.
+#[test]
+fn the_start_from_the_selected_frame_answers_shift_f5() {
+    let from = ambre_commands::find(COMMANDS, menu_bar::PRESENT_FROM).expect("described");
+    assert_eq!(from.chord(), Some(SHIFT_F5));
+    let mut keymap = ambre_commands::Keymap::new();
+    bind_routed_keys(&mut keymap);
+    assert_eq!(keymap.resolve(SHIFT_F5), Some(menu_bar::PRESENT_FROM));
+    assert_eq!(keymap.resolve(F5), Some(menu_bar::PRESENT));
+}

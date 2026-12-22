@@ -11362,3 +11362,53 @@ body.ambre-show-idle * {
     font-weight: 600;
     cursor: pointer;
 }
+
+/* Present in the header of a board, a split button: the face starts the
+   show, the arrow opens its menu (`TOILE-UI-493`). Outlined, so Share stays
+   the one primary button of the header. */
+.ambre-present-split {
+    display: inline-flex;
+    align-items: stretch;
+    height: var(--control-lg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+}
+.ambre-present-go,
+.ambre-present-menu .ambre-header-menu-button {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.ambre-present-go {
+    padding: 0 var(--space-5);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+.ambre-present-play {
+    color: var(--accent);
+    font-size: 11px;
+}
+.ambre-present-menu {
+    position: relative;
+    display: inline-flex;
+}
+.ambre-present-menu .ambre-header-menu-button {
+    height: 100%;
+    padding: 0 var(--space-3);
+    border-left: 1px solid var(--border-strong);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.ambre-present-go:hover,
+.ambre-present-menu .ambre-header-menu-button:hover {
+    background: var(--surface-hover);
+}
+.ambre-present-menu .ambre-header-menu-list {
+    left: auto;
+    right: 0;
+}

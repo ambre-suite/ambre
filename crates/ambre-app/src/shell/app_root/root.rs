@@ -709,9 +709,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         .map(|(id, _)| id)
         .collect()
     });
-    // A co-editor who presents live is offered in the header of a board,
+    // A board's header offers Present, and a co-editor who presents live
     // by the name the member list holds.
-    let follow_chip = boot_is_toile.then(|| {
+    let app_actions = boot_is_toile.then(|| {
         ViewFn::from(move || {
             let on_follow = Callback::new(move |peer| {
                 on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
@@ -732,12 +732,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     name=name
                     on_follow=on_follow
                 />
+                <toile_chrome::PresentSplit on_command=on_command />
             }
         })
     });
     let header = {
         let theme_ctl = theme_ctl.clone();
-        let follow_chip = follow_chip.clone();
+        let app_actions = app_actions.clone();
         let header_tx = to_logic.clone();
         move || {
             view! {
@@ -762,7 +763,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     disabled=ambre_menu_disabled
                     booted=booted
                     properties=properties
-                    follow_chip=follow_chip.clone()
+                    app_actions=app_actions.clone()
                 />
             }
         }

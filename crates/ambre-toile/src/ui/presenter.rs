@@ -15,7 +15,7 @@
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Char, Px, Utf16, View, char_len, char_to_utf16, utf16_to_char};
 
-use crate::message::Broadcast;
+use crate::message::{Broadcast, PresentMode};
 use ambre_core::id::{Id, User};
 
 use crate::logic::command::{Slide, SlidePosition, TextDelta};
@@ -135,6 +135,33 @@ pub fn caret_through(before: &str, caret: Pos<Utf16>, after: &str) -> Pos<Utf16>
         delta.at + inserted
     };
     char_to_utf16(after, moved)
+}
+
+/// Whether the show of this viewer holds the whole screen (`TOILE-UI-469`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Screen {
+    #[default]
+    Windowed,
+    Whole,
+}
+
+/// Whether a change of the screen ends the show.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShowEnds {
+    Stays,
+    Ends,
+}
+
+/// What the screen turning `now` means, for a show that held `held` in
+/// `mode` (`TOILE-UI-469`). Leaving a whole screen the show held ends the
+/// show. A browser that refused the whole screen leaves the show running.
+pub fn after_screen_change(held: Screen, now: Screen, mode: PresentMode) -> (Screen, ShowEnds) {
+    match (held, now) {
+        (Screen::Whole, Screen::Windowed) if mode.is_presenting() => {
+            (Screen::Windowed, ShowEnds::Ends)
+        }
+        (_, now) => (now, ShowEnds::Stays),
+    }
 }
 
 /// Whether the control bar of the show is on screen (`TOILE-UI-471`). At
