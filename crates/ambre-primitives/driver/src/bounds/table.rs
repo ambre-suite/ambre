@@ -58,10 +58,21 @@ pub(super) const BOUNDS: &[Bound] = &[
         rows: "ARCH-011",
         what: "a worker that two tabs would share",
         reads: Reads::ShippedCode,
-        closed: |f| f.starts_with("crates/"),
+        closed: |f| f.starts_with("crates/") && f != PUSH_WORKER,
         reaches: |r| {
             r.named_by(|n| n.starts_with("SharedWorker") || n.starts_with("ServiceWorker"))
                 || r.name == "service_worker"
+        },
+    },
+    Bound {
+        rows: "ARCH-011, ARCH-145",
+        what: "the push file reaches a worker beyond its registration",
+        reads: Reads::ShippedCode,
+        closed: |f| f == PUSH_WORKER,
+        reaches: |r| {
+            r.named_by(|n| n.starts_with("SharedWorker") || n == "ServiceWorker")
+                || r.owner.as_deref() == Some("ServiceWorkerContainer")
+                    && !SERVICE_WORKER_CALLS.contains(&r.name.as_str())
         },
     },
     Bound {

@@ -281,7 +281,7 @@ apart. A sign-out forgets the record, as it drops the held changes (`SETTINGS-06
 | ruler above the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-ruler.md` |
 | a word of the personal dictionary, one entry per word, under the key `dictionary.` then the word | `prose` | `added`, `removed` | `removed`: the word is not in it | `features/ambre-spec-prose-spell-check.md` |
 | snap of the gestures on a board | `toile` | `off`, `on` | `off` | `3-Toile/features/ambre-spec-toile-viewport.md` |
-| notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `MURMURE-267` | `features/ambre-spec-murmure-notifications.md` |
+| notification level of a channel, one per channel | `murmure` | `all`, `mentions`, `none` | unset: the rule of `PUSH-001` | `features/ambre-spec-murmure-notifications.md` |
 | visibility of a channel in the sidebar, one per channel | `murmure` | `shown`, `hidden` | `shown` | `features/ambre-spec-murmure-sidebar.md` |
 | formatting marks over the Prose page | `prose` | `hidden`, `shown` | `hidden` | `features/ambre-spec-prose-formatting-marks.md` |
 | the rest of the Murmure layout, the macro approvals | `murmure`, `macros` | the rule of each owner | the rule of each owner | the owner of each section |

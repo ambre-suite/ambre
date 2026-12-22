@@ -27,6 +27,7 @@ async fn test_state() -> Option<Arc<AppState>> {
             &crate::jwt::JwtSeed::from_array([7u8; 32]),
         )),
         oidc_clients: Arc::new(std::collections::HashMap::new()),
+        push: crate::push::PushState::Off,
     }))
 }
 
@@ -51,6 +52,7 @@ fn conn_with(session_key: FixedBytes<PublicKey>, doc_id: Id<Document>) -> WsConn
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
         stored_counts: crate::storage_cap::StoredCounts::default(),
+        push_device: None,
     }
 }
 

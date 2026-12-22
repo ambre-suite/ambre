@@ -351,6 +351,14 @@ impl UuidEntity for Channel {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ChannelId");
 }
 
+/// The push subscription of one device, as the relay stores it
+/// (`PUSH-003`).
+pub enum PushSubscription {}
+impl sealed::Sealed for PushSubscription {}
+impl UuidEntity for PushSubscription {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PushSubscriptionId");
+}
+
 /// A Murmure space. A space is a document, so its identifier is the identifier
 /// of that document (the Murmure spaces spec).
 pub enum Space {}

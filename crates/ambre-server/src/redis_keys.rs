@@ -344,6 +344,23 @@ impl ChannelCallKey {
     }
 }
 
+/// The open sockets of one device, `push:{id}:online`. A sorted set holds
+/// each connection that named the subscription, scored by the instant its
+/// claim lapses (`PUSH-008`). One key, so its script runs in one slot.
+pub struct PushOnlineKey(String);
+
+impl PushOnlineKey {
+    /// The key of `subscription`.
+    pub fn of(subscription: &Id<ambre_core::id::PushSubscription>) -> Self {
+        Self(format!("push:{{{subscription}}}:online"))
+    }
+
+    /// The key text, as a store command takes it.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
 /// Every key of one call. The scripts of a call take all four, in this order.
 pub struct CallStateKeys {
     pub state: CallKey<CallState>,

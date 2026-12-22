@@ -594,3 +594,27 @@ async fn refresh_consume_rejects_a_replayed_token() {
             .is_none()
     );
 }
+
+// --- PUSH-008, PUSH-018 ---
+
+/// A socket that names its device holds it online until it closes. A second
+/// socket keeps it online past the close of the first (`PUSH-008`,
+/// `PUSH-018`).
+#[tokio::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs redis; run with --features db")]
+async fn a_device_stays_online_while_one_of_its_sockets_is_open() {
+    let redis = connect_redis().await;
+    let device = Id::<ambre_core::id::PushSubscription>::mint();
+    let (a, b) = (
+        crate::ws::ConnectionId::named("socket-a"),
+        crate::ws::ConnectionId::named("socket-b"),
+    );
+    assert!(!device_is_online(&redis, &device).await.unwrap());
+    device_online(&redis, &device, &a).await.unwrap();
+    device_online(&redis, &device, &b).await.unwrap();
+    assert!(device_is_online(&redis, &device).await.unwrap());
+    device_offline(&redis, &device, &a).await.unwrap();
+    assert!(device_is_online(&redis, &device).await.unwrap());
+    device_offline(&redis, &device, &b).await.unwrap();
+    assert!(!device_is_online(&redis, &device).await.unwrap());
+}

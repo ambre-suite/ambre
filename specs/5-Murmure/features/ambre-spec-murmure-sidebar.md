@@ -33,7 +33,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MURMURE-278` | `POST` | Muting a channel MUST set its notification level to mentions. | this spec section 3, mute and hide; `MURMURE-268` | `ambre_app::shell::murmure_regions::the_mute_control_dims_the_channel_and_sends_its_level` -- wasm tier, one change of the level of the channel shown; `ambre_logic::settings::tests::two_devices_that_mute_and_hide_two_channels_apart_keep_both` -- the level lands in the settings document | none | verified |
+| `MURMURE-278` | `POST` | Muting a channel MUST set its notification level to mentions. | this spec section 3, mute and hide; `PUSH-025` | `ambre_app::shell::murmure_regions::the_mute_control_dims_the_channel_and_sends_its_level` -- wasm tier, one change of the level of the channel shown; `ambre_logic::settings::tests::two_devices_that_mute_and_hide_two_channels_apart_keep_both` -- the level lands in the settings document | none | verified |
 | `MURMURE-279` | `FRAME` | Muting a channel MUST NOT change its membership. | this spec section 3, mute and hide | `ambre_app::shell::murmure_regions::the_mute_control_dims_the_channel_and_sends_its_level` -- wasm tier, the mute and its undo send no command to the channel or the space | none | verified |
 | `MURMURE-918` | `POST` | Unmuting a channel MUST set its notification level to all. | this spec section 3, mute and hide | `ambre_app::shell::murmure_regions::the_mute_control_dims_the_channel_and_sends_its_level` -- wasm tier, a second press sends the level all | none | verified |
 
@@ -114,12 +114,12 @@ channel:
 
 | Entry | Key | Words | Unset means |
 |---|---|---|---|
-| the notification level | `notify.` and the channel | `all`, `mentions`, `none` | the default of `MURMURE-267` |
+| the notification level | `notify.` and the channel | `all`, `mentions`, `none` | the default of `PUSH-001` |
 | the visibility in the sidebar | `visibility.` and the channel | `shown`, `hidden` | shown |
 
 1. Mute writes the level `mentions` (`MURMURE-278`), and unmute writes `all` (`MURMURE-918`).
 2. A channel is muted while its level is `mentions` or `none`. An unset level mutes nothing,
-   even when `MURMURE-267` makes it mentions: a mute is a choice of the user.
+   even when `PUSH-001` makes it mentions: a mute is a choice of the user.
 3. A muted channel shows dimmed, and counts its mentions alone (`MURMURE-917`, `MURMURE-275`,
    `MURMURE-298`). With no mention, it has no activity: no count, no space dot, no jump.
 4. Hide writes `hidden`, and the sidebar leaves the channel out (`MURMURE-280`).
@@ -131,7 +131,7 @@ The view writes neither entry back. A mute or a hide reaches the Logic thread as
 `SettingChange`, and the account answers every device with the new settings. Each channel is its
 own last-writer-wins entry, so two devices that set two channels keep both (`MURMURE-920`).
 
-The push of a closed tab reads the same level, and copies it to the relay (`MURMURE-268`).
+The push of a closed tab reads the same level, and copies it to the relay (`PUSH-025`).
 The `Push notifications` Story (`ambre-roadmap.md` E5) owns that copy.
 
 **Personal groups.** A group is the user's own, named by them, and orders the channels they put in
@@ -203,7 +203,7 @@ exists, a fold lasts the page. The head names itself and carries its expanded st
 | Hide says the user stays a member | hide and leave as one action | a hidden channel keeps its key and its traffic, which a user who meant to leave would not expect |
 | One entry per channel, keyed by a prefix and the channel | one nested map per channel in a `layout` map | two devices that create the nested map of one channel at once create two containers, and the map keeps one: the writes into the other are lost |
 | A mention shows a hidden channel while it waits | a mention writes the channel back to shown | every device of the user would write the same entry on the same mention, and the view would write settings the user never chose |
-| Unmute writes the level all | unmute removes the entry | the default of a large channel is mentions (`MURMURE-267`), so an unmute would leave it as quiet as the mute |
+| Unmute writes the level all | unmute removes the entry | the default of a large channel is mentions (`PUSH-001`), so an unmute would leave it as quiet as the mute |
 | A muted channel counts its mentions alone | a muted channel shows a mark for any message | the mark is what a mute exists to remove from a busy room |
 
 ---

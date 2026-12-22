@@ -151,6 +151,22 @@ Copy the files the page loads, then run
 `python3 scripts/client_digest.py audit <copy> ambre-client.manifest` with the manifest of the
 release (`ZK-059`, `ZK-063`). `link_key.py read <file>` prints the key the served file holds.
 
+## Push notifications
+
+`secret.sh` draws the VAPID key of the relay into `vapid-private-key`, and the relay signs each push
+under it, as `deploy/README.md` describes. A Secret without the key runs the relay with push off
+(`PUSH-006`). `relay.pushSubject` names the contact a push service may write to; empty names the
+site. The relay reaches the push services over HTTPS on a public address, which the network policy
+already admits. To turn push on for an existing install:
+
+```bash
+openssl ecparam -name prime256v1 -genkey -noout -outform DER -out vapid.der
+key=$(head -c 39 vapid.der | tail -c 32 | od -An -v -tx1 | tr -d ' \n')
+rm vapid.der
+kubectl -n ambre patch secret ambre --type merge -p "{\"stringData\":{\"vapid-private-key\":\"$key\"}}"
+kubectl -n ambre rollout restart deployment/<release>-relay
+```
+
 ## Sign-in
 
 The Secret takes the keys of an identity provider, as `deploy/README.md` describes them:

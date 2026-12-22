@@ -96,6 +96,27 @@ WORKER_LINK = re.compile(r'href="\.\./ambre-sync/Cargo\.toml"[^>]*data-type="wor
 CALL_WORKER_LINK = re.compile(r'href="\.\./ambre-call/Cargo\.toml"[^>]*data-type="worker"')
 SHARED_WORKER = re.compile(r"\bSharedWorker\b|\bServiceWorker\w*|\bserviceWorker\b|\bservice_worker\b")
 
+# The one service worker: a script the page copies beside itself, which a push
+# wakes to raise one notification (`ARCH-145`, `ARCH-146`). It holds no key,
+# reads no data, loads no wasm and answers no request of the page.
+SERVICE_WORKER = "crates/ambre-app/sw.js"
+WORKER_COPY = re.compile(r'<link\s+data-trunk\s+rel="copy-file"\s+href="sw\.js"\s*/?>')
+# What the worker may not do: answer a fetch, load a script or a module, run
+# wasm, open a store, reach a key, talk with a page, or read a pushed payload.
+WORKER_BANS = re.compile(
+    r'["\']fetch["\']|\bfetch\s*\(|\bimportScripts\b|\bimport\b|\bWebAssembly\b|\.wasm\b'
+    r"|\bindexedDB\b|\bcaches\b|\bcrypto\b|\blocalStorage\b|\bpostMessage\b|\bonmessage\b"
+    r"|[\"']message[\"']|\.data\b|\beval\b|\bFunction\s*\(|\bXMLHttpRequest\b|\bWebSocket\b"
+)
+# A script that would register or act as a second service worker.
+SECOND_WORKER = re.compile(r"\bserviceWorker\b|addEventListener\(\s*[\"']push[\"']")
+# Every push raises a visible notification (`PUSH-028`): the worker shows one
+# on each push, and the page subscribes under the browser's visible-only rule.
+WORKER_SHOWS = (re.compile(r"addEventListener\(\s*[\"']push[\"']"), re.compile(r"\.showNotification\("))
+PUSH_PAGE = "crates/ambre-app/src/push.rs"
+VISIBLE_ONLY = re.compile(r"\.set_user_visible_only\(\s*true\s*\)")
+# The worker stays a shim a reviewer reads at a glance.
+WORKER_LINES = 60
 
 # The one file that composes a document's name for display, and the placeholder
 # a composition outside it would spell again.
@@ -342,6 +363,38 @@ def check_instances(errors: list[str]) -> int:
     return 1
 
 
+def check_service_worker(errors: list[str]) -> int:
+    """`ARCH-145`, `ARCH-146`: the page copies one service worker, and that
+    worker answers no fetch, loads no code, holds no key and reads no data.
+    `PUSH-028`: each push it receives raises a notification.
+
+    A comment may cite a ban: only the code of a line is read.
+    """
+    worker = read(SERVICE_WORKER)
+    if not worker:
+        errors.append(f"{SERVICE_WORKER}: gone from the tree, so the push of a closed tab raises nothing")
+        return 0
+    if len(WORKER_COPY.findall(read(PAGE))) != 1:
+        errors.append(f"{PAGE}: the page does not copy `sw.js` once beside itself")
+    lines = worker.splitlines()
+    body = "\n".join(code(line) for line in lines)
+    if not all(needed.search(body) for needed in WORKER_SHOWS):
+        errors.append(f"{SERVICE_WORKER}: a push raises no notification")
+    if not VISIBLE_ONLY.search(read(PUSH_PAGE)):
+        errors.append(f"{PUSH_PAGE}: the page subscribes without the visible-only rule")
+    if len(lines) > WORKER_LINES:
+        errors.append(f"{SERVICE_WORKER}: {len(lines)} lines, above the {WORKER_LINES} of a shim")
+    for number, line in enumerate(lines, 1):
+        found = WORKER_BANS.search(code(line))
+        if found:
+            errors.append(f"{SERVICE_WORKER}:{number}: the service worker reaches `{found.group(0)}`")
+    for path in sorted((ROOT / CRATES).rglob("*.js")):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel != SERVICE_WORKER and "/target/" not in rel and SECOND_WORKER.search(path.read_text(errors="replace")):
+            errors.append(f"{rel}: a second script acts as a service worker")
+    return 1
+
+
 def check_composed_names(errors: list[str]) -> int:
     """`CHROME-080`: no Rust line outside `composed.rs` spells the placeholder.
 
@@ -373,12 +426,14 @@ def main() -> int:
     access = check_accessibility(errors)
     composed = check_composed_names(errors)
     instances = check_instances(errors)
+    worker = check_service_worker(errors)
     print(
         f"{subset} shaders read for a compute stage or a storage binding, "
         f"{widths} files read for a width spelled twice, "
         f"{access} UI files read for a panel modal or a hidden pipe, "
         f"{composed} Rust files read for a name composed outside its type, "
-        f"{instances} page read for a fourth artefact or a shared worker"
+        f"{instances} page read for a fourth artefact or a shared worker, "
+        f"{worker} service worker read for a fetch, a key or a wasm"
     )
     for line in errors:
         print(f"  {line}")
@@ -388,7 +443,7 @@ def main() -> int:
             "\nERROR: a boundary was crossed. No shader leaves the shared "
             "subset, the chrome's widths live in one stylesheet, only the "
             "shared dialog is a modal, the pipe stays reachable, one file composes a document's name, the page loads its "
-            "instances and shares no worker. The crate boundaries and the code "
+            "instances and shares no worker, and the service worker stays a shim. The crate boundaries and the code "
             "rules rustc and cargo read are `just primitives`.",
             file=sys.stderr,
         )

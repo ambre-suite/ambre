@@ -8,14 +8,17 @@ use ambre_core::{Sec, TimeSpan};
 
 /// One handler per wire message of a document socket, and its gates.
 mod handlers;
+/// Whether an update adds a message, and the devices a new message wakes.
+mod push_wake;
 pub(super) use handlers::{
-    ClockFences, announce_departure, contiguous_prefix, handle_ephemeral, handle_subscribe,
-    handle_unsubscribe, handle_update, refuse,
+    ClockFences, announce_departure, contiguous_prefix, handle_ephemeral, handle_routed_update,
+    handle_subscribe, handle_unsubscribe, refuse,
 };
 #[cfg(test)]
 pub(super) use handlers::{
     ObjectPut, refusal, store_index_row, store_numbered, subscribe_refusal, update_refusal,
 };
+pub(super) use push_wake::{Posting, handle_update};
 /// Who the relay serves on a live socket.
 // Who the relay serves on a live socket: the subscription set, the membership
 // recheck, and the presence path kept apart from the history. Each test reads
@@ -55,6 +58,9 @@ mod hot_tail_tests;
 /// The postcard round trip of each socket message.
 #[cfg(test)]
 mod postcard_tests;
+/// The push worker's job a new message of a channel hands it.
+#[cfg(test)]
+mod push_route_tests;
 /// The refusals a handler sends, and the fence a refused clock sets.
 #[cfg(test)]
 mod refusal_tests;

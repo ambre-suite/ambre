@@ -68,7 +68,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 |---|---|---|---|---|---|---|
 | `MURMURE-456` | `POST` | Setting busy MUST show the member as busy to every member of the space. | this spec section 3 | not built | unbuilt -- lands with the `Presence states` Story (`ambre-roadmap.md` E5) | unimplemented |
 | `MURMURE-457` | `POST` | A status the member sets MUST be the same on every device of that member. | this spec section 3; `SETTINGS-012` | not built | unbuilt -- lands with the `Presence states` Story (`ambre-roadmap.md` E5) | unimplemented |
-| `MURMURE-458` | `FRAME` | Setting a status MUST NOT change the notification level of any channel. | this spec section 3; `MURMURE-268` | not built | unbuilt -- lands with the `Presence states` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `MURMURE-458` | `FRAME` | Setting a status MUST NOT change the notification level of any channel. | this spec section 3; `PUSH-025` | not built | unbuilt -- lands with the `Presence states` Story (`ambre-roadmap.md` E5) | unimplemented |
 
 * **Budget.** the presence write of `ambre-spec-budgets.md section 3`, once per refresh period
   (`ambre-spec-budgets.md section 8`). Each picture costs the avatar row of its section 6.

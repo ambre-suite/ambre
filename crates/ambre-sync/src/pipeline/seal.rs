@@ -1,6 +1,12 @@
 use super::pad::Padding;
 use super::*;
 
+pub use posting::Posting;
+
+/// What an update posts, read from its own summary.
+#[path = "seal_posting.rs"]
+mod posting;
+
 /// Payloads at or below this size skip compression: zstd framing would add more
 /// bytes than it saves, and the CPU is wasted.
 pub(super) const COMPRESS_THRESHOLD: ambre_core::Count<ambre_core::Octets> =
@@ -561,6 +567,7 @@ fn message_parts(
 
 /// Compresses, encrypts and signs `payload` into an [`Update`] of its exact
 /// size, as the tests build one.
+
 #[cfg(test)]
 pub fn seal_update(
     payload: &UpdateFrame,

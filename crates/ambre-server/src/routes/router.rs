@@ -203,6 +203,16 @@ pub fn api_router(
             "/documents/{id}/read-cursor",
             axum::routing::put(set_read_cursor),
         )
+        .route("/push/key", axum::routing::get(get_push_key))
+        .route("/push/subscriptions", axum::routing::post(subscribe))
+        .route(
+            "/push/subscriptions/{id}",
+            axum::routing::delete(unsubscribe),
+        )
+        .route(
+            "/channels/{id}/push-level",
+            axum::routing::put(set_push_level),
+        )
         .route("/limits", axum::routing::get(get_limits))
         .route("/activity", axum::routing::get(get_activity))
         .route("/read-cursors/mark-read", axum::routing::post(mark_read))

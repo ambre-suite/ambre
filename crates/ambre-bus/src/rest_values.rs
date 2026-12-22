@@ -1,5 +1,6 @@
 //! The values of the service plane that carry rules of their own. They are
-//! the key of a draft row, and an avatar picture as served and as decoded.
+//! the key of a draft row, an avatar picture as served and as decoded, and
+//! what the relay did with a push setting.
 
 use ambre_core::id::{Avatar, Id};
 use serde::{Deserialize, Serialize};
@@ -66,4 +67,13 @@ pub struct AvatarFace {
     pub size: ambre_core::Size<ambre_core::Px<ambre_core::Image>>,
     /// Non-premultiplied RGBA8, row-major, transparent outside the circle.
     pub pixels: ambre_core::Payload<ambre_core::RgbaPixels>,
+}
+
+/// What the relay did with a push setting the page handed it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PushOutcome {
+    /// The relay stored it.
+    Stored,
+    /// The relay refused it, or the request never reached it.
+    Refused,
 }

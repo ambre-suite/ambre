@@ -31,42 +31,25 @@ pub trait ChannelValue: Clone + PartialEq {
     fn from_word(word: &SettingWord) -> Option<Self>;
 }
 
-/// How a channel calls for the user (the Murmure notifications spec).
-///
-/// The level the interface reads, and the one the push of a closed tab will
-/// copy to the relay. It is stored under [`catalogue::CHANNEL_LEVEL`]
-/// (`SETTINGS-068`). A channel with no entry takes the default the
-/// notifications spec states for its size.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum NotifyLevel {
-    /// Every message of another member calls.
-    All,
-    /// A mention of the user or of the channel calls, and nothing else: the
-    /// level a mute sets.
-    Mentions,
-    /// Nothing calls.
-    Nothing,
-}
+/// How a channel calls for the user (the Murmure notifications spec): the
+/// type of `ambre-core`, which the relay reads too (`PUSH-010`). It is
+/// stored under [`catalogue::CHANNEL_LEVEL`] (`SETTINGS-068`). A channel
+/// with no entry takes the default of its size (`PUSH-001`).
+pub use ambre_core::NotifyLevel;
 
-impl NotifyLevel {
-    /// Whether the user chose to quiet the channel: the sidebar dims it and
-    /// counts its mentions alone (the Murmure sidebar spec).
-    #[must_use]
-    pub const fn muting(self) -> Muting {
-        match self {
-            Self::All => Muting::Heard,
-            Self::Mentions | Self::Nothing => Muting::Muted,
-        }
+/// Whether the user chose to quiet the channel at `level`: the sidebar dims
+/// it and counts its mentions alone (the Murmure sidebar spec).
+#[must_use]
+pub const fn muting(level: NotifyLevel) -> Muting {
+    match level {
+        NotifyLevel::All => Muting::Heard,
+        NotifyLevel::Mentions | NotifyLevel::Nothing => Muting::Muted,
     }
 }
 
 impl ChannelValue for NotifyLevel {
     fn to_word(&self) -> SettingWord {
-        SettingWord::new(match self {
-            Self::All => "all",
-            Self::Mentions => "mentions",
-            Self::Nothing => "none",
-        })
+        SettingWord::new(self.as_str())
     }
 
     fn from_word(word: &SettingWord) -> Option<Self> {
@@ -235,8 +218,7 @@ impl ChannelPrefs {
     /// mutes nothing: a mute is a choice of the user.
     #[must_use]
     pub fn muting(&self, channel: Id<Channel>) -> Muting {
-        self.level(channel)
-            .map_or(Muting::Heard, NotifyLevel::muting)
+        self.level(channel).map_or(Muting::Heard, muting)
     }
 
     /// Whether the sidebar lists `channel`.

@@ -58,6 +58,8 @@ pub mod plane;
 pub mod port;
 /// The service plane: the correlatable request and response family.
 pub mod rest;
+/// The rows of the local store, as the service plane names them.
+mod rest_rows;
 /// The values of the service plane with rules of their own.
 mod rest_values;
 /// The Logic thread's outbound handle to the Sync worker.
@@ -104,9 +106,9 @@ pub use plane::{ChannelPlane, NoChannels, PlaneOf};
 pub use port::{Feed, Port};
 pub use rest::{
     AvatarFace, Confidential, DocumentRow, DocumentSummary, DraftKey, FetchedAvatar,
-    InstanceLimits, KeySetup, MemberInfo, MemberStanding, Plaintext, RecipientKeys, RecordRow,
-    RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow, StorageUse,
-    UserInfo, next_request,
+    InstanceLimits, KeySetup, MemberInfo, MemberStanding, Plaintext, PushOutcome, RecipientKeys,
+    RecordRow, RecoveryWords, Request, RestCommand, RestEvent, RowLabel, RowPlace, SealedRow,
+    StorageUse, UserInfo, next_request,
 };
 pub use sink::CommandSink;
 pub use token::{Token, TokenKind};

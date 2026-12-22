@@ -21,7 +21,9 @@ impl SealedFrame {
     /// echo and refusal (`SYNC-147`). `None` for any other sealed message.
     pub(crate) fn update_signature(&self) -> Option<FixedBytes<Signature>> {
         match &self.0 {
-            WsClientMsg::Update(update) => Some(update.signature),
+            WsClientMsg::Update(update) | WsClientMsg::Routed { update, .. } => {
+                Some(update.signature)
+            }
             _ => None,
         }
     }
@@ -160,6 +162,8 @@ impl StoredObject for Payload<ambre_core::SealedPreviousKey> {
 }
 
 /// Seals `payload` into an update frame, through [`super::seal_update_as`].
+/// A frame that adds a message carries its route beside the sealed update,
+/// so the relay can wake the devices of its channel (`PUSH-012`).
 ///
 /// # Errors
 ///
@@ -171,8 +175,12 @@ pub fn update_frame(
     signing_key: &SigningKey,
     padding: super::Padding,
 ) -> Result<SealedFrame, PipelineError> {
-    super::seal_update_as(payload, public_data, doc_key, signing_key, padding)
-        .map(|update| SealedFrame(WsClientMsg::Update(update)))
+    super::seal_update_as(payload, public_data, doc_key, signing_key, padding).map(|update| {
+        match payload.posting() {
+            Posting::Message(route) => SealedFrame(WsClientMsg::Routed { update, route }),
+            Posting::Other => SealedFrame(WsClientMsg::Update(update)),
+        }
+    })
 }
 
 /// Seals `payload` into an ephemeral, through [`seal_ephemeral`].

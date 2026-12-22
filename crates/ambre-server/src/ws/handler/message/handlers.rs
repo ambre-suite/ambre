@@ -1,4 +1,5 @@
 // ambre-server/src/ws/handler/message/handlers.rs
+use super::push_wake::{Posting, wake_devices};
 use super::*;
 
 // Per-message WebSocket handlers (subscribe/update/ephemeral) and their unit
@@ -327,10 +328,13 @@ pub(crate) async fn announce_departure(
     let _ = redis_ops::doc_broadcast(&state.redis, document_id, &broadcast).await;
 }
 
-pub(crate) async fn handle_update(
+/// As [`handle_update`], for an update the sender marked as a new message.
+/// Once stored and broadcast, its channel's devices may be woken.
+pub(crate) async fn handle_routed_update(
     state: &Arc<AppState>,
     conn: &mut WsConnectionState,
     update: ambre_protocol::Update,
+    posting: Posting,
     outbound_tx: &mpsc::Sender<StoredPayload>,
 ) {
     let doc_id = update.public_data.document_id;
@@ -460,6 +464,7 @@ pub(crate) async fn handle_update(
         };
 
     store_numbered(state, conn, update, seq, sequencing, outbound_tx).await;
+    wake_devices(state, conn, &doc_id, posting);
 }
 
 /// Stores delta `seq`, then sends it to the subscribers of its document.

@@ -40,7 +40,8 @@ use serde::{Deserialize, Serialize};
 use crate::{Authored, DocType, Instant, Role};
 use ambre_core::id::{Avatar, Channel, Document, Id, Meeting, User};
 
-pub use crate::rest_values::{AvatarFace, DraftKey, FetchedAvatar};
+pub use crate::rest_rows::{DocumentRow, RecordRow, RowLabel, RowPlace, SealedRow};
+pub use crate::rest_values::{AvatarFace, DraftKey, FetchedAvatar, PushOutcome};
 
 // -----------------------------------------------------------------------------
 // Secret-carrying IPC fields (H5)
@@ -200,75 +201,6 @@ pub enum MemberStanding {
     /// The log's latest valid entry for the member removes them, whatever the
     /// relay serves (`SYNC-109`).
     Revoked,
-}
-
-/// Where a row sits in the local store. Its seal is bound to it, so a row
-/// moved to another place stops opening (`ambre-spec-residency.md` section 3).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub enum RowPlace {
-    /// A snapshot or a delta of this document. The seal binds which one, so
-    /// a snapshot row served as a delta stops opening (`RESID-033`).
-    Document(Id<Document>, DocumentRow),
-    /// The draft the store keeps under this key: the tag of the draft's
-    /// own key, so the row key names no channel (`RESID-036`).
-    Draft(DraftKey),
-    /// A record of the store under its row key: the tag of the document,
-    /// the contact or the user it belongs to. The plaintext names that
-    /// identifier, so no row key has to (`RESID-036`).
-    Record(RecordRow, ambre_core::FixedBytes<ambre_core::RowTag>),
-}
-
-/// Which record of the local store a sealed row is. The seal binds the
-/// kind, so a pin served as an inviter does not open (`RESID-038`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum RecordRow {
-    /// What the store's ledger knows of one document (`RESID-008`).
-    Ledger,
-    /// The inviter an open of one document proved (`SYNC-238`).
-    Inviter,
-    /// Where the log of one document stood (`SYNC-290`).
-    KeptLog,
-    /// The keys pinned for one contact (`ambre-spec-key-verification.md`).
-    Pin,
-    /// The settings document of the user (`SETTINGS-031`).
-    Settings,
-    /// One earlier session of this user on one document: its PeerID and
-    /// its nonce (`AUTHOR-028`, `RESID-044`).
-    Session,
-}
-
-/// What a tag of the local store names (`RESID-035`). The store keys each
-/// row by these tags, so a row key names no user, document or contact.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum RowLabel {
-    /// The database of the user of the session.
-    User,
-    /// The rows of this document.
-    Document(Id<Document>),
-    /// The pin of this contact.
-    Contact(Id<User>),
-    /// The draft the composer keeps under this key, which names a channel
-    /// and a thread.
-    Draft(DraftKey),
-    /// One session of this user on this document, under this PeerID. A
-    /// PeerID is a lasting pseudonym, so no row key holds it (`RESID-044`).
-    Session(Id<Document>, ambre_core::PeerId),
-}
-
-/// Which row of a document's copy a sealed row is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DocumentRow {
-    /// The snapshot of the copy.
-    Snapshot,
-    /// One delta past the snapshot.
-    Delta,
-}
-
-/// One row of the local store, as the store holds it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct SealedRow {
-    pub place: RowPlace,
-    pub sealed: ambre_core::Payload<ambre_core::SealedRowBytes>,
 }
 
 /// User (search result).
@@ -522,6 +454,23 @@ pub enum RestCommand {
     AnswerDirectRequest {
         channel_id: Id<Channel>,
         answer: crate::DirectAnswer,
+    },
+
+    // -- Push notifications (`ambre-spec-push.md`) -------------------------------
+    /// Ask the relay for its VAPID key. -> `PushKey`, which holds no key when
+    /// push is off (`PUSH-006`).
+    PushKey,
+    /// Hand the relay the endpoint the browser subscribed this device under.
+    /// -> `PushSubscribed`. The socket then names the device, so the relay
+    /// skips it while a tab is open (`PUSH-003`, `PUSH-008`).
+    SubscribePush {
+        endpoint: ambre_core::Opaque<ambre_core::PushEndpoints>,
+    },
+    /// Copy the level of a channel to the relay, which alone decides which
+    /// device to wake (`PUSH-010`). -> `PushLevelSet`.
+    SetPushLevel {
+        channel_id: Id<Channel>,
+        level: ambre_core::NotifyLevel,
     },
 }
 
@@ -779,5 +728,22 @@ pub enum RestEvent {
         channel_id: Id<Channel>,
         answer: crate::DirectAnswer,
         outcome: crate::AnswerOutcome,
+    },
+
+    // -- Push notifications --------------------------------------------------------
+    /// The VAPID key of the relay, `None` when push is off: the page then asks
+    /// the browser for no subscription (`PUSH-006`).
+    PushKey {
+        key: Option<ambre_core::Opaque<ambre_core::PushKeys>>,
+    },
+    /// Whether the relay stored the device. It refuses an endpoint off its
+    /// list of push services (`PUSH-005`).
+    PushSubscribed {
+        outcome: PushOutcome,
+    },
+    /// Whether the relay stored the level of the channel.
+    PushLevelSet {
+        channel_id: Id<Channel>,
+        outcome: PushOutcome,
     },
 }

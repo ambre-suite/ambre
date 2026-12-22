@@ -119,6 +119,8 @@ pub mod mock_relay;
 mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
 mod pipeline;
+/// The push subscription of this device (`ambre-spec-push.md`).
+mod push;
 /// What this client sent, and what it owes, around a rotation.
 mod rekey;
 /// The renewal of the access token ahead of its expiry.

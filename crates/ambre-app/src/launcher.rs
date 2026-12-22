@@ -975,7 +975,17 @@ pub fn main() {
                         let keeper = draft_keeper.clone();
                         tab_signal::on_sign_out(move || leave_tab(keeper));
                     }
+                    switchboard::Effect::SubscribePush(key) => {
+                        let outbox = relay_tx.clone();
+                        crate::push::subscribe(
+                            key.clone(),
+                            Rc::new(move |command| {
+                                outbox.send(command);
+                            }),
+                        );
+                    }
                     switchboard::Effect::LeaveSession => {
+                        crate::push::forget();
                         tab_signal::announce_sign_out();
                         leave_tab(draft_keeper.clone());
                     }

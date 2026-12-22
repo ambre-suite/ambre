@@ -8,7 +8,8 @@
 //!   * the OIDC client secret and PKCE verifier, which it presents to the
 //!     provider, and the code, which it trades there;
 //!   * the hex text of the token signing seed, which it decodes once;
-//!   * the token a scrape of the metrics presents, which it compares.
+//!   * the token a scrape of the metrics presents, which it compares;
+//!   * the hex text of the VAPID key, which it decodes once.
 //!
 //! Each sits in an [`ambre_core::Secret`]. The primitive gate admits a read
 //! of one here, and nowhere else in the relay. The rest of the relay calls
@@ -34,9 +35,12 @@ pub mod scrape;
 pub mod seed;
 /// The session tokens and the sign-in state.
 pub mod token;
+/// The hex text of the VAPID key a push is signed under.
+pub mod vapid;
 
 pub use oidc::{OidcSecret, OidcSecretSinks};
 pub use seed::SeedText;
+pub use vapid::VapidText;
 
 /// The tests of the secrets module.
 #[cfg(test)]

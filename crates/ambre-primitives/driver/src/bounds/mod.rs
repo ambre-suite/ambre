@@ -12,6 +12,7 @@
 //! | a network call outside the Sync worker, the relay, the SFU and the belt | `ARCH-005` |
 //! | a worker spawned outside the launcher's spawner | `ARCH-001`, `ARCH-011` |
 //! | a worker that two tabs would share | `ARCH-011` |
+//! | the push file reaches a worker beyond its registration | `ARCH-145` |
 //! | browser storage named by the Sync worker, the database of its kept session aside | `SYNC-054`, `SYNC-060` |
 //! | the PDF back end named outside a `src/logic/` directory and the converter module | `CANVAS-028` |
 //! | the display density read outside `density.rs` | `CANVAS-031`, `CANVAS-043` |
@@ -73,9 +74,9 @@ use table::BOUNDS;
 use rules::{
     APPLICATIONS, BROWSER_CRATES, DENSITY, DRAG_CALLER, DRAWING_OWNERS, HIT_NAMES, HOST_MODULES,
     LAYOUT_BUILDERS, LOGIC_ROUTES, MESSAGES, NAVIGATIONS, NETWORK_CRATES, NETWORK_EXCEPTIONS,
-    NETWORK_TYPES, NON_CLIENT_CRATES, RENDERER, STORAGE_OWNERS, SWITCHBOARD, TAB_OPENERS,
-    TEXT_BUILDER, TRANSPORT_CRATES, WORKER_SPAWNER, address, app_message, blocking,
-    browser_database, browser_storage, clock, colour, compute, drawing, engine_logic,
+    NETWORK_TYPES, NON_CLIENT_CRATES, PUSH_WORKER, RENDERER, SERVICE_WORKER_CALLS, STORAGE_OWNERS,
+    SWITCHBOARD, TAB_OPENERS, TEXT_BUILDER, TRANSPORT_CRATES, WORKER_SPAWNER, address, app_message,
+    blocking, browser_database, browser_storage, clock, colour, compute, drawing, engine_logic,
 };
 pub(crate) use rules::{Bound, Reads};
 pub use rules::{

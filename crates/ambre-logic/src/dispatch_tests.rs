@@ -2386,6 +2386,14 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         RestCommand::FetchAvatar {
             user_id: Id::<User>::mint(),
         },
+        RestCommand::PushKey,
+        RestCommand::SubscribePush {
+            endpoint: ambre_core::Opaque::new("https://fcm.googleapis.com/fcm/send/x"),
+        },
+        RestCommand::SetPushLevel {
+            channel_id: Id::<ambre_core::id::Channel>::mint(),
+            level: ambre_core::NotifyLevel::Mentions,
+        },
     ];
     for cmd in &all {
         let removes = match cmd {
@@ -2426,7 +2434,10 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::ProviderSignIn { .. }
             | RestCommand::ProviderReturn { .. }
             | RestCommand::ResumeSession
-            | RestCommand::OfferPassphrase => false,
+            | RestCommand::OfferPassphrase
+            | RestCommand::PushKey
+            | RestCommand::SubscribePush { .. }
+            | RestCommand::SetPushLevel { .. } => false,
         };
         assert!(
             !removes,
