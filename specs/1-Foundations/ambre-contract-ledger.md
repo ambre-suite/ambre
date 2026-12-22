@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6420 rows: 5995 shipped, of which 18 loose. 425 unbuilt.**
+**6436 rows: 6011 shipped, of which 18 loose. 425 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2454 | 625 | 1059 | 1092 | 747 | 5977 |
+| `verified` | 2455 | 625 | 1059 | 1107 | 747 | 5993 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 144 | 60 | 33 | 19 | 169 | 425 |
@@ -82,7 +82,7 @@
 | `ambre-spec-text-input.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-ui.md` | 24 | 18 | 18 |  | 6 |
 | `ambre-spec-undo.md` | 29 | 29 | 29 |  |  |
-| `ambre-spec-user-settings.md` | 67 | 67 | 67 |  |  |
+| `ambre-spec-user-settings.md` | 68 | 68 | 68 |  |  |
 | `ambre-spec-zero-knowledge.md` | 70 | 69 | 68 | 1 | 1 |
 | `ambre-spec-zoom.md` | 13 | 13 | 13 |  |  |
 | `ambre-spec-trame-schema.md` | 24 | 24 | 24 |  |  |
@@ -150,6 +150,7 @@
 | `ambre-spec-prose-engine.md` | 45 | 44 | 44 |  | 1 |
 | `ambre-spec-prose-find-replace.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-prose-footnotes.md` | 16 | 16 | 16 |  |  |
+| `ambre-spec-prose-formatting-marks.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-prose-headers-footers.md` | 27 | 27 | 27 |  |  |
 | `ambre-spec-prose-headings.md` | 8 | 8 | 8 |  |  |
 | `ambre-spec-prose-images.md` | 70 | 70 | 70 |  |  |
@@ -276,6 +277,7 @@
 | `ambre-spec-prose-engine.md` | PROSE-001,003..004,023..026,043..048,050..063,098,104..106,126,129..132; PROSE-FEAT-005..006; PROSE-IO-042; PROSE-UI-001..002,010,015,149..150 |
 | `ambre-spec-prose-find-replace.md` | PROSE-FEAT-033..036,148,150..153,155..159,289 |
 | `ambre-spec-prose-footnotes.md` | PROSE-FEAT-013,069..071,095..101,280,305..308 |
+| `ambre-spec-prose-formatting-marks.md` | PROSE-UI-448..462 |
 | `ambre-spec-prose-headers-footers.md` | PROSE-006; PROSE-FEAT-063..068,160..172,281..285; PROSE-UI-047,133 |
 | `ambre-spec-prose-headings.md` | PROSE-FEAT-029..031,090..094 |
 | `ambre-spec-prose-images.md` | PROSE-155; PROSE-FEAT-052..059,205..226,286,314..332; PROSE-IO-007..008,040..041,105..110; PROSE-UI-046,145..146,241..246 |
@@ -370,6 +372,6 @@
 | `ambre-spec-trame-undo.md` | TRAME-017,123..124,151,153..154,286..288,290..291,298..301 |
 | `ambre-spec-ui.md` | UI-THREAD-001..005,012..013,015..017,020..021,048..052,058..060,062..064,067 |
 | `ambre-spec-undo.md` | UNDO-001..029 |
-| `ambre-spec-user-settings.md` | SETTINGS-001..067 |
+| `ambre-spec-user-settings.md` | SETTINGS-001..067,069 |
 | `ambre-spec-zero-knowledge.md` | ZK-001..070 |
 | `ambre-spec-zoom.md` | ZOOM-001..013 |

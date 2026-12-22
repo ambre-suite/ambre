@@ -37,6 +37,9 @@ pub struct PagePalette {
     pub success: Color,
     /// A suggested deletion, at three tenths and struck through.
     pub error: Color,
+    /// The formatting marks: the muted ink of the light theme, which reads
+    /// on the paper in either theme (`PROSE-UI-454`).
+    pub muted: Color,
 }
 
 /// The colours of the page itself: the paper, the ink and the rules.
@@ -84,6 +87,7 @@ pub struct ThemeInks {
     pub warning: Color,
     pub success: Color,
     pub error: Color,
+    pub muted: Color,
 }
 
 impl PagePalette {
@@ -101,6 +105,7 @@ impl PagePalette {
             warning: inks.warning,
             success: inks.success,
             error: inks.error,
+            muted: inks.muted,
         }
     }
 

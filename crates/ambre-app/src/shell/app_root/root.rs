@@ -581,6 +581,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             account_settings,
             to_logic.clone(),
         );
+        // The formatting marks follow the account the same way
+        // (`features/ambre-spec-prose-formatting-marks.md section 3`).
+        super::super::prose_status::bind_marks(
+            prose_signals.formatting_marks,
+            account_settings,
+            to_logic.clone(),
+        );
     }
     // Whether the document holds a selection, as each application publishes
     // it. A lone cell of a sheet is the cursor, not a selection, as the

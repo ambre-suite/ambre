@@ -281,6 +281,47 @@ impl RulerShown {
     }
 }
 
+/// Whether one user sees the formatting marks over the Prose page. The
+/// marks stay hidden until the user asks for them (`SETTINGS-069`).
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum FormattingMarks {
+    /// No mark: the page shows the text alone, the default.
+    #[default]
+    Hidden,
+    /// A mark over each character the text holds and shows nothing of.
+    Shown,
+}
+
+impl FormattingMarks {
+    /// The other state, which the toggle of the status bar picks.
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::Shown => Self::Hidden,
+            Self::Hidden => Self::Shown,
+        }
+    }
+}
+
+impl SettingValue for FormattingMarks {
+    fn to_word(&self) -> SettingWord {
+        SettingWord::new(match self {
+            Self::Hidden => "hidden",
+            Self::Shown => "shown",
+        })
+    }
+
+    fn from_word(word: &SettingWord) -> Option<Self> {
+        match word.as_str() {
+            "hidden" => Some(Self::Hidden),
+            "shown" => Some(Self::Shown),
+            _ => None,
+        }
+    }
+}
+
 impl SettingValue for RulerShown {
     fn to_word(&self) -> SettingWord {
         SettingWord::new(match self {
@@ -387,8 +428,8 @@ pub enum PanelApplication {
 /// (`SETTINGS-020`): a test pins the list.
 pub mod catalogue {
     use super::{
-        DocumentLocale, NumberConvention, PanelApplication, PanelFold, PanelSide, RulerShown,
-        Setting, SettingEntry, SettingsSection, SidebarFold, StaticKey, ThemeChoice,
+        DocumentLocale, FormattingMarks, NumberConvention, PanelApplication, PanelFold, PanelSide,
+        RulerShown, Setting, SettingEntry, SettingsSection, SidebarFold, StaticKey, ThemeChoice,
     };
 
     /// The theme (`SETTINGS-023`).
@@ -422,6 +463,9 @@ pub mod catalogue {
     /// The ruler above the Prose page (`SETTINGS-056`).
     pub const PROSE_RULER: Setting<RulerShown> =
         Setting::new(SettingsSection::Prose, StaticKey::new("ruler"));
+    /// The formatting marks over the Prose page (`SETTINGS-069`).
+    pub const PROSE_MARKS: Setting<FormattingMarks> =
+        Setting::new(SettingsSection::Prose, StaticKey::new("marks"));
 
     /// The fold of the Murmure sidebar (the Murmure layout spec, the fold of the sidebar).
     pub const SIDEBAR_FOLD: Setting<SidebarFold> =
@@ -438,7 +482,7 @@ pub mod catalogue {
     }
 
     /// Every setting of the catalogue, by place.
-    pub const ALL: [SettingEntry; 10] = [
+    pub const ALL: [SettingEntry; 11] = [
         THEME.entry(),
         PANEL_SIDE.entry(),
         PANEL_FOLD_PROSE.entry(),
@@ -449,6 +493,7 @@ pub mod catalogue {
         NUMBER_CONVENTION.entry(),
         PROSE_RULER.entry(),
         SIDEBAR_FOLD.entry(),
+        PROSE_MARKS.entry(),
     ];
 }
 
@@ -477,6 +522,8 @@ pub struct UserSettings {
     pub prose_ruler: RulerShown,
     /// The fold of the Murmure sidebar (the Murmure layout spec).
     pub sidebar_fold: SidebarFold,
+    /// The formatting marks over the Prose page (`SETTINGS-069`).
+    pub prose_marks: FormattingMarks,
 }
 
 impl UserSettings {
@@ -520,6 +567,8 @@ pub enum SettingChange {
     NumberConvention(NumberConvention),
     /// The ruler above the Prose page.
     ProseRuler(RulerShown),
+    /// The formatting marks over the Prose page.
+    ProseMarks(FormattingMarks),
 }
 
 /// The two settings a page reads before the unlock, kept in the clear on the
@@ -594,7 +643,7 @@ mod tests {
 
     /// The frozen register of `SETTINGS-020`. A key renamed, moved or
     /// dropped fails here: a new meaning takes a new key, appended.
-    const FROZEN: [(&str, &str); 10] = [
+    const FROZEN: [(&str, &str); 11] = [
         ("shell", "theme"),
         ("shell", "panel.side"),
         ("shell", "panel.fold.prose"),
@@ -605,6 +654,7 @@ mod tests {
         ("locale", "number.convention"),
         ("prose", "ruler"),
         ("murmure", "sidebar.fold"),
+        ("prose", "marks"),
     ];
 
     #[test]
@@ -653,6 +703,11 @@ mod tests {
             catalogue::PROSE_RULER.read(Some(&SettingWord::new("faded"))),
             RulerShown::Hidden
         );
+        assert_eq!(catalogue::PROSE_MARKS.read(None), FormattingMarks::Hidden);
+        assert_eq!(
+            catalogue::PROSE_MARKS.read(Some(&SettingWord::new("faint"))),
+            FormattingMarks::Hidden
+        );
     }
 
     #[test]
@@ -668,6 +723,9 @@ mod tests {
         }
         for ruler in [RulerShown::Hidden, RulerShown::Shown] {
             assert_eq!(RulerShown::from_word(&ruler.to_word()), Some(ruler));
+        }
+        for marks in [FormattingMarks::Hidden, FormattingMarks::Shown] {
+            assert_eq!(FormattingMarks::from_word(&marks.to_word()), Some(marks));
         }
         for convention in [
             NumberConvention::Document,

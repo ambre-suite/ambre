@@ -98,3 +98,69 @@ async fn the_ruler_follows_the_account() {
         Some("hidden")
     );
 }
+
+/// The formatting marks of a page bound with `kept` on the device, its
+/// writes handed back.
+async fn bound_marks(
+    kept: Option<&str>,
+    account: RwSignal<Option<UserSettings>>,
+) -> (
+    RwSignal<FormattingMarks>,
+    ambre_bus::conduit::Receiver<ambre_logic::app::LogicCommand>,
+) {
+    match kept {
+        Some(word) => storage().set_item(MARKS_KEY.as_str(), word).unwrap(),
+        None => storage().remove_item(MARKS_KEY.as_str()).unwrap(),
+    }
+    let (tx, rx) = ambre_bus::conduit::local(
+        ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>(),
+    );
+    let outbox = crate::outbox::ShellOutbox::new(tx);
+    let shown = owned(move || {
+        let shown = RwSignal::new(FormattingMarks::default());
+        bind_marks(shown, account, outbox);
+        shown
+    })
+    .await;
+    (shown, rx)
+}
+
+/// `PROSE-UI-462`: before the account answers, the page shows the marks
+/// the device kept, and a device that kept none shows no mark.
+#[wasm_bindgen_test]
+async fn a_page_boots_with_the_marks_the_device_kept() {
+    let (fresh, _rx) = bound_marks(None, RwSignal::new(None)).await;
+    assert_eq!(fresh.get_untracked(), FormattingMarks::Hidden);
+    let (kept, rx) = bound_marks(Some("shown"), RwSignal::new(None)).await;
+    assert_eq!(kept.get_untracked(), FormattingMarks::Shown);
+    assert!(changes(&rx).is_empty(), "the boot writes nothing");
+}
+
+/// `PROSE-UI-461`: the marks follow the account once it answers. A press
+/// of the person reaches the account and the device, and a value of the
+/// account is never written back.
+#[wasm_bindgen_test]
+async fn the_formatting_marks_follow_the_account() {
+    let account = RwSignal::new(None);
+    let (shown, rx) = bound_marks(Some("hidden"), account).await;
+    shown.set(FormattingMarks::Shown);
+    leptos::task::tick().await;
+    assert!(changes(&rx).is_empty(), "no account answered yet");
+    account.set(Some(UserSettings {
+        prose_marks: FormattingMarks::Shown,
+        ..UserSettings::default()
+    }));
+    leptos::task::tick().await;
+    assert_eq!(shown.get_untracked(), FormattingMarks::Shown);
+    assert!(changes(&rx).is_empty(), "the account is not written back");
+    shown.update(|marks| *marks = marks.toggled());
+    leptos::task::tick().await;
+    assert_eq!(
+        changes(&rx),
+        vec![SettingChange::ProseMarks(FormattingMarks::Hidden)]
+    );
+    assert_eq!(
+        storage().get_item(MARKS_KEY.as_str()).unwrap().as_deref(),
+        Some("hidden")
+    );
+}

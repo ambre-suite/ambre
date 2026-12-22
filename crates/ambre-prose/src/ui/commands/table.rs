@@ -572,6 +572,16 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: FORMATTING_MARKS,
+        title: FORMATTING_MARKS_TITLE,
+        icon: Some(StaticKey::<Icons>::new("pilcrow")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[FORMATTING_MARKS_CHORD],
+        category: VIEW,
+        home: Home::StatusBar,
+        description: None,
+    },
+    Command {
         id: PALETTE,
         title: PALETTE_TITLE,
         icon: None,
@@ -589,7 +599,7 @@ pub fn bind_keys(keymap: &mut Keymap) {
         .map(|(id, _)| id)
         .into_iter()
         .chain(ALIGNMENTS.map(|(id, _)| id))
-        .chain([PALETTE, SUGGEST_CHANGES])
+        .chain([PALETTE, SUGGEST_CHANGES, FORMATTING_MARKS])
     {
         if let Some(chord) = ambre_commands::find(COMMANDS, id).and_then(Command::chord) {
             keymap.bind(chord, id);

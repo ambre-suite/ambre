@@ -274,6 +274,7 @@ impl SettingsDoc {
             number_convention: self.read(catalogue::NUMBER_CONVENTION),
             prose_ruler: self.read(catalogue::PROSE_RULER),
             sidebar_fold: self.read(catalogue::SIDEBAR_FOLD),
+            prose_marks: self.read(catalogue::PROSE_MARKS),
         }
     }
 
@@ -297,6 +298,7 @@ impl SettingsDoc {
                 self.write(catalogue::NUMBER_CONVENTION, convention)
             }
             SettingChange::ProseRuler(ruler) => self.write(catalogue::PROSE_RULER, ruler),
+            SettingChange::ProseMarks(marks) => self.write(catalogue::PROSE_MARKS, marks),
         }
     }
 
@@ -704,6 +706,7 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
         SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
         SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
         SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
+        SettingChange::ProseMarks(marks) => settings.prose_marks = *marks,
     }
 }
 

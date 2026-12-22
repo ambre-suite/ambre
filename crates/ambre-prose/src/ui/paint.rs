@@ -29,6 +29,7 @@ pub use crate::ui::walk::{DARK_GROUND_SHEET, Ground, PAPER, PagePalette, Paper, 
 #[cfg(test)]
 pub(crate) use super::paint_margins::margin_ink;
 use super::paint_margins::{margin_box, paint_margins};
+use super::paint_marks::{BreakLine, paint_break, paint_marks};
 #[cfg(test)]
 pub(crate) use super::paint_sheet::shadow_ring;
 use super::paint_sheet::{SHADOW_REACH, paint_flow_slice, paint_sheet};
@@ -95,6 +96,9 @@ pub(super) struct Frame {
     /// The caret of the paragraph a split opens, before the document names
     /// its block.
     ghost_carets: Vec<GhostCaret>,
+    /// The page breaks the pages show, for their formatting mark
+    /// (`PROSE-UI-452`).
+    breaks: Vec<BreakLine>,
 }
 
 /// Where a run is drawn: from the left of the content box, at the top of
@@ -209,6 +213,7 @@ impl ProseUiState {
     ) {
         self.shape_provisional(font_cx, layout_cx);
         self.shape_markers(font_cx, layout_cx);
+        self.shape_break_label(font_cx, layout_cx);
         // The composition is shaped apart: it sits at the caret, wherever the
         // draft is (`PROSE-UI-142`).
         let compose = self
@@ -394,6 +399,11 @@ impl ProseUiState {
         };
         walk.walk(&view, region, surface);
         self.highlights_walked = self.highlights_walked.plus(walk.highlights_walked);
+        // Over the glyphs and under the carets, so a caret is never hidden
+        // under a mark.
+        if self.formatting_marks == ambre_client_core::FormattingMarks::Shown {
+            self.paint_formatting_marks(surface, palette, &frame);
+        }
 
         for block in &frame.blocks {
             self.page_frame = camera * Affine::translate((0.0, block.top.get()));
@@ -424,6 +434,65 @@ impl ProseUiState {
             surface.pop_transform();
         }
         surface.pop_transform();
+    }
+
+    /// Draw the formatting marks of each block the frame built, clipped to
+    /// its fragment, then each page break (`PROSE-UI-448` to
+    /// `PROSE-UI-452`). The marks of a run are built once and kept with its
+    /// drawing state (`PROSE-UI-457`).
+    fn paint_formatting_marks<S: DrawSurface>(
+        &mut self,
+        surface: &mut S,
+        palette: &PagePalette,
+        frame: &Frame,
+    ) {
+        for block in &frame.blocks {
+            let key = RunKey::Block(crate::logic::outcome::tree_id(block.id));
+            let marks = self.runs.marks(key, &block.run);
+            surface.push_transform(Affine::translate((0.0, block.top.get())));
+            surface.push_clip(block.placed.clip);
+            paint_marks(surface, palette.muted, marks, &block.placed);
+            surface.pop_clip();
+            surface.pop_transform();
+        }
+        let label = self.break_label.as_ref().map(|(_, run)| run);
+        for at in &frame.breaks {
+            paint_break(surface, palette.muted, *at, label);
+        }
+    }
+
+    /// Shape the label of a page break in the interface language, while the
+    /// marks show (`PROSE-UI-452`). A shape made for the same words is kept.
+    pub(super) fn shape_break_label(
+        &mut self,
+        font_cx: &mut parley::FontContext,
+        layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
+    ) {
+        if self.formatting_marks == ambre_client_core::FormattingMarks::Hidden {
+            self.break_label = None;
+            return;
+        }
+        let words = ambre_commands::tr!("Page break", "Saut de page");
+        if self
+            .break_label
+            .as_ref()
+            .is_some_and(|(kept, _)| kept == words)
+        {
+            return;
+        }
+        let style = EffectiveStyle::from_parts(
+            &crate::logic::document::DocDefaults::default(),
+            &crate::message::ParagraphStyle::default(),
+            ambre_core::Weight::Regular,
+        );
+        let marks = [crate::logic::layout::measure::MarkedSpan {
+            start: Pos::<Byte>::ZERO,
+            end: Len::<Byte>::of(words.len()).as_end(),
+            ..Default::default()
+        }];
+        let layout = shape_draft(font_cx, layout_cx, (words, &marks), &style);
+        let run = ShapedRun::marked(words, layout, &style, &marks);
+        self.break_label = Some((words.to_owned(), run));
     }
 
     /// The camera from column coordinates to the canvas: the column's left
@@ -512,6 +581,17 @@ impl ProseUiState {
                 items.push(PageItem::Picture(picture_paint(
                     content, &picture, fragment,
                 )));
+                continue;
+            }
+            // A page break holds no text: its mark is a line across the
+            // column where it stands (`PROSE-UI-452`).
+            if block.block_type == crate::message::BlockType::PageBreak {
+                frame.breaks.push(BreakLine {
+                    top,
+                    x0: left,
+                    x1: right,
+                    y: body_top + f64::from(fragment.top.get()),
+                });
                 continue;
             }
             let Some(run) = piece.run else {

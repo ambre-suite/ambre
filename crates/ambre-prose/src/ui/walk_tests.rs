@@ -37,6 +37,7 @@ fn the_paper_is_the_same_on_screen_in_either_theme_and_in_print() {
         warning: Color::from_rgba8(0, shade, 0, 255),
         success: Color::from_rgba8(0, 0, shade, 255),
         error: Color::from_rgba8(shade, shade, 0, 255),
+        muted: Color::from_rgba8(shade, 0, 0, 255),
     };
     for page in [
         PagePalette::on_paper(lent(0)),
@@ -65,6 +66,7 @@ fn the_dark_ground_shows_the_cream_of_the_mockup_and_no_print_reads_it() {
         warning: Color::from_rgba8(7, 8, 9, 255),
         success: Color::from_rgba8(10, 11, 12, 255),
         error: Color::from_rgba8(13, 14, 15, 255),
+        muted: Color::from_rgba8(16, 17, 18, 255),
     };
     let dark = PagePalette::on_screen(inks, Ground::Dark);
     assert_eq!(dark.sheet, Color::from_rgba8(0xfb, 0xf8, 0xf2, 0xff));

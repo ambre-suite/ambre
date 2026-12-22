@@ -37,7 +37,7 @@ pub use locale::{
     ReaderLocale, TypedDate, currency_symbol_of, resolve,
 };
 pub use settings::{
-    BootHint, BootHintText, PanelApplication, PanelFold, PanelSide, RulerShown, Setting,
-    SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold,
+    BootHint, BootHintText, FormattingMarks, PanelApplication, PanelFold, PanelSide, RulerShown,
+    Setting, SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold,
     ThemeChoice, UserSettings,
 };

@@ -103,6 +103,11 @@ impl ProseUiState {
             Some(self.fit_to_window())
         } else if id == crate::ui::commands::ZOOM_TO_SELECTION {
             Some(self.zoom_to_selection())
+        } else if id == crate::ui::commands::FORMATTING_MARKS {
+            // View state alone: the marks move no line, and no command
+            // leaves for the Logic thread (`PROSE-UI-453`, `PROSE-UI-460`).
+            self.formatting_marks = self.formatting_marks.toggled();
+            Some(ZoomChange::Moved)
         } else {
             None
         }

@@ -43,6 +43,10 @@ pub(crate) fn page_palette(theme: Theme) -> PagePalette {
             warning: chrome.warning,
             success: chrome.success,
             error: chrome.error,
+            // The paper is the same in either theme. The marks take the
+            // muted ink of the light theme, which reads on it in both
+            // (`PROSE-UI-454`).
+            muted: Theme::Light.chrome_palette().text_dim,
         },
         ground,
     )
@@ -250,6 +254,7 @@ impl ProseView {
         self.take_slash_pick();
         self.sync_page_breaks();
         self.sync_ruler_shown();
+        self.sync_formatting_marks();
         self.sync_zoom();
         self.publish_toolbar();
         // The input held behind a structural command goes out once the
@@ -290,6 +295,16 @@ impl ProseView {
         let shown = self.annotations.ruler_shown.get_untracked();
         if self.state.ruler_shown != shown {
             self.state.ruler_shown = shown;
+            self.dirty = true;
+        }
+    }
+
+    /// Draw the formatting marks while the status bar toggle shows them:
+    /// view state alone, nothing is sent (`PROSE-UI-460`).
+    fn sync_formatting_marks(&mut self) {
+        let shown = self.annotations.formatting_marks.get_untracked();
+        if self.state.formatting_marks != shown {
+            self.state.formatting_marks = shown;
             self.dirty = true;
         }
     }
@@ -354,6 +369,12 @@ impl ProseView {
         if let Some(change) = self.state.view_command(id) {
             if change == ambre_prose::ui::zoom::ZoomChange::Moved {
                 self.dirty = true;
+            }
+            // The palette and the chord flip the marks in the view; the
+            // toggle of the band and the account follow it (`PROSE-UI-460`).
+            let marks = self.state.formatting_marks;
+            if self.annotations.formatting_marks.get_untracked() != marks {
+                self.annotations.formatting_marks.set(marks);
             }
             return;
         }

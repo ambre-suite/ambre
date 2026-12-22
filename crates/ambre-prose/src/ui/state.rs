@@ -166,6 +166,13 @@ pub struct ProseUiState {
     /// Whether this user shows the ruler. The sheets outline their margins
     /// while it shows, and only then (`PROSE-UI-288`).
     pub ruler_shown: ambre_client_core::RulerShown,
+    /// Whether this user shows the formatting marks over the text
+    /// (`PROSE-UI-448` to `PROSE-UI-452`). View state alone: no command
+    /// carries it (`PROSE-UI-460`).
+    pub formatting_marks: ambre_client_core::FormattingMarks,
+    /// The label of a page break, shaped in the interface language while the
+    /// marks show (`PROSE-UI-452`).
+    pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
     /// The flow last asked of the Logic thread, `Some(None)` for the pages,
     /// so a frame does not ask twice for the same (`PROSE-UI-354`).
     pub(crate) asked_flow: Option<Option<ambre_core::Px<ambre_core::Doc>>>,

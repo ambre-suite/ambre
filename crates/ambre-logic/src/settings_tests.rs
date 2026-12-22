@@ -33,6 +33,7 @@ fn held_changes_keep_one_entry_per_setting_in_the_order_of_the_last() {
         SettingChange::ReaderLocale(french),
         SettingChange::NumberConvention(NumberConvention::default()),
         SettingChange::ProseRuler(RulerShown::Shown),
+        SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Shown),
     ];
     for _ in 0..50 {
         for change in &every {
@@ -227,6 +228,7 @@ fn the_whole_catalogue_stays_within_its_byte_budget() {
         SettingChange::ReaderLocale(longest),
         SettingChange::NumberConvention(ambre_client_core::NumberConvention::TypeMine),
         SettingChange::ProseRuler(ambre_client_core::RulerShown::Hidden),
+        SettingChange::ProseMarks(ambre_client_core::FormattingMarks::Hidden),
         SettingChange::SidebarFold(ambre_client_core::SidebarFold::Folded),
     ] {
         settings.apply(&change).expect("a write");

@@ -5676,6 +5676,15 @@ ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | alignment_name() | re
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_value() | ret | String	free-text	the value a dragged handle shows in its badge, which a person reads
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | length_text() | ret | String	free-text	a length as the ruler badge names it, to 0.05 of its unit, which a person reads
 ambre-prose | src/ui/ruler.rs | crate::ui::ruler | RulerState::takes_new_stop() | ret | bool	generic	predicate result
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BREAK_DOT | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BREAK_GAP | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BreakLine.x0 | field | f64	generic	a coordinate of the page break line in pixels of the screen, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BreakLine.x1 | field | f64	generic	a coordinate of the page break line in pixels of the screen, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | BreakLine.y | field | f64	generic	a coordinate of the page break line in pixels of the screen, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | LABEL_ROOM | const | f64	generic	a drawing measure of the dotted line of a page break in pixels of the page, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | MarkKind::of(c) | param | char	free-text	a character of the text a person typed, matched against the few that take a formatting mark
+ambre-prose | src/ui/paint_marks.rs | crate::ui::paint_marks | SIGN_WIDTH | const | f64	generic	a ratio of the line height that sets the width of a pilcrow, handed to the surface as a kurbo coordinate
+ambre-prose | src/ui/state.rs | crate::ui::state | ProseUiState.break_label | field | Option<(String,crate::logic::layout::run::ShapedRun)>	free-text	the label of a page break in the interface language, with the run it was shaped into, kept while the language is the same
 ambre-prose | src/chrome/ruler.rs | crate::chrome::ruler | handle_side() | ret | Option<&'static str>	foreign-api	the data-handle attribute the stylesheet reads to tell the keys apart
 ambre-prose | src/chrome/scroll_bar.rs | crate::chrome::scroll_bar | page_label() | ret | String	free-text	the page and the page count the label of a dragged thumb shows, which a person reads
 ambre-prose | src/chrome/panel_markers.rs | crate::chrome::panel_markers | BULLETS | const | [char;15]	free-text	the bullets the bullet menu offers, which a person reads and picks
