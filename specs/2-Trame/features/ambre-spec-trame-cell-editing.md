@@ -127,12 +127,20 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-119` | `POST` | A cell a list rule covers MUST offer the values of the list, those of a source range in its order with its blanks left out. | this spec section 3 | `ambre_trame::logic::tests::group21::a_list_cell_offers_its_values` | none | verified |
 | `TRAME-FEAT-120` | `FRAME` | Listing the data rules or the values of a list MUST reach no collaborator. | this spec section 3 | type-level -- both handlers return `TrameOutcome::display_only`, which builds `update: None` | none | verified |
 
+### 1.11 Show the data rules in the panel
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-249` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened` | none | verified |
+| `TRAME-UI-250` | `OBS` | The "+" row MUST offer each data section the panel hides, and the context menu of a cell MUST reach both after the merge. | this spec section 3; `CHROME-209` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections` | none | verified |
+| `TRAME-UI-251` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
+
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
   keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 50 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 53 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the

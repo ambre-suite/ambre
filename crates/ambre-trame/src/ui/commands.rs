@@ -57,6 +57,9 @@ const HISTORY: StaticKey<Categories> = StaticKey::<Categories>::new("history");
 const STRUCTURE: StaticKey<Categories> = StaticKey::<Categories>::new("structure");
 const SORT: StaticKey<Categories> = StaticKey::<Categories>::new("sort");
 const FILTER: StaticKey<Categories> = StaticKey::<Categories>::new("filter");
+/// The rules a range keeps over its values: its validation and its
+/// conditional formats (`TRAME-UI-250`).
+const DATA: StaticKey<Categories> = StaticKey::<Categories>::new("data");
 const FIND_REPLACE: StaticKey<Categories> = StaticKey::<Categories>::new("find");
 const CLIPBOARD: StaticKey<Categories> = StaticKey::<Categories>::new("clipboard");
 const INTEROP: StaticKey<Categories> = shared::FILE;
@@ -145,6 +148,12 @@ commands! {
     // The toggle of the number section, beside the decimal steps. A press
     // flips the grouping the active cell shows (`TRAME-331`).
     GROUPING = StaticKey::<Commands>::new("trame.format.grouping"), "Group thousands", "S\u{e9}parer les milliers", Some(StaticKey::<Icons>::new("format-grouping")), &[], FORMAT, ContextPanel;
+    // The data tools: each opens its section of the panel, empty over a
+    // selection without a rule (`TRAME-UI-250`, `TRAME-UI-254`).
+    DATA_VALIDATION = StaticKey::<Commands>::new("trame.data.validation"), "Data validation...", "Validation des donn\u{e9}es...", Some(StaticKey::<Icons>::new("list-checks")), &[], DATA, ContextPanel;
+    COND_FORMAT = StaticKey::<Commands>::new("trame.data.cond_format"), "Conditional formatting...", "Mise en forme conditionnelle...", Some(StaticKey::<Icons>::new("paintbrush")), &[], DATA, ContextPanel;
+    FILTER_VIEW_SAVE = StaticKey::<Commands>::new("trame.filter_view.save"), "Save as a filter view", "Enregistrer comme vue filtr\u{e9}e", Some(StaticKey::<Icons>::new("filter-plus")), &[], FILTER, ContextPanel;
+    FILTER_VIEW_LEAVE = StaticKey::<Commands>::new("trame.filter_view.leave"), "Close the filter view", "Fermer la vue filtr\u{e9}e", Some(StaticKey::<Icons>::new("filter-off")), &[], FILTER, ContextPanel;
     // Last, so the palette keeps the rows of the mockup on top. The chord
     // rides the browser `paste` event, as a paste does (`TRAME-UI-174`).
     PASTE_PLAIN = shared::PASTE_PLAIN, "Paste as plain text", "Coller en texte brut", Some(StaticKey::<Icons>::new("content-paste")), shared::PASTE_PLAIN_CHORDS, CLIPBOARD, ContextMenu;
@@ -314,6 +323,9 @@ const SORT_GROUP: &[StaticKey<Commands>] = &[
 /// (`TRAME-UI-174`).
 const CLIPBOARD_GROUP: &[StaticKey<Commands>] = &[CUT, COPY, PASTE, PASTE_PLAIN];
 
+/// The data tools of the cell menu (`TRAME-UI-250`).
+const DATA_GROUP: &[StaticKey<Commands>] = &[DATA_VALIDATION, COND_FORMAT];
+
 /// Whole-sheet sort, for the corner menu.
 const CORNER_SORT_GROUP: &[StaticKey<Commands>] = &[SORT_SHEET_ASC, SORT_SHEET_DESC];
 
@@ -370,6 +382,9 @@ pub fn context_layout(scope: CtxScope, filter: SheetFilter) -> Vec<MenuRow> {
             rows.push(MenuRow::Separator);
             group(&mut rows, CELL_SORT_GROUP);
             group(&mut rows, &[filter_command(filter), MERGE]);
+            // The data tools, after the merge, as the mockup draws them.
+            rows.push(MenuRow::Separator);
+            group(&mut rows, DATA_GROUP);
         }
         CtxScope::Column => {
             group(&mut rows, COLUMN_STRUCTURAL_GROUP);

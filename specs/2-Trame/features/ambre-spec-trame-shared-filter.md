@@ -82,11 +82,17 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-016` | `FRAME` | Activating a personal filter view MUST NOT be an undo item. | this spec section 3 | `ambre_trame::logic::tests::group20::a_view_hides_its_own_rows_and_leaves_the_document_alone` -- an undo after the activation reverts the edit before it | none | verified |
 | `TRAME-FEAT-116` | `FRAME` | A personal filter view MUST NOT change the value of a formula: a total that skips hidden rows reads the shared filter alone. | this spec section 3; `TRAME-061` | `ambre_trame::logic::tests::group20::a_view_replaces_the_shared_filter_until_it_is_left` -- a `SUBTOTAL` reads one value inside and outside the view | none | verified |
 
+### 1.6 Reach the views from the panel
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-254` | `OBS` | Under the filter controls, a sheet filtered for everyone MUST offer to save its filter as a view, and an open view MUST offer to close it. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_filter_views_offer_to_save_and_to_close` | none | verified |
+
 * **Budget.** none: the filter is one predicate pass over the rows a sheet holds, and
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 38 `verified`, 5 `unimplemented`. The definition is one register, so a
+* **Verification.** 39 `verified`, 5 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.

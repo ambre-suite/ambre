@@ -2637,6 +2637,12 @@ fn each_command_keeps_the_rules_of_its_home() {
         IMPORT_CSV,
         IMPORT_XLSX,
         IMPORT_ODS,
+        // Each opens a section of the panel, or asks for a name, or reads
+        // the active sheet the handler holds (`TRAME-UI-250`).
+        DATA_VALIDATION,
+        COND_FORMAT,
+        FILTER_VIEW_SAVE,
+        FILTER_VIEW_LEAVE,
     ];
     let mut writers = Vec::new();
     for command in crate::ui::commands::COMMANDS {

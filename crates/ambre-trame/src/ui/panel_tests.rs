@@ -320,6 +320,8 @@ fn the_sheet_menu_opens_on_the_clipboard_then_reaches_the_panel() {
             .chain(ROW_COL_COMMANDS.iter())
             .copied()
             .chain([cmd::BOLD, cmd::ITALIC, cmd::MERGE, cmd::UNMERGE])
+            // The "+" row, or the section it opens (`TRAME-UI-250`).
+            .chain([cmd::DATA_VALIDATION, cmd::COND_FORMAT])
     };
     let of_shape = |shape: SelectionShape| -> Vec<StaticKey<Commands>> {
         base()

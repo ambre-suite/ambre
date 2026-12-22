@@ -5979,3 +5979,6 @@ ambre-trame | src/logic/data_rules.rs | crate::logic::data_rules | is_list() | r
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | Imported::rules_of() | ret | bool	generic	predicate
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::CellList.values | field | Vec<String>	free-text	cell text / query / user message
 ambre-trame | src/message/features.rs | crate::message::features | ValidationEntry.message | field | String	free-text	the help text of a rule, which a person typed
+ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | Condition::operands() | ret | usize	generic	count of the value fields a condition reads, zero to two
+ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | build_condition(values) | param | &[String]	free-text	the values a person typed into a rule
+ambre-trame | src/ui/data_tools.rs | crate::ui::data_tools | preset_of() | ret | Option<usize>	generic	index into STYLE_PRESETS, the row a list selects

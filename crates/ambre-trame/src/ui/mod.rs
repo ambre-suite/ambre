@@ -14,6 +14,8 @@
 
 /// The command registry: one description per affordance, and the context menus.
 pub mod commands;
+/// What the context panel shows of the data rules and the filter views.
+pub mod data_tools;
 /// The grid state of the UI thread: selection, scroll and viewport cache.
 pub mod grid;
 /// What the chrome says about the locale a reader sees and types in.
