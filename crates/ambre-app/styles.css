@@ -4047,6 +4047,58 @@ body {
     display: none;
 }
 
+/* A bare row between two sections: no head, no fold (`CHROME-652`). Its
+   buttons wrap on one line of quiet text actions. */
+.ambre-ctx-bare {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    padding: var(--space-5) var(--space-7);
+    border-bottom: 1px solid var(--border);
+    font-size: var(--font-ui);
+}
+
+.ambre-ctx-bare button {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--text-faint);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ambre-ctx-bare button:hover,
+.ambre-ctx-bare button:focus-visible {
+    color: var(--text);
+}
+
+/* One rule of a data section on one line: its text, then its actions,
+   always shown: a touch screen has no hover (`TRAME-UI-256`). */
+.ambre-trame-rule {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.ambre-trame-rule > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ambre-trame-rule > .ambre-trame-rule-swatch {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
+
+
 /* The kit: a label before a control, controls side by side. A field lays
    its two parts into the two columns of the section. */
 .ambre-kit-field {

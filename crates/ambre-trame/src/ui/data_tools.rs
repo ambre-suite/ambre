@@ -23,10 +23,18 @@ use crate::message::{
     ValidationKind, Weight,
 };
 
-/// The validation of the selection: its range, its kind and its behaviour.
-pub const VALIDATION: StaticKey<PanelSections> = StaticKey::new("trame.validation");
-/// The conditional formats of the selection, or of the sheet.
-pub const COND_FORMATS: StaticKey<PanelSections> = StaticKey::new("trame.cond_formats");
+pub use super::panel::{COND_FORMATS, VALIDATION};
+
+ambre_core::define_flag! {
+    /// Whether the active cell holds a comment thread, which shows the
+    /// comments section (`CHROME-436`).
+    pub enum ThreadHere {
+        /// The cell holds no thread.
+        Absent,
+        /// The cell holds a thread, open or resolved.
+        Present,
+    }
+}
 
 /// What the Logic thread last answered of the data rules over the
 /// selection, and the scope the panel asked for.
@@ -41,76 +49,69 @@ pub struct SelectionRules {
     /// The rules the conditional section lists: of the selection or of the
     /// sheet.
     pub scope: RuleScope,
+    /// The sheet the rules are of, once the Logic thread answered.
+    pub sheet_id: Option<ambre_core::Id<ambre_core::id::Sheet>>,
+    /// The live rectangle of the selection, which a new rule covers.
+    pub selection: Option<ambre_bus::CellRect>,
 }
 
-/// The sections the panel shows, in order (`TRAME-UI-249`).
+/// The sections the panel shows, in the order of [`panel::SECTIONS`]
+/// (`CHROME-436`, `TRAME-UI-249`).
 ///
-/// `opened` holds the data sections the "+" row opened empty since the
-/// selection last changed. The validation section shows over a rule or
-/// when opened. The conditional section shows over a format or when
-/// opened. It also stays while it lists the rules of the sheet, so its scope
-/// can be switched back.
+/// `opened` holds the sections the "+" row or the cell menu opened empty
+/// since the selection last changed. The validation section shows over a
+/// rule or when opened. The conditional section shows over a format or
+/// when opened. It also stays while it lists the rules of the sheet, so its
+/// scope can be switched back. The comments show over a thread or when
+/// opened.
 pub fn sections(
     rules: &SelectionRules,
+    thread: ThreadHere,
     opened: &[StaticKey<PanelSections>],
 ) -> Vec<StaticKey<PanelSections>> {
-    let mut shown = vec![
-        panel::NUMBER,
-        panel::CELL,
-        panel::ROWS_COLS,
-        panel::SORT_FILTER,
-    ];
-    if rules.validation.is_some() || opened.contains(&VALIDATION) {
-        shown.push(VALIDATION);
-    }
-    if !rules.cond_formats.is_empty()
-        || rules.scope == RuleScope::Sheet
-        || opened.contains(&COND_FORMATS)
-    {
-        shown.push(COND_FORMATS);
-    }
-    shown.extend([panel::SHEET, panel::PRINT]);
-    shown
+    panel::SECTIONS
+        .into_iter()
+        .filter(|&key| {
+            opened.contains(&key)
+                || match key {
+                    VALIDATION => rules.validation.is_some(),
+                    COND_FORMATS => {
+                        !rules.cond_formats.is_empty() || rules.scope == RuleScope::Sheet
+                    }
+                    panel::COMMENTS => thread == ThreadHere::Present,
+                    _ => true,
+                }
+        })
+        .collect()
 }
 
-/// The entries of the "+" row: one per data section the panel does not show
-/// (`TRAME-UI-250`). Each is also an entry of the cell menu.
+/// The entries of the "+" row: one per section of [`ADDABLE`] the panel
+/// does not show (`TRAME-UI-250`). Each is also an entry of the cell menu.
 pub fn add_offers(shown: &[StaticKey<PanelSections>]) -> Vec<StaticKey<Commands>> {
-    [
-        (VALIDATION, cmd::DATA_VALIDATION),
-        (COND_FORMATS, cmd::COND_FORMAT),
-    ]
-    .into_iter()
-    .filter(|(section, _)| !shown.contains(section))
-    .map(|(_, command)| command)
-    .collect()
+    ADDABLE
+        .into_iter()
+        .filter(|(section, _)| !shown.contains(section))
+        .map(|(_, command)| command)
+        .collect()
 }
+
+/// The sections the "+" row opens empty, each with its command, in the
+/// order the panel lays them.
+pub const ADDABLE: [(StaticKey<PanelSections>, StaticKey<Commands>); 3] = [
+    (VALIDATION, cmd::DATA_VALIDATION),
+    (COND_FORMATS, cmd::COND_FORMAT),
+    (panel::COMMENTS, cmd::COMMENT),
+];
 
 /// The section a command of the "+" row or of the cell menu opens.
 pub fn section_of(command: StaticKey<Commands>) -> Option<StaticKey<PanelSections>> {
-    match command {
-        cmd::DATA_VALIDATION => Some(VALIDATION),
-        cmd::COND_FORMAT => Some(COND_FORMATS),
-        _ => None,
-    }
+    ADDABLE
+        .into_iter()
+        .find(|&(_, c)| c == command)
+        .map(|(section, _)| section)
 }
 
-/// A kind of validation the panel offers, in the order of its list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RuleKind {
-    /// Values the author types.
-    List,
-    /// The values of a range.
-    ListRange,
-    /// A number between two bounds.
-    Number,
-    /// A whole number between two bounds.
-    Whole,
-    /// A text whose length lies between two bounds.
-    TextLength,
-    /// A date between two bounds.
-    Date,
-}
+pub use crate::message::RuleKind;
 
 /// The kinds of validation, and their labels, in the order of the list
 /// (`TRAME-UI-251`).

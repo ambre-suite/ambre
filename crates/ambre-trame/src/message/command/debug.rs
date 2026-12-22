@@ -252,6 +252,7 @@ impl std::fmt::Debug for TrameCommand {
                 .field("on_invalid", on_invalid)
                 .field("message", &RedactedChars::of(message))
                 .finish(),
+            Self::WriteValidation { form } => fields!("WriteValidation", form),
             Self::RemoveValidation { sheet_id, range } => {
                 fields!("RemoveValidation", sheet_id, range)
             }

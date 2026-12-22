@@ -216,6 +216,19 @@ pub struct PanelSection {
     /// Whether the section shows its body the first time the panel shows it.
     /// A group a user seldom edits, such as print setup, starts folded.
     pub opens: crate::Openness,
+    /// Whether the section shows a head. A bare row has none, and never
+    /// folds (`CHROME-652`).
+    pub head: SectionHead,
+}
+
+/// Whether a section of the panel shows a head (`CHROME-652`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SectionHead {
+    /// The label and the fold chevron.
+    Labelled,
+    /// No head: a row between two sections, such as the row that opens a
+    /// section the selection does not show.
+    Bare,
 }
 
 impl PanelSection {
@@ -232,6 +245,18 @@ impl PanelSection {
             icon,
             body: ViewFn::from(body),
             opens: crate::Openness::Open,
+            head: SectionHead::Labelled,
+        }
+    }
+
+    /// A row of the panel with no head, which never folds (`CHROME-652`).
+    pub fn bare(
+        key: StaticKey<PanelSections>,
+        body: impl Fn() -> AnyView + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            head: SectionHead::Bare,
+            ..Self::new(key, "", icondata::LuPlus, body)
         }
     }
 
@@ -554,6 +579,14 @@ pub fn ContextPanel(
                                 });
                             }
                             let is_folded = move || folded.with(|f| f.contains(&key));
+                            if section.head == SectionHead::Bare {
+                                return view! {
+                                    <div class="ambre-ctx-bare" data-section=key.as_str()>
+                                        {section.body.run()}
+                                    </div>
+                                }
+                                .into_any();
+                            }
                             view! {
                                 <section
                                     class="ambre-ctx-section"
@@ -578,6 +611,7 @@ pub fn ContextPanel(
                                     <div class="ambre-ctx-section-body">{section.body.run()}</div>
                                 </section>
                             }
+                            .into_any()
                         }
                     />
                 </div>

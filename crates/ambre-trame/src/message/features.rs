@@ -240,6 +240,54 @@ impl NumberBounds {
     }
 }
 
+/// A kind of validation the panel's form offers (`trame-cell-editing`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuleKind {
+    /// Values the author types.
+    List,
+    /// The values of a range.
+    ListRange,
+    /// A number between two bounds.
+    Number,
+    /// A whole number between two bounds.
+    Whole,
+    /// A text whose length lies between two bounds.
+    TextLength,
+    /// A date between two bounds.
+    Date,
+}
+
+/// A validation as the panel's form holds it: the texts a person typed,
+/// which the Logic thread reads in the reader's locale (`TRAME-FEAT-124`).
+#[derive(Clone, PartialEq)]
+pub struct ValidationForm {
+    /// The kind of rule.
+    pub kind: RuleKind,
+    /// The values of a list, the reference of a source range, or the lower
+    /// bound.
+    pub first: String,
+    /// The upper bound; unread by a list.
+    pub second: String,
+    /// What an invalid entry meets.
+    pub on_invalid: ValidationOnInvalid,
+    /// The message a refused or warned entry shows.
+    pub message: String,
+}
+
+// A form holds what a person typed: its lengths alone print.
+impl std::fmt::Debug for ValidationForm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        use ambre_core::RedactedChars;
+        f.debug_struct("ValidationForm")
+            .field("kind", &self.kind)
+            .field("first", &RedactedChars::of(&self.first))
+            .field("second", &RedactedChars::of(&self.second))
+            .field("on_invalid", &self.on_invalid)
+            .field("message", &RedactedChars::of(&self.message))
+            .finish()
+    }
+}
+
 /// A data-validation predicate (`trame-cell-editing`). The Logic thread
 /// stores the lists, the number ranges, the date range and the text length.
 /// A pattern and a formula wait for the second pass of the data tools, and

@@ -323,6 +323,10 @@ pub enum TrameEvent {
     /// [`RequestDataRules`](super::super::TrameCommand::RequestDataRules),
     /// and sent again after a rule changes (`TRAME-FEAT-117`).
     DataRules {
+        /// The sheet the rules are of: the active one.
+        sheet_id: Id<Sheet>,
+        /// The live rectangle of the selection, which a new rule covers.
+        selection: CellRect,
         /// The validation that rules the selection, if any.
         validation: Option<super::super::ValidationEntry>,
         /// The conditional formats of the scope asked, in the order they apply.

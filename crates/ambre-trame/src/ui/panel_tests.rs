@@ -54,13 +54,23 @@ fn each_list_reads_the_setup_it_writes() {
 
 /// `CHROME-436`, `CHROME-319`, `CHROME-412`, `CHROME-413`, `TRAME-UI-222`:
 /// a lone cell and a range show one order of sections and no actions
-/// section. The number, the cell and the comments start open, the four
-/// others folded.
+/// section. The number, the cell, the data sections and the comments start
+/// open, the four others folded.
 #[test]
 fn a_lone_cell_and_a_range_show_one_order_of_sections() {
     assert_eq!(
         SECTIONS,
-        [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT, COMMENTS]
+        [
+            NUMBER,
+            CELL,
+            ROWS_COLS,
+            SORT_FILTER,
+            VALIDATION,
+            COND_FORMATS,
+            COMMENTS,
+            SHEET,
+            PRINT
+        ]
     );
     assert!(
         !SECTIONS.iter().any(|k| k.as_str() == "trame.actions"),

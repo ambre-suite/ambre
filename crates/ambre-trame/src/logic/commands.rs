@@ -401,6 +401,7 @@ impl TrameState {
                 on_invalid,
                 message,
             } => self.add_validation(&sheet_id, range, kind, on_invalid, message),
+            TrameCommand::WriteValidation { form } => self.write_validation(form),
             TrameCommand::RemoveValidation { sheet_id, range } => {
                 self.remove_validation(&sheet_id, range)
             }

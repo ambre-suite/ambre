@@ -5663,7 +5663,7 @@ ambre-chrome | src/controls/select.rs | crate::controls::select | Select(caption
 ambre-chrome | src/kit.rs | crate::kit | ColourField(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches a field offers, each a name a person reads and a CSS colour
 ambre-chrome | src/kit.rs | crate::kit | swatch_row(palette) | param | &'static[crate::color::InlineColour]	free-text	the inline swatches of the row, each a name a person reads and a CSS colour
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | FILLS | const | [ambre_chrome::InlineColour;3]	free-text	the fills of the mockup's row, each a name a person reads and a CSS colour
-ambre-trame | src/chrome/panel.rs | crate::chrome::panel | number_format(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words the trigger of the format list shows
+ambre-trame | src/chrome/panel_style.rs | crate::chrome::panel_style | number_format(caption) | param | Option<(icondata::Icon,String)>	free-text	the glyph and the words the trigger of the format list shows
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::title() | ret | String	free-text	the title of the panel a person reads, the cell and its reference or Cells
 ambre-trame | src/ui/panel.rs | crate::ui::panel | PanelSelection::subtitle(sheet) | param | &str	free-text	the name of the sheet a person typed, quoted in the subtitle
 ambre-trame | src/chrome/popovers/style.rs | crate::chrome::popovers::style | BASE_FACE | const | &str	free-text	display string: the name the font list shows for a cell that names no family; FontFamily has no variant for the base face, and the label is shown, never parsed
@@ -6065,3 +6065,24 @@ ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schem
 ambre-trame | src/logic/filter_views.rs | crate::logic::filter_views | TrameState::rename_filter_view(name) | param | String	free-text	the new name of a filter view, which a person typed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | Imported::views_of() | ret | bool	generic	predicate
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::RenameFilterView.name | field | String	free-text	the new name of a filter view, which a person typed
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | DataSignals::open() | ret | bool	generic	whether the command opens a section
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | field_names() | ret | [&'static str;2]	free-text	the labels of the two fields of a kind of rule
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(name) | param | String	free-text	the accessible name of a text field
+ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(value) | param | RwSignal<String>	free-text	the text a person types into the field
+ambre-trame | src/logic/locale.rs | crate::logic::locale | iso_day(text) | param | &str	free-text	a date a person typed
+ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | TrameState::form_date(text) | param | &str	free-text	a field of the validation form a person typed
+ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | TrameState::form_number(text) | param | &str	free-text	a field of the validation form a person typed
+ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | TrameState::source_range(text) | param | &str	free-text	a reference a person typed, read by the formula parser
+ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | optional(read) | param | impl FnOnce(&str)->Option<T>	generic	the reader of one field
+ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | optional(text) | param | &str	free-text	a field of the validation form a person typed
+ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.first | field | String	free-text	what a person typed: values, a reference or a bound
+ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.message | field | String	free-text	the message a person typed for an invalid entry
+ambre-trame | src/message/features.rs | crate::message::features | ValidationForm.second | field | String	free-text	the upper bound a person typed
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::absorb() | ret | bool	generic	whether the event was such an answer
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | SelectionRules::add_format(values) | param | &[String]	free-text	the values a person typed for the condition
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::absorb() | ret | bool	generic	whether the event was such a list
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | ViewList::save(name) | param | &str	free-text	the name a person typed for the view
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | a1() | ret | String	free-text	a reference as a person reads it
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | form_texts() | ret | [String;2]	free-text	the texts the form shows for a stored rule
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | format_line() | ret | String	free-text	the line a conditional format shows
+ambre-trame | src/ui/data_forms.rs | crate::ui::data_forms | next_view_name() | ret | String	free-text	the name a view saved from the palette takes

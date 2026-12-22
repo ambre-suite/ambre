@@ -95,6 +95,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::UpdateCondFormat { .. }
             | Self::RemoveCondFormat { .. }
             | Self::AddValidation { .. }
+            | Self::WriteValidation { .. }
             | Self::RemoveValidation { .. }
             | Self::SetProtection { .. }
             | Self::RemoveProtection { .. }

@@ -767,6 +767,12 @@ pub enum TrameCommand {
         message: String,
     },
 
+    /// Set the validation of the tracked selection from the panel's form
+    /// (`TRAME-FEAT-124`). The Logic thread reads its texts in the reader's
+    /// locale, and refuses a field it cannot read. Otherwise it acts as
+    /// [`AddValidation`](TrameCommand::AddValidation) over the selection.
+    WriteValidation { form: ValidationForm },
+
     /// Remove the validation rule covering `range` on `sheet_id`
     /// (`trame-cell-editing`). A no-op
     /// if none is attached there.

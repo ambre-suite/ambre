@@ -759,8 +759,8 @@ fn cell_menu_has_clipboard_and_merge() {
         .filter(|e| matches!(e, MenuEntry::Separator))
         .count();
     assert_eq!(
-        seps, 3,
-        "clipboard | rows and columns | sort, filter and merge | comment"
+        seps, 4,
+        "clipboard | rows and columns | sort, filter and merge | data | comment"
     );
     for entry in &entries {
         if let MenuEntry::Item(item) = entry {
@@ -1107,6 +1107,8 @@ async fn the_panel_announces_the_registry_labels() {
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -1309,6 +1311,8 @@ async fn a_cell_with_no_stored_alignment_shows_bottom_in_the_panel() {
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -1450,6 +1454,8 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! {
@@ -1484,10 +1490,16 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .filter_map(|e| e.get_attribute("data-section"))
             .collect::<Vec<_>>()
     };
-    let sections = panel::SECTIONS
-        .iter()
-        .map(|k| k.as_str().to_owned())
-        .collect::<Vec<_>>();
+    // With no rule and no thread, the data sections and the comments stay
+    // hidden behind the "+" row (`TRAME-UI-249`).
+    let sections = ambre_trame::ui::data_tools::sections(
+        &ambre_trame::ui::data_tools::SelectionRules::default(),
+        ambre_trame::ui::data_tools::ThreadHere::Absent,
+        &[],
+    )
+    .iter()
+    .map(|k| k.as_str().to_owned())
+    .collect::<Vec<_>>();
     assert_eq!(order(), sections);
     // `CHROME-321` to `CHROME-323`: the cell section lists the rows of the
     // mockup in its order, then the vertical alignment it does not draw. The
@@ -1514,6 +1526,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             "Borders",
             "Alignment",
             "Vertical",
+            "Link",
             "Merge"
         ]
     );
@@ -2062,6 +2075,7 @@ fn relay() -> chrome::TrameRelay {
         sel_stats: RwSignal::new(None),
         locale: RwSignal::new(None),
         threads: RwSignal::new(Vec::new()),
+        data: chrome::DataSignals::new(),
     }
 }
 
@@ -2256,6 +2270,7 @@ fn the_function_of_the_creation_bar_asks_the_grid_for_a_formula() {
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
         sheets: RwSignal::new(Vec::new()),
+        data: ambre_trame::chrome::DataSignals::new(),
     };
     assert!(
         handler
@@ -2290,6 +2305,7 @@ fn the_chords_of_the_mockup_run_their_entries() {
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
         sheets: RwSignal::new(Vec::new()),
+        data: ambre_trame::chrome::DataSignals::new(),
     };
     let sent = |route: KeyRoute<TrameCommand>| match route {
         KeyRoute::Run(actions) => match actions.as_slice() {
@@ -2343,6 +2359,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
         sheets: RwSignal::new(Vec::new()),
+        data: ambre_trame::chrome::DataSignals::new(),
     };
     let picked = |actions: Vec<ShellAction<TrameCommand>>| {
         let pick = match actions.as_slice() {
@@ -2599,6 +2616,8 @@ async fn the_cell_section_names_the_currency_and_the_base_face() {
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -2708,6 +2727,7 @@ fn each_export_row_with_an_ellipsis_asks_its_options_first() {
         anchor: RwSignal::new(None),
         view_cmd: RwSignal::new(None),
         sheets: RwSignal::new(Vec::new()),
+        data: ambre_trame::chrome::DataSignals::new(),
     };
     for row in ambre_trame::ui::commands::FILE_MENU.exports {
         let asks = matches!(
@@ -2739,6 +2759,8 @@ fn mount_sheet_panel(
             on_rename: Callback::new(|_| {}),
             threads: RwSignal::new(Vec::new()),
             on_comment: Callback::new(|_| {}),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -3254,6 +3276,8 @@ async fn each_row_of_actions_fits_one_line_in_every_locale() {
                 on_rename: Callback::new(|_| {}),
                 threads: RwSignal::new(Vec::new()),
                 on_comment: Callback::new(|_| {}),
+                data: chrome::DataSignals::new(),
+                on_data: Callback::new(|_| {}),
             });
             let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::MIN, Fold::Open);
             view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -3353,6 +3377,8 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
             on_rename: Callback::new(|_| {}),
             threads,
             on_comment: Callback::new(move |intent| sent.update(|all| all.push(intent))),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
         });
         let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
         view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -3413,5 +3439,136 @@ async fn the_comments_section_shows_the_threads_of_the_active_cell() {
     selection.update(|s| s.active = at(2, 2));
     leptos::task::tick().await;
     assert_eq!(texts(".ambre-trame-comment-text"), ["elsewhere"]);
+    container.remove();
+}
+
+/// `TRAME-UI-249`, `TRAME-UI-250`, `TRAME-UI-255`, `CHROME-436`: over a
+/// selection that holds a rule, the validation section shows the rule and
+/// its save writes the form. The "+" row opens the comments the selection
+/// does not show, before Sheet.
+#[wasm_bindgen_test]
+async fn the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest() {
+    use ambre_bus::{CellPos, CellRect};
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_trame::message::{
+        ListArrow, TrameCommand, TrameEvent, ValidationEntry, ValidationKind, ValidationOnInvalid,
+    };
+    use ambre_trame::ui::panel;
+    let at = |row: u32, col: u32| CellPos::new(Pos::<Row>::new(row), Pos::<Col>::new(col));
+    let data = chrome::DataSignals::new();
+    let sent = RwSignal::new(Vec::<TrameCommand>::new());
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(|_| {}),
+            on_style: Callback::new(|_| {}),
+            on_link: Callback::new(|_| {}),
+            selection: RwSignal::new(panel::PanelSelection::default()),
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
+            data,
+            on_data: Callback::new(move |c| sent.update(|all| all.push(c))),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    // The panel asked for the rules of the selection and the views.
+    assert!(sent.with_untracked(|all| {
+        all.iter()
+            .any(|c| matches!(c, TrameCommand::RequestDataRules { .. }))
+            && all
+                .iter()
+                .any(|c| matches!(c, TrameCommand::RequestFilterViews { .. }))
+    }));
+    let order = || {
+        let list = container
+            .query_selector_all(".ambre-ctx-section, .ambre-ctx-bare")
+            .unwrap();
+        (0..list.length())
+            .filter_map(|i| list.item(i))
+            .filter_map(|n| n.dyn_into::<web_sys::Element>().ok())
+            .filter_map(|e| e.get_attribute("data-section"))
+            .collect::<Vec<_>>()
+    };
+    data.rules.update(|r| {
+        r.absorb(&TrameEvent::DataRules {
+            sheet_id: Id::<Sheet>::from_text("s0".to_owned()),
+            selection: CellRect::cell(at(1, 1)),
+            validation: Some(ValidationEntry {
+                range: CellRect::spanning(at(1, 1), at(4, 1)),
+                kind: ValidationKind::List(vec!["Paid".to_owned(), "Due".to_owned()]),
+                on_invalid: ValidationOnInvalid::Reject,
+                message: String::new(),
+            }),
+            cond_formats: vec![],
+            list_arrow: ListArrow::Shown,
+        });
+    });
+    // The section mounts, then its effect fills the form.
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    let keys = |ks: &[ambre_core::StaticKey<ambre_core::PanelSections>]| {
+        ks.iter().map(|k| k.as_str().to_owned()).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        order(),
+        keys(&[
+            panel::NUMBER,
+            panel::CELL,
+            panel::ROWS_COLS,
+            panel::SORT_FILTER,
+            panel::VALIDATION,
+            panel::ADD_ROW,
+            panel::SHEET,
+            panel::PRINT,
+        ])
+    );
+    let validation = format!(
+        ".ambre-ctx-section[data-section=\"{}\"]",
+        panel::VALIDATION.as_str()
+    );
+    let values: web_sys::HtmlInputElement = container
+        .query_selector(&format!("{validation} input.ambre-kit-text"))
+        .unwrap()
+        .expect("the values of the list")
+        .dyn_into()
+        .unwrap();
+    assert_eq!(values.value(), "Paid, Due");
+    sent.set(Vec::new());
+    button(
+        &container,
+        &format!("{validation} .ambre-trame-rule-actions button"),
+    )
+    .click();
+    assert!(sent.with_untracked(|all| matches!(
+        all.as_slice(),
+        [TrameCommand::WriteValidation { form }] if form.first == "Paid, Due"
+    )));
+    // The "+" row offers the two others; its Comment opens the comments.
+    let marker =
+        ambre_chrome::commands::Reach::Command(ambre_trame::ui::commands::COMMENT).marker();
+    button(
+        &container,
+        &format!(".ambre-ctx-bare [data-reach=\"{marker}\"]"),
+    )
+    .click();
+    leptos::task::tick().await;
+    assert!(order().contains(&panel::COMMENTS.as_str().to_owned()));
+    assert_eq!(
+        container
+            .query_selector_all(".ambre-ctx-bare button")
+            .unwrap()
+            .length(),
+        1,
+        "conditional formatting alone is left to open"
+    );
+    assert!(ambre_chrome::unreached_controls(&container).is_empty());
+    assert!(ambre_chrome::native_controls(&container).is_empty());
     container.remove();
 }

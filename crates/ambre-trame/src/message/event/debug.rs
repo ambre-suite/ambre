@@ -111,10 +111,19 @@ impl std::fmt::Debug for TrameEvent {
             Self::Clipboard(payload) => f.debug_tuple("Clipboard").field(payload).finish(),
             Self::FilterViewSaved { view_id } => fields!("FilterViewSaved", view_id),
             Self::DataRules {
+                sheet_id,
+                selection,
                 validation,
                 cond_formats,
                 list_arrow,
-            } => fields!("DataRules", validation, cond_formats, list_arrow),
+            } => fields!(
+                "DataRules",
+                sheet_id,
+                selection,
+                validation,
+                cond_formats,
+                list_arrow
+            ),
             // A value of the list is cell content: its count alone prints.
             Self::CellList { row, col, values } => f
                 .debug_struct("CellList")

@@ -55,6 +55,8 @@ impl TrameState {
             })
             .collect();
         TrameEvent::DataRules {
+            sheet_id: self.active_sheet.clone(),
+            selection: self.live_selection_rect(),
             validation,
             cond_formats,
             list_arrow,

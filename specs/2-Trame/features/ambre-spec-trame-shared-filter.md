@@ -91,12 +91,13 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-UI-254` | `OBS` | Under the filter controls, a sheet filtered for everyone MUST offer to save its filter as a view, and an open view MUST offer to close it. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_filter_views_offer_to_save_and_to_close` | none | verified |
+| `TRAME-UI-257` | `OBS` | The sort and filter section MUST list each view of the sheet on one line that opens it, or leaves it when open. A name typed under the list MUST save what the sheet shows, and a blank one MUST save nothing. | this spec section 3 | `ambre_trame::ui::data_forms::tests::the_view_list_opens_leaves_and_saves` | none | verified |
 
 * **Budget.** none: the filter is one predicate pass over the rows a sheet holds, and
   `ambre-spec-budgets.md` budgets no filter.
 * **Boundary.** none of its own: the filter is shared, so its definition is a document write, and
   `ZK-001` seals every payload before it leaves the client.
-* **Verification.** 43 `verified`, 4 `unimplemented`. The definition is one register, so a
+* **Verification.** 44 `verified`, 4 `unimplemented`. The definition is one register, so a
   concurrent race converges whole (`TRAME-FEAT-025`) and a filter by values reads back and re-tests
   correctly (`TRAME-FEAT-004`, `TRAME-FEAT-009`, `TRAME-FEAT-031`). The remaining gaps are stated
   once in section 6.
@@ -304,4 +305,4 @@ the filtered column for the glyph, and the chrome relay turns each into a notice
 * **Colour filters** are not built: the kinds are values and condition.
 * **The view a user has open does not survive a reload.** A saved view does; reopening the last
   one is not ruled.
-* **The tint and the bar of an open view** have no surface yet, nor the list of views in the panel.
+* **The tint and the bar of an open view** have no surface yet.

@@ -125,22 +125,24 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-FEAT-118` | `POST` | The data rules of the selection MUST name the validation whose range meets it, and the conditional formats of the scope asked: those meeting it, or every one of the sheet. | this spec section 3; `ambre-spec-trame-cell-styles.md` | `ambre_trame::logic::tests::group21::the_rules_of_the_selection_and_of_the_sheet` | none | verified |
 | `TRAME-FEAT-117` | `POST` | A validation or a conditional format written here or by a collaborator MUST send the data rules again, in the scope last asked. | this spec section 3 | `ambre_trame::logic::tests::group21::a_rule_change_sends_the_rules_again` | none | verified |
 | `TRAME-FEAT-119` | `POST` | A cell a list rule covers MUST offer the values of the list, those of a source range in its order with its blanks left out. | this spec section 3 | `ambre_trame::logic::tests::group21::a_list_cell_offers_its_values` | none | verified |
+| `TRAME-FEAT-124` | `POST` | The validation form of the panel MUST read its numbers and its dates as cell entry reads them for this reader, a date also in the ISO form, and a source range as a formula reads one. A field that reads as nothing of its kind MUST write nothing and say why. | this spec section 3; `ambre-spec-locale.md` | `ambre_trame::logic::tests::group23::the_form_sets_the_rule_of_the_selection`; `ambre_trame::logic::tests::group23::the_form_reads_the_forms_of_the_reader`; `ambre_trame::logic::tests::group23::the_form_reads_a_source_range`; `ambre_trame::logic::tests::group23::an_unreadable_field_writes_nothing` | none | verified |
 | `TRAME-FEAT-120` | `FRAME` | Listing the data rules or the values of a list MUST reach no collaborator. | this spec section 3 | type-level -- both handlers return `TrameOutcome::display_only`, which builds `update: None` | none | verified |
 
 ### 1.11 Show the data rules in the panel
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-UI-249` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened` | none | verified |
-| `TRAME-UI-250` | `OBS` | The "+" row MUST offer each data section the panel hides, and the context menu of a cell MUST reach both after the merge. | this spec section 3; `CHROME-209` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections` | none | verified |
+| `TRAME-UI-249` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-250` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach the two data sections after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 | `TRAME-UI-251` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
+| `TRAME-UI-255` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
 
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
   keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 53 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 55 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the

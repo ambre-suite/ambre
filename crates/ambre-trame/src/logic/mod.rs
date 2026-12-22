@@ -127,9 +127,10 @@ mod sync;
 /// The test double of the Sync thread, which relays CRDT deltas between peers.
 #[cfg(test)]
 pub mod test_support;
+/// The data validations: the store, and the warning on a remote write.
+mod validation_form;
 /// The gate every local write path takes against the data validations.
 mod validation_gate;
-/// The data validations: the store, and the warning on a remote write.
 mod validations;
 /// The Excel import.
 mod xlsx;

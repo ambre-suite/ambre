@@ -56,8 +56,8 @@ pub use event::{
 };
 pub use features::{
     CondFormatEntry, CondFormatKind, CondStyle, FillMode, FilterViewEntry, HeaderRow,
-    InvalidNumberBounds, NumberBounds, Percent, RangeBounds, Ranks, RuleScope, SortKey, SortOrder,
-    ValidationEntry, ValidationKind, ValidationOnInvalid, ViewCriterion,
+    InvalidNumberBounds, NumberBounds, Percent, RangeBounds, Ranks, RuleKind, RuleScope, SortKey,
+    SortOrder, ValidationEntry, ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion,
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use style::{

@@ -330,6 +330,48 @@ async fn the_frame_takes_the_widths_of_the_mockup() {
     assert_eq!(panel.get_bounding_client_rect().width(), 46.0);
 }
 
+/// A bare row shows its body between two sections, with no head and no
+/// fold (`CHROME-652`).
+#[wasm_bindgen_test]
+async fn a_bare_row_shows_its_body_with_no_head() {
+    with_styles();
+    let sections = Signal::stored(vec![
+        PanelSection::new(
+            StaticKey::new("t.one"),
+            "One",
+            icondata::MdiFormatText,
+            || view! { <p>"one"</p> }.into_any(),
+        ),
+        PanelSection::bare(StaticKey::new("t.add"), || {
+            view! { <button class="t-add">"+ Add"</button> }.into_any()
+        }),
+    ]);
+    let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+    let root = mount_in_container(move || {
+        view! {
+            <div class="ambre-body" style="height:400px;width:900px">
+                <ContextPanel prefs=prefs title="Nothing selected" sections=sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) />
+            </div>
+        }
+    });
+    leptos::task::tick().await;
+    assert_eq!(
+        root.query_selector_all(".ambre-ctx-section-head")
+            .unwrap()
+            .length(),
+        1
+    );
+    let bare = q(&root, ".ambre-ctx-bare[data-section=\"t.add\"]");
+    assert!(
+        bare.query_selector(".t-add").unwrap().is_some(),
+        "the body shows"
+    );
+    assert!(
+        bare.get_attribute("data-folded").is_none(),
+        "it never folds"
+    );
+}
+
 /// A section head shows its label in small capitals, then a fold chevron
 /// that turns while the section is folded (`CHROME-260`).
 #[wasm_bindgen_test]

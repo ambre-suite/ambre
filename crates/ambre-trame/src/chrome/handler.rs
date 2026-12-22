@@ -47,6 +47,9 @@ pub struct TrameHandler {
     /// The sheet tabs, in strip order. Add a sheet names the new sheet after
     /// their count, as the `+` of the strip does (`CHROME-457`).
     pub sheets: RwSignal<Vec<crate::message::SheetTab>>,
+    /// The data sections the cell menu opens, and the filter views the
+    /// palette saves and leaves (`TRAME-UI-250`).
+    pub data: super::data_panel::DataSignals,
 }
 
 impl TrameHandler {
@@ -115,8 +118,33 @@ impl CommandHandler for TrameHandler {
             // The panel shows the comments of the active cell, and its field
             // takes the focus (`TRAME-UI-225`).
             COMMENT => {
+                self.data.open(COMMENT);
                 super::comments::focus_new_comment();
                 return Vec::new();
+            }
+            // Each opens its section in the panel, empty when the selection
+            // holds no rule (`TRAME-UI-250`).
+            crate::ui::commands::DATA_VALIDATION | crate::ui::commands::COND_FORMAT => {
+                self.data.open(id);
+                return Vec::new();
+            }
+            // The palette saves what the sheet shows under the next free
+            // name, and leaves the view open (`TRAME-UI-254`).
+            crate::ui::commands::FILTER_VIEW_SAVE => {
+                let command = self
+                    .data
+                    .views
+                    .with_untracked(|v| v.save(&crate::ui::data_forms::next_view_name(&v.views)));
+                match command {
+                    Some(command) => ShellAction::Send(command),
+                    None => return Vec::new(),
+                }
+            }
+            crate::ui::commands::FILTER_VIEW_LEAVE => {
+                match self.data.views.with_untracked(|v| v.sheet_id.clone()) {
+                    Some(sheet_id) => ShellAction::Send(TrameCommand::LeaveFilterView { sheet_id }),
+                    None => return Vec::new(),
+                }
             }
             // The grid opens the editor on the active cell, seeded with the
             // sign a formula starts with (`CHROME-181`).

@@ -73,6 +73,7 @@ fn rules(out: &TrameOutcome) -> Option<Rules> {
             validation,
             cond_formats,
             list_arrow,
+            ..
         } => Some((
             validation.clone(),
             cond_formats.clone(),
