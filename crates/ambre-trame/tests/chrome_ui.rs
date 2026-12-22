@@ -1463,7 +1463,7 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     assert_eq!(order(), sections);
     // `CHROME-321` to `CHROME-323`: the cell section lists the rows of the
     // mockup in its order, then the vertical alignment it does not draw. The
-    // fill shows its common colours inline.
+    // fill is the colour dropdown of the text colour, with no swatch inline.
     let labels = |key: ambre_core::StaticKey<ambre_core::PanelSections>| {
         let list = container
             .query_selector_all(&format!(
@@ -1491,16 +1491,20 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
     );
     // `CHROME-415`: the number section ends on the list of every format.
     assert_eq!(labels(panel::NUMBER), ["Format", "All formats"]);
-    let swatches = container
-        .query_selector_all(&format!(
-            ".ambre-ctx-section[data-section=\"{}\"] .ambre-swatch",
-            panel::CELL.as_str()
-        ))
-        .unwrap();
+    let in_cell = |selector: &str| {
+        container
+            .query_selector_all(&format!(
+                ".ambre-ctx-section[data-section=\"{}\"] {selector}",
+                panel::CELL.as_str()
+            ))
+            .unwrap()
+            .length()
+    };
+    assert_eq!(in_cell(".ambre-swatch"), 0, "no swatch inline");
     assert_eq!(
-        swatches.length(),
-        4,
-        "no fill, then the three of the mockup"
+        in_cell(".ambre-colour-strip"),
+        2,
+        "the fill and the border colour open the dropdown of the text colour"
     );
     let within = |key: ambre_core::StaticKey<ambre_core::PanelSections>, selector: &str| {
         container

@@ -95,7 +95,8 @@ pub fn BorderGrid(
 }
 
 /// The list of the colour of the pen, after the grid of borders
-/// (`CHROME-417`). Its button shows a dot of the colour, then an arrow.
+/// (`CHROME-417`). It is the colour dropdown of the text colour: an icon over
+/// a strip of the colour, then an arrow (`CHROME-641`).
 #[component]
 pub fn BorderColour(
     /// The colour of the pen, `None` for the grid line colour.
@@ -104,12 +105,12 @@ pub fn BorderColour(
     view! {
         <ColorPopover
             title=ambre_commands::tr!("Border colour", "Couleur de bordure")
-            icon=icondata::LuPaintBucket
+            icon=icondata::LuPen
             current=colour
             default=Signal::derive(|| Rgb::from_bits(0x60_6060))
             reset_label=ambre_commands::tr!("Automatic", "Automatique")
             on_pick=Callback::new(move |c| colour.set(c))
-            face=ColourFace::Dot
+            face=ColourFace::Strip
         />
     }
 }
