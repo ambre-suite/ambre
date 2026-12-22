@@ -22,6 +22,12 @@ pub(super) const EDIT_LOST: ambre_commands::TitleWords = ambre_commands::words!(
     "Someone deleted what you were editing. Your edit was not saved.",
     "Quelqu'un a supprim\u{e9} ce que vous modifiiez. Votre modification n'a pas \u{e9}t\u{e9} enregistr\u{e9}e."
 );
+/// What the user is told when a show finds no frame to present
+/// (`TOILE-FEAT-118`).
+pub(super) const NO_FRAME_TO_PRESENT: ambre_commands::TitleWords = ambre_commands::words!(
+    "Add a frame to present: each frame of the board is a slide.",
+    "Ajoutez un cadre pour pr\u{e9}senter : chaque cadre du tableau est une diapositive."
+);
 /// What the user is told when a frame entry finds no frame to act on
 /// (`TOILE-UI-153`).
 #[cfg(any(test, target_arch = "wasm32"))]

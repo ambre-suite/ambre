@@ -7856,3 +7856,111 @@ proptest! {
         }
     }
 }
+
+/// `TOILE-FEAT-117`: a board with frames and no slide order presents every
+/// frame in reading order, top to bottom then left to right. It writes
+/// nothing: no delta, no undo item, and still no written order.
+#[test]
+fn a_board_with_no_order_presents_its_frames_in_reading_order() {
+    let mut st = ToileState::new();
+    let right = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    let below = create_slide(&mut st, Point::new(0.0, 300.0), Size::new(200.0, 200.0));
+    let first = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let rect = |f: &Id<Frame>| st.element_rect(&Id::<Element>::from(f.clone()));
+    let (first_rect, right_rect, below_rect) = (rect(&first), rect(&right), rect(&below));
+
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(out.update.is_none(), "presenting a board writes nothing");
+    let change = slide_change(&out);
+    assert_eq!(change.position.count().get(), 3, "every frame is a slide");
+    assert_eq!(change.frame, Some(first.clone()));
+    assert_eq!(change.to_rect, first_rect);
+
+    let change = slide_change(&st.handle_command(ToileCommand::NextSlide));
+    assert_eq!(change.to_rect, right_rect, "left to right on one row");
+    let change = slide_change(&st.handle_command(ToileCommand::NextSlide));
+    assert_eq!(change.to_rect, below_rect, "then the next row");
+    assert!(st.slide_order().is_empty(), "the order stays unwritten");
+}
+
+/// `TOILE-FEAT-117`: a written order wins over the reading order.
+#[test]
+fn a_written_order_wins_over_the_reading_order() {
+    let mut st = ToileState::new();
+    let a = create_slide(&mut st, Point::ZERO, Size::new(200.0, 200.0));
+    let b = create_slide(&mut st, Point::new(300.0, 0.0), Size::new(200.0, 200.0));
+    st.handle_command(ToileCommand::SetSlideOrder {
+        order: vec![b.clone()],
+    });
+    let change = slide_change(&st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    }));
+    assert_eq!(change.position.count().get(), 1);
+    assert_eq!(change.frame, Some(b));
+    let _ = a;
+}
+
+/// `TOILE-FEAT-118`: a board with no frame refuses the show, says why, and
+/// stays in editing.
+#[test]
+fn a_board_with_no_frame_refuses_the_show() {
+    let mut st = ToileState::new();
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(
+        out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::Error(ToileError::NoFrameToPresent))),
+        "the user is told a frame is missing"
+    );
+    assert!(
+        !out.display.iter().any(|e| matches!(
+            e,
+            ToileEvent::PresentModeChanged(_) | ToileEvent::SlideChanged(_)
+        )),
+        "no show opens"
+    );
+    assert!(out.update.is_none() && out.ephemeral.is_none());
+    assert!(!st.playback().0.is_presenting());
+}
+
+/// `TOILE-FEAT-119`: entering the show starts the broadcast, and the peers
+/// hear the first slide at once. The Live switch stops it and resumes it.
+#[test]
+fn entering_the_show_starts_the_broadcast() {
+    let mut st = ToileState::new();
+    deck_of_three(&mut st);
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(st.broadcast().is_on(), "the show is live");
+    assert!(out.display.iter().any(|e| matches!(
+        e,
+        ToileEvent::PresentBroadcastChanged(Broadcast::Broadcasting)
+    )));
+    assert_eq!(
+        broadcast_slide(&out),
+        Some(0),
+        "the peers hear the first slide"
+    );
+    assert!(out.update.is_none(), "the broadcast is no delta");
+
+    let out = st.handle_command(ToileCommand::SetPresentBroadcast(Broadcast::Private));
+    assert!(!st.broadcast().is_on());
+    assert_eq!(
+        broadcast_slide(&out),
+        None,
+        "the last sample names no slide"
+    );
+    let out = st.handle_command(ToileCommand::NextSlide);
+    assert!(out.ephemeral.is_none(), "a private show sends nothing");
+    let out = st.handle_command(ToileCommand::SetPresentBroadcast(Broadcast::Broadcasting));
+    assert_eq!(
+        broadcast_slide(&out),
+        Some(1),
+        "resuming sends the slide on screen"
+    );
+}

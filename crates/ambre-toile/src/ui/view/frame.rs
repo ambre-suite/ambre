@@ -279,6 +279,19 @@ impl ToileView {
             font_cx,
             text_cache,
         };
+        if self.present.is_presenting() {
+            let glide = if self.transition.is_some() {
+                Glide::Moving
+            } else {
+                Glide::Still
+            };
+            let stage = Stage {
+                window: stage_window(&self.cam, self.show_from, self.show_frame, glide),
+                blank: self.show.blank(),
+            };
+            paint_stage(surface, &self.cam, scene, walk, stage);
+            return;
+        }
         let editing = self.editor.as_ref().map(|e| e.target());
         render::paint_content(surface, &self.cam, scene, walk, editing, self.present);
     }

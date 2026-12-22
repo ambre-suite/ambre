@@ -17,7 +17,6 @@ use ambre_core::id::{Element, Frame, Id, User};
 use ambre_core::{Char, char_len};
 use loro::{LoroDoc, LoroMovableList, LoroText, LoroValue};
 
-#[cfg(feature = "pdf")]
 use kurbo::Rect;
 
 #[cfg(feature = "pdf")]
@@ -198,19 +197,31 @@ impl ToileState {
 
     /// Enter presentation (focus) mode, resetting to the first slide.
     /// Local only. Broadcasts slide 0 when already broadcasting.
+    ///
+    /// A board with no frame has nothing to show, and the entry is refused
+    /// (`TOILE-FEAT-118`). The show is live from its first slide: entering
+    /// starts the broadcast, which the Live switch stops (`TOILE-FEAT-119`).
     pub(super) fn enter_present(&mut self, focus: PresentFocus) -> ToileOutcome {
+        if self.slide_len().is_zero() {
+            return ToileOutcome::display_only(vec![ToileEvent::Error(
+                ToileError::NoFrameToPresent,
+            )]);
+        }
+        let was = self.broadcasting;
+        self.broadcasting = Broadcast::Broadcasting;
         self.present = PresentMode::Presenting;
         self.playback.focus = focus;
         self.playback.active = Pos::<Slide>::ZERO;
         // No source frame on entry: `from` is empty so slide 0's content fades in.
         let change = self.slide_change(None, Pos::<Slide>::ZERO);
-        ToileOutcome::display_and_ephemeral(
-            vec![
-                ToileEvent::PresentModeChanged(PresentMode::Presenting),
-                ToileEvent::SlideChanged(change),
-            ],
-            self.slide_broadcast_sample(),
-        )
+        let mut display = vec![
+            ToileEvent::PresentModeChanged(PresentMode::Presenting),
+            ToileEvent::SlideChanged(change),
+        ];
+        if !was.is_on() {
+            display.push(ToileEvent::PresentBroadcastChanged(Broadcast::Broadcasting));
+        }
+        ToileOutcome::display_and_ephemeral(display, self.slide_broadcast_sample())
     }
 
     /// Postcard-encode a presence sample carrying the current active slide
@@ -292,7 +303,7 @@ impl ToileState {
         from_idx: Option<Pos<Slide>>,
         to_idx: Pos<Slide>,
     ) -> SlideChange {
-        let order = self.slide_order();
+        let order = self.show_order();
         let slide = |i: Pos<Slide>| i.to_index().and_then(|i| order.get(i));
         let snap = |i: Pos<Slide>| {
             slide(i)
@@ -366,12 +377,33 @@ impl ToileState {
         ToileOutcome::display_and_ephemeral(display, silent_presence_frame())
     }
 
-    /// Number of slides in the shared deck (`0` if absent). Local read.
+    /// Number of slides the show plays (`0` on a board with no frame). Local
+    /// read.
     pub(super) fn slide_len(&self) -> Len<Slide> {
-        match self.order_list().get_deep_value() {
-            LoroValue::List(items) => Len::<Slide>::of(items.len()),
-            _ => Len::<Slide>::ZERO,
+        Len::<Slide>::of(self.show_order().len())
+    }
+
+    /// The deck a show plays: the written order when it names a slide, and
+    /// otherwise every frame of the board in reading order (`TOILE-FEAT-117`).
+    /// The reading order is derived on each read and never written, so
+    /// presenting an unordered board leaves no undo item.
+    pub(super) fn show_order(&self) -> Vec<Id<Frame>> {
+        let written = self.slide_order();
+        if !written.is_empty() {
+            return written;
         }
+        let mut frames: Vec<(Rect, Id<Frame>)> = self
+            .layer_order()
+            .iter()
+            .filter_map(|node| match node {
+                NodeId::Element(id) => Some((self.element_rect(id)?, self.frame(id)?)),
+                NodeId::Connector(_) => None,
+            })
+            .collect();
+        // Top to bottom by the top edge, then left to right: the order a page
+        // is read in. `total_cmp` keeps a stored NaN from breaking the sort.
+        frames.sort_by(|(a, _), (b, _)| a.y0.total_cmp(&b.y0).then(a.x0.total_cmp(&b.x0)));
+        frames.into_iter().map(|(_, frame)| frame).collect()
     }
 
     /// Current playback state: the mode, then the slide and the focus.

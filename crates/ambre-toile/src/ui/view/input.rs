@@ -194,6 +194,12 @@ impl ToileView {
         now: Instant<PageLoad>,
     ) -> Consumed {
         self.kinetic.stop();
+        // A finger on the show pans nothing: it is a swipe or a tap, read
+        // when it lifts (`TOILE-UI-481`, `TOILE-UI-483`).
+        if self.present.is_presenting() {
+            self.show_touch = Some(on_screen(at));
+            return Consumed::Yes;
+        }
         let screen = on_screen(at);
         let world = self.cam.screen_to_world() * screen;
         let under = super::kinetic::Under::grabbable_if(
@@ -224,6 +230,9 @@ impl ToileView {
         at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
         now: Instant<PageLoad>,
     ) -> Consumed {
+        if self.present.is_presenting() {
+            return Consumed::Yes;
+        }
         match self.finger {
             Some(FingerRole::Pans) => {
                 self.last_pointer = on_screen(at);
@@ -245,6 +254,9 @@ impl ToileView {
         at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
         now: Instant<PageLoad>,
     ) -> Consumed {
+        if self.present.is_presenting() {
+            return self.show_touch_up(at);
+        }
         match self.finger.take() {
             Some(FingerRole::Pans) => {
                 // The panning finger is the board's, so the click a tap
@@ -342,7 +354,10 @@ impl ToileView {
     /// ends what began before. Every other input reaches no board handler.
     pub(super) fn present_input(&mut self, ev: &InputEvent) -> Consumed {
         match ev {
-            InputEvent::Wheel { delta, mods } => self.handle_wheel(*delta, *mods),
+            // The show has no camera of its own: one stray scroll would leave
+            // the slide (`TOILE-UI-481`).
+            InputEvent::Wheel { .. } => Consumed::Yes,
+            InputEvent::Key { key, mods } => self.show_key(*key, *mods),
             InputEvent::PointerDown { at, button, mods } => {
                 let screen = on_screen(*at);
                 self.last_pointer = screen;
@@ -355,8 +370,7 @@ impl ToileView {
             InputEvent::PointerUp { at, .. } => self.handle_pointer_up(on_screen(*at)),
             InputEvent::KeyUp { key } => self.handle_key_up(*key),
             InputEvent::DoubleClick { .. } => Consumed::Yes,
-            InputEvent::Key { .. }
-            | InputEvent::Text { .. }
+            InputEvent::Text { .. }
             | InputEvent::CompositionUpdate { .. }
             | InputEvent::CompositionEnd { .. } => Consumed::No,
         }
@@ -436,5 +450,59 @@ impl ToileView {
             super::palette::resize_cursor(h, theta)
         };
         Some(super::palette::CanvasCursor::new(css))
+    }
+}
+
+impl ToileView {
+    /// A key on the show (`TOILE-UI-475` to `TOILE-UI-482`). A key the show
+    /// takes never reaches the board; a key it leaves goes to the keymap.
+    pub(super) fn show_key(&mut self, key: Key, mods: Flags<ModifierKeys>) -> Consumed {
+        let action = self.show.key(key, mods, self.show_at);
+        self.run_show_action(action)
+    }
+
+    /// Turn one [`ShowAction`] into the command it names. The slide moves
+    /// through the Logic thread, which owns the deck and answers with the
+    /// `SlideChanged` that glides the camera.
+    pub(super) fn run_show_action(&mut self, action: ShowAction) -> Consumed {
+        match action {
+            ShowAction::Next => {
+                self.send_edit(ToileCommand::NextSlide);
+            }
+            ShowAction::Prev => {
+                self.send_edit(ToileCommand::PrevSlide);
+            }
+            ShowAction::Goto(slide) => {
+                self.send_edit(ToileCommand::GotoSlide(slide));
+            }
+            ShowAction::Leave => {
+                self.send_edit(ToileCommand::ExitPresent);
+            }
+            // The presenter view opens from the chrome, which owns windows.
+            ShowAction::PresenterView | ShowAction::Changed => {}
+            ShowAction::Ignored => return Consumed::No,
+        }
+        self.needs_full = true;
+        Consumed::Yes
+    }
+
+    /// A finger lifted from the show. A swipe moves one slide. A tap acts as a
+    /// click, so a link on the slide still follows (`TOILE-UI-483`).
+    fn show_touch_up(
+        &mut self,
+        at: ambre_core::Point<ambre_core::Px<ambre_core::View>>,
+    ) -> Consumed {
+        let Some(down) = self.show_touch.take() else {
+            return Consumed::Yes;
+        };
+        match crate::ui::show::swipe(down, on_screen(at)) {
+            Swipe::Next => self.run_show_action(ShowAction::Next),
+            Swipe::Prev => self.run_show_action(ShowAction::Prev),
+            Swipe::Tap => {
+                let _ = self.follow_link_under(down, ModifierKeys::NONE);
+                Consumed::Yes
+            }
+            Swipe::Nothing => Consumed::Yes,
+        }
     }
 }

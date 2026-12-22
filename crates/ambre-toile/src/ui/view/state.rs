@@ -354,6 +354,19 @@ pub struct ToileView {
     /// glides the camera to the active frame, and it drives the Smart Animate
     /// content overrides. `None` when the deck is idle.
     pub(super) transition: Option<Transition>,
+    /// The show's own state: a typed number, the grid, the blank screen and
+    /// the laser (`toile-presentation`, section 4). Reset on each change of mode.
+    pub(super) show: crate::ui::show::ShowState,
+    /// The slide on screen and the deck's length, read off the last
+    /// `SlideChanged`, so a key of the show knows where it stands.
+    pub(super) show_at: crate::message::SlidePosition,
+    /// Where a finger went down on the show, read back when it lifts to tell
+    /// a swipe from a tap (`TOILE-UI-483`).
+    pub(super) show_touch: Option<Point>,
+    /// The world box of the slide on screen and of the one before it, so the
+    /// stage clips the show to the frame (`TOILE-UI-470`).
+    pub(super) show_frame: Option<Rect>,
+    pub(super) show_from: Option<Rect>,
     /// Smart Animate overrides to paint this frame, keyed by element id, rebuilt
     /// from the active `transition` each frame and cleared when it completes. The
     /// content pass looks each element up here before falling back to its static

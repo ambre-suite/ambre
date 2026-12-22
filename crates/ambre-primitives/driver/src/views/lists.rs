@@ -131,6 +131,10 @@ pub(super) const ONE_COPY_ACCEPTED: &[(&str, &str)] = &[
         "the host build holds no signal; one PresentModeChanged event writes it here and into the signal",
     ),
     (
+        "crates/ambre-toile/src/ui/view/state.rs:ToileView.show_at",
+        "the host build holds no signal; one SlideChanged event writes it here and the relay writes the signal",
+    ),
+    (
         "crates/ambre-toile/src/ui/viewport.rs:ViewportTransform.zoom",
         "the camera the frame draws at; the frame reads a chip pick from the zoom signal and publishes the camera back",
     ),

@@ -30,6 +30,8 @@ use super::presence::{PeerCursors, PresenceSender};
 use super::present::Transition;
 use super::reactions;
 use super::render::{self, Marks, Scene};
+use super::show::{ShowAction, Swipe};
+use super::stage::{Glide, Stage, paint_stage, stage_window};
 use super::tool::{
     GestureCursor, Preview, Tool, ToolMachine, ToolOutcome, resolve_group_target,
     world_rect_to_screen,

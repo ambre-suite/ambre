@@ -63,6 +63,10 @@ pub mod reactions;
 pub mod render;
 /// Which pictures on screen paint their stored file.
 pub mod sharp;
+/// The pure model of the show: its keys, its grid, its blank screen and its swipe.
+pub mod show;
+/// The stage of the show: the slide clipped to its frame, in a letterbox.
+pub mod stage;
 /// The pure model of the selection status bar.
 pub mod status;
 /// The pure model of the style inspector.
