@@ -269,9 +269,7 @@ pub(crate) async fn download_snapshot(
 }
 
 pub(crate) async fn delete_auth(url: &Url<Route>, auth: AuthContext) -> Result<(), HttpError> {
-    let mut request = Outgoing::new(Method::Delete, url.into());
-    let resp = exchange_auth(&Fetch, &auth, &mut request).await?;
-    expect_ok(&request, &resp)
+    delete_auth_via(&Fetch, url, &auth).await
 }
 
 /// Sends an authenticated `DELETE` and answers the status the relay gave. Only
@@ -303,12 +301,7 @@ pub(crate) async fn put_sealed_via(
     url: &ambre_core::Credential<ambre_core::PresignedUrl>,
     blob: &crate::pipeline::SealedBlob,
 ) -> Result<(), HttpError> {
-    let request = Outgoing {
-        body: Some((ContentType::Octets, blob.to_body())),
-        ..Outgoing::new(Method::Put, url.into())
-    };
-    let resp = exchange(transport, &request).await?;
-    expect_ok(&request, &resp)
+    put_object_via(transport, url, blob.to_body()).await
 }
 
 /// An avatar picture to a presigned object-storage link. The relay holds this
@@ -319,8 +312,18 @@ pub(crate) async fn put_avatar_via(
     url: &ambre_core::Credential<ambre_core::PresignedUrl>,
     picture: Payload<ambre_core::AvatarJpeg>,
 ) -> Result<(), HttpError> {
+    put_object_via(transport, url, picture.into_role()).await
+}
+
+/// A body to a presigned object-storage link, with no credential: the link
+/// is its own. Each caller types what it puts.
+async fn put_object_via(
+    transport: &impl Transport,
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+    body: Payload<HttpBody>,
+) -> Result<(), HttpError> {
     let request = Outgoing {
-        body: Some((ContentType::Octets, picture.into_role())),
+        body: Some((ContentType::Octets, body)),
         ..Outgoing::new(Method::Put, url.into())
     };
     let resp = exchange(transport, &request).await?;
@@ -333,13 +336,9 @@ pub(crate) async fn fetch_avatar_via(
     transport: &impl Transport,
     url: &ambre_core::Credential<ambre_core::PresignedUrl>,
 ) -> Result<Payload<ambre_core::AvatarJpeg>, HttpError> {
-    let request = Outgoing {
-        ceiling: ambre_protocol::AVATAR_CAP,
-        ..Outgoing::new(Method::Get, url.into())
-    };
-    let resp = exchange(transport, &request).await?;
-    expect_ok(&request, &resp)?;
-    Ok(resp.body.into_role())
+    get_object_via(transport, url, ambre_protocol::AVATAR_CAP)
+        .await
+        .map(Payload::into_role)
 }
 
 /// An authenticated `DELETE` that answers no body.
@@ -420,13 +419,25 @@ pub(super) async fn fetch_bytes_via(
     transport: &impl Transport,
     url: &ambre_core::Credential<ambre_core::PresignedUrl>,
 ) -> Result<Payload<crate::pipeline::FetchedBlob>, HttpError> {
+    get_object_via(transport, url, OBJECT_CEILING)
+        .await
+        .map(Payload::into_role)
+}
+
+/// The body of an object under a presigned link, stopped at `ceiling`. Each
+/// caller names the role the body takes.
+async fn get_object_via(
+    transport: &impl Transport,
+    url: &ambre_core::Credential<ambre_core::PresignedUrl>,
+    ceiling: ambre_core::Count<ambre_core::Octets>,
+) -> Result<Payload<HttpBody>, HttpError> {
     let request = Outgoing {
-        ceiling: OBJECT_CEILING,
+        ceiling,
         ..Outgoing::new(Method::Get, url.into())
     };
     let resp = exchange(transport, &request).await?;
     expect_ok(&request, &resp)?;
-    Ok(resp.body.into_role())
+    Ok(resp.body)
 }
 
 /// The form a link takes in a request: its postcard bytes, in base64.

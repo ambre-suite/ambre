@@ -32,13 +32,6 @@ struct ConfirmRequest {
     avatar: Id<Avatar>,
 }
 
-/// The answer of a confirmation: the id the account now shows.
-#[derive(Deserialize)]
-struct ConfirmResponse {
-    #[serde(with = "ambre_core::serde_id::text")]
-    avatar: Id<Avatar>,
-}
-
 /// The id of a user's picture and a link to read it.
 #[derive(Deserialize)]
 struct ReadResponse {
@@ -48,8 +41,9 @@ struct ReadResponse {
 }
 
 /// Asks a link, puts `picture` through it, and confirms it (`PROFILE-003`).
-/// Answers the id the account now shows. A picture the relay refuses leaves
-/// the previous one (`PROFILE-005`).
+/// Answers the id the account now shows: the one the link named, which the
+/// confirmation points the account at. A picture the relay refuses leaves the
+/// previous one (`PROFILE-005`).
 pub(crate) async fn set_avatar_via(
     transport: &impl Transport,
     api: &http::Url<http::ApiRoot>,
@@ -66,8 +60,9 @@ pub(crate) async fn set_avatar_via(
     )
     .await?;
     http::put_avatar_via(transport, &link.upload_url, picture).await?;
-    let confirmed: ConfirmResponse = http::post_json_auth_via(
+    http::send_json_auth_via(
         transport,
+        http::Method::Post,
         &api.route("/profile/avatar"),
         &ConfirmRequest {
             avatar: link.avatar,
@@ -75,7 +70,7 @@ pub(crate) async fn set_avatar_via(
         auth,
     )
     .await?;
-    Ok(confirmed.avatar)
+    Ok(link.avatar)
 }
 
 /// Removes the picture: the account shows its initials again
@@ -109,53 +104,54 @@ pub(crate) async fn fetch_avatar_via(
     }))
 }
 
+/// One avatar request of the Logic thread.
+pub(crate) enum AvatarAsk {
+    /// Make the picture of this file the avatar of the user.
+    Set(ambre_core::Payload<ambre_core::PictureFile>),
+    /// Show the initials of the user again.
+    Remove,
+    /// Fetch the picture of this user.
+    Fetch(Id<User>),
+}
+
 impl SyncState {
-    /// Makes the picture of `file` the avatar of this user, once cropped,
-    /// scaled and encoded (`PROFILE-012`). -> `AvatarSet`.
-    pub(crate) fn handle_set_avatar(
-        &self,
-        id: Seq<Request>,
-        file: ambre_core::Payload<ambre_core::PictureFile>,
-    ) {
+    /// Answers one avatar request: `AvatarSet` for a set or a removal,
+    /// `AvatarFetched` for a fetch. A set crops, scales and encodes the file
+    /// first (`PROFILE-012`). The three share one task, so the worker carries
+    /// one spawn for them.
+    pub(crate) fn handle_avatar(&self, id: Seq<Request>, ask: AvatarAsk) {
         let api = http::Url::<http::ApiRoot>::of(self.url_scheme, &self.api_base);
         let auth = self.auth_context();
         let logic_tx = self.logic_tx.clone();
         crate::spawn(async move {
-            let answer = match crate::avatar_picture::encode_avatar(&file).await {
-                Ok(picture) => set_avatar_via(&http::Fetch, &api, &auth, picture)
-                    .await
-                    .map(|avatar| RestEvent::AvatarSet {
-                        avatar: Some(avatar),
-                    }),
-                Err(cause) => Err(HttpError::Local(cause)),
-            };
-            answer_avatar(&logic_tx, id, ApiRequest::SetAvatar, answer);
-        });
-    }
-
-    /// Removes the avatar picture of this user. -> `AvatarSet` with no id.
-    pub(crate) fn handle_remove_avatar(&self, id: Seq<Request>) {
-        let api = http::Url::<http::ApiRoot>::of(self.url_scheme, &self.api_base);
-        let auth = self.auth_context();
-        let logic_tx = self.logic_tx.clone();
-        crate::spawn(async move {
-            let answer = remove_avatar_via(&http::Fetch, &api, &auth)
-                .await
-                .map(|()| RestEvent::AvatarSet { avatar: None });
-            answer_avatar(&logic_tx, id, ApiRequest::SetAvatar, answer);
-        });
-    }
-
-    /// Fetches the avatar picture of `user_id`. -> `AvatarFetched`.
-    pub(crate) fn handle_fetch_avatar(&self, id: Seq<Request>, user_id: Id<User>) {
-        let api = http::Url::<http::ApiRoot>::of(self.url_scheme, &self.api_base);
-        let auth = self.auth_context();
-        let logic_tx = self.logic_tx.clone();
-        crate::spawn(async move {
-            let answer = fetch_avatar_via(&http::Fetch, &api, &auth, user_id)
-                .await
-                .map(|picture| RestEvent::AvatarFetched { user_id, picture });
-            answer_avatar(&logic_tx, id, ApiRequest::FetchAvatar, answer);
+            let transport = &http::Fetch;
+            let (request, answer) =
+                match ask {
+                    AvatarAsk::Set(file) => (
+                        ApiRequest::SetAvatar,
+                        match crate::avatar_picture::encode_avatar(&file).await {
+                            Ok(picture) => set_avatar_via(transport, &api, &auth, picture)
+                                .await
+                                .map(|avatar| RestEvent::AvatarSet {
+                                    avatar: Some(avatar),
+                                }),
+                            Err(cause) => Err(HttpError::Local(cause)),
+                        },
+                    ),
+                    AvatarAsk::Remove => (
+                        ApiRequest::SetAvatar,
+                        remove_avatar_via(transport, &api, &auth)
+                            .await
+                            .map(|()| RestEvent::AvatarSet { avatar: None }),
+                    ),
+                    AvatarAsk::Fetch(user_id) => (
+                        ApiRequest::FetchAvatar,
+                        fetch_avatar_via(transport, &api, &auth, user_id)
+                            .await
+                            .map(|picture| RestEvent::AvatarFetched { user_id, picture }),
+                    ),
+                };
+            answer_avatar(&logic_tx, id, request, answer);
         });
     }
 }
