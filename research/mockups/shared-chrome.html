@@ -346,8 +346,8 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 /* data tools: a conditional format, the list of a validated cell, the badge of a personal filter view */
 .sheet td.cf{background:#fde2df;color:#9c1c12}
 .sheet td.cf2{color:#b42318;font-weight:600}
-.sheet th.gap{box-shadow:inset 0 2px 0 var(--accent)}
-.sheet th.fv{color:var(--accent)}
+.sheet th.gap{box-shadow:inset 0 2px 0 var(--muted)}
+.sheet th.fv{color:var(--ink);font-weight:600}
 .vdrop{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:var(--sunken);color:var(--muted)}
 .vlist{position:absolute;z-index:6;min-width:180px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0002;padding:4px;font-family:var(--font-ui,inherit);font-size:13px}
 .vlist .it{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:6px;text-align:left}
@@ -373,8 +373,8 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .addrow button:hover{color:var(--accent)}
 details.adv{margin-top:10px}
 details.adv summary{cursor:pointer;color:var(--muted);font-size:12.5px}
-.sheet.inview{box-shadow:inset 0 0 0 2px var(--accent)}
-.sheet.inview th{background:var(--accent-soft);color:var(--accent)}
+/* an open view tints the headers a warm grey, a neutral token, so the active cell's headers stay the only orange; no outline */
+.sheet.inview th:not(.hd-on){background:var(--line)}
 .fvbar{position:absolute;top:0;left:0;right:0;height:28px;z-index:5;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;background:var(--accent-soft);color:var(--accent);font-family:var(--font-ui,inherit);font-size:12.5px;border-bottom:1px solid var(--accent)}
 .fvbar .nm{font-weight:600;display:flex;align-items:center;gap:6px}
 .fvbar button{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--accent)}
