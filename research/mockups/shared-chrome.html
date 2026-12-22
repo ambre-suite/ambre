@@ -482,7 +482,7 @@ select.field{appearance:auto;width:100%;font:inherit}
     <div class="ctl"><span class="ctl-label">Selection</span>
       <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="caret">Caret, no selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
     <div class="ctl" id="ctl-data"><span class="ctl-label">Data tools</span>
-      <div class="seg" id="seg-data"><button data-v="none">Plain sheet</button><button data-v="list">List on a cell</button><button data-v="view">In a filter view</button></div></div>
+      <div class="seg" id="seg-data"><button data-v="none">Plain sheet</button><button data-v="list">List on a cell</button><button data-v="view">In a filter view</button><button data-v="reader">A reader's views</button></div></div>
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <div class="ctl"><span class="ctl-label">Limits</span>
@@ -490,7 +490,7 @@ select.field{appearance:auto;width:100%;font:inherit}
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
-  <div class="banner" role="note"><b>Data tools (Trame).</b> Three sections of the context panel, folded by default, after Sort and filter: <b>Data validation</b>, <b>Conditional formatting</b> and <b>Filter views</b>. The context menu and the palette reach the first two; the palette also saves and leaves a view. The control <code>Data tools</code> draws the two states of the canvas. <code>List on a cell</code> puts the active cell on G2, which a list rule covers: the cell shows its arrow, and the list opens under it. <code>In a filter view</code> shows a personal view: the rows it hides are gone for this user alone, a badge names the view and leaves it, and a total still counts what the shared filter counts. A rule of validation offers the six kinds the engine stores: a list, a list from a range, a number range, a whole-number range, a text length and a date range. The pattern and the custom formula wait for the second pass. A conditional format offers the kinds the engine stores; colour scales, data bars and top-N wait. Where a view is kept across a reload is not ruled yet.</div>
+  <div class="banner" role="note"><b>Data tools (Trame).</b> Three sections of the context panel, folded by default, after Sort and filter: <b>Data validation</b>, <b>Conditional formatting</b> and <b>Filter views</b>. The context menu and the palette reach the first two; the palette also saves and leaves a view. The control <code>Data tools</code> draws the two states of the canvas. <code>List on a cell</code> puts the active cell on G2, which a list rule covers: the cell shows its arrow, and the list opens under it. <code>In a filter view</code> shows a saved view opened by this user: the rows it hides are gone for this user alone, a badge names the view and leaves it, and a total still counts what the shared filter counts. Saved views are part of the workbook: every member sees the list, and an editor saves, renames and deletes them, each an undoable change. Which view is open stays with each user and changes nothing for others. <code>A reader's views</code> draws a member who cannot write: the list without its edit buttons, and <code>Open a temporary view</code>, which filters for this user until they leave and saves nothing. A rule of validation offers the six kinds the engine stores: a list, a list from a range, a number range, a whole-number range, a text length and a date range. The pattern and the custom formula wait for the second pass. A conditional format offers the kinds the engine stores; colour scales, data bars and top-N wait.</div>
   <div class="banner" role="note"><b>Version history.</b> The Ambre menu draws the target state: the entry opens the history. The app shows the entry disabled until its Story ships (<code>specs/ambre-roadmap.md</code>).</div>
   <div class="banner" role="note" id="lim-note" hidden></div>
   <div class="stage" id="stage"></div>
@@ -635,9 +635,10 @@ def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"]
 def("Context panel","doc",[["validate","check","Data validation…","","Limits what the cells accept: a list, a number, a text length or a date"],
  ["condfmt","fill","Conditional formatting…","","Colours the cells that meet a condition"],
  ["vremove","trash","Remove the rule"],["cfadd","plus","Add a rule","","A new condition and its style on the selected range"],["cfremove","trash","Remove the rule"],
- ["fvsave","filter","Save the filter as a view","","Keeps the current filter for you alone: no one else sees it"],
+ ["fvsave","filter","Save the filter as a view","","Adds the current filter to the views of the workbook, which every member can open"],
+ ["fvtemp","filter","Open a temporary view","","Filters the sheet for you alone until you leave; nothing is saved"],["fvrename","rename","Rename the view"],
  ["fvleave","funnelx","Leave the filter view","","Shows the rows again, under the shared filter if there is one"],
- ["fvdelete","trash","Delete the view"],["vrange","grid","Pick a range","","Selects the cells the list reads its values from"]]);
+ ["fvdelete","trash","Delete the view","","Removes it from the workbook for every member; undo brings it back"],["vrange","grid","Pick a range","","Selects the cells the list reads its values from"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
  ["psep","sep","Insert a separator","/separator","A line between two sections"],["addcomment","comment","Add a comment","","Pins a comment where you click"],
@@ -772,15 +773,15 @@ function condFmtSec(range){
     +row("Text",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("tcolor")}</div>`)
     +acts(["cfadd"]),true,"Conditional formatting");
 }
-/* a view is the user's own: saved here, entered from the list, left from the badge or here */
+/* saved views belong to the workbook; which one is open belongs to each user. A reader opens them and may filter for themselves */
 function filterViewSec(){
-  const inView=S.data==="view";
-  const item=(name,what,on)=>`<div class="rulecard${on?" on":""}"><span class="pv" style="color:var(--accent)">${ic(on?"check2":"filter")}</span><span class="what">${name}<small>${what}</small></span>${iconBtn("fvdelete","")}</div>`;
+  const inView=S.data==="view", reader=S.data==="reader";
+  const item=(name,what,on)=>`<div class="rulecard${on?" on":""}"><span class="pv" style="color:var(--accent)">${ic(on?"check2":"filter")}</span><span class="what">${name}<small>${what}</small></span>${reader?"":iconBtn("fvrename","")+iconBtn("fvdelete","")}</div>`;
   return sec("Filter views",
-    `<p class="dthint">Only you see a view. It never changes what your collaborators see, nor what a total counts.</p>`
+    `<p class="dthint">Saved views are part of the workbook. Your active view is yours alone and changes nothing for others.</p>`
     +item("Large items","Total greater than 2,000",inView)
     +item("Workshops only","Item equal to Workshops",false)
-    +acts(inView?["fvleave","fvsave"]:["fvsave"]),!inView,"Filter views");
+    +acts(reader?["fvtemp"]:inView?["fvleave","fvsave"]:["fvsave"]),!(inView||reader),"Filter views");
 }
 /* the head of the panel: a multiple selection of Toile names its count */
 const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
@@ -897,7 +898,7 @@ const SUB={tdraw:["tpen","laser"],tinsert:["pimage","embweb","embdoc"]};
    then the rows of the shell, the same in the three applications */
 const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
 const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste"],
- trame:["bold","italic","merge","sort","sortd","filter","validate","condfmt","fvsave","fvleave","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
+ trame:["bold","italic","merge","sort","sortd","filter","validate","condfmt","fvsave","fvtemp","fvleave","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
 const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
 
@@ -1086,7 +1087,7 @@ function trameCanvas(phone){
   }
   h+=`</table>`;
   const top=(S.view.heads?26:0)+rh, left=(S.view.heads?hw:0)+cw;
-  if(S.data==="view")h+=`<div class="fvbadge" role="status">${ic("filter")}<span>Filter view: <b>Large items</b> · only you see it</span><button ${tipAttrs("fvleave")}>Leave</button></div>`;
+  if(S.data==="view")h+=`<div class="fvbadge" role="status">${ic("filter")}<span>Filter view: <b>Large items</b> · nothing changes for others</span><button ${tipAttrs("fvleave")}>Leave</button></div>`;
   if(list){const gl=(S.view.heads?hw:0)+cw*6;
     h+=`<div class="cellcur" style="top:${top}px;left:${gl}px;width:${cw}px;height:${rh}px"></div>`
       +`<div class="vlist" role="listbox" aria-label="Values of G2" style="top:${top+rh+2}px;left:${gl}px">${["Paid","Due","Late"].map(v=>`<button class="it${v==="Paid"?" on":""}" role="option" aria-selected="${v==="Paid"}">${v==="Paid"?ic("check2"):`<span style="width:16px"></span>`}${v}</button>`).join("")}<div class="src">The rule of G2:G6 · a list</div></div>`;
