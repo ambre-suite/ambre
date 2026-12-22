@@ -100,3 +100,24 @@ fn a_choice_reads_back_from_the_local_storage() {
         DeviceKind::Speaker.storage_key().as_str()
     );
 }
+
+/// `MURMURE-916`, `MURMURE-917`: the audio-only switch reads back from the word the local
+/// storage keeps, and off keeps no entry. A stray word reads off, so it never takes the videos of
+/// a call away.
+#[test]
+fn the_audio_only_switch_reads_back_from_the_local_storage() {
+    assert_eq!(AudioOnly::default(), AudioOnly::Off);
+    for switch in [AudioOnly::Off, AudioOnly::On] {
+        assert_eq!(AudioOnly::from_stored(switch.to_stored()), switch);
+        assert_eq!(AudioOnly::from_checked(switch.is_on()), switch);
+    }
+    assert_eq!(AudioOnly::Off.to_stored(), None);
+    assert_eq!(AudioOnly::from_stored(None), AudioOnly::Off);
+    assert_eq!(AudioOnly::from_stored(Some("")), AudioOnly::Off);
+    assert_eq!(AudioOnly::from_stored(Some("true")), AudioOnly::Off);
+    assert_eq!(
+        AudioOnly::storage_key().as_str(),
+        "ambre.call.audio_only",
+        "the key the belt reads"
+    );
+}

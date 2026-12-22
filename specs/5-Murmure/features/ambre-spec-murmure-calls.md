@@ -256,6 +256,15 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-911` | `FAIL` | Given an audio level that the SFU writes into the header extension of a packet, the page MUST NOT outline a tile from it: the level comes from the decrypted audio alone. | this spec section 3, the video region; `MURMURE-653` | `ambre_app::call_stage::tests::the_level_of_a_slot_is_read_from_its_decoded_audio` -- wasm tier: the level of a slot is that of its decoded track, read by an analyser of its own | none | verified |
 | `MURMURE-913` | `FAIL` | Given two participants of a call who share a display name, each tile, the chip of a shared screen and the follow banner MUST tell them apart by the handle, as the member list does. | this spec section 3, the video region; `MURMURE-816`; `MURMURE-797` | `ambre_murmure::ui::call_videos::layout::tests::the_first_word_of_a_shared_name_keeps_its_handle` | none | verified |
 
+### 1.21 Hear a call without video
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `MURMURE-914` | `POST` | During a call, the device panel MUST offer an audio-only switch, and while it is on, the page MUST send no camera and ask the SFU for no camera video. | this spec section 3, audio only; `1-Foundations/ambre-spec-call-media.md section 3` (`CALL-185`) | `ambre_belt::murmure::tests::audio_only::an_audio_only_member_gets_no_video_sends_no_camera_and_still_hears` -- browser tier, under Chrome: Ada's switch leaves her sender with no track and her camera button disabled, and no byte of video reaches her or leaves her camera, while she decodes Bob's audio | none | verified |
+| `MURMURE-915` | `POST` | Turning the audio-only switch off MUST ask the SFU for the videos of the page again, and send the camera again that the switch stopped. | this spec section 3, audio only; `MURMURE-914` | `ambre_belt::murmure::tests::audio_only::an_audio_only_member_gets_no_video_sends_no_camera_and_still_hears` -- browser tier, under Chrome: the switch off puts Ada's camera back on its sender, and the videos of both members arrive again | none | verified |
+| `MURMURE-916` | `POST` | The audio-only switch MUST be the one each later call of this browser starts with. | this spec section 3, audio only | `ambre_murmure::ui::call_devices::tests::the_audio_only_switch_reads_back_from_the_local_storage`; `ambre_belt::murmure::tests::audio_only::an_audio_only_member_gets_no_video_sends_no_camera_and_still_hears` -- browser tier, under Chrome: the local storage holds the switch, and Ada's next call posts the choice of no video alone and receives no video | none | verified |
+| `MURMURE-917` | `FRAME` | The audio-only switch MUST NOT write into a channel or into the settings of the user. | this spec section 3, audio only; `ZK-044` | structural -- the switch writes the local storage of the browser alone, and the one command of the bus it posts is a choice of videos, for the SFU alone (`CALL-132`); `ambre_murmure::ui::call_devices::tests::the_audio_only_switch_reads_back_from_the_local_storage` | none | verified |
+
 * **Budget.** the interval between two asks of who is in a call is the call roster row of
   `ambre-spec-budgets.md section 1`. The time a call rings is the call ring row. The call rows of
   that section hold the participant cap, the videos per receiver and the time to live. The paint of
@@ -263,7 +272,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 * **Boundary.** the call message and its end are sealed like any message (`ZK-001`). A ring
   rides their sealed summaries, so the relay learns no ring and no decline (`MURMURE-647`). What the relay
   learns from an ask of who is in a call is `ZK-024`. `ZK-021` and `ZK-022` bound the rest.
-* **Verification.** 135 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
+* **Verification.** 139 `verified`, 8 `unimplemented`. The relay half holds in the database tier.
   The engine and the two workers hold on the host, and the whole path in the browser tier, under
   Chrome and Firefox.
 
@@ -511,6 +520,25 @@ the whole call: the system holds it.
 The page keeps each volume by member, and the gain, in the storage of the browser on this device
 (`MURMURE-618`). A volume suits one listener on one device. It never reaches a channel
 or the settings document of the user (`MURMURE-619`, `ZK-027`).
+
+**Audio only.** A member on a weak machine or link can drop the videos of a call and keep its
+sound. During a call, the device panel offers an audio-only switch, a labelled checkbox. While it
+is on, three things hold (`MURMURE-914`):
+
+1. The page stops the camera, and the camera button reads disabled.
+2. The page asks the SFU for a choice of no video, so no camera reaches it
+   (`1-Foundations/ambre-spec-call-media.md section 3`, `CALL-185`).
+3. The audio of the call plays as before.
+
+The other members keep their videos, since the choice of one receiver bounds its own downlink alone.
+A share still arrives: the screen does not follow a choice of videos. Turning the switch off asks
+the SFU for the videos the page shows again. It also opens again the camera that the switch stopped
+(`MURMURE-915`).
+
+The page keeps the switch in the storage of the browser on this device. Each later call of this
+browser starts with it (`MURMURE-916`). The switch suits one machine and one link, so it never
+reaches a channel or the settings document of the user (`MURMURE-917`). The SFU learns that the
+member watches no sender, which `ZK-044` already grants it.
 
 **The camera.** During a call, the header offers the camera button beside mute. A press opens the
 camera and sends it into the call. A second press stops it (`MURMURE-622`). How the sender takes the
@@ -814,7 +842,7 @@ sync, under its own key (`MURMURE-709`).
 | `crates/ambre-murmure/src/ui/call_controls.rs` | the controls the header offers in each phase, and the refusal it shows |
 | `crates/ambre-app/src/shell/call_bar/controls.rs` | the view of the call controls, with their icons |
 | `crates/ambre-app/src/call/session.rs` | the microphone, the mute and the hang-up of the page |
-| `crates/ambre-murmure/src/ui/call_devices.rs` | the device panel, the fallback and the stored choice |
+| `crates/ambre-murmure/src/ui/call_devices.rs` | the device panel, the fallback, the stored choice and the stored audio-only switch |
 | `crates/ambre-app/src/call_devices.rs` | the device list, the change of a device and the stored choice of the page |
 | `crates/ambre-murmure/src/ui/call_volumes.rs` | the volume of each slot, the stored volumes, the gain and the level of the meter |
 | `crates/ambre-app/src/call_volumes.rs` | the volume of each element, the graph of the gain and the meter of the page |
@@ -844,6 +872,7 @@ sync, under its own key (`MURMURE-709`).
 | a device chosen in the panel | the next call opens it, and a call in progress moves to it |
 | a chosen device that goes away | the call goes on with the default one, and the header says so |
 | a volume or the gain set in the panel | the call plays or sends at it, and the next call keeps it |
+| the audio-only switch of the panel | the camera stops and no camera video arrives, or both come back, and the next call keeps it |
 | the camera button, during a call | the camera goes into the call, or leaves it |
 | the share button, during a call | a screen or a window goes into the call, or leaves it |
 | a refused or a cancelled capture of the screen | the header shows why no screen is shared |

@@ -50,6 +50,66 @@ const MICROPHONE_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.call.microp
 /// The local storage key of the chosen speaker.
 const SPEAKER_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.call.speaker");
 
+/// The local storage key of the audio-only switch.
+const AUDIO_ONLY_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.call.audio_only");
+
+/// The word the local storage holds while the audio-only switch is on. The switch off removes
+/// the entry, so a browser that never turned it on holds nothing.
+const AUDIO_ONLY_ON: &str = "on";
+
+/// Whether the calls of this browser go without the cameras (the Murmure calls spec, section 3,
+/// audio only). While it is on, the page sends no camera and asks the SFU for no camera video
+/// (`MURMURE-914`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AudioOnly {
+    /// The call sends and receives the cameras.
+    #[default]
+    Off,
+    /// The call sends no camera and receives none.
+    On,
+}
+
+impl AudioOnly {
+    /// The key of the local storage that holds the switch. The switch stays on the device, and
+    /// no document holds it (`MURMURE-916`, `MURMURE-917`).
+    pub const fn storage_key() -> StaticKey<StorageKeys> {
+        AUDIO_ONLY_KEY
+    }
+
+    /// The switch the local storage holds as `stored`. No entry, or any other word, reads off,
+    /// so a stray entry never takes the videos of a call away.
+    pub fn from_stored(stored: Option<&str>) -> Self {
+        if stored == Some(AUDIO_ONLY_ON) {
+            Self::On
+        } else {
+            Self::Off
+        }
+    }
+
+    /// The word the local storage keeps, `None` for off, whose entry goes.
+    pub fn to_stored(self) -> Option<&'static str> {
+        match self {
+            Self::Off => None,
+            Self::On => Some(AUDIO_ONLY_ON),
+        }
+    }
+
+    /// The switch a checkbox of the panel sets, from its checked state.
+    pub fn from_checked(checked: bool) -> Self {
+        if checked { Self::On } else { Self::Off }
+    }
+
+    /// Whether the checkbox of the panel reads checked.
+    pub fn is_on(self) -> bool {
+        self == Self::On
+    }
+
+    /// The text of the checkbox of the panel.
+    pub fn label() -> &'static str {
+        ambre_commands::tr!("Audio only", "Audio seulement")
+    }
+}
+
 /// The two kinds of device a call uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DeviceKind {

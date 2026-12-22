@@ -161,6 +161,29 @@ pub(crate) fn keep_device_choice(
     }
 }
 
+/// The audio-only switch the local storage of this browser holds (the Murmure calls spec,
+/// section 3, audio only).
+pub(crate) fn stored_audio_only() -> ambre_murmure::ui::call_devices::AudioOnly {
+    let key = ambre_murmure::ui::call_devices::AudioOnly::storage_key();
+    let text = web_sys::window()
+        .and_then(|window| window.local_storage().ok().flatten())
+        .and_then(|storage| storage.get_item(key.as_str()).ok().flatten());
+    ambre_murmure::ui::call_devices::AudioOnly::from_stored(text.as_deref())
+}
+
+/// Keeps `switch` on this browser, and nowhere else. Off removes the entry.
+pub(crate) fn keep_audio_only(switch: ambre_murmure::ui::call_devices::AudioOnly) {
+    if let Some(storage) =
+        web_sys::window().and_then(|window| window.local_storage().ok().flatten())
+    {
+        let key = ambre_murmure::ui::call_devices::AudioOnly::storage_key();
+        let _ = match switch.to_stored() {
+            Some(word) => storage.set_item(key.as_str(), word),
+            None => storage.remove_item(key.as_str()),
+        };
+    }
+}
+
 /// The volumes of a call the local storage of this browser holds (the Murmure calls spec,
 /// section 3, the volumes).
 pub(crate) fn stored_volumes() -> ambre_murmure::ui::call_volumes::Volumes {
