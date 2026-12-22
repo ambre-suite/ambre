@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6879 rows: 6478 shipped, of which 18 loose. 401 unbuilt.**
+**6881 rows: 6479 shipped, of which 18 loose. 402 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2521 | 754 | 1092 | 1329 | 764 | 6460 |
+| `verified` | 2522 | 754 | 1092 | 1329 | 764 | 6461 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 144 | 47 | 39 | 21 | 150 | 401 |
+| `unimplemented` | 145 | 47 | 39 | 21 | 150 | 402 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -40,7 +40,7 @@
 | `ambre-spec-adaptive-layout.md` | 9 | 7 | 7 |  | 2 |
 | `ambre-spec-architecture.md` | 146 | 146 | 137 | 9 |  |
 | `ambre-spec-broadcast.md` | 32 | 32 | 32 |  |  |
-| `ambre-spec-call-media.md` | 185 | 185 | 185 |  |  |
+| `ambre-spec-call-media.md` | 187 | 186 | 186 |  | 1 |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-cell-controls.md` | 17 | 7 | 7 |  | 10 |
 | `ambre-spec-chrome.md` | 82 | 81 | 81 |  | 1 |
@@ -216,7 +216,7 @@
 | `ambre-spec-adaptive-layout.md` | CHROME-030..034,056..058,117 |
 | `ambre-spec-architecture.md` | ARCH-001..146 |
 | `ambre-spec-broadcast.md` | SRV-010,042..051,072..073,087..089,097..099,102,161..162,164,166,183,185..186,237,258,269,301,350 |
-| `ambre-spec-call-media.md` | CALL-001..185 |
+| `ambre-spec-call-media.md` | CALL-001..187 |
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
 | `ambre-spec-cell-controls.md` | CHROME-635..651 |
 | `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625,630 |

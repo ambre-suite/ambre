@@ -1687,6 +1687,29 @@ fn a_receiver_holds_a_few_keys_per_sender_and_no_step_back() {
     assert_eq!(keys.held(Seq::new(1)).0, [6, 7, 8, 9]);
 }
 
+/// `CALL-186`: four leaves inside one switch delay wrap four fresh epochs. The receiver keeps
+/// the key the sender still seals under, and drops the oldest of the epochs between.
+#[test]
+fn a_burst_of_fresh_epochs_keeps_the_key_the_sender_seals_under() {
+    let sealing = SenderKey::generate();
+    let mut keys = receiver(1, 0, &sealing);
+    let mut epoch = Seq::<KeyGeneration>::ZERO;
+    let mut fresh = Vec::new();
+    for _ in 0..4 {
+        epoch = epoch
+            .next_epoch()
+            .unwrap_or_else(|| panic!("no epoch left"));
+        keys.insert(Seq::new(1), epoch, SenderKey::generate(), T0);
+        fresh.push(epoch.get());
+    }
+    let mut held = vec![0];
+    held.extend(fresh.get(1..).unwrap_or_default());
+    assert_eq!(keys.held(Seq::new(1)).0, held);
+    let mut bob = sealer(&sealing, 1, 0);
+    let opened = keys.open_audio(seal(&mut bob, b"still"), T0);
+    assert!(opened.is_ok(), "{opened:?}");
+}
+
 /// An encapsulation is its format byte and a ciphertext of 1 120 bytes on the wire. One byte
 /// short or long reads as no encapsulation.
 #[test]
