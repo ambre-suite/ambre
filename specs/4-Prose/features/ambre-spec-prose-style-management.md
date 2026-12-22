@@ -48,6 +48,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-028` | `CONC` | Two peers that set two parents into a cycle MUST resolve every property of both styles alike. | this spec section 2; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-365`) | `ambre_prose::logic::styles::peer_tests::two_parents_set_into_a_cycle_resolve_alike` | none | verified |
 | `PROSE-STYLE-029` | `CONC` | A rename concurrent with a deletion of one style MUST leave the style deleted on both peers. | this spec section 2 | `ambre_prose::logic::styles::peer_tests::a_rename_against_a_deletion_leaves_the_style_deleted` | none | verified |
 | `PROSE-STYLE-030` | `CONC` | Two peers creating two styles of one name MUST both keep their style. | this spec section 2; this spec section 3, two styles of one name | `ambre_prose::logic::styles::peer_tests::two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block` | none | verified |
+| `PROSE-STYLE-079` | `CONC` | While the edit view of a style is open, a peer's edit of that style MUST reach the view. | this spec section 4, the edit view | `ambre_prose::logic::styles::peer_tests::a_peer_edit_of_the_style_in_the_edit_view_reaches_it` -- host, two peers, then a closed view that reads nothing; `ambre_prose::tests::chrome_styles::a_closed_edit_view_stops_reading_its_style` -- wasm tier, the close sends the stop | none | verified |
 | `PROSE-STYLE-031` | `IO` | A Word export MUST write no deleted style. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-STYLE-077` | `IO` | A Word export MUST write a paragraph that names a deleted style under the style it resolves to. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
 | `PROSE-STYLE-032` | `IO` | An OpenDocument export MUST write no deleted style. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` MVP) | unimplemented |
@@ -141,7 +142,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 65 `verified`, 13 `unimplemented`. Every row is unbuilt and lands with its
+* **Verification.** 66 `verified`, 13 `unimplemented`. Every row is unbuilt and lands with its
   Story.
 
 ---
@@ -288,7 +289,8 @@ first, in the order of `PROSE-UI-294`, then the paragraph styles, then the chara
 (`PROSE-STYLE-013`). Each row names its kind for a screen reader (`PROSE-STYLE-014`).
 
 **The edit view.** Edit style replaces the panel body, as Page setup does, with a back arrow in the
-head. It holds four groups:
+head. While it is open, the Logic thread reads the style again after each remote change, and sends
+its values when they moved (`PROSE-STYLE-079`). It holds four groups:
 
 | Group | Fields |
 | :--- | :--- |

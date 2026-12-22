@@ -410,6 +410,8 @@ pub enum TextValue {
     DeleteStyle(crate::message::StyleId),
     /// A deleted entry made live again. It needs no selection.
     RestoreStyle(crate::message::StyleId),
+    /// The edit view closed, so a remote change no longer reads its style.
+    StopReadingStyle,
     /// The character style the text of the selection takes, or `None` to
     /// take it off.
     CharacterStyle(Option<crate::message::StyleId>),

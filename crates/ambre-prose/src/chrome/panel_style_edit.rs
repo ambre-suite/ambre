@@ -24,12 +24,27 @@ use crate::ui::style_list::{
     GENERAL, STYLE_NAME, STYLE_NEXT, STYLE_PARENT, StylePanel, style_label,
 };
 
-/// The style the edit view shows, or `None` while it is closed.
+/// The style the edit view shows, or `None` while it is closed. The view
+/// that closes tells the Logic thread, which then stops reading the style
+/// again after each remote change.
 pub(super) fn editing(signals: ProseSignals) -> Memo<Option<StyleId>> {
-    Memo::new(move |_| match signals.style_panel.get() {
+    let editing = Memo::new(move |_| match signals.style_panel.get() {
         StylePanel::Edit(style) => Some(style),
         _ => None,
-    })
+    });
+    Effect::new(move |was: Option<Option<StyleId>>| {
+        let now = editing.get();
+        // One write waits at a time. A deletion that closes the view is in
+        // that slot, and the Logic thread stops reading on it alone.
+        if was.flatten().is_some()
+            && now.is_none()
+            && signals.text_write.with_untracked(Option::is_none)
+        {
+            signals.pick_text_write(TextValue::StopReadingStyle);
+        }
+        now
+    });
+    editing
 }
 
 /// The marks the controls read: those of the style the edit view shows,

@@ -566,3 +566,24 @@ async fn a_deletion_shows_a_notice_whose_undo_restores_the_style() {
     );
     root.remove();
 }
+
+/// `PROSE-STYLE-079`: an edit view that closes with no write waiting tells
+/// the Logic thread to stop reading its style.
+#[wasm_bindgen_test]
+async fn a_closed_edit_view_stops_reading_its_style() {
+    let signals = signals_over(TextSelected::Held);
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    signals
+        .style_panel
+        .set(StylePanel::Edit(StyleId::new("u:1".to_owned())));
+    leptos::task::tick().await;
+    signals.text_write.set(None);
+    signals.style_panel.set(StylePanel::Closed);
+    leptos::task::tick().await;
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::StopReadingStyle)
+    );
+    root.remove();
+}

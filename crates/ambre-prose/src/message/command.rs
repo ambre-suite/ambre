@@ -478,6 +478,9 @@ pub enum ProseCommand {
     DeleteStyle {
         style: StyleId,
     },
+    /// The edit view closed: a remote change no longer reads its style
+    /// again. It writes nothing and answers nothing.
+    StopReadingStyle,
     /// Take the deletion marker off stored entry `style`, as the Undo of the
     /// notice of a deletion does (`PROSE-STYLE-066`, `PROSE-STYLE-067`).
     RestoreStyle {

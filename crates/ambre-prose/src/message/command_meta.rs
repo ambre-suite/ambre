@@ -236,6 +236,7 @@ impl fmt::Debug for ProseCommand {
             Self::RenameStyle { style, name } => fields!("RenameStyle", style, name),
             Self::DeleteStyle { style } => fields!("DeleteStyle", style),
             Self::RestoreStyle { style } => fields!("RestoreStyle", style),
+            Self::StopReadingStyle => fields!("StopReadingStyle"),
             Self::ReadStyle { style } => fields!("ReadStyle", style),
             Self::ClearSourceProperty {
                 anchor,
@@ -402,6 +403,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::RestoreStyle { .. }
             | Self::ClearSourceProperty { .. }
             | Self::ReadStyle { .. }
+            | Self::StopReadingStyle
             | Self::IndentSelection { .. }
             | Self::SetDefaultFont { .. }
             | Self::SeedNewDocument
@@ -458,6 +460,7 @@ impl ProseCommand {
                 | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
                 | Self::ReadStyle { .. }
+                | Self::StopReadingStyle
                 | Self::FindStart { .. }
                 | Self::FindNext
                 | Self::FindPrev
@@ -560,6 +563,7 @@ impl ProseCommand {
             Self::RenameStyle { .. } => "renaming the style",
             Self::DeleteStyle { .. } => "deleting the style",
             Self::RestoreStyle { .. } => "restoring the style",
+            Self::StopReadingStyle => "closing the style",
             Self::IndentSelection { .. } => "indenting the paragraphs",
             Self::SetDefaultFont { .. } => "setting the default font",
             Self::SeedNewDocument => "setting the defaults of a new document",

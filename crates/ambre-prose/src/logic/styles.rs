@@ -711,6 +711,33 @@ impl ProseState {
     }
 }
 
+/// The values of a style an outcome answers, if any.
+pub(super) fn shown_in(outcome: &ProseOutcome) -> Option<crate::message::StyleShown> {
+    outcome.display.iter().find_map(|event| match event {
+        crate::message::ProseEvent::StyleValues(shown) => Some(shown.as_ref().clone()),
+        _ => None,
+    })
+}
+
+impl ProseState {
+    /// The values of the style the open edit view shows, read again after a
+    /// remote change, when they moved. A peer's edit of that style then
+    /// reaches the view.
+    pub(super) fn reread_shown_style(&mut self) -> Vec<crate::message::ProseEvent> {
+        let Some(shown) = self.shown_style.as_ref() else {
+            return Vec::new();
+        };
+        let Some(now) = shown_in(&self.read_style(&shown.style)) else {
+            return Vec::new();
+        };
+        if *shown == now {
+            return Vec::new();
+        }
+        self.shown_style = Some(now.clone());
+        vec![crate::message::ProseEvent::StyleValues(Box::new(now))]
+    }
+}
+
 /// The unit tests of the style commands.
 #[cfg(test)]
 #[path = "styles_tests.rs"]

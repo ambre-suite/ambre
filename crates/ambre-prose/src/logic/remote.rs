@@ -59,6 +59,7 @@ impl ProseState {
         // next local command flushes it to the other peers.
         self.doc.commit();
         events.extend(self.text_changed(catchup::ChangeSource::Import));
+        events.extend(self.reread_shown_style());
         events
     }
 
@@ -97,6 +98,7 @@ impl ProseState {
         events.extend(self.regrow_root());
         self.doc.commit();
         events.extend(self.text_changed(catchup::ChangeSource::Import));
+        events.extend(self.reread_shown_style());
         if any_failed {
             events.push(Self::err_remote());
         }

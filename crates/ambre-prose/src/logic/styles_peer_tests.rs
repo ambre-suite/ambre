@@ -172,3 +172,39 @@ fn a_rename_against_a_deletion_leaves_the_style_deleted() {
         assert!(sheet(state).get(&id).is_some_and(NamedStyle::is_deleted));
     }
 }
+
+/// `PROSE-STYLE-079`: while the edit view of a style is open, a peer's edit
+/// of that style reaches it as new values. Once the view closes, a remote
+/// change reads nothing.
+#[test]
+fn a_peer_edit_of_the_style_in_the_edit_view_reaches_it() {
+    let (mut alice, mut bob, block) = two_peers();
+    let at = (block, Pos::<DocChar>::ZERO);
+    let made = create(&mut alice, at, "Lead");
+    bob.apply_remote(made.update.as_ref().expect("a delta from alice"));
+    let lead = alice.style_of(&block).expect("the block names Lead");
+    alice.handle_command(ProseCommand::ReadStyle {
+        style: lead.clone(),
+    });
+    let from_bob = edit(&mut bob, &lead, StyleEdit::SetParagraph(centred()));
+    let events = alice.apply_remote(from_bob.update.as_ref().expect("a delta from bob"));
+    let shown = events.iter().find_map(|event| match event {
+        crate::message::ProseEvent::StyleValues(shown) => Some(shown.as_ref().clone()),
+        _ => None,
+    });
+    let shown = shown.expect("the view reads the new values");
+    assert_eq!(shown.style, lead);
+    assert_eq!(
+        shown.marks.values.align,
+        ambre_commands::Reading::Uniform(Align::Center)
+    );
+    alice.handle_command(ProseCommand::StopReadingStyle);
+    let again = edit(&mut bob, &lead, StyleEdit::SetParagraph(spaced(4.0)));
+    let events = alice.apply_remote(again.update.as_ref().expect("a delta from bob"));
+    assert!(
+        !events
+            .iter()
+            .any(|event| matches!(event, crate::message::ProseEvent::StyleValues(_))),
+        "a closed view reads nothing"
+    );
+}

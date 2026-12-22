@@ -376,13 +376,27 @@ impl ProseState {
                 let outcome = self.rename_style(&style, &name);
                 self.with_style_values(outcome, &style)
             }
-            ProseCommand::ReadStyle { style } => self.read_style(&style),
+            ProseCommand::ReadStyle { style } => {
+                let out = self.read_style(&style);
+                self.shown_style = super::styles::shown_in(&out);
+                out
+            }
+            ProseCommand::StopReadingStyle => {
+                self.shown_style = None;
+                ProseOutcome::nothing()
+            }
             ProseCommand::ClearSourceProperty {
                 anchor,
                 focus,
                 property,
             } => self.clear_source_property(anchor, focus, &property),
-            ProseCommand::DeleteStyle { style } => self.delete_style(&style),
+            ProseCommand::DeleteStyle { style } => {
+                // The edit view of a style closes as it deletes it.
+                if self.shown_style.as_ref().is_some_and(|s| s.style == style) {
+                    self.shown_style = None;
+                }
+                self.delete_style(&style)
+            }
             ProseCommand::RestoreStyle { style } => self.restore_style(&style),
             ProseCommand::IndentSelection {
                 anchor,

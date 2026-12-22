@@ -394,6 +394,7 @@ impl ProseUiState {
             }
             TextValue::DeleteStyle(style) => return Some(ProseCommand::DeleteStyle { style }),
             TextValue::RestoreStyle(style) => return Some(ProseCommand::RestoreStyle { style }),
+            TextValue::StopReadingStyle => return Some(ProseCommand::StopReadingStyle),
             TextValue::ReadStyle(style) => return Some(ProseCommand::ReadStyle { style }),
             TextValue::InStyle(style, value) => {
                 let edit = crate::ui::style_list::style_edit_of(*value)?;
@@ -479,6 +480,7 @@ impl ProseUiState {
             | TextValue::RenameStyle { .. }
             | TextValue::DeleteStyle(..)
             | TextValue::RestoreStyle(..)
+            | TextValue::StopReadingStyle
             | TextValue::InStyle(..)
             | TextValue::ReadStyle(..) => None,
         }
