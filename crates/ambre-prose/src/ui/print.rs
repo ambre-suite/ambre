@@ -90,6 +90,16 @@ impl ProseUiState {
         self.shaped = Arc::new(shaped);
     }
 
+    /// Shape the marker of each list item of the print window, on the
+    /// contexts the layout was shaped on, as the screen shapes it.
+    pub(crate) fn shape_print_markers(
+        &mut self,
+        font_cx: &mut parley::FontContext,
+        layout_cx: &mut parley::LayoutContext<ambre_draw::ParleyBrush>,
+    ) {
+        self.shape_markers(font_cx, layout_cx);
+    }
+
     /// Draw `page` alone onto `surface`, from its top-left corner, with the
     /// screen's walk. Answers each block it drew text for.
     pub(crate) fn print_page<S: DrawSurface>(
