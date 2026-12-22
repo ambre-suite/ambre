@@ -203,6 +203,51 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .lpop .other input{width:44px;text-align:center;font-size:16px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .lpop .none{display:block;width:100%;margin-top:8px;padding:6px;border-top:1px solid var(--line);text-align:left;font-size:13px;border-radius:0 0 6px 6px}
 .lpop .none:hover{background:var(--sunken)}
+/* the styles of Prose (features/ambre-spec-prose-style-management.md): the style list with a preview, the
+   new-style row, the edit view of one style, the Styles section of the document and the format source */
+.stypop{left:0;right:0;width:auto;max-height:380px;overflow:auto;padding:6px}
+:root[data-theme="dark"] .sty .pv{filter:brightness(1.8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sty .pv{filter:brightness(1.8)}}
+.stypop h6,.sted h6{margin:8px 4px 4px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sty{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:4px 8px;border-radius:6px;text-align:left;color:var(--ink)}
+.sty:hover{background:var(--sunken)}
+.sty.cur{background:var(--accent-soft)}
+.sty .pv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.sty .k{font-size:10.5px;color:var(--faint);white-space:nowrap}
+.sty .k.ed{color:var(--accent)}
+.styrow{display:flex;align-items:center;gap:6px;margin-top:4px;position:relative}
+.styrow .sty{flex:1;min-width:0}
+.styrow .icobtn{flex:none}
+.styrow input,.newsty input{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--accent);border-radius:6px;padding:4px 8px;outline:none}
+.newsty{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);display:grid;gap:8px;font-size:13px}
+.newsty .lbl{display:flex;align-items:center;gap:8px}
+.newsty .btns{display:flex;gap:6px;justify-content:flex-end}
+.btnp{padding:4px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:13px}
+.btns2{padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13px}
+.segt{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.segt button{padding:3px 9px;font-size:12px;color:var(--muted)}
+.segt button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.stback{display:flex;align-items:center;gap:4px;padding:10px 14px 0;font-size:12.5px;color:var(--muted)}
+.stback .i{transform:rotate(90deg);width:14px;height:14px}
+.stback:hover{color:var(--ink)}
+/* a field the style sets reads in the ink with a reset; a field it inherits reads faint, with the style that gives it */
+.sf{display:flex;align-items:center;gap:4px;min-width:0}
+.sf .field{flex:1;min-width:0}
+.sf.inh .field{color:var(--faint);background:transparent;border-style:dashed}
+.sf .from{font-size:11px;color:var(--faint);white-space:nowrap}
+.sf .rst{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:var(--muted);flex:none}
+.sf .rst:hover{background:var(--sunken);color:var(--ink)}
+.sf .rst .i{width:14px;height:14px}
+.sf .rst.ghost{visibility:hidden}
+.src{display:grid;grid-template-columns:78px 1fr auto;gap:2px 8px;align-items:center;font-size:12.5px}
+.src>span:nth-child(3n+1){color:var(--muted)}
+.src .lvl{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src .lvl b{font-weight:600;color:var(--ink)}
+.src .lvl.direct b{color:var(--accent)}
+.src .rst{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted)}
+.src .rst:hover{background:var(--sunken);color:var(--ink)}
+.src .rst .i{width:13px;height:13px}
+.src .v{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cpop h6{margin:10px 2px 5px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .cgrid{display:grid;grid-template-columns:repeat(10,18px);gap:5px 4px;padding:0 2px}
 .cgrid.tones{gap:0 4px}
@@ -466,9 +511,12 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <div class="ctl"><span class="ctl-label">Limits</span>
       <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="cap">Cap alone</button><button data-v="keep">Retention alone</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button><button data-v="owner">Owner's cap reached</button><button data-v="expired">Expired document</button><button data-v="unknown">Unknown link</button></div></div>
+    <div class="ctl"><span class="ctl-label">Styles</span>
+      <div class="seg" id="seg-sty"><button data-v="list">Style list</button><button data-v="new">New style</button><button data-v="edit">Edit Lead</button><button data-v="edith1">Edit Heading 1</button><button data-v="source">Format source</button><button data-v="doc">Styles of the document</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
+  <div class="banner" role="note"><b>Styles.</b> Prose (<code>specs/4-Prose/features/ambre-spec-prose-style-management.md</code>). Every style command homes in the context panel, and the palette reaches it; the context menu gains none. Over a caret or a selection, the <b>Style</b> section holds the list with a preview, then New style, Update to match and Edit style. Edit style replaces the panel body, as Page setup does: each field writes at once, a faint field names the style it comes from, and its reset gives it back to the parent. With nothing in focus, a <b>Styles</b> section lists the styles the document holds, with Edit, Rename (<span class="kbd">F2</span>) and Delete (<span class="kbd">Del</span>). A folded <b>Format source</b> section says which level gives each property. Use the Styles control above, or click in the mock.</div>
   <div class="banner" role="note"><b>Version history.</b> The Ambre menu draws the target state: the entry opens the history. The app shows the entry disabled until its Story ships (<code>specs/ambre-roadmap.md</code>).</div>
   <div class="banner" role="note" id="lim-note" hidden></div>
   <div class="stage" id="stage"></div>
@@ -567,7 +615,7 @@ const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
   zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,grid:true,heads:true,snap:false},
-  phoneSheet:null,kb:true,folds:{},lim:"none",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
+  phoneSheet:null,kb:true,folds:{},lim:"none",styCur:"body",styEdit:null,styNew:false,styNm:"Style 1",styKind:"p",styGone:[],styRen:null,docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
@@ -609,6 +657,11 @@ def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"]
  ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","fill","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
  ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["bulfmt","chev","Bullet","","The character each item of the list draws"],["numfmt2","chev","Numbering","","How each item of the list writes its number"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
  ["fwd","fwd","Bring forward","Ctrl+]","Moves the element one step up the stack"],["bwd","bwd","Send backward","Ctrl+[","Moves the element one step down the stack"]]);
+/* the styles of Prose: each command homes in the context panel; the palette reaches it */
+def("Context panel","doc",[["newstyle","plus","New style from selection","","Makes a style of the format of the selection, based on the style of its paragraph"],
+ ["updstyle","check2","Update style to match selection","","Gives the style of the paragraph the format the selection sets over it"],
+ ["editstyle","sliders","Edit style","","Opens the style of the paragraph in the panel"],["renstyle","rename","Rename style"],["delstyle","trash","Delete style","","Its paragraphs take the format of its parent"],
+ ["resetstyle","history","Reset to built-in","","Gives a built-in style its own settings back"],["fmtsource","search","Show the format source","","Says which level gives each property of the selection"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
  ["psep","sep","Insert a separator","/separator","A line between two sections"],["addcomment","comment","Add a comment","","Pins a comment where you click"],
@@ -655,10 +708,11 @@ const APP={
   sugCtx:"caret on a suggestion",
   suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p>${acts(["accept","reject"])}`),
   selPanel:()=>""
-   +sec("Paragraph style",field("Body ▾"))
+   +styleSec()
    +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",colourRow()))
    +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`))
-   +sec("Actions",acts(["link","comment","erase"]),true),
+   +sec("Actions",acts(["link","comment","erase"]),true)
+   +sec("Format source",sourceBody(),true),
   /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
   caretTitle:"Caret",caretCtx:"no selection · paragraph 2",
   /* the caret is in a page, so a folded Page section closes the panel, as the Document tab of Pages is always there; a selection has none */
@@ -668,6 +722,7 @@ const APP={
   /* the full Page view: a click in the margin around the page, or Page setup… from the Ambre menu or the palette */
   docPanel:()=>sec("Page",APP.prose.pageBody(true))
    +sec("Default styles",row("Body",field("Noto Serif 11 ▾"))+row("Headings",field("Noto Sans 700 ▾")))
+   +sec("Styles",docStyles())
  },
  trame:{
   near:["bold","fill",["numfmt",0,1],"|","merge","sort"],
@@ -710,9 +765,9 @@ const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.
 /* a Prose caret, alone or on a suggestion, shows the formatting; the document panel needs nothing in focus */
 const atCaret=A=>!S.sel&&(S.caret||S.sug)&&!!A.caretPanel;
 /* Page setup… shows the full Page view while the caret keeps its place; typing or Escape ends it */
-const fmtPanel=A=>S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
-const headT=A=>S.pageView?A.docTitle:S.sel?selT(A):atCaret(A)?A.caretTitle:A.docTitle;
-const headC=A=>S.pageView?"page setup · the caret keeps its place":S.sel?selC(A):S.sug?A.sugCtx:atCaret(A)?A.caretCtx:A.docCtx;
+const fmtPanel=A=>S.app==="prose"&&S.styEdit?styleEditView():S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
+const headT=A=>S.app==="prose"&&S.styEdit?"Style":S.pageView?A.docTitle:S.sel?selT(A):atCaret(A)?A.caretTitle:A.docTitle;
+const headC=A=>S.app==="prose"&&S.styEdit?styleCtx():S.pageView?"page setup · the caret keeps its place":S.sel?selC(A):S.sug?A.sugCtx:atCaret(A)?A.caretCtx:A.docCtx;
 /* a section folds from its head; the default comes from the study, the user's choice is remembered */
 function sec(t,b,folded,key){const k=S.app+":"+(key||t);const f=k in S.folds?S.folds[k]:!!folded;
   return `<div class="sec${f?" folded":""}"><button class="sec-h" data-act="fold" data-sec="${k}" data-def="${folded?1:0}" aria-expanded="${!f}"><h4>${t}</h4>${ic("chev")}</button><div class="sec-b">${b}</div></div>`}
@@ -815,11 +870,116 @@ const CLIP=["cut","copy","paste"];
 /* a creation-bar entry that opens a submenu */
 const SUB={tdraw:["tpen","laser"],tinsert:["pimage","embweb","embdoc"]};
 
+/* ---------- the styles of Prose ----------
+   features/ambre-spec-prose-style-management.md. A style is keyed by an id and carries its name, so a rename writes
+   no paragraph. A built-in is compiled in: an edit stores an override, and Delete on it reads Reset to built-in.
+   A deleted style leaves the list, and its paragraphs take the format of its parent until an undo. */
+const STY=[
+ {id:"body",name:"Body",kind:"p",bi:1,pv:"font-family:var(--font-page);font-size:13px"},
+ {id:"h1",name:"Heading 1",kind:"p",bi:1,ed:1,pv:"font-family:var(--font-content);font-size:17px;font-weight:700;color:#0b2a6b"},
+ {id:"h2",name:"Heading 2",kind:"p",bi:1,pv:"font-family:var(--font-content);font-size:15px;font-weight:700"},
+ {id:"h3",name:"Heading 3",kind:"p",bi:1,pv:"font-family:var(--font-content);font-size:13.5px;font-weight:700"},
+ {id:"quote",name:"Quote",kind:"p",bi:1,pv:"font-family:var(--font-page);font-size:13px;font-style:italic;color:var(--muted)"},
+ {id:"code",name:"Code",kind:"p",bi:1,pv:"font-family:var(--font-mono);font-size:12px"},
+ {id:"lead",name:"Lead",kind:"p",base:"Body",pv:"font-family:var(--font-page);font-size:15px;color:#44546a"},
+ {id:"steps",name:"Steps",kind:"p",base:"Body",list:"1.",pv:"font-family:var(--font-page);font-size:13px"},
+ {id:"aside",name:"Aside",kind:"p",base:"Quote",pv:"font-family:var(--font-page);font-size:12.5px;font-style:italic;color:#538135"},
+ {id:"term",name:"Term",kind:"c",pv:"font-family:var(--font-page);font-size:13px;font-style:italic;color:#c55a11"},
+ {id:"strong",name:"Strong accent",kind:"c",pv:"font-family:var(--font-page);font-size:13px;font-weight:700;color:#b4530b"}];
+const styOf=id=>STY.find(x=>x.id===id);
+const live=()=>STY.filter(x=>!S.styGone.includes(x.id));
+/* the name of a row, drawn in the format of its style; the kind follows in words for a screen reader */
+const styKind=x=>x.kind==="c"?"character style":x.bi?(x.ed?"built-in, edited":"built-in"):"paragraph style"+(x.base?", based on "+x.base:"");
+const styPv=(x,cur,attrs="")=>`<button class="sty${cur?" cur":""}" role="option" aria-selected="${!!cur}" aria-label="${x.name}, ${styKind(x)}" ${attrs}><span class="pv" style="${x.pv}">${x.list?`<span style="color:var(--faint)">${x.list} </span>`:""}${x.name}</span><span class="k${x.ed?" ed":""}" aria-hidden="true">${x.kind==="c"?"character":x.ed?"edited":x.list?"list":""}</span></button>`;
+/* the style list: the built-ins in their order, then the paragraph styles of the document by name, then its character styles */
+function styleList(){
+  const cur=S.styCur, L=live();
+  const grp=(t,xs)=>xs.length?`<h6>${t}</h6>`+xs.map(x=>styPv(x,x.id===cur,`data-sact="apply" data-sty="${x.id}"`)).join(""):"";
+  return `<div class="ppop stypop" role="listbox" aria-label="Styles">${grp("Built in",L.filter(x=>x.bi))}${grp("This document",L.filter(x=>!x.bi&&x.kind==="p").sort((a,b)=>a.name.localeCompare(b.name)))}${grp("Character styles",L.filter(x=>x.kind==="c").sort((a,b)=>a.name.localeCompare(b.name)))}</div>`;
+}
+/* the Style section over a caret or a selection: the list, then three text actions; New style opens its name row */
+function styleSec(){
+  const x=styOf(S.styCur)||STY[0];
+  const trig=`<button class="ddb" ${tipAttrs("heading")} aria-haspopup="listbox" data-act="pop" data-pop="styles" aria-expanded="${S.pop==="styles"}" style="width:100%;justify-content:space-between;height:32px"><span class="pv" style="${x.pv};flex:1;text-align:left;padding-left:3px">${x.name}</span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
+  const upd=S.styCur==="body"||S.styCur==="lead";
+  const actions=`<div class="chips tacts" style="margin-top:8px">${`<button class="chip tact" ${tipAttrs("newstyle")} data-sact="new">${ic("plus")}New style</button>`}<button class="chip tact" ${tipAttrs("updstyle")} data-sact="upd"${upd?"":' disabled aria-disabled="true" style="opacity:.45"'}>${ic("check2")}Update to match</button><button class="chip tact" ${tipAttrs("editstyle")} data-sact="edit" data-sty="${x.id}">${ic("sliders")}Edit style</button></div>`;
+  const nw=S.styNew?`<div class="newsty" role="group" aria-label="New style">
+      <label class="lbl"><span style="color:var(--muted);width:44px">Name</span><input id="stynm" value="${S.styNm}" aria-describedby="stynote"></label>
+      <div class="lbl"><span style="color:var(--muted);width:44px">Kind</span><span class="segt" role="group" aria-label="Kind"><button aria-pressed="${S.styKind==="p"}" data-sact="kind" data-sty="p">Paragraph</button><button aria-pressed="${S.styKind==="c"}" data-sact="kind" data-sty="c">Character</button></span></div>
+      <p class="hint" id="stynote" style="margin:0">${S.styNm.trim()===""?`<span style="color:var(--danger,#c00)">A style needs a name.</span>`:live().some(y=>y.name.toLowerCase()===S.styNm.trim().toLowerCase())?`<span style="color:var(--danger,#c00)">This document already holds a style of that name.</span>`:S.styKind==="p"?`Takes what the paragraph sets over ${x.name}: 12 pt after, the red text. Based on ${x.name}; the selection takes the new style.`:`Takes the marks the whole selection shares: the red text. The selection takes the new style.`}</p>
+      <div class="btns"><button class="btns2" data-sact="newcancel">Cancel</button><button class="btnp" data-sact="create">Create</button></div></div>`:"";
+  return sec("Style",`<div style="position:relative">${trig}${S.pop==="styles"?styleList():""}</div>`+actions+nw);
+}
+/* the format source: one row per property of the first character of the selection, its value, then the level that gives it.
+   A direct row carries a clear of that property alone; the name of a style opens it in the panel */
+function sourceBody(){
+  const inLead=S.styCur==="lead";
+  const lv=(t,b,id)=>id?`<button class="lvl" data-sact="edit" data-sty="${id}" style="text-align:left">${t}<b>${b}</b></button>`:`<span class="lvl">${t}<b>${b}</b></span>`;
+  const dir=`<span class="lvl direct"><b>Direct</b></span>`;
+  const clr=p=>`<button class="rst" data-sact="srcclear" data-sty="${p}" aria-label="Clear the ${p} of the selection" title="Clear the ${p} of the selection">${ic("x")}</button>`;
+  const R=inLead?[["Font","Noto Serif",lv("","Document default"),""],["Size","15 pt",lv("","Lead","lead"),""],["Colour","#44546A",lv("","Lead","lead"),""],
+      ["Bold","Off",lv("","Document default"),""],["Space after","9 pt",lv("Lead ← ","Body","body"),""],["Line spacing","1.5",dir,clr("line spacing")]]
+    :[["Font","Noto Serif",lv("","Document default"),""],["Size","11 pt",lv("","Body","body"),""],["Colour","#E00000",dir,clr("colour")],
+      ["Bold","Off",lv("","Document default"),""],["Space after","12 pt",dir,clr("space after")],["Line spacing","1.5",lv("","Body","body"),""]];
+  return `<div class="src" role="table" aria-label="Format source">${R.map(([p,v,l,c])=>`<span role="cell">${p}</span><span role="cell" style="display:flex;gap:6px;min-width:0"><span class="v">${v}</span>${l}</span><span role="cell">${c}</span>`).join("")}</div>
+    <p class="hint">${inLead?"Space after comes from Body, the parent of Lead.":"The first character of the selection. A click on a style opens it."}</p>`;
+}
+/* a field of the edit view: set by the style, with a reset; or inherited, faint, naming the style that gives it */
+function sf(label,v,from){
+  return row(label,`<div class="sf${from?" inh":""}">${field(v)}${from?`<span class="from">${from}</span>`:""}<button class="rst${from?" ghost":""}" data-sact="reset" aria-label="Reset the ${label.toLowerCase()} to the parent" title="Reset to the parent"${from?' tabindex="-1" aria-hidden="true"':""}>${ic("erase")}</button></div>`);
+}
+const styleCtx=()=>{const x=styOf(S.styEdit);return x.bi?"built-in · edited in this document":x.kind==="c"?"character style":"paragraph style · based on "+x.base;};
+/* the edit view: Edit style replaces the panel body, as Page setup does; each field writes at once, one undo step each */
+function styleEditView(){
+  const x=styOf(S.styEdit), h1=x.id==="h1", P2=x.kind==="p";
+  const back=`<button class="stback" data-sact="back">${ic("chev")}Back</button>`;
+  const gen=sec("General",row("Name",h1?`<div class="field" style="color:var(--muted)">Heading 1 <span class="from">built in</span></div>`:`<div class="field">${x.name}</div>`)
+    +(P2?row("Based on",h1?field("Built-in settings"):field(`${x.base} ▾`))+row("Next style",field(`${h1?"Body":x.id==="steps"?"Steps":"Body"} ▾`)):row("Based on",field("None ▾"))),false,"Style general");
+  const txt=sec("Text",h1?sf("Font","Noto Sans","Heading 1")+sf("Size","17 pt","Heading 1")+sf("Colour",`<span class="sw" style="background:#0b2a6b;width:14px;height:14px"></span>#0B2A6B`)+sf("Weight","Bold","Heading 1")
+      :sf("Font","Noto Serif","Default")+sf("Size","15 pt")+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+sf("Colour",`<span class="sw" style="background:#44546a;width:14px;height:14px"></span>#44546A`)+sf("Highlight","None","Body"),false,"Style text");
+  const par=P2?sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))
+      +(h1?sf("Space before","24 pt")+sf("Space after","10.5 pt","Heading 1"):sf("Space before","6 pt")+sf("Space after","9 pt","Body"))
+      +sf("Line spacing","1.5","Body")+sf("Keep with next",h1?"On":"Off",h1?"Heading 1":"Body"),false,"Style paragraph"):"";
+  const num=P2&&!h1?sec("Numbering",row("List",field(x.list?`<span style="font-family:var(--font-page)">1. 2. 3.</span> Numbered ▾`:"None ▾"))+`<p class="hint">A numbering makes each paragraph of this style a list item; its depth stays the list's.</p>`,!x.list,"Style numbering"):"";
+  const act=sec("Style",`<div class="chips tacts">${h1?`<button class="chip tact" ${tipAttrs("resetstyle")} data-sact="reset-bi" data-sty="h1">${ic("history")}Reset to built-in</button>`:`<button class="chip tact" ${tipAttrs("renstyle")} data-sact="ren" data-sty="${x.id}">${ic("rename")}Rename</button><button class="chip tact" ${tipAttrs("delstyle")} data-sact="del" data-sty="${x.id}">${ic("trash")}Delete</button>`}</div>
+    <p class="hint">${h1?"Heading 1 is built in: the edit lives in this document alone.":"Used by 3 paragraphs."} Each change applies at once to every paragraph of the style, for every collaborator; <span class="kbd">Ctrl+Z</span> takes it back.</p>`,false,"Style actions");
+  return back+gen+txt+par+num+act;
+}
+/* the Styles section, nothing in focus: one row per stored style, an edited built-in among them; a menu of Edit, Rename and Delete */
+function docStyles(){
+  const xs=live().filter(x=>!x.bi||x.ed);
+  const rows=xs.map(x=>{
+    const k="stymenu:"+x.id;
+    const menu=S.pop===k?`<div class="ppop" role="menu" aria-label="${x.name}" style="left:auto;right:0">
+      <button class="it" role="menuitem" data-sact="edit" data-sty="${x.id}">${ic("sliders")}Edit</button>
+      ${x.bi?`<button class="it" role="menuitem" data-sact="reset-bi" data-sty="${x.id}">${ic("history")}Reset to built-in</button>`
+        :`<button class="it" role="menuitem" data-sact="ren" data-sty="${x.id}">${ic("rename")}Rename<span class="kbd" style="margin-left:auto">F2</span></button><button class="it" role="menuitem" data-sact="del" data-sty="${x.id}">${ic("trash")}Delete<span class="kbd" style="margin-left:auto">Del</span></button>`}</div>`:"";
+    const body=S.styRen===x.id?`<input id="styren" value="${x.name}" aria-label="New name of ${x.name}">`:styPv(x,false,`data-sact="edit" data-sty="${x.id}"`);
+    return `<div class="styrow">${body}<button class="icobtn" aria-label="More for ${x.name}" aria-haspopup="menu" data-act="pop" data-pop="${k}" aria-expanded="${S.pop===k}">${ic("chev")}</button>${menu}</div>`;}).join("");
+  return `<div role="listbox" aria-label="Styles of the document">${rows}</div><p class="hint">The styles this document holds. To make one, select text, then New style in the Style section.</p>`;
+}
+function styleAct(a,id){
+  const x=id&&styOf(id);S.pop=null;
+  if(a==="apply"){S.styCur=id;render();flash(`${x.name} applied to the selection.`);return;}
+  if(a==="new"){S.styNew=!S.styNew;S.styNm="Style 1";S.styKind="p";render();const i=document.getElementById("stynm");if(i){i.focus();i.select();}return;}
+  if(a==="kind"){S.styKind=id;render();return;}
+  if(a==="newcancel"){S.styNew=false;render();return;}
+  if(a==="create"){const n=S.styNm.trim();if(!n||live().some(y=>y.name.toLowerCase()===n.toLowerCase())){render();return;}S.styNew=false;render();flash(`${n} created from the selection. Ctrl+Z takes it back.`);return;}
+  if(a==="upd"){render();flash(`${styOf(S.styCur).name} now sets 12 pt after and the red text; the other paragraphs of the style follow.`);return;}
+  if(a==="edit"){S.styEdit=id;S.styNew=false;if(S.dev==="phone")S.phoneSheet="format";else S.panel=true;render();return;}
+  if(a==="back"){S.styEdit=null;render();return;}
+  if(a==="reset"){render();flash("The field comes from the parent again.");return;}
+  if(a==="reset-bi"){S.styEdit=null;render();flash(`${x.name} is back to its built-in settings. Ctrl+Z takes it back.`);return;}
+  if(a==="ren"){S.styEdit=null;S.sel=false;S.caret=false;S.styRen=id;render();const i=document.getElementById("styren");if(i){i.focus();i.select();}return;}
+  if(a==="del"){S.styGone.push(id);S.styEdit=null;if(S.styCur===id)S.styCur="body";render();flash(`${x.name} deleted: 3 paragraphs now take the format of ${x.base||"their built-in"}. Undo (Ctrl+Z)`);return;}
+  if(a==="srcclear"){render();flash(`The ${id} of the selection cleared: it comes from Body again.`);return;}
+}
+
 /* ---------- commands for the palette ----------
    one list per application: the commands its registry table declares, in the order of the table (CHROME-008),
    then the rows of the shell, the same in the three applications */
 const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
-const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste"],
+const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste","newstyle","updstyle","editstyle","renstyle","delstyle","fmtsource"],
  trame:["bold","italic","merge","sort","sortd","filter","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
 const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
@@ -1067,7 +1227,7 @@ function phone(){
   if(S.phoneSheet==="format"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:62%"><div class="grab"></div>
       <div class="sh-head"><b>${headT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${headC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="sh-body">${S.sel?A.selPanel():fmtPanel(A)}</div></div>`;
+      <div class="sh-body">${S.app==="prose"&&S.styEdit?styleEditView():S.sel?A.selPanel():fmtPanel(A)}</div></div>`;
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
       <div class="sh-head"><b>${A.docTitle}</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -1164,7 +1324,7 @@ function render(){
   if(S.palette){const q=document.getElementById("palq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
   save();
 }
-function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();});}
+function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.styEdit=null;S.styNew=false;S.styRen=null;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();});}
 /* keep the open context menu inside the mock: flip left or up like a native menu */
 function placeCtx(){
   if(!S.ctx||S.dev!=="desktop")return;
@@ -1206,6 +1366,17 @@ document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.targe
   if(v==="file")S.menu="file";
   else if(v==="file-export"){if(S.dev==="phone")S.phoneSheet="export";else{S.menu="file";S.sub="export";}}
   render();});
+/* Styles: each state of the styles of Prose; a click in the mock reaches the same states */
+document.getElementById("seg-sty").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
+  Object.assign(S,{app:"prose",menu:null,ctx:null,palette:false,sub:null,phoneSheet:null,pop:null,pageView:false,styEdit:null,styNew:false,styRen:null,styCur:"body",styGone:[]});
+  if(v==="doc"){S.sel=false;S.caret=false;S.sug=false;if(S.dev==="phone")S.phoneSheet="doc";}
+  else{S.sel=true;S.caret=false;S.sug=false;if(S.dev==="phone")S.phoneSheet="format";else S.panel=true;}
+  if(v==="list")S.pop="styles";
+  if(v==="new"){S.styNew=true;S.styNm="Style 1";S.styKind="p";}
+  if(v==="edit")S.styEdit="lead";
+  if(v==="edith1")S.styEdit="h1";
+  if(v==="source"){S.styCur="lead";S.folds["prose:Format source"]=false;}
+  render();});
 document.getElementById("sw-roles").addEventListener("click",()=>{S.roles=!S.roles;S.ctx=null;render();if(S.roles&&S.dev==="desktop"&&S.sel)openCtxAtSelection();});
 
 stage.addEventListener("click",e=>{
@@ -1215,6 +1386,8 @@ stage.addEventListener("click",e=>{
   if(ci){if(!ci.disabled)runCtx(CMD[ci.dataset.ctx].name,!!ci.dataset.clip);return;}
   if(S.ctx){if(!t.closest(".ctxmenu")){S.ctx=null;render();}return;}
   if(t.closest(".palette")&&!t.closest("[data-act]")) return;
+  const sa=t.closest("[data-sact]"); if(sa){if(!sa.disabled)styleAct(sa.dataset.sact,sa.dataset.sty);return;}
+  if(S.styRen&&!t.closest("#styren")){S.styRen=null;render();return;}
   /* a popover of the panel: a choice in it, or a click elsewhere, closes it */
   if(S.pop&&!t.closest('[data-act="pop"]')){if(t.closest(".ppop")&&!t.closest(".ppop button"))return;S.pop=null;render();return;}
   const zb=t.closest("[data-zoom]"); if(zb){S.zoom[S.app]=+zb.dataset.zoom;S.menu=null;render();return;}
@@ -1307,13 +1480,20 @@ stage.addEventListener("pointerdown",e=>{
 });
 ["pointerup","pointerleave","pointercancel","pointermove"].forEach(n=>stage.addEventListener(n,e=>{if(lpTimer&&(n!=="pointermove"||Math.abs(e.movementX)+Math.abs(e.movementY)>4)){clearTimeout(lpTimer);lpTimer=null;}}));
 stage.addEventListener("input",e=>{
+  if(e.target.id==="stynm"){S.styNm=e.target.value;const n=document.getElementById("stynote");const t=S.styNm.trim();
+    if(n)n.innerHTML=t===""?'<span style="color:var(--danger,#c00)">A style needs a name.</span>':live().some(y=>y.name.toLowerCase()===t.toLowerCase())?'<span style="color:var(--danger,#c00)">This document already holds a style of that name.</span>':"Takes the format of the selection. The selection takes the new style.";return;}
   if(e.target.id==="palq"){S.q=e.target.value;S.hl=0;const ul=stage.querySelector(".palette ul");const tmp=document.createElement("div");tmp.innerHTML=paletteHTML();ul.replaceWith(tmp.querySelector("ul"));}
   if(e.target.matches("[data-doc]"))S.docName[S.app]=e.target.textContent;
 });
 document.addEventListener("keydown",e=>{
+  /* the name fields of the styles: Enter commits, as a click on Create does */
+  if(e.key==="Enter"&&e.target.id==="styren"){const n=e.target.value.trim(),old=styOf(S.styRen);if(n&&old)old.name=n;S.styRen=null;render();flash(`Renamed to ${n}: no paragraph is written.`);return;}
+  if(e.key==="Enter"&&e.target.id==="stynm"){e.preventDefault();styleAct("create");return;}
+  /* F2 and Delete on a row of the Styles section */
+  {const r=e.target.closest&&e.target.closest(".styrow .sty[data-sty]");if(r&&(e.key==="F2"||e.key==="Delete")){e.preventDefault();styleAct(e.key==="F2"?"ren":"del",r.dataset.sty);return;}}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();S.palette=!S.palette;S.q="";S.hl=0;S.menu=null;render();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==="."){e.preventDefault();S.panel=!S.panel;render();return;}
-  if(e.key==="Escape"){if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();}return;}
+  if(e.key==="Escape"){if(S.styEdit||S.styNew||S.styRen){S.styEdit=null;S.styNew=false;S.styRen=null;render();return;}if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();}return;}
   /* typing returns to the text: the panel shows Text and Paragraph again */
   if(S.pageView&&!S.palette&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.("input,[contenteditable]")){S.pageView=false;render();return;}
   if(((e.shiftKey&&e.key==="F10")||e.key==="ContextMenu")&&!S.palette&&!e.target.closest?.("[contenteditable],input")){e.preventDefault();openCtxAtSelection();return;}

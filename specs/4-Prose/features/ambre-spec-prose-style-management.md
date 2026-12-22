@@ -1,0 +1,337 @@
+# AMBRE -- FEATURE: MANAGING THE STYLES OF A DOCUMENT
+
+**Type:** Vertical (feature)
+
+> A user makes a style from the text in front of them, edits it, renames it and deletes it. A
+> paragraph that names a style follows it, so one edit restyles every heading of a report. A
+> panel section says which level of the cascade gives each property the user sees.
+
+---
+
+## 1. CONTRACT
+
+The only mandatory read. Stated in user terms: no container, no type, no function. Grammar and
+status values are normative in `ambre-spec-template.md`. The cascade these rules extend is
+`features/ambre-spec-prose-inline-styles.md section 3`.
+
+### 1.1 The state
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-001` | `INV` | A style MUST keep its id when a user renames it: a block and a run name the id, never the name. | this spec section 3 | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-002` | `INV` | A deleted style MUST stay in the document, marked deleted, so an undo and a late peer still find it. | this spec section 3 | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-003` | `INV` | The cascade MUST skip the fields of a deleted style and read on through its parent. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-365`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-004` | `INV` | A block or a run that names a deleted style MUST take its format from the nearest live parent, else from the built-in of its block type. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-366`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-005` | `INV` | The parent of a style MUST be of its kind: a paragraph style or a built-in for a paragraph style, a character style for a character style. | this spec section 3 | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-006` | `INV` | Where several live styles take the place of one built-in, every peer MUST resolve that built-in to the one of least id. | this spec section 3; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-361`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-007` | `INV` | The style of the next paragraph MUST NOT pass from a parent to a style based on it. | this spec section 3, the next paragraph | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-008` | `INV` | A list item with no list kind of its own MUST take the list kind of its paragraph style. | this spec section 3, the list style; `features/ambre-spec-prose-lists.md section 3` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-009` | `INV` | Each gesture of this document MUST be one step of the history: one undo takes all of its writes back. | this spec section 3; `features/ambre-spec-prose-undo.md section 1` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-010` | `OBS` | The style list MUST NOT offer a deleted style. | this spec section 4 | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-011` | `OBS` | Two live styles of one name MUST both show in the style list, the one of greater id with a number after its name. | this spec section 3, two styles of one name | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-012` | `OBS` | The style list MUST draw each name in the face, the size, the weight and the colour of its style. | this spec section 4, the style list | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-013` | `OBS` | The style list MUST offer the built-ins in their order, then the paragraph styles of the document by name, then its character styles by name. | this spec section 4, the style list; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-294`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-014` | `OBS` | Each row of the style list MUST expose its name and its kind to the accessibility tree. | this spec section 4; `features/ambre-spec-prose-accessibility.md section 3` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-015` | `OBS` | Over a caret or a selection, the Style section MUST show the style list, then New style, Update to match and Edit style. | this spec section 4, the panel; `1-Foundations/ambre-spec-shell.md section 2` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-016` | `OBS` | With nothing in focus, the panel MUST show a Styles section after Default styles, one row per live style. | this spec section 4, the panel; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-291`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-017` | `OBS` | The edit view MUST draw a field the style does not set in the faint ink, with the name of the style that gives it. | this spec section 4, the edit view | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-018` | `OBS` | The edit view of an edited built-in MUST offer Reset to built-in where another style offers Delete. | this spec section 4, the edit view | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-019` | `OBS` | The Format source section MUST name, for each property of the text at the caret, the level of the cascade that gives it. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-020` | `OBS` | A property that a parent of the style gives MUST name that parent after the style the block names. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-021` | `OBS` | Over a selection, the Format source section MUST read the first character of the selection. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-022` | `OBS` | Each row of the Format source section MUST expose its property, its value and its level to the accessibility tree. | this spec section 4; `features/ambre-spec-prose-accessibility.md section 3` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-023` | `OBS` | The palette MUST list each command of this document under its name, homed in the context panel. | this spec section 4, the palette; `CHROME-008` | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-024` | `OBS` | On a phone, the format sheet MUST hold the Style section, and the edit view MUST fill the sheet. | this spec section 4, the phone; `features/ambre-spec-prose-toolbar.md` (`PROSE-UI-333`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-025` | `CONC` | A deletion concurrent with an application of the same style MUST leave both peers drawing the block in the format of the parent. | this spec section 2; this spec section 3 | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-026` | `CONC` | Two peers setting one field of one style to two values MUST resolve the same one. | this spec section 2; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-184`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-027` | `CONC` | Two peers editing one built-in for the first time MUST both keep their field. | this spec section 2; this spec section 3, a built-in | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-028` | `CONC` | Two peers that set two parents into a cycle MUST resolve every property of both styles alike. | this spec section 2; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-365`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-029` | `CONC` | A rename concurrent with a deletion of one style MUST leave the style deleted on both peers. | this spec section 2 | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-030` | `CONC` | Two peers creating two styles of one name MUST both keep their style. | this spec section 2; this spec section 3, two styles of one name | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-031` | `IO` | A Word export MUST write no deleted style. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-077` | `IO` | A Word export MUST write a paragraph that names a deleted style under the style it resolves to. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-032` | `IO` | An OpenDocument export MUST write no deleted style. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-078` | `IO` | An OpenDocument export MUST write a paragraph that names a deleted style under the style it resolves to. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-033` | `IO` | A style a user made MUST read back from a Word export with its name, its parent, its next style and its fields. | this spec section 3, the files; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-133`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-034` | `IO` | A style a user made MUST read back from an OpenDocument export with its name, its parent, its next style and its fields. | this spec section 3, the files; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-144`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-035` | `IO` | A paragraph style that carries a numbering MUST read back from a Word export with that numbering. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-036` | `IO` | A paragraph style that carries a numbering MUST read back from an OpenDocument export with that numbering. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-037` | `IO` | An edited built-in MUST read back from an OpenDocument export as a style that takes the place of that built-in. | this spec section 3, the files; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-147`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-038` | `IO` | A Word or an OpenDocument import MUST land the next style that each style of the file names. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-039` | `IO` | A paragraph style of a Word or an OpenDocument file that numbers its paragraphs MUST land as a paragraph style that carries that numbering. | this spec section 3, the files | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.2 Apply a list style
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-040` | `POST` | A paragraph style that carries a numbering MUST make each paragraph of the selection a list item that names it. | this spec section 3, the list style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-041` | `POST` | A style with no numbering MUST make a paragraph of each item of the selection that has no list kind of its own. | this spec section 3, the list style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-042` | `FRAME` | Applying a list style MUST NOT change the text, the marks, or a block outside the selection. | this spec section 3, the list style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.3 Create a style from the selection
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-043` | `POST` | A paragraph style made from a selection MUST carry each property the first block sets over its own style, and no other. | this spec section 3, create from the selection | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-044` | `POST` | The new paragraph style MUST take the style of that first block as its parent. | this spec section 3, create from the selection | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-045` | `POST` | Every block of the selection MUST name the new style, with none of the own settings the style took. | this spec section 3, create from the selection | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-046` | `POST` | A character style made from a range inside one paragraph MUST carry the marks the whole range shares. | this spec section 3, create from the selection | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-047` | `POST` | Every character of that range MUST name the new character style, with none of the marks the style took. | this spec section 3, create from the selection; `features/ambre-spec-prose-import-export.md` (`PROSE-IO-138`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-048` | `POST` | The new style MUST take an id that no other peer can mint. | this spec section 3, the ids | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-049` | `FAIL` | Given an empty name or the name of a live style, the command MUST write nothing and MUST say why beside the name field. | this spec section 3, two styles of one name | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-050` | `FRAME` | Creating a style MUST NOT change the text, an anchor, another style, or a block outside the selection. | this spec section 3, create from the selection | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.4 Edit a property of a style
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-051` | `POST` | An edit MUST write the one field it names into the style. | this spec section 3, edit a style; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-367`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-052` | `POST` | A reset of a field MUST remove it from the style, so the field comes from the parent again. | this spec section 3, edit a style; `ambre-spec-prose-schema.md` (`PROSE-096`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-053` | `POST` | An edit of a built-in MUST write into the live style that takes its place, else into a new one that does. | this spec section 3, a built-in; `ambre-spec-prose-schema.md` (`PROSE-093`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-054` | `POST` | A change of the parent MUST keep each field the style sets itself. | this spec section 3, edit a style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-055` | `FAIL` | Given a value its grammar refuses, a parent that closes a cycle or is of the other kind, or a next style that is no paragraph style, the edit MUST write nothing and say why. | this spec section 3, edit a style; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-022`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-056` | `FRAME` | An edit MUST NOT write a block, a run, or another style. | this spec section 3, edit a style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.5 Update a style to match the selection
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-057` | `POST` | The style of the first block MUST take each property that block sets over it. | this spec section 3, update to match | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-058` | `POST` | Every block of the selection that names the style MUST lose the own settings the style took. | this spec section 3, update to match | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-059` | `FAIL` | Given a first block that sets nothing over its style, the command MUST write nothing, and its control MUST read disabled. | this spec section 3, update to match | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-060` | `FRAME` | Updating a style MUST NOT write a block outside the selection, or another style. | this spec section 3, update to match | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.6 Rename a style
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-061` | `POST` | A rename MUST write the name of the style alone. | this spec section 3, the ids | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-062` | `POST` | F2 on a row of the Styles section MUST open the name of its style in a field. | this spec section 4, the keys | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-063` | `FAIL` | Given a built-in, an empty name or the name of another live style, a rename MUST write nothing and say why. | this spec section 3, a built-in; this spec section 3, two styles of one name | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-064` | `FRAME` | A rename MUST NOT write a block or a run. | this spec section 3, the ids | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.7 Delete a style
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-065` | `POST` | After a deletion, the style MUST read as deleted. | this spec section 3, delete a style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-066` | `POST` | A deletion MUST show a notice that names the style, the count of paragraphs it restyles, and Undo. | this spec section 3, delete a style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-067` | `POST` | An undo of a deletion MUST give the style back to every block and run that named it. | this spec section 3, delete a style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-068` | `POST` | Deleting a style that takes the place of a built-in MUST give back the settings of that built-in. | this spec section 3, a built-in | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-069` | `POST` | The Delete key on a row of the Styles section MUST delete its style. | this spec section 4, the keys | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-070` | `FAIL` | Given a built-in that no stored style takes the place of, a deletion MUST write nothing. | this spec section 3, a built-in | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-071` | `FRAME` | A deletion MUST NOT write a block or a run. | this spec section 3, delete a style | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.8 Press Enter at the end of a styled paragraph
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-072` | `POST` | A split at the end of a paragraph whose style names a next style MUST open a paragraph of that next style. | this spec section 3, the next paragraph; `features/ambre-spec-prose-text-editing.md` (`PROSE-038`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-073` | `POST` | A next style that is deleted MUST open a paragraph of the style of the paragraph it ends. | this spec section 3, the next paragraph | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-074` | `FRAME` | The split MUST NOT change the style of the paragraph it ends. | this spec section 3, the next paragraph | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+### 1.9 Clear one property from the format source
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-STYLE-075` | `POST` | The clear of a direct row MUST remove that one property from every character or block of the selection. | this spec section 3, the format source | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `PROSE-STYLE-076` | `FRAME` | The clear MUST NOT touch another property, a style, or an anchor. | this spec section 3, the format source; `features/ambre-spec-prose-inline-styles.md` (`PROSE-FEAT-182`) | not built | unbuilt -- lands with the `A user manages the styles of a document` Story (`ambre-roadmap.md` V1) | unimplemented |
+
+* **Budget.** The named-styles row of `ambre-spec-budgets.md section 6` bounds the read
+  (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
+* **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
+  leaves the client.
+* **Verification.** 78 `unimplemented`. Every row is unbuilt and lands with its Story.
+
+---
+
+## 2. WHAT EACH USER SEES
+
+Two peers over one report. No row has a test yet: the last column names the row that will hold it.
+
+| Alice does | Bob does | The document holds | Each user sees | Test |
+|---|---|---|---|---|
+| deletes the style Lead | applies Lead to a paragraph at the same moment | Lead, marked deleted; the paragraph names it | the paragraph in the format of Body, the parent of Lead | not built -- `PROSE-STYLE-025` |
+| sets the size of Lead to 14 | sets the size of Lead to 16 | one of the two | one size, the same on both screens | not built -- `PROSE-STYLE-026` |
+| sets the colour of Heading 1 | sets the space before Heading 1 | one style that takes the place of Heading 1, with both fields | every heading of level 1 in the colour, with the space | not built -- `PROSE-STYLE-027` |
+| bases Note on Aside | bases Aside on Note | a cycle of two | the same format for both styles on both screens | not built -- `PROSE-STYLE-028` |
+| renames Lead to Intro | deletes Lead | Lead, renamed and deleted | no Intro and no Lead in the list | not built -- `PROSE-STYLE-029` |
+| creates Summary from a paragraph | creates Summary from another | two styles, each with its own id | Summary and Summary 2 in the list | not built -- `PROSE-STYLE-030` |
+| deletes Lead, then undoes | -- | Lead, live again | each paragraph back in Lead | not built -- `PROSE-STYLE-067` |
+
+---
+
+## 3. MODEL
+
+**Containers.** None of its own. The style store is `styles` of `ambre-spec-prose-schema.md
+section 2`: one map per style, one key per field. This document adds four fields to that map,
+and the schema table names them. They are the deletion marker `gn`, the next style `nx`, and the
+numbering keys `ls` and `lo`. The cascade is `features/ambre-spec-prose-inline-styles.md section 3`.
+
+**The ids.** A style is keyed by an id, and the name is its field `n`. A block names the id in
+`s`, and a run names it in the `cs` mark. A rename then writes one field and no block
+(`PROSE-STYLE-001`). A style a user makes takes a random 128-bit id, written `u:` then 32 hexadecimal
+digits, so two peers never mint one id (`PROSE-STYLE-048`). A Word import keeps the id of the file.
+
+**A built-in.** The nine built-ins are compiled in and never stored (`PROSE-093`). An edit of one
+writes into the live style whose `o` names it. With none, it writes into the key `o:` and the
+built-in name. Two peers editing one built-in for the first time then write into one map
+(`PROSE-STYLE-027`).
+
+Several live styles may still take the place of one built-in after an import. Every peer then
+reads the one of least id, so all peers agree (`PROSE-STYLE-006`). A built-in keeps its
+name: a rename of one is refused. Delete on an edited built-in reads Reset to built-in.
+
+**Two styles of one name.** A create and a rename refuse the name of a live style. Two peers can
+still create one name at the same moment. Both styles stay, and the list numbers the second by id
+order (`PROSE-STYLE-011`). The user then renames one of them.
+
+**Delete a style.** A deletion writes the session's peer id into `gn` and writes no block
+(`PROSE-STYLE-071`). The cascade skips the fields of a deleted style and follows its parent
+(`PROSE-STYLE-003`). A block that names it then reads as its parent, as Word moves the paragraphs of a
+deleted style to its base.
+
+An application that crosses the deletion names the same deleted style
+on both peers. Both then draw the parent, with no rule on arrival order (`PROSE-STYLE-025`). An
+undo removes `gn`, and every paragraph is back in its style (`PROSE-STYLE-067`).
+
+**Create from the selection.** The command reads the first block of the selection:
+
+1. The kind is paragraph for a caret or whole paragraphs, character for a range inside one
+   paragraph. The name field offers a switch between the two.
+2. A paragraph style takes the style of that block as its parent (`PROSE-STYLE-044`).
+3. It takes each paragraph field the block sets itself, and each mark that covers the whole text of
+   the block. A value equal to what the parent resolves is left out (`PROSE-STYLE-043`).
+4. A character style takes the marks the whole range shares, under no parent (`PROSE-STYLE-046`).
+5. One commit writes the style, names it on each block or run of the selection, and removes the own
+   settings the style took (`PROSE-STYLE-045`, `PROSE-STYLE-047`).
+
+**Update to match.** The command takes the own settings of the first block, as step 3 reads them.
+It writes each one into the style that block names, or into its override for a built-in. It then
+removes them from each block of the selection that names that style, in the same commit. Other
+paragraphs of the style follow on the next layout (`PROSE-FEAT-367`).
+
+**Edit a style.** Each control of the edit view writes one field, in one commit, at once. A reset
+removes the key, as `PROSE-096` writes every unset property. A change of parent keeps the own
+fields, as Word and LibreOffice keep them. A parent that would close a cycle is refused. A cycle
+two peers close at the same moment resolves through the bound of `PROSE-FEAT-365` on both.
+
+**The next paragraph.** A paragraph style may name a next style in `nx`. A split at the end of a
+paragraph opens a paragraph of that style; absent, `PROSE-038` and `PROSE-148` decide. The field is
+read on the style alone, never through its parents (`PROSE-STYLE-007`). Word and OpenDocument both store
+it per style, so an inherited value would change on a round trip.
+
+**The list style.** A paragraph style may carry `ls` and `lo`, the list kind and the numbering of
+`features/ambre-spec-prose-lists.md section 3`. Applying it makes each paragraph of the selection a
+list item that names it (`PROSE-STYLE-040`). An item reads its own kind first, then its style
+(`PROSE-STYLE-008`). A style numbers one level: the depth of an item stays the tree's.
+
+**The format source.** A panel section reads the cascade for the first character of the selection
+(`PROSE-STYLE-021`). It shows one row per property: the value, then the level that gives it. The
+levels are direct, the character style, the paragraph style with its parents, the built-in and the
+document default (`PROSE-STYLE-019`). Word's Reveal Formatting pane reads the same point. A direct row
+carries a clear that removes that one property (`PROSE-STYLE-075`).
+
+**The files.** Each field crosses the formats as the table says.
+
+| Field | Word | OpenDocument |
+| :--- | :--- | :--- |
+| the next style | `w:next` | `style:next-style-name` |
+| the parent | `w:basedOn` | `style:parent-style-name` |
+| the numbering | `w:numPr` in the `w:pPr` of the style | `style:list-style-name` |
+| a deleted style | not written; its paragraphs leave under the style they resolve to | the same |
+
+**The commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md
+section 3`). Shapes alone:
+
+```rust
+/// Which style a command names: a stored one, or a built-in that has no override yet.
+pub enum StyleRef { Stored(StyleId), BuiltIn(BuiltInStyle) }
+
+pub enum StyleCommand {
+    CreateFromSelection { name: StyleName, kind: StyleKind },
+    SetStyleField { style: StyleRef, field: StyleField },
+    ResetStyleField { style: StyleRef, key: StyleFieldKey },
+    UpdateStyleToMatch,
+    RenameStyle { style: StyleId, name: StyleName },
+    DeleteStyle { style: StyleId },
+}
+```
+
+**Code:** none yet. The cascade it extends is `crates/ambre-prose/src/logic/document/style.rs`.
+
+---
+
+## 4. SURFACE
+
+Every command lives in the context panel, its one home (`1-Foundations/ambre-spec-shell.md
+section 2`). The palette reaches each of them; the context menu gains none, so `CHROME-214` holds.
+
+**The panel.** Over a caret or a selection, the Paragraph style section becomes Style. It holds
+the style list, then three text actions: New style, Update to match and Edit style
+(`PROSE-STYLE-015`). A folded Format source section closes the panel. With nothing in focus, a
+Styles section follows Default styles. Each row holds a live style, its preview and a menu of
+Edit, Rename and Delete (`PROSE-STYLE-016`).
+
+**The style list.** A dropdown with a preview, rule 2 of the mockup. Each name is drawn in its own
+format, as Word's gallery and LibreOffice's sidebar draw it (`PROSE-STYLE-012`). Built-ins come
+first, in the order of `PROSE-UI-294`, then the paragraph styles, then the character styles
+(`PROSE-STYLE-013`). Each row names its kind for a screen reader (`PROSE-STYLE-014`).
+
+**The edit view.** Edit style replaces the panel body, as Page setup does, with a back arrow in the
+head. It holds four groups:
+
+| Group | Fields |
+| :--- | :--- |
+| General | the name, the parent, the next style (a paragraph style alone) |
+| Text | the face, the size, bold, italic, underline, strike-through, the colour, the highlight |
+| Paragraph | the alignment, the indents, the space before and after, the line spacing, keep with next, keep together |
+| Numbering | none, a bullet or a numbering, from the libraries of the lists row (a paragraph style alone) |
+
+A field the style sets reads in the ink, with a reset beside it. A field it does not set reads in
+the faint ink, with the name of the style that gives it (`PROSE-STYLE-017`).
+
+**The keys.** The style list and the Styles section are lists of `1-Foundations/ambre-spec-shell.md
+section 2`: the arrows move, and Enter applies or opens. F2 renames (`PROSE-STYLE-062`), and Delete
+deletes (`PROSE-STYLE-069`). No chord is new: the palette reaches each command.
+
+**The palette.** New style from selection, Update style to match selection, Edit style, Rename
+style, Delete style and Show the format source, each tagged Context panel (`PROSE-STYLE-023`).
+
+**The phone.** The format sheet holds the Style section. Edit style fills the sheet, with a back
+arrow (`PROSE-STYLE-024`). The Styles section sits in the document sheet.
+
+---
+
+## 5. REJECTED ALTERNATIVES
+
+| Decision | Rejected alternative | Why not |
+| :--- | :--- | :--- |
+| A deletion marks the style | a deletion that writes the parent into every block that names the style | it misses a block a peer styles at the same moment, so the two peers draw two formats. It writes one key per paragraph, and the undo writes them all back |
+| A deletion marks the style | a deletion that leaves the blocks naming a missing style | `PROSE-FEAT-366` then draws the block type, so a deleted Lead drops its paragraphs to Body past the parent the user chose |
+| The id is not the name | the name as the key of the style | a rename then writes every block and run that names the style, and a rename concurrent with an application loses the block |
+| Each field writes at once | a dialog of the style with OK and Cancel, as Word's Modify Style | the dialog holds a second copy of the style while a peer edits it, and its OK writes every field back over the peer's |
+| The next style is not inherited | a next style read through the parents | Word and OpenDocument store it per style, so the inherited value would not survive a round trip |
+| A built-in override has a derived key | a fresh id for each first edit of a built-in | two peers editing Heading 1 at once make two styles, and one of them loses its field |
+| Delete needs no confirmation | a dialog that asks before a deletion | an undo gives everything back, and the notice says what changed |
+| Left out | Word's Automatically update | a direct format rewrites a style that every paragraph shares, for every collaborator, with no gesture |
+| Left out | a multi-level list style, as Word links Heading 1 to 9 to one list | it needs a list definition shared by nine styles, and the tree already gives each item its depth |
+| Left out | linked styles, which are a paragraph and a character style under one name | the import lands the two apart and reports it (`PROSE-IO-141`), so a third kind adds a case and no gesture |
+| Left out | table styles, page styles, a style set and a template that copies styles between documents | each one is a story of its own, and none of them is needed to manage the styles of one document |
+| Left out | a chord per style | the palette reaches each style by name, and a chord per style is a setting with no home in the shell |
+
+---
+
+## 6. NOT BUILT, AND NOT YET RULED
+
+* **Nothing removes a deleted style for good.** A deleted style stays in the store and counts
+  against the named-styles row (`PROSE-162`). No rule says when a pass may remove it.
+* **The tab stops and the borders of a paragraph are not fields of a style.** A style carries the
+  nine paragraph fields alone, so a tab stop stays on the block.
+* **The names of the built-ins are not translated.** No rule says how a built-in name reads in a
+  second language, or how a user name that equals a translated built-in name shows.
+* **Two verified rows name the section Paragraph style.** `PROSE-UI-312` and `PROSE-UI-331` read
+  that head, and the Style section of `PROSE-STYLE-015` renames it. The two rows change with the
+  code of this story.
+* **The heading numbering is not a field of a style.** A heading level numbers itself
+  (`features/ambre-spec-prose-headings.md`), apart from the list style.

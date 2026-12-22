@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6414 rows: 5989 shipped, of which 18 loose. 425 unbuilt.**
+**6492 rows: 5989 shipped, of which 18 loose. 503 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `verified` | 2454 | 625 | 1059 | 1089 | 744 | 5971 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 144 | 60 | 33 | 19 | 169 | 425 |
+| `unimplemented` | 144 | 60 | 33 | 97 | 169 | 503 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -290,6 +290,7 @@
 | `ambre-spec-prose-selection.md` | PROSE-UI-008..009,031..039,070..072,151..171,186..187,233 |
 | `ambre-spec-prose-slash-command.md` | PROSE-UI-058..062,087..095,174..175,193..196 |
 | `ambre-spec-prose-spell-check.md` | PROSE-FEAT-019,041..043,102..112,333..335; PROSE-UI-247..248 |
+| `ambre-spec-prose-style-management.md` | PROSE-STYLE-001..078 |
 | `ambre-spec-prose-table-of-contents.md` | PROSE-FEAT-003,060..062,113..118,291..292; PROSE-UI-082..083,365 |
 | `ambre-spec-prose-tables.md` | PROSE-009,040,156,159; PROSE-FEAT-017,044..051,227..256,293..294,369; PROSE-UI-147,179..181,411 |
 | `ambre-spec-prose-tabs.md` | PROSE-FEAT-340..357; PROSE-UI-367..374 |
