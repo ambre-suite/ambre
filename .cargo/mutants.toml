@@ -57,7 +57,7 @@ exclude_re = [
     "replace > with >= in ChannelState::relayed_amendments",
     # Equivalent: each mutant also writes a counter equal to the one held,
     # which changes no version vector.
-    "replace > with >= in ChannelState::relocate_locked",
+    "replace > with >= in kept_before",
     # Equivalent: with a successor on its way, `await_successor` refuses the
     # retry too, and the failure that ends it resets the stamp the mutant
     # writes. No retry is pending while a segment is closing.
@@ -124,6 +124,10 @@ exclude_re = [
     # Equivalent on the host: with no relay the rename only logs. The request
     # leaves from the browser path alone.
     'replace SyncState::handle_name_channel with \(\)',
+    # Host-unreachable: with no relay the search of the settings document
+    # returns at once, and with one its body is a task of the browser path.
+    # Host tests drive `settings_document_via` over a scripted transport.
+    'replace SyncState::find_settings_document with \(\)',
     # Equivalent on the host: with no relay each of these only logs. The
     # read cursors, the activity and the space listing leave from the
     # browser path alone, and the browser tier holds them.
@@ -199,6 +203,13 @@ exclude_re = [
     # Equivalent: a JSON object key is always a string, so `serde_json` hands
     # each field name to `visit_str` and never asks what the visitor expects.
     'for NameInto<.*>::expecting -> ',
+    # Host-unreachable: the codecs of the browser and its canvas exist in no
+    # host build. `tests/avatar_encoding.rs` drives them on the wasm tier
+    # (`PROFILE-012`).
+    'avatar_picture\.rs:.*replace (encode_avatar|scaled|jpeg) -> ',
+    # Host-unreachable: the body is one `spawn_local` task over `Fetch`. Host
+    # tests drive each request over a scripted transport, and `answer_avatar`.
+    'replace SyncState::handle_avatar with \(\)',
     # Host-unreachable: the vault over IndexedDB and WebCrypto is compiled for
     # wasm32 alone, so a host build never holds its mutants. Host tests drive
     # the memory vault in its place.

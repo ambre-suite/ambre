@@ -220,7 +220,7 @@ fn a_socket_open_reads_the_requests_again() {
         from_name: name("Alice"),
         peers: Vec::new(),
     };
-    state.direct_requests_listed((None, ambre_core::Seq::nth(1)), Ok(vec![alice.clone()]));
+    state.direct_requests_listed((None, ambre_core::Seq::nth(1)), Ok(Vec::new()));
     state.direct_requests_listed((None, latest), Ok(vec![alice.clone()]));
     let answered: Vec<_> = rx
         .try_iter()
@@ -233,4 +233,30 @@ fn a_socket_open_reads_the_requests_again() {
         })
         .collect();
     assert_eq!(answered, [vec![alice]]);
+}
+
+/// With no relay, an answer to a request reaches no one. Logic hears that it
+/// failed, so the row the view held is settled.
+#[test]
+fn an_answer_with_no_relay_settles_as_failed() {
+    let (state, rx) = bare_state();
+    let channel_id = Id::<Channel>::mint();
+    for answer in [DirectAnswer::Accept, DirectAnswer::Decline] {
+        state.handle_answer_direct_request(ambre_core::Seq::nth(3), channel_id, answer);
+        let heard: Vec<_> = rx.try_iter().collect();
+        assert!(
+            matches!(
+                heard.as_slice(),
+                [LogicEvent::Rest {
+                    id: Some(id),
+                    evt: RestEvent::DirectRequestAnswered {
+                        channel_id: of,
+                        answer: given,
+                        outcome: AnswerOutcome::Failed,
+                    },
+                }] if *id == ambre_core::Seq::nth(3) && *of == channel_id && *given == answer
+            ),
+            "{heard:?}"
+        );
+    }
 }

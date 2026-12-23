@@ -447,6 +447,15 @@ debug = false
 [profile.test.package.ambre-sfu]
 opt-level = 3
 
+# The generic code of the RustCrypto crates compiles into `ambre-crypto`, so at
+# level 0 each signature and each key exchange of a test ran unoptimized. The
+# long call of `CALL-147` took 44 s of the 46 s of the Sync suite, and each
+# mutant of the nightly pays that suite once. At level 3 it takes 10 s, and a
+# change of the crate still builds in 1 s (measured 2026-12-23 on 4 cores).
+# The overflow checks and the debug assertions stay on.
+[profile.test.package.ambre-crypto]
+opt-level = 3
+
 [profile.release]
 opt-level = 3
 lto = true

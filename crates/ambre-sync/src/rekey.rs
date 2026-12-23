@@ -546,6 +546,28 @@ mod tests {
         );
     }
 
+    /// `SYNC-159`: the storage cap refuses delta 3 while delta 1 waits for its
+    /// resend. Delta 1 stays in the log, so its timer still sends it again. A cap
+    /// that refuses the waiting delta itself takes it out, and its timer is stale.
+    #[test]
+    fn a_capped_delta_leaves_the_resend_of_an_earlier_one_armed() {
+        let mut r = three_sent();
+        r.failed(&sig(1), Seq::nth(1));
+        assert_eq!(
+            r.delta_capped(&sig(3)),
+            Some((Seq::<DeltaAuthor>::new(3), vec![body(3)]))
+        );
+        assert_eq!(
+            r.resend_failed(Seq::nth(1)),
+            Some((sig(1), Seq::<DeltaAuthor>::new(1), vec![body(1), body(2)]))
+        );
+
+        let mut r = three_sent();
+        r.failed(&sig(2), Seq::nth(1));
+        assert!(r.delta_capped(&sig(2)).is_some());
+        assert_eq!(r.resend_failed(Seq::nth(1)), None);
+    }
+
     /// A refusal of a key older than the current one resends at once: someone
     /// else already paid (`SYNC-129`).
     #[test]

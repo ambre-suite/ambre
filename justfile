@@ -579,10 +579,15 @@ ci-cache *args:
 # each shard on its own runner. A surviving mutant exits non-zero, and its diff
 # lands under `mutants.out/`. `flags` go to cargo-mutants as written: CI passes
 # `--in-place`, which builds in the restored `target/` rather than in a copy.
+# `round-robin` deals the mutants out one by one, so each shard holds its part of
+# each crate: consecutive slices left the shards of `ambre-sync` past 90 min
+# while the first two took 33 min. Both recipes build incrementally, which
+# `rust-cache` turns off for the whole job: a mutant of `ambre-sync` then builds
+# in 3 s, not in 13 s (measured 2026-12-23 on 4 cores).
 
 # mutation testing: the mutants of the configured scope, one shard of them.
 mutants shard="0/1" *flags:
-    cargo mutants --shard {{shard}} --no-shuffle {{flags}}
+    CARGO_INCREMENTAL=1 cargo mutants --shard {{shard}} --sharding round-robin --no-shuffle {{flags}}
 
 # The mutants of the lines this branch changes against `base` alone. The CI
 # `mutants-diff` job runs it on a pull request and blocks on a survivor.
@@ -590,7 +595,7 @@ mutants shard="0/1" *flags:
 # mutation testing: the mutants of the lines changed since `base`.
 mutants-diff base="origin/main" *flags:
     git diff {{base}}...HEAD > mutants.diff
-    cargo mutants --in-diff mutants.diff {{flags}}
+    CARGO_INCREMENTAL=1 cargo mutants --in-diff mutants.diff {{flags}}
 
 # A spec states what and why; the source states how (`ambre-spec-template.md §0`).
 # Shapes are the contract and stay -- `struct`, `enum`, trait and public

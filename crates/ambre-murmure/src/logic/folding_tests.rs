@@ -12,7 +12,7 @@ use ambre_core::id::{Channel, Document, Id, Lease, Message, Segment, User};
 use ambre_core::{DeltaBytes, Payload, PeerEntryBytes, Relay, Seq, SnapshotBytes};
 use loro::{Container, ExportMode, LoroDoc, ValueOrContainer};
 
-use crate::logic::document::schema::{MessageKey, Root};
+use crate::logic::document::schema::{MessageKey, Root, SegmentKey};
 use crate::logic::error::MurmureError;
 use crate::logic::session::next_peer;
 use crate::{ChangeTarget, ChannelState, ChannelType, FINALIZE_RETRY, FOLD_DELAY, Replay, Signer};
@@ -700,6 +700,45 @@ fn a_fold_mark_no_loaded_segment_proves_opens_the_amendments() {
     assert_eq!(stale.amendments_to_open(), [amendments]);
 }
 
+/// Each segment whose mark no loaded segment proves asks for its own
+/// amendments, in list order.
+#[test]
+fn each_fold_mark_with_no_proof_opens_its_own_amendments() {
+    let amended = amended();
+    let copy = amended.loading();
+    let meta = LoroDoc::new();
+    let bytes = copy.snapshot(copy.meta_id().document_id()).expect("meta");
+    meta.import(bytes.as_bytes()).expect("a snapshot");
+    let mut marked = Vec::new();
+    crate::logic::document::schema::root_list(&meta, Root::Segments).for_each(|item| {
+        let entry = crate::logic::document::schema::fields_of::<SegmentKey>(item).expect("entry");
+        let id = Id::<Document>::mint();
+        entry
+            .insert(SegmentKey::Amendments, id.to_string())
+            .expect("named");
+        entry
+            .insert(SegmentKey::Folded, id.to_string())
+            .expect("marked");
+        marked.push(id);
+    });
+    assert_eq!(marked.len(), 2, "the final segment and the active one");
+    meta.commit();
+    let bytes = meta.export(ExportMode::Snapshot).expect("export");
+    let active = copy.active_id();
+    let held = copy.snapshot(active.document_id()).expect("active");
+    let mut stale = ChannelState::open(
+        copy.channel_id(),
+        copy.meta_id(),
+        &Payload::new(bytes),
+        &HashMap::from([(active, held)]),
+    )
+    .expect("open");
+    stale
+        .load_older(amended.segment, &amended.sealed)
+        .expect("the final snapshot loads");
+    assert_eq!(stale.amendments_to_open(), marked);
+}
+
 /// Amendments `meta` marks folded while they still arrive are dropped
 /// unopened.
 #[test]
@@ -828,6 +867,11 @@ fn a_removal_reads_the_thread_the_amendments_of_a_segment_record() {
     );
     let segment = a.segment.document_id();
     let amendments = a.alice.snapshot(a.amendments).expect("amendments");
+
+    let crate::SweepStep::Done(swept) = a.alice.sweep_step() else {
+        panic!("the segment and its amendments are read where they are held");
+    };
+    assert_eq!(swept.threads, [thread]);
 
     let mut bob = peer_of(&a.alice);
     assert!(!bob.holds(segment));
