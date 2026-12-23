@@ -67,13 +67,13 @@ impl ProseUiState {
             .map(|run| run.data())
     }
 
-    /// The text a block shows, the draft laid over the layout in force.
+    /// The text a block shows, the draft laid over the layout in force. A
+    /// block in a table cell reads as any other (`PROSE-UI-491`).
     pub(crate) fn shown_text(&self, block: BlockId) -> Option<String> {
         if let Some(run) = self.provisional_run(block) {
             return Some(run.data().text().to_owned());
         }
-        let laid = self.shaped.blocks.get(&tree_id(block))?.data();
-        Some(self.draft.text_of(block, laid.text()))
+        Some(self.draft.text_of(block, self.run_of(block)?.text()))
     }
 
     /// The first and the last text block of the document, the last with its
@@ -520,6 +520,62 @@ impl ProseUiState {
             Some(span) => self.reveal_span(span),
             None => self.reveal_block(hit.block_id),
         }
+    }
+
+    /// Where the caret of the deleted block `gone` goes, among the blocks
+    /// `removed` with it (`PROSE-UI-178`). The flow holds no block of a cell,
+    /// so the caret goes beside the deleted block the flow holds. It goes
+    /// beside the table when the table stays.
+    pub(crate) fn beside_deleted(
+        &self,
+        gone: BlockId,
+        removed: &[BlockId],
+    ) -> Option<CursorPosition> {
+        std::iter::once(&gone)
+            .chain(removed)
+            .find_map(|block| self.nearest_confirmed(*block))
+            .or_else(|| {
+                let (table, _, _) = self.shaped.cell_at(&tree_id(gone))?;
+                self.nearest_confirmed(block_id(table))
+            })
+    }
+
+    /// The confirmed position nearest a deleted block. It is the end of the
+    /// text block before it, else the start of the one after it.
+    fn nearest_confirmed(&self, gone: BlockId) -> Option<CursorPosition> {
+        let index = self.flow_index(&crate::logic::outcome::tree_id(gone))?;
+        let text = |(_, block): (
+            Pos<crate::logic::layout::run::Flow>,
+            &crate::logic::layout::place::BlockLayout,
+        )| {
+            self.shaped.blocks.get(&block.block_id).map(|run| {
+                let len = run.data().len();
+                (
+                    crate::logic::outcome::block_id(block.block_id),
+                    len.as_end().as_axis::<DocChar>(),
+                )
+            })
+        };
+        let before = self
+            .shaped
+            .window_blocks()
+            .rev()
+            .filter(|(at, _)| *at < index)
+            .find_map(text);
+        let place = match before {
+            Some(found) => Some(found),
+            None => self
+                .shaped
+                .window_blocks()
+                .filter(|(at, _)| *at > index)
+                .find_map(text)
+                .map(|(block, _)| (block, Pos::<DocChar>::ZERO)),
+        };
+        place.map(|(block_id, offset)| CursorPosition {
+            block_id,
+            offset,
+            anchor: None,
+        })
     }
 
     /// Scroll the least that brings a span of the column into the window.

@@ -200,7 +200,14 @@ impl ProseState {
                 return Self::err_write(WriteError::Refused(RefusalCause::TreeRefusedBlock));
             }
         }
-        self.commit_with(Vec::new())
+        // The paragraph the caret stood in is gone: the caret goes to the
+        // first cell emptied, where the author types next (`PROSE-UI-178`).
+        let first = selection
+            .rect
+            .cells()
+            .find_map(|at| selection.grid.cell(at));
+        let entered = first.map(|cell| Self::entered(&tree, cell));
+        self.commit_with(entered.into_iter().collect())
     }
 }
 
