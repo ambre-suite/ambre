@@ -55,6 +55,7 @@ fn shown_direct() -> (Owner, MurmureRelay, Id<Channel>) {
         channels: vec![MemberChannel {
             channel_id: direct,
             place: ChannelPlace::Direct,
+            members: None,
         }],
         spaces: Vec::new(),
         names: Vec::new(),
@@ -86,6 +87,7 @@ fn a_channel_lost_while_open_leaves_the_sidebar_and_the_pane() {
         channels: vec![MemberChannel {
             channel_id: direct,
             place: ChannelPlace::Direct,
+            members: None,
         }],
         spaces: Vec::new(),
         names: Vec::new(),
@@ -310,6 +312,7 @@ fn a_space_that_cannot_open_is_told_and_opens_anew() {
         channels: vec![MemberChannel {
             channel_id: Id::<Channel>::mint(),
             place: ChannelPlace::Public(space),
+            members: None,
         }],
         spaces: Vec::new(),
         names: Vec::new(),
@@ -395,7 +398,11 @@ fn three_named() -> (Owner, MurmureRelay, [Id<Channel>; 3]) {
         Id::<Channel>::mint(),
     ];
     let [budget, zeta, direct] = ids;
-    let member = |channel_id, place| MemberChannel { channel_id, place };
+    let member = |channel_id, place| MemberChannel {
+        channel_id,
+        place,
+        members: None,
+    };
     let name = |channel_id, name: &str| ChannelName {
         channel_id,
         name: ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
@@ -491,6 +498,7 @@ fn a_space_with(
         channels: vec![MemberChannel {
             channel_id: general,
             place: ChannelPlace::Public(space),
+            members: None,
         }],
         spaces: vec![space],
         names: Vec::new(),
@@ -643,6 +651,7 @@ fn choosing_a_member_fetches_their_key_then_shows_the_direct_message() {
         channels: vec![MemberChannel {
             channel_id: direct,
             place: ChannelPlace::Direct,
+            members: None,
         }],
         spaces: Vec::new(),
         names: Vec::new(),
@@ -671,7 +680,11 @@ fn an_invite_fetches_the_key_for_the_shown_channel_and_is_taken_once() {
         Id::<Channel>::mint(),
         Id::<User>::mint(),
     );
-    let member = |channel_id, place| MemberChannel { channel_id, place };
+    let member = |channel_id, place| MemberChannel {
+        channel_id,
+        place,
+        members: None,
+    };
     relay.absorb(&Event::MemberChannels {
         channels: vec![
             member(general, ChannelPlace::Public(space)),
@@ -744,6 +757,7 @@ fn the_invite_control_offers_no_member_of_the_channel() {
         channels: vec![MemberChannel {
             channel_id: board,
             place: ChannelPlace::Private(space),
+            members: None,
         }],
         spaces: vec![space],
         names: Vec::new(),
@@ -787,6 +801,7 @@ fn the_invite_control_offers_no_member_of_the_channel() {
         channels: vec![MemberChannel {
             channel_id: board,
             place: ChannelPlace::Private(space),
+            members: None,
         }],
         spaces: vec![space],
         names: Vec::new(),
@@ -1542,10 +1557,12 @@ fn a_notice_asks_nothing_of_another_channel() {
             MemberChannel {
                 channel_id: general,
                 place: ChannelPlace::Public(Id::<Space>::mint()),
+                members: None,
             },
             MemberChannel {
                 channel_id: other,
                 place: ChannelPlace::Direct,
+                members: None,
             },
         ],
         spaces: Vec::new(),
@@ -1576,10 +1593,12 @@ fn a_mention_or_a_direct_message_notifies_and_a_plain_message_does_not() {
             MemberChannel {
                 channel_id: general,
                 place: ChannelPlace::Public(Id::<Space>::mint()),
+                members: None,
             },
             MemberChannel {
                 channel_id: direct,
                 place: ChannelPlace::Direct,
+                members: None,
             },
         ],
         spaces: Vec::new(),

@@ -827,6 +827,7 @@ fn member_spaces(spaces: Vec<Id<Space>>, public: &[(Id<Channel>, Id<Space>)]) ->
             .map(|(channel_id, space_id)| ambre_bus::MemberChannel {
                 channel_id: *channel_id,
                 place: ambre_bus::ChannelPlace::Public(*space_id),
+                members: None,
             })
             .collect(),
         spaces,
@@ -2175,10 +2176,12 @@ fn a_catalogue_entry_of_another_space_opens_nothing() {
             ambre_bus::MemberChannel {
                 channel_id: direct.channel_id(),
                 place: ambre_bus::ChannelPlace::Direct,
+                members: None,
             },
             ambre_bus::MemberChannel {
                 channel_id: public.channel_id(),
                 place: ambre_bus::ChannelPlace::Public(home),
+                members: None,
             },
         ],
         spaces: vec![theirs, home],

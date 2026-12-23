@@ -195,6 +195,9 @@ pub struct MemberChannelRow {
     /// The highest sequence number the register holds for `meta`. The
     /// ephemeral store may hold a higher one not yet flushed.
     pub meta_durable_last: ambre_core::Seq<ambre_core::Relay>,
+    /// The members of the channel, counted as a push counts them: the rows
+    /// of its `meta` past their invitation (`SRV-452`, `PUSH-001`).
+    pub members: ambre_core::Count<ambre_core::Members>,
 }
 
 /// Every channel whose `meta` holds a row of `user`, by identifier
@@ -216,7 +219,9 @@ pub async fn list_member_channels(
                        WHERE u.document_id = d.document_id), 0), \
              COALESCE((SELECT MAX(s.covered_seq) FROM snapshots s \
                        WHERE s.document_id = d.document_id), 0) \
-         ) AS meta_durable_last \
+         ) AS meta_durable_last, \
+         (SELECT count(*) FROM document_members cm \
+          WHERE cm.document_id = d.document_id AND NOT cm.pending) AS members \
          FROM channels c \
          JOIN channel_documents d ON d.channel_id = c.id AND d.kind = 'meta' \
          JOIN documents doc ON doc.id = d.document_id \
@@ -247,6 +252,10 @@ pub async fn list_member_channels(
                 )?,
                 peers: decode_display_names(r.try_get("peers")?)?,
                 meta_durable_last: decode_seq(r.try_get("meta_durable_last")?)?,
+                members: ambre_core::Count::<ambre_core::Members>::try_from(
+                    r.try_get::<i64, _>("members")?,
+                )
+                .map_err(|e| sqlx::Error::Decode(Box::new(e)))?,
             })
         })
         .collect()

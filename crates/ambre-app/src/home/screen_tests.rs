@@ -1255,6 +1255,7 @@ fn one_space() -> (Id<Space>, Id<Channel>, ambre_murmure::message::UiEvent) {
         channels: vec![MemberChannel {
             channel_id: channel,
             place: ChannelPlace::Public(space),
+            members: None,
         }],
         spaces: vec![space, Id::<Space>::mint()],
         names: Vec::new(),

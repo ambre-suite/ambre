@@ -109,6 +109,10 @@ pub struct MemberChannelJson {
     /// key of the channel, so a page learns of a call that started before it watched.
     #[serde(with = "ambre_core::serde_id::text::option")]
     pub call: Option<Id<id::Call>>,
+    /// The members of the channel, from which a client reads the level of a
+    /// channel its user never set (`SRV-452`, `PUSH-001`). The relay answers
+    /// what it routes by already, and learns nothing.
+    pub member_count: ambre_core::Count<ambre_core::Members>,
 }
 
 /// The channels of the caller.
@@ -154,6 +158,7 @@ pub async fn list_member_channels(
                 peers: row.peers,
                 meta_last: last,
                 call,
+                member_count: row.members,
             }
         })
         .collect();
