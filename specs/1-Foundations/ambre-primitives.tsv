@@ -1849,6 +1849,7 @@ ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiSta
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
+ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | outlives_its_document() | ret | bool	generic	whether the view takes an event after it left the document the event names
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Leaf::Code.text | field | String	free-text	the text of a fenced or indented code block in the imported Markdown
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.bold | field | u32	local	how many strong spans the private reader is inside, its name says which
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.image | field | u32	local	how many images the private reader is inside, its name says which

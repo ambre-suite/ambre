@@ -192,8 +192,7 @@ impl ProseView {
                     UiEvent::Viewport { document_id, event }
                     | UiEvent::Presence { document_id, event },
                 ) if document_id == self.document_id
-                    // A copy outlives its document (`UI-THREAD-086`).
-                    || matches!(event, ProseEvent::Clipboard { .. }) =>
+                    || ambre_prose::ui::input::outlives_its_document(&event) =>
                 {
                     let answer = if ambre_prose::ui::probe::lays_out(&event) {
                         Answer::Layout

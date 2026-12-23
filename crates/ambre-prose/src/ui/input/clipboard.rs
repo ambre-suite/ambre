@@ -4,12 +4,20 @@
 
 use super::ProseInput;
 use crate::logic::layout::run::Affinity;
-use crate::message::{CursorPosition, ProseCommand};
+use crate::message::{CursorPosition, ProseCommand, ProseEvent};
 use crate::ui::state::{ProseUiState, SendResult};
 use ambre_bus::PasteSource;
 use ambre_commands::ClipboardWrite;
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
+
+/// Whether the view takes `event` after it left the document the event names.
+/// The answer to a copy is one: the user copied it from that document to paste
+/// it anywhere (`UI-THREAD-086`).
+#[must_use]
+pub fn outlives_its_document(event: &ProseEvent) -> bool {
+    matches!(event, ProseEvent::Clipboard { .. })
+}
 
 impl ProseUiState {
     /// This state, holding the copies of `old`, the one under way too. A copy
