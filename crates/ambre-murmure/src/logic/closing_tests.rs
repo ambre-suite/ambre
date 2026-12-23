@@ -612,6 +612,60 @@ fn move_refused_message(reversed: bool) {
     assert_eq!(written.reactions[0].users, [bob_user]);
 }
 
+/// `MURMURE-868`: the storage cap refuses three deltas of the active segment.
+/// The refused message comes back to its author, and the edit and the delete of
+/// older messages come back as replays. The segment holds what the relay holds,
+/// and the next send travels from there.
+#[test]
+fn a_send_the_storage_cap_refuses_comes_back_to_its_author() {
+    let mut alice = channel(9);
+    let author = Id::<User>::mint();
+    for text in ["one", "two", "three"] {
+        alice.send(&draft(text), author, NOW).expect("send");
+    }
+    let mut bob = peer_of(&alice);
+    let segment = alice.active_id();
+    let document = segment.document_id();
+    let relayed = alice.messages(segment).expect("held");
+    let ids: Vec<_> = relayed.iter().map(|m| m.id).collect();
+    let edited = alice
+        .edit(segment, ids[0], &draft("uno"), author)
+        .expect("edit")
+        .expect("a change");
+    let deleted = alice.delete(segment, ids[1], author).expect("delete");
+    let refused = alice.send(&draft("four"), author, NOW).expect("send");
+
+    let elsewhere = alice.retract_capped(alice.meta_id().document_id(), &[]);
+    assert!(
+        matches!(elsewhere, Ok(None)),
+        "a document that is no active segment stays with the Sync worker"
+    );
+    let retracted = alice
+        .retract_capped(document, &[edited.delta, deleted.delta, refused.delta])
+        .expect("retract")
+        .expect("the active segment");
+    assert_eq!(retracted.segment, segment);
+    let taken: Vec<&str> = retracted.taken.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(taken, ["four"], "the relay holds each other message");
+    let replays: Vec<_> = retracted
+        .replay
+        .iter()
+        .map(|r| (r.message, r.draft.as_ref().map(|d| d.text.as_str())))
+        .collect();
+    assert_eq!(replays, [(ids[0], Some("uno")), (ids[1], None)]);
+    assert_eq!(alice.messages(segment).expect("held"), relayed);
+
+    let signer = Signer {
+        nonce: crate::logic::delta::TEST_NONCE,
+        peer: alice.peer(document).expect("a session"),
+        user: Some(author),
+    };
+    let next = alice.send(&draft("five"), author, NOW).expect("send");
+    bob.apply_signed(document, Seq::<Relay>::new(1), &next.delta, signer)
+        .expect("the relay lacks no operation before it");
+    assert_eq!(bob.messages(segment), alice.messages(segment));
+}
+
 /// A refusal that created no message moves nothing, and the active segment
 /// is never rewound.
 #[test]

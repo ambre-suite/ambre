@@ -118,3 +118,28 @@ async fn a_fetch_reads_the_served_picture_or_none() {
         ambre_protocol::AVATAR_CAP
     );
 }
+
+/// Each avatar request answers its caller under its own id. One that held
+/// answers its event, and one that did not answers its failure.
+#[test]
+fn an_avatar_request_answers_its_caller_either_way() {
+    let (sink, rx) = LogicSink::channel();
+    let (held, failed) = (Seq::nth(1), Seq::nth(2));
+    let set = Ok(RestEvent::AvatarSet { avatar: None });
+    answer_avatar(&sink, held, ApiRequest::SetAvatar, set);
+    let refused = Err(HttpError::Local(
+        ambre_core::LocalFailure::PictureUnreadable,
+    ));
+    answer_avatar(&sink, failed, ApiRequest::SetAvatar, refused);
+    let heard: Vec<_> = rx.try_iter().collect();
+    assert!(
+        matches!(
+            heard.as_slice(),
+            [
+                LogicEvent::Rest { id: Some(first), evt: RestEvent::AvatarSet { avatar: None } },
+                LogicEvent::ApiError { id: Some(second), request: ApiRequest::SetAvatar, .. },
+            ] if *first == held && *second == failed
+        ),
+        "{heard:?}"
+    );
+}

@@ -211,7 +211,18 @@ mod tests {
 
     /// The seat of `person` under `sender`, its join signed for `call` in `channel`.
     fn seat_in(person: &Person, call: Id<Call>, channel: Id<Channel>, sender: u64) -> Seated {
-        let (pq, keys) = person.account();
+        seat_under(person, person, call, channel, sender)
+    }
+
+    /// [`seat_in`], under the account keys of `account`.
+    fn seat_under(
+        person: &Person,
+        account: &Person,
+        call: Id<Call>,
+        channel: Id<Channel>,
+        sender: u64,
+    ) -> Seated {
+        let (pq, keys) = account.account();
         let claim = JoinClaim {
             call,
             channel,
@@ -289,6 +300,18 @@ mod tests {
             assert_eq!(members, CallMembers::Live(Vec::new()));
             assert_eq!(unknown, Unknown::None);
         }
+    }
+
+    /// `CALL-169`: the identity of a member is no proof alone. A join that names other
+    /// account keys than the log holds names no one, and the log is read again.
+    #[test]
+    fn a_join_that_names_other_account_keys_than_the_log_names_no_one() {
+        let (owner, bob, mallory) = (Person::new(1), Person::new(3), Person::new(4));
+        let log = log_of(&owner, &[&bob]);
+        let roster = CallRoster::Live(vec![seat_under(&bob, &mallory, CALL, CHANNEL, 0)]);
+        let (members, unknown) = members_in(CALL, CHANNEL, &roster, &log);
+        assert_eq!(members, CallMembers::Live(Vec::new()));
+        assert_eq!(unknown, Unknown::Some);
     }
 
     /// A log that names every member of a roster stays: the next roster reads against it

@@ -310,6 +310,29 @@ fn the_root_reads_its_latest_repliers_and_the_time_of_the_last_reply() {
     assert_eq!(head.last_reply, Some(Instant::<Authored>::new(30)));
 }
 
+/// The root names its four latest repliers at most, the newest first.
+#[test]
+fn the_root_names_four_repliers_at_most() {
+    let mut state = channel_with(&["root"], Id::<User>::mint());
+    let root = message_at(&state, 0).id;
+    threaded(&mut state, root);
+    let authors: Vec<Id<User>> = (0..5).map(|_| Id::<User>::mint()).collect();
+    for &author in &authors {
+        state
+            .reply(
+                root,
+                &draft("reply"),
+                author,
+                NOW,
+                crate::message::ReplyEcho::ThreadOnly,
+            )
+            .expect("reply");
+    }
+    let head = message_at(&state, 0).thread.expect("a head");
+    let latest: Vec<Id<User>> = authors.iter().rev().take(4).copied().collect();
+    assert_eq!(head.repliers, latest);
+}
+
 // --- MURMURE-107, MURMURE-110 ---
 
 /// The link sets the absent `thread` field of the root, and the delta
