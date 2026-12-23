@@ -106,9 +106,9 @@ impl ToileState {
     /// Build the culled, z-ordered `DisplayViewport` for the current viewport.
     pub(super) fn derive_viewport(&self) -> DisplayViewport {
         let mut view = self.derive_viewport_at(self.viewport);
-        // The badges are the live board's alone: a page of an export derives
-        // its camera through `derive_viewport_at` and draws none, so it never
-        // reads the deck (`TOILE-IO-099`).
+        // The badges belong to the live board alone. A page of an export
+        // derives its camera through `derive_viewport_at` and draws none, so
+        // it never reads the deck (`TOILE-IO-099`).
         view.slides = self.slide_numbers(&view.nodes);
         view
     }
