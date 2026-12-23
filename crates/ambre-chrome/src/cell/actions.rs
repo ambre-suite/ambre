@@ -1,15 +1,15 @@
 //! The fill, the merge split button and the groups of the rows and columns
-//! section, as Prose and Trame share them (`CHROME-651`, `CHROME-643`).
+//! section, as both applications share them (`CHROME-651`, `CHROME-643`).
 //!
 //! Each takes the commands of its application from that application's
 //! registry, so a tooltip reads the title and the shortcut it declares. None
-//! names Prose or Trame (`CHROME-635`).
+//! names an application (`CHROME-635`).
 
 use ambre_commands::{Command, Property, Reach, Reading, TitleWords};
 use ambre_core::{Commands, Rgb, StaticKey};
 use leptos::prelude::*;
 
-use super::model::CellEdit;
+use super::model::{CellEdit, MergeGesture};
 use crate::{
     ActionButton, ActionFace, ActionGroup, Availability, ColourFace, ColourField, CommandTip,
     IconButton, IconOf, Openness, Show,
@@ -41,17 +41,19 @@ pub fn CellFill(
 }
 
 /// The merge: a split button of its icon (`CHROME-324`, `CHROME-413`). A
-/// press on the icon runs `main`. The arrow opens `options`, in text with
-/// their icons (`CHROME-419`), and moves the focus into them
-/// (`CHROME-027`). `availability` turns both halves off together
-/// (`CHROME-478`).
+/// press on the icon hands [`MergeGesture::Merge`]. The arrow opens
+/// `options`, in text with their icons (`CHROME-419`), and moves the focus
+/// into them (`CHROME-027`). Each option hands its gesture, so the
+/// application turns one neutral edit into one command (`CHROME-648`). The
+/// commands give the faces alone. `availability` turns both halves off
+/// together (`CHROME-478`).
 #[component]
 pub fn MergeSplit(
     main: &'static Command,
-    options: Vec<&'static Command>,
+    options: Vec<(&'static Command, MergeGesture)>,
     icon_of: IconOf,
     #[prop(into)] availability: Signal<Availability>,
-    on_command: Callback<StaticKey<Commands>>,
+    on_edit: Callback<CellEdit>,
 ) -> impl IntoView {
     let open = RwSignal::new(Openness::Closed);
     let menu_ref = NodeRef::<leptos::html::Div>::new();
@@ -66,17 +68,16 @@ pub fn MergeSplit(
     let items = move || {
         options
             .iter()
-            .map(|&command| {
-                let id = command.id;
+            .map(|&(command, gesture)| {
                 let name = CommandTip::of(command).title().as_str().to_owned();
                 view! {
                     <button
                         class="ambre-split-item"
                         role="menuitem"
-                        data-reach=Reach::Command(id).marker()
+                        data-reach=Reach::Command(command.id).marker()
                         on:click=move |_| {
                             open.set(Openness::Closed);
-                            on_command.run(id);
+                            on_edit.run(CellEdit::Merge(gesture));
                         }
                     >
                         {icon_of(command).map(|i| view! { <leptos_icons::Icon icon=i /> })}
@@ -96,7 +97,7 @@ pub fn MergeSplit(
                 icon=icon_of(main).unwrap_or(icondata::LuTableCellsMerge)
                 tip=Signal::stored(CommandTip::of(main))
                 availability=availability
-                on_press=Callback::new(move |()| on_command.run(main.id))
+                on_press=Callback::new(move |()| on_edit.run(CellEdit::Merge(MergeGesture::Merge)))
             />
             <IconButton
                 icon=icondata::LuChevronDown

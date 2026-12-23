@@ -1520,17 +1520,18 @@ async fn the_sheet_panel_names_the_selection_and_folds_its_print_group() {
             .filter_map(|n| n.text_content())
             .collect::<Vec<_>>()
     };
-    // `CHROME-324`: the merge is the last row of the cell section.
+    // `CHROME-324`: the merge is the last row of the cell section. The link,
+    // a row of the sheet alone, sits at the head (`CHROME-640`).
     assert_eq!(
         labels(panel::CELL),
         [
             "Font",
             "Style",
+            "Link",
             "Fill",
             "Borders",
             "Alignment",
             "Vertical",
-            "Link",
             "Merge"
         ]
     );
@@ -3605,6 +3606,175 @@ async fn the_cell_sections_draw_the_shared_cell_parts() {
         parts_of(panel::ROWS_COLS.as_str()),
         ["line-group", "line-group"].map(str::to_owned)
     );
+    let cell = container
+        .query_selector(&format!(
+            ".ambre-ctx-section[data-section=\"{}\"]",
+            panel::CELL.as_str()
+        ))
+        .unwrap()
+        .expect("the cell section");
+    // `CHROME-640`: the rows the sheet alone declares sit at the head.
+    assert_shared_rows_run_unbroken(&cell);
+    // `CHROME-642`: the sheet offers three alignments and no Justify, and
+    // declares no padding.
+    let aligns = cell
+        .query_selector_all("[data-cell-part=\"h-align\"] [role=\"radio\"]")
+        .unwrap();
+    assert_eq!(aligns.length(), 3);
+    assert!(
+        cell.query_selector("[aria-label=\"Justify\"]")
+            .unwrap()
+            .is_none(),
+        "a sheet cell does not justify"
+    );
+    assert!(!field_labels(&cell).iter().any(|l| l == "Padding"));
+    container.remove();
+}
+
+/// The label of each field of `section`, in order.
+fn field_labels(section: &web_sys::Element) -> Vec<String> {
+    let fields = section
+        .query_selector_all(".ambre-kit-field > .ambre-kit-label")
+        .unwrap();
+    (0..fields.length())
+        .filter_map(|i| fields.item(i))
+        .filter_map(|f| f.text_content())
+        .collect()
+}
+
+/// `CHROME-640`: the fields of `section` that hold a shared cell part run
+/// one after another, with no field of the application between two.
+fn assert_shared_rows_run_unbroken(section: &web_sys::Element) {
+    let fields = section.query_selector_all(".ambre-kit-field").unwrap();
+    let shared: Vec<bool> = (0..fields.length())
+        .filter_map(|i| fields.item(i))
+        .filter_map(|f| f.dyn_into::<web_sys::Element>().ok())
+        .map(|f| f.query_selector("[data-cell-part]").unwrap().is_some())
+        .collect();
+    let first = shared.iter().position(|s| *s).expect("a shared row");
+    let last = shared.iter().rposition(|s| *s).expect("a shared row");
+    assert!(
+        shared[first..=last].iter().all(|s| *s),
+        "a row of the sheet sits between two shared rows: {:?}",
+        field_labels(section)
+    );
+}
+
+/// `CHROME-648`, `CHROME-649`: each neutral edit of the shared cell controls
+/// becomes one action of the sheet. A style edit sets the one property of
+/// its control. A merge gesture is one command, which sends one message.
+#[wasm_bindgen_test]
+fn each_neutral_cell_edit_becomes_one_action_of_the_sheet() {
+    use ambre_chrome::cell::{CellEdit, MergeGesture};
+    use ambre_core::{BorderLine, BorderPen, BorderPreset, CellHAlign, CellVAlign};
+    use ambre_trame::chrome::{CellAction, cell_action};
+    use ambre_trame::message::{BorderEdit, StylePatch};
+    let red = Some(ambre_core::Rgb::from_bits(0xC0_3020));
+    let pen = BorderPen {
+        line: BorderLine::Dashed,
+        colour: red,
+    };
+    let preset = BorderPreset::Outline;
+    let styles = [
+        (
+            CellEdit::Fill(red),
+            StylePatch {
+                bg: Some(red),
+                ..StylePatch::default()
+            },
+        ),
+        (
+            CellEdit::Borders { preset, pen },
+            StylePatch {
+                border: Some(BorderEdit { preset, pen }),
+                ..StylePatch::default()
+            },
+        ),
+        (
+            CellEdit::HAlign(CellHAlign::Right),
+            StylePatch {
+                h_align: Some(CellHAlign::Right),
+                ..StylePatch::default()
+            },
+        ),
+        (
+            CellEdit::VAlign(CellVAlign::Middle),
+            StylePatch {
+                v_align: Some(CellVAlign::Middle),
+                ..StylePatch::default()
+            },
+        ),
+    ];
+    for (edit, patch) in styles {
+        assert_eq!(cell_action(edit), CellAction::Style(patch), "{edit:?}");
+    }
+    let merges = [
+        (MergeGesture::Merge, registry::MERGE),
+        (MergeGesture::Across, registry::MERGE_ACROSS),
+        (MergeGesture::Down, registry::MERGE_DOWN),
+        (MergeGesture::Unmerge, registry::UNMERGE),
+    ];
+    for (gesture, id) in merges {
+        assert_eq!(
+            cell_action(CellEdit::Merge(gesture)),
+            CellAction::Command(id)
+        );
+        assert!(
+            registry::command_to_app(id).is_some(),
+            "{id:?} sends one message"
+        );
+    }
+}
+
+/// `CHROME-648`: a pick in the merge split of the panel reaches the sheet as
+/// the one command of its gesture, and writes no style.
+#[wasm_bindgen_test]
+async fn a_merge_option_of_the_panel_runs_the_one_command_of_its_gesture() {
+    use ambre_chrome::{ContextPanel, DockSide, Fold, PanelPrefs, PanelWidth};
+    use ambre_trame::ui::panel;
+    let selection = RwSignal::new(panel::PanelSelection {
+        reference: ambre_core::Validated::new("B2:D5"),
+        cells: ambre_core::Count::new(12),
+        ..panel::PanelSelection::default()
+    });
+    let commands = RwSignal::new(Vec::new());
+    let styles = RwSignal::new(0_u32);
+    let container = mount_in_container(move || {
+        let content = chrome::trame_panel(chrome::TramePanelSignals {
+            style: StyleState::new(),
+            theme: RwSignal::new(ambre_canvas::Theme::Light),
+            on_command: Callback::new(move |id| commands.update(|all: &mut Vec<_>| all.push(id))),
+            on_style: Callback::new(move |_| styles.update(|n| *n += 1)),
+            on_link: Callback::new(|_| {}),
+            selection,
+            sheet: RwSignal::new(None),
+            sheets: RwSignal::new(Vec::new()),
+            active_sheet: RwSignal::new(Id::<Sheet>::from_text("s0".to_owned())),
+            on_size: Callback::new(|_| {}),
+            on_rename: Callback::new(|_| {}),
+            threads: RwSignal::new(Vec::new()),
+            on_comment: Callback::new(|_| {}),
+            data: chrome::DataSignals::new(),
+            on_data: Callback::new(|_| {}),
+        });
+        let prefs = PanelPrefs::new(DockSide::Right, PanelWidth::DEFAULT, Fold::Open);
+        view! { <ContextPanel prefs=prefs title=content.title sections=content.sections cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    let press = |sel: &str| {
+        container
+            .query_selector(sel)
+            .unwrap()
+            .expect(sel)
+            .dyn_into::<web_sys::HtmlElement>()
+            .unwrap()
+            .click();
+    };
+    press("[data-cell-part=\"merge\"] button[aria-label=\"Merge options\"]");
+    leptos::task::tick().await;
+    press("[data-cell-part=\"merge\"] .ambre-split-item:nth-child(2)");
+    assert_eq!(commands.get_untracked(), [registry::MERGE_DOWN]);
+    assert_eq!(styles.get_untracked(), 0);
     container.remove();
 }
 

@@ -20,14 +20,14 @@ other documents of the DOM side.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `CHROME-651` | `INV` | In Prose and Trame, the fill, the borders, the two alignments and the merge of a cell MUST be drawn by one component of the chrome toolkit. | this spec section 2; `2-Trame/features/ambre-spec-trame-cell-styles.md section 4` | `ambre_prose::chrome_table::the_table_sections_draw_the_shared_cell_parts`; `ambre_trame::chrome_ui::the_cell_sections_draw_the_shared_cell_parts` | none | verified |
-| `CHROME-635` | `INV` | The shared cell component MUST NOT name Prose, Trame or a container of either. | this spec section 2 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-636` | `INV` | The neutral cell look MUST NOT be stored in a document: Prose and Trame share no table object. | this spec section 2; `ambre-spec-architecture.md section 4` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-637` | `INV` | A border preset MUST resolve to the edges of each cell through one function that both applications call. | this spec section 2, the presets | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-635` | `INV` | The shared cell component MUST NOT name Prose, Trame or a container of either. | this spec section 2 | `ambre_chrome::cell::model::tests::the_shared_cell_component_names_no_application` -- a source check of the five files of the component | none | verified |
+| `CHROME-636` | `INV` | The neutral cell look MUST NOT be stored in a document: Prose and Trame share no table object. | this spec section 2; `ambre-spec-architecture.md section 4` | `ambre_chrome::cell::model::tests::the_neutral_cell_look_has_no_stored_form` -- the toolkit links no CRDT and no encoder, and the component derives no stored form | none | verified |
+| `CHROME-637` | `INV` | A border preset MUST resolve to the edges of each cell through one function that both applications call. | this spec section 2, the presets | `ambre_trame::logic::tests::group13::the_style_write_resolves_presets_through_the_shared_resolver`; `ambre_prose::logic::table_borders::tests::the_border_write_resolves_through_the_shared_resolver` -- source checks | none | verified |
 | `CHROME-638` | `INV` | The move of the controls to the toolkit MUST NOT change a byte that Trame stores for a cell. | this spec section 2, the mapping | `ambre_trame::message::style::tests::the_shared_cell_values_keep_the_stored_bytes_of_a_style` -- the bytes recorded before the move; `ambre_core::cell::tests::each_stored_cell_value_keeps_its_byte` | none | verified |
-| `CHROME-639` | `OBS` | In Prose and Trame, the shared rows of the cell section MUST read the fill, the borders, the alignment, the vertical alignment and the merge, in that order. | this spec section 3; `CHROME-321`; `CHROME-324` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-640` | `OBS` | In Prose and Trame, a row that one application alone declares MUST NOT sit between two shared rows of the cell section. | this spec section 3 | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-639` | `OBS` | In Prose and Trame, the shared rows of the cell section MUST read the fill, the borders, the alignment, the vertical alignment and the merge, in that order. | this spec section 3; `CHROME-321`; `CHROME-324` | `ambre_prose::chrome_table::the_table_sections_draw_the_shared_cell_parts`; `ambre_trame::chrome_ui::the_cell_sections_draw_the_shared_cell_parts` | none | verified |
+| `CHROME-640` | `OBS` | In Prose and Trame, a row that one application alone declares MUST NOT sit between two shared rows of the cell section. | this spec section 3 | `ambre_prose::chrome_table::the_table_sections_draw_the_shared_cell_parts`; `ambre_trame::chrome_ui::the_cell_sections_draw_the_shared_cell_parts` -- the fields that hold a shared part run unbroken | none | verified |
 | `CHROME-641` | `OBS` | In Prose and Trame, each shared control MUST take the form Trame shows: the fill as the colour dropdown of the text colour, the grid of eight borders with its colour dropdown and line list, alignment icons, and the merge split button. | this spec section 3; `CHROME-323`; `CHROME-416`; `CHROME-417`; `CHROME-419` | `ambre_prose::chrome_table::the_table_sections_draw_the_shared_cell_parts`; `ambre_trame::chrome_ui::the_cell_sections_draw_the_shared_cell_parts` | none | verified |
-| `CHROME-642` | `OBS` | A control of the shared section MUST show only in the panel of an application that declares it. | this spec section 2, the mapping | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-642` | `OBS` | A control of the shared section MUST show only in the panel of an application that declares it. | this spec section 2, the mapping | `ambre_prose::chrome_table::the_table_sections_draw_the_shared_cell_parts`; `ambre_trame::chrome_ui::the_cell_sections_draw_the_shared_cell_parts` -- Justify and the padding in Prose alone, the wrap in Trame alone | none | verified |
 | `CHROME-643` | `OBS` | In Prose and Trame, the rows and columns section MUST show the Row group, Above, Below and a trash, then the Column group, Left, Right and a trash. | this spec section 3; `CHROME-421` | `ambre_prose::chrome_table::the_table_sections_draw_the_shared_cell_parts`; `ambre_trame::chrome_ui::the_cell_sections_draw_the_shared_cell_parts` | none | verified |
 | `CHROME-650` | `OBS` | In Prose and Trame, the rows and columns section MUST end on the Size group: a column width field, then a row height field. | this spec section 3; `2-Trame/features/ambre-spec-trame-resize.md section 3`; `4-Prose/features/ambre-spec-prose-table-configuration.md section 3` | `ambre_trame::chrome_ui::the_size_group_ends_the_rows_and_columns_and_refuses_a_size_out_of_range`; `ambre_trame::ui::panel::tests::the_size_group_reads_one_size_or_mixed`; `ambre_prose::chrome_table::a_selection_of_cells_opens_cell_and_rows_and_columns` | none | verified |
 
@@ -37,23 +37,22 @@ other documents of the DOM side.
 |---|---|---|---|---|---|---|
 | `CHROME-644` | `POST` | In Prose and Trame, a preset MUST reach the edges that the preset table names, on a rectangle of any size. | this spec section 2, the presets; `TRAME-099` | `ambre_bus::app::grid::tests::each_preset_reaches_the_edges_its_table_names` -- the corner, a side and the centre of a 3 x 3 selection | none | verified |
 | `CHROME-645` | `POST` | In Prose and Trame, a preset over a merged region MUST resolve the perimeter on the whole region. | this spec section 2, the presets | `ambre_bus::app::grid::tests::a_merged_region_resolves_its_perimeter_on_its_whole_span` | none | verified |
-| `CHROME-646` | `POST` | In Prose and Trame, a preset MUST carry the colour and the line that the two lists of the borders row show. | this spec section 3; `CHROME-417` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-647` | `FRAME` | A preset MUST NOT change an edge it does not name, the fill, the alignment or the text of a cell. | this spec section 2, the presets | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-646` | `POST` | In Prose and Trame, a preset MUST carry the colour and the line that the two lists of the borders row show. | this spec section 3; `CHROME-417` | `ambre_chrome::cell_ui::a_preset_hands_one_borders_edit_with_the_pen_the_row_shows`; `ambre_prose::chrome_table::each_shared_cell_pick_reaches_the_page_as_one_table_edit` | none | verified |
+| `CHROME-647` | `FRAME` | A preset MUST NOT change an edge it does not name, the fill, the alignment or the text of a cell. | this spec section 2, the presets | `ambre_trame::logic::tests::group13::a_border_preset_keeps_the_rest_of_the_cell`; `ambre_prose::logic::table_borders::tests::a_preset_keeps_the_rest_of_the_cell` | none | verified |
 
 ### 1.3 Pick a value in the shared section
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `CHROME-648` | `POST` | In Prose and Trame, a pick MUST reach the application as one neutral edit, which the application turns into one command of its own. | this spec section 2, the mapping | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `CHROME-649` | `FRAME` | A pick MUST NOT write a property other than the one its control names. | this spec section 2, the mapping; `CHROME-211` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `CHROME-648` | `POST` | In Prose and Trame, a pick MUST reach the application as one neutral edit, which the application turns into one command of its own. | this spec section 2, the mapping | `ambre_chrome::cell_ui::each_pick_hands_one_edit_of_the_property_its_control_names`; `ambre_chrome::cell_ui::a_preset_hands_one_borders_edit_with_the_pen_the_row_shows`; `ambre_trame::chrome_ui::each_neutral_cell_edit_becomes_one_action_of_the_sheet`; `ambre_trame::chrome_ui::a_merge_option_of_the_panel_runs_the_one_command_of_its_gesture`; `ambre_prose::chrome_table::each_shared_cell_pick_reaches_the_page_as_one_table_edit` | none | verified |
+| `CHROME-649` | `FRAME` | A pick MUST NOT write a property other than the one its control names. | this spec section 2, the mapping; `CHROME-211` | `ambre_chrome::cell_ui::each_pick_hands_one_edit_of_the_property_its_control_names`; `ambre_chrome::cell_ui::a_preset_hands_one_borders_edit_with_the_pen_the_row_shows`; `ambre_trame::chrome_ui::each_neutral_cell_edit_becomes_one_action_of_the_sheet`; `ambre_prose::chrome_table::each_shared_cell_pick_reaches_the_page_as_one_table_edit` -- each patch sets its one field | none | verified |
 
 * **Budget.** none of its own: the component moves code out of Trame, so the main wasm row of
   `ambre-spec-budgets.md section 5` holds it. One concrete component compiles once for both.
 * **Boundary.** none: the neutral look is view state on the UI thread. What each application writes is
   sealed by `ZK-001` like any other change.
-* **Verification.** 7 `verified`, 10 `unimplemented`: the values, the resolver, the Size group and
-  the shared parts both panels draw are built. The neutral edit and the order rules of the rows are
-  not.
+* **Verification.** 17 `verified`: the values, the resolver, the Size group, the shared parts, the
+  neutral edit and the order of the rows.
 
 ---
 
@@ -191,7 +190,6 @@ them in the measure of the document locale. Distribute columns follows the group
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **The component is not built.** Every row above is `unimplemented`.
 * **The pen is kept per panel.** The colour and the line of the borders row reset when the panel
   mounts again. No row says whether the pen is a setting of the user.
 

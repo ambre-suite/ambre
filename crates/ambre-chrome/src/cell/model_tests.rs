@@ -52,3 +52,53 @@ fn auto_shows_the_face_of_left() {
         h_align_face(CellHAlign::Left).1.en
     );
 }
+
+/// The sources of the shared cell component, each with its name.
+const SOURCES: [(&str, &str); 5] = [
+    ("mod.rs", include_str!("mod.rs")),
+    ("actions.rs", include_str!("actions.rs")),
+    ("controls.rs", include_str!("controls.rs")),
+    ("glyphs.rs", include_str!("glyphs.rs")),
+    ("model.rs", include_str!("model.rs")),
+];
+
+/// The shared cell component names neither application, nor a container or
+/// a message of either (`CHROME-635`). Each word is matched in any case.
+#[test]
+fn the_shared_cell_component_names_no_application() {
+    const NAMES: [&str; 8] = [
+        "prose",
+        "trame",
+        "tableedit",
+        "stylepatch",
+        "borderedit",
+        "loro",
+        "tree",
+        "register",
+    ];
+    for (file, source) in SOURCES {
+        let lower = source.to_lowercase();
+        for name in NAMES {
+            assert!(!lower.contains(name), "{file} names {name}");
+        }
+    }
+}
+
+/// The neutral cell look never reaches a document (`CHROME-636`): the
+/// toolkit links no CRDT and no encoder, and the cell component derives no
+/// stored form.
+#[test]
+fn the_neutral_cell_look_has_no_stored_form() {
+    let manifest = include_str!("../../Cargo.toml");
+    for dependency in ["ambre-crdt", "loro", "serde", "postcard", "bincode"] {
+        assert!(
+            !manifest.contains(dependency),
+            "the toolkit depends on {dependency}"
+        );
+    }
+    for (file, source) in SOURCES {
+        for word in ["Serialize", "Deserialize", "Encode", "Decode"] {
+            assert!(!source.contains(word), "{file} derives {word}");
+        }
+    }
+}
