@@ -7499,3 +7499,74 @@ fn link_pin(person: &crate::membership_log::tests::Person) -> FixedBytes<ambre_c
         &crate::sharing::test_member_keys(&crate::sharing::own_exchange_key(&xk)),
     )
 }
+
+// The runner skips a unit test binary that names no browser.
+#[cfg(target_arch = "wasm32")]
+wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
+
+/// `SYNC-341`: the relay answers a snapshot upload with 507. The upload runs
+/// over the `fetch` of the browser, which the test answers. The worker keeps
+/// the snapshot, and a read of the limits with room sends it again.
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen_test::wasm_bindgen_test]
+async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
+    let relay = js_sys::Function::new_no_args(
+        "globalThis.asked = [];
+         globalThis.fetch = async (request) => {
+             globalThis.asked.push(request.url);
+             return new Response('{\"error\":\"STORAGE_FULL\"}', { status: 507 });
+         };",
+    );
+    relay
+        .call0(&wasm_bindgen::JsValue::NULL)
+        .expect("the relay stands");
+    let asked = || -> Vec<String> {
+        let urls = js_sys::Reflect::get(&js_sys::global(), &"asked".into()).expect("a list");
+        js_sys::Array::from(&urls)
+            .iter()
+            .filter_map(|url| url.as_string())
+            .collect()
+    };
+
+    let (mut state, _rx, doc, _key, sk, _snap) = setup();
+    state.signing_key = Some(sk);
+    state.api_base = crate::http::Url::<crate::RelayHost>::new("relay.test".to_owned());
+    state.tokens = session("access-1", "refresh-1").tokens;
+    let (event_tx, events) = ambre_bus::conduit::unbounded();
+    state.event_tx = Some(event_tx);
+
+    let covered_seq = Seq::<Relay>::new(3);
+    state.handle_send_snapshot(doc, b"snap".to_vec().into(), covered_seq);
+    let refused = events.recv().await.expect("the upload answers");
+    assert!(matches!(
+        &refused,
+        SyncEvent::UploadCapped {
+            document_id,
+            upload: crate::CappedUpload::Snapshot { payload, covered_seq: covered },
+        } if *document_id == doc && payload.as_bytes() == b"snap" && *covered == covered_seq
+    ));
+    assert_eq!(asked().len(), 1);
+
+    state.handle_sync_event(refused);
+    assert_eq!(state.documents[&doc].capped_uploads.len(), 1);
+    state.handle_sync_event(SyncEvent::DocumentList {
+        id: ambre_core::Seq::<ambre_bus::Request>::new(1),
+        documents: Vec::new(),
+        limits: ambre_bus::InstanceLimits {
+            cap: Some(ambre_bus::StorageUse {
+                cap: ambre_core::Count::new(1000),
+                stored: ambre_core::Count::new(10),
+            }),
+            retention: None,
+        },
+    });
+    assert!(state.documents[&doc].capped_uploads.is_empty());
+    let again = events.recv().await.expect("the second upload answers");
+    assert!(matches!(again, SyncEvent::UploadCapped { document_id, .. } if document_id == doc));
+    let urls = asked();
+    assert_eq!(urls.len(), 2, "the snapshot left again: {urls:?}");
+    assert!(
+        urls.iter()
+            .all(|url| url.ends_with(&format!("/documents/{doc}/snapshot/upload-id")))
+    );
+}
