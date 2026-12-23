@@ -1189,11 +1189,12 @@ jobs:
   # ---------------------------------------------------------------------------
   # mutants -- mutation testing over the scope of `.cargo/mutants.toml`, on the
   # host tier (`ambre-spec-testing.md section 2`). Non-blocking, in the
-  # nightly lane alone. The whole scope took 1 h 56 min on four cores with
-  # three jobs (measured 2026-11-05), so a push leaves it to `mutants-diff`.
-  # Twelve shards, each built in place in the restored cache: eight left two
-  # of them past 90 min (measured 2026-11-17). Each uploads its
-  # report.
+  # nightly lane alone: a push leaves it to `mutants-diff`. Twelve shards, each
+  # built in place in the restored cache. `just mutants` deals the mutants out
+  # one by one and builds them incrementally. Before that, the seven shards that
+  # held `ambre-sync` alone passed 90 min (run 51276328110 of 2026-12-23): each
+  # mutant built for 9 to 14 s, then ran one test of 30 to 50 s. Each uploads
+  # its report.
   # ---------------------------------------------------------------------------
   mutants:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
