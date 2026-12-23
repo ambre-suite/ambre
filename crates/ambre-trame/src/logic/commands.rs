@@ -599,6 +599,8 @@ impl TrameState {
         }
         outcome.display.push(self.sheet_list_event());
         outcome.display.push(self.style_state_event());
+        // The step may take back a change of the locale (`LOCALE-008`).
+        outcome.display.push(self.locale_state_event());
         outcome.display.push(self.undo_state_event());
         outcome
     }
