@@ -3415,6 +3415,25 @@ fn a_changed_deck_is_read_again_while_the_panel_is_open() {
     assert!(rig.sent().is_empty(), "a closed panel reads nothing");
 }
 
+/// `TOILE-FEAT-098`, `CHROME-251`: a board that changed has its frames read
+/// again for the deck panel, whatever is selected. The frames section asks
+/// with nothing selected alone.
+#[test]
+fn a_changed_board_reads_the_frames_a_surface_lists() {
+    use PanelState::{Closed, Open};
+    let mut rig = Rig::new();
+    rig.sent();
+    let mut reads = |selection: Vec<Id<Element>>, deck, context| {
+        rig.view.selection = selection;
+        rig.view.reread_frames_shown(deck, context);
+        rig.sent().len()
+    };
+    assert_eq!(reads(vec![eid("a")], Open, Open), 1, "the deck panel shows");
+    assert_eq!(reads(vec![eid("a")], Closed, Open), 0, "no frame is listed");
+    assert_eq!(reads(Vec::new(), Closed, Open), 1, "the section shows");
+    assert_eq!(reads(Vec::new(), Closed, Closed), 0, "both are closed");
+}
+
 /// `TOILE-UI-083`: a presentation takes no edit. A delete key, an undo chord,
 /// a selecting click and an opening double click each send nothing.
 #[test]

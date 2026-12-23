@@ -199,16 +199,24 @@ impl ToileView {
         }
     }
 
-    /// Read the board's frames while nothing is selected: the frames section
-    /// of the context panel lists them (`CHROME-251`).
+    /// Read the board's frames when a surface lists them (`TOILE-FEAT-098`,
+    /// `CHROME-251`).
     #[cfg(target_arch = "wasm32")]
     pub(super) fn reread_frames(&mut self) {
-        if self.selection.is_empty() && self.arrow.is_none() {
-            self.send_edit(ToileCommand::ReadDeck);
-        }
+        self.reread_frames_shown(self.deck.panel.get_untracked(), PanelState::Open);
     }
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn reread_frames(&mut self) {}
+
+    /// The re-read itself. Two surfaces list the frames: the deck panel, and
+    /// the frames section the context panel shows with nothing selected.
+    #[cfg(any(target_arch = "wasm32", test))]
+    pub(super) fn reread_frames_shown(&mut self, deck: PanelState, context: PanelState) {
+        let section = context.is_open() && self.selection.is_empty() && self.arrow.is_none();
+        if deck.is_open() || section {
+            self.send_edit(ToileCommand::ReadDeck);
+        }
+    }
 
     /// Ask for the notes of a lone selected element, which the board answers
     /// for a frame alone, and stop watching any other selection
