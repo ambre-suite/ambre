@@ -1,5 +1,3 @@
-use std::cell::Cell;
-
 use wasm_bindgen_test::wasm_bindgen_test;
 
 use super::*;
@@ -16,8 +14,12 @@ struct Recorder {
     /// Whether the view consumes every key.
     consume: bool,
     token: ambre_bus::ClipToken,
-    published: Rc<Cell<bool>>,
-    /// Resolves the promise [`Rig::next_paste`] answered, at the next paste.
+    answer: CopyAnswer,
+    intake: PasteIntake,
+    held: HeldPastes,
+    refusals: Vec<PasteRefusal>,
+    /// Resolves the promise [`Rig::next_paste`] answered, at the next paste
+    /// or refusal.
     on_paste: Option<js_sys::Function>,
 }
 
@@ -56,8 +58,23 @@ impl PipeHost for Recorder {
         self.token = token;
     }
 
-    fn clip_published(&self) -> Rc<Cell<bool>> {
-        Rc::clone(&self.published)
+    fn copy_answer(&self) -> CopyAnswer {
+        self.answer
+    }
+
+    fn paste_intake(&self) -> PasteIntake {
+        self.intake
+    }
+
+    fn held_pastes(&mut self) -> &mut HeldPastes {
+        &mut self.held
+    }
+
+    fn refuse_paste(&mut self, refusal: PasteRefusal) {
+        self.refusals.push(refusal);
+        if let Some(resolve) = self.on_paste.take() {
+            let _ = resolve.call0(&JsValue::NULL);
+        }
     }
 }
 
@@ -106,7 +123,10 @@ impl Rig {
             outcome: None,
             consume: false,
             token: ambre_bus::ClipToken::new("ambre-test-token".to_owned()).unwrap(),
-            published: Rc::default(),
+            answer: CopyAnswer::Kept,
+            intake: PasteIntake::Richest,
+            held: HeldPastes::default(),
+            refusals: Vec::new(),
             on_paste: None,
         }));
         wire_pipe(&document, &pipe, &host);
@@ -150,6 +170,18 @@ impl Rig {
         target.dispatch_event(&ev).expect("dispatched")
     }
 
+    /// Press the chord of a plain paste, whose `paste` event follows.
+    fn plain_chord(&self) {
+        let init = web_sys::KeyboardEventInit::new();
+        init.set_key("V");
+        init.set_ctrl_key(true);
+        init.set_shift_key(true);
+        init.set_bubbles(true);
+        let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+            .expect("a key event");
+        self.ta().dispatch_event(&ev).expect("dispatched");
+    }
+
     /// Raise a clipboard event on the pipe carrying `data`. Answers the
     /// event, to read its default and its transfer back.
     fn clip(&self, kind: &str, data: &web_sys::DataTransfer) -> web_sys::ClipboardEvent {
@@ -163,7 +195,7 @@ impl Rig {
         ev
     }
 
-    /// A future that ends when the host records its next paste. A paste
+    /// A future that ends when the host records its next paste or refusal. A paste
     /// read back through the asynchronous clipboard lands after tasks the
     /// browser schedules, so no fixed delay bounds it.
     fn next_paste(&self) -> wasm_bindgen_futures::JsFuture {
@@ -382,67 +414,182 @@ fn a_paste_event_and_the_paste_button_end_in_one_call() {
     );
 }
 
-/// `UI-THREAD-054`: once the last copy's write landed, a paste reads the
-/// clipboard back instead of trusting the event. The clipboard holds what
-/// that write published, so the token read back answers rung 2 and the
-/// private bytes come with it. Before the write lands the event answers at
-/// once.
-///
-/// Headless Chrome leaves a real read pending on its permission prompt, so
-/// the page's `read` answers the item the write would have left.
+/// Replaces the page's `navigator.clipboard.read` until it drops. Headless
+/// Chrome leaves a real read pending on its permission prompt.
+struct FakeRead {
+    clipboard: web_sys::Clipboard,
+    _read: Closure<dyn FnMut() -> js_sys::Promise>,
+}
+
+impl FakeRead {
+    fn answering(answer: js_sys::Promise) -> Self {
+        let clipboard = crate::platform::async_clipboard().expect("the clipboard API");
+        let read = Closure::<dyn FnMut() -> js_sys::Promise>::new(move || answer.clone());
+        js_sys::Reflect::set(&clipboard, &"read".into(), read.as_ref()).expect("read replaced");
+        Self {
+            clipboard,
+            _read: read,
+        }
+    }
+
+    /// A read that never answers.
+    fn silent() -> Self {
+        Self::answering(js_sys::Promise::new(&mut |_, _| {}))
+    }
+}
+
+impl Drop for FakeRead {
+    fn drop(&mut self) {
+        let _ = js_sys::Reflect::delete_property(&self.clipboard, &"read".into());
+    }
+}
+
+/// The HTML a copy under `token` leaves on the clipboard.
+fn marked(html: &str, token: &str) -> String {
+    let token = ambre_bus::ClipToken::new(token.to_owned()).expect("a token");
+    ambre_bus::ClipboardBlob::mark_html(html, &token)
+}
+
+/// `UI-THREAD-083`: the event itself tells this tab's own copy, by the token
+/// in its HTML. So its paste lands before any later input. A copy with no HTML
+/// of its own carries the token too.
 #[wasm_bindgen_test]
-async fn a_paste_after_a_landed_write_reads_the_clipboard_back() {
+fn a_paste_of_this_tabs_copy_lands_inside_the_event() {
     let rig = Rig::new();
+    let _read = FakeRead::silent();
+    for (text, html) in [("x", "<p>x</p>"), ("", "")] {
+        let html = marked(html, "ambre-test-token");
+        let ev = rig.clip(
+            "paste",
+            &transfer(&[("text/plain", text), ("text/html", &html)]),
+        );
+        assert!(ev.default_prevented());
+        let pasted = rig.host.borrow_mut().pastes.pop();
+        assert_eq!(pasted.map(|(_, source)| source), Some(PasteSource::Own));
+    }
+}
+
+/// `UI-THREAD-054`: the copy of another Ambre tab keeps its private bytes
+/// where the event cannot see them, so its paste reads the clipboard back.
+/// A copy of another program answers at once.
+#[wasm_bindgen_test]
+async fn a_paste_of_another_tabs_copy_reads_the_clipboard_back() {
+    let rig = Rig::new();
+    let bytes = ambre_core::Payload::<ambre_core::ClipboardBytes>::new(vec![1, 2, 3]);
     let blob = ambre_bus::ClipboardBlob {
         text: "x".to_owned(),
-        ambre: Some(ambre_core::Payload::<ambre_core::ClipboardBytes>::new(
-            vec![1, 2, 3],
-        )),
+        ambre: Some(bytes.clone()),
         ..ambre_bus::ClipboardBlob::default()
     };
-    let super::Published { item, .. } = publish_item(
-        &blob,
-        &ambre_bus::ClipToken::new("ambre-test-token".to_owned()).unwrap(),
-        clipboard_item,
-    )
-    .expect("an item");
-    let clipboard = crate::platform::async_clipboard().expect("the clipboard API");
+    let other = ambre_bus::ClipToken::new("another-tab".to_owned()).expect("a token");
+    let super::Published { item, .. } =
+        publish_item(&blob, &other, clipboard_item).expect("an item");
     let items: JsValue = js_sys::Array::of1(&item).into();
-    let read =
-        Closure::<dyn FnMut() -> js_sys::Promise>::new(move || js_sys::Promise::resolve(&items));
-    js_sys::Reflect::set(&clipboard, &"read".into(), read.as_ref()).expect("read replaced");
+    let _read = FakeRead::answering(js_sys::Promise::resolve(&items));
 
-    rig.host.borrow().published.set(true);
     let pasted = rig.next_paste();
-    let ev = rig.clip("paste", &transfer(&[("text/plain", "x")]));
-    assert!(ev.default_prevented());
-    assert!(
-        rig.host.borrow().pastes.is_empty(),
-        "the event is not trusted"
+    let html = marked("", "another-tab");
+    let ev = rig.clip(
+        "paste",
+        &transfer(&[("text/plain", "x"), ("text/html", &html)]),
     );
+    assert!(ev.default_prevented());
+    assert!(rig.host.borrow().pastes.is_empty(), "the read decides");
     let _ = pasted.await;
-    let _ = js_sys::Reflect::delete_property(&clipboard, &"read".into());
     {
         let host = rig.host.borrow();
         assert_eq!(host.pastes.len(), 1, "the read answers");
-        assert_eq!(
-            host.pastes[0].0.ambre,
-            Some(ambre_core::Payload::<ambre_core::ClipboardBytes>::new(
-                vec![1, 2, 3]
-            ))
-        );
-        assert_eq!(
-            host.pastes[0].1,
-            PasteSource::Own,
-            "the token read back answers rung 2"
-        );
+        assert_eq!(host.pastes[0].0.ambre, Some(bytes));
+        assert_eq!(host.pastes[0].1, PasteSource::Foreign);
     }
 
-    rig.host.borrow().published.set(false);
     rig.clip("paste", &transfer(&[("text/plain", "y")]));
     let host = rig.host.borrow();
     assert_eq!(host.pastes.len(), 2, "the event answers at once");
     assert_eq!(host.pastes[1], (blob_of("y"), PasteSource::Foreign));
+}
+
+/// `UI-THREAD-083`: an input that comes during the read lands the paste first,
+/// from what the event carried. The late answer adds nothing.
+#[wasm_bindgen_test]
+async fn a_held_paste_lands_once_whichever_comes_first() {
+    let rig = Rig::new();
+    let mut answer = None;
+    let promise = js_sys::Promise::new(&mut |resolve, _| answer = Some(resolve));
+    let _read = FakeRead::answering(promise);
+    let html = marked("", "another-tab");
+    rig.clip(
+        "paste",
+        &transfer(&[("text/plain", "x"), ("text/html", &html)]),
+    );
+    super::super::paste::settle_pastes(&mut *rig.host.borrow_mut());
+    assert_eq!(rig.host.borrow().pastes.len(), 1, "the input landed it");
+    assert_eq!(rig.host.borrow().pastes[0].0.text, "x");
+
+    let resolve = answer.expect("a pending read");
+    let _ = resolve.call1(&JsValue::NULL, &js_sys::Array::new());
+    for _ in 0..8 {
+        let turn = js_sys::Promise::resolve(&JsValue::NULL);
+        let _ = wasm_bindgen_futures::JsFuture::from(turn).await;
+    }
+    assert_eq!(rig.host.borrow().pastes.len(), 1, "the answer adds nothing");
+}
+
+/// `UI-THREAD-085`: a refused read inserts what the event carried. With
+/// nothing there, as after a copy of a drawing, the user is told.
+#[wasm_bindgen_test]
+async fn a_refused_read_pastes_what_the_event_carried_or_says_so() {
+    let rig = Rig::new();
+    let _read = FakeRead::answering(js_sys::Promise::reject(&"NotAllowedError".into()));
+    let html = marked("", "another-tab");
+    for text in ["x", ""] {
+        let ended = rig.next_paste();
+        rig.clip(
+            "paste",
+            &transfer(&[("text/plain", text), ("text/html", &html)]),
+        );
+        let _ = ended.await;
+    }
+    let host = rig.host.borrow();
+    assert_eq!(host.pastes.len(), 1);
+    assert_eq!(host.pastes[0].0.text, "x");
+    assert_eq!(host.refusals, vec![PasteRefusal::Unreadable]);
+}
+
+/// `UI-THREAD-084`: until the Logic thread answers a copy, the view keeps the
+/// one before it. A paste then inserts nothing, and says so.
+#[wasm_bindgen_test]
+fn a_paste_before_the_copy_is_answered_is_refused_aloud() {
+    let rig = Rig::new();
+    rig.host.borrow_mut().answer = CopyAnswer::Awaited;
+    let own = transfer(&[(ClipboardFormat::AmbreToken.mime(), "ambre-test-token")]);
+    assert!(rig.clip("paste", &own).default_prevented());
+    rig.plain_chord();
+    assert!(rig.clip("paste", &own).default_prevented());
+    assert!(rig.host.borrow().pastes.is_empty());
+    assert_eq!(
+        rig.host.borrow().refusals,
+        vec![PasteRefusal::CopyUnanswered; 2],
+        "the plain paste says so too"
+    );
+
+    rig.clip("paste", &transfer(&[("text/plain", "y")]));
+    assert_eq!(rig.host.borrow().pastes.len(), 1, "another copy is served");
+}
+
+/// `UI-THREAD-083`: an open editor takes the text alone, which the event
+/// carries, so its paste never waits for a read.
+#[wasm_bindgen_test]
+fn a_paste_into_an_open_editor_never_waits_for_a_read() {
+    let rig = Rig::new();
+    let _read = FakeRead::silent();
+    rig.host.borrow_mut().intake = PasteIntake::TextAlone;
+    let html = marked("", "another-tab");
+    rig.clip(
+        "paste",
+        &transfer(&[("text/plain", "x"), ("text/html", &html)]),
+    );
+    assert_eq!(rig.host.borrow().pastes.len(), 1);
 }
 
 fn blob_of(text: &str) -> ambre_bus::ClipboardBlob {

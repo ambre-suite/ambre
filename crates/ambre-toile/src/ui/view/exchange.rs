@@ -191,6 +191,14 @@ impl ToileView {
         self.pending_clipboard.take()
     }
 
+    /// What a paste inserts now: an open inline editor takes its text alone.
+    pub fn paste_intake(&self) -> ambre_bus::PasteIntake {
+        match self.editor {
+            Some(_) => ambre_bus::PasteIntake::TextAlone,
+            None => ambre_bus::PasteIntake::Richest,
+        }
+    }
+
     /// Service a paste from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
     /// transport (`toile-clipboard`). An `Own` source still carries the synchronous
     /// ownership token. It prefers the in-memory `last_clip` at

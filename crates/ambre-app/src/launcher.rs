@@ -1195,6 +1195,7 @@ pub fn main() {
     // share one busy level rather than each holding a level nobody reads.
     let child_busy_pub = busy_pub.clone();
     let child_notice_pub = notice_pub.clone();
+    let paste_notice_pub = notice_pub.clone();
     let ch_toile_ctx_scope = RwSignal::new(ambre_toile::ui::menu::CtxScope::default());
     let ch_toile_menu_cmd = RwSignal::new(None::<StaticKey<Commands>>);
     let ch_toile_active_tool = RwSignal::new(ambre_toile::ui::Tool::default());
@@ -1413,7 +1414,10 @@ pub fn main() {
         make_child_fn,
         pre_frame,
         raf,
-        paste_rx,
+        host::PasteWiring {
+            from_button: paste_rx,
+            notices: paste_notice_pub,
+        },
         // A lazily fetched script face reaches the Logic thread through the
         // launcher's outbox, the way a base face does at boot (`CANVAS-068`).
         shell_outbox.clone(),

@@ -34,6 +34,14 @@ impl TrameView {
         self.editor.is_some()
     }
 
+    /// What a paste inserts now: an open in-cell edit takes its text alone.
+    pub fn paste_intake(&self) -> ambre_bus::PasteIntake {
+        match self.editor {
+            Some(_) => ambre_bus::PasteIntake::TextAlone,
+            None => ambre_bus::PasteIntake::Richest,
+        }
+    }
+
     /// Resolve a copy/cut synchronously inside the native clipboard event
     /// (`trame-clipboard`). An open in-cell text selection wins and returns
     /// its text directly ([`CopyOutcome::Text`](ambre_bus::CopyOutcome::Text)).

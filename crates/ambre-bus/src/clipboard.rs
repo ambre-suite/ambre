@@ -47,6 +47,17 @@ pub enum PasteSource {
     Own,
 }
 
+/// What a view inserts of a paste now.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum PasteIntake {
+    /// The richest format the clipboard holds.
+    #[default]
+    Richest,
+    /// The text mirror, whatever else the clipboard holds: a text editor or a
+    /// message composer is open.
+    TextAlone,
+}
+
 impl ClipboardBlob {
     /// The blob a paste inserts: the copy the view kept in memory, or what
     /// the browser read. A plain paste takes the read, whose richer halves the

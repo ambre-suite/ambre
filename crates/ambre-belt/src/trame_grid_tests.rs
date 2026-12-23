@@ -369,6 +369,131 @@ async fn a_copied_range_pastes_with_its_formula_shifted() {
     wait_totals(&page, 0, 2, "Sum 63").await;
 }
 
+/// Writes `21` and `=A1*2` in `A1:B1`, and copies the two cells.
+async fn copy_a_formula(page: &Page) {
+    page.browser.permit("clipboard-read").await;
+    go_to(page, 0, 0).await;
+    type_text(page, "21").await;
+    press(page, &[TAB]).await;
+    type_text(page, "=A1*2").await;
+    press(page, &[ENTER]).await;
+    wait_cell(page, 1, 0, "B1, =A1*2").await;
+    go_to(page, 0, 0).await;
+    chord(page, SHIFT, RIGHT).await;
+    chord(page, CONTROL, "c").await;
+    wait_copied(page).await;
+}
+
+/// Holds the answer of each clipboard read of the page for one second.
+async fn slow_the_reads(page: &Page) {
+    page.browser
+        .script(
+            "const read = navigator.clipboard.read.bind(navigator.clipboard); \
+             navigator.clipboard.read = async () => { \
+               const items = await read(); \
+               await new Promise(done => setTimeout(done, 1000)); \
+               return items; };",
+            json!([]),
+        )
+        .await;
+}
+
+/// Pastes at `A3`, and moves to `A1` at once. The keys of one driver call
+/// follow each other within a few milliseconds.
+async fn paste_and_leave(page: &Page) {
+    go_to(page, 0, 2).await;
+    page.wait_announced("A3, empty").await;
+    slow_the_reads(page).await;
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
+            { "type": "keyDown", "value": CONTROL },
+            { "type": "keyDown", "value": "v" },
+            { "type": "keyUp", "value": "v" },
+            { "type": "keyDown", "value": HOME },
+            { "type": "keyUp", "value": HOME },
+            { "type": "keyUp", "value": CONTROL },
+        ]}]))
+        .await;
+    // Past the held read, so a paste it still decides has landed.
+    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+}
+
+/// `UI-THREAD-083`: a paste lands in the cell where the user pressed
+/// `Ctrl+V`. The cursor leaves that cell at once, and the browser is slow to
+/// read the clipboard.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_paste_lands_where_it_was_pressed() {
+    let page = Page::new_document("trame").await;
+    copy_a_formula(&page).await;
+    paste_and_leave(&page).await;
+    wait_cell(&page, 0, 2, "A3, 21").await;
+    wait_cell(&page, 1, 2, "B3, =A3*2").await;
+}
+
+/// `UI-THREAD-083`: the same for the copy of another Ambre tab, taken after a
+/// copy of this one. The page reads that copy back, so the move to `A1` comes
+/// before the answer. The copy stands on the clipboard as another tab writes
+/// it: the mirror, and the HTML behind the token of that tab.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_paste_of_another_tabs_copy_lands_where_it_was_pressed() {
+    let page = Page::new_document("trame").await;
+    copy_a_formula(&page).await;
+    page.browser.permit("clipboard-write").await;
+    let written = page
+        .browser
+        .script_async(
+            "const done = arguments[0]; \
+             const of = (type, text) => new Blob([text], { type }); \
+             navigator.clipboard.write([new ClipboardItem({ \
+                 'text/plain': of('text/plain', '77'), \
+                 'text/html': of('text/html', \
+                   '<!--ambre-token:another-tab--><table><tr><td>77</td></tr></table>'), \
+               })]).then(() => done('written'), e => done(e.name));",
+            json!([]),
+        )
+        .await;
+    assert_eq!(written, json!("written"));
+    paste_and_leave(&page).await;
+    wait_cell(&page, 0, 2, "A3, 77").await;
+    wait_cell(&page, 0, 0, "A1, 21").await;
+}
+
+/// `UI-THREAD-084`: with the Logic thread busy, a second copy has no payload
+/// yet. A paste then says so, and never inserts the copy before it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "pauses a worker through the DevTools Protocol, which Firefox does not speak"
+)]
+async fn a_paste_before_the_copy_is_ready_says_so() {
+    let page = Page::new_document("trame").await;
+    copy_a_formula(&page).await;
+    go_to(&page, 1, 0).await;
+    page.wait_announced("B1, =A1*2").await;
+    let paused = crate::busy::pause_logic(&page).await;
+    chord(&page, CONTROL, "c").await;
+    press(&page, &[DOWN, DOWN]).await;
+    chord(&page, CONTROL, "v").await;
+    page.wait_toast("The copy is not ready yet.").await;
+    page.resume_worker(paused).await;
+    wait_copied(&page).await;
+    wait_cell(&page, 1, 2, "B3, empty").await;
+    chord(&page, CONTROL, "v").await;
+    wait_cell(&page, 1, 2, "B3, =A3*2").await;
+}
+
 /// `TRAME-221`: two users in two browsers. A formula one types computes
 /// from a value the other types. Then both edit two cells at once, the
 /// second one's Sync worker paused so the two edits cross. Both screens

@@ -44,7 +44,7 @@ pub fn run_with<F, C, P>(
     make_child_fn: C,
     pre_frame: P,
     raf: RafControl,
-    paste_rx: ambre_bus::conduit::Receiver<ClipboardPaste>,
+    pastes: PasteWiring,
     to_logic: crate::outbox::ShellOutbox,
 ) -> DocSwitcher
 where
@@ -107,7 +107,7 @@ where
         perf,
         Some(make_child),
         clip_token,
-        paste_rx,
+        pastes,
         to_logic,
     )));
 

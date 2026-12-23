@@ -1,8 +1,6 @@
 //! The clipboard types Ambre reads and writes, their base64 transport, and
 //! the asynchronous publish that re-writes every type of a copy.
 
-use std::rc::Rc;
-
 use wasm_bindgen::prelude::*;
 
 use ambre_core::{ClipboardBytes, Payload};
@@ -26,10 +24,9 @@ pub(crate) enum ClipboardFormat {
     /// Synchronous same-tab ownership marker (`UI-THREAD-007`). Written into
     /// the clipboard event's `DataTransfer` *synchronously* during
     /// `copy`/`cut`, it always reaches the OS clipboard. The async write that
-    /// follows replaces it. Chrome keeps it under the `web ` variant, which a
-    /// `paste` event cannot see (`UI-THREAD-054`). Firefox refuses that
-    /// variant and the write carries the standard types alone
-    /// (`UI-THREAD-055`).
+    /// follows replaces it. The token then reads back from the HTML of that
+    /// write (`UI-THREAD-057`). Chrome keeps it under the `web ` variant too,
+    /// which a `paste` event cannot see.
     ///
     /// On `paste`, a value here equal to this page's token proves the
     /// clipboard still holds THIS tab's own last copy. The view then pastes
@@ -93,15 +90,13 @@ pub(crate) fn base64_decode(s: &str) -> Option<Payload<ClipboardBytes>> {
 /// the whole clipboard, so it re-publishes everything the copy event established
 /// rather than dropping the token a frame after the copy (`UI-THREAD-023`).
 /// Where the browser refuses the `web ` types, it writes the standard ones
-/// alone (`UI-THREAD-055`). Runs
+/// alone (`UI-THREAD-055`).
+///
+/// Runs
 /// in addition to the synchronous `setData`; a failure is ignored, and the
-/// synchronous formats stay. A success replaces them, so `published` records
-/// it and the next `paste` event reads the clipboard back (`UI-THREAD-054`).
-pub(crate) fn async_write_clipboard(
-    blob: ambre_bus::ClipboardBlob,
-    token: ambre_bus::ClipToken,
-    published: Rc<std::cell::Cell<bool>>,
-) {
+/// synchronous formats stay. A success replaces them. The token then reaches
+/// the next `paste` event in the HTML alone (`UI-THREAD-057`).
+pub(crate) fn async_write_clipboard(blob: ambre_bus::ClipboardBlob, token: ambre_bus::ClipToken) {
     let Some(clipboard) = web_sys::window().map(|w| w.navigator().clipboard()) else {
         return;
     };
@@ -109,10 +104,7 @@ pub(crate) fn async_write_clipboard(
         let write = |item: web_sys::ClipboardItem| {
             wasm_bindgen_futures::JsFuture::from(clipboard.write(&js_sys::Array::of1(&item)))
         };
-        let landed = publish(&blob, &token, clipboard_item, write).await;
-        // Only a landed write of the `web ` types moves the token out of the
-        // paste event's reach (`UI-THREAD-054`).
-        published.set(landed == Some(WebTypes::Carried));
+        let _ = publish(&blob, &token, clipboard_item, write).await;
     });
 }
 
@@ -167,19 +159,22 @@ pub(super) struct Published<T> {
 /// and the prefixed token (`UI-THREAD-006`, `UI-THREAD-023`). Firefox rejects
 /// the `web ` types in the item constructor (throwaway Firefox 156 run). The copy
 /// event left only the token, so without a second attempt no other application
-/// could paste the copy. The second carries the token in an HTML comment where
-/// the view wrote HTML (`UI-THREAD-055`, `UI-THREAD-057`).
+/// could paste the copy.
+///
+/// Both carry the token in an HTML comment as well. A `paste` event sees no
+/// `web ` type, so the comment alone tells it at once whose copy it holds
+/// (`UI-THREAD-057`). A view that wrote no HTML gets the comment by itself.
 pub(super) fn publish_item<T>(
     blob: &ambre_bus::ClipboardBlob,
     token: &ambre_bus::ClipToken,
     build: impl Fn(&[(ClipboardFormat, Option<&str>)]) -> Option<T>,
 ) -> Option<Published<T>> {
-    let html = blob.html.as_deref();
+    let html = blob.html.as_deref().unwrap_or_default();
+    let html = ambre_bus::ClipboardBlob::mark_html(html, token);
     let payload = blob.ambre.as_ref().map(base64_encode);
-    let text = (ClipboardFormat::PlainText, Some(blob.text.as_str()));
     let full = [
-        text,
-        (ClipboardFormat::Html, html),
+        (ClipboardFormat::PlainText, Some(blob.text.as_str())),
+        (ClipboardFormat::Html, Some(html.as_str())),
         (ClipboardFormat::WebAmbre, payload.as_deref()),
         (ClipboardFormat::WebAmbreToken, Some(token.as_str())),
     ];
@@ -195,20 +190,18 @@ pub(super) fn publish_item<T>(
     })
 }
 
-/// The item without the `web ` types: the mirror, and the HTML the view wrote
-/// with the token in a comment (`UI-THREAD-055`, `UI-THREAD-057`).
+/// The item without the `web ` types: the mirror and the marked HTML
+/// (`UI-THREAD-055`, `UI-THREAD-057`).
 fn dropped_item<T>(
     blob: &ambre_bus::ClipboardBlob,
     token: &ambre_bus::ClipToken,
     build: impl Fn(&[(ClipboardFormat, Option<&str>)]) -> Option<T>,
 ) -> Option<T> {
-    let marked = blob
-        .html
-        .as_deref()
-        .map(|h| ambre_bus::ClipboardBlob::mark_html(h, token));
+    let html = blob.html.as_deref().unwrap_or_default();
+    let html = ambre_bus::ClipboardBlob::mark_html(html, token);
     build(&[
         (ClipboardFormat::PlainText, Some(blob.text.as_str())),
-        (ClipboardFormat::Html, marked.as_deref()),
+        (ClipboardFormat::Html, Some(html.as_str())),
     ])
 }
 

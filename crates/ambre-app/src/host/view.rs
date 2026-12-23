@@ -184,6 +184,16 @@ impl AppView {
         }
     }
 
+    /// What a paste inserts now.
+    pub(super) fn paste_intake(&self) -> ambre_bus::PasteIntake {
+        match self {
+            AppView::Trame(v) => v.paste_intake(),
+            AppView::Toile(v) => v.paste_intake(),
+            AppView::Prose(_) => ambre_bus::PasteIntake::Richest,
+            AppView::Murmure(_) => ambre_bus::PasteIntake::TextAlone,
+        }
+    }
+
     /// Text dropped at a canvas point. Only Prose takes it.
     pub(super) fn drop_text(&mut self, at: ambre_core::Point<Px<View>>, text: String) -> Consumed {
         match self {

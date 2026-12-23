@@ -52,10 +52,13 @@ Four rungs of fidelity, in one order. The first that can answer does.
 | `UI-THREAD-007` | `POST` | A paste MUST decide same-tab full fidelity on the ownership token the copy wrote, never by comparing the `text/plain` mirror. | this spec section 2 | `ambre_bus::clipboard_tests::a_paste_takes_the_kept_copy_only_on_the_token` -- the same text without the token serves the read; `::an_empty_token_never_matches` -- an empty read and an empty HTML comment build no token, so neither matches | none | verified |
 | `UI-THREAD-081` | `FAIL` | A private payload that would decode past the clipboard bound MUST decode to nothing. | this spec section 2; `ambre-spec-budgets.md section 6` | `ambre_app::host::tests::a_private_payload_past_the_bound_decodes_to_nothing` -- a text one block past the bound reads as no payload, and a payload at the bound decodes whole | none | verified |
 | `UI-THREAD-082` | `FAIL` | A board paste of more items than one import creates at most MUST be refused whole. | this spec section 2; `UI-THREAD-081` | `ambre_toile::logic::state::clipboard::tests::a_paste_past_the_import_count_is_refused_whole` -- one item past the count writes nothing and names the refusal, and two items land | none | verified |
-| `UI-THREAD-054` | `POST` | A paste raised after the copy's asynchronous write landed MUST read the clipboard back, so the token and the private bytes that write moved still decide it. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_after_a_landed_write_reads_the_clipboard_back` -- the browser's read answers with the item a landed write leaves, and the paste decides on its token | none | verified |
+| `UI-THREAD-054` | `POST` | A paste of a copy that another Ambre tab wrote MUST read the clipboard back, so the private bytes of that copy still serve it. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_of_another_tabs_copy_reads_the_clipboard_back` -- the event carries the mark of another tab, and the paste takes the private bytes the read answers. The event serves the copy of another program at once | none | verified |
+| `UI-THREAD-083` | `POST` | A paste MUST land where the view stood when the user asked for it, whatever the user does while the browser reads the clipboard. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_of_this_tabs_copy_lands_inside_the_event`; `::a_held_paste_lands_once_whichever_comes_first`; `::a_paste_into_an_open_editor_never_waits_for_a_read`; `ambre_app::host::paste::tests::an_input_that_moves_the_caret_lands_a_held_paste_first`; `ambre_belt::trame_grid::tests::a_paste_lands_where_it_was_pressed`; `::a_paste_of_another_tabs_copy_lands_where_it_was_pressed` -- browser tier: the read is held for one second, and the cursor leaves the cell at once | none | verified |
+| `UI-THREAD-084` | `FAIL` | A paste raised before the Logic thread answered this tab's last copy MUST insert nothing, and MUST tell the user. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_before_the_copy_is_answered_is_refused_aloud`; `ambre_belt::trame_grid::tests::a_paste_before_the_copy_is_ready_says_so` -- browser tier: the Logic thread is paused after a second copy, and the paste raises a toast in place of the first copy | none | verified |
+| `UI-THREAD-085` | `FAIL` | A paste whose clipboard read is refused MUST insert what the event carried, and MUST tell the user when that is nothing. | this spec section 2 | `ambre_app::host::pipe::tests::a_refused_read_pastes_what_the_event_carried_or_says_so`; `ambre_app::host::paste::tests::a_held_paste_with_nothing_to_insert_is_refused_when_its_document_leaves` | none | verified |
 | `UI-THREAD-055` | `POST` | Where the browser refuses the `web ` types, the asynchronous write MUST still publish the mirror and the HTML. | this spec section 2 | `ambre_app::host::tests::a_browser_refusing_the_web_types_still_gets_the_mirror_and_the_html` -- a constructor refusing the `web ` types gets a second item with the mirror and the marked HTML; `ambre_app::host::tests::a_write_refusing_the_web_types_still_publishes_the_mirror_and_the_html` -- a write refusing them, as Firefox 153 ESR does, is followed by a write of that second item; `ambre_belt::trame::tests::a_deferred_copy_writes_inside_the_activation_window` -- browser tier, Firefox: the mirror and the HTML land; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: the marked HTML lands | none | verified |
-| `UI-THREAD-057` | `POST` | A copy that writes HTML MUST carry its ownership token in that HTML, and the token MUST read back from it. | this spec section 2 | `ambre_bus::clipboard_tests::the_token_reads_back_from_the_marked_html` -- the token's round trip, through the HTML as Firefox 156 hands it back; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: a trusted copy and paste, and the paste event's HTML holds the token the copy event wrote | none | verified |
-| `UI-THREAD-056` | `POST` | Where the browser refuses the `web ` types, a same-tab Toile paste MUST still reach rung 2. | this spec section 2 | not built | unbuilt -- lands with the `A same-tab paste on a browser refusing the web types` Story (`ambre-roadmap.md` E9). The token rides in the HTML alone, and a Toile copy writes no HTML | unimplemented |
+| `UI-THREAD-057` | `POST` | Every deferred copy MUST carry its ownership token in the HTML it publishes, and the token MUST read back from it. | this spec section 2 | `ambre_app::host::tests::the_asynchronous_item_carries_everything_the_copy_published`; `::a_copy_without_html_still_carries_its_token_in_the_html` -- the published HTML holds the token, with the `web ` types and without them; `ambre_bus::clipboard_tests::the_token_reads_back_from_the_marked_html` -- the token's round trip, through the HTML as Firefox 156 hands it back; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: a trusted copy and paste, and the paste event's HTML holds the token the copy event wrote | none | verified |
+| `UI-THREAD-056` | `POST` | Where the browser refuses the `web ` types, a same-tab Toile paste MUST still reach rung 2. | this spec section 2 | not built | unbuilt -- lands with the `A same-tab paste on a browser refusing the web types` Story (`ambre-roadmap.md` E9). A Toile copy now publishes the token in an HTML comment (`UI-THREAD-057`). No run on Firefox shows that the comment reads back there | unimplemented |
 | `UI-THREAD-061` | `POST` | Where the browser refuses the `web ` types, a same-tab Trame paste MUST still reach rung 2. | this spec section 2 | `ambre_belt::trame_grid::tests::a_copied_range_pastes_with_its_formula_shifted` -- browser tier, Firefox: rung 3 is refused and rung 4 keeps the formula unshifted, so only rung 2 shifts it; `ambre_trame::ui::view::view_tests::a_copy_hands_the_host_an_html_table` -- the HTML the token rides in | none | verified |
 | `UI-THREAD-022` | `POST` | A paste MUST take the fidelity ladder in one order, first match wins. | this spec section 2 | `ambre_toile::ui::view::driver::view_tests::a_paste_takes_the_highest_rung_it_can_serve`; `ambre_trame::ui::view::view_tests::a_paste_takes_the_highest_rung_it_can_serve` -- each offers two rungs at once and reads which one answered | none | verified |
 | `UI-THREAD-046` | `POST` | A paste MUST NOT skip a rung it can serve. | this spec section 2, the ladder | `ambre_toile::ui::view::driver::view_tests::a_paste_takes_the_highest_rung_it_can_serve`; `ambre_trame::ui::view::view_tests::a_paste_takes_the_highest_rung_it_can_serve` -- rungs 2 to 4. `ambre_toile::ui::view::driver::view_tests::a_paste_into_an_open_editor_inserts_the_text`; `ambre_trame::ui::view::view_tests::a_paste_into_an_open_editor_inserts_the_text` -- rung 1 | none | verified |
@@ -67,10 +70,10 @@ Four rungs of fidelity, in one order. The first that can answer does.
   outside the sealed path of `ambre-spec-zero-knowledge.md` and it is the only outbound
   surface the UI thread has besides the font fetch (`UI-THREAD-004`). Nothing here reaches the
   relay, holds a key or opens a socket.
-* **Verification.** 22 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
+* **Verification.** 25 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
   reads the written item back; the host tier drives each view's ladder. The browser tier holds the
   activation window, and on Firefox the token in the HTML. The unbuilt row is rung 2 without the
-  `web ` types for Toile, whose copy writes no HTML.
+  `web ` types for Toile, which no run on Firefox has shown.
 ---
 
 ## 2. MODEL
@@ -121,10 +124,10 @@ writes.
 6. the view drains the answer, keeps it in memory and hands the blob to the host;
 7. the host writes the mirror, the prefixed private type and the ownership token
    asynchronously, one frame later, still inside the activation window
-   (`UI-THREAD-009`). Where the write lands it replaces the whole clipboard. The token and the
-   private bytes then exist only under the `web ` types, which a `paste` event cannot see. The
-   next paste reads them back (`UI-THREAD-054`). A browser that refuses the `web ` types gets
-   the mirror and the HTML alone (`UI-THREAD-055`), the token in an HTML comment (`UI-THREAD-057`).
+   (`UI-THREAD-009`). Where the write lands it replaces the whole clipboard. The private bytes
+   then exist only under a `web ` type, which a `paste` event cannot see. The token also rides in
+   a comment of the HTML, which the event does see (`UI-THREAD-057`). A browser that refuses the
+   `web ` types gets the mirror and that HTML alone (`UI-THREAD-055`).
    A Trame copy writes HTML, so its same-tab paste keeps rung 2 there (`UI-THREAD-061`).
 
 **A paste, in steps.** The ladder is one order and the first rung that can answer does
@@ -136,6 +139,21 @@ writes.
 | 2 | this tab's in-memory payload, at full fidelity | the ownership token is still on the clipboard |
 | 3 | the decoded private payload | the clipboard carries the application's bytes |
 | 4 | the plain-text mirror, parsed by the application | anything else |
+
+**A paste is served inside its event, with one exception.** The view inserts at its own caret, so
+a paste that waits lands wherever the caret went meanwhile. The event tells the host whose copy it
+holds:
+
+| The event carries | Served by |
+|---|---|
+| this tab's token, beside the copy event's formats or in the HTML | the copy the view kept, at once |
+| no token | the formats of the event, at once: another program writes no `web ` type |
+| the token of another Ambre tab | the asynchronous read, for the private bytes (`UI-THREAD-054`) |
+
+The host holds the paste of the last line until the read answers. A key, a press, a character or a
+composition lands it first, from the formats the event carried (`UI-THREAD-083`). Such a paste
+loses the private bytes. A drawing has no other format, so its paste waits for the read. An open
+editor takes the text alone, so it never waits.
 
 **Why a token and not a text match.** Rung 2 exists for the case where the asynchronous write was
 refused. Two tabs holding the same text are exactly that case. A text comparison
@@ -150,7 +168,8 @@ is asked for first, and a failed copy deletes nothing (`UI-THREAD-045`).
 
 * `crates/ambre-app/src/host/pipe.rs` -- the three event listeners, the button's paste, the token
   and `own_copy`;
-* `crates/ambre-app/src/host/mod.rs` -- the type names, the base64 codec, the asynchronous write;
+* `crates/ambre-app/src/host/paste.rs` -- the pastes whose read is under way, and the refusals;
+* `crates/ambre-app/src/host/clipboard.rs` -- the type names, the base64 codec, the asynchronous write;
 * `crates/ambre-app/src/host/frame.rs` -- the one-frame-later mirror, driven from the render loop;
 * `crates/ambre-app/src/platform/browser.rs` -- the toolbar button's second path (`UI-THREAD-024`).
 
@@ -178,6 +197,8 @@ what they copied, and whether pasting into another application yields readable t
 | The payload is built by the Logic thread | building the payload from the view's cache | it is culled by construction: the UI thread holds one viewport, so a payload built there truncates at the edge of what was scrolled, and the loss is invisible until the paste. The document lives on the Logic thread, and asking costs one round trip |
 | The write happens one frame later | preparing a payload ahead of every copy | it pays for every copy that is never pasted, and the payload does not exist when the key fires anyway |
 | The write happens one frame later | handing the clipboard item a promise it resolves later | it pays the same cost on every copy, for a window the asynchronous API already grants: the activation the key opened lasts longer than the one frame the payload needs |
+| A paste lands before the input that follows it | holding each input until the clipboard read answers | the browser may ask the user for the permission first, and the keyboard would be dead until the user answers |
+| A paste lands before the input that follows it | sending the place of the paste along with the read | each application would name its own place, and text typed meanwhile moves that place in a page |
 | Same-tab fidelity is decided by a written token | comparing the plain-text mirror | it calls two tabs holding the same text one copy. A written token answers the exact question -- is this clipboard still ours -- with a value no other page can produce, where every cheaper answer is a guess about content |
 | One private type, owned by the host | a private type per application, declared in the application crate | it multiplies the names on the clipboard by the number of applications, and every reader then has to know them all. One name plus opaque bytes leaves the shape to whoever wrote it |
 | Three per-application clipboard documents stand beside this one | one clipboard document for the suite, with the three payloads as sections of it | the path is one and the payload is not: a cell range, an identity-free drawing and a run of formatted text are three designs with three sets of tests. Collapsing them into rows here would report three implementation states as one, which is what the ledger exists to prevent. Only a row that names no mechanism of its own is withdrawn, and one was -- `TRAME-UI-066`, a verbatim copy of `UI-THREAD-009` |
@@ -189,6 +210,8 @@ what they copied, and whether pasting into another application yields readable t
 
 * **No tier drives a clipboard event.** The wasm tier mounts components in a document and never
   raises `copy`, `cut` or `paste`. The host half of every row here is held by reading it.
+* **The Paste entry of a menu reads the clipboard after the click.** No event carries the formats
+  there, so its paste lands where the caret stands once the read answers.
 * **Nothing caps a copy.** A copy of a whole document builds it twice in memory, once as text
   and once as bytes. No rule says what happens when the clipboard refuses it. A paste is capped.
   The bytes of the private type stop at the clipboard bound (`UI-THREAD-081`). A board paste stops

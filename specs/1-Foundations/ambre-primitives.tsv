@@ -32,10 +32,8 @@ ambre-app | src/host/cell.rs | crate::host::cell | Bound.restored | field | Rc<s
 ambre-app | src/host/cell.rs | crate::host::cell | Cells.content_held | field | bool	generic	named flag
 ambre-app | src/host/cell.rs | crate::host::cell | INPUTS | const | [&str;6]	foreign-api	DOM event names from the browser's fixed vocabulary, which addEventListener takes as &str
 ambre-app | src/host/cell.rs | crate::host::cell | Listener | alias | (&'static str,Closure<dyn FnMut(web_sys::Event)>)	foreign-api	the DOM event name a closure is added under, which add- and removeEventListener take as &str
-ambre-app | src/host/frame.rs | crate::host::frame | FrameHost.clip_published | field | Rc<std::cell::Cell<bool>>	generic	flag cell
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost.web_frames_empty | field | bool	generic	state flag
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::captures_pointer() | ret | bool	generic	predicate result
-ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::clip_published() | ret | Rc<std::cell::Cell<bool>>	generic	flag cell
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drop_text(text) | param | String	free-text	dropped text
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(message) | param | &str	free-text	message
@@ -46,7 +44,6 @@ ambre-app | src/host/view.rs | crate::host::view | AppView::captures_pointer() |
 ambre-app | src/host/view.rs | crate::host::view | AppView::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::drop_text(text) | param | String	free-text	dropped text
 ambre-app | src/host/view.rs | crate::host::view | AppView::takes_text() | ret | bool	generic	predicate result
-ambre-app | src/host/clipboard.rs | crate::host::clipboard | async_write_clipboard(published) | param | Rc<std::cell::Cell<bool>>	generic	flag cell
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | base64_decode(s) | param | &str	generic	generic codec/parser/bytes API
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | base64_encode() | ret | String	generic	generic codec/parser/bytes API
 ambre-app | src/host/dom.rs | crate::host::dom | desktop() | ret | bool	generic	predicate result
@@ -57,8 +54,6 @@ ambre-app | src/host/clipboard.rs | crate::host::clipboard | clipboard_item(entr
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | publish_item(build) | param | impl Fn(&[(ClipboardFormat,Option<&str>)])->Option<T>	foreign-api	the pairs clipboard_item hands the ClipboardItem record; its type is already a ClipboardFormat
 ambre-app | src/host/murmure.rs | crate::host::murmure | LocalTime::format() | ret | String	free-text	formatted time text
 ambre-app | src/host/murmure.rs | crate::host::murmure | page_reads(warn) | param | Rc<dyn Fn(&str)>	free-text	warning text callback
-ambre-app | src/host/pipe.rs | crate::host::pipe | <FrameHost as PipeHost>::clip_published() | ret | Rc<std::cell::Cell<bool>>	generic	flag cell, as PipeHost::clip_published declares it
-ambre-app | src/host/pipe.rs | crate::host::pipe | PipeHost::clip_published() | ret | Rc<std::cell::Cell<bool>>	generic	flag cell
 ambre-app | src/host/probe.rs | crate::host::probe | Timeline.fresh | field | bool	generic	fact flag of the probe timeline, selects no mode
 ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView.dirty | field | bool	generic	dirty flag
 ambre-app | src/host/prose/view.rs | crate::host::prose::view | ProseView.fatal | field | bool	generic	state flag

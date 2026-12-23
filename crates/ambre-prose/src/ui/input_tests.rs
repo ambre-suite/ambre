@@ -2652,6 +2652,14 @@ fn the_kept_payload_serves_only_its_own_copy() {
     };
     assert!(rich.is_none());
     assert_eq!(text, "other");
+
+    // The clipboard keeps the copy when another document opens, so the view
+    // keeps its payload as well.
+    let next = ProseUiState::default().keeping_copy_of(&mut rig.ui);
+    let ProseInput::Paste { rich, .. } = next.paste_input(own("hello"), PasteSource::Own) else {
+        panic!("a paste");
+    };
+    assert!(rich.is_some(), "the payload outlives its document");
 }
 
 /// `PROSE-UI-013`: a paste leaves as one command, and the view writes no

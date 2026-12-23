@@ -12,6 +12,15 @@ use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
 impl ProseUiState {
+    /// This state, holding the last copy `old` kept. A copy outlives the
+    /// document it was taken from.
+    #[must_use]
+    pub fn keeping_copy_of(mut self, old: &mut Self) -> Self {
+        self.last_clip = old.last_clip.take();
+        self.pending_clip = old.pending_clip.take();
+        self
+    }
+
     /// The payload of the last copy, once, for the host to mirror to the
     /// system clipboard (`PROSE-UI-041`).
     pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {

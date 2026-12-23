@@ -227,7 +227,11 @@ async fn the_asynchronous_item_carries_everything_the_copy_published() {
     );
     let (blob, token) = read_back(&item).await;
     assert_eq!(blob.text, "a\tb");
-    assert_eq!(blob.html.as_deref(), Some("<p>a</p>"));
+    assert_eq!(
+        blob.html.as_deref(),
+        Some("<!--ambre-token:ambre-1--><p>a</p>"),
+        "a paste event reads the token there"
+    );
     assert_eq!(
         blob.ambre
             .as_ref()
@@ -280,6 +284,33 @@ async fn a_browser_refusing_the_web_types_still_gets_the_mirror_and_the_html() {
         Some("ambre-2"),
         "the token rides in the HTML"
     );
+}
+
+/// `UI-THREAD-057`: a copy that writes no HTML, as Toile's, still carries its
+/// token in an HTML comment. The browser may take the `web ` types or not.
+#[wasm_bindgen_test]
+async fn a_copy_without_html_still_carries_its_token_in_the_html() {
+    let blob = ambre_bus::ClipboardBlob::default();
+    let token = ambre_bus::ClipToken::new("ambre-4".to_owned()).unwrap();
+    for refused in [false, true] {
+        let build = |entries: &[(ClipboardFormat, Option<&str>)]| {
+            let web = entries
+                .iter()
+                .any(|(kind, _)| kind.mime().starts_with("web "));
+            if web && refused {
+                None
+            } else {
+                clipboard_item(entries)
+            }
+        };
+        let Published { item, .. } = publish_item(&blob, &token, build).expect("an item");
+        let (blob, _) = read_back(&item).await;
+        let html = blob.html.expect("the marked HTML");
+        assert_eq!(
+            ambre_bus::ClipboardBlob::html_token(&html),
+            Some(token.clone())
+        );
+    }
 }
 
 /// `UI-THREAD-055`: Firefox 153 ESR builds an item with the `web ` types and
