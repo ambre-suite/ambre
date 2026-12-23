@@ -51,7 +51,8 @@ impl ProseUiState {
 
     /// Ask the Logic thread for the payload of the whole selection. A cut
     /// deletes it once the copy is sent, and not when the copy was refused
-    /// (`PROSE-UI-044`, `PROSE-UI-110`).
+    /// (`PROSE-UI-044`, `PROSE-UI-110`). A refused copy is not consumed: no
+    /// payload is under way (`UI-THREAD-084`).
     pub(super) fn copy(
         &mut self,
         write: ClipboardWrite,
@@ -61,7 +62,7 @@ impl ProseUiState {
             return Consumed::No;
         };
         if !send(ProseCommand::CopyRange { anchor, focus }).accepted() {
-            return Consumed::Yes;
+            return Consumed::No;
         }
         if write == ClipboardWrite::Cut {
             self.take_selection(send);

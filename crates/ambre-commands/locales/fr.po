@@ -6390,8 +6390,8 @@ msgid "The composer of a thread"
 msgstr "La zone de saisie d'un fil"
 
 #: crates/ambre-app/src/host/paste.rs
-msgid "The copy is not ready yet. Wait a moment, then paste again."
-msgstr "La copie n'est pas encore prête. Patientez un instant, puis collez de nouveau."
+msgid "The copy is not ready yet. Wait a moment and paste again, or copy again."
+msgstr "La copie n'est pas encore prête. Patientez un instant et collez de nouveau, ou refaites la copie."
 
 #: crates/ambre-commands/src/interop.rs
 msgid "the conversion stopped: {}"

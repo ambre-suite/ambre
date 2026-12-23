@@ -2575,6 +2575,20 @@ fn a_refused_copy_deletes_nothing() {
     assert!(matches!(sent[0], ProseCommand::CopyRange { .. }));
 }
 
+/// `UI-THREAD-084`: a copy that never left is no copy under way, so the host
+/// awaits no answer to it.
+#[test]
+fn a_refused_copy_is_not_taken() {
+    let mut rig = Rig::new(&["hello world"]);
+    rig.ui.select_all();
+    let taken = rig
+        .ui
+        .handle_input(&ProseInput::Copy(ClipboardWrite::Copy), &mut |_| {
+            SendResult::Dropped
+        });
+    assert_eq!(taken, ambre_draw::Consumed::No);
+}
+
 /// `UI-THREAD-044`: a copy sends the copy request alone and leaves the
 /// document as it was.
 #[test]

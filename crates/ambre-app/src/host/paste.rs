@@ -40,7 +40,7 @@ impl PasteRefusal {
     pub(super) fn publish(self, notices: &ambre_canvas::NoticePublisher) {
         notices.publish(match self {
             Self::CopyUnanswered => ambre_chrome::commands::tr!(
-                "The copy is not ready yet. Wait a moment, then paste again."
+                "The copy is not ready yet. Wait a moment and paste again, or copy again."
             ),
             Self::Unreadable => ambre_chrome::commands::tr!(
                 "The browser gave no access to the clipboard, so nothing was pasted."
