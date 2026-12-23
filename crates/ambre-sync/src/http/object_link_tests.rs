@@ -65,3 +65,40 @@ fn each_refusal_names_its_reason() {
         assert!(refusal.to_string().contains(reason), "{refusal:?}");
     }
 }
+
+/// A store may sit at a public address with no name, and one next to a private
+/// range is public. Each private range is refused at its bounds: loopback,
+/// private, link-local, unspecified, broadcast and carrier NAT.
+#[test]
+fn a_public_address_passes_and_each_private_range_does_not() {
+    let vet = |host: &str| vet_object_link(&format!("https://{host}/b/o"), PAGE);
+    for host in [
+        "203.0.113.7",
+        "100.63.255.255",
+        "100.128.0.0",
+        "101.64.0.0",
+        "[2001:db8::1]",
+        "[fec0::1]",
+        "[::ffff:203.0.113.7]",
+    ] {
+        assert_eq!(vet(host), Ok(()), "{host}");
+    }
+    for host in [
+        "127.0.0.1",
+        "172.16.0.1",
+        "169.254.0.1",
+        "0.0.0.0",
+        "255.255.255.255",
+        "100.64.0.0",
+        "100.127.255.255",
+        "[::1]",
+        "[::]",
+        "[fc00::1]",
+        "[fdff::1]",
+        "[fe80::1]",
+        "[febf::1]",
+        "[::ffff:127.0.0.1]",
+    ] {
+        assert_eq!(vet(host), Err(LinkRefusal::PrivateHost), "{host}");
+    }
+}

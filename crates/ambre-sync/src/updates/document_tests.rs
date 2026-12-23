@@ -7570,3 +7570,30 @@ async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
             .all(|url| url.ends_with(&format!("/documents/{doc}/snapshot/upload-id")))
     );
 }
+
+/// `trigger_lazy_create` sends one creation however many updates ask for it.
+/// Each task it spawns holds the tokens of the session, so their count is the
+/// count of tasks. The set is never run: no request leaves.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_document_is_created_once_while_its_creation_is_in_flight() {
+    let local = tokio::task::LocalSet::new();
+    let _spawns = local.enter();
+    let (mut state, _rx, doc, _key, sk, _snap) = setup();
+    let exchange = x25519_dalek::StaticSecret::from([7; 32]);
+    state.member_keys = Some(crate::sharing::test_member_keys(
+        &crate::sharing::own_exchange_key(&exchange),
+    ));
+    state.exchange_key = Some(exchange);
+    state.signing_key = Some(sk);
+    state.user_id = Some(Id::<User>::mint());
+    let (event_tx, _events) = ambre_bus::conduit::unbounded();
+    state.event_tx = Some(event_tx);
+
+    let idle = Rc::strong_count(&state.tokens);
+    state.trigger_lazy_create(doc);
+    assert!(state.documents[&doc].creating == LazyCreate::InFlight);
+    assert_eq!(Rc::strong_count(&state.tokens), idle + 1);
+    state.trigger_lazy_create(doc);
+    assert_eq!(Rc::strong_count(&state.tokens), idle + 1, "one creation");
+}
