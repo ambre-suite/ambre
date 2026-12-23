@@ -268,7 +268,7 @@ pub(crate) fn start_meter() -> Option<leptos::prelude::IntervalHandle> {
             LEVEL.with(|level| level.set(read));
         }
     };
-    leptos::prelude::set_interval_with_handle(tick, METER_INTERVAL.to_duration()).ok()
+    leptos::prelude::set_interval(tick, METER_INTERVAL.to_duration()).ok()
 }
 
 /// Shows silence on the meter once no panel reads it.

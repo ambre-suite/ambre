@@ -146,10 +146,10 @@ mutants = "0.0.4"
 # Chrome DOM framework (client-side rendering only). `csr` selects the
 # browser-target reactive runtime; default features (ssr/hydrate plumbing) are
 # off to keep the WASM bundle lean and avoid server-only deps.
-leptos    = { version = "0.8", default-features = false, features = ["csr"] }
+leptos    = { version = "=0.9.0-rc2", default-features = false, features = ["csr"] }
 # Client-side router (pushState navigation, no full page load). CSR: no SSR
 # features, matching the pure-client leptos build.
-leptos_router = { version = "0.8", default-features = false }
+leptos_router = { version = "=0.9.0-rc2", default-features = false }
 # Tree-shaken SVG icons: only the `icondata` constants we reference are
 # embedded in the WASM bundle (one <Icon icon=.../> -> one inlined <svg>).
 leptos_icons = { version = "0.7" }
@@ -514,4 +514,5 @@ str0m-rust-crypto = { path = "vendor/str0m-rust-crypto" }
 str0m = { path = "vendor/str0m" }
 wasm_thread = { path = "vendor/wasm_thread" }
 leptos_macro = { path = "vendor/leptos_macro" }
+leptos_icons = { path = "vendor/leptos_icons" }
 naga = { path = "vendor/naga" }

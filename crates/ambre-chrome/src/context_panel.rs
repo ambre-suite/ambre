@@ -361,7 +361,7 @@ pub fn show_section(key: StaticKey<PanelSections>) {
 
 /// Bring section `key` into view once the panel has drawn it.
 fn reveal(panel: NodeRef<leptos::html::Aside>, key: StaticKey<PanelSections>) {
-    request_animation_frame(move || {
+    _ = request_animation_frame(move || {
         let Some(aside) = panel.get_untracked() else {
             return;
         };

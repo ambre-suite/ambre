@@ -515,9 +515,7 @@ fn entry_view(
 #[component]
 fn CallSince(at: Instant<Authored>) -> impl IntoView {
     let now = RwSignal::new(js_now());
-    if let Ok(handle) =
-        set_interval_with_handle(move || now.set(js_now()), std::time::Duration::from_secs(1))
-    {
+    if let Ok(handle) = set_interval(move || now.set(js_now()), std::time::Duration::from_secs(1)) {
         on_cleanup(move || handle.clear());
     }
     let clock = move || {

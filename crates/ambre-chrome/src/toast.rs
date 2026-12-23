@@ -191,7 +191,7 @@ impl Toasts {
     /// Dismiss toast `id` after `dwell`, unless it is held then: a held
     /// toast waits one more dwell.
     fn expire(self, id: Seq<ToastId>, dwell: Duration) {
-        set_timeout(
+        _ = set_timeout(
             move || {
                 let held = self.held.try_with_untracked(|h| h.contains(&id));
                 match held {

@@ -68,7 +68,7 @@ pub fn PresenterPanel(
         if let Some(t) = timer.get_value() {
             t.clear();
         }
-        let handle = set_timeout_with_handle(
+        let handle = set_timeout(
             move || {
                 timer.set_value(None);
                 let held = bar_ref

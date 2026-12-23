@@ -407,7 +407,7 @@ fn CallClock() -> impl IntoView {
     use ambre_murmure::ui::call_float::clock;
     let from = crate::call::where_from();
     let tick = RwSignal::new(crate::host::now());
-    if let Ok(handle) = set_interval_with_handle(
+    if let Ok(handle) = set_interval(
         move || tick.set(crate::host::now()),
         std::time::Duration::from_secs(1),
     ) {

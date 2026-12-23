@@ -5,7 +5,7 @@
 // opacity slider emits ONE `RestyleElements`, not one per pixel (`toile-styles`,
 // "edits are debounced").
 //
-// It wraps leptos' `set_timeout_with_handle`, the same timer facility the toast
+// It wraps leptos' `set_timeout`, the same timer facility the toast
 // host uses. Each `call` cancels the still-pending timer and reschedules, so the
 // closure runs only once the caller has been quiet for `delay`. The pending
 // handle lives in a leptos `StoredValue`, so `Debouncer` is `Copy + Send +
@@ -49,7 +49,7 @@ impl Debouncer {
         if let Some(h) = self.pending.get_value() {
             h.clear();
         }
-        let handle = set_timeout_with_handle(f, delay).ok();
+        let handle = set_timeout(f, delay).ok();
         self.pending.set_value(handle);
     }
 

@@ -408,7 +408,7 @@ fn offline_face(arrival: RwSignal<Arrival>, to_logic: ShellOutbox) -> impl IntoV
         }
     };
     let again = retry.clone();
-    if let Ok(timer) = set_timeout_with_handle(again, std::time::Duration::from_secs(60)) {
+    if let Ok(timer) = set_timeout(again, std::time::Duration::from_secs(60)) {
         on_cleanup(move || timer.clear());
     }
     view! {

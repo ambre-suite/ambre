@@ -1,6 +1,6 @@
-# Patched copy of leptos_macro 0.8.20
+# Patched copy of leptos_macro 0.9.0-rc2
 
-Upstream: https://github.com/leptos-rs/leptos (crate `leptos_macro` 0.8.20),
+Upstream: https://github.com/leptos-rs/leptos (crate `leptos_macro` 0.9.0-rc2),
 licensed MIT by Greg Johnston and the Leptos contributors. The workspace uses
 this copy through `[patch.crates-io]` in the root `Cargo.toml`.
 

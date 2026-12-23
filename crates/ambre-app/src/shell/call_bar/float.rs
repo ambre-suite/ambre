@@ -110,7 +110,7 @@ pub(in crate::shell) fn CallFloat(
     let dragged = RwSignal::new(None::<(f64, f64)>);
     let tick = RwSignal::new(crate::host::now());
     // The clock ticks while the float is mounted, and stops with it.
-    if let Ok(handle) = set_interval_with_handle(
+    if let Ok(handle) = set_interval(
         move || tick.set(crate::host::now()),
         std::time::Duration::from_secs(1),
     ) {

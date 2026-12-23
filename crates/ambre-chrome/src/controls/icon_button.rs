@@ -84,7 +84,7 @@ pub fn IconButton(
         let next = Press::down(PointerKind::of(&ev));
         press.set_value(next);
         if next == Press::Pending {
-            let handle = set_timeout_with_handle(
+            let handle = set_timeout(
                 move || {
                     let held = press.try_get_value().map(Press::waited);
                     if let Some(held) = held {
@@ -106,7 +106,7 @@ pub fn IconButton(
         let next = press.get_value().lifted();
         press.set_value(next);
         if next == Press::Held {
-            set_timeout(hide, TIP_DWELL);
+            _ = set_timeout(hide, TIP_DWELL);
         }
     };
     let class = class.map_or_else(

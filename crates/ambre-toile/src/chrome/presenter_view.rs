@@ -176,7 +176,7 @@ pub fn PresenterScreen(
     let clock = RwSignal::new(wall_clock());
     let elapsed = RwSignal::new(Elapsed::started(page_now()));
     let size = RwSignal::new(NOTES_START);
-    let tick = set_interval_with_handle(
+    let tick = set_interval(
         move || {
             now.set(page_now());
             clock.set(wall_clock());

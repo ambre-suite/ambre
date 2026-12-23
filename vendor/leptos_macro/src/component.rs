@@ -1,21 +1,22 @@
-use crate::diagnostics::{message_with_help, Errors};
+use crate::{
+    diagnostics::{Errors, message_with_help},
+    stable_hash::fnv1a_64,
+};
 use attribute_derive::FromAttr;
 use convert_case::{
     Case::{Pascal, Snake},
     Casing,
 };
-use convert_case_extras::is_case;
 use itertools::Itertools;
 use leptos_hot_reload::parsing::value_to_string;
 use proc_macro2::{Ident, Span, TokenStream};
-use quote::{format_ident, quote, quote_spanned, ToTokens, TokenStreamExt};
-use std::hash::DefaultHasher;
+use quote::{ToTokens, TokenStreamExt, format_ident, quote, quote_spanned};
 use syn::{
-    parse::Parse, parse_quote, spanned::Spanned, token::Colon,
-    visit_mut::VisitMut, AngleBracketedGenericArguments, Attribute, FnArg,
-    GenericArgument, GenericParam, Item, ItemFn, LitStr, Meta, Pat, PatIdent,
-    Path, PathArguments, ReturnType, Signature, Stmt, Type, TypeImplTrait,
-    TypeParam, TypePath, Visibility,
+    AngleBracketedGenericArguments, Attribute, FnArg, GenericArgument,
+    GenericParam, Item, ItemFn, LitStr, Meta, Pat, PatIdent, Path,
+    PathArguments, ReturnType, Signature, Stmt, Type, TypeImplTrait, TypeParam,
+    TypePath, Visibility, parse::Parse, parse_quote, spanned::Spanned,
+    token::Colon, visit_mut::VisitMut,
 };
 
 pub struct Model {
@@ -35,7 +36,7 @@ pub struct Model {
 impl Parse for Model {
     fn parse(input: syn::parse::ParseStream) -> syn::Result<Self> {
         let mut item = ItemFn::parse(input)?;
-        maybe_modify_return_type(&mut item.sig.output);
+        maybe_modify_return_type(&mut item.sig);
 
         convert_impl_trait_to_generic(&mut item.sig);
 
@@ -99,34 +100,39 @@ impl Parse for Model {
 
 /// Exists to fix nested routes defined in a separate component in erased mode,
 /// by replacing the return type with AnyNestedRoute, which is what it'll be, but is required as the return type for compiler inference.
-fn maybe_modify_return_type(ret: &mut ReturnType) {
+fn maybe_modify_return_type(sig: &mut Signature) {
     #[cfg(feature = "__internal_erase_components")]
     {
-        if let ReturnType::Type(_, ty) = ret {
-            if let Type::ImplTrait(TypeImplTrait { bounds, .. }) = ty.as_ref() {
-                // If one of the bounds is MatchNestedRoutes, we need to replace the return type with AnyNestedRoute:
-                if bounds.iter().any(|bound| {
-                    if let syn::TypeParamBound::Trait(trait_bound) = bound {
-                        if trait_bound.path.segments.iter().any(
-                            |path_segment| {
-                                path_segment.ident == "MatchNestedRoutes"
-                            },
-                        ) {
-                            return true;
-                        }
-                    }
-                    false
-                }) {
-                    *ty = parse_quote!(
-                        ::leptos_router::any_nested_route::AnyNestedRoute
-                    );
+        if let ReturnType::Type(_, ty) = &mut sig.output
+            && let Type::ImplTrait(TypeImplTrait { bounds, .. }) = ty.as_ref()
+        {
+            // If one of the bounds is MatchNestedRoutes, we need to replace the return type with AnyNestedRoute:
+            if bounds.iter().any(|bound| {
+                if let syn::TypeParamBound::Trait(trait_bound) = bound
+                    && trait_bound.path.segments.iter().any(|path_segment| {
+                        path_segment.ident == "MatchNestedRoutes"
+                    })
+                {
+                    return true;
                 }
+                false
+            }) {
+                // precise-capturing `use<..>` bounds only make sense on `impl Trait`
+                let bounds = bounds.iter().filter(|bound| {
+                    !matches!(bound, syn::TypeParamBound::PreciseCapture(_))
+                });
+                sig.generics.make_where_clause().predicates.push(parse_quote!(
+                    ::leptos_router::any_nested_route::AnyNestedRoute: #(#bounds)+*
+                ));
+                *ty = parse_quote!(
+                    ::leptos_router::any_nested_route::AnyNestedRoute
+                );
             }
         }
     }
     #[cfg(not(feature = "__internal_erase_components"))]
     {
-        let _ = ret;
+        let _ = sig;
     }
 }
 
@@ -148,7 +154,7 @@ pub fn drain_filter<T>(
 
 pub fn convert_from_snake_case(name: &Ident) -> Ident {
     let name_str = name.to_string();
-    if !is_case(&name_str, Snake) {
+    if name_str.to_case(Snake) != name_str {
         name.clone()
     } else {
         Ident::new(&name_str.to_case(Pascal), name.span())
@@ -317,12 +323,9 @@ impl Model {
 
         let component_id = name.to_string();
         let hydrate_fn_name = is_island.then(|| {
-            use std::hash::{Hash, Hasher};
-
-            let mut hasher = DefaultHasher::new();
-            island.hash(&mut hasher);
-            let caller = hasher.finish() as usize;
-            Ident::new(&format!("{component_id}_{caller:?}"), name.span())
+            let caller: u64 =
+                fnv1a_64(island.as_deref().unwrap_or_default().as_bytes());
+            Ident::new(&format!("{component_id}_{caller:016x}"), name.span())
         });
 
         let island_serialize_props = if is_island_with_other_props {
@@ -357,9 +360,12 @@ impl Model {
             }
         };
 
+        // a component with no return type returns `()`, so it can't be erased
         let component = if *is_transparent {
             body_expr
-        } else if cfg!(feature = "__internal_erase_components") {
+        } else if cfg!(feature = "__internal_erase_components")
+            && !matches!(ret, ReturnType::Default)
+        {
             quote! {
                 ::leptos::prelude::IntoMaybeErased::into_maybe_erased(
                     ::leptos::reactive::graph::untrack_with_diagnostics(
@@ -563,18 +569,19 @@ impl Model {
                 #deserialize_island_props
                 let island = #name(#island_props);
                 let state = island.hydrate_from_position::<true>(&el, ::leptos::tachys::view::Position::Current);
-                // TODO better cleanup
-                std::mem::forget(state);
+                // dropped by whatever takes the island off the page, through `$$dispose` on its element
+                ::leptos::tachys::html::islands::keep_state(&el, state);
             };
             if *is_lazy {
                 let outer_name =
                     Ident::new(&format!("{name}_loader"), name.span());
 
                 quote! {
-                    #[::leptos::prelude::lazy]
+                    #[::leptos::prelude::lazy(fallible)]
                     #[allow(non_snake_case)]
-                    fn #outer_name (el: ::leptos::web_sys::HtmlElement) {
+                    fn #outer_name (el: ::leptos::web_sys::HtmlElement) -> ::core::result::Result<(), ::leptos::LazyViewError> {
                         #hydrate_fn_inner
+                        ::core::result::Result::Ok(())
                     }
 
                     #[::leptos::wasm_bindgen::prelude::wasm_bindgen(
@@ -582,8 +589,8 @@ impl Model {
                         wasm_bindgen_futures = ::leptos::__reexports::wasm_bindgen_futures
                     )]
                     #[allow(non_snake_case)]
-                    pub async fn #hydrate_fn_name(el: ::leptos::web_sys::HtmlElement) {
-                        #outer_name(el).await
+                    pub async fn #hydrate_fn_name(el: ::leptos::web_sys::HtmlElement) -> ::core::result::Result<(), ::leptos::wasm_bindgen::JsError> {
+                        #outer_name(el).await.map_err(|e| ::leptos::wasm_bindgen::JsError::new(&e.to_string()))
                     }
                 }
             } else {
@@ -700,7 +707,7 @@ impl Parse for DummyModel {
 
         let vis: Visibility = input.parse()?;
         let mut sig: Signature = input.parse()?;
-        maybe_modify_return_type(&mut sig.output);
+        maybe_modify_return_type(&mut sig);
 
         // The body is left untouched, so it will not cause an error
         // even if the syntax is invalid.
@@ -996,10 +1003,10 @@ impl UnknownAttrs {
         let attrs = attrs
             .iter()
             .filter_map(|attr| {
-                if attr.path().is_ident("doc") {
-                    if let Meta::NameValue(_) = &attr.meta {
-                        return None;
-                    }
+                if attr.path().is_ident("doc")
+                    && let Meta::NameValue(_) = &attr.meta
+                {
+                    return None;
                 }
 
                 if is_lint_attr(attr) {
@@ -1305,21 +1312,16 @@ pub fn unwrap_option(ty: &Type) -> syn::Result<Type> {
         path: Path { segments, .. },
         ..
     }) = ty
+        && let [first] = &segments.iter().collect::<Vec<_>>()[..]
+        && first.ident == "Option"
+        && let PathArguments::AngleBracketed(AngleBracketedGenericArguments {
+            args,
+            ..
+        }) = &first.arguments
+        && let [GenericArgument::Type(ty)] =
+            &args.iter().collect::<Vec<_>>()[..]
     {
-        if let [first] = &segments.iter().collect::<Vec<_>>()[..] {
-            if first.ident == "Option" {
-                if let PathArguments::AngleBracketed(
-                    AngleBracketedGenericArguments { args, .. },
-                ) = &first.arguments
-                {
-                    if let [GenericArgument::Type(ty)] =
-                        &args.iter().collect::<Vec<_>>()[..]
-                    {
-                        return Ok(ty.clone());
-                    }
-                }
-            }
-        }
+        return Ok(ty.clone());
     }
 
     Err(syn::Error::new_spanned(
