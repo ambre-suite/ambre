@@ -631,6 +631,7 @@ impl ProseUiState {
             // The chrome mirrors the values of a style, as the edit view
             // alone reads them.
             | ProseEvent::StyleValues(_)
+            | ProseEvent::StyleLost(_)
             | ProseEvent::StyleDeleted(_) => {}
         }
     }

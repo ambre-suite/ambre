@@ -594,6 +594,8 @@ pub enum ProseEvent {
     FindResults        { reveal: FindReveal, matches: Vec<FindMatch>,
                          current: Option<Pos<Match>> },
     FindUpdated        { current: Option<Pos<Match>> },
+    /// The style of the open edit view left the document (`PROSE-STYLE-083`).
+    StyleLost(StyleId),
     FootnotesUpdated   { notes: Vec<FootnoteEntry> },
     CommentsUpdated    { threads: Vec<CommentThread> },
     SuggestionsUpdated { mode: EditMode, suggestions: Vec<Suggestion> },

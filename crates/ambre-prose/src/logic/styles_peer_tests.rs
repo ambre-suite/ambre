@@ -208,3 +208,47 @@ fn a_peer_edit_of_the_style_in_the_edit_view_reaches_it() {
         "a closed view reads nothing"
     );
 }
+
+/// `PROSE-STYLE-083`: an undo reaches the open edit view of a style, and a
+/// style a peer deletes closes it. The next change reads nothing.
+#[test]
+fn an_undo_and_a_peer_deletion_reach_the_edit_view() {
+    use crate::message::ProseEvent;
+    let (mut alice, mut bob, block) = two_peers();
+    let at = (block, Pos::<DocChar>::ZERO);
+    let made = create(&mut alice, at, "Lead");
+    bob.apply_remote(made.update.as_ref().expect("a delta from alice"));
+    let lead = alice.style_of(&block).expect("the block names Lead");
+    alice.handle_command(ProseCommand::ReadStyle {
+        style: lead.clone(),
+    });
+    let edited = edit(&mut alice, &lead, StyleEdit::SetParagraph(centred()));
+    bob.apply_remote(edited.update.as_ref().expect("a delta from alice"));
+    let undone = alice.handle_command(ProseCommand::Undo);
+    let shown = undone.display.iter().find_map(|event| match event {
+        ProseEvent::StyleValues(shown) => Some(shown.marks.values.align),
+        _ => None,
+    });
+    assert_eq!(
+        shown,
+        Some(ambre_commands::Reading::Uniform(Align::Left)),
+        "the undo reaches the view"
+    );
+    bob.apply_remote(undone.update.as_ref().expect("a delta from alice"));
+    let gone = bob.handle_command(ProseCommand::DeleteStyle {
+        style: lead.clone(),
+    });
+    let events = alice.apply_remote(gone.update.as_ref().expect("a delta from bob"));
+    assert!(events.contains(&ProseEvent::StyleLost(lead)));
+    let typed = alice.handle_command(ProseCommand::InsertText {
+        block_id: block,
+        pos: Pos::<DocChar>::ZERO,
+        text: "x".to_owned(),
+    });
+    assert!(
+        !typed
+            .display
+            .iter()
+            .any(|event| matches!(event, ProseEvent::StyleLost(_) | ProseEvent::StyleValues(_)))
+    );
+}
