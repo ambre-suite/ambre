@@ -73,6 +73,29 @@ fn page() -> AppView {
     ))
 }
 
+/// A host around [`page`], whose notices reach `notices`.
+pub(in crate::host) fn frame_host(notices: ambre_canvas::NoticePublisher) -> FrameHost {
+    host_of(page(), notices)
+}
+
+/// A host of `view`, with no GPU.
+pub(in crate::host) fn host_of(view: AppView, notices: ambre_canvas::NoticePublisher) -> FrameHost {
+    let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<1>();
+    let (_pastes, paste_rx) = ambre_bus::conduit::local(slots);
+    let (to_logic, _from_ui) = ambre_bus::conduit::local(slots);
+    FrameHost::new(
+        view,
+        web_sys::window().unwrap().performance().unwrap(),
+        None,
+        ambre_bus::ClipToken::draw([1; 16]),
+        PasteWiring {
+            from_button: paste_rx,
+            notices,
+        },
+        crate::outbox::ShellOutbox::new(to_logic),
+    )
+}
+
 fn murmure(view: &AppView) -> &MurmureView {
     match view {
         AppView::Murmure(v) => v,
@@ -503,17 +526,7 @@ async fn a_cell_follows_its_canvas_in_and_out_of_the_page() {
 fn a_resized_or_restored_page_owes_a_present() {
     let (_cell, canvas) = thread_cell(120, 80);
     let size = size_backing_store(&canvas).unwrap();
-    let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<1>();
-    let (_pastes, paste_rx) = ambre_bus::conduit::local(slots);
-    let (to_logic, _from_ui) = ambre_bus::conduit::local(slots);
-    let mut host = FrameHost::new(
-        page(),
-        web_sys::window().unwrap().performance().unwrap(),
-        None,
-        ambre_bus::ClipToken::draw([1; 16]),
-        paste_rx,
-        crate::outbox::ShellOutbox::new(to_logic),
-    );
+    let mut host = frame_host(ambre_canvas::NoticePublisher::new());
     assert_eq!(host.shown(), Shown::Stale, "nothing reached the canvas");
     host.presented();
     host.resize(size);

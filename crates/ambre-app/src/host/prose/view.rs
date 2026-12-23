@@ -191,7 +191,9 @@ impl ProseView {
                 Ok(
                     UiEvent::Viewport { document_id, event }
                     | UiEvent::Presence { document_id, event },
-                ) if document_id == self.document_id => {
+                ) if document_id == self.document_id
+                    || ambre_prose::ui::input::outlives_its_document(&event) =>
+                {
                     let answer = if ambre_prose::ui::probe::lays_out(&event) {
                         Answer::Layout
                     } else {
@@ -779,7 +781,9 @@ impl ProseView {
     /// first layout of the new one arrives from the Logic thread.
     pub fn set_document(&mut self, document_id: Id<Document>) {
         self.document_id = document_id;
-        self.state = ProseUiState::default();
+        // The clipboard still holds this tab's copy, and its token names the
+        // copy the state keeps (`UI-THREAD-007`).
+        self.state = ProseUiState::default().keeping_copy_of(&mut self.state);
         self.state.resize(self.size.0, self.size.1);
         self.announced = None;
         self.shown = None;

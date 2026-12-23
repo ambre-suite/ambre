@@ -38,6 +38,7 @@ impl ProseState {
     /// (`PROSE-UI-040`). It writes nothing (`PROSE-UI-109`).
     pub(in crate::logic) fn copy_range(
         &self,
+        ticket: ambre_bus::CopyTicket,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     ) -> ProseOutcome {
@@ -66,6 +67,7 @@ impl ProseState {
         };
         match postcard::to_allocvec(&payload) {
             Ok(payload) => outcome.display.push(ProseEvent::Clipboard {
+                ticket,
                 text,
                 html,
                 payload: ambre_core::Payload::<ambre_core::ClipboardBytes>::new(payload),

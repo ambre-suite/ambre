@@ -131,3 +131,29 @@ fn only_the_launcher_names_a_clipboard_type() {
         "clipboard types named in {offenders:?}"
     );
 }
+
+/// `UI-THREAD-087`: an answer settles the copy that asked for it alone. The
+/// answer to an earlier copy changes nothing, and a lost answer does not hold
+/// the next copy back.
+#[test]
+fn an_answer_settles_the_last_copy_alone() {
+    let mut copies = super::KeptCopy::default();
+    let ask = |copies: &mut super::KeptCopy| {
+        let ticket = copies.ticket();
+        copies.asked(ticket);
+        ticket
+    };
+    let first = ask(&mut copies);
+    let second = ask(&mut copies);
+    copies.answered(first, blob("first", 1));
+    assert_eq!(copies.publish(), None, "the second copy is still under way");
+    assert_eq!(copies.kept(), None);
+    copies.answered(second, blob("second", 2));
+    assert_eq!(copies.publish(), Some(blob("second", 2)));
+    assert_eq!(copies.publish(), None, "published once");
+
+    let _lost = ask(&mut copies);
+    let third = ask(&mut copies);
+    copies.answered(third, blob("third", 3));
+    assert_eq!(copies.kept(), Some(&blob("third", 3)));
+}

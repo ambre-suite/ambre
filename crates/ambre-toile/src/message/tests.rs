@@ -147,7 +147,7 @@ fn a_typed_text_prints_its_length_alone() {
         format!("{summary:?}"),
         format!("{frame:?}"),
         format!("{:?}", InitContent::Text(secret.clone())),
-        format!("{:?}", ToileEvent::Clipboard(payload)),
+        format!("{:?}", ToileEvent::Clipboard(None, payload)),
         format!(
             "{:?}",
             ToileEvent::SlideChanged(Box::new(SlideChange {

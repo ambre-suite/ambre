@@ -172,7 +172,10 @@ impl ToileView {
         let ids = self.selection.clone();
         // A copy that went nowhere is no copy, and its cut deletes nothing
         // (`UI-THREAD-045`).
-        if !self.send_edit(ToileCommand::CopyElements { ids: ids.clone() }) {
+        if !self.send_edit(ToileCommand::CopyElements {
+            ids: ids.clone(),
+            ticket: None,
+        }) {
             return ambre_bus::CopyOutcome::Nothing;
         }
         if write == ClipboardWrite::Cut {
@@ -188,12 +191,20 @@ impl ToileView {
     /// activation window (`toile-clipboard`). Yields the blob at most once per
     /// copy.
     pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
-        self.pending_clipboard.take()
+        self.copies.publish()
+    }
+
+    /// What a paste inserts now: an open inline editor takes its text alone.
+    pub fn paste_intake(&self) -> ambre_bus::PasteIntake {
+        match self.editor {
+            Some(_) => ambre_bus::PasteIntake::TextAlone,
+            None => ambre_bus::PasteIntake::Richest,
+        }
     }
 
     /// Service a paste from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
     /// transport (`toile-clipboard`). An `Own` source still carries the synchronous
-    /// ownership token. It prefers the in-memory `last_clip` at
+    /// ownership token. It prefers the copy kept in memory at
     /// full fidelity, whatever the asynchronous OS write did. Otherwise it
     /// decodes the blob's Ambre bytes. Either way,
     /// `PasteElements` lands the id-free payload at the cursor's world position. A
@@ -210,7 +221,7 @@ impl ToileView {
             }
             return;
         }
-        let source = ambre_bus::ClipboardBlob::source(self.last_clip.as_ref(), &blob, from);
+        let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &blob, from);
         let Some(payload) = source
             .ambre
             .as_ref()

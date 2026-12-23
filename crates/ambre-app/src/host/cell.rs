@@ -583,4 +583,4 @@ pub(super) fn present(gpu: &mut GpuState, plan: &RepaintPlan<Px<Device>>) -> Sho
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "cell_tests.rs"]
-mod tests;
+pub(super) mod tests;

@@ -486,11 +486,17 @@ pub fn resolve_menu_command(
     let ids = || selection.to_vec();
 
     Some(match id {
-        COPY => vec![ToileCommand::CopyElements { ids: ids() }],
+        COPY => vec![ToileCommand::CopyElements {
+            ids: ids(),
+            ticket: None,
+        }],
         // Cut = copy then delete; the queue preserves order, so the copy
         // captures the selection before the delete removes it (`toile-clipboard`).
         CUT => vec![
-            ToileCommand::CopyElements { ids: ids() },
+            ToileCommand::CopyElements {
+                ids: ids(),
+                ticket: None,
+            },
             ToileCommand::DeleteElements { ids: ids() },
         ],
         DELETE => vec![ToileCommand::DeleteElements { ids: ids() }],

@@ -211,7 +211,11 @@ impl fmt::Debug for ProseCommand {
             Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
-            Self::CopyRange { anchor, focus } => fields!("CopyRange", anchor, focus),
+            Self::CopyRange {
+                ticket,
+                anchor,
+                focus,
+            } => fields!("CopyRange", ticket, anchor, focus),
             Self::Paste {
                 at,
                 over,

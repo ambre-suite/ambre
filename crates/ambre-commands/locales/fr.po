@@ -6337,6 +6337,10 @@ msgstr "ce nom ne peut pas servir : une formule ne le lirait pas"
 msgid "The browser blocked the presenter view. Allow pop-ups for this site, then press S."
 msgstr "Le navigateur a bloqué la vue présentateur. Autorisez les fenêtres surgissantes pour ce site, puis appuyez sur S."
 
+#: crates/ambre-app/src/host/paste.rs
+msgid "The browser gave no access to the clipboard, so nothing was pasted."
+msgstr "Le navigateur n'a pas donné accès au presse-papiers, rien n'a été collé."
+
 #: crates/ambre-app/src/shell/share.rs
 msgid "The browser refused the copy: select the link and copy it."
 msgstr "Le navigateur a refusé la copie : sélectionnez le lien et copiez-le."
@@ -6384,6 +6388,10 @@ msgstr "La zone de saisie"
 #: crates/ambre-murmure/src/ui/commands/registry.rs
 msgid "The composer of a thread"
 msgstr "La zone de saisie d'un fil"
+
+#: crates/ambre-app/src/host/paste.rs
+msgid "The copy is not ready yet. Wait a moment and paste again, or copy again."
+msgstr "La copie n'est pas encore prête. Patientez un instant et collez de nouveau, ou refaites la copie."
 
 #: crates/ambre-commands/src/interop.rs
 msgid "the conversion stopped: {}"

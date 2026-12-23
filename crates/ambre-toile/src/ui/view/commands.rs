@@ -157,7 +157,7 @@ impl ToileView {
             // Menu paste uses the in-memory same-session blob; a cross-tab paste
             // still rides the native Ctrl+V `paste` DOM event
             // (`toile-viewport`).
-            if let Some(blob) = self.last_clip.clone() {
+            if let Some(blob) = self.copies.kept().cloned() {
                 self.paste_clipboard(blob, PasteSource::Own);
             }
             return;

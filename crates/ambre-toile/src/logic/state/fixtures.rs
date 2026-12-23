@@ -625,11 +625,11 @@ fn build_spread_board(
 /// chose itself, so that is a defect here rather than a runtime condition.
 fn copy_payload(state: &mut ToileState, ids: Vec<Id<Element>>) -> Option<ClipboardPayload> {
     state
-        .handle_command(ToileCommand::CopyElements { ids })
+        .handle_command(ToileCommand::CopyElements { ids, ticket: None })
         .display
         .into_iter()
         .find_map(|event| match event {
-            ToileEvent::Clipboard(payload) => Some(payload),
+            ToileEvent::Clipboard(_, payload) => Some(payload),
             _ => None,
         })
 }

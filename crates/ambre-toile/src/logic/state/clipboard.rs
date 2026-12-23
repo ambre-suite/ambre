@@ -27,8 +27,15 @@ use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root};
 impl ToileState {
     /// Read the selection into a self-contained, id-free payload. Non-mutating:
     /// the UI stashes the result and may mirror it to the OS clipboard.
-    pub(super) fn copy_elements(&self, ids: &[Id<Element>]) -> ToileOutcome {
-        ToileOutcome::display_only(vec![ToileEvent::Clipboard(self.build_clipboard(ids))])
+    pub(super) fn copy_elements(
+        &self,
+        ids: &[Id<Element>],
+        ticket: Option<ambre_bus::CopyTicket>,
+    ) -> ToileOutcome {
+        ToileOutcome::display_only(vec![ToileEvent::Clipboard(
+            ticket,
+            self.build_clipboard(ids),
+        )])
     }
 
     /// Insert a clipboard payload offset so `origin` lands at `at`. One undo item.

@@ -48,7 +48,7 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 187 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 82 |  |
-| `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 23 |  |
+| `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 28 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 18 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 15 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
@@ -68,4 +68,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**52 features: 29 implemented, 21 partial, 2 design-only. 2686 contract rows, 18 loose.**
+**52 features: 29 implemented, 21 partial, 2 design-only. 2691 contract rows, 18 loose.**

@@ -132,6 +132,8 @@ pub enum ProseEvent {
     ///
     /// [`ProseCommand::CopyRange`]: super::ProseCommand::CopyRange
     Clipboard {
+        /// The ticket of the copy it answers (`UI-THREAD-087`).
+        ticket: ambre_bus::CopyTicket,
         text: String,
         html: String,
         payload: ambre_core::Payload<ambre_core::ClipboardBytes>,
@@ -249,11 +251,13 @@ impl fmt::Debug for ProseEvent {
             Self::StyleLost(style) => f.debug_tuple("StyleLost").field(style).finish(),
             Self::StyleDeleted(gone) => f.debug_tuple("StyleDeleted").field(gone).finish(),
             Self::Clipboard {
+                ticket,
                 text,
                 html,
                 payload,
             } => f
                 .debug_struct("Clipboard")
+                .field("ticket", ticket)
                 .field("text", &ambre_core::RedactedChars::of(text))
                 .field("html", &ambre_core::RedactedChars::of(html))
                 .field("payload", payload)

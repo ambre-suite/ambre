@@ -91,7 +91,10 @@ pub use ambre_protocol::AVATAR_EDGE;
 pub use ambre_protocol::LogHead;
 pub use app::grid::{CellPos, CellRect, Col, MergeSpan, Row};
 pub use call::{CallMembers, CallSignal, PageDescription};
-pub use clipboard::{ClipToken, ClipboardBlob, CopyOutcome, PasteSource};
+pub use clipboard::{
+    ClipToken, ClipboardBlob, CopyOutcome, CopyRequest, CopyTicket, KeptCopy, PasteIntake,
+    PasteSource,
+};
 pub use command::SyncCommand;
 pub use content::{Embed, Mutation, Traffic};
 pub use event::{

@@ -412,8 +412,9 @@ pub enum ProseCommand {
     // -- Clipboard (`features/ambre-spec-prose-clipboard.md`) --
     /// Build the clipboard payload of a whole selection. The endpoints
     /// arrive in either order; it writes nothing (`PROSE-UI-040`,
-    /// `PROSE-UI-109`).
+    /// `PROSE-UI-109`). The answer echoes the ticket.
     CopyRange {
+        ticket: ambre_bus::CopyTicket,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     },

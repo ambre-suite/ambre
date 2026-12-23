@@ -420,10 +420,11 @@ pub enum ToileCommand {
 
     // -- Clipboard (`toile-clipboard`) --
     /// Read the selection into a self-contained, id-free [`ClipboardPayload`]
-    /// (does not mutate the doc); answered by `ToileEvent::Clipboard`. Cut is the
-    /// UI issuing this then `DeleteElements` on the same selection.
+    /// (does not mutate the doc). `ToileEvent::Clipboard` answers and echoes the
+    /// ticket. Cut is the UI issuing this then `DeleteElements`.
     CopyElements {
         ids: Vec<Id<Element>>,
+        ticket: Option<ambre_bus::CopyTicket>,
     },
     /// Re-mint every node in `payload`, offset so `payload.origin` lands at `at`,
     /// and insert above the current top of the z-order. One undo item.
@@ -634,7 +635,7 @@ impl fmt::Debug for ToileCommand {
                 .field("text", &ambre_core::RedactedChars::of(text))
                 .finish(),
             Self::CommitStroke { points, style } => fields!("CommitStroke", points, style),
-            Self::CopyElements { ids } => fields!("CopyElements", ids),
+            Self::CopyElements { ids, ticket } => fields!("CopyElements", ids, ticket),
             Self::PasteElements { payload, at } => fields!("PasteElements", payload, at),
             Self::DuplicateElements { ids, delta } => fields!("DuplicateElements", ids, delta),
             Self::Find {

@@ -11,6 +11,7 @@ pub(crate) use press::Press;
 
 /// The copy, the paste and the drop of text, through the clipboard of the host.
 mod clipboard;
+pub use clipboard::outlives_its_document;
 /// The keys and the inputs the host hands in, and the command each sends.
 mod dispatch;
 /// The keys the view acts on, read from a key and its modifiers.

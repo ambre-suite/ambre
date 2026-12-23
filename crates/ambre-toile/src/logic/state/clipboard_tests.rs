@@ -25,9 +25,12 @@ fn a_paste_writes_only_the_keys_the_schema_names() {
     }) else {
         panic!("no ElementCreated");
     };
-    let copy = st.handle_command(ToileCommand::CopyElements { ids: vec![id] });
+    let copy = st.handle_command(ToileCommand::CopyElements {
+        ids: vec![id],
+        ticket: None,
+    });
     let Some(copied) = copy.display.into_iter().find_map(|e| match e {
-        ToileEvent::Clipboard(p) => Some(p),
+        ToileEvent::Clipboard(_, p) => Some(p),
         _ => None,
     }) else {
         panic!("no Clipboard");
@@ -96,11 +99,14 @@ fn a_paste_past_the_import_count_is_refused_whole() {
         })
         .expect("an element");
     let copied = st
-        .handle_command(ToileCommand::CopyElements { ids: vec![id] })
+        .handle_command(ToileCommand::CopyElements {
+            ids: vec![id],
+            ticket: None,
+        })
         .display
         .into_iter()
         .find_map(|e| match e {
-            ToileEvent::Clipboard(p) => Some(p),
+            ToileEvent::Clipboard(_, p) => Some(p),
             _ => None,
         })
         .expect("a copy");

@@ -172,7 +172,7 @@ impl AppView {
     /// Service a `paste` from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
     /// transport; each view decodes its own app-specific payload behind the opaque
     /// bytes. `source` is `Own` when the clipboard still carries this tab's
-    /// synchronous ownership token. The view then pastes its in-memory `last_clip`
+    /// synchronous ownership token. The view then pastes the copy it kept in memory
     /// at full fidelity, rather than trusting the (possibly failed) OS mirror.
     pub(super) fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, source: PasteSource) {
         match self {
@@ -181,6 +181,16 @@ impl AppView {
             AppView::Prose(v) => v.paste_clipboard(blob, source),
             // The composer takes the text mirror alone (the Murmure composer spec).
             AppView::Murmure(v) => v.paste(&blob.text),
+        }
+    }
+
+    /// What a paste inserts now.
+    pub(super) fn paste_intake(&self) -> ambre_bus::PasteIntake {
+        match self {
+            AppView::Trame(v) => v.paste_intake(),
+            AppView::Toile(v) => v.paste_intake(),
+            AppView::Prose(_) => ambre_bus::PasteIntake::Richest,
+            AppView::Murmure(_) => ambre_bus::PasteIntake::TextAlone,
         }
     }
 

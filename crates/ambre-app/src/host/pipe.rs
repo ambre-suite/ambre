@@ -6,9 +6,22 @@
 // a wasm test wires them to a recording host and raises real DOM events.
 // ============================================================================
 
+use super::paste::{HeldPastes, PasteRefusal, land_paste};
 use super::*;
+use ambre_bus::PasteIntake;
 use ambre_chrome::commands::ModifierFold;
 use ambre_core::Flag as _;
+
+/// Whether the Logic thread answered the last copy the host asked for. Until
+/// it does, the view keeps the copy before it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum CopyAnswer {
+    /// The view keeps the last copy, or no copy was asked for.
+    #[default]
+    Kept,
+    /// The payload of the last copy is under way.
+    Awaited,
+}
 
 /// What the pipe's listeners ask of the host. `FrameHost` is the one
 /// production implementation. Nothing here names an application: every call
@@ -25,8 +38,14 @@ pub(crate) trait PipeHost {
     fn clip_token(&self) -> &ambre_bus::ClipToken;
     /// Take `token` as the ownership token of the copy under way.
     fn renew_clip_token(&mut self, token: ambre_bus::ClipToken);
-    /// Whether the last copy's asynchronous write landed (`UI-THREAD-054`).
-    fn clip_published(&self) -> Rc<std::cell::Cell<bool>>;
+    /// Whether the Logic thread answered the last copy (`UI-THREAD-084`).
+    fn copy_answer(&self) -> CopyAnswer;
+    /// What the active view inserts of a paste now.
+    fn paste_intake(&self) -> PasteIntake;
+    /// The pastes whose clipboard read is under way (`UI-THREAD-083`).
+    fn held_pastes(&mut self) -> &mut HeldPastes;
+    /// Tell the user why a paste inserted nothing.
+    fn refuse_paste(&mut self, refusal: PasteRefusal);
 }
 
 impl PipeHost for FrameHost {
@@ -50,15 +69,27 @@ impl PipeHost for FrameHost {
         FrameHost::renew_clip_token(self, token);
     }
 
-    fn clip_published(&self) -> Rc<std::cell::Cell<bool>> {
-        FrameHost::clip_published(self)
+    fn copy_answer(&self) -> CopyAnswer {
+        FrameHost::copy_answer(self)
+    }
+
+    fn paste_intake(&self) -> PasteIntake {
+        FrameHost::paste_intake(self)
+    }
+
+    fn held_pastes(&mut self) -> &mut HeldPastes {
+        FrameHost::held_pastes(self)
+    }
+
+    fn refuse_paste(&mut self, refusal: PasteRefusal) {
+        FrameHost::refuse_paste(self, refusal);
     }
 }
 
 /// Serve a Paste-button read the shell decoded. The token decides rung 2 as on
 /// the `paste` event, and the blob reaches the view by the same call
 /// (`UI-THREAD-024`).
-pub(crate) fn button_paste<H: PipeHost>(host: &mut H, paste: ClipboardPaste) {
+pub(crate) fn button_paste<H: PipeHost + ?Sized>(host: &mut H, paste: ClipboardPaste) {
     let source = if paste.token.as_ref() == Some(host.clip_token()) {
         PasteSource::Own
     } else {
@@ -207,9 +238,6 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
             let host_e = Rc::clone(host);
             let cb = Closure::<dyn FnMut(web_sys::ClipboardEvent)>::new(
                 move |event: web_sys::ClipboardEvent| {
-                    // A new copy owns the clipboard until its own asynchronous
-                    // write lands (`UI-THREAD-054`).
-                    host_e.borrow().clip_published().set(false);
                     let outcome = host_e.borrow_mut().clipboard_write(write);
                     match outcome {
                         // Nothing selected: let the browser default proceed.
@@ -283,53 +311,56 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                     .ok()
                     .filter(|s| !s.is_empty() && !plain);
                 // Same-tab ownership: the synchronous token is here while no
-                // asynchronous write replaced it, or in the HTML a browser
-                // refusing the `web ` types received (`UI-THREAD-057`). A match
-                // means paste our own in-memory copy at full fidelity.
-                let own_copy = !plain && {
-                    let token = host_c.borrow().clip_token().clone();
-                    data.get_data(ClipboardFormat::AmbreToken.mime())
-                        .ok()
-                        .and_then(ambre_bus::ClipToken::new)
-                        .as_ref()
-                        == Some(&token)
-                        || html
-                            .as_deref()
-                            .and_then(ambre_bus::ClipboardBlob::html_token)
-                            .as_ref()
-                            == Some(&token)
+                // asynchronous write replaced it, and in the HTML after one
+                // did (`UI-THREAD-057`). A match means paste our own in-memory
+                // copy at full fidelity.
+                let marked = html
+                    .as_deref()
+                    .and_then(ambre_bus::ClipboardBlob::html_token);
+                let token_here = data
+                    .get_data(ClipboardFormat::AmbreToken.mime())
+                    .ok()
+                    .and_then(ambre_bus::ClipToken::new);
+                let (in_event, in_html) = {
+                    let host = host_c.borrow();
+                    let token = Some(host.clip_token());
+                    (token_here.as_ref() == token, marked.as_ref() == token)
                 };
-                // After the last copy's asynchronous write landed, the token
-                // and the private bytes sit under `web ` types the event cannot
-                // see. Read them back through the asynchronous API. A refused
-                // read pastes what the event carried (`UI-THREAD-054`).
-                let published = host_c.borrow().clip_published().get();
-                if !plain
+                // The view still keeps the copy before this one, so a paste
+                // now would insert the wrong content, or nothing
+                // (`UI-THREAD-084`).
+                if in_event && host_c.borrow().copy_answer() == CopyAnswer::Awaited {
+                    event.prevent_default();
+                    host_c
+                        .borrow_mut()
+                        .refuse_paste(PasteRefusal::CopyUnanswered);
+                    return;
+                }
+                let own_copy = !plain && (in_event || in_html);
+                let intake = host_c.borrow().paste_intake();
+                // The mark of another token is the copy of another Ambre tab.
+                // Its private bytes sit under a `web ` type the event cannot
+                // see, so the asynchronous API reads them back
+                // (`UI-THREAD-054`). The host holds the paste meanwhile, and
+                // lands it before the caret moves (`UI-THREAD-083`).
+                if marked.is_some()
                     && !own_copy
-                    && published
+                    && intake == PasteIntake::Richest
                     && let Some(clipboard) = crate::platform::async_clipboard()
                 {
                     event.prevent_default();
-                    let fallback = ambre_bus::ClipboardBlob {
+                    let carried = Rc::new(ambre_bus::ClipboardBlob {
                         text,
                         html,
                         ambre,
                         form: ambre_core::PasteForm::Rich,
-                    };
+                    });
+                    host_c.borrow_mut().held_pastes().hold(Rc::clone(&carried));
                     let read = clipboard.read();
                     let host_a = Rc::clone(&host_c);
                     wasm_bindgen_futures::spawn_local(async move {
-                        let (blob, source) = match crate::platform::read_clipboard_blob(read).await
-                        {
-                            Some((blob, token))
-                                if token.as_ref() == Some(host_a.borrow().clip_token()) =>
-                            {
-                                (blob, PasteSource::Own)
-                            }
-                            Some((blob, _)) => (blob, PasteSource::Foreign),
-                            None => (fallback, PasteSource::Foreign),
-                        };
-                        host_a.borrow_mut().paste_clipboard(blob, source);
+                        let read = crate::platform::read_clipboard_blob(read).await;
+                        land_paste(&mut *host_a.borrow_mut(), carried, read);
                     });
                     return;
                 }

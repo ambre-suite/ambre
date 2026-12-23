@@ -2626,6 +2626,20 @@ fn a_refused_copy_deletes_nothing() {
     assert!(matches!(sent[0], ProseCommand::CopyRange { .. }));
 }
 
+/// `UI-THREAD-084`: a copy that never left is no copy under way, so the host
+/// awaits no answer to it.
+#[test]
+fn a_refused_copy_is_not_taken() {
+    let mut rig = Rig::new(&["hello world"]);
+    rig.ui.select_all();
+    let taken = rig
+        .ui
+        .handle_input(&ProseInput::Copy(ClipboardWrite::Copy), &mut |_| {
+            SendResult::Dropped
+        });
+    assert_eq!(taken, ambre_draw::Consumed::No);
+}
+
 /// `UI-THREAD-044`: a copy sends the copy request alone and leaves the
 /// document as it was.
 #[test]
@@ -2703,6 +2717,14 @@ fn the_kept_payload_serves_only_its_own_copy() {
     };
     assert!(rich.is_none());
     assert_eq!(text, "other");
+
+    // The clipboard keeps the copy when another document opens, so the view
+    // keeps its payload as well.
+    let next = ProseUiState::default().keeping_copy_of(&mut rig.ui);
+    let ProseInput::Paste { rich, .. } = next.paste_input(own("hello"), PasteSource::Own) else {
+        panic!("a paste");
+    };
+    assert!(rich.is_some(), "the payload outlives its document");
 }
 
 /// `PROSE-UI-013`: a paste leaves as one command, and the view writes no
@@ -3905,6 +3927,7 @@ fn a_paste_over_a_selection_is_one_undo_item() {
             let mut source = Rig::new(&["copied"]);
             let block = source.blocks()[0];
             let copied = source.logic.handle_command(ProseCommand::CopyRange {
+                ticket: ambre_bus::CopyTicket::FIRST,
                 anchor: (block, Pos::<DocChar>::ZERO),
                 focus: (block, Pos::<DocChar>::new(6)),
             });

@@ -166,10 +166,12 @@ pub struct FrameHost {
     /// `copy`/`cut`, re-published by the async write (`UI-THREAD-023`), and read
     /// back to answer rung 2 of the Paste-button path.
     clip_token: ambre_bus::ClipToken,
-    /// Whether the asynchronous write of the last copy reached the clipboard.
-    /// It replaces the synchronous formats, token included, with `web `
-    /// variants a `paste` event cannot see (`UI-THREAD-054`).
-    clip_published: Rc<std::cell::Cell<bool>>,
+    /// Whether the Logic thread answered the last copy (`UI-THREAD-084`).
+    copy_answer: super::pipe::CopyAnswer,
+    /// The pastes whose clipboard read is under way (`UI-THREAD-083`).
+    held_pastes: super::paste::HeldPastes,
+    /// Where a paste that inserted nothing says why.
+    notices: ambre_canvas::NoticePublisher,
     /// Clipboard reads the Paste button hands over, already decoded by the shell.
     /// Drained once per frame and routed to the active view (`UI-THREAD-024`).
     paste_rx: ambre_bus::conduit::Receiver<ClipboardPaste>,
@@ -237,7 +239,7 @@ impl FrameHost {
         perf: web_sys::Performance,
         make_child: Option<MakeChild>,
         clip_token: ambre_bus::ClipToken,
-        paste_rx: ambre_bus::conduit::Receiver<ClipboardPaste>,
+        pastes: PasteWiring,
         to_logic: crate::outbox::ShellOutbox,
     ) -> Self {
         Self {
@@ -245,8 +247,10 @@ impl FrameHost {
             view,
             perf,
             clip_token,
-            clip_published: Rc::new(std::cell::Cell::new(false)),
-            paste_rx,
+            copy_answer: super::pipe::CopyAnswer::Kept,
+            held_pastes: super::paste::HeldPastes::default(),
+            notices: pastes.notices,
+            paste_rx: pastes.from_button,
             to_logic,
             children: HashMap::new(),
             child_sizes: HashMap::new(),
@@ -295,15 +299,33 @@ impl FrameHost {
         self.clip_token = token;
     }
 
-    /// Whether the last copy's asynchronous write reached the clipboard
-    /// (`UI-THREAD-054`). A new copy clears it; the write sets it on success.
-    pub(crate) fn clip_published(&self) -> Rc<std::cell::Cell<bool>> {
-        Rc::clone(&self.clip_published)
+    /// Whether the Logic thread answered the last copy.
+    pub(super) fn copy_answer(&self) -> super::pipe::CopyAnswer {
+        self.copy_answer
+    }
+
+    /// The pastes whose clipboard read is under way.
+    pub(super) fn held_pastes(&mut self) -> &mut super::paste::HeldPastes {
+        &mut self.held_pastes
+    }
+
+    /// What a paste inserts now, in the view that holds the text pipe.
+    pub(super) fn paste_intake(&self) -> ambre_bus::PasteIntake {
+        match self.cells.typist() {
+            Some(cell) => cell.borrow().paste_intake(),
+            None => self.view.paste_intake(),
+        }
+    }
+
+    /// Tell the user why a paste inserted nothing.
+    pub(super) fn refuse_paste(&mut self, refusal: super::paste::PasteRefusal) {
+        refusal.publish(&self.notices);
     }
 
     /// Forward an input event to the view. Answers `Consumed::Yes` when the
     /// caller should `preventDefault()` on the originating DOM event.
     pub fn handle_input(&mut self, ev: &InputEvent) -> Consumed {
+        super::paste::settle_before(self, ev);
         // A cell beside the content canvas that holds the text pipe takes
         // what the pipe hears (`CANVAS-076`).
         if let Some(consumed) = self.cells.route(ev) {
@@ -382,10 +404,14 @@ impl FrameHost {
     /// waits for the next frame to drain the payload, `Nothing` lets the
     /// browser default proceed.
     pub fn clipboard_write(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome {
-        match self.cells.typist() {
+        let outcome = match self.cells.typist() {
             Some(cell) => cell.borrow_mut().clipboard_write(write),
             None => self.view.clipboard_write(write),
+        };
+        if outcome == ambre_bus::CopyOutcome::Deferred {
+            self.copy_answer = super::pipe::CopyAnswer::Awaited;
         }
+        outcome
     }
 
     /// Service a `paste` event with the shared clipboard transport blob.
@@ -411,6 +437,9 @@ impl FrameHost {
         at: ambre_core::Point<Px<View>>,
         now: Instant<PageLoad>,
     ) -> Consumed {
+        if matches!(phase, TouchPhase::Down) {
+            super::paste::settle_pastes(self);
+        }
         self.view.touch(phase, at, now)
     }
 
@@ -428,6 +457,7 @@ impl FrameHost {
 
     /// Switch the active document on the live view, keeping the GPU surface.
     pub fn set_document(&mut self, document_id: Id<Document>) {
+        super::paste::abandon_pastes(self);
         self.view.set_document(document_id);
     }
 
@@ -538,11 +568,8 @@ impl FrameHost {
         // the cross-app `text/plain` mirror; the private `web ` type carries the
         // opaque Ambre bytes for a full-fidelity internal round-trip.
         if let Some(blob) = self.view.poll_clipboard() {
-            async_write_clipboard(
-                blob,
-                self.clip_token.clone(),
-                Rc::clone(&self.clip_published),
-            );
+            self.copy_answer = super::pipe::CopyAnswer::Kept;
+            async_write_clipboard(blob, self.clip_token.clone());
         }
 
         // Deliver any lazily-fetched font faces (CJK/Arabic/Devanagari) that

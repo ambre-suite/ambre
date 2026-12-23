@@ -560,8 +560,8 @@ fn copy_range_covers_the_full_selection_not_a_viewport() {
         kind: crate::SelectionKind::Cells,
     });
 
-    let out = state.handle_command(TrameCommand::CopyRange);
-    let TrameEvent::Clipboard(payload) = &out.display[0] else {
+    let out = state.handle_command(TrameCommand::CopyRange(ambre_bus::CopyTicket::FIRST));
+    let TrameEvent::Clipboard(_, payload) = &out.display[0] else {
         panic!("expected a Clipboard event");
     };
     assert_eq!(payload.src_row, Pos::<Row>::new(0));

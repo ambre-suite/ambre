@@ -217,7 +217,7 @@ impl TrameView {
             // browser refuses the `web ` types (`TRAME-UI-186`). Stash it in
             // memory for a full-fidelity same-tab paste. Mark it pending so the
             // host mirrors it to the OS clipboard next frame.
-            TrameEvent::Clipboard(payload) => {
+            TrameEvent::Clipboard(ticket, payload) => {
                 let blob = ambre_bus::ClipboardBlob {
                     text: payload.to_tsv(),
                     html: Some(payload.to_html()),
@@ -226,8 +226,7 @@ impl TrameView {
                         .map(ambre_core::Payload::<ambre_core::ClipboardBytes>::new),
                     form: ambre_core::PasteForm::Rich,
                 };
-                self.last_clip = Some(blob.clone());
-                self.pending_clipboard = Some(blob);
+                self.copies.answered(ticket, blob);
             }
             // Interop import finished (`trame-import-export`): the accompanying
             // DataReset already re-fetches the populated region, so this is purely

@@ -480,7 +480,7 @@ fn copy_cut_delete_resolve() {
     let sel = vec![eid("a")];
     assert!(matches!(
         resolve_menu_command(COPY, &sel, None, &els(&dv), &dv).unwrap().as_slice(),
-        [ToileCommand::CopyElements { ids }] if ids == &sel
+        [ToileCommand::CopyElements { ids, .. }] if ids == &sel
     ));
     assert!(matches!(
         resolve_menu_command(CUT, &sel, None, &els(&dv), &dv)

@@ -62,6 +62,8 @@ mod frame;
 mod links;
 /// The page side of a Murmure message region.
 mod murmure;
+/// The pastes whose clipboard read is under way, and a paste that cannot be served.
+mod paste;
 /// The listeners on the transparent text pipe.
 mod pipe;
 /// The keystroke latency probes and the page clock.
@@ -81,6 +83,7 @@ pub use ambre_murmure::ui::view::{MurmureView, THREAD_CANVAS};
 pub(crate) use frame::send_faces;
 pub use frame::{FrameHost, MakeChild};
 pub use murmure::{DraftKeeper, page_reads};
+pub use paste::PasteWiring;
 pub(crate) use prose::canvas_origin;
 pub use prose::{ProseSignals, ProseView, ProseWiring};
 

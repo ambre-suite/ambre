@@ -74,12 +74,13 @@ fn a_shape_keeps_its_label_through_a_cut_undo_and_a_paste() {
     st.doc.commit();
     let copy = st.handle_command(ToileCommand::CopyElements {
         ids: vec![id.clone()],
+        ticket: None,
     });
     let payload = copy
         .display
         .iter()
         .find_map(|e| match e {
-            ToileEvent::Clipboard(p) => Some(p.clone()),
+            ToileEvent::Clipboard(_, p) => Some(p.clone()),
             _ => None,
         })
         .expect("a payload");

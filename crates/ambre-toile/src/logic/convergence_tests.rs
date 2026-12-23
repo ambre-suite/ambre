@@ -489,6 +489,7 @@ fn a_pasted_note_and_arrow_keep_their_text() {
 
     let copy = st.handle_command(ToileCommand::CopyElements {
         ids: vec![note, other],
+        ticket: None,
     });
     let paste = st.handle_command(ToileCommand::PasteElements {
         payload: clip_of(&copy),
@@ -2807,7 +2808,7 @@ fn clip_of(out: &crate::logic::command::ToileOutcome) -> crate::logic::command::
     out.display
         .iter()
         .find_map(|e| match e {
-            ToileEvent::Clipboard(p) => Some(p.clone()),
+            ToileEvent::Clipboard(_, p) => Some(p.clone()),
             _ => None,
         })
         .expect("expected a Clipboard event")
@@ -2838,6 +2839,7 @@ fn copy_does_not_mutate_and_paste_remints_offset() {
     // Copy reads the selection without touching the doc.
     let copy = st.handle_command(ToileCommand::CopyElements {
         ids: vec![a.clone()],
+        ticket: None,
     });
     assert!(copy.update.is_none(), "copy must not produce a CRDT delta");
     assert_eq!(st.element_count(), Count::<Elements>::new(1));
@@ -2880,6 +2882,7 @@ fn a_pasted_frame_carries_its_notes_and_takes_an_element() {
     // Copied alone: no member travels with it.
     let copy = st.handle_command(ToileCommand::CopyElements {
         ids: vec![frame.clone()],
+        ticket: None,
     });
     let paste = st.handle_command(ToileCommand::PasteElements {
         payload: clip_of(&copy),
@@ -3037,6 +3040,7 @@ fn paste_keeps_fully_copied_connector_drops_half_copied() {
     // Copying only one endpoint's element drops the connector (it would dangle).
     let half = clip_of(&st.handle_command(ToileCommand::CopyElements {
         ids: vec![a.clone()],
+        ticket: None,
     }));
     assert!(half.connectors.is_empty());
     st.handle_command(ToileCommand::PasteElements {
@@ -3046,7 +3050,10 @@ fn paste_keeps_fully_copied_connector_drops_half_copied() {
     assert_eq!(connector_count(&st), 1, "no new connector from a half copy");
 
     // Copying both endpoints carries the connector, re-minted onto fresh ids.
-    let both = clip_of(&st.handle_command(ToileCommand::CopyElements { ids: vec![a, b] }));
+    let both = clip_of(&st.handle_command(ToileCommand::CopyElements {
+        ids: vec![a, b],
+        ticket: None,
+    }));
     assert_eq!(both.connectors.len(), 1);
     st.handle_command(ToileCommand::PasteElements {
         payload: both,
@@ -3061,7 +3068,7 @@ fn paste_keeps_fully_copied_connector_drops_half_copied() {
 
 /// The elements a copy and a paste of `ids` create, in paint order.
 fn copy_paste(st: &mut ToileState, ids: Vec<Id<Element>>) -> Vec<Id<Element>> {
-    let payload = clip_of(&st.handle_command(ToileCommand::CopyElements { ids }));
+    let payload = clip_of(&st.handle_command(ToileCommand::CopyElements { ids, ticket: None }));
     created_ids(&st.handle_command(ToileCommand::PasteElements {
         payload,
         at: Point::new(1000.0, 1000.0),
@@ -3163,7 +3170,10 @@ fn a_pasted_arrow_joins_the_copies() {
 fn an_empty_paste_writes_nothing() {
     let mut st = ToileState::new();
     create_rect(&mut st, Point::ZERO, Size::new(10.0, 10.0));
-    let payload = clip_of(&st.handle_command(ToileCommand::CopyElements { ids: Vec::new() }));
+    let payload = clip_of(&st.handle_command(ToileCommand::CopyElements {
+        ids: Vec::new(),
+        ticket: None,
+    }));
     assert!(payload.elements.is_empty());
     let history = st.history();
     let out = st.handle_command(ToileCommand::PasteElements {
@@ -3204,7 +3214,10 @@ fn clipboard_payload_postcard_roundtrips() {
     st.handle_command(ToileCommand::GroupElements {
         ids: vec![a.clone(), b.clone()],
     });
-    let payload = clip_of(&st.handle_command(ToileCommand::CopyElements { ids: vec![a, b] }));
+    let payload = clip_of(&st.handle_command(ToileCommand::CopyElements {
+        ids: vec![a, b],
+        ticket: None,
+    }));
 
     let bytes = postcard::to_allocvec(&payload).expect("serialize");
     let back: crate::logic::command::ClipboardPayload =
@@ -3219,7 +3232,10 @@ fn paste_reproduces_selection_on_a_separate_board() {
     let mut src = ToileState::new();
     let a = create_rect(&mut src, Point::new(5.0, 5.0), Size::new(10.0, 10.0));
     let b = create_rect(&mut src, Point::new(25.0, 5.0), Size::new(10.0, 10.0));
-    let payload = clip_of(&src.handle_command(ToileCommand::CopyElements { ids: vec![a, b] }));
+    let payload = clip_of(&src.handle_command(ToileCommand::CopyElements {
+        ids: vec![a, b],
+        ticket: None,
+    }));
 
     let mut dst = ToileState::new();
     assert_eq!(dst.element_count(), Count::<Elements>::ZERO);
@@ -5237,6 +5253,7 @@ fn a_copied_embed_is_a_second_reference_to_the_same_document() {
 
     let copy = st.handle_command(ToileCommand::CopyElements {
         ids: vec![source.clone()],
+        ticket: None,
     });
     assert!(copy.update.is_none() && copy.requests.is_empty());
     let paste = st.handle_command(ToileCommand::PasteElements {
