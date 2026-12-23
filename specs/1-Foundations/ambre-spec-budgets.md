@@ -496,6 +496,22 @@
 | An arrow move between two lone cells: the values change | 15.2 to 17.3 us | 15.7 to 16.1 us | none, within the noise |
 | Wasm memory growth on the cold round | 252 KB | 469 KB | +86 %, read in 64 KB pages |
 
+* **The cfg measured again on 2026-12-23, and refused by the owner.** Over `0f9be02`, it took
+  776 798 raw bytes and 248 743 brotli off Main. A throwaway wasm test under
+  `--profile wasm-release` mounted 200 Trame context panels of 737 nodes each. It ran in headless
+  Chrome 159 on the session container, 4 vCPU at 2.1 GHz.
+* **How the figures were read.** Each run made one cold round and five to seven warm rounds. A
+  figure is the median of the run medians, per panel: eight runs with typed views, four with
+  the cfg. Three more runs with the cfg failed: Chrome stopped answering for 30 s. The arrow move
+  counts one pass of the scheduler of leptos per step, so its figures exceed the table above.
+
+| Operation | Typed views | `erase_components` | Change |
+|---|---|---|---|
+| Mount | 14.4 ms | 19.8 ms | +38 % |
+| A lone cell becomes a range and back: the sections change | 3.65 ms | 5.2 ms | +42 % |
+| An arrow move between two lone cells: the values change | 48.9 us | 59.8 us | +22 % |
+| Wasm memory growth on the cold round | 123.7 MB | 201.4 MB | +63 % |
+
 | Alternative | Rejected because |
 |---|---|
 | **`erase_components` on every wasm build** | Each change of the shape of a view costs about 60 % more, and each mount about 23 % more, for every session. The 126 KB of brotli it saves are one download, which the cache keeps for good. The first download holds 856 KB of room |
@@ -631,12 +647,11 @@
 
 * **What stays out of this Story.** The owner refused `-Z location-detail=none` and the
   immediate abort of a panic on 2026-12-23: `ARCH-033` holds, and the panic messages stay.
-  The `erase_components` cfg takes 776 798 raw bytes and 248 743 brotli off Main over
-  `41fb2c2`, which would put it under 11 960 000. It is a rejected alternative of this
-  section, by its cost at run time, and it waits on a ruling of the owner. The sorts of Main
+  The `erase_components` cfg would put Main under 11 960 000. The owner refused it on
+  2026-12-23 by its cost at run time, measured again above. The sorts of Main
   weigh about 61 KB, one copy per element type, which the One copy of each sort in Main
-  Story owns. Without one of these, 11 960 000 stays out of reach by cuts that keep the
-  behaviour.
+  Story owns. The return to 11 960 000 moves to V1, and the MVP keeps the ceiling of
+  12 750 000 (`ambre-roadmap.md`).
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
