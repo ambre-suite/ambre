@@ -532,7 +532,7 @@ merge when the change touches what they hold.
 | `deny` | `cargo deny`: advisories, licences, sources, and the capability bans |
 | `commits` | the message of each commit the push brings, held to `ai/ambre-git-strategy.md` by `just commits`: past the previous head on `main`, past `main` and that head elsewhere. The commit hook is adopted per clone, so this job is the one that binds |
 | `coverage` | `cargo-llvm-cov` over the host tier, non-blocking. An `lcov` baseline as an artifact |
-| `mutants` | `cargo-mutants` over the scope of `.cargo/mutants.toml` on the host tier, twelve shards, non-blocking. `just mutants` deals the mutants out one by one, so each shard holds its part of each crate, and builds each one incrementally. Each shard uploads its report |
+| `mutants` | `cargo-mutants` over the scope of `.cargo/mutants.toml` on the host tier, twelve shards, non-blocking. `just mutants` deals the mutants out one by one, so each shard holds its part of each crate, and builds each one incrementally. Shard 0 then runs `just mutant-exclusions`, which fails on an exclusion that matches no mutant. Each shard uploads its report |
 | `mutants-diff` | `cargo-mutants --in-diff` on the lines a pull request changes in that scope, blocking (`ARCH-069`) |
 | `purge-caches` | on `main` alone, last: `python3 scripts/ci_cache.py purge`, which deletes the Rust cache entries a newer one replaced, non-blocking (`ARCH-147`) |
 | `devcontainer` | the dev container built with its layer cache, the test stack started in it, then one HTTPS request for the page and one for the relay from the runner, then one object put and read back through the links the relay presigns: `just devcontainer-check` (`ARCH-110`, `ARCH-114`) |

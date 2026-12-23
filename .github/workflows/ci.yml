@@ -1228,6 +1228,10 @@ jobs:
       - name: Date the std sources
         run: just ci-cache pin-std
       - run: just mutants ${{ matrix.shard }}/12 --in-place
+      # After the shard, whose survivors must not hide it, nor it the shard.
+      - name: Check that each exclusion still matches a mutant
+        if: ${{ !cancelled() && matrix.shard == 0 }}
+        run: just mutant-exclusions
       - name: Prune the cache
         if: env.CACHE_WRITE == 'true' && matrix.shard == 0
         run: just ci-cache prune

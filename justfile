@@ -597,6 +597,13 @@ mutants-diff base="origin/main" *flags:
     git diff {{base}}...HEAD > mutants.diff
     CARGO_INCREMENTAL=1 cargo mutants --in-diff mutants.diff {{flags}}
 
+# Each exclusion of `.cargo/mutants.toml` matches a mutant. It reads the sources
+# and builds nothing, and shard 0 of the nightly `mutants` job runs it.
+
+# mutation testing: the exclusions that match no mutant.
+mutant-exclusions:
+    python3 scripts/mutant_exclusions.py
+
 # A spec states what and why; the source states how (`ambre-spec-template.md §0`).
 # Shapes are the contract and stay -- `struct`, `enum`, trait and public
 # signatures. Function bodies are a second, uncompiled copy that drifts: a
