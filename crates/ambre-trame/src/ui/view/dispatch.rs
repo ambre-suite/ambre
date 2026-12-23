@@ -160,12 +160,23 @@ impl TrameView {
             // A change the Logic thread names cell by cell: re-fetch the part
             // of the window it covers, and nothing else (`TRAME-UI-184`).
             TrameEvent::CellsChanged { version, range } => {
+                // The totals of the selection follow a cell it holds
+                // (`TRAME-UI-251`).
+                if self
+                    .state
+                    .selection
+                    .rects()
+                    .any(|held| held.overlaps(range))
+                {
+                    self.owe_selection_stats();
+                }
                 if let Some(cmd) = self.state.range_viewport_cmd(range, version) {
                     self.pending_viewport.coalesce_cells(cmd);
                 }
             }
             TrameEvent::DataReset | TrameEvent::CondFormatsUpdated { .. } => {
                 self.needs_full = true;
+                self.owe_selection_stats();
                 // Queued rather than sent here, so the one flush below carries
                 // it and re-offers it when the queue is full (`BUS-024`). A
                 // dropped re-fetch would leave the cache showing the content

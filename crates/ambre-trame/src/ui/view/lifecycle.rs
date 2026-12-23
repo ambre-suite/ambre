@@ -303,6 +303,13 @@ impl TrameView {
         self.stats_owed = is_multi && !sent;
     }
 
+    /// Ask for the aggregates of the same selection on the next frame: the
+    /// content under it changed (`TRAME-UI-251`). However many changes land in
+    /// a frame, one request leaves. A lone cell shows nothing.
+    pub(super) fn owe_selection_stats(&mut self) {
+        self.stats_owed = self.state.selection.is_multi();
+    }
+
     /// The reference of the whole selection, which the name box of the formula
     /// bar and the header of the context panel show (`TRAME-UI-091`). It names
     /// the bounds of the live rectangle, such as `B2:D5`, or the active cell
