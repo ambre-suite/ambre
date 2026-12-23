@@ -498,9 +498,6 @@ parameterized command has no caller (section 6).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No gesture shows a hidden sheet again.** An import keeps it hidden, its cells read by the
-  formulas, and an export writes it hidden. The gesture lands with the
-  `Hide and show a sheet` Story (`ambre-roadmap.md` E6).
 * **An Excel text that starts with `=` reads as a formula.** Trame stores a typed text and a value
   in one raw form. So a string such as `=x` lands as the formula Trame reads in it. A string that
   spells a number lands as the number.

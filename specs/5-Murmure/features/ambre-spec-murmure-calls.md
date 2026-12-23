@@ -953,7 +953,7 @@ sync, under its own key (`MURMURE-709`).
 * **A removed member stays in the list until it leaves.** The reader keeps the membership log it
   read, and reads it again only when a join names a member that log does not hold.
 * **A page with every tab closed rings nothing.** A ring then needs a push, which lands with the
-  `Push notifications` Story (`ambre-roadmap.md` E5).
+  `A call rings with every tab closed` Story (`ambre-roadmap.md` V1).
 * **A page of Prose, Trame or Toile rings nothing.** The alert sits in the shell of Murmure.
 * **A long-hidden tab may ring late or stop late.** A browser may slow the timers of a hidden
   tab, which delays the timeout.

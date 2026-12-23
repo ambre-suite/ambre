@@ -133,9 +133,6 @@ decides in `MurmureRelay::notice` of `ambre-murmure`. The page raises it in `not
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **An open tab reads no default level.** The view holds the level a user set, and no member count
-  of a channel. So a channel with no level set notifies a mention alone in a tab (`MURMURE-925`).
-  It lands with the `Push notifications` Story (`ambre-roadmap.md` E5).
 * **Each channel never opened costs a subscription per live segment.** No ceiling bounds them yet.
   It lands with the `A ceiling on the channels watched unopened` Story (`ambre-roadmap.md` E5).
 * **A long-hidden tab may lag.** A browser may slow the timers of a tab hidden for minutes, which

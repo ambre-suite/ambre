@@ -106,20 +106,15 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 
 ### Foundations: sync and relay
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Foundations: security and zero knowledge
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Foundations: platform and architecture
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` The interface speaks the reader's language | MVP | the titles of the commands read the interface language, French ships beside English, and the avatar menu picks one. Every other word of the interface is still English: the dialogs, the chips, the notices, the empty states and the `aria-label`s. Done when every word of the interface reads the interface language, the titles of the commands included, French ships, and `SETTINGS-033` reads `verified` |
-| `[ ]` Avatars | MVP | a picture per user, drawn in every application, held in the clear by the relay and served only to the users who share a document with its owner. Done when `PROFILE-001` and `PROFILE-003` to `PROFILE-009` read `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Build, CI and verification
 
@@ -127,51 +122,23 @@ The test of section 1: a team that lacks one of these stories keeps its old suit
 | :--- | :--- | :--- |
 | `[ ]` The first release of the relay images and chart | MVP | the images and the chart build on each push, but no tag has published them, and no cluster has installed the chart from the registry. Done when one release tag publishes the images and the chart, and the chart test installs that release on a cluster of its own. The `chart-test-release` job reaches `/api/auth/config` through the published web image, and finds the key of its Secret in the served client (`SRV-365`). The release notes, `deploy/RELEASE_NOTES.md`, name `networkPolicy.nodeCidrs`, a new value that an upgrade of an existing install must set (`SRV-362`). They also name the thread link seed of the relay, `thread-link-seed` in the Secret and `THREAD_LINK_SEED` in the compose `.env`, that an existing install must add before the relay starts (`SRV-363`). They name its public key as well, `thread-link-key` in the Secret and `THREAD_LINK_KEY` in the `.env`, which the relay checks against its seed (`SRV-364`). They also name the patch step: the web pod of the chart, or the `link-key` service of the compose file, writes that key into a copy of the client before the web server starts (`SRV-365`, `SRV-369`), and a reader zeroes it before a check against the manifest (`ZK-059`). Once the `chart-test` job of `release.yml` passes on that tag, `SRV-357` reads `verified` and a reader ticks the provenance story |
 | `[ ]` The relay images carry their provenance | MVP | an operator pulls the images of the relay and cannot prove which commit and which workflow built them. Done when each released image carries a signed provenance attestation that a check verifies before the chart test installs it |
-| `[ ]` The browser lanes of main never queue behind a branch run | MVP | on the push of `main` at `af519a8f` the Chrome media lane ran 35 min 59 s and the documents lane 37 min 07 s, over the 30 min of the CI full lane row of `ambre-spec-budgets.md`, while the push and pull request runs of the branch built the same sha; its browser lanes also queued 15 to 26 min. On `2230338d`, with no run beside it, every browser lane ended within 14 and 19 min. Done when the browser lanes of a branch or pull request run cannot hold the runners `main` needs (a concurrency group, or the same sha built once), the budget row states that it counts from the start of the job, and two consecutive pushes of `main` end each browser lane under 30 min |
 | `[ ]` The Rust caches of CI fit the free budget of GitHub | MVP | each Rust job of `ci.yml` saves its whole `target/`, `std` included, under a key of its own. The free cache of a repository holds 10 GB and drops an entry unread for seven days, so a job that misses its entry compiles cold: 21 min 40 s on `af519a8f`. The fix stays within the free GitHub plan, with no service or account outside GitHub. Done when the jobs that compile the same crates for the same target share one entry, and no CI profile writes debug info. The entries `main` saves must measure under 10 GB in all, a scheduled run must read each of them within seven days, and two consecutive pushes of `main` must restore every Rust cache |
 
 ### Trame
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` Paste as plain text in Trame | MVP | the plain-paste chord and a context-menu entry land the plain-text mirror as literal cells, the typed payload and the tab's own copy ignored |
-| `[ ]` Data tools | MVP | saved filter views, shared in the workbook, conditional formatting, data validation, and a total that skips filtered rows |
-| `[ ]` Hide and show a sheet | MVP | an Excel import keeps a hidden sheet hidden, and no gesture shows it again or hides another: a tab menu entry for each, over the `hidden_sheets` container the import writes. Found by the Excel import |
-| `[ ]` Cell comments | MVP | a note anchored to a cell, surviving a sort and a reorder |
-| `[ ]` Links in Trame | MVP | clickable per-cell links, on the link and open-URL model shared with Prose and Toile |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Toile
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` A drawn shape shows at once | MVP | the release cleared the draft of a creation, and the board showed nothing until the frame of the Logic thread's answer. A click in that window missed the new shape, the flake of `a_tool_key_arms_the_press_that_follows_it`. Done when `TOILE-UI-464` and `TOILE-UI-465` read `verified` |
-| `[ ]` A board's ground and grid take effect at once | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
-| `[ ]` The snap is the user's, and a drawn shape snaps | MVP | the owner ruled on 2026-12-22 that the snap is a setting of each user, as in Figma and Miro: the toggle of the status bar turns it on and off, the account keeps it, and the board holds none. A drawn shape, a sticky and a text box land on the grid too. Done when `TOILE-UI-434`, `TOILE-UI-466`, `TOILE-UI-467` and `SETTINGS-069` read `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Prose
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` A list draws its bullets and its numbers | MVP | a list item stores its style, bulleted or ordered, and the layout draws neither its marker nor its indent: an imported Word list and a list typed in Prose read as plain paragraphs. The ordinal is counted and never drawn. Each item draws its bullet, or its number in the ordered style it stores, in a hanging indent that grows one step per level, on screen and in the PDF. A number follows the unbroken run of its neighbours, as two peers that converged count it alike. The marker takes the font, the size and the colour of the first character of the item. A Word level text Prose cannot draw, such as `%1.%2.` or `Step %1`, gets the plain marker and is named in the import report. Done when rows of `ambre-spec-prose-lists.md` state the marker, the indent and the count, and each reads `verified` |
-| `[ ]` A line spacing counts the height of the face | MVP | a line spacing of 1 is the font size in Prose and the height of the face in Word and in Google Docs: the ascent and the descent its designer set, 1.22 times the size for Calibri, 1.17 for Garamond. An imported Word file paginates looser than its source, and a round trip through Word changes its spacing. A multiple counts the height of the face a family names, the face it stands in for when a metric face draws it, so EB Garamond spaces as Garamond does. The default spacing of a new document keeps the height it had. An import carries the multiple as Word stores it. Done when rows of `ambre-spec-prose-pagination.md` state the height a multiple counts and the face it reads, and each reads `verified` |
-| `[ ]` Hanging indents | MVP | the ruler sets and shows a first line left of the rest, as a bibliography or a definition list sets it. The layout already draws one (`PROSE-FEAT-310`), but the ruler shows its handle at the left indent and stops a drag there |
-| `[ ]` A user configures a table in Prose | MVP | a Prose table has a model and no way to set it up: the size is fixed, no gesture selects cells, rows or columns, and no control reaches the fill, the borders, the alignment, the header rows or the width. The cell controls of Trame move to `ambre-chrome`, one component over a neutral cell look that each application maps to its own cells, with no shared table object. Prose mounts it in a Cell section, beside a Rows and columns section and a Table section, and adds a size picker to the creation bar. Trame takes the typed sizes too. Done when the rows of `features/ambre-spec-prose-table-configuration.md` and `ambre-spec-cell-controls.md` read `verified` |
-| `[ ]` A page reads as Word and Google Docs draw it | MVP | a Prose page draws a soft shadow, where Word and Google Docs draw a thin light border, and the shadow still shows when the page breaks are hidden. Nothing outside the page tells the number of the page in view. Done when a page draws a light border and no shadow, hidden page breaks draw neither, a discreet label beside the bottom right of the view shows the bare number of the current page, outside the document, and a row binding each reads `verified` |
-| `[ ]` A user manages the styles of a document | MVP | a user applies the styles a document holds and edits none of them. A styles panel creates a style from the selection, edits it, updates it to match the selection, renames it and deletes it. A deletion moves its blocks and its runs to the parent style, else to the built-in of the block type, and a deletion concurrent with an application converges. A style names the style of the next paragraph, so Enter after a heading starts a body paragraph. An inspector shows which level of the cascade gives each property of the selection. A list style joins a numbering definition to a paragraph style. A Word and an OpenDocument file keep each of these through import and export. Done when a row states each point and reads `verified` |
-| `[ ]` A reader shows the formatting marks | MVP | Prose draws no mark for what the text holds and does not show: a paragraph end, a tab, a space, a no-break space, a line break, a page break. A file brought in from Word can hold empty paragraphs where its author meant a page break, and no view tells them apart. A toggle homed in the status bar, which the palette also reaches, draws a mark for each, over the laid-out text, and moves no line. The toggle is a setting of the user, never a write to the document. A section break waits for sections, which Prose does not hold. Done when a row states each mark and the toggle, and reads `verified` |
-| `[ ]` Drop caps | MVP | Prose draws no drop cap, and a Word file loses its own: the large first letter lands as a frame paragraph of its own (`w:framePr` with `w:dropCap`). A paragraph sets a drop cap of two to five lines, dropped into the text or in the margin, in its own face, and the lines beside it wrap around the letter. Word and OpenDocument keep it through import and export, and the PDF prints it. Done when a row states each point and reads `verified` |
-| `[ ]` The ruler shows what it moves | MVP | the ruler shows a hand over its keys, which hides the exact point a drag takes, and changes no colour on hover. The edges of the margins on the ruler do not drag. Word and Google Docs keep the arrow over a key and colour it on hover, drag a margin from its edge under a two-headed arrow, and draw a vertical ruler for the top and bottom margins. Done when each reads `verified` |
-| `[ ]` The spelling correction reads as Word reads it | MVP | a left press on an underlined word opens a popover of suggestions under it (`PROSE-UI-248`), where Word and Google Docs leave the caret and keep the suggestions to the right press. A left press places the caret alone. A right press opens the page menu with the spelling group of the word first: up to five suggestions in bold, Ignore all and Add to dictionary, then the clipboard. The menu key and `Shift+F10` open the same menu at the caret, `F7` and `Shift+F7` move to the next or the previous underlined word and open it, a screen reader hears a misspelled word as such, and a long press opens it as a sheet on a phone. Done when the rows of `ambre-spec-prose-spell-check.md` sections 1.6, 1.7 and 1.8 read `verified` |
-| `[ ]` The personal dictionary | MVP | a word a reader ignores stays ignored in that document for the session alone: no dictionary of the reader's own keeps it, across documents and devices, in the reader's sealed settings (`PROSE-FEAT-043`, `PROSE-FEAT-107`). The settings dialog lists the words, and removes one. Done when both rows and `SETTINGS-071` to `SETTINGS-073` read `verified` |
-| `[ ]` The arrow keys walk through a table | MVP | Down above a table skips it, and Down in a cell leaves the caret at the end of its block. Up and Down walk every line of a cell, then the cell under the kept column, then the text past the table; Left and Right walk the cells in reading order; the start and the end of the document, Page Up and Page Down, Shift and a table cut across pages follow. Done when rows of `ambre-spec-prose-selection.md` section 1.4 state the walk, and each reads `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Murmure
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` The unread line in a thread | MVP | the line marks only the first unread message of a channel, so a thread opened on new replies shows none. The thread already keeps a read cursor of its own, and the line would read it there |
-| `[ ]` Push notifications | MVP | a notification with every tab closed, a level per channel, and mentions routed by the relay |
-| `[ ]` Mute and hide | MVP | a channel muted or hidden, kept in the user settings |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Import and export
 
@@ -179,9 +146,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Calls
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` An audio-only call | MVP | a member on a weak machine or link keeps the video of every other member. The device panel offers a switch that turns the camera off and asks the SFU for no video, and the member hears the call as before. Done when a browser-tier test shows no video received and no camera sent while the switch is on, both back when it goes off, and the choice kept in the storage of the browser alone |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ---
 

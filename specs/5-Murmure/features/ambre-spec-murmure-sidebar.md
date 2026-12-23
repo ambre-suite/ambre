@@ -132,7 +132,6 @@ The view writes neither entry back. A mute or a hide reaches the Logic thread as
 own last-writer-wins entry, so two devices that set two channels keep both (`MURMURE-920`).
 
 The push of a closed tab reads the same level, and copies it to the relay (`PUSH-025`).
-The `Push notifications` Story (`ambre-roadmap.md` E5) owns that copy.
 
 **Personal groups.** A group is the user's own, named by them, and orders the channels they put in
 it. It sits beside the categories of a space, which the space admins own. Arranging the sidebar never
@@ -212,8 +211,6 @@ exists, a fold lasts the page. The head names itself and carries its expanded st
 
 * **The groups, the order and the bookmarks are not built.** They land with the `The personal
   sidebar` Story (`ambre-roadmap.md` E5).
-* **A mute is not copied to the relay yet.** A closed tab pushes nothing, so the copy lands with the
-  `Push notifications` Story (`ambre-roadmap.md` E5).
 
 ---
 
