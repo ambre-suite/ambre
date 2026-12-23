@@ -2,6 +2,24 @@
 
 use super::*;
 
+/// What the comments panel and the deck panel show, for a host test. The
+/// browser build holds the same answers in signals. Without this double a
+/// host test cannot see a panel that keeps a stale answer (`TOILE-UI-500`).
+/// Every panel starts closed, so a test that opens none reads nothing.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[derive(Default)]
+pub(super) struct HostPanels {
+    pub(super) comments: PanelState,
+    pub(super) threads: Vec<crate::message::CommentSummary>,
+    pub(super) thread: Option<crate::message::CommentThread>,
+    pub(super) deck: PanelState,
+    /// Whether the context panel shows, which holds the frames section
+    /// (`CHROME-251`).
+    pub(super) frames: PanelState,
+    pub(super) deck_view: crate::message::DeckView,
+    pub(super) notes: Option<(Id<ambre_core::id::Frame>, String)>,
+}
+
 impl ToileView {
     // -- Comments bridge (`toile-comments`) --------------------------------
 
@@ -24,7 +42,14 @@ impl ToileView {
         self.reread_comments_shown(panel, showing.as_ref(), thread);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn reread_comments(&mut self, _thread: &Id<Thread>) {}
+    pub(super) fn reread_comments(&mut self, _thread: &Id<Thread>) {
+        #[cfg(test)]
+        {
+            let panel = self.host.comments;
+            let showing = self.host.thread.as_ref().map(|t| t.id.clone());
+            self.reread_comments_shown(panel, showing.as_ref(), _thread);
+        }
+    }
 
     /// The re-read itself, over what the panel shows: whether it is open, and
     /// the thread it shows whole. A closed panel reads nothing. The list waits
@@ -63,7 +88,12 @@ impl ToileView {
         self.comments.list.set(list);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn publish_comment_list(&mut self, _list: Vec<crate::message::CommentSummary>) {}
+    pub(super) fn publish_comment_list(&mut self, _list: Vec<crate::message::CommentSummary>) {
+        #[cfg(test)]
+        {
+            self.host.threads = _list;
+        }
+    }
 
     /// Publish the one thread the panel shows whole.
     #[cfg(target_arch = "wasm32")]
@@ -71,7 +101,12 @@ impl ToileView {
         self.comments.open.set(Some(thread));
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn publish_comment_thread(&mut self, _thread: crate::message::CommentThread) {}
+    pub(super) fn publish_comment_thread(&mut self, _thread: crate::message::CommentThread) {
+        #[cfg(test)]
+        {
+            self.host.thread = Some(_thread);
+        }
+    }
 
     /// Open the composer the comment tool dropped (`TOILE-UI-307`).
     #[cfg(target_arch = "wasm32")]
@@ -190,7 +225,10 @@ impl ToileView {
         self.reread_deck_shown(self.deck.panel.get_untracked());
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn reread_deck(&mut self) {}
+    pub(super) fn reread_deck(&mut self) {
+        #[cfg(test)]
+        self.reread_deck_shown(self.host.deck);
+    }
 
     /// The re-read itself, over whether the panel is open
     /// (`TOILE-FEAT-098`). A closed panel reads nothing.
@@ -208,7 +246,10 @@ impl ToileView {
         self.reread_frames_shown(self.deck.panel.get_untracked(), PanelState::Open);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn reread_frames(&mut self) {}
+    pub(super) fn reread_frames(&mut self) {
+        #[cfg(test)]
+        self.reread_frames_shown(self.host.deck, self.host.frames);
+    }
 
     /// The re-read itself. Two surfaces list the frames: the deck panel, and
     /// the frames section the context panel shows with nothing selected.
@@ -248,6 +289,10 @@ impl ToileView {
     }
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn publish_frame_notes(&mut self, _frame: Id<ambre_core::id::Frame>, _text: String) {
+        #[cfg(test)]
+        if self.watched_notes.as_ref().map(Id::as_str) == Some(_frame.as_str()) {
+            self.host.notes = Some((_frame, _text));
+        }
     }
 
     /// Drop the notes the panel shows.
@@ -258,7 +303,12 @@ impl ToileView {
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
-    fn clear_frame_notes(&mut self) {}
+    fn clear_frame_notes(&mut self) {
+        #[cfg(test)]
+        {
+            self.host.notes = None;
+        }
+    }
 
     /// Keep the frames the show plays, whose pictures the chrome draws
     /// (`TOILE-UI-495`). A changed list is drawn once the board settles, and
@@ -363,7 +413,12 @@ impl ToileView {
         self.deck.view.set(view);
     }
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn publish_deck(&mut self, _view: crate::message::DeckView) {}
+    pub(super) fn publish_deck(&mut self, _view: crate::message::DeckView) {
+        #[cfg(test)]
+        {
+            self.host.deck_view = _view;
+        }
+    }
 
     /// Drain the intent the deck panel emitted this frame. Each edit answers
     /// with the whole new order, which is the only shape `SetSlideOrder` takes.

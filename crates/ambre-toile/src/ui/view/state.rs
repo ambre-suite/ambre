@@ -386,6 +386,10 @@ pub struct ToileView {
     /// the wasm build asks the chrome through its signal.
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) presenter_view_asked: crate::ui::PanelState,
+    /// What the two panels show, which a host test reads in place of the
+    /// chrome's signals.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(super) host: super::panels::HostPanels,
     /// Smart Animate overrides to paint this frame, keyed by element id, rebuilt
     /// from the active `transition` each frame and cleared when it completes. The
     /// content pass looks each element up here before falling back to its static

@@ -3420,8 +3420,8 @@ fn a_changed_deck_is_read_again_while_the_panel_is_open() {
     assert!(rig.sent().is_empty(), "a closed panel reads nothing");
 }
 
-/// `TOILE-FEAT-098`, `CHROME-251`: a board that changed has its frames read
-/// again for the deck panel, whatever is selected. The frames section asks
+/// `TOILE-FEAT-098`: a board that changed has its frames read again for the
+/// deck panel, whatever is selected. The frames section asks
 /// with nothing selected alone.
 #[test]
 fn a_changed_board_reads_the_frames_a_surface_lists() {
@@ -4795,3 +4795,7 @@ fn a_switch_of_the_theme_pictures_the_slides_in_it() {
         .collect();
     assert_eq!(asked, vec![(vec![fid("a")], page)]);
 }
+
+/// Every write of the board against a full refresh of the view.
+#[path = "driver_refresh_tests.rs"]
+mod refresh;

@@ -269,6 +269,8 @@ impl ToileView {
             motion: crate::ui::show::Motion::Full,
             #[cfg(not(target_arch = "wasm32"))]
             presenter_view_asked: crate::ui::PanelState::Closed,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            host: Default::default(),
             anim_overrides: HashMap::default(),
             gesture_overrides: HashMap::default(),
             gesture_commit_pending: false,
