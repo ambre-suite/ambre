@@ -2331,6 +2331,41 @@ async fn a_listed_direct_message_names_its_other_members(pool: sqlx::PgPool) {
     assert_eq!(peers(bob).await[&direct], ["Alice", "Carol"]);
 }
 
+/// `SRV-452`: each listed channel carries its members, as a push counts
+/// them. A member still invited is no member yet.
+#[sqlx::test]
+#[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+async fn a_listed_channel_carries_its_member_count(pool: sqlx::PgPool) {
+    let state = crate::test_helpers::test_app_state(pool).await;
+    let alice = named_user(&state, "alice@test.dev", "Alice").await;
+    let bob = named_user(&state, "bob@test.dev", "Bob").await;
+    let carol = named_user(&state, "carol@test.dev", "Carol").await;
+    let space = space(&state, alice, &[(carol, Role::Editor)]).await;
+    let public = public_channel(&state, alice, space).await;
+    let accepted = direct_request(alice, &[carol, bob]);
+    let direct = accepted.channel_id;
+    open_accepted(&state, alice, accepted).await;
+    let asked = direct_request(alice, &[bob]);
+    let pending = asked.channel_id;
+    open_direct(&state, alice, asked).await.expect("create");
+    let counts = list_member_channels(State(state.clone()), session(alice))
+        .await
+        .expect("listed")
+        .0
+        .channels
+        .into_iter()
+        .map(|c| (c.channel_id, c.member_count.get()))
+        .collect::<std::collections::HashMap<_, _>>();
+    assert_eq!(counts[&public.id], 1, "the creator alone");
+    assert_eq!(counts[&direct], 3);
+    assert_eq!(counts[&pending], 1, "an invitation not yet answered");
+    let pushed = crate::db::push_targets(&state.db, &direct, &alice)
+        .await
+        .expect("targets")
+        .0;
+    assert_eq!(pushed.get(), counts[&direct], "the count a push reads");
+}
+
 /// `SRV-223`: each listed channel carries the last number of its `meta`,
 /// the higher of the ephemeral counter and the register's horizon. A
 /// `meta` that holds nothing lists zero.

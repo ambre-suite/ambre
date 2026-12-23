@@ -35,7 +35,7 @@ use crate::ui::panel;
 use crate::ui::panel::{ActiveSheet, PanelSelection};
 use ambre_chrome::cell::{
     BorderColour, BorderGrid, BorderLineList, CellEdit, CellFill, CellHAlignBar, CellVAlignBar,
-    MergeSplit,
+    MergeGesture, MergeSplit,
 };
 
 use super::panel_axis::{axis_group, size_group};
@@ -382,11 +382,18 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
     // cell has nothing to merge or split, so both halves are off on it
     // (`CHROME-478`). The arrow opens merge horizontally, merge vertically
     // and unmerge, in text with their icons (`CHROME-419`).
+    // The shared controls hand one neutral edit, which the sheet turns into
+    // one style patch or one command (`CHROME-648`).
+    let on_edit = Callback::new(move |edit: CellEdit| match cell_action(edit) {
+        CellAction::Style(patch) => on_style.run(patch),
+        CellAction::Command(id) => on_command.run(id),
+    });
     let merge_row = move || {
         let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
         let options = panel::MERGE_VARIANTS
-            .iter()
-            .filter_map(|&id| find(id))
+            .into_iter()
+            .zip(MERGE_OPTIONS)
+            .filter_map(|(id, gesture)| find(id).map(|c| (c, gesture)))
             .collect::<Vec<_>>();
         let can_merge = Signal::derive(move || match shape.get() {
             panel::SelectionShape::Range => Availability::Enabled,
@@ -400,7 +407,7 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                         options=options
                         icon_of=super::icons::of
                         availability=can_merge
-                        on_command=on_command
+                        on_edit=on_edit
                     />
                 </Field>
             }
@@ -419,13 +426,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                 view! { <CommandButton command=c icon=icon on_command=on_command pressed=Some(pressed) /> }
             })
         };
-        // The shared controls hand one neutral edit, which the sheet turns
-        // into one style patch (`CHROME-648`).
-        let on_edit = Callback::new(move |edit: CellEdit| {
-            if let Some(patch) = style_patch_of(edit) {
-                on_style.run(patch);
-            }
-        });
         let h_shown =
             Signal::derive(move || panel::shown_h_align(style.h_align.get(), style.numeric.get()));
         let v_shown = Signal::derive(move || style.v_align.get());
@@ -488,6 +488,9 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     />
                 </span>
             </Field>
+            // The sheet alone declares the link. It sits at the head with the
+            // font and the style, never between two shared rows (`CHROME-640`).
+            {link_field(style, on_link)}
             // The fill opens the colour dropdown of the text colour, and shows
             // no swatch inline (`CHROME-323`).
             <Field label=ambre_commands::tr!("Fill")>
@@ -532,7 +535,6 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
                     <WrapList style=style on_style=on_style />
                 </span>
             </Field>
-            {link_field(style, on_link)}
             {merge_row()}
         }
         .into_any()
@@ -693,28 +695,52 @@ pub fn trame_panel(signals: TramePanelSignals) -> PanelContent {
 /// draws on, and a sheet cell does not justify.
 const SHEET_H_ALIGNS: [CellHAlign; 3] = [CellHAlign::Left, CellHAlign::Centre, CellHAlign::Right];
 
-/// The style patch a shared cell control asks for, or `None` for an edit the
-/// sheet writes through a command of its own (`CHROME-648`). Each patch names
-/// the one property its control names (`CHROME-649`).
-fn style_patch_of(edit: CellEdit) -> Option<StylePatch> {
-    let patch = match edit {
-        CellEdit::Fill(bg) => StylePatch {
+/// What the sheet does with one neutral edit of a shared cell control
+/// (`CHROME-648`): one style patch, or one command of its registry.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CellAction {
+    /// A style patch that names the one property its control names
+    /// (`CHROME-649`).
+    Style(StylePatch),
+    /// A command of the sheet: the merges live in its merge map, not in a
+    /// cell style.
+    Command(StaticKey<Commands>),
+}
+
+/// The one action the sheet takes for `edit` (`CHROME-648`, `CHROME-649`).
+#[must_use]
+pub fn cell_action(edit: CellEdit) -> CellAction {
+    let style = CellAction::Style;
+    match edit {
+        CellEdit::Fill(bg) => style(StylePatch {
             bg: Some(bg),
             ..Default::default()
-        },
-        CellEdit::Borders { preset, pen } => StylePatch {
+        }),
+        CellEdit::Borders { preset, pen } => style(StylePatch {
             border: Some(BorderEdit { preset, pen }),
             ..Default::default()
-        },
-        CellEdit::HAlign(h_align) => StylePatch {
+        }),
+        CellEdit::HAlign(h_align) => style(StylePatch {
             h_align: Some(h_align),
             ..Default::default()
-        },
-        CellEdit::VAlign(v_align) => StylePatch {
+        }),
+        CellEdit::VAlign(v_align) => style(StylePatch {
             v_align: Some(v_align),
             ..Default::default()
-        },
-        CellEdit::Merge(_) => return None,
-    };
-    Some(patch)
+        }),
+        CellEdit::Merge(gesture) => CellAction::Command(match gesture {
+            MergeGesture::Merge => registry::MERGE,
+            MergeGesture::Across => registry::MERGE_ACROSS,
+            MergeGesture::Down => registry::MERGE_DOWN,
+            MergeGesture::Unmerge => registry::UNMERGE,
+        }),
+    }
 }
+
+/// The options of the merge split, each with the gesture it hands, in the
+/// order of [`panel::MERGE_VARIANTS`].
+const MERGE_OPTIONS: [MergeGesture; 3] = [
+    MergeGesture::Across,
+    MergeGesture::Down,
+    MergeGesture::Unmerge,
+];

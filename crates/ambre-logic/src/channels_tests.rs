@@ -1328,6 +1328,7 @@ fn an_open_channel_seals_its_name_again_when_the_hint_is_stale() {
         channels: vec![ambre_bus::MemberChannel {
             channel_id,
             place: ambre_bus::ChannelPlace::Private(Id::<Space>::mint()),
+            members: None,
         }],
         spaces: Vec::new(),
         names: vec![ambre_bus::ChannelName {
@@ -1385,6 +1386,7 @@ fn a_reader_of_meta_keeps_the_stale_hint_until_it_writes() {
         channels: vec![ambre_bus::MemberChannel {
             channel_id,
             place: ambre_bus::ChannelPlace::Private(Id::<Space>::mint()),
+            members: None,
         }],
         spaces: Vec::new(),
         names: vec![ambre_bus::ChannelName {
@@ -1714,10 +1716,12 @@ fn the_users_channels_reach_the_view_and_open_nothing() {
         ambre_bus::MemberChannel {
             channel_id: Id::<Channel>::mint(),
             place: ambre_bus::ChannelPlace::Private(Id::<Space>::mint()),
+            members: None,
         },
         ambre_bus::MemberChannel {
             channel_id: Id::<Channel>::mint(),
             place: ambre_bus::ChannelPlace::Direct,
+            members: None,
         },
     ];
     let spaces = vec![Id::<Space>::mint()];

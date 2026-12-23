@@ -8,6 +8,7 @@ use crate::logic::document::schema::{SheetContainer, SheetRoot};
 use crate::{BorderEdit, BorderLine, BorderPen, BorderPreset, CellFormat, StylePatch};
 use ambre_core::Rgb;
 use ambre_core::index::{Len, Pos};
+use ambre_core::{CellHAlign, CellVAlign};
 use loro::LoroValue;
 
 const COL_1: Pos<Col> = Pos::<Col>::new(1);
@@ -190,6 +191,65 @@ fn a_border_preset_reaches_only_its_edges() {
             }
         }
         assert_eq!(seen, count, "{preset:?}");
+    }
+}
+
+/// A preset changes no edge it does not name, and neither the fill, the
+/// alignment nor the text of a cell (`CHROME-647`).
+#[test]
+fn a_border_preset_keeps_the_rest_of_the_cell() {
+    let mut state = TrameState::new();
+    set(&mut state, 0, 0, "kept");
+    select(&mut state, 0, 0, 0, 0);
+    let double = BorderPen {
+        line: BorderLine::Double,
+        colour: Some(Rgb::from_bits(0x20_40C0)),
+    };
+    style(
+        &mut state,
+        StylePatch {
+            bg: Some(Some(Rgb::from_bits(0xFF_EE00))),
+            h_align: Some(CellHAlign::Right),
+            v_align: Some(CellVAlign::Middle),
+            border: Some(BorderEdit {
+                preset: BorderPreset::Left,
+                pen: double,
+            }),
+            ..Default::default()
+        },
+    );
+    let before = state.styles.get(&at(0, 0)).cloned().expect("a style");
+    let dashed = BorderPen {
+        line: BorderLine::Dashed,
+        colour: None,
+    };
+    style(
+        &mut state,
+        StylePatch {
+            border: Some(BorderEdit {
+                preset: BorderPreset::Top,
+                pen: dashed,
+            }),
+            ..Default::default()
+        },
+    );
+    let mut expected = before;
+    expected.borders.top = Some(dashed);
+    assert_eq!(state.styles.get(&at(0, 0)), Some(&expected));
+    assert_eq!(state.cell_text(at(0, 0)), "kept");
+}
+
+/// The style write resolves each preset through the one resolver Prose
+/// calls too, and names no edge of a preset itself (`CHROME-637`).
+#[test]
+fn the_style_write_resolves_presets_through_the_shared_resolver() {
+    let source = include_str!("../styles.rs");
+    assert!(source.contains("ambre_bus::app::grid::preset_edges("));
+    for variant in ["Outline", "Inner", "Top", "Bottom", "Left", "Right", "All"] {
+        assert!(
+            !source.contains(&format!("BorderPreset::{variant}")),
+            "the write resolves {variant} itself"
+        );
     }
 }
 

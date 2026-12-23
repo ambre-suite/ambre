@@ -2,7 +2,7 @@
 //! (`features/ambre-spec-prose-selection.md section 2`, moving through a
 //! table).
 
-use ambre_commands::SelectionMode;
+use ambre_commands::{Key, ModifierKeys, SelectionMode};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Px, View};
 use loro::TreeID;
@@ -12,7 +12,8 @@ use crate::logic::outcome::{block_id, tree_id};
 use crate::logic::tables::tests::{cell_at, first_block_of, the_table};
 use crate::message::{BlockId, BlockInit, DocChar, ProseCommand};
 use crate::ui::caret::Direction;
-use crate::ui::state::ProseUiState;
+use crate::ui::input::{ProseInput, ProseKey};
+use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::tests::append;
 
 /// A page holding paragraphs, then a table, then paragraphs, laid out and in
@@ -121,6 +122,22 @@ impl Page {
     fn at(&self) -> (BlockId, Pos<DocChar>) {
         let caret = self.ui.cursor.expect("a caret");
         (caret.block_id, caret.offset)
+    }
+
+    /// Press Tab with `mods`, as the host reads it, and keep what the page
+    /// sends besides its sync.
+    fn tab(&mut self, mods: ambre_core::Flags<ModifierKeys>) -> (bool, Vec<ProseCommand>) {
+        let mut sent = Vec::new();
+        let read = ProseKey::from_key(Key::Tab, mods).expect("the page reads Tab");
+        let consumed = self
+            .ui
+            .handle_input(&ProseInput::Key { key: read, mods }, &mut |command| {
+                if !matches!(command, ProseCommand::Sync { .. }) {
+                    sent.push(command);
+                }
+                SendResult::Sent
+            });
+        (consumed.is_yes(), sent)
     }
 }
 
@@ -536,4 +553,44 @@ fn a_thread_anchored_in_a_cell_lines_up_with_its_line() {
         "{} against {top}",
         anchor.y.get()
     );
+}
+
+/// `PROSE-FEAT-429`: an arrow past the text of a cell puts the caret in the
+/// next cell that way. Left from the start of a cell ends the cell before
+/// it, and Up from its top line reaches the cell above.
+#[test]
+fn an_arrow_past_the_text_of_a_cell_lands_in_the_next_cell_that_way() {
+    let mut page = Page::new(&["above"], 2, 2, &["below"]);
+    let (a, b, d) = (page.cell(0, 0), page.cell(0, 1), page.cell(1, 1));
+    page.write(a, "ab");
+    page.write(b, "cd");
+    page.write(d, "ef");
+    page.put(b, 0);
+    assert_eq!(page.go(Direction::Left), (a, Pos::<DocChar>::new(2)));
+    page.put(a, 2);
+    assert_eq!(page.go(Direction::Right), (b, Pos::<DocChar>::ZERO));
+    page.put(d, 1);
+    assert_eq!(page.go(Direction::Up).0, b, "the cell above");
+    assert_eq!(page.go(Direction::Down).0, d, "the cell below");
+}
+
+/// `PROSE-FEAT-430`: Ctrl with Tab in a cell types a tab at the caret, as
+/// Word binds it. Outside a cell the page hands the key back to the
+/// browser and writes nothing.
+#[test]
+fn ctrl_tab_in_a_cell_types_a_tab_and_stays_the_browsers_elsewhere() {
+    let mut page = Page::new(&["above"], 1, 2, &[]);
+    let cell = page.cell(0, 0);
+    page.write(cell, "ab");
+    page.put(cell, 1);
+    let (consumed, sent) = page.tab(ModifierKeys::PRIMARY);
+    assert!(consumed, "the page keeps Ctrl+Tab in a cell");
+    assert!(matches!(
+        sent.as_slice(),
+        [ProseCommand::InsertText { block_id, text, .. }] if *block_id == cell && text == "\t"
+    ));
+    page.put(page.paragraphs()[0], 1);
+    let (consumed, sent) = page.tab(ModifierKeys::PRIMARY);
+    assert!(!consumed, "the browser keeps Ctrl+Tab outside a cell");
+    assert!(sent.is_empty());
 }

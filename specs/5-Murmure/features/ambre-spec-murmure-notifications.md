@@ -20,7 +20,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MURMURE`
 | `MURMURE-142` | `INV` | Without a push subscription, a notification MUST be raised only while a tab of the client is open. | this spec section 3 | `ambre_canvas::frame::tests::a_hidden_page_relays_on_its_timer_and_a_shown_one_does_not` -- a hidden tab still drains its events, so it raises; ci-gate -- only `crates/ambre-app/src/push.rs` names a service-worker type of `web-sys` (`ARCH-145`), and it registers the worker in the same step that subscribes, so with no subscription nothing outside a tab raises one | none | verified |
 | `MURMURE-143` | `INV` | A notification MUST be raised for a mention of the user or a direct message. | this spec section 3 | `ambre_murmure::tests::chrome_relay::a_mention_or_a_direct_message_notifies_and_a_plain_message_does_not` -- a mention and a direct message each notify under their title, and a plain public message does not | none | verified |
 | `MURMURE-493` | `INV` | When the user set its channel to the all level, a notification MUST be raised for any other message. | this spec section 3 | `ambre_murmure::ui::sidebar::quiet::tests::a_channel_at_the_all_level_notifies_any_other_message` -- host, the level the user set decides, and a mention notifies at every level | none | verified |
-| `MURMURE-925` | `INV` | In an open tab, a channel with no level set MUST notify as the default of `PUSH-001` sets its level. | this spec section 3; `ambre-spec-push.md` (`PUSH-001`) | not built | unbuilt -- lands with the `Push notifications` Story (`ambre-roadmap.md` E5) | unimplemented |
+| `MURMURE-925` | `INV` | In an open tab, a channel with no level set MUST notify as the default of `PUSH-001` sets its level. | this spec section 3; `ambre-spec-push.md` (`PUSH-001`); `SRV-452` | `ambre_murmure::ui::sidebar::quiet::tests::a_channel_with_no_level_notifies_at_the_default_its_members_give` -- host, at and past the threshold, a level set, and no count | none | verified |
 | `MURMURE-494` | `INV` | A channel of the user never opened in the session MUST notify its first message, as an opened one does. | this spec section 3; `MURMURE-144`; `RESID-022` | `ambre_logic::unopened::tests::the_first_message_of_a_channel_never_opened_notifies` -- a listed channel no session held is watched once its segments are known, and its first message is news; `ambre_logic::unopened::tests::a_channel_never_opened_is_watched_once_listed_and_answered` -- the watch waits on both the listing and the activity | none | verified |
 
 ### 1.2 Raise a notification
@@ -43,11 +43,13 @@ The relay's copy of a level, the subscription of a device and the route of a mes
 
 * **Budget.** none of its own: a notification reads a summary the client already opened.
 * **Boundary.** in an open tab the client decides from the sealed summary (`SYNC-113`), so the
-  relay learns nothing. A push is the one path that tells the relay the levels and the members a
-  message names, and `ZK-016` bounds it to those.
-* **Verification.** 9 `verified`, 1 `unimplemented`. Logic reads the news off the summaries, a host
-  test. The view decides which news notifies, a host test for the level, and the page raises it:
-  browser-tier tests. An open tab does not yet read the default level of a channel with none set.
+  relay learns nothing. The member count of a channel sets its default level. It comes in the
+  listing the client asks anyway (`SRV-452`), a count the relay routes by. A push is the one path
+  that tells the relay the levels and the members a message names, and `ZK-016` bounds it to
+  those.
+* **Verification.** 10 `verified`. Logic reads the news off the summaries, a host test. The view
+  decides which news notifies, a host test for the level set or defaulted, and the page raises it:
+  browser-tier tests.
 
 ---
 
@@ -71,7 +73,9 @@ The relay's copy of a level, the subscription of a device and the route of a mes
 1. The Sync worker opens an update and hands its summary to Logic.
 2. Logic sends news of a message from another member, and says whether it names the user.
 3. The view raises a notification for a mention or a direct message. It raises one for any message
-   of a channel the user set to all (`MURMURE-493`). A channel on a visible screen raises none.
+   of a channel the user set to all (`MURMURE-493`). A channel with no level set takes the default
+   of its member count, which the listing of the relay carries (`MURMURE-925`). A channel on a
+   visible screen raises none.
 4. The text shown is decrypted on the client, never by a server.
 
 **The message a click opens.** An open channel's engine reads the identity of the message a remote

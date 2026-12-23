@@ -1207,8 +1207,9 @@ async fn the_header_ends_on_share_and_the_avatar_menu() {
     leptos::task::tick().await;
     assert_eq!(share_open.get_untracked(), ambre_chrome::Openness::Open);
 
-    // The avatar menu lists the name, Settings, the theme with its
-    // value, and Sign out, in that order (`CHROME-309`).
+    // The avatar menu lists the name, the picture, Settings, the theme
+    // with its value, and Sign out, in that order (`CHROME-309`). With no
+    // picture set, the removal is not offered.
     press(".ambre-account-menu .ambre-header-menu-button");
     leptos::task::tick().await;
     let items = container
@@ -1218,13 +1219,14 @@ async fn the_header_ends_on_share_and_the_avatar_menu() {
         .filter_map(|i| items.item(i)?.dyn_into::<web_sys::Element>().ok())
         .map(|e| e.class_name())
         .collect();
-    assert_eq!(kinds.len(), 3, "{kinds:?}");
-    assert!(kinds[0].contains("ambre-menu-settings"), "{kinds:?}");
-    assert!(kinds[1].contains("ambre-menu-theme"), "{kinds:?}");
-    assert!(kinds[2].contains("ambre-menu-sign-out"), "{kinds:?}");
+    assert_eq!(kinds.len(), 4, "{kinds:?}");
+    assert!(kinds[0].contains("ambre-menu-picture"), "{kinds:?}");
+    assert!(kinds[1].contains("ambre-menu-settings"), "{kinds:?}");
+    assert!(kinds[2].contains("ambre-menu-theme"), "{kinds:?}");
+    assert!(kinds[3].contains("ambre-menu-sign-out"), "{kinds:?}");
     assert!(
         container
-            .query_selector(".ambre-account-menu .ambre-menu-who + hr + .ambre-menu-settings")
+            .query_selector(".ambre-account-menu .ambre-menu-who + hr + .ambre-menu-picture")
             .expect("a selector")
             .is_some(),
         "the name comes first"

@@ -161,8 +161,8 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-429` | `POST` | An arrow that leaves the text of a cell MUST put the caret in the next cell in its direction. | this spec section 4, the keys | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
-| `PROSE-FEAT-430` | `POST` | Ctrl with Tab in a cell MUST insert a tab character at the caret. | this spec section 4, the keys; `features/ambre-spec-prose-tabs.md` | not built | unbuilt -- lands with the `A user configures a table in Prose` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-FEAT-429` | `POST` | An arrow that leaves the text of a cell MUST put the caret in the next cell in its direction. | this spec section 4, the keys | `ambre_prose::ui::caret_table_tests::an_arrow_past_the_text_of_a_cell_lands_in_the_next_cell_that_way`; `::left_and_right_walk_the_cells_in_reading_order`; `::down_in_a_cell_walks_its_blocks_then_the_cell_below` | none | verified |
+| `PROSE-FEAT-430` | `POST` | Ctrl with Tab in a cell MUST insert a tab character at the caret. | this spec section 4, the keys; `features/ambre-spec-prose-tabs.md` | `ambre_prose::ui::caret_table_tests::ctrl_tab_in_a_cell_types_a_tab_and_stays_the_browsers_elsewhere`; `ambre_prose::ui::input_tests::the_page_reads_tab_and_leaves_ctrl_tab` | none | verified |
 
 **Frame:** `PROSE-FEAT-051`
 
@@ -170,10 +170,9 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 77 `verified`, 2 `unimplemented`. Every gesture of section 3 is built as a
-  command, and the view tints the selection of cells. The panel, the bar, the menu and the size
-  picker show the table, and Word and OpenDocument carry it. The two keys of section 4 are
-  not built.
+* **Verification.** 79 `verified`. Every gesture of section 3 is built as a command, and the view
+  tints the selection of cells. The panel, the bar, the menu and the size picker show the table,
+  and Word and OpenDocument carry it. The keys of section 4 walk and type in a cell.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.
 
 ---
@@ -359,7 +358,7 @@ while the table holds the caret, never on a hover alone (`CHROME-183`).
 | Key | Behaviour |
 |---|---|
 | Tab, Shift with Tab | the next or the previous cell; a new row past the last (`features/ambre-spec-prose-tables.md section 4`) |
-| Ctrl with Tab | a tab character in the cell (`PROSE-FEAT-430`), as Word binds it |
+| Ctrl with Tab | a tab character in the cell (`PROSE-FEAT-430`), as Word binds it. A browser tab that keeps the chord for itself never hands it to the page |
 | an arrow past the text of a cell | the next cell in that direction (`PROSE-FEAT-429`) |
 | Shift with an arrow past the text of a cell | a selection of cells (`PROSE-FEAT-443`) |
 | Backspace or Delete over cells | the cells emptied (`PROSE-FEAT-427`) |
@@ -395,7 +394,6 @@ presence of a peer carries a text range alone (section 6).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **No gesture of this document is built.** Every row above is `unimplemented`.
 * **A peer's cell selection is not drawn.** The presence of a peer carries a text range
   (`1-Foundations/ambre-spec-presence.md`). Drawing a rectangle of cells needs a second shape there.
 * **The header count does not follow a concurrent insert.** A row inserted above the last header

@@ -87,7 +87,7 @@ pub use find_replace::{FindMode, FindPosition, FindReplace, FindReplaceState, Re
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
 pub use icons::icon_of;
-pub use panel::{TramePanelSignals, trame_panel};
+pub use panel::{CellAction, TramePanelSignals, cell_action, trame_panel};
 pub use popovers::{FilterPopover, FilterPopoverState, SheetFilter};
 pub use range_bar::{RangeBar, quick_entries};
 pub use relay::{TrameIntent, TrameRelay};

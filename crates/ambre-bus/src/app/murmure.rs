@@ -109,6 +109,9 @@ pub enum ChannelPlace {
 pub struct MemberChannel {
     pub channel_id: Id<Channel>,
     pub place: ChannelPlace,
+    /// The members the relay counts in the channel, routing metadata it
+    /// holds anyway (`SRV-452`). None from a relay that counts none.
+    pub members: Option<ambre_core::Count<ambre_core::Members>>,
 }
 
 /// The `meta` of a channel the user is a member of, as the relay's listing

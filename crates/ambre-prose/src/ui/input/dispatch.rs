@@ -238,6 +238,17 @@ impl ProseUiState {
         {
             return Consumed::No;
         }
+        // Ctrl with Tab outside a cell stays the browser's, held input or
+        // not (`PROSE-FEAT-430`).
+        if let ProseInput::Key {
+            key: ProseKey::Tab,
+            mods,
+        } = input
+            && mods.contains(ambre_commands::ModifierKeys::PRIMARY)
+            && self.caret_cell_block().is_none()
+        {
+            return Consumed::No;
+        }
         if matches!(
             input,
             ProseInput::Key { .. }

@@ -92,7 +92,7 @@ other six documents of the DOM side.
 | `CHROME-372` | `OBS` | `Ctrl+P`, `F2` and `Ctrl+/` MUST run Print, Rename and Keyboard shortcuts, as the entries do. | this spec section 2, the Ambre menu; `research/ambre-chord-study.md section 2`; `CHROME-308` | `ambre_app::shell::app_root::root::tests::the_chords_of_the_ambre_menu_run_their_entries` -- wasm tier, with the menu closed, each chord of a Prose page runs what its entry runs and takes the key from the browser | none | verified |
 | `CHROME-461` | `OBS` | A chord of `CHROME-372` that the content or the keymap of the application consumed first MUST run no entry of the Ambre menu. | this spec section 2, the Ambre menu; `CHROME-372` | `ambre_app::shell::app_root::root::tests::the_chords_of_the_ambre_menu_run_their_entries` -- wasm tier, an `F2` and a `Ctrl+P` that a listener under the window consumed leave the name unfocused and run no command | none | verified |
 | `CHROME-379` | `OBS` | Version history MUST run its command from the Ambre menu. | this spec section 2, the Ambre menu; `CHROME-305` | not built | unbuilt -- lands with the `The Ambre menu opens the version history` Story (`ambre-roadmap.md` POST-V1). No application keeps a history a user can return to, so the entry shows as unavailable (`CHROME-305`) | unimplemented |
-| `CHROME-309` | `OBS` | The avatar menu MUST list the name of the account, Settings with its chord, Theme with its value and Sign out, in that order, and no other entry. | this spec section 2, the avatar menu; `CHROME-156` | `ambre_app::shell::app_root::root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the three entries follow the name in order, and a board shows no row of a table | none | verified |
+| `CHROME-309` | `OBS` | The avatar menu MUST list the name of the account, the picture entries, Settings with its chord, Theme with its value and Sign out, in that order, and no other entry. | this spec section 2, the avatar menu; `CHROME-156`; `ambre-spec-profile.md section 4` | `ambre_app::shell::app_root::root::tests::the_header_ends_on_share_and_the_avatar_menu` -- wasm tier, the four entries follow the name in order, and a board shows no row of a table | none | verified |
 | `CHROME-310` | `OBS` | The avatar menu MUST show the address of the account under its name. | this spec section 2, the avatar menu | `ambre_app::shell::app_root::root::tests::the_desktop_header_takes_the_measures_of_the_mockup` -- wasm tier, the address the member list of the open document holds for the user shows right after the name | none | verified |
 | `CHROME-484` | `OBS` | On an instance that applies a cap, the avatar menu MUST show the space used and the cap between the address and Settings, as a line that runs nothing. | this spec section 2, the avatar menu; `ambre-spec-server.md`, `SRV-377`; `CHROME-309` | `ambre_app::home::screen::tests::the_home_shows_the_limits_the_relay_answers_and_none_without` -- wasm tier, the avatar menu reads the space used and the space left right after the address, then the way out in the danger colour once the cap is reached; `ambre_app::limits::tests::the_space_reads_used_cap_and_left` | none | verified |
 | `CHROME-485` | `OBS` | On an instance that applies no limit, the header MUST show no expiry date. | this spec section 2, the header; `ambre-spec-server.md`, `SRV-378` | `ambre_app::shell::app_root::tests::the_header_and_a_failed_open_name_the_expiry` -- wasm tier, with no limit the header shows no expiry | none | verified |
@@ -417,7 +417,7 @@ context bar and the command palette reach commands whose home is elsewhere.
 | creation bar | what I can add | yes | yes | the tools of the board and its embeds; text, a picture, a table, a separator; a function, a chart, a comment (`CHROME-180`, `CHROME-181`, `CHROME-254`, `CHROME-255`) |
 | context menu | what I do with the selection under the pointer | the clipboard alone (`CHROME-178`) | yes | the spelling group of a misspelled word in Prose (`CHROME-634`), the clipboard (`CHROME-179`), then commands of the panel (`CHROME-182`, `CHROME-214` to `CHROME-216`) |
 | Ambre menu | what I do with the file | yes | through the file | the way home first, then new, import, export, print, the history, rename; the shortcuts and help (`CHROME-296`) |
-| avatar menu | who I am | yes | never | the account, Settings, the theme, sign out (`CHROME-309`) |
+| avatar menu | who I am | yes | never | the account, the picture, Settings, the theme, sign out (`CHROME-309`) |
 | context bar | the most frequent actions of the panel, at the pointer | no (`CHROME-150`) | yes | bold, italic, colour, a link |
 | command palette | every command, by name | no | as the command does | each command with its chord and its home region (`CHROME-008`), opened from the search field of the header (`CHROME-239`) |
 
@@ -579,8 +579,9 @@ shows its chord in a key cap at every width, as the mockup draws it on a phone t
 A menu that a press of the pointer opens lights no entry, and the keys light the entry they reach
 (`CHROME-373`). The same holds in the context menu.
 
-**The avatar menu holds the person.** It shows the name, then Settings, Theme with its value and
-Sign out (`CHROME-309`). Settings opens a dialog that holds the language picker (`CHROME-313`), so
+**The avatar menu holds the person.** It shows the name, then the picture entries, Settings, Theme
+with its value and Sign out (`CHROME-309`). Remove the picture shows only once a picture is set
+(`ambre-spec-profile.md section 4`). Settings opens a dialog that holds the language picker (`CHROME-313`), so
 the menu keeps the four lines of the mockup. The pointer of the board keeps its home there and
 shows in the palette alone.
 

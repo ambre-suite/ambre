@@ -419,6 +419,21 @@ impl Sidebar {
             .any(|m| m.channel_id == channel && m.place == ChannelPlace::Direct)
     }
 
+    /// The level `channel` notifies at: the one the user set, else the
+    /// default its members give it (`PUSH-001`, `MURMURE-925`). The relay
+    /// counts the members in the listing, so the client asks nothing more.
+    /// None while neither is known.
+    #[must_use]
+    pub fn level_in_force(&self, channel: Id<Channel>) -> Option<ambre_client_core::NotifyLevel> {
+        self.prefs.level(channel).or_else(|| {
+            self.members
+                .iter()
+                .find(|m| m.channel_id == channel)
+                .and_then(|m| m.members)
+                .map(ambre_client_core::NotifyLevel::default_for)
+        })
+    }
+
     /// The name the sidebar shows for a channel, if it knows one. That is
     /// what its meta read once open, else the relay's hint, else its
     /// catalogue entry. A channel whose meta reads no name drops its hint.

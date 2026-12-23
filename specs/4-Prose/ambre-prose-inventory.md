@@ -31,7 +31,9 @@
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
 | `prose-ruler` | A graduated scale above the page, in centimetres or in inches, and a second one beside it. | implemented | 43 |  |
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 47 |  |
+| `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 82 |  |
+| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 79 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 15 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 51 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 26 |  |
@@ -43,10 +45,8 @@
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 45 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
-| `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | partial | 30 |  |
-| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | partial | 79 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**33 features: 24 implemented, 8 partial, 1 design-only. 1312 contract rows, 0 loose.**
+**33 features: 26 implemented, 6 partial, 1 design-only. 1312 contract rows, 0 loose.**

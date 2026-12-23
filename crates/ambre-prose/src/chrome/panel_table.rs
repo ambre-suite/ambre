@@ -180,12 +180,12 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
     };
     let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
     let options = [
-        registry::TABLE_MERGE_ACROSS,
-        registry::TABLE_MERGE_DOWN,
-        registry::TABLE_UNMERGE,
+        (registry::TABLE_MERGE_ACROSS, MergeGesture::Across),
+        (registry::TABLE_MERGE_DOWN, MergeGesture::Down),
+        (registry::TABLE_UNMERGE, MergeGesture::Unmerge),
     ]
     .into_iter()
-    .filter_map(find)
+    .filter_map(|(id, gesture)| find(id).map(|c| (c, gesture)))
     .collect::<Vec<_>>();
     // A caret in a merged cell may still unmerge it, so the split stays on.
     let merge = find(registry::TABLE_MERGE).map(|main| {
@@ -195,7 +195,7 @@ pub(super) fn cell_section(signals: ProseSignals) -> AnyView {
                 options=options
                 icon_of=super::icon_of
                 availability=Signal::stored(Availability::Enabled)
-                on_command=Callback::new(move |id| signals.format.set(Some(id)))
+                on_edit=on_edit
             />
         }
     });

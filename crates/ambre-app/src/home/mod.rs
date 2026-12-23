@@ -13,7 +13,7 @@
 
 use crate::doc_list::{self, DocItem, ListView, Recency, RowAction};
 use ambre_bus::{DocType, RestCommand, Role};
-use ambre_chrome::{ComposedName, Openness, Show};
+use ambre_chrome::{ComposedName, For, Openness, Show};
 use ambre_core::Flag as _;
 use ambre_core::id::{Document, Id, Space};
 use ambre_core::{Instant, Relayed, Sec, UnixMs, Validated};

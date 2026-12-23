@@ -886,10 +886,12 @@ fn every_envelope_variant_roundtrips_through_postcard() {
                 MemberChannel {
                     channel_id: chan,
                     place: ChannelPlace::Private(space),
+                    members: None,
                 },
                 MemberChannel {
                     channel_id: direct,
                     place: ChannelPlace::Direct,
+                    members: None,
                 },
             ],
             spaces: vec![space],
