@@ -146,6 +146,27 @@ Tokens(
         veil_deep:      "#120c05eb",
     ),
 
+    // -- Colours of a slide show -> CSS, the same in both themes -------------
+    // The show fills the screen on its own dark ground, so these do not switch.
+    show: (
+        bar:        "#1b1916e0",
+        bar_soft:   "#1b1916cc",
+        ground:     "#14120f",
+        ink:        "#f3efe8",
+        dim:        "#c9c2b6",
+        hover:      "#ffffff1f",
+        rule:       "#ffffff2a",
+        faint:      "#ffffff10",
+        fainter:    "#ffffff0d",
+        on:         "#ec8a3c",
+        on_soft:    "#ec8a3c33",
+        on_ink:     "#1d1206",
+        end:        "#ffb4a8",
+        paper:      "#f7f4ee",
+        paper_ink:  "#1d1a16",
+        shadow:     "#00000088",
+    ),
+
     // -- Canvas (wgpu content) colours -> Rust Palette -----------------------
     // The warm palette of the chrome: a grid and its headers read the same
     // surfaces, lines and dimmed text as the DOM beside them.

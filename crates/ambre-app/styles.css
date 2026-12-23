@@ -1594,8 +1594,25 @@ body {
     color: var(--text);
 }
 
+/* On a phone the picker shows the two steppers and Insert, with no grid
+   (`PROSE-UI-440`): the narrow layout is the base, and a wider screen adds
+   the grid and its size. */
+.ambre-prose-picker-grid,
+.ambre-prose-picker-size {
+    display: none;
+}
+
+@media (min-width: 600px) {
+    .ambre-prose-picker-grid {
+        display: grid;
+    }
+
+    .ambre-prose-picker-size {
+        display: block;
+    }
+}
+
 .ambre-prose-picker-grid {
-    display: grid;
     grid-template-columns: repeat(10, 18px);
     gap: var(--space-1);
 }
@@ -1630,14 +1647,6 @@ body {
     display: none;
 }
 
-/* On a phone the picker shows the two steppers and Insert, with no grid
-   (`PROSE-UI-440`). */
-@media (max-width: 599px) {
-    .ambre-prose-picker-grid,
-    .ambre-prose-picker-size {
-        display: none;
-    }
-}
 
 /* Toile style / property inspector (toile-ui SS5quinquies.B): a floating side
    panel docked right, shown only for a non-empty selection. Sections stack
@@ -11749,7 +11758,7 @@ body {
 .ambre-prose-source {
     display: grid;
     grid-template-columns: minmax(64px, auto) 1fr auto auto;
-    gap: 2px 8px;
+    gap: var(--space-1) var(--space-4);
     align-items: center;
     font-size: var(--font-small);
 }
@@ -11784,7 +11793,7 @@ button.ambre-prose-source-level {
     font-weight: 600;
 }
 .ambre-prose-style-error {
-    margin: 4px 0 0;
+    margin: var(--space-2) 0 0;
     font-size: var(--font-xs);
     color: var(--error);
 }
@@ -11797,13 +11806,6 @@ button.ambre-prose-source-level {
    themes, so the bar keeps its own dark tokens.
    --------------------------------------------------------------------------- */
 .ambre-presenter-panel {
-    --show-bar-bg: #1b1916e0;
-    --show-bar-ink: #f3efe8;
-    --show-bar-hover: #ffffff1f;
-    --show-bar-rule: #ffffff2a;
-    --show-bar-on: #ec8a3c;
-    --show-bar-on-ink: #1d1206;
-    --show-bar-end: #ffb4a8;
     position: fixed;
     left: 50%;
     bottom: 22px;
@@ -11817,7 +11819,7 @@ button.ambre-prose-source-level {
     pointer-events: none;
     transition: opacity 0.2s, transform 0.2s;
     font-family: var(--font-sans);
-    color: var(--show-bar-ink);
+    color: var(--show-ink);
 }
 .ambre-presenter-panel.show {
     opacity: 1;
@@ -11827,12 +11829,12 @@ button.ambre-prose-source-level {
 .ambre-presenter-nav {
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 5px;
-    border-radius: 12px;
-    background: var(--show-bar-bg);
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border-radius: var(--radius-lg);
+    background: var(--show-bar);
     backdrop-filter: blur(10px);
-    box-shadow: 0 8px 30px #0008;
+    box-shadow: 0 8px 30px var(--show-shadow);
 }
 .ambre-presenter-nav button {
     appearance: none;
@@ -11841,48 +11843,48 @@ button.ambre-prose-source-level {
     color: inherit;
     height: 36px;
     min-width: 36px;
-    padding: 0 8px;
-    border-radius: 8px;
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-md);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--font-ui);
     font-weight: 600;
     cursor: pointer;
 }
 .ambre-presenter-prev,
 .ambre-presenter-next,
 .ambre-presenter-exit {
-    font-size: 20px !important;
+    font-size: var(--font-heading) !important;
     line-height: 1;
 }
 .ambre-presenter-nav button:hover {
-    background: var(--show-bar-hover);
+    background: var(--show-hover);
 }
 .ambre-presenter-nav button[aria-pressed="true"] {
-    background: var(--show-bar-on);
-    color: var(--show-bar-on-ink);
+    background: var(--show-on);
+    color: var(--show-on-ink);
 }
 .ambre-presenter-nav .ambre-presenter-exit {
-    color: var(--show-bar-end);
+    color: var(--show-end);
 }
 .ambre-presenter-count {
     min-width: 64px;
-    padding: 0 10px;
+    padding: 0 var(--space-5);
     text-align: center;
-    font-size: 13px;
+    font-size: var(--font-ui);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 .ambre-presenter-sep {
     width: 1px;
     height: 22px;
-    margin: 0 4px;
-    background: var(--show-bar-rule);
+    margin: 0 var(--space-2);
+    background: var(--show-rule);
 }
 .ambre-presenter-notes-box {
     width: min(560px, calc(100vw - 32px));
     padding: var(--space-3);
-    border-radius: 12px;
-    background: var(--show-bar-bg);
+    border-radius: var(--radius-lg);
+    background: var(--show-bar);
     backdrop-filter: blur(10px);
 }
 .ambre-presenter-notes-box[hidden] {
@@ -11893,12 +11895,12 @@ button.ambre-prose-source-level {
     width: 100%;
     min-height: 96px;
     resize: vertical;
-    border: 1px solid var(--show-bar-rule);
-    border-radius: 8px;
+    border: 1px solid var(--show-rule);
+    border-radius: var(--radius-md);
     background: transparent;
-    color: var(--show-bar-ink);
+    color: var(--show-ink);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--font-body);
     line-height: 1.45;
     padding: var(--space-2) var(--space-3);
 }
@@ -11921,9 +11923,9 @@ body.ambre-show-laser canvas {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
-    padding: 3px 4px 3px 10px;
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-5);
     border: 1px solid var(--accent);
-    border-radius: 999px;
+    border-radius: var(--radius-full);
     color: var(--text);
     font-size: var(--font-small);
     white-space: nowrap;
@@ -11937,8 +11939,8 @@ body.ambre-show-laser canvas {
 .ambre-follow-go {
     appearance: none;
     border: 0;
-    padding: 3px 10px;
-    border-radius: 999px;
+    padding: var(--space-1) var(--space-5);
+    border-radius: var(--radius-full);
     background: var(--accent);
     color: var(--on-accent);
     font: inherit;
@@ -11975,7 +11977,7 @@ body.ambre-show-laser canvas {
 }
 .ambre-present-play {
     color: var(--accent);
-    font-size: 11px;
+    font-size: var(--font-xs);
 }
 .ambre-present-menu {
     position: relative;
@@ -12000,12 +12002,12 @@ body.ambre-show-laser canvas {
    tokens of the control bar (`TOILE-UI-486`). */
 .ambre-follow-again {
     position: fixed;
-    top: var(--space-6);
+    top: calc(var(--header-h) + var(--space-6));
     left: 50%;
     transform: translateX(-50%);
     z-index: 70;
-    background: #1b1916e0;
-    color: #f3efe8;
+    background: var(--show-bar);
+    color: var(--show-ink);
     box-shadow: var(--shadow-mid);
 }
 
@@ -12020,44 +12022,44 @@ body.ambre-show-laser canvas {
     margin: 0;
     padding: var(--space-6);
     box-sizing: border-box;
-    background: #14120f;
-    color: #f3efe8;
+    background: var(--show-ground);
+    color: var(--show-ink);
     font-family: var(--font-sans);
 }
 .ambre-pv button {
     appearance: none;
     padding: var(--space-3) var(--space-5);
-    border: 1px solid #ffffff2a;
+    border: 1px solid var(--show-rule);
     border-radius: var(--radius-md);
-    background: #ffffff10;
+    background: var(--show-faint);
     color: inherit;
     font: inherit;
     cursor: pointer;
 }
 .ambre-pv button:hover {
-    background: #ffffff1f;
+    background: var(--show-hover);
 }
 .ambre-pv-top {
     display: flex;
     align-items: center;
     gap: var(--space-5);
-    font-size: 15px;
+    font-size: var(--font-subheading);
 }
 .ambre-pv-count {
     font-weight: 600;
 }
 .ambre-pv-elapsed {
     margin-left: auto;
-    font-size: 26px;
+    font-size: var(--font-display);
     font-variant-numeric: tabular-nums;
-    color: #ec8a3c;
+    color: var(--show-on);
 }
 .ambre-pv-clock {
     font-variant-numeric: tabular-nums;
-    color: #c9c2b6;
+    color: var(--show-dim);
 }
 .ambre-pv .ambre-pv-end {
-    color: #ffb4a8;
+    color: var(--show-end);
 }
 .ambre-pv-main {
     display: grid;
@@ -12082,14 +12084,14 @@ body.ambre-show-laser canvas {
     box-sizing: border-box;
     padding: var(--space-6);
     border-radius: var(--radius-lg);
-    background: #f7f4ee;
-    color: #1d1a16;
-    font-size: 28px;
+    background: var(--show-paper);
+    color: var(--show-paper-ink);
+    font-size: var(--font-display);
     font-weight: 600;
     text-align: center;
 }
 .ambre-pv-card.small {
-    font-size: 18px;
+    font-size: var(--font-large);
 }
 .ambre-pv-nav {
     display: flex;
@@ -12097,8 +12099,8 @@ body.ambre-show-laser canvas {
     gap: var(--space-5);
 }
 .ambre-pv-caption {
-    color: #c9c2b6;
-    font-size: 13px;
+    color: var(--show-dim);
+    font-size: var(--font-ui);
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }
@@ -12119,7 +12121,7 @@ body.ambre-show-laser canvas {
     overflow: auto;
     padding: var(--space-5);
     border-radius: var(--radius-md);
-    background: #ffffff0d;
+    background: var(--show-fainter);
     line-height: 1.5;
     white-space: pre-wrap;
 }
@@ -12136,11 +12138,11 @@ body.ambre-show-laser canvas {
     max-width: 220px;
 }
 .ambre-pv .ambre-pv-thumb[aria-current="true"] {
-    border-color: #ec8a3c;
-    background: #ec8a3c33;
+    border-color: var(--show-on);
+    background: var(--show-on-soft);
 }
 .ambre-pv-rank {
-    color: #c9c2b6;
+    color: var(--show-dim);
     font-variant-numeric: tabular-nums;
 }
 .ambre-pv-thumb-title {
@@ -12158,10 +12160,10 @@ body.ambre-show-laser canvas {
     z-index: 69;
     display: none;
     padding: var(--space-3) var(--space-6);
-    border-radius: 999px;
-    background: #1b1916cc;
-    color: #f3efe8;
-    font-size: 14px;
+    border-radius: var(--radius-full);
+    background: var(--show-bar-soft);
+    color: var(--show-ink);
+    font-size: var(--font-body);
     transform: translateX(-50%);
     pointer-events: none;
 }
@@ -12208,7 +12210,7 @@ body.ambre-show-laser canvas {
     }
     .ambre-pv-remote .ambre-pv-current .ambre-pv-card {
         grid-area: cur;
-        font-size: 16px;
+        font-size: var(--font-large);
     }
     .ambre-pv-remote .ambre-pv-next {
         grid-area: next;
@@ -12217,7 +12219,7 @@ body.ambre-show-laser canvas {
         gap: var(--space-2);
     }
     .ambre-pv-remote .ambre-pv-next .ambre-pv-card {
-        font-size: 12px;
+        font-size: var(--font-small);
     }
     .ambre-pv-remote .ambre-pv-notes-box {
         grid-area: notes;
@@ -12229,13 +12231,13 @@ body.ambre-show-laser canvas {
     }
     .ambre-pv-remote .ambre-pv-nav button {
         min-height: 64px;
-        font-size: 20px;
+        font-size: var(--font-heading);
         font-weight: 600;
     }
     .ambre-pv-remote .ambre-pv-nav .ambre-pv-go {
         border-color: transparent;
-        background: #ec8a3c;
-        color: #1d1206;
+        background: var(--show-on);
+        color: var(--show-on-ink);
     }
 }
 .ambre-pv-step {

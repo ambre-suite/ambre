@@ -106,7 +106,7 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
         )));
     };
     view! {
-        <div class="ambre-prose-table-picker" role="dialog" aria-label=ambre_commands::tr!("Table size")>
+        <div class="ambre-prose-table-picker" role="group" aria-label=ambre_commands::tr!("Table size")>
             <div
                 class="ambre-prose-picker-grid"
                 role="grid"
