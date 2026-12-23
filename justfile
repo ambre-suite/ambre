@@ -1111,8 +1111,10 @@ selfhost-test: selfhost-up
 
 # The state and the last log lines of each container of the self-hosted stack under test.
 # CI prints them when a step of the stack fails, so a refused connection names the
-# container that did not come up.
+# container that did not come up. The front takes port 443 of the host, so the
+# sockets on it name whatever else held the port.
 selfhost-logs:
+    sudo -n ss -tanp '( sport = :443 )' || ss -tan '( sport = :443 )' || true
     {{selfhost}} ps -a
     {{selfhost}} logs --no-color --timestamps --tail=200
 
