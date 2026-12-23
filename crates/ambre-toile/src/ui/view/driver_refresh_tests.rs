@@ -30,6 +30,8 @@ use ambre_core::id::Frame;
 use ambre_core::index::Pos;
 use ambre_core::{Authored, DeltaBytes, Payload};
 use kurbo::{Point, Size, Vec2};
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// What the shell mirrors off the answers, as `chrome::relay` does.
 #[derive(Default)]
@@ -46,6 +48,17 @@ struct Member {
     /// The host keeps one text cache for the life of the view, so a stale
     /// entry shows here as it does on screen.
     cache: TextCache,
+    fonts: Rc<RefCell<FontContext>>,
+    screen: Screen,
+}
+
+/// The two layers of the canvas, as the last paint of each left them. The host
+/// paints a layer again only when the plan of the frame says so, so a change
+/// the view never marked dirty stays off the screen.
+#[derive(Default)]
+struct Screen {
+    board: String,
+    overlay: String,
 }
 
 /// The ids of the shared board a command names.
@@ -216,8 +229,15 @@ fn slide(id: &Id<Element>) -> Id<Frame> {
 
 impl Member {
     /// A member with every panel open, settled on `state`.
-    fn opening(state: ToileState, ids: &Ids, focus: Focus) -> Self {
+    fn opening(
+        state: ToileState,
+        ids: &Ids,
+        focus: Focus,
+        fonts: &Rc<RefCell<FontContext>>,
+    ) -> Self {
         let mut member = Self {
+            fonts: Rc::clone(fonts),
+            screen: Screen::default(),
             rig: Rig::new(),
             state,
             bars: Bars::default(),
@@ -261,14 +281,32 @@ impl Member {
         self.rig.answer(ev);
     }
 
+    /// Run one frame as the host does: drain, plan, then paint the layers the
+    /// plan names.
+    fn frame(&mut self) {
+        let view = &mut self.rig.view;
+        view.update();
+        let plan = view.plan_repaint(Instant::<PageLoad>::new(0.0), ambre_canvas::HudTick::Idle);
+        let fonts = &mut *self.fonts.borrow_mut();
+        if !matches!(plan.content, ambre_canvas::ContentRepaint::Reuse) {
+            let mut ops = ambre_draw::testing::RecordingSurface::keeping_paths();
+            view.paint_content(&mut ops, fonts, &mut self.cache, None);
+            self.screen.board = format!("{:?} {:?}", ops.ops(), ops.filled_paths());
+        }
+        if plan.overlay == ambre_canvas::LayerRepaint::Redraw {
+            let mut ops = ambre_draw::testing::RecordingSurface::keeping_paths();
+            view.paint_overlay(&mut ops, fonts, &mut self.cache, &FrameStats::default());
+            self.screen.overlay = format!("{:?} {:?}", ops.ops(), ops.filled_paths());
+        }
+    }
+
     /// Run the frames of the host until the view asks for nothing more. The
     /// deltas come back in order, for the other member. No re-cull is asked
     /// for here: a view that needs one shows the defect.
     fn settle(&mut self) -> Vec<Payload<DeltaBytes>> {
         let mut deltas = Vec::new();
         for _ in 0..12 {
-            self.rig.view.update();
-            self.rig.frame();
+            self.frame();
             let sent = self.rig.sent();
             if sent.is_empty() && !self.state.has_pending_work() {
                 return deltas;
@@ -314,15 +352,15 @@ impl Member {
         view.send_edit(ToileCommand::ReadComments { thread: open });
         self.cache = TextCache::new();
         assert!(self.settle().is_empty(), "a refresh writes nothing");
+        self.rig.view.needs_full = true;
+        self.rig.view.overlay_dirty = true;
+        self.frame();
     }
 
     /// Every surface, in plain text. `Debug` hides what a user typed, so the
     /// texts are written beside it.
-    fn shown(&mut self, fonts: &mut FontContext) -> Shown {
-        let mut ops = ambre_draw::testing::RecordingSurface::keeping_paths();
-        let view = &mut self.rig.view;
-        view.paint_content(&mut ops, fonts, &mut self.cache, None);
-        view.paint_overlay(&mut ops, fonts, &mut self.cache, &FrameStats::default());
+    fn shown(&self) -> Shown {
+        let view = &self.rig.view;
         let texts: Vec<String> = view
             .display
             .nodes
@@ -349,8 +387,8 @@ impl Member {
             .collect();
         let previews: Vec<_> = view.host.threads.iter().map(|t| &t.preview).collect();
         vec![
-            ("canvas", format!("{:?}", ops.ops())),
-            ("canvas outlines", format!("{:?}", ops.filled_paths())),
+            ("canvas", self.screen.board.clone()),
+            ("canvas overlay", self.screen.overlay.clone()),
             ("canvas texts", format!("{texts:?}")),
             (
                 "frame of the board",
@@ -424,10 +462,10 @@ impl Member {
 
     /// Compare the view with itself after a full refresh, and answer what the
     /// refreshed one shows. `stale` collects what differs.
-    fn check(&mut self, at: &str, fonts: &mut FontContext, stale: &mut Vec<String>) -> Shown {
-        let answered = self.shown(fonts);
+    fn check(&mut self, at: &str, stale: &mut Vec<String>) -> Shown {
+        let answered = self.shown();
         self.refresh();
-        let refreshed = self.shown(fonts);
+        let refreshed = self.shown();
         for ((name, was), (_, now)) in answered.iter().zip(&refreshed) {
             if was != now {
                 stale.push(format!(
@@ -783,7 +821,7 @@ fn unseen(write: Write, focus: Focus) -> Option<&'static str> {
 }
 
 /// Run `write` under `focus` in both members, and collect what is stale.
-fn run(write: Write, focus: Focus, fonts: &mut FontContext, stale: &mut Vec<String>) {
+fn run(write: Write, focus: Focus, fonts: &Rc<RefCell<FontContext>>, stale: &mut Vec<String>) {
     let (state, ids) = board();
     let mut far_state = ToileState::new();
     far_state.set_user_id(Id::<User>::mint());
@@ -797,10 +835,10 @@ fn run(write: Write, focus: Focus, fonts: &mut FontContext, stale: &mut Vec<Stri
         Some(ids.user),
         ambre_core::FixedBytes::<ambre_core::SessionNonce>::from_array([0; 16]),
     );
-    let mut near = Member::opening(state, &ids, focus);
-    let mut far = Member::opening(far_state, &ids, focus);
-    let mut before = near.shown(fonts);
-    let far_before = far.shown(fonts);
+    let mut near = Member::opening(state, &ids, focus, fonts);
+    let mut far = Member::opening(far_state, &ids, focus, fonts);
+    let mut before = near.shown();
+    let far_before = far.shown();
     let steps = [
         ("the command", Write::case(&ids, write)),
         ("its undo", ToileCommand::Undo),
@@ -813,7 +851,7 @@ fn run(write: Write, focus: Focus, fonts: &mut FontContext, stale: &mut Vec<Stri
         );
         let deltas = near.send(cmd);
         let at = format!("{write:?}, {focus:?} selected, {step}");
-        let after = near.check(&at, fonts, stale);
+        let after = near.check(&at, stale);
         if n == 0 && unseen(write, focus).is_none() {
             if deltas.is_empty() {
                 stale.push(format!("{at}: the case writes nothing"));
@@ -829,7 +867,7 @@ fn run(write: Write, focus: Focus, fonts: &mut FontContext, stale: &mut Vec<Stri
             assert!(far.settle().is_empty(), "a peer's delta is not sent back");
         }
         let at = format!("{at}, seen by a peer");
-        let far_after = far.check(&at, fonts, stale);
+        let far_after = far.check(&at, stale);
         if n == 0 && unseen(write, focus).is_none() && far_after == far_before {
             stale.push(format!("{at}: the case changes nothing on screen"));
         }
@@ -838,10 +876,10 @@ fn run(write: Write, focus: Focus, fonts: &mut FontContext, stale: &mut Vec<Stri
 
 /// Run every write under `focus`, and fail with each surface that is stale.
 fn holds(focus: Focus) {
-    let mut fonts = FontContext::new();
+    let fonts = Rc::new(RefCell::new(FontContext::new()));
     let mut stale = Vec::new();
     for &write in Write::ALL {
-        run(write, focus, &mut fonts, &mut stale);
+        run(write, focus, &fonts, &mut stale);
     }
     assert!(
         stale.is_empty(),
