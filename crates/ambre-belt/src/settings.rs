@@ -85,8 +85,10 @@ async fn wait_panel(page: &Page, attribute: &str, value: &str) {
         .await;
 }
 
-/// The tags of the language picker, in the order of its options.
-const LANGUAGES: [&str; 2] = ["en", "fr"];
+/// The tags of the language picker, in the order of its options. The first
+/// option is the language of the browser, which stores a tag of none
+/// (`SETTINGS-042`, `SETTINGS-078`).
+const LANGUAGES: [&str; 3] = ["", "en", "fr"];
 
 /// Picks the interface language `tag` in the avatar menu, as a person does,
 /// then closes the menu.
