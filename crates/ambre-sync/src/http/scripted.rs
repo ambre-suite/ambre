@@ -37,6 +37,18 @@ impl Scripted {
         }
     }
 
+    /// A transport answering once, a success whose body is `body` as written.
+    pub(crate) fn body(body: &str) -> Self {
+        let answer = Incoming {
+            status: HttpStatus::new(200),
+            body: Payload::<HttpBody>::new(body.as_bytes().to_vec()),
+        };
+        Self {
+            answers: RefCell::new([Ok(answer)].into()),
+            ..Self::default()
+        }
+    }
+
     /// The method and the URL of each request handed over.
     pub(crate) fn calls(&self) -> Vec<(Method, String)> {
         self.sent
