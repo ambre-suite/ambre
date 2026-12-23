@@ -346,12 +346,19 @@ fn a_cut_whose_copy_went_nowhere_arms_nothing() {
     assert_eq!(view.state.clipboard_anchor, None, "no range is marked");
 }
 
+/// Keep `blob` as the answer to a copy of this grid.
+fn keep(rig: &mut Rig, blob: ambre_bus::ClipboardBlob) {
+    let ticket = rig.view.copies.ticket();
+    rig.view.copies.asked(ticket);
+    rig.view.copies.answered(ticket, blob);
+}
+
 /// Covers `UI-THREAD-022` and `UI-THREAD-046`: the kept copy answers on our
 /// token, the clipboard's bytes on another, and its text when it has no bytes.
 #[test]
 fn a_paste_takes_the_highest_rung_it_can_serve() {
     let mut rig = Rig::new();
-    rig.view.last_clip = Some(clip(7, "kept"));
+    keep(&mut rig, clip(7, "kept"));
     rig.sent();
     rig.view.paste_clipboard(clip(3, "read"), PasteSource::Own);
     assert_eq!(
@@ -382,7 +389,7 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
 #[test]
 fn a_plain_paste_lands_the_text_alone() {
     let mut rig = Rig::new();
-    rig.view.last_clip = Some(clip(7, "kept"));
+    keep(&mut rig, clip(7, "kept"));
     rig.sent();
     let plain = ambre_bus::ClipboardBlob {
         form: ambre_core::PasteForm::Plain,
@@ -445,7 +452,9 @@ fn a_copy_hands_the_host_an_html_table() {
         ],
         ..Default::default()
     };
-    rig.answer(TrameEvent::Clipboard(payload));
+    let ticket = rig.view.copies.ticket();
+    rig.view.copies.asked(ticket);
+    rig.answer(TrameEvent::Clipboard(ticket, payload));
     let blob = rig
         .view
         .poll_clipboard()
@@ -455,11 +464,37 @@ fn a_copy_hands_the_host_an_html_table() {
         blob.html.as_deref(),
         Some("<table><tr><td>=A1+1</td><td>a&lt;b</td></tr></table>")
     );
-    assert_eq!(
-        rig.view.last_clip.as_ref(),
-        Some(&blob),
-        "the kept copy matches"
-    );
+    assert_eq!(rig.view.copies.kept(), Some(&blob), "the kept copy matches");
+}
+
+/// Covers `UI-THREAD-087`: the grid sends each copy with a ticket of its own,
+/// and keeps the answer to the last one alone.
+#[test]
+fn the_grid_keeps_the_answer_to_its_last_copy_alone() {
+    let mut rig = Rig::new();
+    rig.view.state.select_rect(CellRect::spanning(
+        CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::ZERO),
+        CellPos::new(Pos::<Row>::ZERO, Pos::<Col>::new(1)),
+    ));
+    let mut ask = || {
+        let _ = rig.view.clipboard_write(ClipboardWrite::Copy);
+        rig.sent()
+            .iter()
+            .find_map(|c| match c {
+                TrameCommand::CopyRange(ticket) => Some(*ticket),
+                _ => None,
+            })
+            .expect("a copy left")
+    };
+    let (first, second) = (ask(), ask());
+    let of = |row| crate::message::ClipboardPayload {
+        src_row: Pos::<Row>::new(row),
+        ..Default::default()
+    };
+    rig.answer(TrameEvent::Clipboard(first, of(1)));
+    assert_eq!(rig.view.poll_clipboard(), None, "the second is under way");
+    rig.answer(TrameEvent::Clipboard(second, of(2)));
+    assert!(rig.view.poll_clipboard().is_some());
 }
 
 /// Covers `UI-THREAD-047`: a paste leaves no blob for the host to write.

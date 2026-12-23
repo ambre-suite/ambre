@@ -12,19 +12,18 @@ use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
 impl ProseUiState {
-    /// This state, holding the last copy `old` kept. A copy outlives the
-    /// document it was taken from.
+    /// This state, holding the copies of `old`, the one under way too. A copy
+    /// outlives the document it was taken from.
     #[must_use]
     pub fn keeping_copy_of(mut self, old: &mut Self) -> Self {
-        self.last_clip = old.last_clip.take();
-        self.pending_clip = old.pending_clip.take();
+        self.copies = std::mem::take(&mut old.copies);
         self
     }
 
     /// The payload of the last copy, once, for the host to mirror to the
     /// system clipboard (`PROSE-UI-041`).
     pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
-        self.pending_clip.take()
+        self.copies.publish()
     }
 
     /// The paste that what the host read stands for. The payload kept from
@@ -33,7 +32,7 @@ impl ProseUiState {
     /// choice is the one every view makes (`UI-THREAD-053`).
     #[must_use]
     pub fn paste_input(&self, read: ambre_bus::ClipboardBlob, from: PasteSource) -> ProseInput {
-        let source = ambre_bus::ClipboardBlob::source(self.last_clip.as_ref(), &read, from);
+        let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &read, from);
         if source.form == ambre_core::PasteForm::Plain {
             // The menu path reads every half, so the view drops them itself.
             return ProseInput::Paste {
@@ -61,9 +60,16 @@ impl ProseUiState {
         let Some((anchor, focus)) = self.selection() else {
             return Consumed::No;
         };
-        if !send(ProseCommand::CopyRange { anchor, focus }).accepted() {
+        let ticket = self.copies.ticket();
+        let copy = ProseCommand::CopyRange {
+            ticket,
+            anchor,
+            focus,
+        };
+        if !send(copy).accepted() {
             return Consumed::No;
         }
+        self.copies.asked(ticket);
         if write == ClipboardWrite::Cut {
             self.take_selection(send);
         }

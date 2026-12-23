@@ -75,11 +75,16 @@ fn page() -> AppView {
 
 /// A host around [`page`], whose notices reach `notices`.
 pub(in crate::host) fn frame_host(notices: ambre_canvas::NoticePublisher) -> FrameHost {
+    host_of(page(), notices)
+}
+
+/// A host of `view`, with no GPU.
+pub(in crate::host) fn host_of(view: AppView, notices: ambre_canvas::NoticePublisher) -> FrameHost {
     let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<1>();
     let (_pastes, paste_rx) = ambre_bus::conduit::local(slots);
     let (to_logic, _from_ui) = ambre_bus::conduit::local(slots);
     FrameHost::new(
-        page(),
+        view,
         web_sys::window().unwrap().performance().unwrap(),
         None,
         ambre_bus::ClipToken::draw([1; 16]),

@@ -306,7 +306,7 @@ pub enum TrameEvent {
     /// [`CopyRange`](super::super::TrameCommand::CopyRange) (`trame-clipboard`). Built
     /// Logic-side from the full document (no viewport limit); the UI stashes it in
     /// memory and mirrors it to the OS clipboard. Non-mutating, never synced.
-    Clipboard(super::super::ClipboardPayload),
+    Clipboard(ambre_bus::CopyTicket, super::super::ClipboardPayload),
 
     // -------------------------------------------------------------------------
     // Deferred feature surface (Phase 2+)

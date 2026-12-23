@@ -245,6 +245,7 @@ fn an_authored_text_prints_its_length_alone() {
         format!(
             "{:?}",
             ProseEvent::Clipboard {
+                ticket: ambre_bus::CopyTicket::FIRST,
                 text: secret.clone(),
                 html: secret.clone(),
                 payload: ambre_core::Payload::default(),

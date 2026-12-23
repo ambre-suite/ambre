@@ -172,7 +172,7 @@ impl AppView {
     /// Service a `paste` from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
     /// transport; each view decodes its own app-specific payload behind the opaque
     /// bytes. `source` is `Own` when the clipboard still carries this tab's
-    /// synchronous ownership token. The view then pastes its in-memory `last_clip`
+    /// synchronous ownership token. The view then pastes the copy it kept in memory
     /// at full fidelity, rather than trusting the (possibly failed) OS mirror.
     pub(super) fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, source: PasteSource) {
         match self {

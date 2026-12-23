@@ -558,10 +558,15 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
     slot.remove();
 }
 
-/// `UI-THREAD-086`: the answer to a copy reaches the view after it moved to
-/// another document. Any other event of the document it left is dropped.
-#[wasm_bindgen_test]
-fn a_copy_answered_after_a_document_switch_is_kept() {
+/// A page of `document_id` with text selected, the queue it sends its
+/// commands on, and the one it reads its answers from.
+fn page_with_a_selection(
+    document_id: Id<Document>,
+) -> (
+    ProseView,
+    ambre_bus::conduit::Receiver<LogicCommand<ProseCommand>>,
+    ambre_bus::conduit::Sender<UiEvent<ProseEvent>>,
+) {
     let document = web_sys::window()
         .and_then(|w| w.document())
         .expect("a page");
@@ -571,12 +576,11 @@ fn a_copy_answered_after_a_document_switch_is_kept() {
         .expect("a body")
         .append_child(&cell)
         .expect("attached");
-    let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<4>();
-    let (to_logic, _queue) = ambre_bus::conduit::local(slots);
-    let (to_ui, from_logic) = ambre_bus::conduit::local(slots);
-    let left = Id::<Document>::mint();
+    let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<8>();
+    let (to_logic, commands) = ambre_bus::conduit::local(slots);
+    let (answers, from_logic) = ambre_bus::conduit::local(slots);
     let mut view = ProseView::new(
-        left,
+        document_id,
         Size::new(Px::new(800), Px::new(600)),
         ProseWiring {
             to_logic: Port::direct(to_logic),
@@ -590,18 +594,103 @@ fn a_copy_answered_after_a_document_switch_is_kept() {
             notices: NoticePublisher::new(),
         },
     );
-    view.set_document(Id::<Document>::mint());
-    let sent = to_ui.try_send(UiEvent::Viewport {
-        document_id: left,
-        event: ambre_prose::message::ProseEvent::Clipboard {
-            text: "copied".to_owned(),
-            html: String::new(),
-            payload: ambre_core::Payload::<ambre_core::ClipboardBytes>::new(Vec::new()),
-        },
+    let block_id = ambre_prose::message::BlockId::new(
+        ambre_core::PeerId::new(1),
+        ambre_core::OpCounter::new(0),
+    );
+    let at = ambre_core::index::Pos::<ambre_prose::message::DocChar>::new;
+    view.state.cursor = Some(ambre_prose::message::CursorPosition {
+        block_id,
+        offset: at(3),
+        anchor: Some((block_id, at(0))),
     });
-    assert!(sent.is_ok(), "the queue has room");
+    (view, commands, answers)
+}
+
+/// The ticket of the last copy the page asked for.
+fn copy_asked(
+    commands: &ambre_bus::conduit::Receiver<LogicCommand<ProseCommand>>,
+) -> ambre_bus::CopyTicket {
+    commands
+        .try_iter()
+        .filter_map(|sent| match sent {
+            LogicCommand::App {
+                command: ProseCommand::CopyRange { ticket, .. },
+                ..
+            } => Some(ticket),
+            _ => None,
+        })
+        .last()
+        .expect("a copy left")
+}
+
+fn copied(
+    document_id: Id<Document>,
+    ticket: ambre_bus::CopyTicket,
+    text: &str,
+) -> UiEvent<ProseEvent> {
+    UiEvent::Viewport {
+        document_id,
+        event: ProseEvent::Clipboard {
+            ticket,
+            text: text.to_owned(),
+            html: String::new(),
+            payload: ambre_core::Payload::default(),
+        },
+    }
+}
+
+/// `UI-THREAD-086`: the answer to a copy reaches the view after it moved to
+/// another document.
+#[wasm_bindgen_test]
+fn a_copy_answered_after_a_document_switch_is_kept() {
+    let left = Id::<Document>::mint();
+    let (mut view, commands, answers) = page_with_a_selection(left);
+    let _ = view.clipboard_write(crate::host::ClipboardWrite::Copy);
+    let ticket = copy_asked(&commands);
+    view.set_document(Id::<Document>::mint());
+    assert!(answers.try_send(copied(left, ticket, "copied")).is_ok());
     view.update();
     let kept = view.poll_clipboard().map(|blob| blob.text);
     assert_eq!(kept.as_deref(), Some("copied"));
-    cell.remove();
+}
+
+/// `UI-THREAD-087`: two copies in a row. The answer to the
+/// first one leaves the host refusing a paste. The answer to the second one
+/// ends the wait, and a paste inserts the second copy.
+#[wasm_bindgen_test]
+fn the_answer_to_an_earlier_copy_does_not_end_the_wait() {
+    use crate::host::pipe::CopyAnswer;
+    let document_id = Id::<Document>::mint();
+    let (view, commands, answers) = page_with_a_selection(document_id);
+    let mut host = crate::host::cell::tests::host_of(
+        crate::host::AppView::Prose(view),
+        NoticePublisher::new(),
+    );
+    let mut ask = || {
+        let outcome = host.clipboard_write(crate::host::ClipboardWrite::Copy);
+        assert_eq!(outcome, ambre_bus::CopyOutcome::Deferred);
+        copy_asked(&commands)
+    };
+    let (first, second) = (ask(), ask());
+    let mut answer = |ticket, text| {
+        assert!(answers.try_send(copied(document_id, ticket, text)).is_ok());
+        host.render(ambre_core::Instant::<ambre_core::PageLoad>::new(0.0));
+        host.copy_answer()
+    };
+    assert_eq!(answer(first, "first"), CopyAnswer::Awaited);
+    assert_eq!(answer(second, "second"), CopyAnswer::Kept);
+    commands.try_iter().for_each(drop);
+    host.paste_clipboard(
+        ambre_bus::ClipboardBlob::default(),
+        ambre_bus::PasteSource::Own,
+    );
+    let pasted = commands.try_iter().find_map(|sent| match sent {
+        LogicCommand::App {
+            command: ProseCommand::Paste { text, .. },
+            ..
+        } => Some(text),
+        _ => None,
+    });
+    assert_eq!(pasted.as_deref(), Some("second"));
 }

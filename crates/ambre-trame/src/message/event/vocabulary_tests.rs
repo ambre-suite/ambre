@@ -96,7 +96,10 @@ fn an_authored_text_prints_its_length_alone() {
                 payload: payload.clone(),
             }
         ),
-        format!("{:?}", TrameEvent::Clipboard(payload)),
+        format!(
+            "{:?}",
+            TrameEvent::Clipboard(ambre_bus::CopyTicket::FIRST, payload)
+        ),
         format!(
             "{:?}",
             TrameEvent::ColumnValues {

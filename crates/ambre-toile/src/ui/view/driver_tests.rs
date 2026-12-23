@@ -875,9 +875,41 @@ fn a_copy_names_the_whole_selection_and_sends_nothing_else() {
     );
     assert!(matches!(
         rig.sent().as_slice(),
-        [ToileCommand::CopyElements { ids }] if ids == &[eid("a"), eid("far")]
+        [ToileCommand::CopyElements { ids, .. }] if ids == &[eid("a"), eid("far")]
     ));
     assert_eq!(rig.view.selection.len(), 2, "a copy leaves the selection");
+}
+
+/// `UI-THREAD-087`: a copy from a chord and one from the menu each carry their
+/// own ticket. The board keeps the answer to the last one alone.
+#[test]
+fn the_board_keeps_the_answer_to_its_last_copy_alone() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view.selection = vec![eid("a")];
+    rig.sent();
+    let _ = rig.view.clipboard_write(ClipboardWrite::Copy);
+    rig.view.apply_menu_command(crate::ui::menu::COPY);
+    let tickets: Vec<_> = rig
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::CopyElements { ticket, .. } => ticket,
+            _ => None,
+        })
+        .collect();
+    let [first, second] = tickets[..] else {
+        panic!("two copies left: {tickets:?}");
+    };
+    let empty = || ToileClipboardPayload {
+        elements: Vec::new(),
+        connectors: Vec::new(),
+        membership: Vec::new(),
+        origin: A,
+    };
+    rig.answer(ToileEvent::Clipboard(Some(first), empty()));
+    assert_eq!(rig.view.poll_clipboard(), None, "the second is under way");
+    rig.answer(ToileEvent::Clipboard(Some(second), empty()));
+    assert!(rig.view.poll_clipboard().is_some());
 }
 
 /// `TOILE-UI-033`: each select-all asks Logic for the board's ids, so an
@@ -939,12 +971,15 @@ fn a_paste_takes_the_highest_rung_it_can_serve() {
     let mut rig = Rig::new();
     let kept = Rect::new(1.0, 1.0, 2.0, 2.0);
     let read = Rect::new(5.0, 5.0, 6.0, 6.0);
-    rig.answer(ToileEvent::Clipboard(ToileClipboardPayload {
+    let ticket = rig.view.copies.ticket();
+    rig.view.copies.asked(ticket);
+    let payload = ToileClipboardPayload {
         elements: Vec::new(),
         connectors: Vec::new(),
         membership: Vec::new(),
         origin: kept,
-    }));
+    };
+    rig.answer(ToileEvent::Clipboard(Some(ticket), payload));
     rig.sent();
     rig.view.paste_clipboard(clip(read), PasteSource::Own);
     assert_eq!(

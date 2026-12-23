@@ -76,8 +76,8 @@ pub enum ToileEvent {
         correlate: Option<ambre_bus::token::Token<ElementCreation>>,
     },
     /// Result of `CopyElements`: the UI stashes it and may mirror it to the OS
-    /// clipboard for cross-tab paste (`toile-clipboard`).
-    Clipboard(ClipboardPayload),
+    /// clipboard for cross-tab paste (`toile-clipboard`). It echoes the ticket.
+    Clipboard(Option<ambre_bus::CopyTicket>, ClipboardPayload),
     SelectionStats(SelectionStats),
     /// The board's content changed, by a local write or a peer's. It carries
     /// nothing: a surface holding data it fetched by request asks again. A
@@ -241,7 +241,11 @@ impl fmt::Debug for ToileEvent {
                 .field("id", id)
                 .field("correlate", correlate)
                 .finish(),
-            Self::Clipboard(payload) => tuple!("Clipboard", payload),
+            Self::Clipboard(ticket, payload) => f
+                .debug_tuple("Clipboard")
+                .field(ticket)
+                .field(payload)
+                .finish(),
             Self::SelectionStats(stats) => tuple!("SelectionStats", stats),
             Self::BoardChanged => f.write_str("BoardChanged"),
             Self::SelectionData {

@@ -30,7 +30,7 @@ pub(crate) enum ClipboardFormat {
     ///
     /// On `paste`, a value here equal to this page's token proves the
     /// clipboard still holds THIS tab's own last copy. The view then pastes
-    /// its in-memory `last_clip` at full fidelity. Any foreign copy (another
+    /// the copy it kept in memory at full fidelity. Any foreign copy (another
     /// app / tab) overwrites the clipboard and drops the marker, so its
     /// absence correctly means "not ours".
     AmbreToken,

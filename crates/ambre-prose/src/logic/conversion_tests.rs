@@ -16,6 +16,7 @@ fn a_paste_of_ambre_bytes_waits_on_no_module() {
         text: "own".to_owned(),
     });
     let copied = state.handle_command(ProseCommand::CopyRange {
+        ticket: ambre_bus::CopyTicket::FIRST,
         anchor: (block, Pos::<DocChar>::ZERO),
         focus: (block, Pos::<DocChar>::new(3)),
     });

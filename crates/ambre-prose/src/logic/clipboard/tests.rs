@@ -37,7 +37,11 @@ fn copied(
         (anchor.0, Pos::<DocChar>::new(anchor.1)),
         (focus.0, Pos::<DocChar>::new(focus.1)),
     );
-    let outcome = state.handle_command(ProseCommand::CopyRange { anchor, focus });
+    let outcome = state.handle_command(ProseCommand::CopyRange {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        anchor,
+        focus,
+    });
     let wrote = outcome.update.is_some();
     let Some(ProseEvent::Clipboard { text, payload, .. }) = outcome.display.into_iter().next()
     else {
@@ -334,7 +338,11 @@ fn clipboard(state: &mut ProseState, anchor: (BlockId, u32), focus: (BlockId, u3
         (anchor.0, Pos::<DocChar>::new(anchor.1)),
         (focus.0, Pos::<DocChar>::new(focus.1)),
     );
-    let outcome = state.handle_command(ProseCommand::CopyRange { anchor, focus });
+    let outcome = state.handle_command(ProseCommand::CopyRange {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        anchor,
+        focus,
+    });
     outcome.display.into_iter().next().expect("a copy answers")
 }
 
@@ -392,6 +400,7 @@ fn the_html_half_alone_pastes_what_the_rich_half_does() {
         "a < b && c",
     );
     let ProseEvent::Clipboard {
+        ticket: _,
         text,
         html,
         payload,

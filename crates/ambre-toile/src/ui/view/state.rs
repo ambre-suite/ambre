@@ -178,15 +178,11 @@ pub struct ToileView {
     pub(super) initial_viewport_sent: bool,
     pub(super) fatal: bool,
 
-    /// A [`ClipboardBlob`] built from a `ToileEvent::Clipboard` reply, awaiting the
-    /// host's per-frame [`poll_clipboard`](ToileView::poll_clipboard) which mirrors
-    /// it to the OS clipboard inside the transient-activation window
-    /// (`toile-clipboard`).
-    pub(super) pending_clipboard: Option<ambre_bus::ClipboardBlob>,
-    /// The last authoritative clipboard blob copied this session, kept in
-    /// memory for a full-fidelity same-tab paste (`toile-clipboard`). That
-    /// paste never depends on the OS custom MIME type surviving the round-trip.
-    pub(super) last_clip: Option<ambre_bus::ClipboardBlob>,
+    /// The copies of this board. The host drains the last one through
+    /// [`poll_clipboard`](ToileView::poll_clipboard) and mirrors it to the OS
+    /// clipboard inside the transient-activation window. A same-tab paste reads
+    /// it at full fidelity (`toile-clipboard`).
+    pub(super) copies: ambre_bus::KeptCopy,
 
     /// Selection scope published to the DOM context menu each right-click
     /// (`toile-menus`): the view writes it, the chrome's entry `Memo`

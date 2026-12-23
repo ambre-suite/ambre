@@ -722,11 +722,12 @@ fn board_copy() -> ToileClipboardPayload {
     let (mut st, ids) = board();
     st.handle_command(ToileCommand::CopyElements {
         ids: vec![ids.other_frame],
+        ticket: None,
     })
     .display
     .into_iter()
     .find_map(|e| match e {
-        ToileEvent::Clipboard(payload) => Some(payload),
+        ToileEvent::Clipboard(_, payload) => Some(payload),
         _ => None,
     })
     .expect("a copy answers its payload")

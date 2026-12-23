@@ -115,7 +115,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestSortRange => f.write_str("RequestSortRange"),
             Self::RequestUsedRange => f.write_str("RequestUsedRange"),
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
-            Self::CopyRange => f.write_str("CopyRange"),
+            Self::CopyRange(ticket) => f.debug_tuple("CopyRange").field(ticket).finish(),
             Self::ApplyFilterToActiveColumn { kind } => {
                 fields!("ApplyFilterToActiveColumn", kind)
             }

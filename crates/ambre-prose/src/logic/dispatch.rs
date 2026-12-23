@@ -330,7 +330,11 @@ impl ProseState {
             ProseCommand::RetryImageLoad { block_id } => self.retry_image_load(&tree_id(block_id)),
             ProseCommand::CountWords => self.count_words(),
             ProseCommand::ReadMarks { anchor, focus } => self.read_marks(anchor, focus),
-            ProseCommand::CopyRange { anchor, focus } => self.copy_range(anchor, focus),
+            ProseCommand::CopyRange {
+                ticket,
+                anchor,
+                focus,
+            } => self.copy_range(ticket, anchor, focus),
             ProseCommand::Paste {
                 at,
                 over,

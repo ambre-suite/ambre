@@ -3876,6 +3876,7 @@ fn a_paste_over_a_selection_is_one_undo_item() {
             let mut source = Rig::new(&["copied"]);
             let block = source.blocks()[0];
             let copied = source.logic.handle_command(ProseCommand::CopyRange {
+                ticket: ambre_bus::CopyTicket::FIRST,
                 anchor: (block, Pos::<DocChar>::ZERO),
                 focus: (block, Pos::<DocChar>::new(6)),
             });
