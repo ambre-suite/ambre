@@ -22,7 +22,9 @@ impl ProseUiState {
     /// Tab, or Shift with Tab, at the caret. In a list item it indents or
     /// outdents the item (`PROSE-UI-368`, `PROSE-UI-369`). In any other
     /// block Tab types a tab (`PROSE-UI-367`), and Shift with Tab writes
-    /// nothing (`PROSE-UI-371`).
+    /// nothing (`PROSE-UI-371`). Ctrl with Tab types a tab in a cell, as
+    /// Word binds it, and stays the browser's key elsewhere
+    /// (`PROSE-FEAT-430`).
     pub(super) fn tab(
         &mut self,
         mods: Flags<ModifierKeys>,
@@ -33,6 +35,13 @@ impl ProseUiState {
         };
         let outdent = mods.contains(ModifierKeys::SHIFT);
         let block_id = cursor.block_id;
+        if mods.contains(ModifierKeys::PRIMARY) {
+            if outdent || self.caret_cell_block().is_none() {
+                return Consumed::No;
+            }
+            let _ = self.type_into_menu("\t", send);
+            return Consumed::Yes;
+        }
         if self.block_layout(block_id).map(|b| b.block_type) == Some(BlockType::ListItem) {
             let _ = send(if outdent {
                 ProseCommand::UnindentList { block_id }
@@ -46,5 +55,11 @@ impl ProseUiState {
         }
         let _ = self.type_into_menu("\t", send);
         Consumed::Yes
+    }
+
+    /// The block of the caret when it stands in a cell of a table.
+    pub(super) fn caret_cell_block(&self) -> Option<crate::message::BlockId> {
+        let block = self.cursor?.block_id;
+        self.cell_place(block).map(|_| block)
     }
 }

@@ -532,6 +532,10 @@ pub(crate) struct MemberChannelEntry {
     /// The live call of the channel, none for none (`CALL-162`).
     #[serde(default, with = "ambre_core::serde_id::text::option")]
     pub call: Option<Id<ambre_core::id::Call>>,
+    /// The members of the channel (`SRV-452`), none from a relay that
+    /// counts none.
+    #[serde(default)]
+    pub member_count: Option<ambre_core::Count<ambre_core::Members>>,
 }
 
 impl MemberChannelEntry {
@@ -548,6 +552,7 @@ impl MemberChannelEntry {
         ambre_bus::MemberChannel {
             channel_id: self.channel_id,
             place,
+            members: self.member_count,
         }
     }
 }

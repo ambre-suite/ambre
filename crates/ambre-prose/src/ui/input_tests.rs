@@ -4353,8 +4353,8 @@ fn escape_then_tab_leaves_the_page() {
     assert_eq!(rig.sent.len(), 1);
 }
 
-/// `PROSE-UI-367`: the page reads Tab and Shift with Tab as its key, and
-/// leaves `Ctrl+Tab` to the browser.
+/// `PROSE-UI-367`: the page reads Tab and Shift with Tab as its key. It
+/// reads `Ctrl+Tab` too, and leaves it to the browser outside a cell.
 #[test]
 fn the_page_reads_tab_and_leaves_ctrl_tab() {
     use ambre_commands::{Key, ModifierKeys};
@@ -4366,7 +4366,15 @@ fn the_page_reads_tab_and_leaves_ctrl_tab() {
         ProseKey::from_key(Key::Tab, ModifierKeys::SHIFT),
         Some(ProseKey::Tab)
     );
-    assert_eq!(ProseKey::from_key(Key::Tab, ModifierKeys::PRIMARY), None);
+    assert_eq!(
+        ProseKey::from_key(Key::Tab, ModifierKeys::PRIMARY),
+        Some(ProseKey::Tab)
+    );
+    let mut rig = Rig::new(&["ab"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(1)));
+    assert!(!rig.key(ProseKey::Tab, false, true), "outside a cell");
+    assert!(rig.sent.is_empty());
 }
 
 /// `PROSE-UI-449`: each choice of the drop cap control writes its own field

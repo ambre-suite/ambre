@@ -572,7 +572,9 @@ fn the_loss_of_a_document_not_held_as_another_kind_lists_the_users_channels() {
 }
 
 /// The relay's listing of the user's channels decodes to their places
-/// and reaches the Logic thread, with every space of the user. A failed
+/// and reaches the Logic thread, with every space of the user. A member
+/// count reaches it as listed, and none when the relay lists none
+/// (`SRV-452`). A failed
 /// listing answers nothing, nor does one a later listing overtook.
 #[test]
 fn a_listing_of_the_users_channels_forwards_their_places() {
@@ -600,7 +602,7 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
     );
     let body = format!(
         r#"{{"channels":[
-            {{"channel_id":"{public}","space_id":"{space}","public":true,"meta_id":"{meta}",{keys},"peers":["Eve"]}},
+            {{"channel_id":"{public}","space_id":"{space}","public":true,"meta_id":"{meta}",{keys},"peers":["Eve"],"member_count":31}},
             {{"channel_id":"{private}","space_id":"{space}","public":false,"meta_id":"{meta}",{keys},"meta_last":6}},
             {{"channel_id":"{direct}","space_id":null,"public":false,"meta_id":"{meta}",{keys},"peers":["Bob","Carol"]}}],
             "spaces":["{space}","{bare}"]}}"#
@@ -679,14 +681,17 @@ fn a_listing_of_the_users_channels_forwards_their_places() {
         MemberChannel {
             channel_id: public,
             place: ambre_bus::ChannelPlace::Public(space),
+            members: Some(ambre_core::Count::<ambre_core::Members>::new(31)),
         },
         MemberChannel {
             channel_id: private,
             place: ambre_bus::ChannelPlace::Private(space),
+            members: None,
         },
         MemberChannel {
             channel_id: direct,
             place: ambre_bus::ChannelPlace::Direct,
+            members: None,
         },
     ];
     assert_eq!(
@@ -755,6 +760,7 @@ async fn a_listed_name_opens_under_the_users_key_of_its_meta() {
             peers: Vec::new(),
             meta_last: None,
             call: None,
+            member_count: None,
         }
     };
     let (named, elsewhere, cleared, bare) = (

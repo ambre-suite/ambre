@@ -40,7 +40,8 @@ impl Sidebar {
     /// Why a message of another member in `channel` raises a notification,
     /// or `None` when it raises none. A direct message and a mention notify
     /// (`MURMURE-143`). A channel the user set to the all level notifies any
-    /// other message (`MURMURE-493`).
+    /// other message (`MURMURE-493`). So does a channel with no level whose
+    /// members default it to all (`MURMURE-925`).
     #[must_use]
     pub fn notice_reason(
         &self,
@@ -51,7 +52,7 @@ impl Sidebar {
             Some(NoticeReason::Direct)
         } else if mention == MentionState::Mentioned {
             Some(NoticeReason::Mention)
-        } else if self.prefs.level(channel) == Some(NotifyLevel::All) {
+        } else if self.level_in_force(channel) == Some(NotifyLevel::All) {
             Some(NoticeReason::Level)
         } else {
             None

@@ -209,23 +209,28 @@ impl Acme {
             MemberChannel {
                 channel_id: self.direct,
                 place: ChannelPlace::Direct,
+                members: None,
             },
             MemberChannel {
                 channel_id: self.sales,
                 place: public,
+                members: None,
             },
             MemberChannel {
                 channel_id: self.board,
                 place: ChannelPlace::Private(self.space),
+                members: None,
             },
             MemberChannel {
                 channel_id: self.general,
                 place: public,
+                members: None,
             },
         ];
         channels.extend(also.iter().map(|&channel_id| MemberChannel {
             channel_id,
             place: public,
+            members: None,
         }));
         UiEvent::MemberChannels {
             channels,
@@ -2569,6 +2574,7 @@ async fn the_space_switcher_names_the_space_and_lists_each_one() {
     channels.push(MemberChannel {
         channel_id: lounge,
         place: ChannelPlace::Public(other),
+        members: None,
     });
     frame
         .absorb(UiEvent::MemberChannels {

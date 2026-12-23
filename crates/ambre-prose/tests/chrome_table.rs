@@ -107,7 +107,7 @@ async fn a_caret_in_a_cell_adds_cell_then_the_folded_table_sections() {
     assert_eq!(
         section_heads(&root),
         [
-            "Paragraph style",
+            "Style",
             "Text",
             "Paragraph",
             "Actions",
@@ -120,7 +120,7 @@ async fn a_caret_in_a_cell_adds_cell_then_the_folded_table_sections() {
     );
     assert_eq!(
         open_heads(&root),
-        ["Paragraph style", "Text", "Paragraph", "Cell"].map(str::to_owned)
+        ["Style", "Text", "Paragraph", "Cell"].map(str::to_owned)
     );
     assert_eq!(head_text(&root, ".ambre-ctx-title"), "Caret");
     root.remove();
@@ -532,5 +532,120 @@ async fn the_table_sections_draw_the_shared_cell_parts() {
         let trash: web_sys::Element = buttons.item(2).unwrap().dyn_into().unwrap();
         assert!(trash.class_list().contains("ambre-action-icon"));
     }
+    let cell = root
+        .query_selector(&format!("[data-section=\"{}\"]", panel::CELL.as_str()))
+        .unwrap()
+        .expect("the cell section");
+    // `CHROME-640`: the padding, which Prose alone declares, sits at the tail.
+    assert_shared_rows_run_unbroken(&cell);
+    assert_eq!(
+        field_labels(&cell).last().map(String::as_str),
+        Some("Padding")
+    );
+    // `CHROME-642`: a Prose cell offers four alignments, Justify last, and
+    // declares no wrap.
+    let aligns = cell
+        .query_selector_all("[data-cell-part=\"h-align\"] [role=\"radio\"]")
+        .unwrap();
+    assert_eq!(aligns.length(), 4);
+    let last: web_sys::Element = aligns.item(3).unwrap().dyn_into().unwrap();
+    assert_eq!(last.get_attribute("aria-label").as_deref(), Some("Justify"));
+    assert!(!field_labels(&cell).iter().any(|l| l.contains("Wrap")));
+    root.remove();
+}
+
+/// The label of each field of `section`, in order.
+fn field_labels(section: &web_sys::Element) -> Vec<String> {
+    let fields = section
+        .query_selector_all(".ambre-kit-field > .ambre-kit-label")
+        .unwrap();
+    (0..fields.length())
+        .filter_map(|i| fields.item(i))
+        .filter_map(|f| f.text_content())
+        .collect()
+}
+
+/// `CHROME-640`: the fields of `section` that hold a shared cell part run
+/// one after another, with no field of the application between two.
+fn assert_shared_rows_run_unbroken(section: &web_sys::Element) {
+    let fields = section.query_selector_all(".ambre-kit-field").unwrap();
+    let shared: Vec<bool> = (0..fields.length())
+        .filter_map(|i| fields.item(i))
+        .filter_map(|f| f.dyn_into::<web_sys::Element>().ok())
+        .map(|f| f.query_selector("[data-cell-part]").unwrap().is_some())
+        .collect();
+    let first = shared.iter().position(|s| *s).expect("a shared row");
+    let last = shared.iter().rposition(|s| *s).expect("a shared row");
+    assert!(
+        shared[first..=last].iter().all(|s| *s),
+        "a row of Prose sits between two shared rows: {:?}",
+        field_labels(section)
+    );
+}
+
+/// `CHROME-648`, `CHROME-649`: each pick of a shared cell control reaches
+/// the page as one table edit. The edit names the property of its control,
+/// and turns into one command.
+#[wasm_bindgen_test]
+async fn each_shared_cell_pick_reaches_the_page_as_one_table_edit() {
+    use ambre_core::{BorderLine, BorderPen, BorderPreset, CellHAlign, CellVAlign};
+    use ambre_prose::message::MergeMode;
+    let signals = ProseSignals::new();
+    let scope = in_a_table(
+        signals,
+        TableFocus::Cells {
+            cells: n(4),
+            rows: n(2),
+            cols: n(2),
+        },
+    );
+    let root = mount_panel(signals);
+    leptos::task::tick().await;
+    let press = |sel: &str| {
+        root.query_selector(sel)
+            .unwrap()
+            .expect(sel)
+            .dyn_into::<web_sys::HtmlElement>()
+            .unwrap()
+            .click();
+    };
+    let mut written = Vec::new();
+    let take = |written: &mut Vec<TableEdit>| {
+        let write = signals.table_write.get_untracked().expect("one write");
+        assert_eq!(write.scope, scope);
+        assert!(write.command().is_some(), "{:?} is one command", write.edit);
+        written.push(write.edit);
+        signals.table_write.set(None);
+    };
+    press("[data-cell-part=\"h-align\"] [aria-label=\"Justify\"]");
+    take(&mut written);
+    press("[data-cell-part=\"v-align\"] [aria-label=\"Align middle\"]");
+    take(&mut written);
+    press("[data-cell-part=\"borders\"] > button");
+    leptos::task::tick().await;
+    press("[data-cell-part=\"borders\"] [aria-label=\"Bottom border\"]");
+    take(&mut written);
+    press("[data-cell-part=\"merge\"] > button:first-of-type");
+    take(&mut written);
+    press("[data-cell-part=\"merge\"] [aria-label=\"Merge options\"]");
+    leptos::task::tick().await;
+    press("[data-cell-part=\"merge\"] .ambre-split-item:nth-child(2)");
+    take(&mut written);
+    assert_eq!(
+        written,
+        [
+            TableEdit::HAlign(CellHAlign::Justify),
+            TableEdit::VAlign(CellVAlign::Middle),
+            TableEdit::Borders {
+                preset: BorderPreset::Bottom,
+                pen: BorderPen {
+                    line: BorderLine::Solid,
+                    colour: None,
+                },
+            },
+            TableEdit::Merge(MergeMode::All),
+            TableEdit::Merge(MergeMode::Down),
+        ]
+    );
     root.remove();
 }

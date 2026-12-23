@@ -80,8 +80,10 @@ impl ProseKey {
             Key::Delete => Self::Delete,
             Key::Enter => Self::Enter,
             Key::Escape => Self::Escape,
-            // `Ctrl+Tab` stays the browser's: it moves between its tabs.
-            Key::Tab if !ctrl => Self::Tab,
+            // `Ctrl+Tab` reaches the page too: in a cell it types a tab, and
+            // elsewhere the page hands it back to the browser
+            // (`PROSE-FEAT-430`).
+            Key::Tab => Self::Tab,
             Key::Char(KeyChar::A) if ctrl => Self::SelectAll,
             // `Ctrl+Alt+Shift+Z` is the chord of suggestion mode, never a
             // history step (`PROSE-UI-332`).

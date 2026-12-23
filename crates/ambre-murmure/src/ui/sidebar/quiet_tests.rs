@@ -26,6 +26,7 @@ impl Busy {
         let public = |channel_id| MemberChannel {
             channel_id,
             place: ChannelPlace::Public(space),
+            members: None,
         };
         sidebar.set_member_channels(
             vec![
@@ -34,6 +35,7 @@ impl Busy {
                 MemberChannel {
                     channel_id: board,
                     place: ChannelPlace::Private(space),
+                    members: None,
                 },
             ],
             &[space],
@@ -226,4 +228,45 @@ fn a_channel_at_the_all_level_notifies_any_other_message() {
             Some(NoticeReason::Mention)
         );
     }
+}
+
+/// `MURMURE-925`: a channel with no level set notifies at the default its
+/// member count gives it. A small channel notifies any message, and one past the
+/// threshold a mention alone. A level the user set wins, and a relay that
+/// counts no member leaves a mention alone.
+#[test]
+fn a_channel_with_no_level_notifies_at_the_default_its_members_give() {
+    use super::NoticeReason;
+    use ambre_bus::MentionState;
+    use ambre_core::{Count, MENTIONS_DEFAULT_MEMBERS, Members};
+    let space = Id::<Space>::mint();
+    let [small, large, set, uncounted] = [(); 4].map(|()| Id::<Channel>::mint());
+    let past = Count::<Members>::new(MENTIONS_DEFAULT_MEMBERS.get() + 1);
+    let channel = |channel_id, members| MemberChannel {
+        channel_id,
+        place: ChannelPlace::Public(space),
+        members,
+    };
+    let mut sidebar = Sidebar::default();
+    sidebar.set_member_channels(
+        vec![
+            channel(small, Some(MENTIONS_DEFAULT_MEMBERS)),
+            channel(large, Some(past)),
+            channel(set, Some(Count::<Members>::new(3))),
+            channel(uncounted, None),
+        ],
+        &[space],
+    );
+    let mut prefs = ChannelPrefs::default();
+    prefs.set_level(set, NotifyLevel::Mentions);
+    sidebar.set_prefs(prefs);
+    let plain = |channel| sidebar.notice_reason(channel, MentionState::Unmentioned);
+    assert_eq!(plain(small), Some(NoticeReason::Level), "at the threshold");
+    assert_eq!(plain(large), None, "past the threshold");
+    assert_eq!(plain(set), None, "the level the user set");
+    assert_eq!(plain(uncounted), None, "no count, no default");
+    assert_eq!(
+        sidebar.notice_reason(large, MentionState::Mentioned),
+        Some(NoticeReason::Mention)
+    );
 }

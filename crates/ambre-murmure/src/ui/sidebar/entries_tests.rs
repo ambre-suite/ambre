@@ -53,7 +53,14 @@ fn the_sidebar_debugs_its_peer_count_alone() {
 fn public(space: Id<Space>) -> (Id<Channel>, MemberChannel) {
     let channel_id = Id::<Channel>::mint();
     let place = ChannelPlace::Public(space);
-    (channel_id, MemberChannel { channel_id, place })
+    (
+        channel_id,
+        MemberChannel {
+            channel_id,
+            place,
+            members: None,
+        },
+    )
 }
 
 fn listed(
@@ -101,10 +108,12 @@ fn a_public_channel_shows_the_members_of_its_space_and_no_other_channel_does() {
             MemberChannel {
                 channel_id: private,
                 place: ChannelPlace::Private(space),
+                members: None,
             },
             MemberChannel {
                 channel_id: direct,
                 place: ChannelPlace::Direct,
+                members: None,
             },
         ],
         &[],
@@ -141,11 +150,13 @@ fn the_sidebar_groups_public_channels_by_category_then_private_then_direct() {
             MemberChannel {
                 channel_id: direct,
                 place: ChannelPlace::Direct,
+                members: None,
             },
             sales_m,
             MemberChannel {
                 channel_id: private,
                 place: ChannelPlace::Private(space),
+                members: None,
             },
             general_m,
         ],
@@ -232,10 +243,12 @@ fn an_unlisted_channel_comes_after_one_listed_at_the_last_rank() {
             MemberChannel {
                 channel_id: unlisted,
                 place,
+                members: None,
             },
             MemberChannel {
                 channel_id: last,
                 place,
+                members: None,
             },
         ],
         &[space],
@@ -290,6 +303,7 @@ fn a_channel_to_join_sits_apart_from_the_joined_ones() {
             MemberChannel {
                 channel_id: random,
                 place: ChannelPlace::Public(space),
+                members: None,
             },
         ],
         &[space],
@@ -378,7 +392,11 @@ fn a_space_lost_leaves_the_sidebar_with_every_channel_of_it() {
         Id::<Channel>::mint(),
     );
     let mut sidebar = Sidebar::default();
-    let place = |channel_id, place| MemberChannel { channel_id, place };
+    let place = |channel_id, place| MemberChannel {
+        channel_id,
+        place,
+        members: None,
+    };
     sidebar.set_member_channels(
         vec![
             general_m,
@@ -430,7 +448,11 @@ fn a_hint_names_a_channel_until_its_meta_reads_one() {
         name: ambre_core::Validated::<ambre_core::Name>::parse(name).unwrap(),
     };
     let mut sidebar = Sidebar::default();
-    let place = |channel_id, place| MemberChannel { channel_id, place };
+    let place = |channel_id, place| MemberChannel {
+        channel_id,
+        place,
+        members: None,
+    };
     sidebar.set_member_channels(
         vec![
             place(board, ChannelPlace::Private(space)),
@@ -486,6 +508,7 @@ fn an_unnamed_direct_message_shows_its_other_members() {
     let place = |channel_id| MemberChannel {
         channel_id,
         place: ChannelPlace::Direct,
+        members: None,
     };
     sidebar.set_member_channels(vec![place(direct), place(lonely)], &[]);
     let peers = |channel_id, names: &[&str]| DirectPeers {
@@ -549,6 +572,7 @@ fn a_channel_absent_from_a_listing_leaves_the_sidebar() {
     let board = MemberChannel {
         channel_id: Id::<Channel>::mint(),
         place: ChannelPlace::Private(space),
+        members: None,
     };
     let mut sidebar = Sidebar::default();
     sidebar.set_member_channels(vec![general_m, board], &[space]);
@@ -707,14 +731,17 @@ fn two_spaces() -> (Sidebar, [Id<Space>; 2], [Id<Channel>; 6]) {
             MemberChannel {
                 channel_id: n_priv,
                 place: ChannelPlace::Private(north),
+                members: None,
             },
             MemberChannel {
                 channel_id: s_priv,
                 place: ChannelPlace::Private(south),
+                members: None,
             },
             MemberChannel {
                 channel_id: direct,
                 place: ChannelPlace::Direct,
+                members: None,
             },
         ],
         &[north, south],

@@ -180,3 +180,87 @@ fn outline_over_a_region_draws_on_its_anchor() {
     assert_eq!(anchor.left, red_dash());
     assert_eq!(anchor.right, red_dash());
 }
+
+/// A preset changes no edge it does not name, and neither the fill, the
+/// alignment nor the text of a cell (`CHROME-647`).
+#[test]
+fn a_preset_keeps_the_rest_of_the_cell() {
+    use crate::logic::layout::pass::cell_style;
+    use crate::logic::tables::tests::{texts, type_in};
+    use crate::message::{CellFormat, VAlign};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
+    let first = cell_at(&state, table, 0, 0);
+    type_in(&mut state, first, "kept");
+    for format in [
+        CellFormat::Fill(Some(Rgb::from_bits(0xfb_e7d2))),
+        CellFormat::VAlign(VAlign::Middle),
+    ] {
+        state.handle_command(ProseCommand::FormatTableCells {
+            table_id: block_id(table),
+            start: pos((0, 0)),
+            end: pos((0, 0)),
+            format,
+        });
+    }
+    draw(
+        &mut state,
+        table,
+        (0, 0),
+        (0, 0),
+        BorderPreset::Left,
+        red_dashes(),
+    );
+    let style_of = |state: &ProseState| {
+        let style = cell_style(
+            &document::blocks(state.document()),
+            &cell_at(state, table, 0, 0),
+        );
+        (style.fill, style.valign, style.padding)
+    };
+    let (look, words, before) = (
+        style_of(&state),
+        texts(&state, table),
+        edges(&state, table, 0, 0),
+    );
+    assert_eq!(
+        words
+            .first()
+            .and_then(|row| row.first())
+            .map(String::as_str),
+        Some("kept")
+    );
+    let thick = BorderPen {
+        line: BorderLine::Thick,
+        colour: None,
+    };
+    draw(&mut state, table, (0, 0), (0, 0), BorderPreset::Top, thick);
+    let after = edges(&state, table, 0, 0);
+    assert_eq!(after.left, before.left, "the left edge stays");
+    assert_eq!((after.right, after.bottom), (before.right, before.bottom));
+    assert_ne!(after.top, before.top, "the top edge takes the pen");
+    assert_eq!(
+        style_of(&state),
+        look,
+        "the fill, the alignment and the padding stay"
+    );
+    assert_eq!(texts(&state, table), words, "the text stays");
+    assert_eq!(
+        edges(&state, table, 1, 1),
+        CellEdges::default(),
+        "no other cell moves"
+    );
+}
+
+/// The border write resolves each preset through the one resolver Trame
+/// calls too, and names no edge of a preset itself (`CHROME-637`).
+#[test]
+fn the_border_write_resolves_through_the_shared_resolver() {
+    let source = include_str!("table_borders.rs");
+    assert!(source.contains("preset_edges(preset, selection.rect, span)"));
+    for variant in ["Outline", "Inner", "Top", "Bottom", "Left", "Right", "All"] {
+        assert!(
+            !source.contains(&format!("BorderPreset::{variant}")),
+            "the write resolves {variant} itself"
+        );
+    }
+}
