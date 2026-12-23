@@ -118,6 +118,10 @@ pub enum ProseEvent {
     /// [`ProseCommand::ReadStyle`]: super::ProseCommand::ReadStyle
     /// Boxed, as for [`Self::SelectionMarks`].
     StyleValues(Box<super::StyleShown>),
+    /// The style the open edit view shows is no longer in the document: a
+    /// peer deleted it, or an undo or a redo did. The view closes
+    /// (`PROSE-STYLE-083`).
+    StyleLost(super::StyleId),
     /// A local deletion of a style, with what it changed. The notice of the
     /// deletion reads it (`PROSE-STYLE-066`). Boxed, as for
     /// [`Self::SelectionMarks`].
@@ -170,6 +174,8 @@ pub enum ProseEvent {
     /// the current one. An empty list clears the highlight (`PROSE-FEAT-289`).
     /// It goes to the peer that searched and to no other (`PROSE-FEAT-148`).
     FindResults {
+        /// Whether the view scrolls to the current match.
+        reveal: super::FindReveal,
         matches: Vec<FindMatch>,
         current: Option<Pos<ambre_bus::app::find::Match>>,
     },
@@ -240,6 +246,7 @@ impl fmt::Debug for ProseEvent {
                 marks,
             } => fields!("SelectionMarks", anchor, focus, marks),
             Self::StyleValues(shown) => f.debug_tuple("StyleValues").field(shown).finish(),
+            Self::StyleLost(style) => f.debug_tuple("StyleLost").field(style).finish(),
             Self::StyleDeleted(gone) => f.debug_tuple("StyleDeleted").field(gone).finish(),
             Self::Clipboard {
                 text,
@@ -263,7 +270,11 @@ impl fmt::Debug for ProseEvent {
             Self::CrossRefsUpdated { refs } => fields!("CrossRefsUpdated", refs),
             Self::RevealBlock { block, page } => fields!("RevealBlock", block, page),
             Self::BandsUpdated { bands } => fields!("BandsUpdated", bands),
-            Self::FindResults { matches, current } => fields!("FindResults", matches, current),
+            Self::FindResults {
+                reveal,
+                matches,
+                current,
+            } => fields!("FindResults", reveal, matches, current),
             Self::FindUpdated { current } => fields!("FindUpdated", current),
             Self::Misspelled { block_id, ranges } => fields!("Misspelled", block_id, ranges),
             Self::SpellingSuggestions {

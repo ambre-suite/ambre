@@ -290,7 +290,7 @@ impl ProseState {
     }
 
     /// The event that puts the caret at the start of a cell.
-    fn entered(tree: &LoroTree, cell: TreeID) -> ProseEvent {
+    pub(super) fn entered(tree: &LoroTree, cell: TreeID) -> ProseEvent {
         let block = first_text_block(tree, &cell).unwrap_or(cell);
         ProseEvent::CellEntered {
             cell: block_id(cell),

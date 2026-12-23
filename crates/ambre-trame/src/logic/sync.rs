@@ -157,8 +157,9 @@ impl TrameState {
 
     /// The events that draw this workbook whole, and write nothing. They are
     /// the re-fetch of the whole window, the tab strip, the toggles of the
-    /// active cell and the undo state. A view that lost an event takes them in
-    /// place of what it missed (`ambre-spec-message-bus.md`, `BUS-042`).
+    /// active cell and the undo state. So are the threads, the locale, the
+    /// data rules over the selection and the filter views. A view that lost an
+    /// event takes them in place of what it missed (`ambre-spec-message-bus.md`, `BUS-042`).
     #[must_use]
     pub fn whole_state(&self) -> Vec<TrameEvent> {
         let mut events: Vec<TrameEvent> = self
@@ -167,6 +168,9 @@ impl TrameState {
             .collect();
         events.push(self.sheet_list_event());
         events.push(self.style_state_event());
+        events.push(self.sheet_comments());
+        events.push(self.locale_state_event());
+        self.report_selection(&mut events);
         events.push(self.undo_state_event());
         events
     }
@@ -276,6 +280,7 @@ impl TrameState {
         let mut events = self.reseed_after_merge(origin, &order);
         // A load names the locale to the view (`LOCALE-021`).
         events.push(self.locale_state_event());
+        self.report_selection(&mut events);
         events
     }
 
@@ -323,7 +328,10 @@ impl TrameState {
         let imported = self.take_imported();
         let threads = self.moves_threads(&imported);
         let written = imported.cells_of(&self.active_sheet);
-        let rules_moved = imported.rules_of(&self.active_sheet);
+        // A line a peer inserts, deletes or moves takes the ranges of the
+        // rules along, and the columns the filter views name.
+        let lines = imported.lines_of(&self.active_sheet);
+        let rules_moved = lines == remote::Lines::Moved || imported.rules_of(&self.active_sheet);
         let views_moved = imported.views_of(&self.active_sheet);
         let mut events = if self.carries(&imported) {
             tracing::info!("[Logic] {origin} merged, carried");
@@ -359,11 +367,14 @@ impl TrameState {
         // (`TRAME-FEAT-099`).
         if views_moved {
             events.extend(self.filter_views_moved());
+        } else if lines == remote::Lines::Moved {
+            events.push(self.filter_view_list(&self.active_sheet));
         }
         if self.hidden_rows != hidden && !events.iter().any(|e| matches!(e, TrameEvent::DataReset))
         {
             events.push(TrameEvent::DataReset);
         }
+        self.report_selection(&mut events);
         events
     }
 

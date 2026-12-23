@@ -19,6 +19,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-003` | `OBS` | The table of contents MUST list the document's headings, in document order, each reading the heading's own text. | this spec section 3 | `ambre_prose::logic::derived::tests::the_entries_are_the_headings_in_order_reading_their_own_text` | none | verified |
 | `PROSE-FEAT-060` | `OBS` | An entry's page number MUST be the page its heading starts on in the layout being drawn. | this spec section 3 | `ambre_prose::logic::derived::tests::an_entry_reads_the_page_its_heading_starts_on` | none | verified |
+| `PROSE-FEAT-447` | `OBS` | Once the author pauses, the entries, their page numbers and the headings a click reaches MUST be those of the document as it stands, whether it was just opened or changed by an edit, an undo or a peer. | this spec section 3; `PROSE-FEAT-060`; `PROSE-084` | `ambre_prose::logic::derived::tests::a_pause_lists_the_headings_as_they_stand` -- a document just opened, a heading moved to the next page, then a heading deleted; `ambre_prose::logic::derived::tests::a_pause_with_no_table_of_contents_settles_nothing` -- a document without one shapes nothing | none | verified |
 | `PROSE-FEAT-113` | `INV` | The document MUST hold no entry: the block carries the deepest level it shows and whether it numbers them, and nothing else. | this spec section 3; this spec section 5 | `ambre_prose::logic::derived::tests::the_block_holds_its_two_settings_and_no_entry` | none | verified |
 | `PROSE-FEAT-061` | `OBS` | A heading deeper than the configured level MUST NOT appear in the table of contents. | this spec section 3 | `ambre_prose::logic::derived::tests::a_heading_deeper_than_the_depth_is_left_out` | none | verified |
 | `PROSE-FEAT-062` | `OBS` | A heading number MUST appear in front of an entry only while the table of contents is configured as numbered. | this spec section 3 | `ambre_prose::logic::derived::tests::a_heading_number_shows_only_while_numbered` | none | verified |
@@ -53,7 +54,7 @@ status values are normative in `ambre-spec-template.md`.
   page count is the deferred pass of `features/ambre-spec-prose-pagination.md`, `PROSE-019`.
 * **Boundary.** none of its own: the block carries two settings and no text, and `ZK-001` seals
   every payload before it leaves the client.
-* **Verification.** 15 `verified`, nothing else: the build, the settings and the page numbers are
+* **Verification.** 16 `verified`, nothing else: the build, the settings and the page numbers are
   host tests in `crates/ambre-prose`, over a layout the host measures. `PROSE-UI-082` and `-083` are
   host tests of the view.
 
@@ -131,7 +132,10 @@ bound (`PROSE-FEAT-292`).
 changes where the following blocks fall, which changes the page numbers it shows. Pagination runs
 the settling as a bounded pass, never inline on the keystroke path: the rule is `PROSE-019`, and
 the algorithm is `features/ambre-spec-prose-pagination.md section 2`. The engine runs it after
-`InsertToc` and `UpdateTocConfig`; a run after the author stops typing lands with the painter.
+`InsertToc` and `UpdateTocConfig`. It also runs it at the pause that recounts the words, for a
+document that holds a table of contents (`PROSE-FEAT-447`).
+
+A page number may move while the document does not change. The view then receives the new layout.
 
 **The commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md section 3`):
 

@@ -59,6 +59,11 @@ pub enum TrameEvent {
         /// changed reaches the view with the next window. `cells` also holds
         /// the frozen bands of the window, which a scroll never leaves.
         frozen: FrozenView,
+        /// The column whose header draws the filter funnel: the one the open
+        /// view tests, or else the one the shared filter tests. It travels
+        /// with the rows that filter hides, so an undo, a peer, a sheet switch
+        /// and a load move the two together (`TRAME-UI-251`).
+        filtered: Option<Pos<Col>>,
     },
 
     /// The resolved formatting of the **active cell** after a

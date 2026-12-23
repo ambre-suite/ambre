@@ -60,3 +60,13 @@ impl fmt::Display for FindRefusal {
         f.write_str(self.label())
     }
 }
+
+ambre_core::define_flag! {
+    /// Whether the view scrolls to the current match as a list arrives.
+    pub enum FindReveal {
+        /// The list was read again after an edit: the view stays in place.
+        Nothing,
+        /// The user searched or replaced: the current match comes into view.
+        Match,
+    }
+}

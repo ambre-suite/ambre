@@ -249,6 +249,7 @@ impl TrameUiState {
             col_widths,
             row_heights,
             frozen,
+            filtered,
         } = update
         else {
             return;
@@ -258,6 +259,7 @@ impl TrameUiState {
         }
         self.accepted_version = version;
         self.adopt_frozen(&frozen);
+        self.filtered_col = filtered;
         // Adopt the per-axis metrics for the covered window (absolute keys). Only
         // a non-default entry is stored. A column/row reset to the default drops
         // out of the map, so it falls back to the uniform metric

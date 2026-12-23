@@ -49,7 +49,9 @@ fn results(outcome: &ProseOutcome) -> (Vec<FindMatch>, Option<Pos<Match>>) {
         .iter()
         .rev()
         .find_map(|e| match e {
-            ProseEvent::FindResults { matches, current } => Some((matches.clone(), *current)),
+            ProseEvent::FindResults {
+                matches, current, ..
+            } => Some((matches.clone(), *current)),
             _ => None,
         })
         .expect("a result list")
@@ -372,4 +374,51 @@ fn the_text_of_a_band_is_never_matched() {
     let (matches, _) = results(&outcome);
     assert_eq!(matches.len(), 1);
     assert_ne!(matches[0].block_id, header);
+}
+
+/// `PROSE-FEAT-448`: with a search open, a pause after an edit answers the
+/// matches as they now stand. The walk stays on its match, and the view stays
+/// in place. A pause that changed no match answers no list.
+#[test]
+fn a_pause_searches_again_and_keeps_the_walk_on_its_match() {
+    let (mut state, ids) = document(&["a word", "word and word", "word"]);
+    state.handle_command(ProseCommand::FindStart {
+        query: query("word"),
+    });
+    for _ in 0..2 {
+        state.handle_command(ProseCommand::FindNext);
+    }
+    let lists = |out: &ProseOutcome| {
+        out.display
+            .iter()
+            .filter(|event| matches!(event, ProseEvent::FindResults { .. }))
+            .count()
+    };
+    let quiet = state.handle_command(ProseCommand::CountWords);
+    assert_eq!(lists(&quiet), 0, "nothing moved");
+    for (block, text) in [(ids[0], "word "), (ids[1], "my ")] {
+        state.handle_command(ProseCommand::InsertText {
+            block_id: block,
+            pos: Pos::<DocChar>::ZERO,
+            text: text.to_owned(),
+        });
+    }
+    let out = state.handle_command(ProseCommand::CountWords);
+    let (matches, current) = results(&out);
+    assert_eq!(matches.len(), 5);
+    let current = current.and_then(Pos::to_index).expect("a current match");
+    assert_eq!(matches[current].block_id, ids[1]);
+    assert_eq!(matches[current].range.start, Pos::<DocChar>::new(12));
+    assert!(out.display.iter().any(|event| matches!(
+        event,
+        ProseEvent::FindResults {
+            reveal: FindReveal::Nothing,
+            ..
+        }
+    )));
+    for block in ids {
+        state.handle_command(ProseCommand::DeleteBlock { block_id: block });
+    }
+    let out = state.handle_command(ProseCommand::CountWords);
+    assert_eq!(results(&out), (Vec::new(), None));
 }

@@ -14,6 +14,16 @@ ambre_core::define_flag! {
 }
 
 ambre_core::define_flag! {
+    /// Whether a remote batch inserted, deleted or moved a line of a sheet.
+    pub(in crate::logic) enum Lines {
+        /// Each line kept its place.
+        Kept,
+        /// A line moved, and took along the ranges and columns that name it.
+        Moved,
+    }
+}
+
+ambre_core::define_flag! {
     /// Whether the subscription notes a local commit as it notes an import.
     pub(in crate::logic) enum LocalNote {
         /// A local commit keeps the caches on its own path.

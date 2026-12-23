@@ -50,11 +50,52 @@ impl TrameState {
     /// Undo/Redo affordances must be refreshed. Undo and Redo already append
     /// their own `UndoState`; skip the duplicate.
     pub(super) fn report_undo(&self, mut outcome: TrameOutcome) -> TrameOutcome {
-        let already_reported = matches!(outcome.display.last(), Some(TrameEvent::UndoState { .. }));
-        if outcome.update.is_some() && !already_reported {
+        // The undo state stays the last event of an answer.
+        let reported = outcome
+            .display
+            .pop_if(|e| matches!(e, TrameEvent::UndoState { .. }));
+        self.report_selection(&mut outcome.display);
+        if reported.is_some() || outcome.update.is_some() {
             outcome.display.push(self.undo_state_event());
         }
         outcome
+    }
+
+    /// Describe the selection again when `display` says the content under it
+    /// changed, for the surfaces that ask only when the selection moves.
+    ///
+    /// A changed cell may be the active one, whose look the toolbar shows. A
+    /// whole repaint may also have moved the lines. So the data rules and the
+    /// columns the filter views name are read again (`TRAME-UI-251`). An event
+    /// `display` already carries is not sent twice.
+    pub(super) fn report_selection(&self, display: &mut Vec<TrameEvent>) {
+        let whole = display.iter().any(|e| matches!(e, TrameEvent::DataReset));
+        let cells = whole
+            || display
+                .iter()
+                .any(|e| matches!(e, TrameEvent::CellsChanged { .. }));
+        if cells
+            && !display
+                .iter()
+                .any(|e| matches!(e, TrameEvent::StyleApplied { .. }))
+        {
+            display.push(self.style_state_event());
+        }
+        if !whole {
+            return;
+        }
+        if !display
+            .iter()
+            .any(|e| matches!(e, TrameEvent::DataRules { .. }))
+        {
+            display.push(self.data_rules_event());
+        }
+        if !display
+            .iter()
+            .any(|e| matches!(e, TrameEvent::FilterViews { .. }))
+        {
+            display.push(self.filter_view_list(&self.active_sheet));
+        }
     }
 
     /// Execute one command and return its raw outcome, before the central
@@ -196,6 +237,7 @@ impl TrameState {
                     col_widths,
                     row_heights,
                     frozen,
+                    filtered: self.shown_filter_col(),
                 }];
                 // Hydrate the tab strip on the first viewport request of the
                 // session (the UI has no separate sheet-list fetch command).
@@ -557,6 +599,8 @@ impl TrameState {
         }
         outcome.display.push(self.sheet_list_event());
         outcome.display.push(self.style_state_event());
+        // The step may take back a change of the locale (`LOCALE-008`).
+        outcome.display.push(self.locale_state_event());
         outcome.display.push(self.undo_state_event());
         outcome
     }

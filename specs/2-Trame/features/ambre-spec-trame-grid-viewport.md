@@ -23,6 +23,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-007` | `INV` | Hit-testing MUST be the exact inverse of the geometry it walks, under zoom and under variable row and column sizes. | this spec section 2 | `ambre_trame::ui::grid::tests::group1::zoom_scales_metrics_and_round_trips_hit_test`; `::variable_metrics_round_trip_pixel_and_hit_test`; `::axis_pointer_resolution_follows_variable_metrics`; `::filter_button_hit_test_matches_drawn_rect`; `ambre_trame::render::tests::variable_metrics_shift_cells_and_hit_test` -- each holds one modifier, the variable-metric round trips running at 100% and the zoom round trip on default metrics | none | verified |
 | `TRAME-UI-143` | `INV` | The geometry the renderer draws MUST agree with the geometry hit-testing walks. | this spec section 2 | `ambre_trame::ui::renderer::tests::the_drawn_cell_is_the_hit_tested_cell` -- under a zoom, resized axes, hidden rows and a scroll | none | verified |
 | `TRAME-UI-024` | `INV` | The cache MUST hold no cell outside the last requested window. | this spec section 2 | `ambre_trame::ui::grid::tests::viewport::a_scroll_evicts_every_cell_outside_the_window` | none | verified |
+| `TRAME-UI-251` | `INV` | After a write of the workbook, by a command, an undo, a redo or a peer, the view MUST show what it shows after a full refresh. | this spec section 2; `BUS-042` | `ambre_trame::ui::view::view_tests::refresh::every_write_shows_with_a_cell_selected` -- each write command, its undo and its redo go through the view to a real Logic state, and each delta goes to a member on the same sheet and one on another sheet. The grid, the formula bar, the toolbar, the panel, the tabs and the status bar are read before and after a refresh; `::every_write_shows_with_a_range_selected`; `::every_write_shows_with_a_column_selected` -- the same with a whole column selected. A command with no case does not build, and the test file names each surface it leaves out | none | verified |
 | `TRAME-UI-012` | `OBS` | Every fill colour drawn by the renderer MUST come from the theme palette; no literal colour in render code. | this spec section 3; `ambre-spec-ui.md` (design tokens) | `ambre_trame::ui::renderer::tests::renderer_uses_only_palette_colors_for_fills` -- its fixture holds one unstyled cell, so a cell the user coloured is outside what it measures (`features/ambre-spec-trame-cell-styles.md`) | none | verified |
 | `TRAME-UI-013` | `OBS` | The renderer MUST NOT paint outside the grid region, whatever the canvas size or the scroll position. | this spec section 3 | `ambre_trame::ui::renderer::tests::draw_cells_strip_skips_when_outside_grid`; `ambre_trame::ui::grid::tests::group2::grid_bottom_floors_at_header_on_tiny_canvas`; `::header_strip_starts_at_top_of_canvas` | none | verified |
 | `TRAME-UI-027` | `OBS` | A cell the user has just edited MUST draw as any other cell while its computed value is on its way. | this spec section 3; `research/ambre-trame-open-choices-study.md` section 3, ruled by the owner on 2026-12-10 | not built | unbuilt -- lands with the `Trame takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
@@ -71,7 +72,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the viewport is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What crosses is a request and a display slice, never
   document data (`TRAME-UI-001`).
-* **Verification.** 22 `verified`, 2 `unimplemented`. What is drawn or hit-tested holds, and so does
+* **Verification.** 23 `verified`, 2 `unimplemented`. What is drawn or hit-tested holds, and so does
   the one-slot queue that caps a frame at one request (`TRAME-UI-025`). The state machines hold on
   the host tier too. They are the window, the version guard, the eviction, the wheel and the metric
   adoption, and the wheel is driven through the view.
@@ -93,7 +94,7 @@ all three.
 | Shape | Direction | Carries |
 |---|---|---|
 | `TrameCommand::ScrollViewport { version, row_start, row_end, col_start, col_end }` | UI to Logic | the padded window, in absolute indices. No sheet id: the Logic thread resolves the active sheet |
-| `TrameEvent::ViewportData { version, row_start, col_start, cells, col_widths, row_heights, frozen }` | Logic to UI | one whole window of display cells, and the sizes of its rows and columns. `frozen` carries the pane and the sizes of the frozen lines before the window, and `cells` the frozen bands of the window |
+| `TrameEvent::ViewportData { version, row_start, col_start, cells, col_widths, row_heights, frozen, filtered }` | Logic to UI | one whole window of display cells, and the sizes of its rows and columns. `frozen` carries the pane and the sizes of the frozen lines before the window, and `cells` the frozen bands of the window. `filtered` names the column whose header draws the funnel |
 | `TrameCommand::Freeze(FreezeIntent)` | UI to Logic | freeze the rows through the active cell's row, the columns through its column, or nothing. One undo item |
 
 **View state.** Fields of `TrameUiState`:
@@ -127,6 +128,11 @@ zoom: f64,
 2. adopt the sizes it carries, storing only those that differ from the default. A row reset to the
    default then falls back to the uniform metric rather than keeping a stale entry;
 3. merge its cells into the cache and clear their unconfirmed marks (`TRAME-UI-027`).
+
+**A write shows at once**, on each surface that draws from the workbook. The funnel travels with the
+rows its filter hides. An answer that repaints the window also describes the active cell, the data
+rules and the filter views again. No surface waits for a new selection to show the write
+(`TRAME-UI-251`).
 
 **Frozen pane.** The visible lines of an axis are its frozen lines, then the lines from the scroll
 origin. The origin never enters the frozen band (`TRAME-UI-193`). A scroll keeps the cached cells of

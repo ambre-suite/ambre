@@ -57,7 +57,7 @@ pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, stored_code_l
 pub use command::ProseCommand;
 pub use count::{Graphemes, Paragraphs, WordCount, Words};
 pub use event::{ChangeOrigin, ProseEvent, SharedLayout, TextEdit};
-pub use find::{FindMatch, FindOptions, FindRefusal, PatternKind};
+pub use find::{FindMatch, FindOptions, FindRefusal, FindReveal, PatternKind};
 pub use interop::{
     ConversionReport, ExportFormat, ImportFormat, LiftedBlock, PdfExport, ProseConstruct,
     ProseImport, ProseInterop, ReviewExport, WordExport,

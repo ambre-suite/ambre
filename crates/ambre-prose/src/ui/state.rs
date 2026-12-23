@@ -548,11 +548,19 @@ impl ProseUiState {
                 }
                 self.place_caret(*new_block, Pos::<DocChar>::ZERO);
             }
-            ProseEvent::FindResults { matches, current } => {
+            ProseEvent::FindResults {
+                reveal,
+                matches,
+                current,
+            } => {
                 self.find_matches = matches.clone();
                 self.find_current = *current;
                 self.index_highlights();
-                self.reveal_current_match();
+                // The author may type far from the current match: a list read
+                // again after an edit moves no page.
+                if *reveal == crate::message::FindReveal::Match {
+                    self.reveal_current_match();
+                }
             }
             ProseEvent::FindUpdated { current } => {
                 self.find_current = *current;
@@ -623,6 +631,7 @@ impl ProseUiState {
             // The chrome mirrors the values of a style, as the edit view
             // alone reads them.
             | ProseEvent::StyleValues(_)
+            | ProseEvent::StyleLost(_)
             | ProseEvent::StyleDeleted(_) => {}
         }
     }
@@ -711,56 +720,12 @@ impl ProseUiState {
                 cursor.anchor = None;
             }
             if cursor.block_id == *gone {
-                // A cell is laid out inside its table: the caret goes beside
-                // the deleted block the flow holds.
-                self.cursor = self.nearest_confirmed(*gone).or_else(|| {
-                    removed
-                        .iter()
-                        .find_map(|block| self.nearest_confirmed(*block))
-                });
+                self.cursor = self.beside_deleted(*gone, removed);
                 self.caret_affinity = crate::logic::layout::run::Affinity::Downstream;
                 self.x_goal = None;
                 self.dragging = None;
             }
         }
-    }
-
-    /// The confirmed position nearest a deleted block. It is the end of the
-    /// text block before it, else the start of the one after it.
-    fn nearest_confirmed(&self, gone: BlockId) -> Option<CursorPosition> {
-        let index = self.flow_index(&crate::logic::outcome::tree_id(gone))?;
-        let text = |(_, block): (
-            Pos<crate::logic::layout::run::Flow>,
-            &crate::logic::layout::place::BlockLayout,
-        )| {
-            self.shaped.blocks.get(&block.block_id).map(|run| {
-                let len = run.data().len();
-                (
-                    crate::logic::outcome::block_id(block.block_id),
-                    len.as_end().as_axis::<DocChar>(),
-                )
-            })
-        };
-        let before = self
-            .shaped
-            .window_blocks()
-            .rev()
-            .filter(|(at, _)| *at < index)
-            .find_map(text);
-        let place = match before {
-            Some(found) => Some(found),
-            None => self
-                .shaped
-                .window_blocks()
-                .filter(|(at, _)| *at > index)
-                .find_map(text)
-                .map(|(block, _)| (block, Pos::<DocChar>::ZERO)),
-        };
-        place.map(|(block_id, offset)| CursorPosition {
-            block_id,
-            offset,
-            anchor: None,
-        })
     }
 
     /// Advance the recount clock by one frame, and answer the recount when

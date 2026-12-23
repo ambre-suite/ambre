@@ -9,6 +9,7 @@ use crate::ui::ruler::{RulerRelease, RulerShown, RulerState};
 use crate::ui::scroll_bar::{BarJump, ScrollBar};
 use crate::ui::slash::SlashMenuState;
 use crate::ui::state::ProseUiState;
+use crate::ui::style_list::StylePanel;
 use crate::ui::toolbar::ToolbarState;
 use ambre_core::id::{Comment, Id};
 use ambre_core::index::Pos;
@@ -298,6 +299,7 @@ impl ProseSignals {
     /// Take in the history's availability from a Prose
     /// [`UndoState`](crate::message::ProseEvent::UndoState), and the values of
     /// a style from [`StyleValues`](crate::message::ProseEvent::StyleValues).
+    /// The edit view of a style the document lost closes (`PROSE-STYLE-083`).
     /// Every other event leaves them as they were (`UNDO-006`).
     pub fn mirror_event<
         S: ambre_bus::Embed<crate::message::ProseEvent>,
@@ -315,6 +317,13 @@ impl ProseSignals {
             }
             Some(crate::message::ProseEvent::StyleValues(shown)) => {
                 self.style_values.set(Some(shown.as_ref().clone()));
+            }
+            Some(crate::message::ProseEvent::StyleLost(style)) => {
+                let lost = StylePanel::Edit(style.clone());
+                if self.style_panel.with_untracked(|open| *open == lost) {
+                    self.style_panel.set(StylePanel::Closed);
+                    self.style_values.set(None);
+                }
             }
             _ => {}
         }
