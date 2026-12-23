@@ -77,11 +77,14 @@ BUDGET = 4_000_000
 # 11,560,000 by the owner's ruling of that day: the rule of section 5, 2 %
 # above that measure, rounded up to 10,000. The Word layout of Prose took
 # Main to 11,719,856, and it held 11,960,000 by the owner's ruling of
-# 2026-12-21, by the same rule. It now holds 12,450,000 by the owner's ruling
+# 2026-12-21, by the same rule. It held 12,450,000 by the owner's ruling
 # of 2026-12-22, for the MVP batch of that day, with a story to bring it back
-# under 11,960,000 (`ambre-spec-budgets.md` section 5).
+# under 11,960,000 (`ambre-spec-budgets.md` section 5). The lanes of that batch
+# measured 12,628,006, and the end of the presentation of Toile 12,703,253. It
+# now holds 12,750,000 by the owner's ruling of 2026-12-23, and the same story
+# owes the return.
 CEILINGS = {
-    "Main": 12_450_000,
+    "Main": 12_750_000,
     "Sync": 1_575_000,
 }
 

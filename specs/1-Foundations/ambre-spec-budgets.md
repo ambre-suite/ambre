@@ -586,19 +586,21 @@
 | the encoder in the Logic thread | -- | -- | refused: the thread parks between its passes and runs no promise |
 | `wasm-opt` | -- | -- | refused before, see below: the brotli download grows |
 
-* **The ceiling of Main is 12 450 000 by a ruling of the owner of 2026-12-22.** The MVP batch of
-  that day took Main over 11 960 000. It holds the drop caps, the ruler, the spelling and the
-  formatting marks of Prose, the table configuration and the style management. It also holds the
-  catalogue of words, the avatars and the push notifications.
+* **The ceiling of Main is 12 750 000 by a ruling of the owner of 2026-12-23.** The MVP batch of
+  22 December took Main over 11 960 000, then over the 12 450 000 of the ruling of 2026-12-22. It
+  holds the drop caps, the ruler, the spelling and the formatting marks of Prose, the table
+  configuration and the style management. It also holds the catalogue of words, the avatars, the
+  push notifications, the data tools of Trame and the presentation of Toile.
 
   No cut was tried first. A lazy
   module stays rejected, as the alternatives of this section state. The first download stays
-  under its budget of 4 000 000 brotli bytes. The row Main back under its first ceiling owes the
-  return to 11 960 000 (`ambre-roadmap.md`).
+  under its budget of 4 000 000 brotli bytes, with 54 000 bytes to spare. The row Main back under
+  its first ceiling owes the return to 11 960 000, and a first download well under its budget
+  (`ambre-roadmap.md`).
 
   Each figure is `just size` on the session container, over the integration branch. With the
-  lanes of the batch merged, Main reads 12 628 006 raw bytes on 2026-12-22, 178 006 over this
-  ceiling. The row of the return owes those bytes first.
+  lanes of the batch merged, Main reads 12 628 006 raw bytes on 2026-12-22. The end of the
+  presentation of Toile takes it to 12 703 253 on 2026-12-23, 46 747 under this ceiling.
 
 | Build | Main raw | Change | First download brotli |
 |---|---|---|---|
@@ -610,6 +612,7 @@
 | the data tools panel of Trame, the presentation of Toile and the call keys | 12 589 302 | +206 496 | 3 920 173 |
 | the style of a list item | 12 589 705 | +403 | 3 920 792 |
 | the end of the data tools of Trame | 12 628 006 | +38 301 | 3 927 484 |
+| the end of the presentation of Toile | 12 703 253 | +75 247 | 3 946 001 |
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
