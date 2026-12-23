@@ -6,7 +6,7 @@
 //! (`PROSE-FEAT-035`). Every offset is a count of code points, the unit a
 //! block's text is indexed in (`PROSE-045`).
 
-use crate::message::{DocChar, FindRefusal};
+use crate::message::{DocChar, FindRefusal, FindReveal};
 use ambre_bus::app::find::{FindQuery, Match};
 use ambre_core::StepDirection;
 use ambre_core::index::Delta;
@@ -113,7 +113,7 @@ impl ProseState {
             matches,
             current,
         });
-        self.find_results()
+        self.find_results(FindReveal::Match)
     }
 
     /// Move the current index one match on, wrapping at either end. The list
@@ -136,6 +136,7 @@ impl ProseState {
     pub(super) fn find_close(&mut self) -> ProseOutcome {
         self.find = None;
         ProseOutcome::display_only(vec![ProseEvent::FindResults {
+            reveal: FindReveal::Match,
             matches: Vec::new(),
             current: None,
         }])
@@ -233,17 +234,58 @@ impl ProseState {
             session.matches = matches;
             session.current = current;
         }
-        self.find_results().display
+        self.find_results(FindReveal::Match).display
+    }
+
+    /// Search again at a pause of the typing, and answer the list when an
+    /// edit, an undo or a peer changed it (`PROSE-FEAT-448`).
+    ///
+    /// The walk stays on the match it was on: the one of the same rank in
+    /// the same block. When the block holds none now, the index is kept as
+    /// far as the list goes. The view stays where the author reads.
+    pub(super) fn search_again(&mut self) -> Vec<ProseEvent> {
+        let Some(session) = self.find.as_ref() else {
+            return Vec::new();
+        };
+        let matches = self.find_all(&session.query);
+        if matches == session.matches {
+            return Vec::new();
+        }
+        let at = session.current.and_then(Pos::to_index).unwrap_or_default();
+        let in_block = |list: &[FindMatch], block| {
+            let first = list.iter().position(|hit| hit.block_id == block)?;
+            let count = list.iter().filter(|hit| hit.block_id == block).count();
+            Some((first, count))
+        };
+        let block = session.matches.get(at).map(|hit| hit.block_id);
+        let same = block.and_then(|block| {
+            let (was, _) = in_block(&session.matches, block)?;
+            let (first, count) = in_block(&matches, block)?;
+            Some(first + at.saturating_sub(was).min(count.saturating_sub(1)))
+        });
+        let current = matches
+            .len()
+            .checked_sub(1)
+            .map(|last| Pos::<Match>::from_usize(same.unwrap_or(at).min(last)));
+        if let Some(session) = self.find.as_mut() {
+            session.matches = matches;
+            session.current = current;
+        }
+        self.find_results(FindReveal::Nothing).display
     }
 
     /// The open session as the view is told it.
-    fn find_results(&self) -> ProseOutcome {
+    fn find_results(&self, reveal: FindReveal) -> ProseOutcome {
         let (matches, current) = self
             .find
             .as_ref()
             .map(|s| (s.matches.clone(), s.current))
             .unwrap_or_default();
-        ProseOutcome::display_only(vec![ProseEvent::FindResults { matches, current }])
+        ProseOutcome::display_only(vec![ProseEvent::FindResults {
+            reveal,
+            matches,
+            current,
+        }])
     }
 
     fn err_no_search() -> ProseOutcome {

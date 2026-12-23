@@ -116,7 +116,8 @@ read two totals. Excel's own band leaves them out the same way. Every other tota
    band otherwise (`TRAME-UI-108`). The request is lossy, so a full queue drops it and the band
    is cleared (`TRAME-UI-136`). The request stays owed, and each later frame offers it again
    until it leaves (`TRAME-UI-185`);
-2. the reply is mirrored into one signal, which the band reads.
+2. a change of a selected cell asks again, once a frame (`TRAME-UI-251`);
+3. the reply is mirrored into one signal, which the band reads.
 
 **Code:**
 

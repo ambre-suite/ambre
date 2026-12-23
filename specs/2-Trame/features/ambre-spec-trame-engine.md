@@ -358,7 +358,7 @@ error rather than a silent drop (`TRAME-UI-006`).
 
 | `TrameEvent` | Canvas effect |
 |---|---|
-| `ViewportData` | cache the payload, mark the frame dirty |
+| `ViewportData` | cache the payload, set the funnel of its filter, mark the frame dirty |
 | `DataReset`, `CondFormatsUpdated` | re-request the viewport |
 | `CellsChanged` | re-request the cells of the window the range covers, unless a later request for the whole window already carries them (`TRAME-UI-184`). The one-slot queue keeps a pending window request over a ranged one, and joins two ranged ones |
 | `SheetList` | refresh the tab strip |

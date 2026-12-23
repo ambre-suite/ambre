@@ -80,6 +80,7 @@ pub struct TrameUiState {
 
     /// Grid column carrying the active shared filter, drawn with a funnel badge on
     /// its header (`trame-shared-filter`). `None` when no filter is active. Tracked from
+    /// `TrameEvent::ViewportData`, with the rows the filter hides, and from
     /// `TrameEvent::FilterApplied` / `FilterCleared`; UI-only derived state.
     pub filtered_col: Option<Pos<Col>>,
 

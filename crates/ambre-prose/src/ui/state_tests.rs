@@ -343,11 +343,13 @@ fn a_closed_search_leaves_nothing_highlighted() {
         range: Span::<DocChar>::from_usize_range(0..3),
     };
     ui.apply_event(&ProseEvent::FindResults {
+        reveal: crate::message::FindReveal::Match,
         matches: vec![hit],
         current: Some(Pos::<ambre_bus::app::find::Match>::ZERO),
     });
     assert_eq!(ui.find_matches, vec![hit]);
     ui.apply_event(&ProseEvent::FindResults {
+        reveal: crate::message::FindReveal::Match,
         matches: Vec::new(),
         current: None,
     });

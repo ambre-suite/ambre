@@ -48,6 +48,9 @@ impl std::fmt::Debug for NoteKey {
     }
 }
 
+/// The calls of each block: the code-point offset and the note.
+type Calls = HashMap<TreeID, Vec<(Pos<DocChar>, Id<Footnote>)>>;
+
 /// Every footnote numbered and measured, before any block is placed
 /// (`PROSE-117`).
 ///
@@ -63,11 +66,7 @@ pub(crate) struct NotePlan {
     /// still holds.
     pub(crate) key: Vec<NoteKey>,
     /// The calls of each block: the code-point offset and the note.
-    #[expect(
-        clippy::type_complexity,
-        reason = "the axis argument of the index family lengthens a tuple shape that predates it"
-    )]
-    calls: HashMap<TreeID, Vec<(Pos<DocChar>, Id<Footnote>)>>,
+    calls: Calls,
     /// Each note's ordinal, shaped height and block.
     notes: HashMap<Id<Footnote>, (Ordinal<FootnoteCall>, Px<Doc>, TreeID)>,
     /// The band above the notes of a page: one line of the document's text
@@ -186,27 +185,33 @@ impl NotePlan {
             texts.push((block, run));
             notes.insert(*id, (*ordinal, height, block));
         }
-        #[expect(
-            clippy::type_complexity,
-            reason = "the axis argument of the index family lengthens a tuple shape that predates it"
-        )]
-        let mut calls: HashMap<TreeID, Vec<(Pos<DocChar>, Id<Footnote>)>> = HashMap::new();
-        for anchor in note::footnote_calls(document, roots) {
-            let id = anchor.value;
-            if notes.contains_key(&id) {
-                calls
-                    .entry(anchor.block)
-                    .or_default()
-                    .push((anchor.offset, id));
-            }
-        }
-        Self {
+        let mut plan = Self {
             key,
-            calls,
+            calls: Calls::default(),
             notes,
             separator,
             numbers,
             texts,
+        };
+        plan.follow_calls(document, roots);
+        plan
+    }
+
+    /// Read again which block holds each call, and where (`PROSE-015`). Two
+    /// paragraphs joined, or text typed before a call, move it and keep the
+    /// numbers. The notes then stay as they were shaped.
+    pub(crate) fn follow_calls(&mut self, document: &LoroDoc, roots: &Roots) {
+        self.calls.clear();
+        if self.notes.is_empty() {
+            return;
+        }
+        for anchor in note::footnote_calls(document, roots) {
+            if self.notes.contains_key(&anchor.value) {
+                self.calls
+                    .entry(anchor.block)
+                    .or_default()
+                    .push((anchor.offset, anchor.value));
+            }
         }
     }
 

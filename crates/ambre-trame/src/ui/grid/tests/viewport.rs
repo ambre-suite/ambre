@@ -29,6 +29,7 @@ fn answer(version: u64, cells: Vec<DisplayCell>) -> TrameEvent {
         col_widths: vec![],
         row_heights: vec![],
         frozen: crate::message::FrozenView::default(),
+        filtered: None,
         cells,
     }
 }
@@ -146,6 +147,7 @@ fn a_default_size_in_an_answer_clears_the_stored_one() {
         col_widths: vec![ambre_core::Px::<ambre_core::Doc>::new(width as f32)],
         row_heights: vec![ambre_core::Px::<ambre_core::Doc>::new(height as f32)],
         frozen: crate::message::FrozenView::default(),
+        filtered: None,
         cells: vec![],
     };
     state.on_viewport_data(sized(ambre_core::Seq::ZERO, 200.0, 45.0));
@@ -248,6 +250,7 @@ fn frozen_answer(version: u64, cells: Vec<DisplayCell>, rows: u32, cols: u32) ->
             },
             ..crate::message::FrozenView::default()
         },
+        filtered: None,
         cells,
     }
 }

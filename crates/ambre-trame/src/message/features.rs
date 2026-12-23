@@ -292,7 +292,7 @@ impl std::fmt::Debug for ValidationForm {
 /// stores the lists, the number ranges, the date range and the text length.
 /// A pattern and a formula wait for the second pass of the data tools, and
 /// are refused.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub enum ValidationKind {
     /// Dropdown over a fixed value set.
     List(Vec<String>),
@@ -438,7 +438,7 @@ pub enum RuleScope {
 
 /// The validation over the selection, as the panel shows it
 /// (`trame-cell-editing`).
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct ValidationEntry {
     /// The range the rule covers.
     pub range: CellRect,

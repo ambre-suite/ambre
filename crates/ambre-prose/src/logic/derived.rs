@@ -97,8 +97,12 @@ impl ProseState {
     /// keystroke (`PROSE-084`). It writes nothing.
     pub fn settle_toc(&mut self) -> Vec<ProseEvent> {
         let _ = self.paginate(&[]);
-        if let Some(paginator) = self.paginator.as_mut() {
-            let _ = paginator.settle_toc(&self.doc, &self.roots);
+        if let Some(paginator) = self.paginator.as_mut()
+            && !paginator.settle_toc(&self.doc, &self.roots).is_zero()
+        {
+            // The tables print other pages than the layout last handed over,
+            // though the document did not change: hand the new one over.
+            self.handed = None;
         }
         self.stamp_pages();
         let Some(paginator) = self.paginator.as_ref() else {
@@ -111,6 +115,17 @@ impl ProseState {
                 toc: built,
             })
             .collect()
+    }
+
+    /// [`settle_toc`](Self::settle_toc) for a document that holds a table of
+    /// contents. Any other document pays no layout at a pause.
+    fn settle_contents(&mut self) -> Vec<ProseEvent> {
+        let held = document::blocks_read(&self.doc, &self.roots).is_some_and(|tree| {
+            tree.nodes().iter().any(|id| {
+                document::block_type_of(&tree, id) == Some(crate::message::BlockType::Toc)
+            })
+        });
+        if held { self.settle_toc() } else { Vec::new() }
     }
 
     /// The entries one table of contents lists in the layout on hand, for a
@@ -136,6 +151,11 @@ impl ProseState {
     /// The page count is kept as the last layout stamped it: a recount is not
     /// a layout (`PROSE-FEAT-125`). Nothing is written, so no delta leaves.
     pub(super) fn count_words(&mut self) -> ProseOutcome {
+        // A heading typed, moved or taken back by an undo or a peer changes
+        // what the tables of contents list. The pause settles them, off the
+        // path of a keystroke (`PROSE-FEAT-447`, `PROSE-084`). It is a
+        // layout, so it stamps the pages before the recount reads them.
+        let contents = self.settle_contents();
         let pages = self.word_count.pages;
         // The pause is when the paged layout a flow left behind catches up,
         // so the references below read current pages (`PROSE-UI-363`).
@@ -160,9 +180,11 @@ impl ProseState {
         });
         display.push(self.cross_refs_event());
         display.push(self.suggestions_event());
+        display.extend(self.search_again());
         display.push(ProseEvent::LinksUpdated {
             links: crate::logic::document::link::links(&self.doc, &self.roots),
         });
+        display.extend(contents);
         ProseOutcome::display_only(display)
     }
 

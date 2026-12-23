@@ -10,7 +10,7 @@ use super::batch::{
 };
 #[cfg(test)]
 use super::flags::RemotePath;
-use super::flags::{LocalNote, Reach, Readers};
+use super::flags::{Lines, LocalNote, Reach, Readers};
 use crate::logic::document::{
     CellKey, HiddenEdit, HidingKey, Kept, LayoutChange, LineRead, ListAxis, SlotEdit, axis_list,
     parse_register, slot_edits,
@@ -96,6 +96,11 @@ impl Imported {
     /// Whether the validations or the conditional formats of `sheet` moved.
     pub(in crate::logic) fn rules_of(&self, sheet: &Id<Sheet>) -> bool {
         self.rules.contains(sheet)
+    }
+
+    /// Whether the batch inserted, deleted or moved a line of `sheet`.
+    pub(in crate::logic) fn lines_of(&self, sheet: &Id<Sheet>) -> Lines {
+        ambre_core::Flag::from_bool(self.axes.contains(sheet))
     }
 
     /// Whether the saved filter views of `sheet` moved.

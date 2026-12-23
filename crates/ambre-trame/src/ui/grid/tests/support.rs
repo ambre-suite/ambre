@@ -50,6 +50,7 @@ pub(super) fn seed_merge_2x2(state: &mut TrameUiState) {
         col_widths: vec![],
         row_heights: vec![],
         frozen: crate::message::FrozenView::default(),
+        filtered: None,
         cells: vec![
             cell(Pos::<Row>::new(1), Pos::<Col>::new(1), Some(span(2, 2))), // master
             cell(Pos::<Row>::new(1), Pos::<Col>::new(2), None),

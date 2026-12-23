@@ -18,7 +18,7 @@ mod batch;
 mod flags;
 
 pub(super) use apply::{ImportSink, Imported, watch};
-pub(super) use flags::{LocalNote, Readers};
+pub(super) use flags::{Lines, LocalNote, Readers};
 
 #[cfg(test)]
 pub(super) use flags::RemotePath;

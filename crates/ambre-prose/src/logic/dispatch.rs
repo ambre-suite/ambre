@@ -28,6 +28,7 @@ impl ProseState {
         self.catchup.predicting = catchup::Prediction::drawn_by(&command);
         let mut outcome = self.dispatch(command).named(refused);
         self.catchup.predicting = catchup::Prediction::None;
+        self.report_style(&mut outcome);
         self.report_history(&mut outcome);
         outcome
     }
@@ -41,6 +42,18 @@ impl ProseState {
                 undo: self.history.can_undo(),
                 redo: self.history.can_redo(),
             });
+        }
+    }
+
+    /// Tell the open edit view of a style what a write left of it
+    /// (`PROSE-STYLE-083`). Its own edits already answered the values.
+    fn report_style(&mut self, outcome: &mut ProseOutcome) {
+        if outcome.update.is_none() {
+            return;
+        }
+        match (super::styles::shown_in(outcome), self.shown_style.as_mut()) {
+            (Some(now), Some(shown)) if now.style == shown.style => *shown = now,
+            _ => outcome.display.extend(self.reread_shown_style()),
         }
     }
 
@@ -58,6 +71,7 @@ impl ProseState {
         };
         let mut outcome = self.dispatch(command).named(refused);
         self.settle(&mut outcome);
+        self.report_style(&mut outcome);
         self.report_history(&mut outcome);
         outcome
     }

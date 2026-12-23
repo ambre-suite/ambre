@@ -569,6 +569,26 @@ async fn a_deletion_shows_a_notice_whose_undo_restores_the_style() {
     root.remove();
 }
 
+/// `PROSE-STYLE-083`: a style the document lost closes its edit view. The
+/// edit view of another style stays open.
+#[wasm_bindgen_test]
+fn a_lost_style_closes_its_edit_view() {
+    use ambre_prose::message::ProseEvent;
+    let signals = signals_over(TextSelected::Held);
+    let open = StylePanel::Edit(StyleId::new("u:1".to_owned()));
+    signals.style_panel.set(open.clone());
+    let lose = |style: &str| {
+        signals.mirror_event(&ambre_bus::UiEvent::<ProseEvent>::Viewport {
+            document_id: ambre_core::id::Id::<ambre_core::id::Document>::mint(),
+            event: ProseEvent::StyleLost(StyleId::new(style.to_owned())),
+        });
+    };
+    lose("u:2");
+    assert_eq!(signals.style_panel.get_untracked(), open);
+    lose("u:1");
+    assert_eq!(signals.style_panel.get_untracked(), StylePanel::Closed);
+}
+
 /// `PROSE-STYLE-079`: an edit view that closes with no write waiting tells
 /// the Logic thread to stop reading its style.
 #[wasm_bindgen_test]

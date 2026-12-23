@@ -33,6 +33,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-132` | `CONC` | Two peers typing at once in two different paragraphs MUST converge on one document that keeps both texts. | this spec section 3 | `ambre_belt::prose::tests::two_peers_typing_in_two_paragraphs_converge` -- browser tier: two users in two browsers, the second one's Sync worker paused while both type, then both Markdown exports are equal and hold both edits | none | verified |
 | `PROSE-IO-042` | `IO` | A document re-imported from its own snapshot MUST hold what the document that exported it held. | this spec section 3 | `ambre_prose::logic::tests::a_snapshot_round_trips_what_the_document_held` | none | verified |
 | `PROSE-UI-001` | `INV` | The UI thread MUST hold no document data: only view state and what arrives as an event. | this spec section 3 | structural -- `ambre_prose::ui::state::ProseUiState` declares no document container and no block content: every field is view state or an event's payload | none | verified |
+| `PROSE-UI-490` | `INV` | After a write of the document, by a command, an undo, a redo or a peer, the view MUST show, once the author pauses, what a page opened afresh shows. | this spec section 3; `BUS-042` | `ambre_prose::ui::input_tests::refresh::every_write_shows_with_a_caret_in_the_text` -- each write command, its undo and its redo go through the view to a real Logic state, and each delta goes to a second member. The page, the panel, the bars, the ruler, the comments, the contents entries, the search and the style view are read beside a page opened on the same document; `::every_write_shows_with_text_selected`; `::every_write_shows_with_a_caret_in_a_cell` -- a command with no case does not build, and the test file names each surface it leaves out | none | verified |
 | `PROSE-UI-010` | `INV` | The scroll position and the selection MUST stay local: neither MUST enter the document. | this spec section 3 | structural -- the viewport and the caret are fields of `ambre_prose::ui::state::ProseUiState`, and no variant of `ProseCommand` carries either; `ambre_prose::logic::presence::tests::a_caret_is_never_written_to_the_document` | none | verified |
 | `PROSE-UI-015` | `INV` | `ambre-prose`'s UI module MUST contain no `unsafe`. | README pillar "Security" | lint-wall -- `#![forbid(unsafe_code)]` on `crates/ambre-prose/src/lib.rs` covers every module of the crate | none | verified |
 
@@ -118,7 +119,7 @@ status values are normative in `ambre-spec-template.md`.
   No benchmark runs.
 * **Boundary.** none of its own. `PROSE-025` bans a network call, and `PROSE-043` refuses this
   crate a dependency on `ambre-crypto` or `ambre-sync`. It holds no key and opens no socket.
-* **Verification.** 44 `verified`, 1 `unimplemented`. Seven rows are compiler-held: the crate graph,
+* **Verification.** 45 `verified`, 1 `unimplemented`. Seven rows are compiler-held: the crate graph,
   the lint wall, the closed command enum, the one return type. Two rows bind a shape no command
   builds yet: the image block, and the block under a table cell. Each is read through the format
   rather than through a gesture. The fan-out is driven across the real dispatcher.
@@ -591,8 +592,11 @@ pub enum ProseEvent {
     // -- Features --
     TocUpdated         { block_id: BlockId, toc: TableOfContents },
     WordCountUpdated   { count: WordCount },
-    FindResults        { matches: Vec<FindMatch>, current: Option<Pos<Match>> },
+    FindResults        { reveal: FindReveal, matches: Vec<FindMatch>,
+                         current: Option<Pos<Match>> },
     FindUpdated        { current: Option<Pos<Match>> },
+    /// The style of the open edit view left the document (`PROSE-STYLE-083`).
+    StyleLost(StyleId),
     FootnotesUpdated   { notes: Vec<FootnoteEntry> },
     CommentsUpdated    { threads: Vec<CommentThread> },
     SuggestionsUpdated { mode: EditMode, suggestions: Vec<Suggestion> },
@@ -643,6 +647,11 @@ pub struct ProseError {
     pub reason: ProseRefusal,
 }
 ```
+
+**What the pause owes the view.** Some values are read off the whole document, so no answer to a
+keystroke carries them. The recount at the pause sends them again. They are the counts, the
+comments, the suggestions, the links, the references, the contents entries and the matches of an
+open search. A new list of that kind joins that answer, or `PROSE-UI-490` fails.
 
 **A refusal has two halves, and the code reads both.** A number and a message could only be
 printed. The command is one half: the view knows where to put the message from it. An author told

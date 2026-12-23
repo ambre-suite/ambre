@@ -286,6 +286,15 @@ impl TrameState {
             .collect();
     }
 
+    /// The column whose header draws the funnel: the one the open view tests,
+    /// or else the one the shared filter tests.
+    pub(crate) fn shown_filter_col(&self) -> Option<Pos<Col>> {
+        let (col, _) = self
+            .open_criterion(&self.active_sheet)
+            .or_else(|| self.load_active_filter())?;
+        self.index.col_pos(&col)
+    }
+
     /// The column and the condition of the view open on `sheet`, if any.
     fn open_criterion(&self, sheet: &Id<Sheet>) -> Option<(Uid, FilterKind)> {
         match self.filter_views.open.get(sheet)? {

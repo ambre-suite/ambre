@@ -277,8 +277,9 @@ lines, a neutral token. The headers of the active cell stay the only accent ones
 (`TRAME-UI-245`). The grid takes no outline, as the owner ruled on 2026-12-22. The bar, the tint and
 the hidden rows are this reader's alone (`TRAME-FEAT-014`).
 
-**Events reaching the user.** `FilterApplied` and `FilterCleared` are chrome-only: the canvas tracks
-the filtered column for the glyph, and the chrome relay turns each into a notice.
+**Events reaching the user.** `FilterApplied` and `FilterCleared` are chrome-only: the chrome relay
+turns each into a notice. The column of the glyph travels with each window of cells, in
+`ViewportData::filtered`. So an undo, a peer, a sheet switch and a load move it too (`TRAME-UI-251`).
 
 ---
 

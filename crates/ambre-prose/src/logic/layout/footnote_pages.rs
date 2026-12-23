@@ -412,3 +412,29 @@ fn the_notes_stand_below_a_line_of_text_set_single() {
         "the foot stands {foot:?}: the note {note:?} below a line of {line:?}"
     );
 }
+
+/// `PROSE-015`: a call that moves into another paragraph takes its note
+/// along, though no number changes. Two paragraphs are joined, then an undo
+/// parts them.
+#[test]
+fn a_call_that_joins_another_paragraph_keeps_its_note() {
+    let (mut state, ids) = document(&["alpha".to_owned(), "beta".to_owned()]);
+    add(&mut state, ids[1], Pos::<DocChar>::new(4), "a note");
+    let _ = state.paginate(&[]);
+    let steps = [
+        ProseCommand::DeleteRange {
+            anchor: (ids[0], Pos::<DocChar>::new(3)),
+            focus: (ids[1], Pos::<DocChar>::new(2)),
+        },
+        ProseCommand::Undo,
+    ];
+    for command in steps {
+        state.handle_command(command);
+        let reflowed = state.paginate(&[]).clone();
+        let full = shipped_paginator()
+            .full(state.document(), state.roots())
+            .clone();
+        assert_eq!(placed(&reflowed).len(), 1, "the note stays on the page");
+        assert_eq!(reflowed.blocks, full.blocks);
+    }
+}

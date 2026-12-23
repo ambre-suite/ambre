@@ -699,14 +699,17 @@ pub(super) fn shown_in(outcome: &ProseOutcome) -> Option<crate::message::StyleSh
 
 impl ProseState {
     /// The values of the style the open edit view shows, read again after a
-    /// remote change, when they moved. A peer's edit of that style then
-    /// reaches the view.
+    /// change, when they moved. A peer's edit of that style then reaches the
+    /// view, and so does an undo. A style the document lost closes the view
+    /// (`PROSE-STYLE-083`).
     pub(super) fn reread_shown_style(&mut self) -> Vec<crate::message::ProseEvent> {
         let Some(shown) = self.shown_style.as_ref() else {
             return Vec::new();
         };
         let Some(now) = shown_in(&self.read_style(&shown.style)) else {
-            return Vec::new();
+            let lost = shown.style.clone();
+            self.shown_style = None;
+            return vec![crate::message::ProseEvent::StyleLost(lost)];
         };
         if *shown == now {
             return Vec::new();

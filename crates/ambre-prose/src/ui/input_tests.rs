@@ -525,6 +525,57 @@ fn the_caret_of_a_deleted_block_collapses_beside_it() {
     );
 }
 
+/// `PROSE-UI-491`, `PROSE-UI-178`: with the caret in a table cell, Backspace
+/// and Delete take the grapheme beside it. Cells emptied keep the caret in the
+/// first one, and a row deleted under it puts it beside the table.
+#[test]
+fn a_caret_in_a_cell_deletes_and_never_goes_missing() {
+    use crate::logic::outcome::block_id;
+    use crate::logic::tables::tests::{cell_at, first_block_of, pos, the_table};
+    let mut rig = Rig::new(&["one"]);
+    let first = rig.blocks()[0];
+    rig.outbox.push(ProseCommand::InsertTable {
+        parent_id: None,
+        after_id: Some(first),
+        rows: Len::<ambre_bus::app::grid::Row>::new(2),
+        cols: Len::<ambre_bus::app::grid::Col>::new(1),
+    });
+    rig.deliver();
+    rig.lay();
+    let table = the_table(&rig.logic);
+    let cell = cell_at(&rig.logic, table, 0, 0);
+    let inside = block_id(first_block_of(&rig.logic, cell));
+    rig.ui.set_caret((inside, Pos::<DocChar>::ZERO));
+    rig.type_text("abcd");
+    rig.deliver();
+    rig.lay();
+    rig.ui.set_caret((inside, Pos::<DocChar>::new(2)));
+    rig.key(ProseKey::Backspace, false, false);
+    rig.key(ProseKey::Delete, false, false);
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.logic.text_of(&inside).as_deref(), Some("ad"));
+    assert_eq!(rig.caret().offset, Pos::<DocChar>::new(1));
+    rig.outbox.push(ProseCommand::ClearTableCells {
+        table_id: block_id(table),
+        start: pos((0, 0)),
+        end: pos((0, 0)),
+    });
+    rig.deliver();
+    rig.lay();
+    let emptied = block_id(first_block_of(&rig.logic, cell));
+    assert_ne!(emptied, inside);
+    assert_eq!(rig.caret().block_id, emptied);
+    rig.outbox.push(ProseCommand::DeleteTableLines {
+        table_id: block_id(table),
+        start: pos((0, 0)),
+        end: pos((0, 0)),
+        axis: crate::message::LineAxis::Rows,
+    });
+    rig.deliver();
+    assert_eq!(rig.caret().block_id, first, "the text before the table");
+}
+
 // -- Pressing -----------------------------------------------------------------
 
 /// `PROSE-UI-154`, `PROSE-UI-157`: a press places the caret, collapses the
@@ -4581,3 +4632,7 @@ fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
     assert!(step(&mut rig, shift));
     assert_eq!(selected(&rig), (first, 4, 11));
 }
+
+/// Every write of the document against a page opened afresh.
+#[path = "refresh_tests.rs"]
+mod refresh;

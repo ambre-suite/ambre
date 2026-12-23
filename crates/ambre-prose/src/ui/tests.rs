@@ -224,6 +224,42 @@ fn each_step_of_a_search_brings_its_match_into_view() {
     assert!(in_view(&ui), "the wrap brings the first one back");
 }
 
+/// `PROSE-FEAT-448`: a list of matches read again after an edit moves the
+/// highlights and scrolls nothing. The author may type far from the match.
+#[test]
+fn a_list_read_again_scrolls_nothing() {
+    let (mut state, _) = laid_out(0, 0);
+    let first = append(&mut state, BlockInit::Paragraph, "needle at the top");
+    let body = vec!["word"; 60].join(" ");
+    for _ in 0..40 {
+        append(&mut state, BlockInit::Paragraph, &body);
+    }
+    let mut ui = ProseUiState::default();
+    ui.resize(Px::<View>::new(1200.0), Px::<View>::new(900.0));
+    ui.apply_event(&state.layout_event().expect("a layout"));
+    let query = ambre_bus::app::find::FindText::new("needle".to_owned()).map(|text| {
+        ambre_bus::app::find::FindQuery::new(text, crate::message::FindOptions::default())
+    });
+    for event in state
+        .handle_command(ProseCommand::FindStart { query })
+        .display
+    {
+        ui.apply_event(&event);
+    }
+    ui.viewport.scroll_y = Px::<Doc>::new(2000.0);
+    let before = ui.find_matches.clone();
+    state.handle_command(ProseCommand::InsertText {
+        block_id: first,
+        pos: ambre_core::index::Pos::<crate::message::DocChar>::ZERO,
+        text: "a ".to_owned(),
+    });
+    for event in state.handle_command(ProseCommand::CountWords).display {
+        ui.apply_event(&event);
+    }
+    assert_ne!(ui.find_matches, before, "the match moved with its text");
+    assert_eq!(ui.viewport.scroll_y, Px::<Doc>::new(2000.0));
+}
+
 /// `PROSE-UI-205`: the view takes the layout the Logic thread handed by
 /// its pointer, with the indices built beside it, and copies nothing.
 #[test]
