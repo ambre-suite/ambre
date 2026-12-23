@@ -23,6 +23,8 @@ impl TrameView {
             // cache; otherwise plan_repaint promotes data_dirty to a Full repaint.
             TrameEvent::ViewportData { .. } => {
                 self.state.on_viewport_data(te);
+                #[cfg(target_arch = "wasm32")]
+                self.publish_filter();
                 self.data_dirty = true;
                 // A batch may carry a newly-created merge whose span now covers
                 // the active cell (for example the drag-end corner after a merge). Re-home

@@ -1463,6 +1463,7 @@ fn a_merged_fill_previews_whole_blocks() {
         col_widths: vec![],
         row_heights: vec![],
         frozen: crate::message::FrozenView::default(),
+        filtered: None,
         cells: vec![
             merged(Pos::<Row>::new(0), Some(span(2, 1))),
             merged(Pos::<Row>::new(1), None),

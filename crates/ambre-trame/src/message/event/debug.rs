@@ -33,6 +33,7 @@ impl std::fmt::Debug for TrameEvent {
                 col_widths,
                 row_heights,
                 frozen,
+                filtered,
             } => fields!(
                 "ViewportData",
                 version,
@@ -41,7 +42,8 @@ impl std::fmt::Debug for TrameEvent {
                 cells,
                 col_widths,
                 row_heights,
-                frozen
+                frozen,
+                filtered
             ),
             Self::StyleApplied {
                 style,

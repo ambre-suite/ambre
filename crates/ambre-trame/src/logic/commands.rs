@@ -196,6 +196,7 @@ impl TrameState {
                     col_widths,
                     row_heights,
                     frozen,
+                    filtered: self.shown_filter_col(),
                 }];
                 // Hydrate the tab strip on the first viewport request of the
                 // session (the UI has no separate sheet-list fetch command).

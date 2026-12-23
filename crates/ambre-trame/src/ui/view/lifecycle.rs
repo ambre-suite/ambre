@@ -310,6 +310,18 @@ impl TrameView {
         self.stats_owed = self.state.selection.is_multi();
     }
 
+    /// Tell the menu of the grid whether the sheet shown carries a filter.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_filter(&self) {
+        let shown = match self.state.filtered_col {
+            Some(_) => crate::chrome::SheetFilter::Filtered,
+            None => crate::chrome::SheetFilter::Unfiltered,
+        };
+        if self.filter_active.get_untracked() != shown {
+            self.filter_active.set(shown);
+        }
+    }
+
     /// The reference of the whole selection, which the name box of the formula
     /// bar and the header of the context panel show (`TRAME-UI-091`). It names
     /// the bounds of the live rectangle, such as `B2:D5`, or the active cell
