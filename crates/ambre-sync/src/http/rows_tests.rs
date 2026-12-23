@@ -41,6 +41,7 @@ async fn an_answer_past_its_ceiling_is_no_answer() {
         Ok((200, serde_json::json!(large))),
     ]);
     let answer = Outgoing::new(Method::Get, Target::relay("https://relay.test/api/x"));
+    assert_eq!(answer.ceiling, ambre_core::Count::new(16_777_216), "16 MiB");
     assert!(matches!(
         exchange(&transport, &answer).await,
         Err(HttpError::NoAnswer {

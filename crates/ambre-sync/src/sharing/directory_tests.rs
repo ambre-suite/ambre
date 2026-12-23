@@ -3987,6 +3987,53 @@ async fn a_departure_signs_nothing_on_a_log_cut_before_its_footing() {
     assert_eq!(http.calls().len(), 1, "the members read, and no removal");
 }
 
+/// `SYNC-356`, audit `W613`, from the command: the departure takes the footing
+/// the open document holds. The relay serves the log cut before it, over the
+/// `fetch` of the browser, and no removal leaves.
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen_test::wasm_bindgen_test]
+async fn a_departure_walks_from_the_footing_of_its_document() {
+    use crate::http::scripted::{answer_fetch, fetched, session};
+    use futures_util::future::{Either, select};
+    let owner = Peer::new(1);
+    let bob = Peer::new(2);
+    let mut logged = Logged::new(&owner);
+    logged.invite(&owner, &bob, Role::Editor);
+    answer_fetch(200, &logged.answer());
+    logged.invite(&owner, &Peer::new(3), Role::Editor);
+
+    let (etx, erx, sink, lrx) = channels();
+    let relay = crate::http::Url::<crate::http::RelayHost>::new("relay.test".to_owned());
+    let mut state = crate::SyncState::new(sink, relay);
+    state.tokens = session("access-1", "refresh-1").tokens;
+    state.event_tx = Some(etx);
+    state.user_id = Some(bob.author.user_id);
+    state.signing_key = Some(bob.author.signing_key.clone());
+    state.member_keys = Some(bob.author.member_keys);
+    state.exchange_key = Some(bob.xk.clone());
+    let mut doc = crate::SyncDocumentState::new(
+        logged.document_id,
+        DocumentKey::generate(),
+        ambre_core::DocType::Trame,
+        crate::Existence::OnRelay,
+    );
+    doc.footing = Some(logged.footing());
+    state.documents.insert(logged.document_id, doc);
+
+    state.leave_now(ambre_bus::next_request(), logged.document_id);
+    let refused = std::pin::pin!(lrx.recv());
+    let left = std::pin::pin!(erx.recv());
+    let Either::Left((Ok(LogicEvent::ApiError { .. }), _)) = select(refused, left).await else {
+        panic!("the departure signed on a cut log");
+    };
+    let asked = fetched();
+    assert_eq!(
+        asked.len(),
+        1,
+        "the members read, and no removal: {asked:?}"
+    );
+}
+
 /// Holds `SYNC-132` and `SYNC-110` at a role change: the owner signs the
 /// entry, and the role the log then gives is the new one.
 #[tokio::test]
