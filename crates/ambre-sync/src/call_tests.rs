@@ -651,23 +651,30 @@ proptest! {
     }
 }
 
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
-
-    /// `CALL-147`: over a long call, where members leave and join again and the others switch
-    /// their keys, no two chunks share a keystream. So no key and nonce pair sealed twice, and
-    /// each `Seal` the Sync worker hands moves the generation of its session up.
-    #[test]
-    fn no_key_and_nonce_pair_repeats_over_a_long_call(
-        ops in prop::collection::vec(long_op(), 800..1600)
-    ) {
-        let mut world = World::new();
-        world.check = Check::KeystreamAlone;
-        for op in ops {
-            world.apply(op);
+/// `CALL-147`: over a long call, where members leave and join again and the others switch
+/// their keys, no two chunks share a keystream. So no key and nonce pair sealed twice, and
+/// each `Seal` the Sync worker hands moves the generation of its session up.
+///
+/// Sixteen calls run, four on each of four threads. One thread set the length of the whole
+/// suite, which each mutant of the nightly runs once.
+#[test]
+fn no_key_and_nonce_pair_repeats_over_a_long_call() {
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                proptest!(ProptestConfig::with_cases(4), |(
+                    ops in prop::collection::vec(long_op(), 800..1600)
+                )| {
+                    let mut world = World::new();
+                    world.check = Check::KeystreamAlone;
+                    for op in ops {
+                        world.apply(op);
+                    }
+                    prop_assert!(world.keystreams.len() > 50, "a call too short to tell");
+                });
+            });
         }
-        prop_assert!(world.keystreams.len() > 50, "a call too short to tell");
-    }
+    });
 }
 
 fn person_join(world: &mut World, actor: usize) -> Seq<SenderIndex> {
@@ -876,6 +883,31 @@ fn a_join_claiming_another_exchange_key_evicts_nobody() {
     assert_eq!(
         admit_of(&mut world, 0, &genuine),
         Some(Err(Refusal::Replayed))
+    );
+}
+
+/// `CALL-169`: a join under the identity of a member that names other account keys than the
+/// log holds is refused. The Ed25519 key of a member alone brings no one into a call.
+#[test]
+fn a_join_that_names_other_account_keys_than_the_log_is_refused() {
+    let mut world = World::new();
+    person_join(&mut world, 0);
+    let bob = &world.people[1];
+    let (pq, keys) = Person::new(200).account();
+    let claim = ambre_crypto::call::JoinClaim {
+        call: CALL,
+        channel: CHANNEL,
+        member: bob.id,
+        identity: bob.public(),
+        keys,
+        at: Instant::<Authored>::new(world.now),
+        sender: Seq::new(68),
+        kem: Box::new(ambre_crypto::call::CallKemKey::generate().public()),
+    };
+    let join = SignedJoin::sign(&bob.key, &pq, claim).unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(
+        admit_of(&mut world, 0, &join),
+        Some(Err(Refusal::NotAMember))
     );
 }
 

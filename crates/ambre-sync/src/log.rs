@@ -98,6 +98,8 @@ mod console {
 
     impl Build {
         /// The build this binary is.
+        // Compiled for wasm32 alone, so no host test can kill a mutant of it.
+        #[cfg_attr(test, mutants::skip)]
         #[cfg(target_arch = "wasm32")]
         pub(super) const fn current() -> Self {
             if cfg!(debug_assertions) {

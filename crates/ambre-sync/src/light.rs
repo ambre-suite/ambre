@@ -1023,6 +1023,15 @@ mod tests {
         assert_eq!(resumed, Some(Seq::<DeltaAuthor>::new(2)));
     }
 
+    /// A session that applied no delta leaves its reopen no clocks to check.
+    #[test]
+    fn an_eviction_of_a_session_that_applied_nothing_keeps_no_clocks() {
+        let (mut state, _rx, document_id, _, _) =
+            released_after(ambre_bus::Seq::<ambre_bus::Relay>::new(9), |_| {});
+        assert_eq!(state.take_light(document_id), Some(Seq::<Relay>::new(9)));
+        assert!(!state.resumed_clocks.contains_key(&document_id));
+    }
+
     /// The horizon never passes what the session itself received.
     #[test]
     fn the_horizon_never_passes_what_the_session_received() {

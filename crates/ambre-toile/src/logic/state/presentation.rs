@@ -85,7 +85,9 @@ impl ToileState {
 
         // Clamp the local cursor to the new deck length (empty deck -> 0).
         self.playback.active = self.playback.active.within(Len::of(target.len()));
-        self.emit_with_update(vec![ToileEvent::DeckChanged])
+        // Each frame of the deck carries its slide number on the board, and the
+        // view reads the numbers off the frame alone (`TOILE-UI-492`).
+        self.emit_with_update(vec![self.viewport_event(), ToileEvent::DeckChanged])
     }
 
     /// The board's frames for the deck panel (`TOILE-FEAT-026`): the deck in

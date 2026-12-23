@@ -1071,3 +1071,45 @@ fn an_upload_names_only_the_address_and_the_size() {
         expected
     );
 }
+
+/// The limits of the relay reach the client each under its own name, and a
+/// relay that answers none leaves the client with none.
+#[test]
+fn the_limits_the_relay_answers_reach_the_client() {
+    let answered: LimitsResponse = serde_json::from_value(serde_json::json!({
+        "cap": { "cap_bytes": 1000, "stored_bytes": 40 },
+        "retention_secs": 3600,
+    }))
+    .expect("the limits");
+    assert_eq!(
+        answered.limits(),
+        ambre_bus::InstanceLimits {
+            cap: Some(ambre_bus::StorageUse {
+                cap: ambre_core::Count::new(1000),
+                stored: ambre_core::Count::new(40),
+            }),
+            retention: Some(ambre_core::TimeSpan::new(3600)),
+        }
+    );
+    let none: LimitsResponse = serde_json::from_value(serde_json::json!({})).expect("no limit");
+    assert_eq!(none.limits(), ambre_bus::InstanceLimits::default());
+}
+
+/// An answer is one JSON value. White space may follow it, and anything else
+/// refuses the whole answer.
+#[tokio::test]
+async fn an_answer_with_text_after_its_value_is_refused() {
+    let auth = session("access-1", "refresh-1");
+    let url = auth.api_root().route("/documents/d");
+    for (body, read) in [("{} \n", true), ("{} {}", false), ("{}x", false)] {
+        let answer: Result<serde_json::Value, _> =
+            get_json_auth_via(&Scripted::body(body), &url, &auth).await;
+        match answer {
+            Ok(_) => assert!(read, "{body:?} holds more than one value"),
+            Err(e) => assert!(
+                !read && matches!(e, HttpError::Unreadable { .. }),
+                "{body:?}: {e}"
+            ),
+        }
+    }
+}

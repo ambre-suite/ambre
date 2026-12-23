@@ -532,8 +532,9 @@ merge when the change touches what they hold.
 | `deny` | `cargo deny`: advisories, licences, sources, and the capability bans |
 | `commits` | the message of each commit the push brings, held to `ai/ambre-git-strategy.md` by `just commits`: past the previous head on `main`, past `main` and that head elsewhere. The commit hook is adopted per clone, so this job is the one that binds |
 | `coverage` | `cargo-llvm-cov` over the host tier, non-blocking. An `lcov` baseline as an artifact |
-| `mutants` | `cargo-mutants` over the scope of `.cargo/mutants.toml` on the host tier, twelve shards, non-blocking. Each shard uploads its report |
+| `mutants` | `cargo-mutants` over the scope of `.cargo/mutants.toml` on the host tier, twelve shards, non-blocking. `just mutants` deals the mutants out one by one, so each shard holds its part of each crate, and builds each one incrementally. Shard 0 then runs `just mutant-exclusions`, which fails on an exclusion that matches no mutant. Each shard uploads its report |
 | `mutants-diff` | `cargo-mutants --in-diff` on the lines a pull request changes in that scope, blocking (`ARCH-069`) |
+| `purge-caches` | on `main` alone, last: `python3 scripts/ci_cache.py purge`, which deletes the Rust cache entries a newer one replaced, non-blocking (`ARCH-147`) |
 | `devcontainer` | the dev container built with its layer cache, the test stack started in it, then one HTTPS request for the page and one for the relay from the runner, then one object put and read back through the links the relay presigns: `just devcontainer-check` (`ARCH-110`, `ARCH-114`) |
 
 **A job keeps no token on disk.** Each checkout sets `persist-credentials: false`, so no later
@@ -565,6 +566,17 @@ The nightly schedule runs a job of each entry, so each entry is read once a day.
 build of CI writes debug info: a panic still prints its file and line. Before `rust-cache`, each
 job removes every toolchain but the pinned one, since `rust-cache` hashes each installed toolchain
 into the key.
+
+**A run of `main` deletes the entries it replaced** (`ARCH-147`). The key of an entry ends with a
+hash of the lockfiles, so a changed `Cargo.lock` saves a second generation beside the first. One
+generation holds about 5.8 GB (2026-12-23), so two pass 10 GB, and GitHub then evicts entries of its
+own choice. The job `purge-caches` keeps the newest entry of each family and deletes the older ones.
+It runs last, after each job that reads or writes an entry.
+
+It deletes nothing while another run of `main` is active, such as a push beside the nightly. The run
+that ends last purges. A pull request behind `main` can still ask for a deleted entry. Its job then
+restores the newest entry of the same toolchain and compiles the crates that differ, so it takes
+longer and fails on nothing.
 
 The wasm `-A warnings` rustflag is scoped to `[target.wasm32-unknown-unknown]`, so host clippy keeps
 every warning. `lint-wasm` sets its own `RUSTFLAGS`, which replace that rustflag. Every native job

@@ -62,12 +62,14 @@ impl ToileState {
         // travels (`TOILE-326`).
         schema::hold_version(&self.doc, version);
         self.absorb_imported();
+        let threads = self.threads_changed();
         self.refresh_caches();
         let mut events = vec![self.viewport_event(), ToileEvent::BoardChanged];
         events.extend(self.deck_change(&deck_before));
         events.extend(self.notes_change(&notes_before));
         events.extend(self.newly_dangling(&dangling_before));
         events.extend(self.arrows_gone());
+        events.extend(threads);
         // A delta can carry a register this build cannot decode just as a
         // snapshot can, and the user deserves the same word (`SCHEMA-003`).
         events.extend(self.undecodable_notice());
@@ -109,12 +111,14 @@ impl ToileState {
         }
         schema::hold_version(&self.doc, version);
         self.absorb_imported();
+        let threads = self.threads_changed();
         self.refresh_caches();
         let mut events = vec![self.viewport_event(), ToileEvent::BoardChanged];
         events.extend(self.deck_change(&deck_before));
         events.extend(self.notes_change(&notes_before));
         events.extend(self.newly_dangling(&dangling_before));
         events.extend(self.arrows_gone());
+        events.extend(threads);
         if any_failed {
             events.push(ToileEvent::Error(ToileError::RemoteImportFailed));
         }

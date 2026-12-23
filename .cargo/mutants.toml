@@ -57,7 +57,7 @@ exclude_re = [
     "replace > with >= in ChannelState::relayed_amendments",
     # Equivalent: each mutant also writes a counter equal to the one held,
     # which changes no version vector.
-    "replace > with >= in ChannelState::relocate_locked",
+    "replace > with >= in kept_before",
     # Equivalent: with a successor on its way, `await_successor` refuses the
     # retry too, and the failure that ends it resets the stamp the mutant
     # writes. No retry is pending while a segment is closing.
@@ -68,9 +68,6 @@ exclude_re = [
     # Log only: the count of skipped rows decides whether a warning is
     # written, and nothing else reads it.
     'replace > with (==|<|>=) in presence_directory',
-    # Equivalent: the shift leaves the low 8 bits of the accumulator at zero,
-    # so OR and XOR with a byte give the same value.
-    'replace \| with \^ in fingerprint',
     # Equivalent for the same reason: each word index shifts left by one bit
     # before the next bit joins it, so the low bit is zero and OR is XOR.
     'replace \| with \^ in MasterSeed::recovery_words',
@@ -91,7 +88,7 @@ exclude_re = [
     # Host-unreachable: the metered read takes a browser stream, which no
     # host build holds. The wasm tier kills each mutant: `metered_fetch`
     # reads 8 bytes whole and stops a body past its ceiling (`SYNC-278`).
-    'http\.rs:.*replace (read_metered|read_body|metered_body_len) -> ',
+    'http/transport\.rs:.*replace (read_metered|read_body|metered_body_len) -> ',
     # Host-unreachable: the socket handle exists in the browser alone, so no
     # host build reaches the send, and the wasm entry is compiled for wasm32
     # alone. The browser tier holds both.
@@ -115,7 +112,6 @@ exclude_re = [
     'in SyncState::fetch_rotated_key',
     # Host-unreachable: each mutant sits in the `spawn_local` task of the
     # browser path, which only a socket handle reaches.
-    'match guard resp\.setup_owed\(\) with (true|false) in SyncState::handle_unlock',
     'delete ! in SyncState::handle_provider_return',
     # Equivalent: placeholders until their flows land. Each argument drops,
     # and zeroizes, at the end of the call either way.
@@ -124,6 +120,10 @@ exclude_re = [
     # Equivalent on the host: with no relay the rename only logs. The request
     # leaves from the browser path alone.
     'replace SyncState::handle_name_channel with \(\)',
+    # Host-unreachable: with no relay the search of the settings document
+    # returns at once, and with one its body is a task of the browser path.
+    # Host tests drive `settings_document_via` over a scripted transport.
+    'replace SyncState::find_settings_document with \(\)',
     # Equivalent on the host: with no relay each of these only logs. The
     # read cursors, the activity and the space listing leave from the
     # browser path alone, and the browser tier holds them.
@@ -136,10 +136,13 @@ exclude_re = [
     # a period arms it changes nothing. The cursors owed are the same either
     # way, and the browser tier holds the timer.
     'replace == with != in SyncState::owe_cursors',
-    'delete ! in SyncState::handle_mark_read',
     # The same host path for snapshots and the lazy create: with no relay
     # each only seals or logs, and changes no state a test reads.
     'replace SyncState::(fetch_announced_snapshot|post_snapshot_vouch|handle_send_snapshot|trigger_lazy_create) with \(\)',
+    # Host-unreachable: the guard sits in the task that uploads over `Fetch`,
+    # which answers no refusal of a relay on the host. A test of the wasm
+    # tier answers 507 there and sees the snapshot leave again (`SYNC-341`).
+    'match guard crate::http::is_capped\(.*\) with (true|false) in SyncState::handle_send_snapshot',
     # Equivalent: without a session key each update drained is buffered
     # again in its order, and with nothing buffered nothing drains.
     'replace \|\| with && in SyncState::flush_pre_session_updates',
@@ -165,9 +168,6 @@ exclude_re = [
     'delete ! in (settle_task|rotate_channel)',
     'replace == with != in SyncState::fetch_activity',
     'delete match arm .* in SyncState::handle_list_documents',
-    # Cost only, and in the browser path: the mutant fetches the key links
-    # of a name sealed under the current key too, which opens it the same.
-    "replace == with != in ListedName<'_>::open",
     # The browser transport: host tests drive a scripted transport in its
     # place, and the browser tier drives this one.
     '<impl MediaHttp for GlooHttp>',
@@ -178,10 +178,10 @@ exclude_re = [
     'replace AuthContext::(refresh|revoke|renew) -> Result<\(\), HttpError> with Ok\(\(\)\)',
     # The request helpers bound to `Fetch`: each hands its request to a
     # `_via` twin, or to `exchange`, that host tests drive in its place.
-    'http\.rs:.*replace (get_json_opt_auth|download_snapshot|delete_auth|put_sealed|patch_json_auth|delete_json_auth|put_json_auth|post_json_auth_ok|fetch_bytes|fetch_key_links) -> ',
+    'http/request\.rs:.*replace (get_json_opt_auth|download_snapshot|delete_auth|put_sealed|patch_json_auth|delete_json_auth|put_json_auth|post_json_auth_ok|fetch_bytes|fetch_key_links) -> ',
     # The fetch of the key links over `Fetch`, which only the `spawn_local`
     # tasks of the browser path call: no host test reaches it.
-    'http\.rs:.*replace try_fetch_key_links -> ',
+    'http/request\.rs:.*replace try_fetch_key_links -> ',
     'Method::gloo',
     # Equivalent on the host: `build.rs` hands a digest to a wasm build alone, so
     # with each mutant a host build still refuses every family, as without it.
@@ -199,10 +199,17 @@ exclude_re = [
     # Equivalent: a JSON object key is always a string, so `serde_json` hands
     # each field name to `visit_str` and never asks what the visitor expects.
     'for NameInto<.*>::expecting -> ',
+    # Host-unreachable: the codecs of the browser and its canvas exist in no
+    # host build. `tests/avatar_encoding.rs` drives them on the wasm tier
+    # (`PROFILE-012`).
+    'avatar_picture\.rs:.*replace (encode_avatar|scaled|jpeg) -> ',
+    # Host-unreachable: the body is one `spawn_local` task over `Fetch`. Host
+    # tests drive each request over a scripted transport, and `answer_avatar`.
+    'replace SyncState::handle_avatar with \(\)',
     # Host-unreachable: the vault over IndexedDB and WebCrypto is compiled for
     # wasm32 alone, so a host build never holds its mutants. Host tests drive
     # the memory vault in its place.
-    'kept\.rs:.*\bweb::',
+    'kept/session\.rs:.*\bweb::',
     # Host-unreachable: the console print is compiled for wasm32 alone. The
     # wasm tier reads what it prints (`tests/worker_log.rs`, `SYNC-305`).
     'log\.rs:.*replace console::print with \(\)',

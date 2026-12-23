@@ -29,8 +29,9 @@ on:
   # The full and nightly lanes on any branch, from the Actions tab.
   workflow_dispatch:
 
-# The token of every job reads the repository and writes nothing. No job
-# widens it: the cache and the artifact uploads authenticate with the runtime
+# The token of every job reads the repository and writes nothing. One job
+# widens it: `purge-caches` deletes old cache entries, on `main` alone
+# (`ARCH-147`). The cache and the artifact uploads authenticate with the runtime
 # token of the runner, and `setup-geckodriver` reads a public release.
 # No checkout leaves the token in `.git/config` either (`ARCH-113`).
 permissions:
@@ -78,6 +79,8 @@ env:
 # entry stays unread for the seven days after which GitHub removes it.
 # `just ci-cache keep-pinned` first removes every toolchain but the pinned
 # one, since `rust-cache` hashes each of them into the key (`ARCH-144`).
+# A changed lockfile saves a second entry beside the first, and two generations
+# pass 10 GB: `purge-caches` keeps the newest of each family (`ARCH-147`).
 jobs:
   # ---------------------------------------------------------------------------
   # lint -- host target. fmt + clippy with warnings denied. The wasm
@@ -239,7 +242,8 @@ jobs:
       # (`ARCH-113`).
       - run: just checkout-credentials
       # Each Rust cache: one entry per family of jobs, one writing step, a
-      # nightly read, and no debug info (`ARCH-144`).
+      # nightly read, and no debug info (`ARCH-144`). The purge of the older
+      # entries runs on `main` alone, in the one job that may (`ARCH-147`).
       - run: just ci-cache check
       # Where each file a converter test reads comes from: one provenance line,
       # an oracle beside it and a size under the cap (`ambre-spec-interop.md`
@@ -1185,11 +1189,12 @@ jobs:
   # ---------------------------------------------------------------------------
   # mutants -- mutation testing over the scope of `.cargo/mutants.toml`, on the
   # host tier (`ambre-spec-testing.md section 2`). Non-blocking, in the
-  # nightly lane alone. The whole scope took 1 h 56 min on four cores with
-  # three jobs (measured 2026-11-05), so a push leaves it to `mutants-diff`.
-  # Twelve shards, each built in place in the restored cache: eight left two
-  # of them past 90 min (measured 2026-11-17). Each uploads its
-  # report.
+  # nightly lane alone: a push leaves it to `mutants-diff`. Twelve shards, each
+  # built in place in the restored cache. `just mutants` deals the mutants out
+  # one by one and builds them incrementally. Before that, the seven shards that
+  # held `ambre-sync` alone passed 90 min (run 51276328110 of 2026-12-23): each
+  # mutant built for 9 to 14 s, then ran one test of 30 to 50 s. Each uploads
+  # its report.
   # ---------------------------------------------------------------------------
   mutants:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -1223,6 +1228,10 @@ jobs:
       - name: Date the std sources
         run: just ci-cache pin-std
       - run: just mutants ${{ matrix.shard }}/12 --in-place
+      # After the shard, whose survivors must not hide it, nor it the shard.
+      - name: Check that each exclusion still matches a mutant
+        if: ${{ !cancelled() && matrix.shard == 0 }}
+        run: just mutant-exclusions
       - name: Prune the cache
         if: env.CACHE_WRITE == 'true' && matrix.shard == 0
         run: just ci-cache prune
@@ -1277,3 +1286,44 @@ jobs:
           name: mutants-diff
           path: mutants.out/
           if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # purge-caches -- deletes each Rust cache entry of `main` that a newer entry
+  # of its family replaces (`ARCH-147`, `scripts/ci_cache.py`). Without it, a
+  # changed `Cargo.lock` leaves two generations, and GitHub evicts entries of
+  # its own choice past 10 GB.
+  #
+  # It waits for each job that reads or writes an entry, whatever their result:
+  # a job that saved nothing leaves its family as it was. It alone holds
+  # `actions: write`, so it runs the script with no `just`: a third-party action
+  # installs `just`. A failed purge leaves the run green.
+  # ---------------------------------------------------------------------------
+  purge-caches:
+    if: always() && github.ref == 'refs/heads/main'
+    needs:
+      - lint
+      - fuzz
+      - instructions
+      - test-native
+      - test-sim
+      - test-db
+      - test-db-cluster
+      - test-browser
+      - selfhost
+      - size
+      - test-wasm
+      - mutants
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Delete the superseded entries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_cache.py purge
