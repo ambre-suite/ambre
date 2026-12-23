@@ -1,0 +1,192 @@
+base run=1 SPIKE round=0 nodes=737 mount_ms=14.024 sections_ms=2.862 arrow_us=56.36 mem_growth_kb=120512
+base run=1 SPIKE round=1 nodes=737 mount_ms=11.512 sections_ms=4.263 arrow_us=57.69 mem_growth_kb=62976
+base run=1 SPIKE round=2 nodes=737 mount_ms=11.639 sections_ms=3.675 arrow_us=52.36 mem_growth_kb=768
+base run=1 SPIKE round=3 nodes=737 mount_ms=12.998 sections_ms=3.876 arrow_us=50.84 mem_growth_kb=320
+base run=1 SPIKE round=4 nodes=737 mount_ms=12.866 sections_ms=6.222 arrow_us=72.19 mem_growth_kb=192
+base run=1 SPIKE round=5 nodes=737 mount_ms=15.096 sections_ms=5.559 arrow_us=57.69 mem_growth_kb=128
+base run=1 SPIKE round=6 nodes=737 mount_ms=13.608 sections_ms=4.072 arrow_us=48.99 mem_growth_kb=128
+base run=1 SPIKE warm-median mount_ms=12.998 sections_ms=4.263 arrow_us=57.69
+09 run=1 SPIKE round=0 nodes=676 mount_ms=8.027 sections_ms=1.589 arrow_us=52.64 mem_growth_kb=121344
+09 run=1 SPIKE round=1 nodes=676 mount_ms=7.720 sections_ms=2.085 arrow_us=56.03 mem_growth_kb=62912
+09 run=1 SPIKE round=2 nodes=676 mount_ms=8.159 sections_ms=3.091 arrow_us=59.72 mem_growth_kb=768
+09 run=1 SPIKE round=3 nodes=676 mount_ms=7.304 sections_ms=3.175 arrow_us=65.98 mem_growth_kb=320
+09 run=1 SPIKE round=4 nodes=676 mount_ms=7.895 sections_ms=2.700 arrow_us=53.04 mem_growth_kb=128
+09 run=1 SPIKE round=5 nodes=676 mount_ms=8.862 sections_ms=3.139 arrow_us=54.06 mem_growth_kb=192
+09 run=1 SPIKE round=6 nodes=676 mount_ms=8.732 sections_ms=3.567 arrow_us=50.79 mem_growth_kb=128
+09 run=1 SPIKE warm-median mount_ms=8.159 sections_ms=3.139 arrow_us=56.03
+09e run=1 SPIKE round=0 nodes=676 mount_ms=10.020 sections_ms=2.523 arrow_us=61.55 mem_growth_kb=199296
+09e run=1 SPIKE round=1 nodes=676 mount_ms=11.735 sections_ms=4.460 arrow_us=83.61 mem_growth_kb=61184
+09e run=1 SPIKE round=2 nodes=676 mount_ms=12.176 sections_ms=4.248 arrow_us=59.09 mem_growth_kb=1088
+09e run=1 SPIKE round=3 nodes=676 mount_ms=10.914 sections_ms=5.243 arrow_us=116.44 mem_growth_kb=384
+09e run=1 SPIKE round=4 nodes=676 mount_ms=13.633 sections_ms=4.328 arrow_us=67.89 mem_growth_kb=0
+09e run=1 SPIKE round=5 nodes=676 mount_ms=12.856 sections_ms=5.216 arrow_us=56.52 mem_growth_kb=0
+09e run=1 SPIKE round=6 nodes=676 mount_ms=11.969 sections_ms=4.201 arrow_us=55.46 mem_growth_kb=0
+09e run=1 SPIKE warm-median mount_ms=12.176 sections_ms=4.460 arrow_us=67.89
+base run=2 SPIKE round=0 nodes=737 mount_ms=14.177 sections_ms=3.040 arrow_us=63.29 mem_growth_kb=120512
+base run=2 SPIKE round=1 nodes=737 mount_ms=12.283 sections_ms=3.490 arrow_us=60.35 mem_growth_kb=62976
+base run=2 SPIKE round=2 nodes=737 mount_ms=13.122 sections_ms=3.988 arrow_us=56.69 mem_growth_kb=768
+base run=2 SPIKE round=3 nodes=737 mount_ms=12.371 sections_ms=4.876 arrow_us=72.20 mem_growth_kb=320
+base run=2 SPIKE round=4 nodes=737 mount_ms=14.289 sections_ms=5.549 arrow_us=52.52 mem_growth_kb=192
+base run=2 SPIKE round=5 nodes=737 mount_ms=13.836 sections_ms=4.401 arrow_us=57.25 mem_growth_kb=128
+base run=2 SPIKE round=6 nodes=737 mount_ms=14.596 sections_ms=6.691 arrow_us=76.95 mem_growth_kb=128
+base run=2 SPIKE warm-median mount_ms=13.836 sections_ms=4.876 arrow_us=60.35
+09 run=2 SPIKE round=0 nodes=676 mount_ms=8.083 sections_ms=1.856 arrow_us=61.26 mem_growth_kb=121344
+09 run=2 SPIKE round=1 nodes=676 mount_ms=8.645 sections_ms=2.211 arrow_us=65.01 mem_growth_kb=62912
+09 run=2 SPIKE round=2 nodes=676 mount_ms=7.940 sections_ms=3.059 arrow_us=82.94 mem_growth_kb=768
+09 run=2 SPIKE round=3 nodes=676 mount_ms=7.125 sections_ms=2.861 arrow_us=60.91 mem_growth_kb=320
+09 run=2 SPIKE round=4 nodes=676 mount_ms=6.543 sections_ms=2.765 arrow_us=51.37 mem_growth_kb=128
+09 run=2 SPIKE round=5 nodes=676 mount_ms=8.780 sections_ms=3.875 arrow_us=47.73 mem_growth_kb=192
+09 run=2 SPIKE round=6 nodes=676 mount_ms=7.669 sections_ms=4.020 arrow_us=67.21 mem_growth_kb=128
+09 run=2 SPIKE warm-median mount_ms=7.940 sections_ms=3.059 arrow_us=65.01
+09e run=2 SPIKE round=0 nodes=676 mount_ms=10.181 sections_ms=2.137 arrow_us=72.87 mem_growth_kb=199296
+09e run=2 SPIKE round=1 nodes=676 mount_ms=9.474 sections_ms=3.111 arrow_us=60.40 mem_growth_kb=61184
+09e run=2 SPIKE round=2 nodes=676 mount_ms=9.687 sections_ms=3.484 arrow_us=59.29 mem_growth_kb=1088
+09e run=2 SPIKE round=3 nodes=676 mount_ms=9.906 sections_ms=3.534 arrow_us=56.79 mem_growth_kb=384
+09e run=2 SPIKE round=4 nodes=676 mount_ms=9.329 sections_ms=4.263 arrow_us=53.33 mem_growth_kb=0
+09e run=2 SPIKE round=5 nodes=676 mount_ms=10.210 sections_ms=3.813 arrow_us=53.01 mem_growth_kb=0
+09e run=2 SPIKE round=6 nodes=676 mount_ms=11.497 sections_ms=3.974 arrow_us=51.91 mem_growth_kb=0
+09e run=2 SPIKE warm-median mount_ms=9.906 sections_ms=3.813 arrow_us=56.79
+base run=3 SPIKE round=0 nodes=737 mount_ms=11.849 sections_ms=2.913 arrow_us=56.88 mem_growth_kb=120512
+base run=3 SPIKE round=1 nodes=737 mount_ms=11.595 sections_ms=4.514 arrow_us=54.29 mem_growth_kb=62976
+base run=3 SPIKE round=2 nodes=737 mount_ms=11.018 sections_ms=3.566 arrow_us=53.69 mem_growth_kb=768
+base run=3 SPIKE round=3 nodes=737 mount_ms=11.123 sections_ms=3.941 arrow_us=51.27 mem_growth_kb=320
+base run=3 SPIKE round=4 nodes=737 mount_ms=12.183 sections_ms=4.117 arrow_us=53.95 mem_growth_kb=192
+base run=3 SPIKE round=5 nodes=737 mount_ms=13.188 sections_ms=4.238 arrow_us=53.40 mem_growth_kb=128
+base run=3 SPIKE round=6 nodes=737 mount_ms=12.436 sections_ms=4.021 arrow_us=46.62 mem_growth_kb=128
+base run=3 SPIKE warm-median mount_ms=12.183 sections_ms=4.117 arrow_us=53.69
+09 run=3 SPIKE round=0 nodes=676 mount_ms=7.009 sections_ms=1.559 arrow_us=52.05 mem_growth_kb=121344
+09 run=3 SPIKE round=1 nodes=676 mount_ms=6.593 sections_ms=2.009 arrow_us=50.55 mem_growth_kb=62912
+09 run=3 SPIKE round=2 nodes=676 mount_ms=6.394 sections_ms=2.406 arrow_us=51.71 mem_growth_kb=768
+09 run=3 SPIKE round=3 nodes=676 mount_ms=6.453 sections_ms=2.620 arrow_us=49.60 mem_growth_kb=320
+09 run=3 SPIKE round=4 nodes=676 mount_ms=6.762 sections_ms=2.578 arrow_us=45.75 mem_growth_kb=128
+09 run=3 SPIKE round=5 nodes=676 mount_ms=7.811 sections_ms=2.739 arrow_us=44.64 mem_growth_kb=192
+09 run=3 SPIKE round=6 nodes=676 mount_ms=7.018 sections_ms=2.784 arrow_us=48.25 mem_growth_kb=128
+09 run=3 SPIKE warm-median mount_ms=6.762 sections_ms=2.620 arrow_us=49.60
+09e run=3 SPIKE round=0 nodes=676 mount_ms=9.002 sections_ms=2.154 arrow_us=59.10 mem_growth_kb=199296
+09e run=3 SPIKE round=1 nodes=676 mount_ms=9.876 sections_ms=3.118 arrow_us=63.48 mem_growth_kb=61184
+09e run=3 SPIKE round=2 nodes=676 mount_ms=9.501 sections_ms=3.822 arrow_us=56.98 mem_growth_kb=1088
+09e run=3 SPIKE round=3 nodes=676 mount_ms=10.079 sections_ms=4.569 arrow_us=70.39 mem_growth_kb=384
+09e run=3 SPIKE round=4 nodes=676 mount_ms=9.003 sections_ms=3.623 arrow_us=51.96 mem_growth_kb=0
+09e run=3 SPIKE round=5 nodes=676 mount_ms=9.430 sections_ms=3.584 arrow_us=50.59 mem_growth_kb=0
+09e run=3 SPIKE round=6 nodes=676 mount_ms=10.753 sections_ms=3.756 arrow_us=52.25 mem_growth_kb=0
+09e run=3 SPIKE warm-median mount_ms=9.876 sections_ms=3.756 arrow_us=56.98
+base run=4 SPIKE round=0 nodes=737 mount_ms=11.934 sections_ms=3.371 arrow_us=61.25 mem_growth_kb=120512
+base run=4 SPIKE round=1 nodes=737 mount_ms=10.590 sections_ms=4.107 arrow_us=54.71 mem_growth_kb=62976
+base run=4 SPIKE round=2 nodes=737 mount_ms=11.347 sections_ms=3.528 arrow_us=54.24 mem_growth_kb=768
+base run=4 SPIKE round=3 nodes=737 mount_ms=11.448 sections_ms=3.974 arrow_us=57.51 mem_growth_kb=320
+base run=4 SPIKE round=4 nodes=737 mount_ms=12.061 sections_ms=4.079 arrow_us=52.94 mem_growth_kb=192
+base run=4 SPIKE round=5 nodes=737 mount_ms=12.637 sections_ms=4.143 arrow_us=53.05 mem_growth_kb=128
+base run=4 SPIKE round=6 nodes=737 mount_ms=13.065 sections_ms=4.183 arrow_us=50.11 mem_growth_kb=128
+base run=4 SPIKE warm-median mount_ms=12.061 sections_ms=4.107 arrow_us=54.24
+09 run=4 SPIKE round=0 nodes=676 mount_ms=6.914 sections_ms=1.532 arrow_us=58.16 mem_growth_kb=121344
+09 run=4 SPIKE round=1 nodes=676 mount_ms=6.640 sections_ms=2.070 arrow_us=59.89 mem_growth_kb=62912
+09 run=4 SPIKE round=2 nodes=676 mount_ms=6.991 sections_ms=2.781 arrow_us=51.07 mem_growth_kb=768
+09 run=4 SPIKE round=3 nodes=676 mount_ms=6.497 sections_ms=2.733 arrow_us=46.94 mem_growth_kb=320
+09 run=4 SPIKE round=4 nodes=676 mount_ms=6.903 sections_ms=2.606 arrow_us=51.58 mem_growth_kb=128
+09 run=4 SPIKE round=5 nodes=676 mount_ms=7.859 sections_ms=2.801 arrow_us=47.00 mem_growth_kb=192
+09 run=4 SPIKE round=6 nodes=676 mount_ms=7.968 sections_ms=3.579 arrow_us=48.92 mem_growth_kb=128
+09 run=4 SPIKE warm-median mount_ms=6.991 sections_ms=2.781 arrow_us=51.07
+09e run=4 SPIKE round=0 nodes=676 mount_ms=9.660 sections_ms=2.255 arrow_us=63.99 mem_growth_kb=199296
+09e run=4 SPIKE round=1 nodes=676 mount_ms=9.783 sections_ms=3.667 arrow_us=63.63 mem_growth_kb=61184
+09e run=4 SPIKE round=2 nodes=676 mount_ms=10.591 sections_ms=4.319 arrow_us=59.83 mem_growth_kb=1088
+09e run=4 SPIKE round=3 nodes=676 mount_ms=9.209 sections_ms=3.582 arrow_us=53.06 mem_growth_kb=384
+09e run=4 SPIKE round=4 nodes=676 mount_ms=9.494 sections_ms=3.892 arrow_us=52.82 mem_growth_kb=0
+09e run=4 SPIKE round=5 nodes=676 mount_ms=11.230 sections_ms=3.767 arrow_us=50.27 mem_growth_kb=0
+09e run=4 SPIKE round=6 nodes=676 mount_ms=9.873 sections_ms=3.744 arrow_us=56.54 mem_growth_kb=0
+09e run=4 SPIKE warm-median mount_ms=9.873 sections_ms=3.767 arrow_us=56.54
+base run=5 SPIKE round=0 nodes=737 mount_ms=11.676 sections_ms=2.753 arrow_us=54.55 mem_growth_kb=120512
+base run=5 SPIKE round=1 nodes=737 mount_ms=10.385 sections_ms=3.502 arrow_us=51.66 mem_growth_kb=62976
+base run=5 SPIKE round=2 nodes=737 mount_ms=10.944 sections_ms=3.615 arrow_us=54.17 mem_growth_kb=768
+base run=5 SPIKE round=3 nodes=737 mount_ms=12.314 sections_ms=3.801 arrow_us=50.18 mem_growth_kb=320
+base run=5 SPIKE round=4 nodes=737 mount_ms=11.750 sections_ms=3.888 arrow_us=46.51 mem_growth_kb=192
+base run=5 SPIKE round=5 nodes=737 mount_ms=12.128 sections_ms=3.796 arrow_us=44.96 mem_growth_kb=128
+base run=5 SPIKE round=6 nodes=737 mount_ms=13.816 sections_ms=4.551 arrow_us=57.30 mem_growth_kb=128
+base run=5 SPIKE warm-median mount_ms=12.128 sections_ms=3.801 arrow_us=51.66
+09 run=5 SPIKE round=0 nodes=676 mount_ms=7.366 sections_ms=1.648 arrow_us=56.42 mem_growth_kb=121344
+09 run=5 SPIKE round=1 nodes=676 mount_ms=7.119 sections_ms=2.082 arrow_us=53.70 mem_growth_kb=62912
+09 run=5 SPIKE round=2 nodes=676 mount_ms=6.714 sections_ms=2.462 arrow_us=66.11 mem_growth_kb=768
+09 run=5 SPIKE round=3 nodes=676 mount_ms=7.387 sections_ms=2.734 arrow_us=50.51 mem_growth_kb=320
+09 run=5 SPIKE round=4 nodes=676 mount_ms=6.957 sections_ms=2.835 arrow_us=47.19 mem_growth_kb=128
+09 run=5 SPIKE round=5 nodes=676 mount_ms=8.205 sections_ms=3.161 arrow_us=55.81 mem_growth_kb=192
+09 run=5 SPIKE round=6 nodes=676 mount_ms=8.167 sections_ms=2.924 arrow_us=55.24 mem_growth_kb=128
+09 run=5 SPIKE warm-median mount_ms=7.387 sections_ms=2.835 arrow_us=55.24
+09e run=5 SPIKE round=0 nodes=676 mount_ms=9.730 sections_ms=2.228 arrow_us=61.82 mem_growth_kb=199296
+09e run=5 SPIKE round=1 nodes=676 mount_ms=10.180 sections_ms=2.966 arrow_us=60.44 mem_growth_kb=61184
+09e run=5 SPIKE round=2 nodes=676 mount_ms=9.962 sections_ms=4.706 arrow_us=55.01 mem_growth_kb=1088
+09e run=5 SPIKE round=3 nodes=676 mount_ms=9.644 sections_ms=3.700 arrow_us=53.25 mem_growth_kb=384
+09e run=5 SPIKE round=4 nodes=676 mount_ms=9.391 sections_ms=3.899 arrow_us=53.21 mem_growth_kb=0
+09e run=5 SPIKE round=5 nodes=676 mount_ms=9.560 sections_ms=3.793 arrow_us=49.55 mem_growth_kb=0
+09e run=5 SPIKE round=6 nodes=676 mount_ms=10.748 sections_ms=3.728 arrow_us=50.13 mem_growth_kb=0
+09e run=5 SPIKE warm-median mount_ms=9.962 sections_ms=3.793 arrow_us=53.25
+base run=6 SPIKE round=0 nodes=737 mount_ms=11.157 sections_ms=2.996 arrow_us=59.17 mem_growth_kb=120512
+base run=6 SPIKE round=1 nodes=737 mount_ms=11.256 sections_ms=4.350 arrow_us=54.00 mem_growth_kb=62976
+base run=6 SPIKE round=2 nodes=737 mount_ms=10.934 sections_ms=3.818 arrow_us=55.19 mem_growth_kb=768
+base run=6 SPIKE round=3 nodes=737 mount_ms=11.763 sections_ms=4.053 arrow_us=52.40 mem_growth_kb=320
+base run=6 SPIKE round=4 nodes=737 mount_ms=11.830 sections_ms=4.128 arrow_us=54.36 mem_growth_kb=192
+base run=6 SPIKE round=5 nodes=737 mount_ms=12.341 sections_ms=5.794 arrow_us=49.78 mem_growth_kb=128
+base run=6 SPIKE round=6 nodes=737 mount_ms=11.570 sections_ms=5.501 arrow_us=53.64 mem_growth_kb=128
+base run=6 SPIKE warm-median mount_ms=11.763 sections_ms=4.350 arrow_us=54.00
+09 run=6 SPIKE round=0 nodes=676 mount_ms=7.038 sections_ms=1.544 arrow_us=54.80 mem_growth_kb=121344
+09 run=6 SPIKE round=1 nodes=676 mount_ms=6.589 sections_ms=2.036 arrow_us=51.61 mem_growth_kb=62912
+09 run=6 SPIKE round=2 nodes=676 mount_ms=6.486 sections_ms=2.375 arrow_us=52.64 mem_growth_kb=768
+09 run=6 SPIKE round=3 nodes=676 mount_ms=6.491 sections_ms=2.614 arrow_us=49.27 mem_growth_kb=320
+09 run=6 SPIKE round=4 nodes=676 mount_ms=6.670 sections_ms=2.799 arrow_us=56.74 mem_growth_kb=128
+09 run=6 SPIKE round=5 nodes=676 mount_ms=7.523 sections_ms=2.884 arrow_us=45.20 mem_growth_kb=192
+09 run=6 SPIKE round=6 nodes=676 mount_ms=7.486 sections_ms=3.005 arrow_us=60.93 mem_growth_kb=128
+09 run=6 SPIKE warm-median mount_ms=6.670 sections_ms=2.799 arrow_us=52.64
+09e run=6 SPIKE round=0 nodes=676 mount_ms=9.188 sections_ms=2.155 arrow_us=65.25 mem_growth_kb=199296
+09e run=6 SPIKE round=1 nodes=676 mount_ms=9.084 sections_ms=3.074 arrow_us=59.50 mem_growth_kb=61184
+09e run=6 SPIKE round=2 nodes=676 mount_ms=9.352 sections_ms=3.312 arrow_us=52.95 mem_growth_kb=1088
+09e run=6 SPIKE round=3 nodes=676 mount_ms=9.411 sections_ms=3.663 arrow_us=56.04 mem_growth_kb=384
+09e run=6 SPIKE round=4 nodes=676 mount_ms=8.987 sections_ms=3.493 arrow_us=51.77 mem_growth_kb=0
+09e run=6 SPIKE round=5 nodes=676 mount_ms=8.933 sections_ms=3.499 arrow_us=49.59 mem_growth_kb=0
+09e run=6 SPIKE round=6 nodes=676 mount_ms=10.967 sections_ms=3.736 arrow_us=50.98 mem_growth_kb=0
+09e run=6 SPIKE warm-median mount_ms=9.352 sections_ms=3.499 arrow_us=52.95
+base run=7 SPIKE round=0 nodes=737 mount_ms=11.253 sections_ms=2.697 arrow_us=60.55 mem_growth_kb=120512
+base run=7 SPIKE round=1 nodes=737 mount_ms=10.579 sections_ms=3.305 arrow_us=57.23 mem_growth_kb=62976
+base run=7 SPIKE round=2 nodes=737 mount_ms=10.365 sections_ms=4.524 arrow_us=51.88 mem_growth_kb=768
+base run=7 SPIKE round=3 nodes=737 mount_ms=11.387 sections_ms=3.701 arrow_us=50.06 mem_growth_kb=320
+base run=7 SPIKE round=4 nodes=737 mount_ms=12.080 sections_ms=3.815 arrow_us=47.29 mem_growth_kb=192
+base run=7 SPIKE round=5 nodes=737 mount_ms=12.059 sections_ms=3.788 arrow_us=94.91 mem_growth_kb=128
+base run=7 SPIKE round=6 nodes=737 mount_ms=12.671 sections_ms=3.815 arrow_us=46.90 mem_growth_kb=128
+base run=7 SPIKE warm-median mount_ms=12.059 sections_ms=3.815 arrow_us=51.88
+09 run=7 SPIKE round=0 nodes=676 mount_ms=7.384 sections_ms=1.587 arrow_us=51.43 mem_growth_kb=121344
+09 run=7 SPIKE round=1 nodes=676 mount_ms=7.193 sections_ms=2.092 arrow_us=61.03 mem_growth_kb=62912
+09 run=7 SPIKE round=2 nodes=676 mount_ms=6.573 sections_ms=2.400 arrow_us=53.54 mem_growth_kb=768
+09 run=7 SPIKE round=3 nodes=676 mount_ms=6.424 sections_ms=2.601 arrow_us=49.55 mem_growth_kb=320
+09 run=7 SPIKE round=4 nodes=676 mount_ms=6.656 sections_ms=2.746 arrow_us=49.73 mem_growth_kb=128
+09 run=7 SPIKE round=5 nodes=676 mount_ms=7.937 sections_ms=2.795 arrow_us=48.24 mem_growth_kb=192
+09 run=7 SPIKE round=6 nodes=676 mount_ms=7.153 sections_ms=2.714 arrow_us=45.52 mem_growth_kb=128
+09 run=7 SPIKE warm-median mount_ms=7.153 sections_ms=2.714 arrow_us=49.73
+09e run=7 SPIKE round=0 nodes=676 mount_ms=9.083 sections_ms=2.084 arrow_us=55.13 mem_growth_kb=199296
+09e run=7 SPIKE round=1 nodes=676 mount_ms=8.773 sections_ms=2.948 arrow_us=54.94 mem_growth_kb=61184
+09e run=7 SPIKE round=2 nodes=676 mount_ms=8.948 sections_ms=3.539 arrow_us=55.06 mem_growth_kb=1088
+09e run=7 SPIKE round=3 nodes=676 mount_ms=9.360 sections_ms=3.448 arrow_us=53.34 mem_growth_kb=384
+09e run=7 SPIKE round=4 nodes=676 mount_ms=8.718 sections_ms=3.521 arrow_us=52.29 mem_growth_kb=0
+09e run=7 SPIKE round=5 nodes=676 mount_ms=9.070 sections_ms=3.598 arrow_us=53.48 mem_growth_kb=0
+09e run=7 SPIKE round=6 nodes=676 mount_ms=11.026 sections_ms=3.614 arrow_us=48.16 mem_growth_kb=0
+09e run=7 SPIKE warm-median mount_ms=9.070 sections_ms=3.539 arrow_us=53.48
+base run=8 SPIKE round=0 nodes=737 mount_ms=11.776 sections_ms=3.093 arrow_us=58.60 mem_growth_kb=120512
+base run=8 SPIKE round=1 nodes=737 mount_ms=10.727 sections_ms=4.210 arrow_us=55.62 mem_growth_kb=62976
+base run=8 SPIKE round=2 nodes=737 mount_ms=11.228 sections_ms=3.491 arrow_us=52.91 mem_growth_kb=768
+base run=8 SPIKE round=3 nodes=737 mount_ms=11.287 sections_ms=3.755 arrow_us=49.89 mem_growth_kb=320
+base run=8 SPIKE round=4 nodes=737 mount_ms=11.541 sections_ms=3.902 arrow_us=50.06 mem_growth_kb=192
+base run=8 SPIKE round=5 nodes=737 mount_ms=11.812 sections_ms=3.884 arrow_us=46.14 mem_growth_kb=128
+base run=8 SPIKE round=6 nodes=737 mount_ms=12.112 sections_ms=3.924 arrow_us=50.81 mem_growth_kb=128
+base run=8 SPIKE warm-median mount_ms=11.541 sections_ms=3.902 arrow_us=50.81
+09 run=8 SPIKE round=0 nodes=676 mount_ms=6.989 sections_ms=1.620 arrow_us=52.85 mem_growth_kb=121344
+09 run=8 SPIKE round=1 nodes=676 mount_ms=6.744 sections_ms=2.111 arrow_us=54.24 mem_growth_kb=62912
+09 run=8 SPIKE round=2 nodes=676 mount_ms=6.431 sections_ms=2.387 arrow_us=63.30 mem_growth_kb=768
+09 run=8 SPIKE round=3 nodes=676 mount_ms=6.296 sections_ms=2.772 arrow_us=53.53 mem_growth_kb=320
+09 run=8 SPIKE round=4 nodes=676 mount_ms=6.856 sections_ms=2.544 arrow_us=46.96 mem_growth_kb=128
+09 run=8 SPIKE round=5 nodes=676 mount_ms=7.448 sections_ms=2.727 arrow_us=50.68 mem_growth_kb=192
+09 run=8 SPIKE round=6 nodes=676 mount_ms=7.279 sections_ms=2.916 arrow_us=49.51 mem_growth_kb=128
+09 run=8 SPIKE warm-median mount_ms=6.856 sections_ms=2.727 arrow_us=53.53
+09e run=8 SPIKE round=0 nodes=676 mount_ms=8.790 sections_ms=2.180 arrow_us=63.05 mem_growth_kb=199296
+09e run=8 SPIKE round=1 nodes=676 mount_ms=9.073 sections_ms=2.987 arrow_us=56.51 mem_growth_kb=61184
+09e run=8 SPIKE round=2 nodes=676 mount_ms=9.278 sections_ms=3.291 arrow_us=75.25 mem_growth_kb=1088
+09e run=8 SPIKE round=3 nodes=676 mount_ms=9.026 sections_ms=3.488 arrow_us=54.85 mem_growth_kb=384
+09e run=8 SPIKE round=4 nodes=676 mount_ms=8.815 sections_ms=3.554 arrow_us=54.00 mem_growth_kb=0
+09e run=8 SPIKE round=5 nodes=676 mount_ms=9.127 sections_ms=3.509 arrow_us=66.82 mem_growth_kb=0
+09e run=8 SPIKE round=6 nodes=676 mount_ms=11.905 sections_ms=3.699 arrow_us=51.25 mem_growth_kb=0
+09e run=8 SPIKE warm-median mount_ms=9.127 sections_ms=3.509 arrow_us=56.51
