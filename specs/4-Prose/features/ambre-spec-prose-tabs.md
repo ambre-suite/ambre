@@ -159,7 +159,7 @@ Word reader.
 | Shift with Tab in a list item | the item is outdented (`PROSE-UI-369`) |
 | Shift with Tab elsewhere | nothing (`PROSE-UI-371`) |
 | Escape, then Tab or Shift with Tab | the focus leaves the page, forward or back (`PROSE-UI-370`) |
-| `Ctrl+Tab` | the browser's own key |
+| `Ctrl+Tab` | the browser's own key, but a tab in a cell (`ambre-spec-prose-table-configuration.md`, `PROSE-FEAT-430`) |
 
 **No keyboard trap.** Escape releases Tab for the next key alone, so a keyboard user always has a
 way out (WCAG 2.1, success criterion 2.1.2).

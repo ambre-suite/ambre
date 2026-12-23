@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6891 rows: 6491 shipped, of which 18 loose. 400 unbuilt.**
+**6891 rows: 6504 shipped, of which 18 loose. 387 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2523 | 763 | 1092 | 1330 | 765 | 6473 |
+| `verified` | 2533 | 763 | 1092 | 1333 | 765 | 6486 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 144 | 47 | 39 | 20 | 150 | 400 |
+| `unimplemented` | 134 | 47 | 39 | 17 | 150 | 387 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -42,7 +42,7 @@
 | `ambre-spec-broadcast.md` | 32 | 32 | 32 |  |  |
 | `ambre-spec-call-media.md` | 187 | 186 | 186 |  | 1 |
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
-| `ambre-spec-cell-controls.md` | 17 | 7 | 7 |  | 10 |
+| `ambre-spec-cell-controls.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-chrome.md` | 82 | 81 | 81 |  | 1 |
 | `ambre-spec-clipboard.md` | 23 | 22 | 22 |  | 1 |
 | `ambre-spec-commands.md` | 20 | 20 | 20 |  |  |
@@ -168,9 +168,9 @@
 | `ambre-spec-prose-ruler.md` | 43 | 43 | 43 |  |  |
 | `ambre-spec-prose-selection.md` | 47 | 47 | 47 |  |  |
 | `ambre-spec-prose-slash-command.md` | 20 | 18 | 18 |  | 2 |
-| `ambre-spec-prose-spell-check.md` | 30 | 29 | 29 |  | 1 |
+| `ambre-spec-prose-spell-check.md` | 30 | 30 | 30 |  |  |
 | `ambre-spec-prose-style-management.md` | 82 | 82 | 82 |  |  |
-| `ambre-spec-prose-table-configuration.md` | 79 | 77 | 77 |  | 2 |
+| `ambre-spec-prose-table-configuration.md` | 79 | 79 | 79 |  |  |
 | `ambre-spec-prose-table-of-contents.md` | 15 | 15 | 15 |  |  |
 | `ambre-spec-prose-tables.md` | 51 | 51 | 51 |  |  |
 | `ambre-spec-prose-tabs.md` | 26 | 26 | 26 |  |  |

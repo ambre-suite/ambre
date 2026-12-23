@@ -77,7 +77,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-464` | `OBS` | A secondary press on a misspelled word MUST open the page menu with the spelling group of that word first: its suggestions in bold, then Ignore all and Add to dictionary, then a separator before the clipboard. | this spec section 3, the spelling menu; `CHROME-634` | `ambre_prose::ui::annotate::tests::a_secondary_press_on_a_misspelled_word_names_it_and_asks_for_its_suggestions`; `ambre_prose::ui::commands::spelling::tests::the_spelling_group_heads_the_menu_over_a_misspelled_word`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier, the rows the menu renders | none | verified |
 | `PROSE-UI-465` | `OBS` | Until the suggestions answer, the group MUST show one disabled row that says they load, in the place of the first suggestion. With no suggestion, it MUST show one disabled row No suggestions. | this spec section 3, the spelling menu | `ambre_prose::ui::commands::spelling::tests::the_spelling_group_shows_its_wait_then_its_answer_in_place`; `ambre_prose::tests::chrome_ui::the_spelling_group_heads_the_page_menu_in_bold` -- wasm tier | none | verified |
-| `PROSE-UI-470` | `OBS` | On a phone, a long press on a misspelled word MUST open the same menu, as a sheet. | this spec section 3, the spelling menu; `CHROME-359` | not built | unbuilt -- lands with the `The spelling correction reads as Word reads it` Story (`ambre-roadmap.md` MVP) | unimplemented |
+| `PROSE-UI-470` | `OBS` | On a phone, a long press on a misspelled word MUST open the same menu, as a sheet. | this spec section 3, the spelling menu; `CHROME-359` | `ambre_prose::ui::annotate::tests::a_long_press_on_a_misspelled_word_opens_its_spelling_menu` -- the host raises the page menu of `menu_at` as a sheet on a phone, as for a cell (`PROSE-UI-481`) | none | verified |
 
 ### 1.8 Reaching the spelling menu and picking in it
 
@@ -94,7 +94,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** nothing new crosses the relay. The module arrives as any converter module does,
   named by its family alone (`ARCH-083`). `PROSE-FEAT-102` bans sending the text, and
   `PROSE-FEAT-108` keeps the ignored words out of the shared document.
-* **Verification.** 29 `verified`, 1 `unimplemented`. counted by `just contracts-write`. Host tests
+* **Verification.** 30 `verified`, counted by `just contracts-write`. Host tests
   in `ambre-client-core`, `ambre-convert`, `ambre-prose` and `ambre-logic`, and one CI gate.
 
 ---

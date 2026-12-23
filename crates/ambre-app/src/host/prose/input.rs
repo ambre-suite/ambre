@@ -257,7 +257,12 @@ impl ProseView {
                     let _ = self.feed(&ProseInput::Release);
                     // A long press on a cell opens the page menu where it
                     // held, once the tap put the caret in the cell
-                    // (`PROSE-UI-481`).
+                    // (`PROSE-UI-481`). On a misspelled word the menu asks
+                    // for its suggestions first (`PROSE-UI-470`).
+                    if let Some(command) = self.state.spelling_ask.take() {
+                        send_edit(&mut self.outbox, self.document_id, command);
+                        self.publish_hover();
+                    }
                     if let Some(at) = self.state.menu_at.take() {
                         self.annotations.menu.set(Some(at));
                     }

@@ -194,6 +194,9 @@ pub struct ProseUiState {
     /// Where a menu key asked the page menu to open, on the canvas, until the
     /// host takes it (`PROSE-UI-237`).
     pub menu_at: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,
+    /// The request for the suggestions of the word a long press named, until
+    /// the host sends it with the menu (`PROSE-UI-470`).
+    pub spelling_ask: Option<ProseCommand>,
     /// The payload of the last copy, until the host mirrors it to the system
     /// clipboard (`PROSE-UI-041`).
     pub(crate) pending_clip: Option<ambre_bus::ClipboardBlob>,

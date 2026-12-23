@@ -29,6 +29,16 @@ impl ProseUiState {
         Some(self.name_misspelling(block_id, range))
     }
 
+    /// A long press at a canvas point, on a phone. On a misspelled word it
+    /// names that word and asks for the page menu where the finger held. A
+    /// phone raises that menu as a sheet (`PROSE-UI-470`, `CHROME-359`). The
+    /// answer asks for its suggestions. Anywhere else it changes nothing.
+    pub fn long_press_spelling(&mut self, at: Point<Px<View>>) -> Option<ProseCommand> {
+        let (block_id, range, _) = self.misspelling_at(at)?;
+        self.menu_at = Some(at);
+        Some(self.name_misspelling(block_id, range))
+    }
+
     /// The menu names the word at `range` of `block_id`, its suggestions
     /// waiting, and the command that asks for them.
     fn name_misspelling(&mut self, block_id: BlockId, range: Span<DocChar>) -> ProseCommand {
