@@ -567,7 +567,8 @@ cov:
 # is needed outside CI.
 
 # CI cache: `pin-std` before the first build, `prune [workspace]` before the save,
-# `keep-pinned` before `rust-cache` on a runner, and `check`, the gate of `ARCH-144`.
+# `keep-pinned` before `rust-cache` on a runner, `purge` last on `main`, and `check`, the gate
+# of `ARCH-144` and `ARCH-147`.
 ci-cache *args:
     python3 scripts/ci_cache.py {{args}}
 

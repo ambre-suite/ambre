@@ -44,10 +44,23 @@ GitHub, 10 GB per repository, where an entry unread for seven days goes:
 * `check` reads `.github/workflows/ci.yml` and holds `ARCH-144`: each
   `rust-cache` step names a family by `shared-key`, after a `keep-pinned`
   step; one step writes each family; a job of the nightly schedule reads each
-  family; and the workflow sets `CARGO_PROFILE_DEV_DEBUG` to `0`.
+  family; and the workflow sets `CARGO_PROFILE_DEV_DEBUG` to `0`. It also holds
+  the shape of the job that runs `purge` (`ARCH-147`).
+* `purge` deletes the older generations of each family. The key of an entry
+  ends with a hash of the environment and a hash of the lockfiles, so a changed
+  `Cargo.lock` saves a second entry beside the first. Two generations of every
+  family pass 10 GB, and GitHub then evicts the entries read least recently,
+  such as `mutants`, which one run a day reads. `purge` keeps the newest entry
+  of each family and deletes the others.
+
+`purge` runs in the last job of a run of `main`, after each job that reads or
+writes an entry. It deletes nothing while another run of `main` is active, such
+as a push beside the nightly: the run that ends last purges. A job that still
+asks for a deleted entry fails on nothing. `rust-cache` then restores the newest
+entry of the same toolchain by its prefix, and cargo compiles what differs.
 
 Run: `just ci-cache pin-std`, `just ci-cache prune`, `just ci-cache keep-pinned`,
-`just ci-cache check`.
+`just ci-cache check`. The job `purge-caches` of `ci.yml` runs `purge`.
 """
 
 from __future__ import annotations
@@ -59,7 +72,9 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -196,8 +211,23 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 RUST_CACHE = re.compile(r"^\s*(- )?uses:\s*Swatinem/rust-cache@")
 KEEP_PINNED = "just ci-cache keep-pinned"
 DEBUG_VAR = "CARGO_PROFILE_DEV_DEBUG"
+PURGE = "ci_cache.py purge"
+# When the purge job runs, and the condition of a job that never runs on `main`.
+PURGE_IF = "always() && github.ref == 'refs/heads/main'"
+PULL_REQUEST_ALONE = "github.event_name == 'pull_request'"
+ACTIONS_WRITE = re.compile(r"^\s*actions:\s*write\b")
+USES = re.compile(r"^\s*(?:- )?uses:\s*(\S+)")
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 ENTRY = re.compile(r"^(\s*)(- )?([A-Za-z0-9_.-]+):\s*(.*)$")
+
+
+# What `purge` may delete: an entry of `main` whose key `rust-cache` wrote under
+# the `prefix-key` of `ci.yml`. The key reads the family, the system, the
+# architecture, a hash of the environment and a hash of the lockfiles.
+MAIN = "refs/heads/main"
+PREFIX = "v1-rust-"
+RUST_KEY = re.compile(
+    rf"^(?P<family>{PREFIX}[a-z0-9-]+-[A-Z][A-Za-z]*-[a-z0-9]+)-[0-9a-f]{{8}}-[0-9a-f]{{8}}$")
 
 
 @dataclass(frozen=True)
@@ -249,18 +279,21 @@ def job_condition(body: list[str]) -> str | None:
     return None
 
 
-def cache_steps(text: str) -> list[CacheStep]:
-    """Each `rust-cache` step of the workflow, job by job."""
+def job_bodies(text: str) -> list[tuple[str, int, list[str]]]:
+    """Each job of the workflow: its name, the index of its first line, and its body."""
     lines = text.splitlines()
     jobs = next((i for i, line in enumerate(lines) if line.rstrip() == "jobs:"), None)
     if jobs is None:
         return []
+    return [(found.group(1), head, block(lines, head))
+            for head in range(jobs + 1, len(lines))
+            if (found := JOB.match(lines[head]))]
+
+
+def cache_steps(text: str) -> list[CacheStep]:
+    """Each `rust-cache` step of the workflow, job by job."""
     out = []
-    for head in range(jobs + 1, len(lines)):
-        found = JOB.match(lines[head])
-        if not found:
-            continue
-        body = block(lines, head)
+    for name, head, body in job_bodies(text):
         condition = job_condition(body)
         kept = False
         for index, line in enumerate(body):
@@ -276,7 +309,7 @@ def cache_steps(text: str) -> list[CacheStep]:
                 if entry and not other.lstrip().startswith("#"):
                     inputs[entry.group(3)] = bare(entry.group(4))
             out.append(CacheStep(
-                job=found.group(1),
+                job=name,
                 line=head + 2 + index,
                 shared_key=inputs.get("shared-key"),
                 key=inputs.get("key"),
@@ -346,6 +379,171 @@ def breaches(text: str) -> list[str]:
     return out
 
 
+def job_entry(body: list[str], key: str) -> tuple[str, list[str]]:
+    """The value of a job-level key and the lines under it, comments and blanks left out."""
+    for index, line in enumerate(body):
+        found = ENTRY.match(line)
+        if found and found.group(1) == "    " and found.group(3) == key:
+            under = [other.strip() for other in block(body, index)]
+            return bare(found.group(4)), [o for o in under if o and not o.startswith("#")]
+    return "", []
+
+
+def needed(body: list[str]) -> set[str]:
+    """The jobs a job waits for, spelled as one name, a flow list or a block list."""
+    value, under = job_entry(body, "needs")
+    names = [*value.strip("[]").split(","), *(bare(item.removeprefix("- ")) for item in under)]
+    return {name.strip(" []") for name in names} - {""}
+
+
+def purge_breaches(text: str) -> list[str]:
+    """Each breach of `ARCH-147` in the text of the workflow."""
+    bodies = job_bodies(text)
+    code = {name: [line for line in body if not line.lstrip().startswith("#")]
+            for name, _, body in bodies}
+    purging = [name for name, body in code.items() if any(PURGE in line for line in body)]
+    if len(purging) != 1:
+        return [f"{len(purging)} jobs run `{PURGE}`, one expected"]
+    name = purging[0]
+    body = code[name]
+    out = []
+    grants = [line for line in text.splitlines() if ACTIONS_WRITE.match(line)]
+    if len(grants) != 1 or "actions: write" not in job_entry(body, "permissions")[1]:
+        out.append(f"`{name}` alone must hold `actions: write`: {len(grants)} grants read")
+    if any("write-all" in line for lines in ([text.split("jobs:")[0]], *code.values())
+           for line in lines):
+        out.append("a `write-all` permission hands `actions: write` to a job")
+    if job_condition(body) != bare(PURGE_IF):
+        out.append(f"`{name}` must run under `if: {PURGE_IF}`, so no pull request deletes an entry")
+    if job_entry(body, "continue-on-error")[0] != "true":
+        out.append(f"`{name}` must set `continue-on-error: true`, so a failed purge leaves "
+                   "`main` green")
+    foreign = [m.group(1) for line in body if (m := USES.match(line))
+               and not m.group(1).startswith("actions/")]
+    if foreign:
+        out.append(f"`{name}` holds `actions: write` and runs {', '.join(foreign)}: "
+                   "an action of GitHub alone may run there")
+    users = {step.job for step in cache_steps(text)}
+    on_main = {job for job in users if job_condition(code[job]) != bare(PULL_REQUEST_ALONE)}
+    missing = sorted(on_main - needed(body))
+    if missing:
+        out.append(f"`{name}` must wait for each job that reads or writes an entry on `main`: "
+                   f"{', '.join(missing)} missing from `needs`")
+    return out
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One entry of the Actions cache, as the API of GitHub lists it."""
+
+    id: int
+    ref: str
+    key: str
+    created: datetime
+    size: int
+
+
+def entry_of(record: dict) -> Entry:
+    """The entry of one record of `GET /repos/{repo}/actions/caches`."""
+    return Entry(
+        id=record["id"],
+        ref=record["ref"],
+        key=record["key"],
+        created=datetime.fromisoformat(record["created_at"]),
+        size=record["size_in_bytes"],
+    )
+
+
+def family_of(key: str) -> str | None:
+    """The family a key belongs to, its platform included; `None` for another cache."""
+    found = RUST_KEY.match(key)
+    return found.group("family") if found else None
+
+
+def superseded(entries: list[Entry]) -> list[Entry]:
+    """Each entry of `main` that a newer entry of its own family replaces, oldest first."""
+    families: dict[str, list[Entry]] = {}
+    for entry in entries:
+        family = family_of(entry.key)
+        if entry.ref == MAIN and family is not None:
+            families.setdefault(family, []).append(entry)
+    old = []
+    for members in families.values():
+        old += sorted(members, key=lambda e: (e.created, e.id))[:-1]
+    return sorted(old, key=lambda e: (e.created, e.id))
+
+
+def others_active(runs: list[dict], own: int) -> list[int]:
+    """The runs of `main` but `own` whose jobs may still read an entry.
+
+    A run its concurrency group holds back reads `pending`: it starts later, on
+    a newer commit, so it asks for the newest entry. A pull request from the
+    `main` branch of a fork carries that branch name too, and is left out."""
+    return [run["id"] for run in runs
+            if run["id"] != own and run["event"] != "pull_request"
+            and run["status"] in {"queued", "in_progress"}]
+
+
+# One call to the API of GitHub: the method and the path under the repository.
+Api = Callable[[str, str], dict]
+
+
+class Gone(Exception):
+    """The API answered 404: another run deleted the entry first."""
+
+
+def github(method: str, path: str) -> dict:
+    """Calls the API through `gh`, which reads its token from `GH_TOKEN`."""
+    done = subprocess.run(
+        ["gh", "api", "-X", method, f"repos/{os.environ['GITHUB_REPOSITORY']}/{path}"],
+        capture_output=True,
+        text=True,
+    )
+    if done.returncode != 0:
+        if "HTTP 404" in done.stderr:
+            raise Gone(path)
+        raise SystemExit(f"ci-cache purge: {method} {path}: {done.stderr.strip()}")
+    return json.loads(done.stdout) if done.stdout.strip() else {}
+
+
+def pages(api: Api, path: str, field: str) -> list[dict]:
+    """Every record of a listing, 100 a page."""
+    out: list[dict] = []
+    for page in range(1, 101):
+        records = api("GET", f"{path}&per_page=100&page={page}")[field]
+        out += records
+        if len(records) < 100:
+            break
+    return out
+
+
+def purge(api: Api, own: int) -> int:
+    """Delete each superseded entry of `main`, unless another run of `main` is active;
+    the count deleted."""
+    runs = [run for status in ("queued", "in_progress")
+            for run in pages(api, f"actions/workflows/ci.yml/runs?branch=main&status={status}",
+                             "workflow_runs")]
+    active = others_active(runs, own)
+    if active:
+        print(f"ci-cache: runs {active} of main are active, nothing deleted: "
+              "the last one to end purges")
+        return 0
+    entries = [entry_of(r) for r in pages(
+        api, f"actions/caches?ref={MAIN}&key={PREFIX}", "actions_caches")]
+    count = 0
+    for entry in superseded(entries):
+        try:
+            api("DELETE", f"actions/caches/{entry.id}")
+        except Gone:
+            print(f"ci-cache: {entry.key} is gone already")
+            continue
+        count += 1
+        print(f"ci-cache: deleted {entry.key}, {entry.size // (1024 * 1024)} MiB, "
+              f"saved {entry.created:%Y-%m-%d %H:%M}")
+    print(f"ci-cache: {count} of {len(entries)} Rust entries of main deleted")
+    return count
+
+
 def metadata(workspace: Path) -> dict:
     """`cargo metadata` of the workspace's own packages."""
     out = subprocess.run(
@@ -384,14 +582,21 @@ def main(argv: list[str]) -> int:
         print(f"ci-cache: {len(gone)} toolchains removed: {[p.name for p in gone]}")
         return 0
     if argv == ["check"]:
-        errors = breaches(WORKFLOW.read_text(encoding="utf-8"))
+        text = WORKFLOW.read_text(encoding="utf-8")
+        errors = breaches(text) + purge_breaches(text)
         if errors:
             print("\n".join(errors), file=sys.stderr)
-            print(f"ci-cache check: {len(errors)} breach(es) of ARCH-144", file=sys.stderr)
+            print(f"ci-cache check: {len(errors)} breach(es) of ARCH-144 or ARCH-147", file=sys.stderr)
             return 1
-        print("ci-cache check: each Rust cache is shared, read nightly, and free of debug info")
+        print("ci-cache check: each Rust cache is shared, read nightly, free of debug info, "
+              "and purged on main alone")
         return 0
-    print("usage: ci_cache.py pin-std | prune [workspace] | keep-pinned | check", file=sys.stderr)
+    if argv == ["purge"]:
+        if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("GITHUB_REF") != MAIN:
+            raise SystemExit("ci-cache purge: deletes entries, so it runs in a run of main alone")
+        purge(github, int(os.environ["GITHUB_RUN_ID"]))
+        return 0
+    print("usage: ci_cache.py pin-std | prune [workspace] | keep-pinned | check | purge", file=sys.stderr)
     return 2
 
 
