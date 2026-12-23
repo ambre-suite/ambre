@@ -94,6 +94,12 @@ pub(crate) fn footnote_calls(
     )
 }
 
+/// The calls of a document, in order.
+pub(crate) type Calls = Vec<document::Anchor<Id<Footnote>>>;
+
+/// Each reachable note with its number, in the order of its first call.
+type Ordinals = Vec<(Id<Footnote>, Ordinal<FootnoteCall>)>;
+
 /// Each reachable note and its number, in the order of its first call
 /// (`PROSE-FEAT-013`, `PROSE-068`).
 ///
@@ -107,9 +113,30 @@ pub fn ordinals(document: &LoroDoc, roots: &Roots) -> Vec<(Id<Footnote>, Ordinal
     if !holds_a_note(document, roots) {
         return Vec::new();
     }
+    numbered(document, roots, &footnote_calls(document, roots))
+}
+
+/// The calls of the document in order, and each reachable note with its
+/// number, in one walk of the blocks. A document that holds no note skips
+/// the walk, as in [`ordinals`].
+pub(crate) fn calls_and_ordinals(document: &LoroDoc, roots: &Roots) -> (Calls, Ordinals) {
+    if !holds_a_note(document, roots) {
+        return (Vec::new(), Vec::new());
+    }
+    let calls = footnote_calls(document, roots);
+    let ordinals = numbered(document, roots, &calls);
+    (calls, ordinals)
+}
+
+/// Each reachable note `calls` name and its number.
+fn numbered(
+    document: &LoroDoc,
+    roots: &Roots,
+    calls: &[document::Anchor<Id<Footnote>>],
+) -> Ordinals {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
-    for anchor in footnote_calls(document, roots) {
+    for anchor in calls {
         let id = anchor.value;
         if seen.contains(&id) || entry(document, roots, &id).is_none() {
             continue;

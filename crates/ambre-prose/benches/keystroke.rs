@@ -87,6 +87,49 @@ fn key(block_id: ambre_prose::message::BlockId, pos: u32) -> ProseCommand {
     }
 }
 
+/// A long document that holds notes: 300 paragraphs of about 500
+/// characters, and one call in every third. The key lands in the middle one,
+/// after its call, so the pass reads the calls again (`PROSE-015`).
+fn document_with_notes() -> (ProseState, ambre_prose::message::BlockId, u32) {
+    let Some(mut state) = ProseState::with_peer(ambre_core::authorship::PeerId::new(1)) else {
+        panic!("a document is built");
+    };
+    state.load_faces(&faces());
+    let Some(&first) = state.root_blocks().first() else {
+        panic!("a document holds a block");
+    };
+    let mut answers = vec![state.handle_view_command(ProseCommand::Paste {
+        at: (first, Pos::<DocChar>::ZERO),
+        over: None,
+        text: vec![PARAGRAPH.repeat(7); 300].join("\n"),
+        html: None,
+        payload: None,
+    })];
+    let blocks = state.root_blocks();
+    for block_id in blocks.iter().step_by(3) {
+        answers.push(state.handle_command(ProseCommand::InsertFootnote {
+            block_id: *block_id,
+            pos: Pos::<DocChar>::new(10),
+            note_text: "A source, and the page it stands on.".to_owned(),
+        }));
+    }
+    let seen = answers
+        .iter()
+        .flat_map(|answer| &answer.display)
+        .filter_map(|event| match event {
+            ProseEvent::TextChanged { seq, .. } => Some(*seq),
+            _ => None,
+        })
+        .max()
+        .unwrap_or(ambre_core::Seq::ZERO);
+    state.handle_view_command(ProseCommand::Sync { seen });
+    let _ = state.layout_event();
+    let Some(&middle) = blocks.get(150) else {
+        panic!("the paste made the paragraphs");
+    };
+    (state, middle, 20)
+}
+
 fn bench(c: &mut Criterion) {
     let mut group = c.benchmark_group("keystroke");
     group.sample_size(50);
@@ -102,6 +145,24 @@ fn bench(c: &mut Criterion) {
     );
     pos += 1;
     group.bench_function("whole pass", |b| {
+        b.iter(|| {
+            black_box(state.handle_view_command(key(block, pos)));
+            black_box(state.layout_event());
+            pos += 1;
+        });
+    });
+
+    let (mut state, block, mut pos) = document_with_notes();
+    let answer = state.handle_view_command(key(block, pos));
+    assert!(
+        !answer
+            .display
+            .iter()
+            .any(|event| matches!(event, ProseEvent::Error(_))),
+        "the key is taken"
+    );
+    pos += 1;
+    group.bench_function("whole pass beside a footnote call", |b| {
         b.iter(|| {
             black_box(state.handle_view_command(key(block, pos)));
             black_box(state.layout_event());

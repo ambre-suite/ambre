@@ -314,20 +314,23 @@ impl Paginator {
             || document::read_defaults(document, roots) != self.defaults
             || self.measured.is_empty()
             || self.measurer.coverage_grew(self.layout.missing_scripts)
-            // A call added or removed renumbers every later note, and a note
-            // edited changes its reservation: no cached block answers for
-            // either (`PROSE-035`).
-            || pass::NotePlan::key_of(document, roots) != self.notes.key
         {
             // A face that arrived since the last run re-shapes every block of
             // its script, wherever they sit, so no tail survives
             // (`PROSE-111`).
             return self.full(document, roots);
         }
+        let (key, calls) = pass::NotePlan::key_of(document, roots);
+        if key != self.notes.key {
+            // A call added or removed renumbers every later note, and a note
+            // edited changes its reservation: no cached block answers for
+            // either (`PROSE-035`).
+            return self.full(document, roots);
+        }
         // Same heights, and perhaps new text: the view draws the runs just
         // shaped.
         self.bands = bands;
-        self.notes.follow_calls(document, roots);
+        self.notes.follow_calls(calls);
         let measured = self.remeasure(document, roots, page_box, dirty);
         let from = first_difference(&self.measured, &measured);
         let Some(from) = from else {

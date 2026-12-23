@@ -81,17 +81,19 @@ pub(crate) struct NotePlan {
 
 impl NotePlan {
     /// What the plan of `document` would be read from, without shaping a
-    /// note. The cheap half a reflow runs on every edit (`PROSE-035`).
-    pub(crate) fn key_of(document: &LoroDoc, roots: &Roots) -> Vec<NoteKey> {
+    /// note, and the calls the same walk met. It is the half a reflow runs on
+    /// every edit it takes (`PROSE-035`).
+    pub(crate) fn key_of(document: &LoroDoc, roots: &Roots) -> (Vec<NoteKey>, note::Calls) {
         // A document with no tree holds no call, and reading one would mint
         // the tree (`PROSE-079`).
         if document::blocks_read(document, roots).is_none() {
-            return Vec::new();
+            return (Vec::new(), Vec::new());
         }
+        let (calls, ordinals) = note::calls_and_ordinals(document, roots);
         let sheet = crate::logic::document::sheet::read_sheet(document, roots);
         let defaults = document::read_defaults(document, roots);
         let tree = document::blocks(document);
-        note::ordinals(document, roots)
+        let key = ordinals
             .into_iter()
             .map(|(id, ordinal)| {
                 let (text, marks) = note::body(document, roots, &id)
@@ -108,7 +110,8 @@ impl NotePlan {
                     style,
                 }
             })
-            .collect()
+            .collect();
+        (key, calls)
     }
 
     /// Number every note, then shape each one against the content width:
@@ -119,7 +122,7 @@ impl NotePlan {
         roots: &Roots,
         content_width: Px<Doc>,
     ) -> Self {
-        let key = Self::key_of(document, roots);
+        let (key, calls) = Self::key_of(document, roots);
         if key.is_empty() {
             return Self::default();
         }
@@ -193,24 +196,21 @@ impl NotePlan {
             numbers,
             texts,
         };
-        plan.follow_calls(document, roots);
+        plan.follow_calls(calls);
         plan
     }
 
-    /// Read again which block holds each call, and where (`PROSE-015`). Two
-    /// paragraphs joined, or text typed before a call, move it and keep the
-    /// numbers. The notes then stay as they were shaped.
-    pub(crate) fn follow_calls(&mut self, document: &LoroDoc, roots: &Roots) {
+    /// Take where each call sits now (`PROSE-015`). Two paragraphs joined,
+    /// or text typed before a call, move it and keep the numbers. The notes
+    /// then stay as they were shaped.
+    pub(crate) fn follow_calls(&mut self, calls: note::Calls) {
         self.calls.clear();
-        if self.notes.is_empty() {
-            return;
-        }
-        for anchor in note::footnote_calls(document, roots) {
-            if self.notes.contains_key(&anchor.value) {
+        for call in calls {
+            if self.notes.contains_key(&call.value) {
                 self.calls
-                    .entry(anchor.block)
+                    .entry(call.block)
                     .or_default()
-                    .push((anchor.offset, anchor.value));
+                    .push((call.offset, call.value));
             }
         }
     }
