@@ -65,7 +65,7 @@ impl ToileView {
         if !panel.is_open() {
             return;
         }
-        self.comment_list_stale = true;
+        self.comment_list = super::state::CommentList::Stale;
         if showing == Some(thread) {
             self.send_edit(ToileCommand::ReadComments {
                 thread: Some(thread.clone()),

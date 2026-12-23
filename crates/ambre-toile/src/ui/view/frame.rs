@@ -225,7 +225,7 @@ impl ToileView {
 
         // However many threads changed, the list is read once a frame
         // (`TOILE-UI-310`).
-        if std::mem::take(&mut self.comment_list_stale) {
+        if std::mem::take(&mut self.comment_list) == super::state::CommentList::Stale {
             self.send_edit(ToileCommand::ReadComments { thread: None });
         }
 

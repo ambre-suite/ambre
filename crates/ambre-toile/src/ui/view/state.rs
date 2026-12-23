@@ -3,6 +3,16 @@
 
 use super::*;
 
+ambre_core::define_flag! {
+    /// Whether the open comments panel shows the threads as they stand.
+    pub(super) enum CommentList {
+        /// No thread changed since the panel last asked for them.
+        Fresh,
+        /// A thread changed, and the panel owes a read.
+        Stale,
+    }
+}
+
 pub struct ToileView {
     pub(super) document_id: Id<Document>,
     pub(super) from_logic: Feed<ToileEvent>,
@@ -341,9 +351,9 @@ pub struct ToileView {
     /// board the band shows may have moved, so `update` asks again once
     /// (`TOILE-UI-435`).
     pub(super) board_count_stale: bool,
-    /// Whether a thread changed since the open comments panel last asked for
-    /// its list. The next frame asks once (`TOILE-UI-310`).
-    pub(super) comment_list_stale: bool,
+    /// The list of the open comments panel. The next frame reads a stale one
+    /// again, once (`TOILE-UI-310`).
+    pub(super) comment_list: CommentList,
     /// The next `SelectionData` answers a new selection, so it is announced.
     /// A refresh of the same selection is not (`selection_stale`).
     pub(super) announce_next_data: bool,

@@ -257,7 +257,7 @@ impl ToileView {
             picture_clock: crate::ui::deck::PictureClock::default(),
             selection_stale: false,
             board_count_stale: false,
-            comment_list_stale: false,
+            comment_list: super::state::CommentList::Fresh,
             announce_next_data: false,
             presence: PeerCursors::default(),
             presence_out: PresenceSender::default(),

@@ -53,8 +53,8 @@ struct Member {
 }
 
 /// The two layers of the canvas, as the last paint of each left them. The host
-/// paints a layer again only when the plan of the frame says so, so a change
-/// the view never marked dirty stays off the screen.
+/// paints a layer again only when the plan of the frame says so. A change the
+/// view never marked dirty therefore stays off the screen.
 #[derive(Default)]
 struct Screen {
     board: String,
