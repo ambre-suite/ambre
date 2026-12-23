@@ -11,6 +11,7 @@
 // ============================================================================
 
 use crate::message::{DeckView, PresentMode, SlidePosition};
+use ambre_chrome::Show;
 use ambre_core::index::Pos;
 use ambre_core::{Instant, PageLoad, Px, View};
 use leptos::prelude::*;

@@ -5,6 +5,7 @@
 
 use crate::message::SuggestionKind;
 use crate::ui::annotate::AnnotationIntent;
+use ambre_chrome::For;
 use ambre_core::id::{Comment, Id};
 use ambre_core::{Css, Px};
 use leptos::prelude::*;

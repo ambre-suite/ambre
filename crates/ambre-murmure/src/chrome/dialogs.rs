@@ -5,6 +5,7 @@ use super::MurmureRelay;
 use crate::message::LogicCommand;
 use crate::ui::commands::asked_all_title;
 use ambre_bus::{Authored, Instant};
+use ambre_chrome::Show;
 use ambre_core::Flag as _;
 use ambre_core::StaticKey;
 use leptos::prelude::*;

@@ -9,6 +9,7 @@ use crate::{
     SidebarGroup, SidebarSection,
 };
 use ambre_bus::{Authored, DirectAnswer, Instant};
+use ambre_chrome::Show;
 use ambre_core::StaticKey;
 use ambre_core::Validated;
 use ambre_core::id::{Channel, Id, Space, User};

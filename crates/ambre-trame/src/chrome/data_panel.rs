@@ -11,7 +11,7 @@
 
 use ambre_chrome::commands::Reach;
 use ambre_chrome::{
-    ChoiceRow, ChoiceView, ColorPopover, Field, IconButton, IconLook, Pressed, Select,
+    ChoiceRow, ChoiceView, ColorPopover, Field, For, IconButton, IconLook, Pressed, Select,
 };
 use ambre_core::index::Pos;
 use ambre_core::{Commands, PanelSections, Rgb, StaticKey};
