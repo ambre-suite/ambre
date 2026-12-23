@@ -28,6 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-280` | `OBS` | A grid dot MUST keep its screen size at every zoom. | this spec section 3; `features/ambre-spec-toile-board-rendering.md section 3` | `ambre_toile::ui::grid::tests::a_grid_dot_keeps_its_size_at_every_zoom` -- five zooms, and no transform pushed | none | verified |
 | `TOILE-UI-424` | `OBS` | The default grid MUST be one discreet dot at each crossing of the grid step, drawn on the warm ground of the board. | this spec section 3, the default look; `features/ambre-spec-toile-board-rendering.md section 3` | `ambre_toile::ui::grid::tests::the_default_grid_is_dots_at_the_crossings_on_the_ground` -- one dot per crossing a step apart, no line, a dot colour apart from the ground, and the ground the chrome's sunken surface in both themes | none | verified |
 | `TOILE-UI-440` | `OBS` | A new board MUST take a grid unit of 20 px, and a board this client did not create MUST keep the unit it holds. | this spec section 2, the grid unit of a new board; `TOILE-UI-279`; `PROSE-UI-306` | `ambre_toile::logic::state::derive::tests::a_new_board_takes_the_grid_unit_of_the_mockup` -- the scaffold's unit, then the seed's, which no undo retracts; `ambre_logic::dispatch::tests::a_created_board_takes_the_grid_unit_and_an_opened_one_does_not` -- the launcher's create path alone seeds | none | verified |
+| `TOILE-UI-500` | `INV` | After a write of the board, by a command, an undo, a redo or a peer, the view MUST show what it shows after a full refresh. | this spec section 2; `BUS-042`; `TOILE-UI-463` | `ambre_toile::ui::view::driver::view_tests::refresh::every_write_shows_with_nothing_selected` -- each write command, its undo and its redo go through the view to a real Logic state, and each delta goes to a second member. The canvas, the panels, the menu and the two bars are read before and after a refresh; `::every_write_shows_with_a_shape_selected`; `::every_write_shows_with_a_frame_selected`; `::every_write_shows_with_an_arrow_selected` -- the same with an arrow selected. A command with no case does not build, and the test file names each surface it leaves out | none | verified |
 | `TOILE-UI-281` | `INV` | The rectangle the UI hands over for culling MUST carry a zoom the Logic thread can divide by. | this spec section 2 | `ambre_toile::message::tests::any_zoom_culls_a_finite_rect` | none | verified |
 | `TOILE-UI-025` | `INV` | While the user keeps the snap on and shows the grid, a drag MUST commit the nearest edge or the centre of the moved box on a line of the drawn grid. | this spec section 3; section 2; `research/ambre-toile-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-030` | `INV` | The minimap MUST NOT write to the document: dragging its rectangle moves the camera alone. | this spec section 5 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` post-V1) | unimplemented |
@@ -117,7 +118,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the camera is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What crosses to the Logic thread is a rectangle to cull
   against, never document data (`TOILE-UI-001`).
-* **Verification.** 48 `verified`, 2 `unimplemented`. The pure functions of the camera hold the
+* **Verification.** 49 `verified`, 2 `unimplemented`. The pure functions of the camera hold the
   geometry. View tests drive the wheel in each mode, the finger, the edge pan and the resize, then
   read the cull request each handler queues. The grid is painted into a recording surface on the
   board's own unit.
@@ -133,6 +134,9 @@ status values are normative in `ambre-spec-template.md`.
 in `ambre-spec-toile-schema.md section 3`, under the `board` register. Each frame carries both, and
 `ToileCommand::EditBoard` writes the ground, one undo item (`TOILE-UI-427`). The view reads the
 register off the frame alone, so each write of it answers a frame (`TOILE-UI-463`).
+
+**A write shows at once**, on each surface that draws from the board. No surface waits for a pan or
+a new selection to show it (`TOILE-UI-500`).
 
 **The snap is the user's**, a setting of the account, off by default (`SETTINGS-069`). It follows
 the user from board to board, as in Figma and Miro, and no board holds it (`TOILE-UI-434`). The

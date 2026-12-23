@@ -257,6 +257,7 @@ impl ToileView {
             picture_clock: crate::ui::deck::PictureClock::default(),
             selection_stale: false,
             board_count_stale: false,
+            comment_list: super::state::CommentList::Fresh,
             announce_next_data: false,
             presence: PeerCursors::default(),
             presence_out: PresenceSender::default(),
@@ -268,6 +269,8 @@ impl ToileView {
             motion: crate::ui::show::Motion::Full,
             #[cfg(not(target_arch = "wasm32"))]
             presenter_view_asked: crate::ui::PanelState::Closed,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            host: Default::default(),
             anim_overrides: HashMap::default(),
             gesture_overrides: HashMap::default(),
             gesture_commit_pending: false,
