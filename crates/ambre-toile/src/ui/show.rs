@@ -318,8 +318,8 @@ fn row_below(cursor: Pos<Slide>, row: Len<Slide>, count: Len<Slide>) -> Pos<Slid
 const MAX_TYPED: Len<Slide> = Len::<Slide>::new(99_999);
 
 /// What a touch from `down` to `up` means on the show (`TOILE-UI-483`). A
-/// mostly horizontal travel past [`SWIPE_MIN`] steps: to the left moves on.
-/// A travel under [`TAP_SLOP`] is a tap. A point that is not a number
+/// mostly horizontal travel past `SWIPE_MIN` steps: to the left moves on.
+/// A travel under `TAP_SLOP` is a tap. A point that is not a number
 /// means nothing.
 pub fn swipe(down: Point, up: Point) -> Swipe {
     let travel = up - down;
