@@ -139,6 +139,10 @@ exclude_re = [
     # The same host path for snapshots and the lazy create: with no relay
     # each only seals or logs, and changes no state a test reads.
     'replace SyncState::(fetch_announced_snapshot|post_snapshot_vouch|handle_send_snapshot|trigger_lazy_create) with \(\)',
+    # Host-unreachable: the guard sits in the task that uploads over `Fetch`,
+    # which answers no refusal of a relay on the host. Host tests hold
+    # `is_capped`, and the resend of a snapshot kept (`SYNC-341`).
+    'match guard crate::http::is_capped\(.*\) with (true|false) in SyncState::handle_send_snapshot',
     # Equivalent: without a session key each update drained is buffered
     # again in its order, and with nothing buffered nothing drains.
     'replace \|\| with && in SyncState::flush_pre_session_updates',
