@@ -113,6 +113,7 @@ impl ToileView {
         if theme != self.theme {
             self.theme = theme;
             self.needs_full = true;
+            self.picture_theme();
         }
     }
 

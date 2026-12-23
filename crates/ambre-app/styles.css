@@ -11016,10 +11016,12 @@ body {
     min-width: 0;
 }
 
+/* The head of the section counts the slides; the body opens on the one
+   action that rewrites the order. */
 .toile-slides-head {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
+    justify-content: flex-end;
     color: var(--text-dim);
     font-size: var(--font-xs);
     text-transform: uppercase;

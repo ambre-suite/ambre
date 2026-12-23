@@ -76,8 +76,8 @@ pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
-    Broadcast, DeckFrame, DeckView, FrameSnapshot, PlaybackState, PresentFocus, PresentMode, Slide,
-    SlideChange, SlidePictureSize, SlidePosition, SnapElement,
+    Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentFocus,
+    PresentMode, Slide, SlideChange, SlidePictureSize, SlidePosition, SnapElement,
 };
 pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,

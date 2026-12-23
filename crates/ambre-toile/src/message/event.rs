@@ -188,6 +188,7 @@ pub enum ToileEvent {
     SlidePicture {
         frame: Id<Frame>,
         size: super::SlidePictureSize,
+        theme: super::PageTheme,
         png: ambre_core::Payload<ambre_client_core::FileBytes>,
     },
     /// The shared answer of an import or an export (`INTEROP-001`). A
@@ -282,10 +283,16 @@ impl fmt::Debug for ToileEvent {
                 .field("frame", frame)
                 .field("notes", &RedactedChars::of(notes))
                 .finish(),
-            Self::SlidePicture { frame, size, png } => f
+            Self::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            } => f
                 .debug_struct("SlidePicture")
                 .field("frame", frame)
                 .field("size", size)
+                .field("theme", theme)
                 .field("png", png)
                 .finish(),
             Self::Interop(event) => tuple!("Interop", event),

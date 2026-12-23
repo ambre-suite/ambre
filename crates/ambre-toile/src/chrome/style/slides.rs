@@ -139,14 +139,6 @@ pub(super) fn slides(deck: DeckSignals) -> AnyView {
     view! {
         <div class="toile-slides">
             <div class="toile-slides-head">
-                <span class="toile-slides-count">{move || {
-                    let n = count();
-                    if n == 1 {
-                        ambre_commands::trf!("{} slide", "{} diapositive", n)
-                    } else {
-                        ambre_commands::trf!("{} slides", "{} diapositives", n)
-                    }
-                }}</span>
                 <button
                     class="toile-slides-by-position"
                     on:click=move |_| emit(DeckIntent::ByPosition)

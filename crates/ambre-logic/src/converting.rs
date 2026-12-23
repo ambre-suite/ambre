@@ -303,8 +303,9 @@ impl LogicState {
                 document_id,
                 frame,
                 size,
+                theme,
             } => {
-                return self.answer_slide_picture(document_id, frame, size, answer);
+                return self.answer_slide_picture(document_id, frame, (size, theme), answer);
             }
             JobOwner::ProseFile(document_id) => {
                 return self.answer_prose_file(document_id, ticket, answer);

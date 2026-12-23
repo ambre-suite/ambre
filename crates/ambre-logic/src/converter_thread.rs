@@ -428,6 +428,7 @@ pub(crate) enum JobOwner {
         document_id: Id<Document>,
         frame: Id<ambre_core::id::Frame>,
         size: ambre_toile::message::SlidePictureSize,
+        theme: ambre_toile::message::PageTheme,
     },
     /// The write of a Toile deck's PDF export, by the ticket this thread
     /// minted, and the report the file answers with (`ARCH-124`).

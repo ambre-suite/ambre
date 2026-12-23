@@ -283,6 +283,8 @@ impl ToileView {
             frame_now: Instant::<PageLoad>::new(0.0),
         };
         view.request_opening_fit();
+        // The pictures of the slides follow the theme the page opens in.
+        view.show_picture_theme();
         view
     }
 

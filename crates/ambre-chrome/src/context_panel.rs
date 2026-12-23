@@ -216,6 +216,9 @@ pub struct PanelSection {
     /// Whether the section shows its body the first time the panel shows it.
     /// A group a user seldom edits, such as print setup, starts folded.
     pub opens: crate::Openness,
+    /// A count the head shows after the label and a middle dot. `None`
+    /// shows the label alone.
+    pub tally: Option<Signal<String>>,
 }
 
 impl PanelSection {
@@ -232,6 +235,17 @@ impl PanelSection {
             icon,
             body: ViewFn::from(body),
             opens: crate::Openness::Open,
+            tally: None,
+        }
+    }
+
+    /// The same section, its head counting what `tally` reads after the
+    /// label.
+    #[must_use]
+    pub fn with_tally(self, tally: Signal<String>) -> Self {
+        Self {
+            tally: Some(tally),
+            ..self
         }
     }
 
@@ -570,7 +584,14 @@ pub fn ContextPanel(
                                             }
                                         })
                                     >
-                                        <span>{section.label}</span>
+                                        <span>
+                                            {section.label}
+                                            {section.tally.map(|tally| view! {
+                                                <span class="ambre-ctx-section-tally">
+                                                    {move || format!(" \u{b7} {}", tally.get())}
+                                                </span>
+                                            })}
+                                        </span>
                                         // The fold chevron, turned while the
                                         // section is folded (`CHROME-260`).
                                         <leptos_icons::Icon icon=icondata::LuChevronDown />

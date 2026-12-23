@@ -372,8 +372,13 @@ impl ToileView {
             }
             // A picture of a slide, the answer to a `PictureSlides`
             // (`TOILE-UI-495`). Straight to the signals the chrome draws.
-            ToileEvent::SlidePicture { frame, size, png } => {
-                self.publish_slide_picture(&frame, size, png);
+            ToileEvent::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            } => {
+                self.publish_slide_picture(&frame, (size, theme), png);
             }
             // The deck moved under this viewer (`toile-presentation`): a write,
             // a history step, a remote delta or a deleted frame. Re-read what

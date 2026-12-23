@@ -305,11 +305,13 @@ impl ToileState {
         scope: &crate::message::PngScope,
         font_cx: &mut ambre_draw::FontContext,
     ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
-        self.record_png_within(scope, ambre_convert::RASTER_EDGE, font_cx)
+        let light = crate::message::PageTheme::Light;
+        self.record_png_within(scope, ambre_convert::RASTER_EDGE, light, font_cx)
     }
 
     /// Record the picture of the slide `frame` at `size` (`TOILE-UI-495`):
-    /// the frame's PNG export, its longest edge at the edge of `size`.
+    /// the frame's PNG export, its longest edge at the edge of `size`. It
+    /// paints with the palette of `theme`, so a picture matches the page.
     ///
     /// # Errors
     ///
@@ -321,19 +323,21 @@ impl ToileState {
         &self,
         frame: &Id<ambre_core::id::Frame>,
         size: crate::message::SlidePictureSize,
+        theme: crate::message::PageTheme,
         font_cx: &mut ambre_draw::FontContext,
     ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
         let scope = crate::message::PngScope::Frame(frame.clone().into());
-        self.record_png_within(&scope, size.edge(), font_cx)
+        self.record_png_within(&scope, size.edge(), theme, font_cx)
     }
 
     /// The recording of [`record_png`](Self::record_png), its longest edge
-    /// at most `edge` pixels.
+    /// at most `edge` pixels, painted with the palette of `theme`.
     #[cfg(feature = "pdf")]
     fn record_png_within(
         &self,
         scope: &crate::message::PngScope,
         edge: ambre_core::Px<ambre_core::Image>,
+        theme: crate::message::PageTheme,
         font_cx: &mut ambre_draw::FontContext,
     ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
         let png = self.png_page_within(scope, edge)?;
@@ -341,7 +345,11 @@ impl ToileState {
             crate::logic::interop::DeckPages::Planned(vec![png.plan]),
             self,
             png.points,
-            ambre_canvas::Theme::Light.palette(),
+            match theme {
+                crate::message::PageTheme::Dark => ambre_canvas::Theme::Dark,
+                crate::message::PageTheme::Light => ambre_canvas::Theme::Light,
+            }
+            .palette(),
             self.media_thumbnails(),
         )
         .map_err(|_| crate::logic::interop::PngExportError::Empty)?;

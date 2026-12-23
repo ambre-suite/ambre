@@ -353,6 +353,8 @@ pub enum ToileCommand {
     PictureSlides {
         frames: Vec<Id<ambre_core::id::Frame>>,
         size: super::SlidePictureSize,
+        /// The theme of the page: the picture paints with its palette.
+        theme: super::PageTheme,
     },
 
     // -- Vector boolean ops (`toile-vector-paths`) --
@@ -598,10 +600,15 @@ impl fmt::Debug for ToileCommand {
             Self::ReadComments { thread } => fields!("ReadComments", thread),
             Self::ReadDeck => f.write_str("ReadDeck"),
             Self::WatchNotes(id) => f.debug_tuple("WatchNotes").field(id).finish(),
-            Self::PictureSlides { frames, size } => f
+            Self::PictureSlides {
+                frames,
+                size,
+                theme,
+            } => f
                 .debug_struct("PictureSlides")
                 .field("frames", frames)
                 .field("size", size)
+                .field("theme", theme)
                 .finish(),
             Self::BooleanOp { op, ids, sources } => fields!("BooleanOp", op, ids, sources),
             Self::Undo => f.write_str("Undo"),

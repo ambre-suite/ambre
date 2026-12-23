@@ -168,18 +168,19 @@ fn the_picture_clock_waits_for_the_board_to_settle() {
 /// pictures.
 #[test]
 fn the_pictures_follow_the_show() {
+    use crate::message::PageTheme::Dark;
     use crate::message::SlidePictureSize::{Stage, Thumb};
     let png = |b: u8| SlidePng::new(ambre_core::Payload::new(vec![b]));
     let a = Id::<Frame>::from_text("a".to_owned());
     let b = Id::<Frame>::from_text("b".to_owned());
     let mut held = SlidePictures::default();
-    held.insert(&a, Thumb, png(1));
-    held.insert(&a, Thumb, png(2));
+    held.insert(&a, (Thumb, Dark), png(1));
+    held.insert(&a, (Thumb, Dark), png(2));
     assert_eq!(held.get(&a, Thumb).map(SlidePng::bytes), Some(&[2][..]));
     assert_eq!(held.best(&a).map(SlidePng::bytes), Some(&[2][..]));
-    held.insert(&a, Stage, png(3));
+    held.insert(&a, (Stage, Dark), png(3));
     assert_eq!(held.best(&a).map(SlidePng::bytes), Some(&[3][..]));
-    held.insert(&b, Thumb, png(4));
+    held.insert(&b, (Thumb, Dark), png(4));
     held.retain(&[frame("b", "")]);
     assert!(held.best(&a).is_none(), "a left the show");
     assert!(held.best(&b).is_some());
@@ -196,4 +197,28 @@ fn the_stage_holds_the_current_slide_and_the_next() {
     assert_eq!(stage_frames(&show, Pos::new(1)), show[1..3].to_vec());
     assert_eq!(stage_frames(&show, Pos::new(2)), show[2..].to_vec());
     assert!(stage_frames(&show, Pos::new(3)).is_empty());
+}
+
+/// `TOILE-UI-495`: the pictures follow the theme of the page. A read
+/// answers from the theme shown, and a switch back shows that theme's
+/// pictures again, each theme kept apart.
+#[test]
+fn the_pictures_follow_the_theme_of_the_page() {
+    use crate::message::PageTheme::{Dark, Light};
+    use crate::message::SlidePictureSize::Thumb;
+    let png = |b: u8| SlidePng::new(ambre_core::Payload::new(vec![b]));
+    let a = Id::<Frame>::from_text("a".to_owned());
+    let mut held = SlidePictures::default();
+    held.show(Dark);
+    held.insert(&a, (Thumb, Dark), png(1));
+    held.insert(&a, (Thumb, Light), png(2));
+    assert_eq!(held.get(&a, Thumb).map(SlidePng::bytes), Some(&[1][..]));
+    held.show(Light);
+    assert_eq!(held.get(&a, Thumb).map(SlidePng::bytes), Some(&[2][..]));
+    held.retain(&[]);
+    held.show(Dark);
+    assert!(
+        held.get(&a, Thumb).is_none(),
+        "both themes drop a gone frame"
+    );
 }

@@ -265,13 +265,47 @@ impl ToileView {
     /// Ask for the pictures of every slide once the board has settled
     /// (`TOILE-UI-495`). The converter thread draws them, one job a frame.
     pub(super) fn draw_pictures(&mut self, now: ambre_core::Instant<ambre_core::PageLoad>) {
-        if self.picture_clock.fire(now) && !self.pictured.is_empty() {
+        if self.picture_clock.fire(now) {
+            self.ask_thumbnails();
+        }
+    }
+
+    /// Ask for the thumbnail of every slide, in the theme of the page.
+    fn ask_thumbnails(&mut self) {
+        if !self.pictured.is_empty() {
             self.send_edit(ToileCommand::PictureSlides {
                 frames: self.pictured.clone(),
                 size: crate::message::SlidePictureSize::Thumb,
+                theme: self.page_theme(),
             });
         }
     }
+
+    /// The page changed theme: read the pictures of that theme, and draw
+    /// them again at once (`TOILE-UI-495`). The other theme's pictures are
+    /// the ones drawn last.
+    pub(super) fn picture_theme(&mut self) {
+        self.show_picture_theme();
+        self.ask_thumbnails();
+        self.ask_stage_pictures();
+    }
+
+    /// The theme of the page, as the Logic thread reads it.
+    fn page_theme(&self) -> crate::message::PageTheme {
+        match self.theme {
+            ambre_canvas::Theme::Dark => crate::message::PageTheme::Dark,
+            ambre_canvas::Theme::Light => crate::message::PageTheme::Light,
+        }
+    }
+
+    /// Tell the chrome which theme's pictures to show.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn show_picture_theme(&mut self) {
+        let theme = self.page_theme();
+        self.deck.pictures.update(|held| held.show(theme));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn show_picture_theme(&mut self) {}
 
     /// Ask for the stage pictures of the current slide and the next one,
     /// which the presenter view shows large (`TOILE-UI-495`).
@@ -284,6 +318,7 @@ impl ToileView {
             self.send_edit(ToileCommand::PictureSlides {
                 frames,
                 size: crate::message::SlidePictureSize::Stage,
+                theme: self.page_theme(),
             });
         }
     }
@@ -293,19 +328,19 @@ impl ToileView {
     pub(super) fn publish_slide_picture(
         &mut self,
         frame: &Id<ambre_core::id::Frame>,
-        size: crate::message::SlidePictureSize,
+        picture: (crate::message::SlidePictureSize, crate::message::PageTheme),
         png: ambre_core::Payload<ambre_client_core::FileBytes>,
     ) {
         let png = deck::SlidePng::new(png);
         self.deck
             .pictures
-            .update(|held| held.insert(frame, size, png));
+            .update(|held| held.insert(frame, picture, png));
     }
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn publish_slide_picture(
         &mut self,
         _frame: &Id<ambre_core::id::Frame>,
-        _size: crate::message::SlidePictureSize,
+        _picture: (crate::message::SlidePictureSize, crate::message::PageTheme),
         _png: ambre_core::Payload<ambre_client_core::FileBytes>,
     ) {
     }

@@ -80,8 +80,13 @@ impl LogicState {
         }
         // A picture of a slide takes the same road, and answers the view
         // alone (`toile-presentation`).
-        if let AppCommand::Toile(ToileCommand::PictureSlides { frames, size }) = command {
-            self.picture_slides(document_id, &frames, size);
+        if let AppCommand::Toile(ToileCommand::PictureSlides {
+            frames,
+            size,
+            theme,
+        }) = command
+        {
+            self.picture_slides(document_id, &frames, (size, theme));
             return;
         }
         // The native file is the same operation whichever engine owns the

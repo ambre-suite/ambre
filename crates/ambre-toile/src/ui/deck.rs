@@ -291,31 +291,55 @@ impl core::fmt::Debug for SlidePng {
     }
 }
 
-/// The pictures of the slides this viewer holds, by frame and size
-/// (`TOILE-UI-495`). A new picture replaces the one it redraws.
+/// The pictures of one theme, by frame and size.
+type Held = std::collections::BTreeMap<(Id<Frame>, crate::message::SlidePictureSize), SlidePng>;
+
+/// The pictures of the slides this viewer holds, by theme, frame and size
+/// (`TOILE-UI-495`). A new picture replaces the one it redraws. The reads
+/// answer from the theme the page shows. A switch back to a theme shows its
+/// pictures at once, while they are drawn again.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SlidePictures {
-    held: std::collections::BTreeMap<(Id<Frame>, crate::message::SlidePictureSize), SlidePng>,
+    shown: crate::message::PageTheme,
+    dark: Held,
+    light: Held,
 }
 
 impl SlidePictures {
-    /// Hold `png` as the picture of `frame` at `size`.
+    /// The pictures of `theme`.
+    fn of(&self, theme: crate::message::PageTheme) -> &Held {
+        match theme {
+            crate::message::PageTheme::Dark => &self.dark,
+            crate::message::PageTheme::Light => &self.light,
+        }
+    }
+
+    /// Read the pictures of `theme` from now on: the page shows it.
+    pub fn show(&mut self, theme: crate::message::PageTheme) {
+        self.shown = theme;
+    }
+
+    /// Hold `png` as the picture of `frame` at `size`, painted in `theme`.
     pub fn insert(
         &mut self,
         frame: &Id<Frame>,
-        size: crate::message::SlidePictureSize,
+        (size, theme): (crate::message::SlidePictureSize, crate::message::PageTheme),
         png: SlidePng,
     ) {
-        self.held.insert((frame.clone(), size), png);
+        let held = match theme {
+            crate::message::PageTheme::Dark => &mut self.dark,
+            crate::message::PageTheme::Light => &mut self.light,
+        };
+        held.insert((frame.clone(), size), png);
     }
 
-    /// The picture of `frame` at `size`, if one landed.
+    /// The picture of `frame` at `size` in the theme shown, if one landed.
     pub fn get(
         &self,
         frame: &Id<Frame>,
         size: crate::message::SlidePictureSize,
     ) -> Option<&SlidePng> {
-        self.held.get(&(frame.clone(), size))
+        self.of(self.shown).get(&(frame.clone(), size))
     }
 
     /// The best picture of `frame`: the stage one, else the thumbnail.
@@ -327,8 +351,9 @@ impl SlidePictures {
     /// Drop the pictures of every frame `keep` does not name: a frame that
     /// left the deck holds no memory.
     pub fn retain(&mut self, keep: &[DeckFrame]) {
-        self.held
-            .retain(|(frame, _), _| keep.iter().any(|row| row.id == *frame));
+        for held in [&mut self.dark, &mut self.light] {
+            held.retain(|(frame, _), _| keep.iter().any(|row| row.id == *frame));
+        }
     }
 }
 

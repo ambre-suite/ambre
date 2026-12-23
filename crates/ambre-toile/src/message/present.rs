@@ -254,6 +254,18 @@ impl fmt::Debug for SlideChange {
     }
 }
 
+/// The theme of the page, which a picture of a slide paints with
+/// (`TOILE-UI-495`). The view maps its canvas theme to it, so the Logic
+/// thread reads no view type.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum PageTheme {
+    /// The dark palette, the one the app boots in.
+    #[default]
+    Dark,
+    /// The light palette, the one an export paints with.
+    Light,
+}
+
 /// The size a picture of a slide is drawn at (`TOILE-UI-495`). Each names the
 /// longest edge of the raster, so a tall frame and a wide one cost alike.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

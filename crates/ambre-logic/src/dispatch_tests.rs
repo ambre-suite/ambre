@@ -3787,6 +3787,7 @@ fn the_pictures_of_the_slides_rasterize_on_the_converter_thread() {
         ToileCommand::PictureSlides {
             frames: frames.clone(),
             size: SlidePictureSize::Thumb,
+            theme: ambre_toile::message::PageTheme::Dark,
         },
     );
     state.take_converted();
@@ -3797,9 +3798,21 @@ fn the_pictures_of_the_slides_rasterize_on_the_converter_thread() {
     thread.serve();
     state.take_converted();
     match toile_answers(&ui_rx).as_slice() {
-        [ToileEvent::SlidePicture { frame, size, png }] => {
+        [
+            ToileEvent::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            },
+        ] => {
             assert_eq!(frame, &frames[0]);
             assert_eq!(*size, SlidePictureSize::Thumb);
+            assert_eq!(
+                *theme,
+                ambre_toile::message::PageTheme::Dark,
+                "the theme asked"
+            );
             assert!(png.as_bytes().starts_with(b"\x89PNG"), "a PNG header");
         }
         other => panic!("expected the picture alone, got {other:?}"),

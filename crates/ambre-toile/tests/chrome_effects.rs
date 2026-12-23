@@ -472,8 +472,22 @@ async fn the_presenter_view_draws_the_pictures_of_its_slides() {
     let a = Id::<Frame>::from_text("a".to_owned());
     let b = Id::<Frame>::from_text("b".to_owned());
     pictures.update(|held| {
-        held.insert(&a, SlidePictureSize::Stage, png(1));
-        held.insert(&b, SlidePictureSize::Thumb, png(2));
+        held.insert(
+            &a,
+            (
+                SlidePictureSize::Stage,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(1),
+        );
+        held.insert(
+            &b,
+            (
+                SlidePictureSize::Thumb,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(2),
+        );
     });
     leptos::task::tick().await;
     assert!(pictured(".ambre-pv-current .ambre-pv-card img"));

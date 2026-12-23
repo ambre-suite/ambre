@@ -4205,6 +4205,12 @@ async fn the_slides_section_lists_the_show_and_moves_a_slide() {
     leptos::task::tick().await;
     let rows = root.query_selector_all(".toile-slide-row").unwrap();
     assert_eq!(rows.length(), 3, "one row per slide of the show");
+    let head = root
+        .query_selector("[data-section=\"toile.slides\"] .ambre-ctx-section-head")
+        .unwrap()
+        .and_then(|h| h.text_content())
+        .unwrap_or_default();
+    assert_eq!(head, "Slides \u{b7} 3", "the head counts the slides");
     let row = |i| {
         rows.item(i)
             .unwrap()
@@ -4282,8 +4288,16 @@ async fn a_slide_row_shows_the_picture_of_its_frame() {
     assert_eq!(src(&root), None, "blank until a picture lands");
     let a = Id::<Frame>::from_text("a".to_owned());
     let png = |b: u8| SlidePng::new(ambre_core::Payload::new(vec![b]));
-    deck.pictures
-        .update(|held| held.insert(&a, SlidePictureSize::Thumb, png(1)));
+    deck.pictures.update(|held| {
+        held.insert(
+            &a,
+            (
+                SlidePictureSize::Thumb,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(1),
+        )
+    });
     leptos::task::tick().await;
     let first = src(&root).expect("the row shows its picture");
     assert!(first.starts_with("blob:"), "{first}");
@@ -4294,8 +4308,16 @@ async fn a_slide_row_shows_the_picture_of_its_frame() {
         1,
         "the other row stays blank"
     );
-    deck.pictures
-        .update(|held| held.insert(&a, SlidePictureSize::Thumb, png(2)));
+    deck.pictures.update(|held| {
+        held.insert(
+            &a,
+            (
+                SlidePictureSize::Thumb,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(2),
+        )
+    });
     leptos::task::tick().await;
     let second = src(&root).expect("the row shows the new picture");
     assert_ne!(first, second, "a new picture takes a new address");

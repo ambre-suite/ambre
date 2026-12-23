@@ -483,7 +483,12 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         ambre_commands::tr!("Slides", "Diapositives"),
                         icondata::LuPresentation,
                         move || super::slides::slides(deck),
-                    ),
+                    )
+                    // The head counts what the show plays (`TOILE-UI-342`).
+                    .with_tally(Signal::derive(move || {
+                        deck.view
+                            .with(|v| format!("{}", crate::ui::deck::rows(v).len()))
+                    })),
                     k if k == panel::NOTES => PanelSection::new(
                         k,
                         ambre_commands::tr!("Speaker notes", "Notes de l'orateur"),

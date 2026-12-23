@@ -110,7 +110,10 @@ impl LogicState {
         &mut self,
         document_id: Id<Document>,
         frames: &[Id<ambre_core::id::Frame>],
-        size: ambre_toile::message::SlidePictureSize,
+        (size, theme): (
+            ambre_toile::message::SlidePictureSize,
+            ambre_toile::message::PageTheme,
+        ),
     ) {
         self.settle_import(document_id);
         let Self {
@@ -122,13 +125,14 @@ impl LogicState {
         let mut jobs = Vec::with_capacity(frames.len());
         let mut fonts = export_cx.as_mut();
         for frame in frames {
-            match record_slide_of(state, frame, size, fonts.as_deref_mut()) {
+            match record_slide_of(state, frame, (size, theme), fonts.as_deref_mut()) {
                 Ok(conversion) => jobs.push(crate::converter_thread::Job {
                     ticket: ambre_bus::next_request(),
                     owner: crate::converter_thread::JobOwner::ToileSlide {
                         document_id,
                         frame: frame.clone(),
                         size,
+                        theme,
                     },
                     conversion,
                 }),
@@ -146,7 +150,10 @@ impl LogicState {
         &mut self,
         document_id: Id<Document>,
         frame: Id<ambre_core::id::Frame>,
-        size: ambre_toile::message::SlidePictureSize,
+        (size, theme): (
+            ambre_toile::message::SlidePictureSize,
+            ambre_toile::message::PageTheme,
+        ),
         answer: Result<ambre_convert::Converted, ambre_convert::ConvertError>,
     ) {
         if !self.docs.contains_key(&document_id) {
@@ -159,7 +166,12 @@ impl LogicState {
                 return;
             }
         };
-        let event = ToileEvent::SlidePicture { frame, size, png };
+        let event = ToileEvent::SlidePicture {
+            frame,
+            size,
+            theme,
+            png,
+        };
         self.dispatch_outcome(
             document_id,
             vec![AppEvent::Toile(event)],
@@ -385,12 +397,15 @@ fn record_png_of(
 fn record_slide_of(
     state: &ToileState,
     frame: &Id<ambre_core::id::Frame>,
-    size: ambre_toile::message::SlidePictureSize,
+    (size, theme): (
+        ambre_toile::message::SlidePictureSize,
+        ambre_toile::message::PageTheme,
+    ),
     fonts: Option<&mut parley::FontContext>,
 ) -> Result<ambre_convert::Conversion, ambre_core::StopCause> {
     let fonts = fonts.ok_or(ambre_core::StopCause::FontsLoading)?;
     let request = state
-        .record_slide_png(frame, size, fonts)
+        .record_slide_png(frame, size, theme, fonts)
         .map_err(|_| ambre_core::StopCause::SourceGone)?;
     Ok(ambre_convert::Conversion::WritePng {
         document: request.document,
@@ -402,7 +417,10 @@ fn record_slide_of(
 fn record_slide_of(
     _state: &ToileState,
     _frame: &Id<ambre_core::id::Frame>,
-    _size: ambre_toile::message::SlidePictureSize,
+    _picture: (
+        ambre_toile::message::SlidePictureSize,
+        ambre_toile::message::PageTheme,
+    ),
     _fonts: Option<&mut parley::FontContext>,
 ) -> Result<ambre_convert::Conversion, ambre_core::StopCause> {
     Err(ambre_core::StopCause::NotInBuild)

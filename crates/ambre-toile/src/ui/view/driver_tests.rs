@@ -4682,7 +4682,7 @@ fn pictures_asked(
 )> {
     sent.into_iter()
         .filter_map(|c| match c {
-            ToileCommand::PictureSlides { frames, size } => Some((frames, size)),
+            ToileCommand::PictureSlides { frames, size, .. } => Some((frames, size)),
             _ => None,
         })
         .collect()
@@ -4742,4 +4742,32 @@ fn the_show_pictures_its_current_and_next_slide() {
         },
     )));
     assert_eq!(pictures_asked(rig.sent()), vec![(vec![fid("c")], Stage)]);
+}
+
+/// `TOILE-UI-495`: a switch of the theme draws every slide again in that
+/// theme at once, with no wait for the board to settle.
+#[test]
+fn a_switch_of_the_theme_pictures_the_slides_in_it() {
+    use crate::message::PageTheme;
+    let mut rig = Rig::new();
+    rig.answer(ToileEvent::DeckData(Box::new(crate::message::DeckView {
+        show: vec![deck_row("a")],
+        ..Default::default()
+    })));
+    let _ = rig.sent();
+    let (other, page) = match rig.view.theme {
+        ambre_canvas::Theme::Dark => (ambre_canvas::Theme::Light, PageTheme::Light),
+        ambre_canvas::Theme::Light => (ambre_canvas::Theme::Dark, PageTheme::Dark),
+    };
+    rig.view.theme_ctl.set(other);
+    rig.view.update();
+    let asked: Vec<_> = rig
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::PictureSlides { frames, theme, .. } => Some((frames, theme)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(asked, vec![(vec![fid("a")], page)]);
 }
