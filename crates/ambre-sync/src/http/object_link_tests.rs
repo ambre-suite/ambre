@@ -51,3 +51,17 @@ fn a_link_on_the_host_of_the_page_passes() {
         Err(LinkRefusal::PlainScheme)
     );
 }
+
+/// The text of a refusal is all the log keeps of the link, so each one names
+/// its own reason.
+#[test]
+fn each_refusal_names_its_reason() {
+    for (refusal, reason) in [
+        (LinkRefusal::Malformed, "no address"),
+        (LinkRefusal::Credentials, "credentials"),
+        (LinkRefusal::PlainScheme, "not https"),
+        (LinkRefusal::PrivateHost, "private host"),
+    ] {
+        assert!(refusal.to_string().contains(reason), "{refusal:?}");
+    }
+}
