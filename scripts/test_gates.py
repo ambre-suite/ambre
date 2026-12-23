@@ -50,6 +50,7 @@ import freeze_provenance  # noqa: E402
 import instructions  # noqa: E402
 import locale_table  # noqa: E402
 import module_layout  # noqa: E402
+import po_catalogue  # noqa: E402
 import prose  # noqa: E402
 import schema_freeze  # noqa: E402
 import service_pins  # noqa: E402
@@ -100,6 +101,7 @@ SCRIPTS = {
     "locale_table": GENERATOR,
     "merge_generated": TOOL,
     "module_layout": GATE,
+    "po_catalogue": GATE,
     "module_map": TOOL,
     "next_id": TOOL,
     "prose": GATE,
@@ -257,6 +259,11 @@ class GatesFailWithNoFlag(unittest.TestCase):
             mock.patch.object(module_layout, "HELD", {"ambre-ghost"}),
             mock.patch.object(module_layout, "breaches",
                               lambda: {"ambre-ghost": ["src/lib.rs:1: an item"]}),
+        ])
+
+    def test_po_catalogue(self) -> None:
+        self.fails("po_catalogue", [
+            mock.patch.object(po_catalogue, "check", lambda: ["fr.po: 'Gone' is read by no word"]),
         ])
 
     def test_converter_boundary(self) -> None:

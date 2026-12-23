@@ -53,6 +53,16 @@ pub const FIT_WINDOW: StaticKey<Commands> = StaticKey::<Commands>::new("prose.vi
 pub const ZOOM_TO_SELECTION: StaticKey<Commands> =
     StaticKey::<Commands>::new("prose.view.zoom_to_selection");
 
+/// Show or hide the formatting marks over the text: view state alone, a
+/// setting of the account (`PROSE-UI-440`, `PROSE-UI-442`). Its home is the
+/// status bar.
+pub const FORMATTING_MARKS: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.view.formatting_marks");
+/// The chord of the formatting marks, `Ctrl+Shift+8`, as in Word
+/// (`PROSE-UI-440`). The digit is read from the key, so a layout that types
+/// another character under it keeps the chord.
+pub const FORMATTING_MARKS_CHORD: KeyBinding = KeyBinding::primary_shift(KeyChar::new('8'));
+
 /// Showing the document to this user alone: the zoom, the page breaks.
 pub(super) const VIEW: StaticKey<Categories> = StaticKey::<Categories>::new("view");
 
@@ -229,6 +239,10 @@ pub fn paragraph_align(id: StaticKey<Commands>) -> Option<crate::message::Align>
         .map(|(_, align)| *align)
 }
 
+/// Give every paragraph of the selection a dropped letter of three lines,
+/// or take it off when the first of them has one (`PROSE-UI-451`).
+pub const DROP_CAP: StaticKey<Commands> = StaticKey::<Commands>::new("prose.paragraph.drop_cap");
+
 /// The three marks the floating bar shows, in the mockup's order. The bar
 /// adds the link and the paragraph style list after them.
 pub const BAR_MARKS: [(StaticKey<Commands>, MarkRoot); 3] = [
@@ -245,6 +259,33 @@ pub const FORMAT_BAR: [(StaticKey<Commands>, MarkRoot); 5] = [
     (UNDERLINE, MarkRoot::Underline),
     (STRIKETHROUGH, MarkRoot::Strike),
     (CODE, MarkRoot::Code),
+];
+
+/// Make a style of the selection (`PROSE-STYLE-043`). The press opens the
+/// name field of the Style section of the context panel.
+pub const NEW_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.new");
+/// Give the style of the first block of the selection what that block sets
+/// over it (`PROSE-STYLE-057`).
+pub const UPDATE_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.update");
+/// Open the name of the style at the caret in a field (`PROSE-STYLE-061`).
+pub const RENAME_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.rename");
+/// Open the edit view of the style at the caret (`PROSE-STYLE-015`).
+pub const EDIT_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.edit");
+/// Open the Format source section of the panel (`PROSE-STYLE-023`).
+pub const SHOW_FORMAT_SOURCE: StaticKey<Commands> =
+    StaticKey::<Commands>::new("prose.style.source");
+/// Delete the style at the caret (`PROSE-STYLE-065`).
+pub const DELETE_STYLE: StaticKey<Commands> = StaticKey::<Commands>::new("prose.style.delete");
+
+/// The style commands, each homed in the context panel and reached from the
+/// palette (`PROSE-STYLE-023`). The panel resolves each against its state.
+pub const STYLE_COMMANDS: [StaticKey<Commands>; 6] = [
+    NEW_STYLE,
+    UPDATE_STYLE,
+    EDIT_STYLE,
+    RENAME_STYLE,
+    DELETE_STYLE,
+    SHOW_FORMAT_SOURCE,
 ];
 
 /// The two marks the context panel adds to the five of the bar.
@@ -269,5 +310,8 @@ pub fn mark_key(id: StaticKey<Commands>) -> Option<MarkRoot> {
 /// `CHROME-214`, `CHROME-455`).
 #[must_use]
 pub fn formats_selection(id: StaticKey<Commands>) -> bool {
-    id == CLEAR_FORMATTING || mark_key(id).is_some() || paragraph_align(id).is_some()
+    id == CLEAR_FORMATTING
+        || id == DROP_CAP
+        || mark_key(id).is_some()
+        || paragraph_align(id).is_some()
 }

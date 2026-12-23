@@ -100,8 +100,10 @@ impl Writer {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style,
             } = block
             {
+                self.lose_named(paragraph_style.as_ref());
                 self.item(&mut run, *style, runs, children, indent);
                 continue;
             }
@@ -120,10 +122,15 @@ impl Writer {
                 runs,
                 tabs,
                 format: _,
+                drop_cap,
             } => {
-                // A stop and a named style have no form in the format, so
-                // they are lost.
-                if *styled == OwnStyle::Styled || style.is_some() || !tabs.is_empty() {
+                // A stop, a named style and a drop cap have no form in the
+                // format, so they are lost.
+                if *styled == OwnStyle::Styled
+                    || style.is_some()
+                    || !tabs.is_empty()
+                    || drop_cap.is_some()
+                {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }
@@ -183,6 +190,15 @@ impl Writer {
         }
     }
 
+    /// Reports the named style of a list item as lost: the format has no
+    /// form for it (`PROSE-STYLE-082`).
+    fn lose_named(&mut self, named: Option<&ambre_core::Redacted<String>>) {
+        if named.is_some() {
+            self.report
+                .unsupported(UnsupportedFeature::ParagraphFormatting);
+        }
+    }
+
     fn item(
         &mut self,
         run: &mut ListRun,
@@ -235,8 +251,10 @@ impl Writer {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style,
             } = child
             {
+                self.lose_named(paragraph_style.as_ref());
                 // A list opening the item sits on the next line, so the
                 // parent item stays tight.
                 if index == 0 {
@@ -253,7 +271,8 @@ impl Writer {
 
     fn table(&mut self, rows: &[IrTableRow], indent: &Indent) {
         for cell in rows.iter().flat_map(|row| &row.cells) {
-            if cell.styled == OwnStyle::Styled {
+            // The format carries no edge either.
+            if cell.styled == OwnStyle::Styled || cell.border.is_some() || cell.fill.is_some() {
                 self.report.unsupported(UnsupportedFeature::CellFormatting);
             }
         }
@@ -304,10 +323,15 @@ impl Writer {
                     runs,
                     tabs,
                     format: _,
+                    drop_cap,
                 } => {
-                    // A stop and a named style have no form in the format,
-                    // so they are lost.
-                    if *styled == OwnStyle::Styled || style.is_some() || !tabs.is_empty() {
+                    // A stop, a named style and a drop cap have no form in
+                    // the format, so they are lost.
+                    if *styled == OwnStyle::Styled
+                        || style.is_some()
+                        || !tabs.is_empty()
+                        || drop_cap.is_some()
+                    {
                         self.report
                             .unsupported(UnsupportedFeature::ParagraphFormatting);
                     }

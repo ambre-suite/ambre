@@ -58,7 +58,7 @@ pub use command::{ElementCreation, LockState, ToileCommand};
 pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};
 pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,
-    DisplayViewport, GridSnap,
+    DisplayViewport,
 };
 pub use element::{BoolOp, ElementKind, ShapeKind, Sources};
 pub use error::ToileError;
@@ -76,8 +76,8 @@ pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
-    Broadcast, DeckFrame, DeckView, FrameSnapshot, PlaybackState, PresentFocus, PresentMode, Slide,
-    SlideChange, SlidePosition, SnapElement,
+    Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentFocus,
+    PresentMode, Slide, SlideChange, SlidePictureSize, SlidePosition, SnapElement,
 };
 pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,

@@ -245,6 +245,28 @@ fn media_key_content_addressed() {
     assert!(key.as_str().contains("/documents/"));
 }
 
+/// `SRV-451`: an avatar key lies under the branch of its owner. No branch of
+/// another account or document holds it.
+#[test]
+fn an_avatar_key_lies_under_the_branch_of_its_owner() {
+    let owner = Id::<User>::from_bytes([3u8; 16]);
+    let other = Id::<User>::from_bytes([4u8; 16]);
+    let avatar = Id::<Avatar>::from_bytes([5u8; 16]);
+    let key = format_s3_avatar_key(&env("dev"), &owner, &avatar);
+    let branch = format_s3_avatar_prefix(&env("dev"), &owner);
+    assert!(key.as_str().starts_with(branch.as_str()));
+    assert!(
+        branch.as_str().ends_with('/'),
+        "a prefix never takes a sibling"
+    );
+    let rest = key.as_str().strip_prefix(branch.as_str()).unwrap();
+    assert_eq!(rest, avatar.to_string());
+    let foreign = format_s3_avatar_prefix(&env("dev"), &other);
+    assert!(!key.as_str().starts_with(foreign.as_str()));
+    let document = format_s3_document_prefix(&env("dev"), &Id::<Document>::from_bytes([3u8; 16]));
+    assert!(!key.as_str().starts_with(document.as_str()));
+}
+
 #[test]
 fn snapshot_key_validation_scopes_to_document() {
     let doc = Id::<Document>::from_bytes([9u8; 16]);

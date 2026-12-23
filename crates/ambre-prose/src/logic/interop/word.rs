@@ -110,3 +110,8 @@ pub fn write_answer(
 ) -> Result<(Payload<FileBytes>, ConversionReport), InteropError> {
     super::written_file(answer, package.file_format())
 }
+
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "word_tests.rs"]
+mod tests;

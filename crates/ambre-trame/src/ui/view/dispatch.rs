@@ -65,6 +65,11 @@ impl TrameView {
                 }
                 #[cfg(not(target_arch = "wasm32"))]
                 let _ = (page, frozen);
+                // A view is open on one sheet: the next sheet starts plain,
+                // and its `FilterViews` answer says whether a view is open.
+                if self.state.active_sheet != active {
+                    self.state.view_open = crate::ui::data_tools::ViewOpen::Closed;
+                }
                 self.state.active_sheet = active;
                 self.needs_full = true;
             }
@@ -92,8 +97,7 @@ impl TrameView {
             TrameEvent::UndecodableRecords => {
                 tracing::warn!("[UI] Trame met a register it cannot decode");
                 self.text_input.announce(ambre_commands::tr!(
-                    "Some formatting in this workbook could not be read.",
-                    "Une partie de la mise en forme de ce classeur n'a pas pu \u{ea}tre lue."
+                    "Some formatting in this workbook could not be read."
                 ));
             }
             // Shared filter (`trame-shared-filter`): track the filtered column for the funnel
@@ -111,6 +115,24 @@ impl TrameView {
                 self.filter_active
                     .set(crate::chrome::SheetFilter::Unfiltered);
                 self.needs_full = true;
+            }
+            // The views of a sheet: the header strips of the active sheet
+            // take the grey ground while this reader has a view open
+            // (`TRAME-UI-245`). The relay hands the same event to the bar.
+            TrameEvent::FilterViews {
+                sheet_id,
+                active,
+                temporary,
+                ..
+            } => {
+                if sheet_id == self.state.active_sheet {
+                    self.state.view_open = if active.is_some() || temporary.is_some() {
+                        crate::ui::data_tools::ViewOpen::Open
+                    } else {
+                        crate::ui::data_tools::ViewOpen::Closed
+                    };
+                    self.needs_full = true;
+                }
             }
             // Find & Replace (`trame-find-replace`): highlight the match set and jump the
             // active cell onto the focused match. That reuses the navigation path, so an
@@ -205,12 +227,29 @@ impl TrameView {
                     self.fit_to_window(used);
                 }
             }
+            // The threads of the active sheet: the grid marks the cells that
+            // hold an open one (`TRAME-UI-221`). The relay hands the same event
+            // to the panel.
+            TrameEvent::SheetComments(threads) => {
+                self.state.on_sheet_comments(&threads);
+                self.needs_full = true;
+            }
             // Chrome-only variants: surfaced as toasts / toolbar state / undo-redo
             // enablement by the switchboard (`ambre-app`). No canvas state
             // changes -- the cache is refreshed by the DataReset that accompanies
             // any of these that mutate content.
-            TrameEvent::StyleApplied { .. }
-            | TrameEvent::MergeRejected { .. }
+            // Whether the active cell draws the arrow of a list (`TRAME-UI-246`).
+            // The relay hands the same events to the toolbar and the panel.
+            TrameEvent::StyleApplied { list, .. }
+            | TrameEvent::DataRules {
+                list_arrow: list, ..
+            } => {
+                if self.state.list_arrow != list {
+                    self.state.list_arrow = list;
+                    self.needs_full = true;
+                }
+            }
+            TrameEvent::MergeRejected { .. }
             | TrameEvent::MergeConflictDetected { .. }
             | TrameEvent::UndoState { .. }
             | TrameEvent::LocaleState { .. }
@@ -221,6 +260,7 @@ impl TrameView {
             | TrameEvent::ReplaceDone { .. }
             | TrameEvent::PasteRejected
             | TrameEvent::FilterViewSaved { .. }
+            | TrameEvent::CellList { .. }
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }
             | TrameEvent::ProtectionDenied { .. }

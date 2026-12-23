@@ -6,6 +6,7 @@
 // module through the `use super::*` glob.
 
 use super::*;
+use crate::logic::formula::vm::FilteredRows;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos, Span};
 
@@ -40,6 +41,9 @@ impl TrameState {
                 refusal: crate::message::TrameRefusal::NothingToFilter,
             }]);
         };
+        // A shared filter the user applies leaves their view first.
+        let sheet = self.active_sheet.clone();
+        self.filter_views.leave(&sheet);
         // The sort keys read from the formula cache; make sure it is current.
         let indices = self.engine_indices();
         self.engine.compute_all_dirty(&indices);
@@ -166,6 +170,8 @@ impl TrameState {
         if *sheet_id != self.active_sheet {
             return TrameOutcome::display_only(vec![]);
         }
+        // A clear the user asks for in their view leaves the view first.
+        let left_view = self.filter_views.leave(sheet_id);
         let hidden = self
             .doc
             .get_map(SheetContainer::of(SheetRoot::FilterHidden, &self.active_sheet).as_str());
@@ -175,7 +181,14 @@ impl TrameState {
         let has_hidden = matches!(hidden.get_value(), LoroValue::Map(ref m) if !m.is_empty());
         let has_def = matches!(filters.get_value(), LoroValue::Map(ref m) if !m.is_empty());
         if !has_hidden && !has_def {
-            return TrameOutcome::display_only(vec![]);
+            if !left_view {
+                return TrameOutcome::display_only(vec![]);
+            }
+            self.rebuild_filter();
+            return TrameOutcome::display_only(vec![
+                TrameEvent::FilterCleared,
+                TrameEvent::DataReset,
+            ]);
         }
         clear_loro_map(&hidden);
         clear_loro_map(&filters);
@@ -198,6 +211,8 @@ impl TrameState {
     /// [`flush_delta`]: Self::flush_delta
     pub(super) fn recompute_active_filter(&mut self) {
         let Some((col_uid, kind)) = self.stored_filter() else {
+            // A personal view is tested again on each edit (`TRAME-FEAT-088`).
+            self.overlay_filter_view();
             return;
         };
         if self.index.col_pos(&col_uid).is_none() {
@@ -334,5 +349,42 @@ impl TrameState {
                 self.hidden_rows.insert(pos);
             }
         }
+        self.sync_engine_filter();
+        // An active personal view replaces the shared rows in what this user
+        // sees, and the engine keeps the shared marks (`TRAME-FEAT-087`).
+        self.overlay_filter_view();
+    }
+
+    /// Hand the formula engine the rows the shared filter hides on every
+    /// sheet, for the totals that skip them (`TRAME-061`). The marks are
+    /// document state, so every peer reads the same total (`TRAME-360`).
+    /// The sheet indices are built only when the marks changed, so a rebuild
+    /// with no filter anywhere costs one read per sheet.
+    pub(super) fn sync_engine_filter(&mut self) {
+        let rows: FilteredRows = self
+            .sheets_by_idx
+            .iter()
+            .enumerate()
+            .filter_map(|(idx, sheet)| {
+                let LoroValue::Map(entries) = self
+                    .doc
+                    .get_map(SheetContainer::of(SheetRoot::FilterHidden, sheet).as_str())
+                    .get_value()
+                else {
+                    return None;
+                };
+                let hidden: HashSet<Uid> = entries
+                    .iter()
+                    .filter(|(_, value)| matches!(value, LoroValue::Bool(true)))
+                    .filter_map(|(key, _)| Uid::parse(key))
+                    .collect();
+                (!hidden.is_empty()).then(|| (Pos::<EngineSheet>::from_usize(idx), hidden))
+            })
+            .collect();
+        if rows == *self.engine.filtered_rows() {
+            return;
+        }
+        let indices = self.engine_indices();
+        self.engine.set_filtered_rows(rows, &indices);
     }
 }

@@ -434,6 +434,10 @@ palette. It opens the full Page view: Page and Default styles, both open.
 | Merge, unmerge | Actions (range) | Actions | medium | medium | K, B, M | range | 4, minus 3 | Cell, after the alignment |
 | Insert or delete rows and columns | Rows and columns (range) | yes | high | medium | M, header menu | cell, range | 6, minus 2 | folded |
 | Sort, filter | Sort and filter (range) | yes | medium | medium | B, M | cell, range | 4, minus 2 | folded |
+| Filter views | absent | one line each | low | medium | palette | always | 2 | Sort and filter, under its commands |
+| Data validation | absent | yes | low | high | M | over a rule | 3, minus 1 | its own section, over a rule or once opened |
+| Conditional formatting | absent | one line each | medium | high | M | over a format | 5, minus 1 | its own section, over a format or once opened |
+| Comments | absent | yes | medium | medium | M | over a thread | 4, minus 1 | its own section, over a thread or once opened |
 | Sheet name | Sheet (cell) | yes | low | low | double click on the tab | always | 1 | Sheet, folded |
 | Freeze rows, columns | Freeze (cell) | yes | low | medium | M | always | 2 | Sheet, folded |
 | Paper, orientation, margins | Print, folded | absent | low | medium | none | always | 2 | Print, folded |
@@ -447,7 +451,11 @@ sheet (estimate). `TRAME-097` already requires the panel to report the style of 
 | Number | open | the Excel dialog opens on Number, and the Numbers Cell tab holds the data format. Only a spreadsheet has the property |
 | Cell | open | font, style, fill, borders, alignment, vertical and wrap, then Merge. Excel files Merge Cells under the alignment, beside Wrap Text |
 | Rows and columns | folded | frequent, but the context menu and the header menu reach every entry |
-| Sort and filter | folded | the context bar and the context menu reach sort and filter. Excel keeps them at the far end of the Home tab |
+| Sort and filter | folded | the context bar and the context menu reach sort and filter. Excel keeps them at the far end of the Home tab. The filter views join it, one line each, as Google Sheets lists them under its filter |
+| Data validation | open, shown over a rule | Google Sheets and Excel open validation from a menu, over the selection. A section that shows an empty form over every cell costs a scroll for a rare edit |
+| Conditional formatting | open, shown over a format | the same, and Google Sheets lists one line per rule. The scope switches to the whole sheet |
+| Comments | open, shown over a thread | a thread belongs to its cell, as the margin of Google Sheets shows. Comment of the cell menu opens the section empty |
+| The "+" row | a row with no head, before Sheet | opens each of the three sections hidden. The cell menu reaches the same three |
 | Sheet | folded | name and freeze score 1 and 2. The tab renames the sheet, and Excel and Numbers keep the name on the tab |
 | Print | folded | rare; keeps `CHROME-225` |
 

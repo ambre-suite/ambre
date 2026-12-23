@@ -30,6 +30,10 @@ use super::presence::{PeerCursors, PresenceSender};
 use super::present::Transition;
 use super::reactions;
 use super::render::{self, Marks, Scene};
+use super::show::{Laser, ShowAction, Swipe};
+use super::stage::{
+    Glide, Stage, grid_cells, grid_hit, paint_grid, paint_laser_dot, paint_stage, stage_window,
+};
 use super::tool::{
     GestureCursor, Preview, Tool, ToolMachine, ToolOutcome, resolve_group_target,
     world_rect_to_screen,
@@ -74,7 +78,7 @@ use ambre_core::{Instant, PageLoad};
 // are leptos signals, so the handles and their access traits are wasm-only.
 use ambre_bus::PasteSource;
 #[cfg(target_arch = "wasm32")]
-use leptos::prelude::{GetUntracked, RwSignal, Set};
+use leptos::prelude::{GetUntracked, RwSignal, Set, Update};
 pub use state::ToileView;
 #[cfg(target_arch = "wasm32")]
 pub use wiring::ToileSignals;
@@ -102,6 +106,8 @@ mod input;
 mod intake;
 /// The keyboard input.
 mod keys;
+/// The creation in flight, held on screen and ahead of the input until it lands.
+mod landing;
 /// The bridges to the comments panel and the deck panel.
 mod panels;
 /// The fields of `ToileView`.

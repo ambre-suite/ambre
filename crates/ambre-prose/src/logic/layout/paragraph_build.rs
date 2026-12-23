@@ -3,6 +3,7 @@
 //! the width. A justified paragraph is broken as Word breaks it
 //! (`PROSE-FEAT-371`).
 
+use crate::logic::layout::drop_cap::CapRoom;
 use crate::logic::layout::measure::{EffectiveStyle, MarkedSpan, drawn_text};
 use crate::logic::layout::tabs;
 use crate::message::Align;
@@ -85,7 +86,7 @@ fn build_once(
     };
     let tight = word_lines(
         &natural,
-        width,
+        (width, style.beside_cap),
         style.indent_first,
         style.font_size * WORD_SLACK,
     );
@@ -160,7 +161,7 @@ struct Piece {
 /// comes back with what its spaces give back.
 fn word_lines(
     natural: &Layout<ParleyBrush>,
-    width: Px<Doc>,
+    (width, beside): (Px<Doc>, Option<CapRoom>),
     indent_first: Px<Doc>,
     slack: Px<Doc>,
 ) -> Vec<Tightened> {
@@ -189,10 +190,14 @@ fn word_lines(
     pieces.sort_by_key(|(start, _)| *start);
     let mut out = Vec::new();
     let mut at = 0;
-    let mut first = true;
+    let mut line = 0_usize;
     while at < pieces.len() {
-        let room = if first { width - indent_first } else { width };
-        first = false;
+        let room = if line == 0 {
+            width - indent_first
+        } else {
+            width
+        } - beside.map_or(Px::<Doc>::ZERO, |room| room.inset_of(line));
+        line += 1;
         let line_start = pieces
             .get(at)
             .map_or(Pos::<Byte>::ZERO, |(start, _)| *start);
@@ -265,7 +270,6 @@ fn word_lines(
             at = next;
             if hard {
                 at += 1;
-                first = false;
                 break;
             }
             if at >= pieces.len() {
@@ -419,7 +423,10 @@ fn build_pass(
     if width.is_some() && style.indent_first < Px::<Doc>::ZERO {
         layout.set_text_indent(style.indent_first.get(), parley::IndentOptions::default());
     }
-    layout.break_all_lines(width.map(Px::<Doc>::get));
+    match (width, style.beside_cap) {
+        (Some(width), Some(room)) => super::drop_cap::break_beside(&mut layout, width, room),
+        _ => layout.break_all_lines(width.map(Px::<Doc>::get)),
+    }
     layout
 }
 

@@ -12,12 +12,11 @@
 use ambre_core::hash::HashSet;
 use ambre_core::index::{Len, Pos};
 
+use ambre_core::Char;
 use ambre_core::crdt::CrdtName as _;
 use ambre_core::id::{Element, Frame, Id, User};
-use ambre_core::{Char, char_len};
-use loro::{LoroDoc, LoroMovableList, LoroText, LoroValue};
+use loro::{LoroMovableList, LoroValue};
 
-#[cfg(feature = "pdf")]
 use kurbo::Rect;
 
 #[cfg(feature = "pdf")]
@@ -34,7 +33,11 @@ use crate::logic::text_merge::{Merge, merge_edits};
 
 use super::codec::has_type;
 use super::codec::str_of;
-use super::names::{ConfigKey, ElementKey, Fields, Root, config};
+use super::names::{ConfigKey, ElementKey, Root, config};
+pub(super) use super::presentation_parts::seed_presentation_config;
+use super::presentation_parts::{
+    notes_text_or_seed, silent_presence_frame, slide_order_of, splice,
+};
 use super::{ToileState, write_edits};
 use ambre_core::{FracMs, TimeSpan};
 
@@ -110,7 +113,19 @@ impl ToileState {
             .filter(|frame| !deck.contains(frame))
             .map(|frame| self.deck_frame(&frame))
             .collect();
-        ToileOutcome::display_only(vec![ToileEvent::DeckData(DeckView { slides, off_deck })])
+        let show = if slides.is_empty() {
+            self.show_order()
+                .iter()
+                .map(|f| self.deck_frame(f))
+                .collect()
+        } else {
+            slides.clone()
+        };
+        ToileOutcome::display_only(vec![ToileEvent::DeckData(Box::new(DeckView {
+            slides,
+            off_deck,
+            show,
+        }))])
     }
 
     /// Whether `id` still names a frame on the board.
@@ -192,25 +207,72 @@ impl ToileState {
             display.push(ToileEvent::FollowingChanged(None));
         }
         let change = self.slide_change(Some(old), self.playback.active);
-        display.push(ToileEvent::SlideChanged(change));
+        display.push(ToileEvent::SlideChanged(Box::new(change)));
         ToileOutcome::display_and_ephemeral(display, self.slide_broadcast_sample())
     }
 
     /// Enter presentation (focus) mode, resetting to the first slide.
     /// Local only. Broadcasts slide 0 when already broadcasting.
+    ///
+    /// A board with no frame has nothing to show, and the entry is refused
+    /// (`TOILE-FEAT-118`). The show is live from its first slide: entering
+    /// starts the broadcast, which the Live switch stops (`TOILE-FEAT-119`).
+    /// A show the Present menu set private before it starts with none
+    /// (`TOILE-UI-494`).
     pub(super) fn enter_present(&mut self, focus: PresentFocus) -> ToileOutcome {
+        self.enter_present_on(focus, Pos::<Slide>::ZERO)
+    }
+
+    /// Enter the show on the slide of the frame `frame` names, or on the
+    /// first slide when it names no frame of the show (`TOILE-UI-468`).
+    pub(super) fn enter_present_at(&mut self, frame: &Id<Element>) -> ToileOutcome {
+        let start = self
+            .frame(frame)
+            .and_then(|f| self.show_order().iter().position(|s| *s == f))
+            .map_or(Pos::<Slide>::ZERO, Pos::<Slide>::from_usize);
+        self.enter_present_on(PresentFocus::Focus, start)
+    }
+
+    /// Enter the show on `start`, a slide inside the deck.
+    fn enter_present_on(&mut self, focus: PresentFocus, start: Pos<Slide>) -> ToileOutcome {
+        if self.slide_len().is_zero() {
+            return ToileOutcome::display_only(vec![ToileEvent::Error(
+                ToileError::NoFrameToPresent,
+            )]);
+        }
+        let was = self.broadcasting;
+        self.broadcasting = self.live_start;
         self.present = PresentMode::Presenting;
         self.playback.focus = focus;
-        self.playback.active = Pos::<Slide>::ZERO;
-        // No source frame on entry: `from` is empty so slide 0's content fades in.
-        let change = self.slide_change(None, Pos::<Slide>::ZERO);
-        ToileOutcome::display_and_ephemeral(
-            vec![
-                ToileEvent::PresentModeChanged(PresentMode::Presenting),
-                ToileEvent::SlideChanged(change),
-            ],
-            self.slide_broadcast_sample(),
-        )
+        let start = start.within(self.slide_len());
+        self.playback.active = start;
+        // No source frame on entry: `from` is empty so the slide fades in.
+        let change = self.slide_change(None, start);
+        let mut display = vec![
+            ToileEvent::PresentModeChanged(PresentMode::Presenting),
+            ToileEvent::SlideChanged(Box::new(change)),
+        ];
+        if was != self.broadcasting {
+            display.push(ToileEvent::PresentBroadcastChanged(self.broadcasting));
+        }
+        // A broadcast the private start ends says so on the wire, as the
+        // switch does (`TOILE-UI-315`).
+        let ephemeral = if self.broadcasting.is_on() {
+            self.slide_broadcast_sample()
+        } else if was.is_on() {
+            silent_presence_frame()
+        } else {
+            None
+        };
+        ToileOutcome::display_and_ephemeral(display, ephemeral)
+    }
+
+    /// Choose whether the next show starts live (`TOILE-UI-494`). A choice
+    /// made before the show sends nothing. A show in progress keeps its own
+    /// broadcast, which the switch of the control bar drives.
+    pub(super) fn set_live_start(&mut self, live: Broadcast) -> ToileOutcome {
+        self.live_start = live;
+        ToileOutcome::display_only(vec![ToileEvent::LiveStartChanged(live)])
     }
 
     /// Postcard-encode a presence sample carrying the current active slide
@@ -268,15 +330,28 @@ impl ToileState {
     pub(super) fn follow_presenter(&mut self, who: Option<Id<User>>) -> ToileOutcome {
         self.following = who;
         let mut display = vec![ToileEvent::FollowingChanged(who)];
-        if let Some(u) = who
-            && let Some(idx) = self.peer_presence(&u).and_then(|p| p.present_slide)
-        {
+        // Follow from outside the show enters it, on the presenter's slide
+        // (`TOILE-UI-484`). The follower's own broadcast stays as it was: a
+        // follower is no presenter to follow.
+        let entering =
+            who.is_some() && !self.present.is_presenting() && !self.slide_len().is_zero();
+        if entering {
+            self.present = PresentMode::Presenting;
+            display.push(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+        }
+        if let Some(u) = who {
             let old = self.playback.active;
-            let clamped = idx.within(self.slide_len());
-            if clamped != old {
+            let target = self
+                .peer_presence(&u)
+                .and_then(|p| p.present_slide)
+                .unwrap_or(old);
+            let clamped = target.within(self.slide_len());
+            if entering || clamped != old {
                 self.playback.active = clamped;
-                let change = self.slide_change(Some(old), clamped);
-                display.push(ToileEvent::SlideChanged(change));
+                let from = (!entering).then_some(old);
+                display.push(ToileEvent::SlideChanged(Box::new(
+                    self.slide_change(from, clamped),
+                )));
             }
         }
         ToileOutcome::display_only(display)
@@ -292,7 +367,7 @@ impl ToileState {
         from_idx: Option<Pos<Slide>>,
         to_idx: Pos<Slide>,
     ) -> SlideChange {
-        let order = self.slide_order();
+        let order = self.show_order();
         let slide = |i: Pos<Slide>| i.to_index().and_then(|i| order.get(i));
         let snap = |i: Pos<Slide>| {
             slide(i)
@@ -312,6 +387,10 @@ impl ToileState {
                 .unwrap_or_default(),
             frame,
             transition: self.transition(),
+            deck: order
+                .iter()
+                .map(|f| self.element_rect(&f.clone().into()))
+                .collect(),
         }
     }
 
@@ -351,11 +430,16 @@ impl ToileState {
     }
 
     /// Leave presentation mode. Local only. Broadcasting is turned off on
-    /// exit (a viewer no longer presenting has no position to share); `following`
-    /// is independent of present mode and left untouched.
+    /// exit (a viewer no longer presenting has no position to share), and a
+    /// follow ends with the show.
     pub(super) fn exit_present(&mut self) -> ToileOutcome {
         self.present = PresentMode::Editing;
         let mut display = vec![ToileEvent::PresentModeChanged(PresentMode::Editing)];
+        // A follower who leaves the show stops following, or the next slide
+        // of the presenter would move a board being edited.
+        if self.following.take().is_some() {
+            display.push(ToileEvent::FollowingChanged(None));
+        }
         if !self.broadcasting.is_on() {
             return ToileOutcome::display_only(display);
         }
@@ -366,12 +450,33 @@ impl ToileState {
         ToileOutcome::display_and_ephemeral(display, silent_presence_frame())
     }
 
-    /// Number of slides in the shared deck (`0` if absent). Local read.
+    /// Number of slides the show plays (`0` on a board with no frame). Local
+    /// read.
     pub(super) fn slide_len(&self) -> Len<Slide> {
-        match self.order_list().get_deep_value() {
-            LoroValue::List(items) => Len::<Slide>::of(items.len()),
-            _ => Len::<Slide>::ZERO,
+        Len::<Slide>::of(self.show_order().len())
+    }
+
+    /// The deck a show plays: the written order when it names a slide, and
+    /// otherwise every frame of the board in reading order (`TOILE-FEAT-117`).
+    /// The reading order is derived on each read and never written, so
+    /// presenting an unordered board leaves no undo item.
+    pub(super) fn show_order(&self) -> Vec<Id<Frame>> {
+        let written = self.slide_order();
+        if !written.is_empty() {
+            return written;
         }
+        let mut frames: Vec<(Rect, Id<Frame>)> = self
+            .layer_order()
+            .iter()
+            .filter_map(|node| match node {
+                NodeId::Element(id) => Some((self.element_rect(id)?, self.frame(id)?)),
+                NodeId::Connector(_) => None,
+            })
+            .collect();
+        // Top to bottom by the top edge, then left to right: the order a page
+        // is read in. `total_cmp` keeps a stored NaN from breaking the sort.
+        frames.sort_by(|(a, _), (b, _)| a.y0.total_cmp(&b.y0).then(a.x0.total_cmp(&b.x0)));
+        frames.into_iter().map(|(_, frame)| frame).collect()
     }
 
     /// Current playback state: the mode, then the slide and the focus.
@@ -448,6 +553,17 @@ impl ToileState {
         }
         self.doc.commit();
         self.emit_with_update(Vec::new())
+    }
+
+    /// Watch the notes of the frame `id` names, and answer with them
+    /// (`TOILE-UI-491`). An id that names no frame, or `None`, watches nothing.
+    pub(super) fn watch_notes(&mut self, id: Option<&Id<Element>>) -> ToileOutcome {
+        self.watched_notes = id.and_then(|id| self.frame(id));
+        let told = self.watched_notes.clone().map(|frame| {
+            let notes = self.notes(&frame).unwrap_or_default();
+            ToileEvent::NotesChanged { frame, notes }
+        });
+        ToileOutcome::display_only(told.into_iter().collect())
     }
 
     /// The current speaker notes of `frame` as a plain string, `None` when the
@@ -583,49 +699,10 @@ impl ToileState {
         }
     }
 
-    /// The page a PNG export of `scope` rasterizes (`toile-import-export`).
-    /// It shows the whole board with a margin, unclipped. Or it shows one
-    /// frame clipped to its rect, as a page of the deck is (`TOILE-IO-030`).
-    /// Read-only, like
-    /// [`pdf_pages`](Self::pdf_pages).
-    ///
-    /// # Errors
-    ///
-    /// [`PngExportError::Empty`] for a board with no element, and
-    /// [`PngExportError::NoFrame`] for an id that names no frame.
-    ///
-    /// [`PngExportError::Empty`]: crate::logic::interop::PngExportError::Empty
-    /// [`PngExportError::NoFrame`]: crate::logic::interop::PngExportError::NoFrame
-    #[cfg(feature = "pdf")]
-    pub fn png_page(
-        &self,
-        scope: &crate::message::PngScope,
-    ) -> Result<crate::logic::interop::PngPage, crate::logic::interop::PngExportError> {
-        use crate::logic::interop::{PngExportError, board_region, png_page};
-        let (region, clip) = match scope {
-            crate::message::PngScope::Board => {
-                let content = self.content_bounds().ok_or(PngExportError::Empty)?;
-                (board_region(content), None)
-            }
-            crate::message::PngScope::Frame(id) => {
-                if !self.is_frame(id) {
-                    return Err(PngExportError::NoFrame);
-                }
-                let rect = self.element_rect(id).ok_or(PngExportError::NoFrame)?;
-                (rect, Some(rect))
-            }
-        };
-        let empty = match scope {
-            crate::message::PngScope::Board => PngExportError::Empty,
-            crate::message::PngScope::Frame(_) => PngExportError::NoFrame,
-        };
-        png_page(region, clip).ok_or(empty)
-    }
-
     /// The union AABB of every element's world bounds, or `None` if the board
     /// holds no element. Frames the empty-deck PDF fallback page.
     #[cfg(feature = "pdf")]
-    fn content_bounds(&self) -> Option<Rect> {
+    pub(super) fn content_bounds(&self) -> Option<Rect> {
         self.bounds.values().copied().reduce(|acc, r| acc.union(r))
     }
 
@@ -693,82 +770,16 @@ impl ToileState {
     }
 }
 
-/// A presence sample carrying no slide: what a viewer sends when it stops
-/// broadcasting (`TOILE-UI-315`). The peers read the whole live set, so a
-/// sample naming no slide is what drops this viewer from the presenters.
-fn silent_presence_frame() -> Option<ambre_core::Payload<ambre_core::EphemeralBytes>> {
-    match postcard::to_allocvec(&PresencePayload::default()) {
-        Ok(bytes) => Some(ambre_core::Payload::<ambre_core::EphemeralBytes>::new(
-            bytes,
-        )),
-        Err(e) => {
-            tracing::warn!("Toile: the end-of-broadcast frame failed to encode: {e}");
-            None
-        }
-    }
-}
-
-/// Write the presentation defaults into the config root map (`TOILE-029`).
-///
-/// Called from board construction. The map is a root container, so this
-/// writes registers into a container every peer already addresses, never a
-/// container of its own.
-pub(super) fn seed_presentation_config(doc: &LoroDoc) {
-    let cfg = config(doc);
-    if cfg.get(ConfigKey::TransitionMs).is_none() {
-        let _ = cfg.insert(ConfigKey::TransitionMs, DEFAULT_TRANSITION.get());
-        let _ = cfg.insert(ConfigKey::Autoplay, false);
-        let _ = cfg.insert(ConfigKey::Loop, false);
-    }
-}
-
-/// `base` with `delta` applied, its offsets clamped to `base` the way the
-/// handler clamps them to the stored note.
-fn splice(base: &str, delta: &TextDelta) -> String {
-    let (at, del) = delta.clamped(char_len(base));
-    let mut out: String = base.chars().take(at.to_usize()).collect();
-    out.push_str(&delta.insert);
-    out.extend(base.chars().skip((at + del).to_usize()));
-    out
-}
-
-/// The frame's `notes` LoroText, seeding an empty one on first use. The
-/// `em` map is already known to be a frame (checked by the caller). `None`
-/// when the map holds no text and refuses a new one, and the edit is dropped.
-fn notes_text_or_seed(em: &Fields<ElementKey>) -> Option<LoroText> {
-    if let Some(text) = em
-        .get(ElementKey::Notes)
-        .and_then(|v| v.into_container().ok())
-        .and_then(|c| c.into_text().ok())
-    {
-        return Some(text);
-    }
-    em.insert_container(ElementKey::Notes, LoroText::new()).ok()
-}
-
-/// Read the slide order's frame ids, in order.
 /// The camera that frames `rect` into a page of `page` size, padded like
 /// the live present glide so the slide never touches the page edge.
 #[cfg(feature = "pdf")]
-fn fit_page(rect: Rect, page: PageSize) -> ViewportTransform {
+pub(super) fn fit_page(rect: Rect, page: PageSize) -> ViewportTransform {
     let mut cam = ViewportTransform::new(ambre_draw::Size::new(
         f64::from(page.width.get()),
         f64::from(page.height.get()),
     ));
     cam.fit_bounds(rect, FIT_PAD);
     cam
-}
-
-fn slide_order_of(list: &LoroMovableList) -> Vec<Id<Frame>> {
-    let mut out = Vec::new();
-    if let LoroValue::List(items) = list.get_deep_value() {
-        for v in items.iter() {
-            if let LoroValue::String(s) = v {
-                out.push(Id::<Frame>::from_text(s.to_string()));
-            }
-        }
-    }
-    out
 }
 
 /// The unit tests of this module.

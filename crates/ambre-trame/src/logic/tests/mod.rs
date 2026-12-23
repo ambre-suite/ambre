@@ -33,8 +33,22 @@ mod group15;
 mod group16;
 /// The grouping of a number's whole part, and the decimal steps in General.
 mod group17;
+/// The data tools: totals of shown rows, validations, conditional formats.
+mod group18;
+/// The validation gate on every write path, the date and list-range rules.
+mod group19;
 /// The undo history and the structural edits it records.
 mod group2;
+/// The size a user types for the lines of the selection.
+mod group20;
+/// The filter views a user opens, saves and leaves.
+mod group21;
+/// The data rules of the selection, and the values of a list cell.
+mod group22;
+/// The saved filter views of the workbook, across members.
+mod group23;
+/// The validation form of the panel, and the undo of a rule change.
+mod group24;
 /// The merges, and two peers through the Sync test double.
 mod group3;
 /// The sort of a range or a sheet, by one key or several.

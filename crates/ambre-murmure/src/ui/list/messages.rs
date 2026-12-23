@@ -34,44 +34,34 @@ pub fn row_of(keys: &IdxVec<ListRow, RowKey>, key: RowKey) -> Option<Pos<ListRow
 pub const GROUP_SPAN: TimeSpan<Ms> = TimeSpan::<Ms>::new(5 * 60 * 1000);
 
 /// What a deleted message shows in place of its body (`MURMURE-185`).
-pub const DELETED: ambre_commands::TitleWords = ambre_commands::words!(
-    "This message was deleted.",
-    "Ce message a \u{e9}t\u{e9} supprim\u{e9}."
-);
+pub const DELETED: ambre_commands::TitleWords = ambre_commands::words!("This message was deleted.");
 
 /// What follows the body of an edited message (`MURMURE-186`).
-pub const EDITED: &str = "(edited)";
+pub const EDITED: ambre_commands::TitleWords = ambre_commands::words!("(edited)");
 
 /// What the line above the first unread message reads (`MURMURE-184`,
 /// `MURMURE-750`).
-pub const UNREAD_LINE: ambre_commands::TitleWords = ambre_commands::words!("New", "Nouveau");
+pub const UNREAD_LINE: ambre_commands::TitleWords = ambre_commands::words!("New");
 
 /// What the line under a reply also sent to the channel reads
 /// (`MURMURE-532`).
-pub const FROM_THREAD: ambre_commands::TitleWords =
-    ambre_commands::words!("Replied in a thread", "A r\u{e9}pondu dans un fil");
+pub const FROM_THREAD: ambre_commands::TitleWords = ambre_commands::words!("Replied in a thread");
 
 /// What the control of a list read higher up reads (`MURMURE-505`).
-pub const JUMP_TO_LATEST: ambre_commands::TitleWords =
-    ambre_commands::words!("Jump to latest", "Aller au plus r\u{e9}cent");
+pub const JUMP_TO_LATEST: ambre_commands::TitleWords = ambre_commands::words!("Jump to latest");
 
 /// What a screen reader hears when that control shows (`MURMURE-509`).
-pub const JUMP_HINT: ambre_commands::TitleWords = ambre_commands::words!(
-    "Newer messages below. Press End to jump to latest.",
-    "Messages plus r\u{e9}cents en dessous. Appuyez sur Fin pour aller au plus r\u{e9}cent."
-);
+pub const JUMP_HINT: ambre_commands::TitleWords =
+    ambre_commands::words!("Newer messages below. Press End to jump to latest.");
 
 /// The name a member shows before the view knows theirs.
-pub const UNKNOWN_MEMBER: ambre_commands::TitleWords =
-    ambre_commands::words!("A member", "Un membre");
+pub const UNKNOWN_MEMBER: ambre_commands::TitleWords = ambre_commands::words!("A member");
 
 /// What a call message says while its call runs, before who is in it.
-pub const CALL_LIVE: ambre_commands::TitleWords =
-    ambre_commands::words!("Call in progress", "Appel en cours");
+pub const CALL_LIVE: ambre_commands::TitleWords = ambre_commands::words!("Call in progress");
 
 /// What a call message says once its call ended (`MURMURE-592`).
-pub const CALL_ENDED: ambre_commands::TitleWords =
-    ambre_commands::words!("Call ended", "Appel termin\u{e9}");
+pub const CALL_ENDED: ambre_commands::TitleWords = ambre_commands::words!("Call ended");
 
 /// The messages of one channel or one thread, in the order the list shows
 /// them: oldest at the top (`MURMURE-182`).
@@ -110,23 +100,17 @@ pub struct Band {
 
 /// What a band names when the keys of its segment never reached this
 /// device (`MURMURE-218`).
-pub const BAND_KEYS: ambre_commands::TitleWords = ambre_commands::words!(
-    "the keys for these messages have not reached this device.",
-    "les cl\u{e9}s de ces messages ne sont pas encore arriv\u{e9}es sur cet appareil."
-);
+pub const BAND_KEYS: ambre_commands::TitleWords =
+    ambre_commands::words!("the keys for these messages have not reached this device.");
 
 /// What a band names when its segment opened under its key and failed
 /// its check (`MURMURE-220`).
-pub const BAND_DAMAGED: ambre_commands::TitleWords = ambre_commands::words!(
-    "these messages could not be verified.",
-    "ces messages n'ont pas pu \u{ea}tre v\u{e9}rifi\u{e9}s."
-);
+pub const BAND_DAMAGED: ambre_commands::TitleWords =
+    ambre_commands::words!("these messages could not be verified.");
 
 /// The remedy a band names for a cause that asking again may clear.
-pub const BAND_RETRY: ambre_commands::TitleWords = ambre_commands::words!(
-    "Click, tap or press Enter to try again.",
-    "Cliquez, touchez ou appuyez sur Entr\u{e9}e pour r\u{e9}essayer."
-);
+pub const BAND_RETRY: ambre_commands::TitleWords =
+    ambre_commands::words!("Click, tap or press Enter to try again.");
 
 impl Band {
     /// Whether asking again may clear its cause (`MURMURE-513`). A segment
@@ -330,6 +314,23 @@ fn grouped(previous: &MessageView, next: &MessageView) -> bool {
         && next.ts.since(previous.ts) <= GROUP_SPAN
 }
 
+/// The list a region shows: a channel, or the thread under one of its
+/// messages. Two threads of one channel are two lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ListOf {
+    Channel(Id<Channel>),
+    Thread(Id<Channel>, Id<Message>),
+}
+
+impl ListOf {
+    /// The channel the list belongs to.
+    pub fn channel(self) -> Id<Channel> {
+        match self {
+            Self::Channel(channel) | Self::Thread(channel, _) => channel,
+        }
+    }
+}
+
 /// The message lists of a page: each open channel, and each thread its view
 /// received.
 #[derive(Debug, Clone, Default)]
@@ -341,9 +342,11 @@ pub struct Conversations {
     channels: HashMap<Id<Channel>, MessageList>,
     /// Each thread by its channel and its root, with its document.
     threads: HashMap<(Id<Channel>, Id<Message>), (Id<Document>, MessageList)>,
-    /// The first unread message of each channel, as the Logic thread last
-    /// named it (`MURMURE-499`). Absent while its count is unknown.
-    first_unread: HashMap<Id<Channel>, Option<Id<Message>>>,
+    /// The first unread message of each channel and of each thread, as the
+    /// Logic thread last named it (`MURMURE-499`, `MURMURE-914`). A channel
+    /// is absent while its count is unknown, and a thread until its replies
+    /// come.
+    first_unread: HashMap<ListOf, Option<Id<Message>>>,
     /// The other members typing in each channel, in its composer or in a
     /// thread's by its root, as the Logic thread last named them. A place
     /// where nobody types is absent, and so is a channel with none.
@@ -390,12 +393,15 @@ impl Conversations {
                 root,
                 thread,
                 messages,
+                first_unread,
             } => {
                 let (_, list) = self
                     .threads
                     .entry((channel_id, root))
                     .or_insert_with(|| (thread, MessageList::default()));
                 list.absorb(Id::<id::Segment>::from_document(thread), messages);
+                self.first_unread
+                    .insert(ListOf::Thread(channel_id, root), first_unread);
                 true
             }
             MurmureEvent::Unreadable {
@@ -419,7 +425,9 @@ impl Conversations {
                 changed
             }
             MurmureEvent::FirstUnread { message } => {
-                self.first_unread.insert(channel_id, message) != Some(message)
+                self.first_unread
+                    .insert(ListOf::Channel(channel_id), message)
+                    != Some(message)
             }
             MurmureEvent::Watchers {
                 typing, in_threads, ..
@@ -441,7 +449,8 @@ impl Conversations {
             }
             MurmureEvent::Left => {
                 self.channels.remove(&channel_id);
-                self.first_unread.remove(&channel_id);
+                self.first_unread
+                    .retain(|list, _| list.channel() != channel_id);
                 self.typing.remove(&channel_id);
                 self.threads
                     .retain(|(channel, _), _| *channel != channel_id);
@@ -469,10 +478,11 @@ impl Conversations {
             .map(|&(document, _)| document)
     }
 
-    /// The first unread message of `channel`: `Some(None)` when all is
-    /// read, `None` while the Logic thread named none yet.
-    pub fn first_unread(&self, channel: Id<Channel>) -> Option<Option<Id<Message>>> {
-        self.first_unread.get(&channel).copied()
+    /// The first unread message of `list`, a channel or a thread:
+    /// `Some(None)` when all is read, `None` while the Logic thread named
+    /// none yet.
+    pub fn first_unread(&self, list: ListOf) -> Option<Option<Id<Message>>> {
+        self.first_unread.get(&list).copied()
     }
 
     /// The other members typing in `channel`, or in its thread under `root`
@@ -486,47 +496,39 @@ impl Conversations {
     }
 }
 
-/// The line above the first unread message, held while its channel stays
-/// on screen (`MURMURE-184`).
+/// The line above the first unread message, held while its channel or its
+/// thread stays on screen (`MURMURE-184`, `MURMURE-915`).
 ///
-/// The list marks the channel read as soon as it shows the latest message.
-/// So the line keeps what was unread when the channel came on screen.
+/// The list marks the channel read as soon as it shows the latest message,
+/// and a thread once its last reply shows. So the line keeps what was unread
+/// when the list came on screen.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct UnreadLine {
-    /// The channel on screen, and the message the line sits above once
-    /// known.
-    #[expect(
-        clippy::type_complexity,
-        reason = "each `Id<_>` names its kind, and no alias may hide it"
-    )]
-    held: Option<(Id<Channel>, Option<Option<Id<Message>>>)>,
+    /// The list on screen, and the message the line sits above once known.
+    held: Option<(ListOf, Option<Option<Id<Message>>>)>,
 }
 
 impl UnreadLine {
     /// The message the line sits above while `shown` is on screen. A new
-    /// channel starts over, and its first known value then holds.
-    pub fn above(
-        &mut self,
-        shown: Option<Id<Channel>>,
-        talks: &Conversations,
-    ) -> Option<Id<Message>> {
-        let Some(channel) = shown else {
+    /// list starts over, and its first known value then holds.
+    pub fn above(&mut self, shown: Option<ListOf>, talks: &Conversations) -> Option<Id<Message>> {
+        let Some(list) = shown else {
             self.held = None;
             return None;
         };
         let known = match self.held {
-            Some((held, Some(known))) if held == channel => Some(known),
-            _ => talks.first_unread(channel),
+            Some((held, Some(known))) if held == list => Some(known),
+            _ => talks.first_unread(list),
         };
-        self.held = Some((channel, known));
+        self.held = Some((list, known));
         known.flatten()
     }
 
-    /// The message the line sits above in `channel` at the last paint, with
-    /// no lookup. `None` off that channel, or with no line.
-    pub fn held(&self, channel: Id<Channel>) -> Option<Id<Message>> {
+    /// The message the line sits above in `list` at the last paint, with no
+    /// lookup. `None` off that list, or with no line.
+    pub fn held(&self, list: ListOf) -> Option<Id<Message>> {
         match self.held {
-            Some((held, Some(known))) if held == channel => known,
+            Some((held, Some(known))) if held == list => known,
             _ => None,
         }
     }

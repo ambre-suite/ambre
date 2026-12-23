@@ -5,7 +5,8 @@ use crate::message::{TrameCommand, TrameEvent};
 use crate::render::FormulaAction;
 use ambre_bus::{Feed, Port};
 use ambre_canvas::{
-    AnchorPublisher, BusyPublisher, FilterOpenPublisher, PerfPublisher, TextInput, ThemeControl,
+    AnchorPublisher, BusyPublisher, FilterOpenPublisher, ListOpenPublisher, PerfPublisher,
+    TextInput, ThemeControl,
 };
 #[cfg(target_arch = "wasm32")]
 use ambre_core::id::Id;
@@ -55,6 +56,9 @@ pub struct TrameSignals {
     /// What the shell's floating surfaces cover, as each one measures
     /// itself. A zoom to the selection reads it (`ZOOM-011`).
     pub cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// The address of a followed link, which the shell opens through the
+    /// host and clears (`TRAME-UI-217`).
+    pub followed: RwSignal<Option<ambre_core::LinkUrl>>,
 }
 
 /// The wiring of a sheet view: its channels to the Logic thread, its text
@@ -81,6 +85,8 @@ pub struct TrameWiring {
     pub busy_pub: BusyPublisher,
     /// The intent an in-canvas filter button raises.
     pub filter_open: FilterOpenPublisher,
+    /// The intent the arrow of a list cell raises.
+    pub list_open: ListOpenPublisher,
     /// The active theme.
     pub theme_ctl: ThemeControl,
     /// The clock the view reads time from: the page's on screen, a test's

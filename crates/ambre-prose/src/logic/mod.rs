@@ -25,8 +25,12 @@ mod derived;
 mod docfile;
 /// The persisted document: its containers, its keys, its schema, and the reads and pure rules over it.
 pub mod document;
+/// The drop cap command over a selection.
+mod drop_caps;
 /// The search session and its two replacements.
 mod find;
+/// The format source of the text at the caret, and the clear of a row.
+mod format_source;
 /// The import of an arbitrary form, as the fuzz target drives it.
 #[cfg(any(test, feature = "fuzz"))]
 pub mod fuzz;
@@ -67,12 +71,28 @@ mod sliced;
 mod spelling;
 /// The engine state: the document, its history and the caches beside it.
 mod state;
+/// What the style list reads of the sheet.
+mod style_list;
+/// The style commands: create, edit, update to match, rename and delete.
+mod styles;
 /// Track changes: the intercepted edits and the accept and reject commands.
 mod suggestions;
 /// The removal for good of a hidden block whose session has ended.
 mod sweep;
+/// The borders of a selection of cells, drawn with one pen.
+mod table_borders;
 /// The merged regions, the look and the steps of the cells of a table.
 mod table_cells;
+/// The formats and the sizes of a selection of cells.
+mod table_format;
+/// The width, the place and the header rows of a table.
+mod table_frame;
+/// The inserts and the deletes of lines, the delete of a table, the clear of cells.
+mod table_lines;
+/// The insert of a table the size picker hands.
+mod table_pick;
+/// A selection of cells, cut into the cells and the regions it holds.
+mod table_selection;
 /// The grid, its column widths and its merged regions.
 pub(crate) mod tables;
 /// Typing, deleting, the cross-paragraph join and the split.

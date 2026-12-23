@@ -29,9 +29,9 @@ fn vp_with(
     DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions,
         viewport: Viewport::default(),
         nodes,

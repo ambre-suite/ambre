@@ -90,6 +90,7 @@ fn page(number: u32, document: &mut WordDocument) {
     };
     document.body.push(Block::Table(Table {
         rules: ambre_docx::model::TableRules::Drawn,
+        place: ambre_docx::model::TablePlace::Left,
         columns: Vec::new(),
         rows: vec![
             TableRow {

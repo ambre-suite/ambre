@@ -19,6 +19,11 @@ ambre-core = { path = "../ambre-core" }
 # The model crosses into and out of the converter module as postcard bytes.
 serde      = { workspace = true }
 thiserror  = { workspace = true }
+# The letter of a drop cap is the first grapheme cluster of its text
+# (`features/ambre-spec-prose-drop-caps.md section 3`), which `char` alone
+# cannot answer. Already in the graph through `ambre-prose`, and budgeted in
+# `ambre-spec-budgets.md section 5`.
+unicode-segmentation = { workspace = true }
 
 # The package layer the three OOXML codecs share: the ZIP archive, the
 # content types, the relationships and the bounds of a hostile package.

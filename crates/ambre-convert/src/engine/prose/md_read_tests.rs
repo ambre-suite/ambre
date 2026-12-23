@@ -19,6 +19,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         styled: OwnStyle::Plain,
         runs,
         format: Default::default(),
+        drop_cap: None,
     }
 }
 
@@ -66,6 +67,7 @@ fn a_nested_list_nests_and_a_task_is_a_todo() {
         children,
         format: Default::default(),
         marker: Default::default(),
+        paragraph_style: None,
     };
     let decimal = IrListStyle::Ordered(IrOrderedStyle::Decimal);
     assert_eq!(

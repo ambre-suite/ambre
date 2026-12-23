@@ -57,6 +57,53 @@ impl LogicState {
         opened
     }
 
+    /// Hold the reader's personal dictionary, and hand it to every open
+    /// Prose document. The next spelling pass of each runs at once
+    /// (`SETTINGS-071`; the Prose spell-check spec, the personal dictionary).
+    pub(crate) fn adopt_dictionary(&mut self, dictionary: &ambre_client_core::PersonalDictionary) {
+        if self.personal_dictionary == *dictionary {
+            return;
+        }
+        self.personal_dictionary = dictionary.clone();
+        let prose: Vec<Id<Document>> = self
+            .docs
+            .iter_mut()
+            .filter(|(_, doc)| matches!(doc.state, DocState::Prose(_)))
+            .map(|(id, doc)| {
+                doc.state.set_personal_dictionary(dictionary);
+                *id
+            })
+            .collect();
+        for document_id in prose {
+            self.flush_prose_media(document_id);
+        }
+    }
+
+    /// Add the misspelled word at `range` of a Prose document to the
+    /// reader's personal dictionary. It is one change of the settings, and
+    /// nothing is written into the document (`SETTINGS-071`). A range that
+    /// names no misspelled word now adds nothing.
+    pub(crate) fn add_to_dictionary(
+        &mut self,
+        document_id: Id<Document>,
+        block_id: ambre_prose::message::BlockId,
+        range: ambre_core::index::Span<ambre_prose::message::DocChar>,
+    ) {
+        let Some(DocState::Prose(state)) = self.docs.get(&document_id).map(|d| &d.state) else {
+            return;
+        };
+        let Some(word) = state.misspelled_word(block_id, range) else {
+            return;
+        };
+        // The documents follow at once, before the settings document opens
+        // too, as the view shows a held change (`SETTINGS-063`).
+        let mut dictionary = self.personal_dictionary.clone();
+        if dictionary.insert(word.clone()).is_ok() {
+            self.change_setting(ambre_client_core::SettingChange::DictionaryAdd(word));
+            self.adopt_dictionary(&dictionary);
+        }
+    }
+
     /// Hold the reader's own locale and convention, and hand them to every
     /// open document, which repaints under them (`LOCALE-015`). Nothing is
     /// sent to Sync (`LOCALE-017`).
@@ -267,6 +314,7 @@ impl LogicState {
         state.load_faces(self.faces.faces());
         // The reader's convention, so the first viewport reads under it.
         state.set_reader_locale(&self.reader_locale);
+        state.set_personal_dictionary(&self.personal_dictionary);
         Some(state)
     }
 

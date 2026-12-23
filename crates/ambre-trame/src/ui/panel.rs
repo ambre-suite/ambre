@@ -14,9 +14,10 @@
 // chord and the palette reach it.
 // ============================================================================
 
-use ambre_commands::{Property, Reach};
+use ambre_commands::{Property, Reach, Reading, words};
 use ambre_core::Flag as _;
-use ambre_core::{Commands, PanelSections, Properties, StaticKey};
+use ambre_core::index::Pos;
+use ambre_core::{Commands, Doc, PanelSections, Properties, Px, StaticKey};
 
 use super::commands as cmd;
 
@@ -33,6 +34,9 @@ pub const CELL: StaticKey<PanelSections> = StaticKey::new("trame.cell");
 pub const ROWS_COLS: StaticKey<PanelSections> = StaticKey::new("trame.rows_cols");
 /// The sort and the filter of the selection.
 pub const SORT_FILTER: StaticKey<PanelSections> = StaticKey::new("trame.sort_filter");
+/// The comment threads of the active cell, and a field that comments on it
+/// (`TRAME-UI-222`).
+pub const COMMENTS: StaticKey<PanelSections> = StaticKey::new("trame.comments");
 
 /// The number format of a cell.
 pub const NUMBER_FORMAT: StaticKey<Properties> = StaticKey::new("trame.cell.number_format");
@@ -62,6 +66,8 @@ pub const WRAP: StaticKey<Properties> = StaticKey::new("trame.cell.wrap");
 pub const FROZEN_ROWS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_rows");
 /// The columns that stay in view.
 pub const FROZEN_COLS: StaticKey<Properties> = StaticKey::new("trame.sheet.frozen_cols");
+/// The link of a cell (`TRAME-UI-227`).
+pub const LINK: StaticKey<Properties> = StaticKey::new("trame.cell.link");
 /// The name of the active sheet.
 pub const SHEET_NAME: StaticKey<Properties> = StaticKey::new("trame.sheet.name");
 /// The paper a sheet prints on.
@@ -70,44 +76,95 @@ pub const PAPER: StaticKey<Properties> = StaticKey::new("trame.page.paper");
 pub const ORIENTATION: StaticKey<Properties> = StaticKey::new("trame.page.orientation");
 /// The margins a sheet prints with.
 pub const MARGINS: StaticKey<Properties> = StaticKey::new("trame.page.margins");
+/// One comment thread of the active cell: its reply, its state and its
+/// deletion (`TRAME-UI-222`).
+pub const COMMENT_THREAD: StaticKey<Properties> = StaticKey::new("trame.comment.thread");
+/// The width of the columns the selection spans, in pixels before the zoom.
+pub const COL_WIDTH: StaticKey<Properties> = StaticKey::new("trame.lines.col_width");
+/// The height of the rows the selection spans, in pixels before the zoom.
+pub const ROW_HEIGHT: StaticKey<Properties> = StaticKey::new("trame.lines.row_height");
+
+/// The validation of the selection: its kind and its values
+/// (`TRAME-UI-239`).
+pub const VALIDATION_RULE: StaticKey<Properties> = StaticKey::new("trame.data.validation_rule");
+/// What an invalid entry meets, and the message it shows.
+pub const VALIDATION_ON_INVALID: StaticKey<Properties> =
+    StaticKey::new("trame.data.validation_on_invalid");
+/// The conditional formats listed, one line each (`TRAME-UI-240`).
+pub const COND_FORMAT_RULES: StaticKey<Properties> = StaticKey::new("trame.data.cond_formats");
+/// A new conditional format: its condition, its values and its style.
+pub const COND_FORMAT_NEW: StaticKey<Properties> = StaticKey::new("trame.data.cond_format_new");
+/// The filter views of the sheet, one line each (`TRAME-UI-241`).
+pub const FILTER_VIEWS: StaticKey<Properties> = StaticKey::new("trame.data.filter_views");
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
-    ($($title_fn:ident: $id:expr, $label:literal, $fr:literal;)*) => {
+    ($($title_fn:ident: $id:expr, $title:expr;)*) => {
 
         /// Every property the sheet's panel edits, described once.
         pub const PROPERTIES: &[Property] = &[
-            $(Property { id: $id, title: ambre_commands::TitleWords { en: $label, fr: $fr }, icon: None },)*
+            $(Property { id: $id, title: $title, icon: None },)*
         ];
     };
 }
 
 properties! {
-    NUMBER_FORMAT: NUMBER_FORMAT, "Number format", "Format de nombre";
-    DECIMALS: DECIMALS, "Decimals", "D\u{e9}cimales";
-    FONT: FONT, "Font", "Police";
-    SIZE: SIZE, "Font size", "Taille de police";
-    TEXT_COLOUR: TEXT_COLOUR, "Text colour", "Couleur du texte";
-    FILL: FILL, "Fill colour", "Couleur de remplissage";
-    UNDERLINE: UNDERLINE, "Underline", "Soulign\u{e9}";
-    STRIKETHROUGH: STRIKETHROUGH, "Strikethrough", "Barr\u{e9}";
-    H_ALIGN: H_ALIGN, "Horizontal alignment", "Alignement horizontal";
-    V_ALIGN: V_ALIGN, "Vertical alignment", "Alignement vertical";
-    BORDERS: BORDERS, "Borders", "Bordures";
-    WRAP: WRAP, "Wrap text", "Renvoyer \u{e0} la ligne";
-    FROZEN_ROWS: FROZEN_ROWS, "Frozen rows", "Lignes fig\u{e9}es";
-    FROZEN_COLS: FROZEN_COLS, "Frozen columns", "Colonnes fig\u{e9}es";
-    SHEET_NAME: SHEET_NAME, "Sheet name", "Nom de la feuille";
-    PAPER: PAPER, "Paper", "Papier";
-    ORIENTATION: ORIENTATION, "Orientation", "Orientation";
-    MARGINS: MARGINS, "Margins", "Marges";
+    NUMBER_FORMAT: NUMBER_FORMAT, words!("Number format");
+    DECIMALS: DECIMALS, words!("Decimals");
+    FONT: FONT, words!("Font");
+    SIZE: SIZE, words!("Font size");
+    TEXT_COLOUR: TEXT_COLOUR, words!("Text colour");
+    FILL: FILL, words!("Fill colour");
+    UNDERLINE: UNDERLINE, words!("Underline");
+    STRIKETHROUGH: STRIKETHROUGH, words!("Strikethrough");
+    H_ALIGN: H_ALIGN, words!("Horizontal alignment");
+    V_ALIGN: V_ALIGN, words!("Vertical alignment");
+    BORDERS: BORDERS, words!("Borders");
+    WRAP: WRAP, words!("Wrap text");
+    LINK: LINK, words!("Link");
+    FROZEN_ROWS: FROZEN_ROWS, words!("Frozen rows");
+    FROZEN_COLS: FROZEN_COLS, words!("Frozen columns");
+    SHEET_NAME: SHEET_NAME, words!("Sheet name");
+    PAPER: PAPER, words!("Paper");
+    ORIENTATION: ORIENTATION, words!("Orientation");
+    MARGINS: MARGINS, words!("Margins");
+    COMMENT_THREAD: COMMENT_THREAD, words!("Comment thread");
+    COL_WIDTH: COL_WIDTH, words!("Column width");
+    ROW_HEIGHT: ROW_HEIGHT, words!("Row height");
+    VALIDATION_RULE: VALIDATION_RULE, words!("Validation rule");
+    VALIDATION_ON_INVALID: VALIDATION_ON_INVALID, words!("On an invalid entry");
+    COND_FORMAT_RULES: COND_FORMAT_RULES, words!("Conditional formats");
+    COND_FORMAT_NEW: COND_FORMAT_NEW, words!("New conditional format");
+    FILTER_VIEWS: FILTER_VIEWS, words!("Filter views");
 }
 
-/// The sections the panel shows over a lone cell and over a range, in order
-/// (`CHROME-436`). The panel has no actions section: the merge is the last
-/// row of the cell section (`CHROME-413`).
-pub const SECTIONS: [StaticKey<PanelSections>; 6] =
-    [NUMBER, CELL, ROWS_COLS, SORT_FILTER, SHEET, PRINT];
+/// The validation of the selection: its range, its kind and its behaviour.
+pub const VALIDATION: StaticKey<PanelSections> = StaticKey::new("trame.validation");
+/// The conditional formats of the selection, or of the sheet.
+pub const COND_FORMATS: StaticKey<PanelSections> = StaticKey::new("trame.cond_formats");
+
+/// The row before the sheet that opens the data sections and the comments
+/// the selection does not show (`TRAME-UI-234`). It has no head
+/// (`CHROME-654`).
+pub const ADD_ROW: StaticKey<PanelSections> = StaticKey::new("trame.add");
+
+/// Every section the panel may show over a lone cell and over a range, in
+/// order (`CHROME-436`). The panel has no actions section: the merge is the
+/// last row of the cell section (`CHROME-413`). The validation, the
+/// conditional formats and the comments show only over what they edit, or
+/// once opened (`crate::ui::data_tools::sections`). The "+" row that opens
+/// them sits before the sheet.
+pub const SECTIONS: [StaticKey<PanelSections>; 9] = [
+    NUMBER,
+    CELL,
+    ROWS_COLS,
+    SORT_FILTER,
+    VALIDATION,
+    COND_FORMATS,
+    COMMENTS,
+    SHEET,
+    PRINT,
+];
 
 /// The sections that start folded the first time they show. The number and
 /// the cell stay open, over a lone cell as over a range (`CHROME-225`,
@@ -168,12 +225,20 @@ impl ambre_core::Displayed for RangeLabel {}
 
 /// What the header of the panel names of the selection: its reference, and
 /// the number of cells it spans, which the subtitle counts.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PanelSelection {
     /// The reference, such as `B2:D5`, which the title shows (`CHROME-227`).
     pub reference: ambre_core::Validated<RangeLabel>,
     /// The cells the selection spans, its hidden rows included.
     pub cells: ambre_core::Count<ambre_core::Cells>,
+    /// The active cell, whose threads the comments section shows
+    /// (`TRAME-UI-222`).
+    pub active: crate::message::CellPos,
+    /// The width the columns of the selection read, before the zoom
+    /// (`CHROME-650`).
+    pub width: Reading<Px<Doc>>,
+    /// The height the rows of the selection read, before the zoom.
+    pub height: Reading<Px<Doc>>,
 }
 
 impl Default for PanelSelection {
@@ -181,8 +246,46 @@ impl Default for PanelSelection {
         Self {
             reference: ambre_core::Validated::new(""),
             cells: ambre_core::Count::new(1),
+            active: crate::message::CellPos::default(),
+            width: Reading::Uniform(crate::COL_WIDTH),
+            height: Reading::Uniform(crate::ROW_HEIGHT),
         }
     }
+}
+
+/// The size the lines of `spans` read: one size when every line holds it,
+/// else mixed. A line absent from `sizes` holds `default`. The walk is over
+/// the sizes set, never over the lines, so a whole band costs no more.
+#[must_use]
+pub fn size_reading<L: ambre_core::index::Axis>(
+    sizes: &ambre_core::hash::HashMap<Pos<L>, Px<Doc>>,
+    spans: &[(Pos<L>, Pos<L>)],
+    default: Px<Doc>,
+) -> Reading<Px<Doc>> {
+    let mut seen: Option<Px<Doc>> = None;
+    let mut agree = |size: Px<Doc>| match seen {
+        Some(s) => s == size,
+        None => {
+            seen = Some(size);
+            true
+        }
+    };
+    for &(first, last) in spans {
+        let mut set = 0_u64;
+        for (&line, &size) in sizes {
+            if line >= first && line <= last {
+                set += 1;
+                if !agree(size) {
+                    return Reading::Mixed;
+                }
+            }
+        }
+        let lines = u64::from(last.get().saturating_sub(first.get())) + 1;
+        if set < lines && !agree(default) {
+            return Reading::Mixed;
+        }
+    }
+    seen.map_or(Reading::Uniform(default), Reading::Uniform)
 }
 
 impl PanelSelection {
@@ -193,9 +296,9 @@ impl PanelSelection {
     pub fn title(&self) -> String {
         match SelectionShape::of(&self.reference) {
             SelectionShape::Cell => {
-                ambre_commands::trf!("Cell {}", "Cellule {}", self.reference.as_str())
+                ambre_commands::trf!("Cell {}", self.reference.as_str())
             }
-            SelectionShape::Range => ambre_commands::tr!("Cells", "Cellules").to_owned(),
+            SelectionShape::Range => ambre_commands::tr!("Cells").to_owned(),
         }
     }
 
@@ -206,11 +309,7 @@ impl PanelSelection {
     #[must_use]
     pub fn subtitle(&self, sheet: &str) -> String {
         match SelectionShape::of(&self.reference) {
-            SelectionShape::Cell => ambre_commands::trf!(
-                "sheet \u{201c}{}\u{201d}",
-                "feuille \u{ab}\u{a0}{}\u{a0}\u{bb}",
-                sheet
-            ),
+            SelectionShape::Cell => ambre_commands::trf!("sheet \u{201c}{}\u{201d}", sheet),
             SelectionShape::Range => {
                 let n = self.cells.get();
                 format!(
@@ -361,8 +460,8 @@ impl AxisGroup {
     #[must_use]
     pub fn caption(self) -> ambre_commands::TitleWords {
         match self.axis {
-            Axis::Row => ambre_commands::words!("Row", "Ligne"),
-            Axis::Column => ambre_commands::words!("Column", "Colonne"),
+            Axis::Row => ambre_commands::words!("Row"),
+            Axis::Column => ambre_commands::words!("Column"),
         }
     }
 }
@@ -373,14 +472,8 @@ pub const AXIS_GROUPS: [AxisGroup; 2] = [
     AxisGroup {
         axis: Axis::Row,
         inserts: [
-            (
-                cmd::INSERT_ROW_ABOVE,
-                ambre_commands::words!("Above", "Au-dessus"),
-            ),
-            (
-                cmd::INSERT_ROW_BELOW,
-                ambre_commands::words!("Below", "En dessous"),
-            ),
+            (cmd::INSERT_ROW_ABOVE, ambre_commands::words!("Above")),
+            (cmd::INSERT_ROW_BELOW, ambre_commands::words!("Below")),
         ],
         delete: cmd::DELETE_ROWS,
     },
@@ -389,11 +482,11 @@ pub const AXIS_GROUPS: [AxisGroup; 2] = [
         inserts: [
             (
                 cmd::INSERT_COL_LEFT,
-                ambre_commands::words!("Left", "\u{c0} gauche"),
+                ambre_commands::words!(ctxt = "side", "Left"),
             ),
             (
                 cmd::INSERT_COL_RIGHT,
-                ambre_commands::words!("Right", "\u{c0} droite"),
+                ambre_commands::words!(ctxt = "side", "Right"),
             ),
         ],
         delete: cmd::DELETE_COLS,
@@ -429,6 +522,10 @@ pub const RANGE_SORT_COMMANDS: [StaticKey<Commands>; 5] = [
     cmd::CLEAR_FILTER,
 ];
 
+/// The commands the comments section reaches: its field is where Comment
+/// lands (`TRAME-UI-225`).
+pub const COMMENT_COMMANDS: [StaticKey<Commands>; 1] = [cmd::COMMENT];
+
 /// The entries of the cell menu that the panel of a lone cell has no control
 /// for: the sorts of a range. The context menu and the palette reach them
 /// over a lone cell (`CHROME-209`).
@@ -450,22 +547,6 @@ pub const SORT_FILTER_COMMANDS: [StaticKey<Commands>; 7] = [
     cmd::FILTER_COLUMN,
     cmd::CLEAR_FILTER,
 ];
-
-/// The presets of the grid of borders, in order: all, inner, outer, clear,
-/// top, bottom, left and right (`CHROME-416`).
-pub const BORDER_GRID: [crate::message::BorderPreset; 8] = {
-    use crate::message::BorderPreset;
-    [
-        BorderPreset::All,
-        BorderPreset::Inner,
-        BorderPreset::Outline,
-        BorderPreset::None,
-        BorderPreset::Top,
-        BorderPreset::Bottom,
-        BorderPreset::Left,
-        BorderPreset::Right,
-    ]
-};
 
 /// The choices of the wrap list of the cell section, in order: overflow,
 /// wrap, then clip (`CHROME-399`, `CHROME-418`).
@@ -562,14 +643,35 @@ pub const BAR: [Reach; 6] = [
 /// (`TRAME-UI-093`), so it shows that side and never an empty row.
 #[must_use]
 pub fn shown_h_align(
-    align: crate::message::HAlign,
+    align: crate::message::CellHAlign,
     kind: crate::message::CellValueKind,
-) -> crate::message::HAlign {
-    use crate::message::{CellValueKind, HAlign};
+) -> crate::message::CellHAlign {
+    use crate::message::{CellHAlign, CellValueKind};
     match (align, kind) {
-        (HAlign::Auto, CellValueKind::Number) => HAlign::Right,
-        (HAlign::Auto, CellValueKind::Text) => HAlign::Left,
+        (CellHAlign::Auto, CellValueKind::Number) => CellHAlign::Right,
+        (CellHAlign::Auto, CellValueKind::Text) => CellHAlign::Left,
         (set, _) => set,
+    }
+}
+
+/// What the link field of the panel writes for the text typed in it
+/// (`TRAME-UI-227`). A blank field takes the link off. A web address, the one
+/// form the host opens, sets it. Any other text is refused, and the field
+/// keeps it with the reason.
+///
+/// # Errors
+///
+/// The reason the field shows for text that is no web address.
+pub fn link_entry(text: &str) -> Result<Option<ambre_core::LinkUrl>, &'static str> {
+    let text = text.trim();
+    if text.is_empty() {
+        Ok(None)
+    } else if ambre_core::link::is_web_address(text) {
+        Ok(Some(ambre_core::LinkUrl::from(text)))
+    } else {
+        Err(ambre_commands::tr!(
+            "Enter a web address that starts with https:// or http://"
+        ))
     }
 }
 

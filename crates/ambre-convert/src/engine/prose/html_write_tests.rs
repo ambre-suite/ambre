@@ -1,6 +1,6 @@
 use ambre_core::{FontFamily, FontSize, LinkUrl, Rgba};
 use ambre_prose_form::{
-    FormConstruct, FormOutcome, IrFootnote, IrLook, IrMeta, StoredLevel, TodoMark,
+    FormConstruct, FormOutcome, IrFootnote, IrLook, IrMeta, IrTableCell, StoredLevel, TodoMark,
 };
 use proptest::prelude::*;
 
@@ -15,6 +15,7 @@ fn para(runs: Vec<IrRun>) -> IrBlock {
         styled: OwnStyle::Plain,
         runs,
         format: Default::default(),
+        drop_cap: None,
     }
 }
 
@@ -199,6 +200,7 @@ proptest! {
                     children: Vec::new(),
                     format: Default::default(),
                     marker: Default::default(),
+                    paragraph_style: None,
                 },
                 IrBlock::CodeBlock { lang: None, text: code },
             ],
@@ -238,6 +240,7 @@ fn a_written_form_reads_back_as_itself() {
         children,
         format: Default::default(),
         marker: Default::default(),
+        paragraph_style: None,
     };
     let ir = ProseIr {
         blocks: vec![
@@ -277,4 +280,80 @@ fn a_written_form_reads_back_as_itself() {
     let (back, _) =
         super::super::html_doc::read(super::super::html_read::read_document(&html::read(&text)));
     assert_eq!(back.blocks, ir.blocks, "{text}");
+}
+
+/// `PROSE-IO-186`: a filled cell leaves HTML with its fill as the ground of
+/// the cell, and the report names no loss.
+#[test]
+fn a_filled_cell_leaves_html_with_its_fill() {
+    let cell = |fill| IrTableCell {
+        styled: OwnStyle::Plain,
+        fill,
+        border: None,
+        blocks: vec![para(vec![IrRun::plain("x")])],
+    };
+    let ir = ProseIr {
+        blocks: vec![IrBlock::Table {
+            columns: Vec::new(),
+            rules: ambre_prose_form::TableRules::Drawn,
+            place: ambre_prose_form::TablePlace::Left,
+            merged: Merging::Unmerged,
+            rows: vec![IrTableRow {
+                role: ambre_prose_form::RowRole::Body,
+                min_height: None,
+                cant_split: ambre_prose_form::RowSplit::Splits,
+                cells: vec![
+                    cell(Some(ambre_core::Rgb::from_bits(0x00ff_cc99))),
+                    cell(None),
+                ],
+            }],
+        }],
+        ..ProseIr::default()
+    };
+    let (text, report) = write(&ir);
+    let tds: Vec<String> = elements(&text)
+        .into_iter()
+        .filter(|e| e.starts_with("td"))
+        .collect();
+    assert!(
+        tds.contains(&"td@style=background-color:#ffcc99".to_owned()),
+        "{tds:?}"
+    );
+    assert_eq!(
+        report
+            .count(
+                FormConstruct::Feature(UnsupportedFeature::CellFormatting),
+                FormOutcome::Dropped
+            )
+            .get(),
+        0
+    );
+}
+
+/// `PROSE-STYLE-082`: HTML has no named style, so the style a list item
+/// names is reported as dropped.
+#[test]
+fn the_style_a_list_item_names_is_reported_as_dropped() {
+    let ir = ProseIr {
+        blocks: vec![IrBlock::ListItem {
+            style: IrListStyle::Bullet,
+            runs: vec![IrRun::plain("step")],
+            children: Vec::new(),
+            format: Default::default(),
+            marker: Default::default(),
+            paragraph_style: Some(ambre_core::Redacted::new("Steps".to_owned())),
+        }],
+        ..ProseIr::default()
+    };
+    let (text, report) = write(&ir);
+    assert!(text.contains("<li>step</li>"), "{text}");
+    assert_eq!(
+        report
+            .count(
+                FormConstruct::Feature(UnsupportedFeature::ParagraphFormatting),
+                FormOutcome::Dropped
+            )
+            .get(),
+        1
+    );
 }

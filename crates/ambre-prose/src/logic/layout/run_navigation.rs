@@ -13,6 +13,16 @@ impl ParleyRunData {
     /// run's top-left corner.
     #[must_use]
     pub fn offset_at(&self, at: Point<Px<Doc>>) -> Pos<RunChar> {
+        // A press on a drop cap sets the caret beside its letter
+        // (`PROSE-UI-445`).
+        if let Some(cap) = &self.cap
+            && at.x < cap.reach
+            && at.y < cap.bottom
+        {
+            let cursor =
+                Cursor::from_point(&cap.layout, (at.x - cap.x).get(), (at.y - cap.y).get());
+            return self.offset_of_byte(Pos::<Byte>::from_usize(cursor.index()));
+        }
         let index = self
             .lines
             .as_slice()
@@ -35,14 +45,27 @@ impl ParleyRunData {
     /// affinity names: the caret's box.
     #[must_use]
     pub fn caret_box_at(&self, offset: Pos<RunChar>, affinity: Affinity) -> BoundingBox {
+        let byte = self.byte_of(offset);
+        if let Some(cap) = self.cap.as_ref().filter(|cap| byte < cap.end) {
+            let cursor =
+                Cursor::from_byte_index(&cap.layout, byte.to_usize(), affinity.to_parley());
+            return cap.placed(cursor.geometry(&cap.layout, 1.0));
+        }
         let (index, cursor) = self.cursor(offset, affinity);
         let Some(segment) = self.segments.get(index) else {
             return BoundingBox::default();
         };
-        let caret = cursor.geometry(&segment.layout, 1.0);
-        let shift = self
-            .line_under(index, &caret)
-            .map_or(Px::<Doc>::ZERO, |line| line.shift);
+        let mut caret = cursor.geometry(&segment.layout, 1.0);
+        let line = self.line_under(index, &caret);
+        // Parley sets a line's start in its hit test and its selection, and
+        // leaves it out of the caret. A line beside a drop cap starts past
+        // the letter (`PROSE-FEAT-387`).
+        let start = line
+            .and_then(|at| segment.layout_line(at.local))
+            .map_or(0.0, |line| f64::from(line.metrics().inline_min_coord));
+        caret.x0 += start;
+        caret.x1 += start;
+        let shift = line.map_or(Px::<Doc>::ZERO, |line| line.shift);
         self.past_indent(shifted(caret, shift))
     }
 
@@ -72,6 +95,10 @@ impl ParleyRunData {
     /// The line a caret sits on, the first one being zero.
     #[must_use]
     pub fn line_of(&self, offset: Pos<RunChar>, affinity: Affinity) -> Pos<RunLine> {
+        // The letter of a drop cap stands on the first line (`PROSE-UI-447`).
+        if self.byte_of(offset) < self.letter_end() {
+            return Pos::<RunLine>::ZERO;
+        }
         let caret = self.caret_box_at(offset, affinity);
         let middle = Px::<Doc>::new(((caret.y0 + caret.y1) / 2.0) as f32);
         let under = self
@@ -126,10 +153,13 @@ impl ParleyRunData {
             LineEdge::Start => here.line_start(&segment.layout, false),
         };
         let focus = moved.focus();
-        (
-            self.offset_of_byte(segment.to_run(Pos::<LocalByte>::from_usize(focus.index()))),
-            Affinity::of(focus.affinity()),
-        )
+        let at = segment.to_run(Pos::<LocalByte>::from_usize(focus.index()));
+        // The first line of a paragraph with a drop cap starts before its
+        // letter (`PROSE-UI-447`).
+        if edge == LineEdge::Start && at == self.letter_end() {
+            return (Pos::<RunChar>::ZERO, Affinity::Downstream);
+        }
+        (self.offset_of_byte(at), Affinity::of(focus.affinity()))
     }
 
     /// The grapheme boundary before an offset, or `None` at the start.

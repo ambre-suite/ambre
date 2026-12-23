@@ -69,6 +69,9 @@ web-sys      = { workspace = true, features = [
     "WorkerGlobalScope", "Crypto", "SubtleCrypto", "CryptoKey", "AesKeyGenParams",
     "AesGcmParams", "IdbFactory", "IdbOpenDbRequest", "IdbRequest", "IdbDatabase",
     "IdbTransaction", "IdbTransactionMode", "IdbObjectStore", "DomStringList",
+    # The avatar picture the user chose (`avatar_picture.rs`): the browser decodes it, crops
+    # and scales it on a canvas off the page, and encodes it as JPEG (`PROFILE-012`).
+    "ImageBitmap", "OffscreenCanvas", "OffscreenCanvasRenderingContext2d", "ImageEncodeOptions",
 ] }
 futures-util = { workspace = true }
 

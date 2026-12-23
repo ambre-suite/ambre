@@ -44,7 +44,7 @@ pub struct HoveredSuggestion {
     pub rect: ScreenRect,
 }
 
-/// The corrections a spelling popover offers.
+/// The corrections the spelling group of the page menu offers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Offered {
     /// Asked of the Logic thread, not answered yet.
@@ -53,14 +53,24 @@ pub enum Offered {
     Ready(Vec<ambre_core::Validated<ambre_convert::spelling::SpellWord>>),
 }
 
-/// The spelling popover over one misspelled word (`PROSE-UI-248`).
-#[derive(Clone, Debug, PartialEq)]
-pub struct SpellingPopover {
+/// The misspelled word the page menu acts on: the one under a secondary
+/// press, under the caret, or the one `F7` reached (`PROSE-UI-464`,
+/// `PROSE-UI-467`, `PROSE-UI-468`). It holds until the menu closes or a
+/// pick ends it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SpellingMenu {
     pub block_id: BlockId,
     pub range: Span<DocChar>,
-    /// The piece of the word the press landed on.
-    pub rect: ScreenRect,
     pub suggestions: Offered,
+}
+
+/// Which way `F7` looks for the next misspelled word (`PROSE-UI-468`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpellingStep {
+    /// After the caret: `F7`.
+    Next,
+    /// Before the caret: `Shift+F7`.
+    Previous,
 }
 
 /// The chip a tap on a cross reference or a contents entry shows. Its one
@@ -120,17 +130,9 @@ pub enum AnnotationIntent {
     Reject {
         suggestion_id: Id<Suggestion>,
     },
-    /// Replace a misspelled word with the correction picked.
-    Correct {
-        block_id: BlockId,
-        range: Span<DocChar>,
-        replacement: ambre_core::Validated<ambre_convert::spelling::SpellWord>,
-    },
-    /// Stop underlining a misspelled word for the session.
-    Ignore {
-        block_id: BlockId,
-        range: Span<DocChar>,
-    },
+    /// A row of the spelling group of the page menu, for the word the menu
+    /// names (`PROSE-UI-466`).
+    Spelling(crate::ui::commands::SpellingPick),
     /// Follow the target of the Go chip a tap showed (`PROSE-UI-364`,
     /// `PROSE-UI-365`).
     Go,
@@ -167,21 +169,7 @@ impl std::fmt::Debug for AnnotationIntent {
                 .debug_struct("Reject")
                 .field("suggestion_id", suggestion_id)
                 .finish(),
-            Self::Correct {
-                block_id,
-                range,
-                replacement,
-            } => f
-                .debug_struct("Correct")
-                .field("block_id", block_id)
-                .field("range", range)
-                .field("replacement", replacement)
-                .finish(),
-            Self::Ignore { block_id, range } => f
-                .debug_struct("Ignore")
-                .field("block_id", block_id)
-                .field("range", range)
-                .finish(),
+            Self::Spelling(pick) => f.debug_tuple("Spelling").field(pick).finish(),
             Self::Go => f.write_str("Go"),
             Self::ToggleSuggesting => f.write_str("ToggleSuggesting"),
             Self::Comment { text } => f
@@ -211,20 +199,17 @@ impl LostReply {
         match self {
             Self::Deleted => {
                 ambre_commands::tr!(
-                    "A collaborator deleted the thread you were replying to. Your reply was not posted.",
-                    "Un collaborateur a supprim\u{e9} le fil auquel vous r\u{e9}pondiez. Votre r\u{e9}ponse n'a pas \u{e9}t\u{e9} publi\u{e9}e."
+                    "A collaborator deleted the thread you were replying to. Your reply was not posted."
                 )
             }
             Self::Resolved => {
                 ambre_commands::tr!(
-                    "A collaborator resolved the thread you were replying to. Your reply was not posted.",
-                    "Un collaborateur a r\u{e9}solu le fil auquel vous r\u{e9}pondiez. Votre r\u{e9}ponse n'a pas \u{e9}t\u{e9} publi\u{e9}e."
+                    "A collaborator resolved the thread you were replying to. Your reply was not posted."
                 )
             }
             Self::Orphaned => {
                 ambre_commands::tr!(
-                    "A collaborator deleted the text of the thread you were replying to. Your reply was not posted.",
-                    "Un collaborateur a supprim\u{e9} le texte du fil auquel vous r\u{e9}pondiez. Votre r\u{e9}ponse n'a pas \u{e9}t\u{e9} publi\u{e9}e."
+                    "A collaborator deleted the text of the thread you were replying to. Your reply was not posted."
                 )
             }
         }
@@ -440,23 +425,6 @@ impl ProseUiState {
         })
     }
 
-    /// A press at a canvas point: on a misspelled word it opens the spelling
-    /// popover and answers the command that asks for its corrections.
-    /// Anywhere else it closes the popover (`PROSE-UI-248`).
-    pub fn press_spelling(&mut self, at: Point<Px<View>>) -> Option<ProseCommand> {
-        let Some((block_id, range, rect)) = self.misspelling_at(at) else {
-            self.spelling = None;
-            return None;
-        };
-        self.spelling = Some(SpellingPopover {
-            block_id,
-            range,
-            rect,
-            suggestions: Offered::Waiting,
-        });
-        Some(ProseCommand::SuggestSpelling { block_id, range })
-    }
-
     /// The link drawn under a canvas point, if any: over its marked text
     /// alone (`PROSE-UI-153`).
     #[must_use]
@@ -662,21 +630,30 @@ impl ProseUiState {
                 self.hovered = None;
                 ProseCommand::RejectSuggestion { suggestion_id }
             }
-            AnnotationIntent::Correct {
-                block_id,
-                range,
-                replacement,
-            } => {
-                self.spelling = None;
-                ProseCommand::CorrectSpelling {
+            AnnotationIntent::Spelling(pick) => {
+                let SpellingMenu {
                     block_id,
                     range,
-                    replacement,
+                    suggestions,
+                } = self.spelling.take()?;
+                match pick {
+                    crate::ui::commands::SpellingPick::Suggestion(at) => {
+                        let Offered::Ready(found) = suggestions else {
+                            return None;
+                        };
+                        ProseCommand::CorrectSpelling {
+                            block_id,
+                            range,
+                            replacement: found.get(at.to_index()?)?.clone(),
+                        }
+                    }
+                    crate::ui::commands::SpellingPick::IgnoreAll => {
+                        ProseCommand::IgnoreSpelling { block_id, range }
+                    }
+                    crate::ui::commands::SpellingPick::AddToDictionary => {
+                        ProseCommand::AddToDictionary { block_id, range }
+                    }
                 }
-            }
-            AnnotationIntent::Ignore { block_id, range } => {
-                self.spelling = None;
-                ProseCommand::IgnoreSpelling { block_id, range }
             }
             // Following writes nothing: a reference asks the Logic thread
             // where its target is, and an entry moves the view alone
@@ -712,17 +689,11 @@ impl ProseUiState {
             })
             .filter_map(|thread| {
                 let block = thread.anchor_block?;
-                let index = self.flow_index(&tree_id(block))?;
-                let layout = self.shaped.block(index)?;
                 let caret = self
-                    .shaped
-                    .blocks
-                    .get(&layout.block_id)?
-                    .data()
+                    .run_of(block)?
                     .caret_box(thread.anchor_start.as_axis::<RunChar>());
                 let top = Px::<Doc>::new(caret.y0 as f32);
-                let (page, piece) = self.fragment_at(block, top)?;
-                let at = self.to_screen(block, page, piece, Point::new(Px::<Doc>::ZERO, top));
+                let at = self.run_to_screen(block, Point::new(Px::<Doc>::ZERO, top))?;
                 Some(ThreadAnchor {
                     comment_id: thread.comment_id,
                     y: at.y,

@@ -89,8 +89,11 @@ def scratch(tmp: str) -> Path:
         cb.PAGE,
         '<link data-trunk rel="rust" data-wasm-opt="0" />\n'
         '<link data-trunk rel="rust" href="../ambre-sync/Cargo.toml" data-type="worker"\n      data-loader-shim="true" />\n'
-        '<link data-trunk rel="rust" href="../ambre-call/Cargo.toml" data-type="worker"\n      data-loader-shim="true" />\n',
+        '<link data-trunk rel="rust" href="../ambre-call/Cargo.toml" data-type="worker"\n      data-loader-shim="true" />\n'
+        '<link data-trunk rel="copy-file" href="sw.js" />\n',
     )
+    write(root, cb.SERVICE_WORKER, SHIM)
+    write(root, cb.PUSH_PAGE, "fn o(o: &Init) { o.set_user_visible_only(true); }\n")
     write(
         root,
         "crates/ambre-app/src/platform/browser.rs",
@@ -103,6 +106,15 @@ def scratch(tmp: str) -> Path:
     return root
 
 
+# The service worker of the passing tree: a push raises a notification.
+SHIM = (
+    "// A comment may name fetch( and WebAssembly.\n"
+    'self.addEventListener("push", (event) => {\n'
+    '  event.waitUntil(self.registration.showNotification("Ambre"));\n'
+    "});\n"
+)
+
+
 class CrateBoundaries(unittest.TestCase):
     def run_checks(self, root: Path) -> list[str]:
         with Tree(root):
@@ -112,6 +124,7 @@ class CrateBoundaries(unittest.TestCase):
             cb.check_accessibility(errors)
             cb.check_composed_names(errors)
             cb.check_instances(errors)
+            cb.check_service_worker(errors)
             return errors
 
     def breach(self, rel: str, text: str) -> list[str]:
@@ -235,3 +248,40 @@ class CrateBoundaries(unittest.TestCase):
         for text in (page + '<link data-trunk rel="rust" href="../macro/Cargo.toml" />\n', two, '<link data-trunk rel="rust" />\n'):
             errors = self.breach(cb.PAGE, text)
             self.assertTrue(any("wasm artefacts" in e for e in errors), (text, errors))
+
+
+class ServiceWorker(CrateBoundaries):
+    """`ARCH-145`, `ARCH-146`: the page copies one shim that answers no fetch,
+    loads no code, holds no key and reads no data."""
+
+    def test_the_shim_passes(self):
+        self.assertEqual(self.breach(cb.SERVICE_WORKER, SHIM), [])
+
+    def test_a_fetch_a_wasm_a_key_or_a_payload_is_refused(self):
+        for line in (
+            'self.addEventListener("fetch", (e) => e.respondWith(r));',
+            "fetch('/api');",
+            'importScripts("ambre.js");',
+            "WebAssembly.instantiate(bytes);",
+            "crypto.subtle.importKey(k);",
+            "indexedDB.open('keys');",
+            "const text = event.data.text();",
+            'self.addEventListener("message", (e) => e);',
+        ):
+            errors = self.breach(cb.SERVICE_WORKER, SHIM + line + "\n")
+            self.assertTrue(any("service worker reaches" in e for e in errors), (line, errors))
+
+    def test_a_push_that_raises_nothing_is_refused(self):
+        """`PUSH-028`: no notification on a push, or a page that drops the visible-only rule."""
+        silent = 'self.addEventListener("push", (event) => {});\n// showNotification(\n'
+        self.assertTrue(any("raises no notification" in e for e in self.breach(cb.SERVICE_WORKER, silent)))
+        quiet = self.breach(cb.PUSH_PAGE, "fn o(o: &Init) { o.set_user_visible_only(false); }\n")
+        self.assertTrue(any("visible-only" in e for e in quiet), quiet)
+
+    def test_a_long_worker_or_a_second_one_or_no_copy_is_refused(self):
+        long = SHIM + "// a line\n" * cb.WORKER_LINES
+        self.assertTrue(any("lines, above" in e for e in self.breach(cb.SERVICE_WORKER, long)))
+        second = self.breach("crates/ambre-belt/src/proof/other.js", "navigator.serviceWorker.register(u);\n")
+        self.assertTrue(any("second script" in e for e in second), second)
+        page = '<link data-trunk rel="rust" />\n'
+        self.assertTrue(any("does not copy" in e for e in self.breach(cb.PAGE, page)))

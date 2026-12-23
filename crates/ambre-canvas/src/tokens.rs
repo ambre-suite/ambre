@@ -85,6 +85,7 @@ struct Tokens {
     chrome: ThemePair<ChromeColors>,
     effects: ThemePair<Effects>,
     photo: Photo,
+    show: Show,
     canvas: ThemePair<CanvasColors>,
     scale: Vec<(Validated<ScaleName>, Px<TokenCss>)>,
 }
@@ -379,6 +380,52 @@ impl Photo {
     }
 }
 
+/// Colours of a slide show, dark in both themes: the show fills the screen,
+/// so its ground is its own, not the theme's.
+#[derive(Deserialize)]
+struct Show {
+    bar: TokenColour,
+    bar_soft: TokenColour,
+    ground: TokenColour,
+    ink: TokenColour,
+    dim: TokenColour,
+    hover: TokenColour,
+    rule: TokenColour,
+    faint: TokenColour,
+    fainter: TokenColour,
+    on: TokenColour,
+    on_soft: TokenColour,
+    on_ink: TokenColour,
+    end: TokenColour,
+    paper: TokenColour,
+    paper_ink: TokenColour,
+    shadow: TokenColour,
+}
+
+impl Show {
+    /// The CSS variable name of each colour, in declaration order.
+    fn vars(&self) -> [(&'static str, TokenColour); 16] {
+        [
+            ("show-bar", self.bar),
+            ("show-bar-soft", self.bar_soft),
+            ("show-ground", self.ground),
+            ("show-ink", self.ink),
+            ("show-dim", self.dim),
+            ("show-hover", self.hover),
+            ("show-rule", self.rule),
+            ("show-faint", self.faint),
+            ("show-fainter", self.fainter),
+            ("show-on", self.on),
+            ("show-on-soft", self.on_soft),
+            ("show-on-ink", self.on_ink),
+            ("show-end", self.end),
+            ("show-paper", self.paper),
+            ("show-paper-ink", self.paper_ink),
+            ("show-shadow", self.shadow),
+        ]
+    }
+}
+
 #[derive(Deserialize)]
 struct CanvasColors {
     content_bg: OpaqueColour,
@@ -400,14 +447,17 @@ struct CanvasColors {
     ground: OpaqueColour,
     /// A dot of the board grid.
     grid_dot: OpaqueColour,
-    /// The colour a page casts its shadow in. The painter lays it at a
-    /// fraction of its strength, so the token itself stays opaque.
+    /// The colour a drawn surface casts its shadow in, such as the ground of
+    /// a chip over a video. A painter lays it at a fraction of its strength,
+    /// so the token itself stays opaque.
     shadow: OpaqueColour,
+    /// The line around a sheet of a page, where a page draws no shadow.
+    sheet_border: OpaqueColour,
 }
 
 impl CanvasColors {
     /// The `Palette` field name of each colour, in field order.
-    fn fields(&self) -> [(&'static str, OpaqueColour); 16] {
+    fn fields(&self) -> [(&'static str, OpaqueColour); 17] {
         [
             ("content_bg", self.content_bg),
             ("content_pending", self.content_pending),
@@ -425,6 +475,7 @@ impl CanvasColors {
             ("ground", self.ground),
             ("grid_dot", self.grid_dot),
             ("shadow", self.shadow),
+            ("sheet_border", self.sheet_border),
         ]
     }
 }
@@ -557,6 +608,9 @@ fn stylesheet(tokens: &Tokens) -> String {
         css.push_str(&format!("    --{var}: {value};\n"));
     }
     for (var, colour) in tokens.photo.vars() {
+        css.push_str(&format!("    --{var}: {colour};\n"));
+    }
+    for (var, colour) in tokens.show.vars() {
         css.push_str(&format!("    --{var}: {colour};\n"));
     }
     for (name, value) in &tokens.scale {

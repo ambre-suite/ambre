@@ -45,7 +45,7 @@ lint:
 lint-wasm:
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown --workspace --exclude ambre-server --exclude ambre-sfu --lib
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-trame -p ambre-toile --tests
-    RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys
+    RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys --test chrome_styles
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-sync --lib --tests
     # Each converter module as `scripts/converter_build.py` builds it: one
@@ -530,7 +530,7 @@ test-wasm:
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-chrome
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-toile
     # The Prose unit tests are host-only (proptest, shaped fixtures): the chrome tests alone.
-    {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys
+    {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys --test chrome_styles
     # The Murmure unit tests are host-only too: the chrome relay test alone,
     # and the smoke of the phone page (`ambre-spec-murmure-phone-measures.md`).
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay --test phone_bench
@@ -859,6 +859,14 @@ crate-boundaries:
 # and the cargo cache when it holds the tarball (`vendor/naga/PATCH.md`).
 vendor-naga:
     python3 scripts/vendor_naga.py
+
+# The catalogue of words (`SETTINGS-076`): no word of the interface carries its
+# French in the code, and `fr.po` holds no entry that no word reads. A word with
+# no French fails the build of `ambre-commands`, not this gate. After a merge of
+# a branch written before the catalogue, `python3 scripts/po_catalogue.py
+# --migrate` moves its French into `fr.po`.
+po-check:
+    python3 scripts/po_catalogue.py
 
 # The module layout (`ARCH-135`): each `lib.rs` and `mod.rs` a table of
 # contents, a purpose line on each `mod`, and a budget of lines per production

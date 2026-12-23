@@ -10,7 +10,7 @@ use ambre_docx::report::Outcome;
 
 use crate::OdtError;
 use crate::read::Pictures;
-use crate::read::state::{Family, InlineState, ListLevel, Reader, Scope};
+use crate::read::state::{DeclaredDropCap, Family, InlineState, ListLevel, Reader, Scope};
 use crate::read::values::decode_name;
 use crate::xml::{Element, Ns};
 
@@ -313,6 +313,8 @@ impl Reader {
             .iter()
             .find_map(|def| def.tabs.clone())
             .unwrap_or_default();
+        // The nearest style that declares a drop cap gives it.
+        let declared = chain.iter().find_map(|def| def.drop_cap.clone());
         let before = chain.iter().find_map(|def| def.break_before);
         let after = chain.iter().find_map(|def| def.break_after);
         // A paragraph's own automatic style is its direct format: its runs
@@ -323,6 +325,15 @@ impl Reader {
             .filter(|def| def.automatic)
             .map(|def| def.run.clone())
             .unwrap_or_default();
+        let drop_cap = match declared {
+            Some(DeclaredDropCap::Exact(cap)) => Some(cap),
+            Some(DeclaredDropCap::Held(cap)) => {
+                self.report
+                    .record(WordConstruct::DropCap, Outcome::Approximated);
+                Some(cap)
+            }
+            Some(DeclaredDropCap::Off) | None => None,
+        };
         let list = self.membership(scope, style);
         // The list level's indents stand under the paragraph's own.
         if let Some(membership) = &list
@@ -348,7 +359,9 @@ impl Reader {
         }
         Ok(Paragraph {
             role,
-            style: named.map(ambre_core::Redacted::new),
+            style: named
+                .map(|name| super::values::model_id(&name))
+                .map(ambre_core::Redacted::new),
             list,
             align,
             format,
@@ -357,6 +370,7 @@ impl Reader {
             mark: Default::default(),
             // A frame of OpenDocument is a `draw:frame`, never a paragraph.
             placement: ambre_docx::model::Placement::InFlow,
+            drop_cap,
         })
     }
 }

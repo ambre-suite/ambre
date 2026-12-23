@@ -1,8 +1,8 @@
 //! The crate boundaries, read with types. Each test plants a breach that a
 //! scan of the text lets through: an alias, a re-export or an item a macro
 //! writes. The driver refuses it (`ARCH-001`, `ARCH-005`, `ARCH-006`,
-//! `ARCH-011`, `ARCH-018`, `ARCH-121`, `BUS-021`, `BUS-032`, `CANVAS-028`, `CANVAS-031`,
-//! `CANVAS-090`, `SYNC-054`, `SYNC-060`, `UI-THREAD-064`).
+//! `ARCH-011`, `ARCH-018`, `ARCH-145`, `ARCH-121`, `BUS-021`, `BUS-032`, `CANVAS-028`, `CANVAS-031`,
+//! `CANVAS-090`, `SYNC-054`, `SYNC-060`, `UI-THREAD-052`, `UI-THREAD-064`).
 
 use crate::harness::{Build, Workspace, of};
 
@@ -20,6 +20,13 @@ const WEB_SYS: &str = "pub struct Window;\n\
         pub fn fetch_with_str(&self, _: &str) {}\n\
         pub fn device_pixel_ratio(&self) -> f64 { 1.0 }\n\
         pub fn local_storage(&self) -> Option<Storage> { None }\n\
+        pub fn open_with_url(&self, _: &str) {}\n\
+        pub fn location(&self) -> Location { Location }\n\
+    }\n\
+    pub struct Location;\n\
+    impl Location {\n\
+        pub fn set_href(&self, _: &str) {}\n\
+        pub fn hash(&self) -> String { String::new() }\n\
     }\n\
     pub struct Storage;\n\
     pub struct IdbFactory;\n\
@@ -27,7 +34,14 @@ const WEB_SYS: &str = "pub struct Window;\n\
     impl WebSocket { pub fn new(_: &str) -> Self { WebSocket } }\n\
     pub struct Worker;\n\
     impl Worker { pub fn new(_: &str) -> Self { Worker } }\n\
-    pub struct SharedWorker;\n";
+    pub struct SharedWorker;\n\
+    pub struct ServiceWorker;\n\
+    impl ServiceWorker { pub fn post_message(&self) {} }\n\
+    pub struct ServiceWorkerContainer;\n\
+    impl ServiceWorkerContainer {\n\
+        pub fn register(&self, _: &str) {}\n\
+        pub fn controller(&self) -> Option<ServiceWorker> { None }\n\
+    }\n";
 
 /// A foreign crate that re-exports browser types under names of its own, as
 /// a helper crate of the ecosystem does.
@@ -132,6 +146,61 @@ fn a_worker_spawned_through_an_alias_or_shared_through_a_re_export_is_refused() 
     );
 }
 
+// The push file registers the one service worker, and reaches neither the
+// worker it registered nor a shared one. Any other file that names the
+// container is refused (`ARCH-011`, `ARCH-145`).
+#[test]
+fn the_push_file_registers_the_service_worker_and_reaches_no_more() {
+    let ws = browser("service");
+    ws.file(
+        "crates/ambre-app/src/lib.rs",
+        "pub mod push;\n\
+         pub fn other(c: &web_sys::ServiceWorkerContainer) { c.register(\"/sw.js\"); }\n",
+    );
+    ws.file(
+        "crates/ambre-app/src/push.rs",
+        "pub fn register(c: &web_sys::ServiceWorkerContainer) { c.register(\"/sw.js\"); }\n\
+         pub fn talk(c: &web_sys::ServiceWorkerContainer) { let _ = c.controller(); }\n\
+         pub fn share(_: helpers::Shared) {}\n",
+    );
+    let app = ws.compile(
+        "ambre_app",
+        "ambre-app",
+        &["web_sys", "helpers"],
+        Build::Shipped,
+    );
+    let app = refused(&app);
+    assert!(
+        app.iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/lib.rs:2: a worker that two tabs")),
+        "{app:#?}"
+    );
+    let push: Vec<_> = app
+        .iter()
+        .filter(|l| l.starts_with("crates/ambre-app/src/push.rs"))
+        .collect();
+    assert!(
+        push.iter().all(|l| l.contains("beyond its registration")),
+        "{push:#?}"
+    );
+    assert!(
+        push.iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/push.rs:2:")),
+        "{push:#?}"
+    );
+    assert!(
+        push.iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/push.rs:3:")),
+        "{push:#?}"
+    );
+    assert!(
+        !push
+            .iter()
+            .any(|l| l.starts_with("crates/ambre-app/src/push.rs:1:")),
+        "{push:#?}"
+    );
+}
+
 // The worker reaches browser storage through a name a helper crate gives it
 // (`SYNC-054`, `SYNC-060`).
 #[test]
@@ -219,6 +288,48 @@ fn the_pdf_back_end_under_a_foreign_name_is_refused_outside_the_logic_thread() {
     assert!(
         toile[0].starts_with("crates/ambre-toile/src/lib.rs:2: the PDF back end"),
         "{toile:#?}"
+    );
+}
+
+// An application opens an address through an alias of the window. It also
+// sends the page to one through its location, and a read of the location
+// passes. In the launcher, the host's opener alone opens an address, and the
+// shell still sends the page to a document (`UI-THREAD-052`).
+#[test]
+fn an_address_opened_outside_the_host_opener_is_refused() {
+    let ws = browser("address");
+    ws.file(
+        "crates/ambre-trame/src/lib.rs",
+        "use web_sys::Window as Tab;\n\
+         pub fn open(w: &Tab) { w.open_with_url(\"https://a\"); }\n\
+         pub fn go(w: &web_sys::Window) { w.location().set_href(\"https://a\"); }\n\
+         pub fn read(w: &web_sys::Window) -> String { w.location().hash() }\n",
+    );
+    let trame = refused(&ws.compile("ambre_trame", "ambre-trame", &["web_sys"], Build::Shipped));
+    assert_eq!(trame.len(), 2, "{trame:#?}");
+    assert!(
+        trame[0].starts_with("crates/ambre-trame/src/lib.rs:2: a tab opened"),
+        "{trame:#?}"
+    );
+    assert!(
+        trame[1].starts_with("crates/ambre-trame/src/lib.rs:3: an application sends"),
+        "{trame:#?}"
+    );
+    let open = "pub fn open(w: &web_sys::Window) { w.open_with_url(\"https://a\"); }\n";
+    ws.file(
+        "crates/ambre-app/src/lib.rs",
+        &format!(
+            "pub mod host;\n{open}\
+             pub fn go(w: &web_sys::Window) {{ w.location().set_href(\"/t/1\"); }}\n"
+        ),
+    );
+    ws.file("crates/ambre-app/src/host/mod.rs", "pub mod links;\n");
+    ws.file("crates/ambre-app/src/host/links.rs", open);
+    let app = refused(&ws.compile("ambre_app", "ambre-app", &["web_sys"], Build::Shipped));
+    assert_eq!(app.len(), 1, "{app:#?}");
+    assert!(
+        app[0].starts_with("crates/ambre-app/src/lib.rs:2: a tab opened"),
+        "{app:#?}"
     );
 }
 

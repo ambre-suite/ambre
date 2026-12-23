@@ -83,6 +83,11 @@ spec:
             # starts only with a scrape token (`SRV-318`). No route of the web
             # server reaches them (`SRV-257`).
             {{- include "ambre.secretEnv" (dict "root" . "name" "METRICS_TOKEN" "key" "metrics-token") | nindent 12 }}
+            # The relay signs each push under the VAPID key. A Secret without
+            # the key runs the relay with push off (`PUSH-006`).
+            {{- include "ambre.secretEnv" (dict "root" . "name" "VAPID_PRIVATE_KEY" "key" "vapid-private-key" "optional" true) | nindent 12 }}
+            - name: VAPID_SUBJECT
+              value: {{ .Values.relay.pushSubject | default (printf "https://%s" $domain) | quote }}
             - name: CALL_SFU_URL
               value: {{ printf "wss://%s/sfu/call" $domain }}
             - name: CORS_ALLOWED_ORIGINS

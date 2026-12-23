@@ -22,13 +22,14 @@ use crate::ui::{Highlight, HighlightKind};
 fn palette() -> PagePalette {
     PagePalette {
         sheet: Color::from_rgba8(255, 255, 255, 255),
-        sheet_border: Color::from_rgba8(200, 200, 200, 255),
-        shadow: Color::from_rgba8(0, 0, 0, 40),
+        rule: Color::from_rgba8(200, 200, 200, 255),
+        sheet_border: Color::from_rgba8(190, 180, 170, 255),
         text: Color::from_rgba8(20, 20, 20, 255),
         accent: Color::from_rgba8(0, 90, 200, 255),
         warning: Color::from_rgba8(230, 160, 0, 255),
         success: Color::from_rgba8(0, 160, 60, 255),
         error: Color::from_rgba8(200, 30, 30, 255),
+        muted: Color::from_rgba8(111, 103, 92, 255),
     }
 }
 
@@ -404,8 +405,8 @@ fn every_colour_comes_from_the_palette_or_a_peer() {
     let peer = ambre_draw::peer_color(&user);
     let mut allowed = vec![
         pal.sheet,
+        pal.rule,
         pal.sheet_border,
-        super::shadow_ring(&pal),
         pal.text,
         pal.accent,
         pal.error,
@@ -470,8 +471,8 @@ fn a_page_carries_its_bands_and_its_footnotes_below_a_separator() {
     }
     let note = *ui.shaped.notes.keys().next().expect("a shaped note");
     assert!(ui.runs.holds(RunKey::Note(note), &ui.shaped.notes[&note]));
-    let separator = surface
-        .count(|op| matches!(op, DrawOp::StrokeLine { color, .. } if *color == pal.sheet_border));
+    let separator =
+        surface.count(|op| matches!(op, DrawOp::StrokeLine { color, .. } if *color == pal.rule));
     assert_eq!(separator.get(), 1);
 }
 
@@ -545,6 +546,7 @@ fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
         table_id: block_id(table),
         start: crate::logic::tables::tests::pos((0, 0)),
         end: crate::logic::tables::tests::pos((0, 1)),
+        mode: crate::message::MergeMode::All,
     });
     assert!(outcome.update.is_some(), "the merge is written");
     let covered = cell_at(&state, table, 0, 1);
@@ -563,7 +565,7 @@ fn a_merged_region_is_drawn_as_one_cell_and_a_covered_cell_not_at_all() {
     );
 
     let surface = paint(&mut ui);
-    let border = palette().sheet_border;
+    let border = palette().rule;
     let page_width = f64::from(ui.shaped.layout.page_width.get());
     let widths: Vec<f64> = surface
         .ops()
@@ -671,7 +673,7 @@ fn a_cell_draws_its_fill_and_its_border_and_a_plain_one_the_hairline() {
         .iter()
         .filter(|op| {
             matches!(op, DrawOp::StrokeRect { rect, color, .. }
-                if *color == palette().sheet_border && rect.width() < page_width)
+                if *color == palette().rule && rect.width() < page_width)
         })
         .count();
     assert_eq!(hairlines, 1, "the plain cell alone keeps the hairline");
@@ -2208,7 +2210,7 @@ fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
             DrawOp::PopClip => {
                 clips.pop();
             }
-            DrawOp::StrokeRect { rect, color, .. } if *color == palette().sheet_border => {
+            DrawOp::StrokeRect { rect, color, .. } if *color == palette().rule => {
                 let Some(clip) = clips.last() else { continue };
                 if rect.width() >= f64::from(ui.shaped.layout.page_width.get()) {
                     continue;
@@ -2223,4 +2225,446 @@ fn a_plain_cell_draws_its_top_and_left_hairline_inside_the_table_clip() {
         }
     }
     assert_eq!(checked, 2, "two plain cells");
+}
+
+/// Each fill of `colour`, in pixels of the canvas: the transforms the
+/// paint pushed around it applied.
+fn fills_on_canvas(surface: &RecordingSurface, colour: Color) -> Vec<ambre_draw::Rect> {
+    let mut stack = vec![ambre_draw::Affine::IDENTITY];
+    let mut out = Vec::new();
+    for op in surface.ops() {
+        let top = stack
+            .last()
+            .copied()
+            .unwrap_or(ambre_draw::Affine::IDENTITY);
+        match op {
+            DrawOp::PushTransform { transform } => stack.push(top * *transform),
+            DrawOp::PopTransform => {
+                stack.pop();
+            }
+            DrawOp::FillRect { rect, color } if *color == colour => {
+                out.push(top.transform_rect_bbox(*rect));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The sheets on the canvas, each one a box in pixels of the canvas.
+fn sheets_on_canvas(surface: &RecordingSurface) -> Vec<ambre_draw::Rect> {
+    fills_on_canvas(surface, palette().sheet)
+}
+
+/// Whether `line` is a band one pixel thick that touches `sheet` from
+/// outside on the side `side` names.
+fn edge_of(sheet: ambre_draw::Rect, line: ambre_draw::Rect) -> Option<&'static str> {
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+    let thin_x = near(line.width(), 1.0);
+    let thin_y = near(line.height(), 1.0);
+    let along_y = line.y0 <= sheet.y0 + 1e-6 && line.y1 >= sheet.y1 - 1e-6;
+    let along_x = line.x0 <= sheet.x0 + 1e-6 && line.x1 >= sheet.x1 - 1e-6;
+    if thin_x && along_y && near(line.x1, sheet.x0) {
+        Some("left")
+    } else if thin_x && along_y && near(line.x0, sheet.x1) {
+        Some("right")
+    } else if thin_y && along_x && near(line.y1, sheet.y0) {
+        Some("top")
+    } else if thin_y && along_x && near(line.y0, sheet.y1) {
+        Some("bottom")
+    } else {
+        None
+    }
+}
+
+/// The sides of `sheet` the lines outline, in the order left, right, top,
+/// bottom.
+fn outlined(sheet: ambre_draw::Rect, lines: &[ambre_draw::Rect]) -> Vec<&'static str> {
+    let found: Vec<_> = lines
+        .iter()
+        .filter_map(|line| edge_of(sheet, *line))
+        .collect();
+    ["left", "right", "top", "bottom"]
+        .into_iter()
+        .filter(|side| found.contains(side))
+        .collect()
+}
+
+/// `PROSE-UI-425`: each sheet is outlined by a line one canvas pixel wide,
+/// in the theme's `sheet_border`, at 100 % and at 200 %. Nothing else is
+/// filled past the edge of a sheet: no shadow falls on the ground.
+#[test]
+fn a_sheet_is_outlined_by_one_pixel_of_the_theme_and_casts_no_shadow() {
+    let (_, shaped) = laid_out(120, 60);
+    let mut ui = ProseUiState::default();
+    ui.resize(Px::<View>::new(1800.0), Px::<View>::new(900.0));
+    ui.apply_layout(shaped);
+    assert!(ui.column.page_count.get() > 2, "several pages");
+    for zoom in [1.0, 2.0] {
+        let factor = ambre_core::Scale::<Doc, View>::new(zoom).expect("a zoom");
+        let _ = ui.zoom_to(factor);
+        let surface = paint(&mut ui);
+        let sheets = sheets_on_canvas(&surface);
+        let lines = fills_on_canvas(&surface, palette().sheet_border);
+        assert!(!sheets.is_empty(), "a sheet at {zoom}");
+        for sheet in &sheets {
+            assert_eq!(
+                outlined(*sheet, &lines),
+                ["left", "right", "top", "bottom"],
+                "the four sides of {sheet:?} at {zoom}"
+            );
+        }
+        assert_eq!(lines.len(), sheets.len() * 4, "no other line at {zoom}");
+        // Nothing but the line lands past a sheet: no ring of a shadow.
+        let mut stack = vec![ambre_draw::Affine::IDENTITY];
+        for op in surface.ops() {
+            let top = stack
+                .last()
+                .copied()
+                .unwrap_or(ambre_draw::Affine::IDENTITY);
+            match op {
+                DrawOp::PushTransform { transform } => stack.push(top * *transform),
+                DrawOp::PopTransform => {
+                    stack.pop();
+                }
+                DrawOp::FillRect { rect, color } if *color != palette().sheet_border => {
+                    let on_canvas = top.transform_rect_bbox(*rect);
+                    assert!(
+                        sheets.iter().any(|sheet| on_canvas.x0 >= sheet.x0 - 1e-6
+                            && on_canvas.x1 <= sheet.x1 + 1e-6
+                            && on_canvas.y0 >= sheet.y0 - 1e-6
+                            && on_canvas.y1 <= sheet.y1 + 1e-6),
+                        "a fill past the sheet at {zoom}: {on_canvas:?}"
+                    );
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// `PROSE-UI-426`: with the page breaks hidden, the sheets touch and read
+/// as one sheet. No line and no shadow cross the seam between two sheets.
+/// The line runs down the sides of each, over the first and under the last.
+#[test]
+fn hidden_page_breaks_draw_no_line_and_no_shadow_between_the_sheets() {
+    use crate::ui::column::PageBreaks;
+    let (_, shaped) = laid_out(70, 60);
+    let mut ui = ProseUiState::default();
+    ui.resize(Px::<View>::new(1200.0), Px::<View>::new(8000.0));
+    ui.apply_layout(shaped);
+    let _ = ui.set_page_breaks(PageBreaks::Hidden);
+    let count = ui.column.page_count.get() as usize;
+    assert!(count >= 3, "{count} pages");
+    let surface = paint(&mut ui);
+    let sheets = sheets_on_canvas(&surface);
+    assert_eq!(sheets.len(), count, "every sheet on the tall canvas");
+    for pair in sheets.windows(2) {
+        assert!((pair[0].y1 - pair[1].y0).abs() < 1e-3, "the sheets touch");
+    }
+    let lines = fills_on_canvas(&surface, palette().sheet_border);
+    for (at, sheet) in sheets.iter().enumerate() {
+        let mut want = vec!["left", "right"];
+        if at == 0 {
+            want.push("top");
+        }
+        if at + 1 == count {
+            want.push("bottom");
+        }
+        assert_eq!(outlined(*sheet, &lines), want, "sheet {at}");
+    }
+    assert_eq!(lines.len(), count * 2 + 2, "no line between two sheets");
+    // Nothing is filled across the seam but the two sheets themselves.
+    let seam = sheets[0].y1;
+    let mut stack = vec![ambre_draw::Affine::IDENTITY];
+    for op in surface.ops() {
+        let top = stack
+            .last()
+            .copied()
+            .unwrap_or(ambre_draw::Affine::IDENTITY);
+        match op {
+            DrawOp::PushTransform { transform } => stack.push(top * *transform),
+            DrawOp::PopTransform => {
+                stack.pop();
+            }
+            DrawOp::FillRect { rect, color } if *color != palette().sheet => {
+                let on_canvas = top.transform_rect_bbox(*rect);
+                assert!(
+                    !(on_canvas.y0 < seam
+                        && on_canvas.y1 > seam
+                        && on_canvas.x0 < sheets[0].x1
+                        && on_canvas.x1 > sheets[0].x0),
+                    "a fill across the seam: {on_canvas:?}"
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
+/// A paragraph that opens on "Once upon a time" and runs on for many
+/// lines, its letter dropped over three.
+fn dropped_paragraph() -> ProseState {
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let words = "upon a time there was a quick brown fox that jumped over the lazy dog. ";
+    let text = format!("Once {}", words.repeat(4));
+    let block = append(&mut state, BlockInit::Paragraph, &text);
+    let caret = (block, Pos::<DocChar>::new(1));
+    state.handle_command(ProseCommand::SetSelectionDropCap {
+        anchor: caret,
+        focus: caret,
+        edit: crate::message::DropCapEdit {
+            place: Some(crate::message::DropCapPlace::Dropped),
+            ..crate::message::DropCapEdit::default()
+        },
+    });
+    state
+}
+
+/// `PROSE-FEAT-391`: the letter is one glyph run of its own, in the ink of
+/// the text. Its baseline is the third line's, left of the first line.
+#[test]
+fn a_drop_cap_paints_its_letter_beside_its_lines() {
+    let mut state = dropped_paragraph();
+    let mut ui = view_of(&mut state);
+    let surface = paint(&mut ui);
+    let runs: Vec<(u32, Option<Color>, f64, f64)> = surface
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs {
+                glyph_count,
+                color,
+                transform,
+            } => {
+                let at = transform.translation();
+                Some((glyph_count.get(), *color, at.x, at.y))
+            }
+            _ => None,
+        })
+        .collect();
+    let (_, color, x, y) = *runs
+        .iter()
+        .find(|(count, ..)| *count == 1)
+        .expect("the letter is drawn alone");
+    assert_eq!(color, Some(palette().text));
+    let mut baselines: Vec<f64> = runs
+        .iter()
+        .filter(|(count, ..)| *count > 1)
+        .map(|(.., y)| *y)
+        .collect();
+    baselines.sort_by(f64::total_cmp);
+    baselines.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+    assert!(baselines.len() > 3, "{baselines:?}");
+    assert!((y - baselines[2]).abs() < 1.0, "{y} against {baselines:?}");
+    let text_x = runs
+        .iter()
+        .filter(|(count, .., at)| *count > 1 && (*at - baselines[0]).abs() < 0.5)
+        .map(|(_, _, x, _)| *x)
+        .fold(f64::INFINITY, f64::min);
+    let under_x = runs
+        .iter()
+        .filter(|(count, .., at)| *count > 1 && (*at - baselines[3]).abs() < 0.5)
+        .map(|(_, _, x, _)| *x)
+        .fold(f64::INFINITY, f64::min);
+    assert!(x < text_x, "the letter at {x}, the text at {text_x}");
+    assert!((x - under_x).abs() < 1.0, "the letter stands on the indent");
+}
+
+/// `PROSE-IO-178`: the print walks the page as the screen does, so the PDF
+/// holds the letter before the rest of its word.
+#[test]
+fn a_drop_cap_prints_its_letter_into_the_pdf() {
+    use ambre_draw::list::{ListRecorder, PrintDocument, PrintPage, RecorderTables};
+    let compact = |t: &str| t.split_whitespace().collect::<String>();
+    let mut state = dropped_paragraph();
+    let mut ui = view_of(&mut state);
+    let mut document = PrintDocument::new(PrintPage {
+        width: PrintLength::<Pt>::new(1200.0),
+        height: PrintLength::<Pt>::new(4000.0),
+    });
+    let mut tables = RecorderTables::default();
+    let mut recorder = ListRecorder::new(&mut document, &mut tables);
+    ui.paint(&mut recorder, &palette());
+    recorder.finish();
+    let converter = ambre_convert::Converter::load(
+        ambre_core::ConverterFamily::Pdf,
+        &ambre_core::Payload::new(Vec::new()),
+    )
+    .expect("the host links the engine");
+    let Ok(ambre_convert::Converted::File(bytes)) =
+        converter.convert(&ambre_convert::Conversion::WritePdf { document })
+    else {
+        panic!("the page writes");
+    };
+    let read = pdf_extract::extract_text_from_mem(bytes.as_bytes()).expect("the file reads");
+    assert!(
+        compact(&read).contains("Onceuponatime"),
+        "read back: {read:?}"
+    );
+}
+
+/// `PROSE-UI-477`: each cell of a selection of cells is tinted over its whole
+/// box, under its text, and no text selection is drawn. A print tints none.
+#[test]
+fn a_selection_of_cells_tints_each_cell_whole_and_draws_no_text_selection() {
+    use crate::logic::tables::tests::first_block_of;
+    let (mut state, first_cell, second_cell) = styled_table();
+    let head = block_id(first_block_of(&state, first_cell));
+    let second = block_id(first_block_of(&state, second_cell));
+    let mut ui = view_of(&mut state);
+    ui.cursor = Some(CursorPosition {
+        block_id: second,
+        offset: Pos::<DocChar>::new(1),
+        anchor: Some((head, Pos::<DocChar>::ZERO)),
+    });
+    let tint = palette().accent.multiply_alpha(0.2);
+    let tinted = |op: &DrawOp| matches!(op, DrawOp::FillRect { color, .. } if *color == tint);
+    let surface = paint(&mut ui);
+    assert_eq!(
+        surface.count(tinted),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "one tint per cell, and no box per selected glyph run"
+    );
+    assert!(first(&surface, tinted) < first(&surface, glyphs));
+    let mut printed = RecordingSurface::new();
+    ui.print_page(&mut printed, Pos::<crate::message::Page>::ZERO);
+    assert_eq!(
+        printed.count(tinted),
+        Count::<ambre_draw::testing::Ops>::ZERO
+    );
+}
+
+/// `PROSE-UI-484`: each edge is drawn in its own line and colour, on screen
+/// and in a print. A dashed edge fills pieces, and a double one two bands.
+#[test]
+fn each_edge_draws_in_its_own_line_and_colour() {
+    use crate::logic::tables::tests::{document_with_table, pos};
+    use ambre_core::{BorderLine, BorderPen, BorderPreset, Rgb};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let mut draw = |at, preset, line, colour| {
+        let command = ProseCommand::DrawTableBorders {
+            table_id: block_id(table),
+            start: pos(at),
+            end: pos(at),
+            preset,
+            pen: BorderPen {
+                line,
+                colour: Some(Rgb::from_bits(colour)),
+            },
+        };
+        assert!(state.handle_command(command).update.is_some());
+    };
+    draw((0, 0), BorderPreset::Top, BorderLine::Dashed, 0x00ff_0000);
+    draw(
+        (0, 1),
+        BorderPreset::Bottom,
+        BorderLine::Double,
+        0x0000_00ff,
+    );
+    let mut ui = view_of(&mut state);
+    let surface = paint(&mut ui);
+    let red = Color::from_rgba8(0xff, 0, 0, 0xff);
+    let blue = Color::from_rgba8(0, 0, 0xff, 0xff);
+    let of = |ink: Color| move |op: &DrawOp| matches!(op, DrawOp::FillRect { color, .. } if *color == ink);
+    assert!(
+        surface.count(of(red)) > Count::<ambre_draw::testing::Ops>::of(4),
+        "a dashed top edge draws many pieces"
+    );
+    assert_eq!(
+        surface.count(of(blue)),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "a double bottom edge draws two bands"
+    );
+    let mut printed = RecordingSurface::new();
+    ui.print_page(&mut printed, Pos::<crate::message::Page>::ZERO);
+    assert_eq!(
+        printed.count(of(blue)),
+        Count::<ambre_draw::testing::Ops>::of(2),
+        "the PDF draws the same walk"
+    );
+}
+
+/// `PROSE-UI-482`: a table that runs onto a second page draws its header
+/// rows again at the top of that page, and its body below them.
+#[test]
+fn the_header_rows_are_drawn_again_on_each_page_the_table_runs_onto() {
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of, type_in};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 60, 1);
+    state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+    let head = cell_at(&state, table, 0, 0);
+    type_in(&mut state, head, "Name");
+    for row in 1..60 {
+        let cell = cell_at(&state, table, row, 0);
+        type_in(&mut state, cell, "value");
+    }
+    state.handle_command(ProseCommand::RepeatHeaderRows {
+        table_id: block_id(table),
+        through: Pos::new(0),
+    });
+    let ui = view_of(&mut state);
+    let body = ui.shaped.layout.body_height();
+    let laid = ui
+        .shaped
+        .layout
+        .blocks
+        .iter()
+        .find(|block| block.block_id == table)
+        .expect("the table is laid out")
+        .clone();
+    assert!(
+        !laid.split_points.is_empty(),
+        "the table runs onto a second page"
+    );
+    let shape = &ui.shaped.tables[&table];
+    let head_height = shape.row_top(Pos::new(1)).expect("the header row");
+    assert_eq!(
+        laid.head, head_height,
+        "each continuation keeps room for the header"
+    );
+    assert!(
+        laid.continuation_heights
+            .iter()
+            .all(|height| *height <= body + Px::<Doc>::new(0.5))
+    );
+
+    let mut frame = super::Frame::default();
+    let second = laid.page_start + Len::<crate::message::Page>::ONE;
+    ui.resolve_page(&mut frame, second, Px::<Surface>::ZERO);
+    let tables: Vec<_> = frame
+        .pages
+        .iter()
+        .flat_map(|page| page.items.iter())
+        .filter_map(|item| match item {
+            super::PageItem::Table { clip, cells } => Some((*clip, cells.clone())),
+            _ => None,
+        })
+        .collect();
+    let clip = tables
+        .first()
+        .expect("the table shows on the second page")
+        .0;
+    let cells: Vec<_> = tables.into_iter().flat_map(|(_, cells)| cells).collect();
+    let header_block = first_block_of(&state, head);
+    let top = clip.y0 + 1.0;
+    let header = cells
+        .iter()
+        .find(|cell| {
+            cell.blocks
+                .iter()
+                .any(|block| block.key == RunKey::Block(header_block))
+        })
+        .expect("the header row is drawn again");
+    assert!((header.bounds.y0 - top).abs() < 0.5, "it opens the page");
+    let below = cells
+        .iter()
+        .filter(|cell| cell.bounds.y0 > header.bounds.y0)
+        .map(|cell| cell.bounds.y0)
+        .fold(f64::MAX, f64::min);
+    assert!(
+        (below - (top + f64::from(head_height.get()))).abs() < 0.5,
+        "the body runs on under it: {below} after {top}"
+    );
 }

@@ -111,10 +111,10 @@ fn mount_bar(
 
 /// `TOILE-UI-428`, `TOILE-UI-429`: the grid toggle of the status bar shows
 /// the grid of this user and runs its command. The board section of the
-/// panel shows the snap of the board and writes the other value.
+/// panel shows the ground and the grid, and no snap.
 #[wasm_bindgen_test]
-async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
-    use ambre_toile::message::{BoardEdit, GridSnap};
+async fn the_grid_toggle_and_the_board_section_show_their_state_and_act() {
+    use ambre_toile::message::BoardEdit;
     use ambre_toile::ui::grid::{BoardLook, GridShown};
     let owner = Owner::new();
     owner.set();
@@ -184,36 +184,12 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
         .unwrap()
         .click();
     assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::GRID));
-    // `CHROME-334`: the Snap row reads Off, and a pick of On writes the
-    // snap of the board.
-    let snap_marker =
-        ambre_chrome::commands::Reach::Property(ambre_toile::ui::panel::SNAP).marker();
-    let snap = panel
-        .query_selector(&format!(
-            "[data-reach=\"{snap_marker}\"] .ambre-select-trigger"
-        ))
-        .unwrap()
-        .expect("the board section shows the snap");
-    assert!(snap.text_content().unwrap_or_default().contains("Off"));
-    let options = panel
-        .query_selector(&format!("[data-reach=\"{snap_marker}\"]"))
-        .unwrap()
-        .unwrap()
-        .query_selector_all(".ambre-select-option")
-        .unwrap();
-    leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&options.item(0).unwrap())
-        .unwrap()
-        .click();
-    assert_eq!(
-        board.get_untracked().asked,
-        Some(BoardEdit::Snap(GridSnap::Snapped))
+    // `TOILE-UI-429`: the snap is a setting of the user, so the board
+    // section shows no Snap row.
+    assert!(
+        !panel.text_content().unwrap_or_default().contains("Snap"),
+        "the board section shows no snap"
     );
-    board.set(BoardLook {
-        snap: GridSnap::Snapped,
-        ..BoardLook::default()
-    });
-    leptos::task::tick().await;
-    assert!(snap.text_content().unwrap_or_default().contains("On"));
     // `CHROME-334`, `TOILE-UI-430`: three swatches, the ground of the theme,
     // white and the ink. The board's own is pressed, and a press writes another.
     let ground_marker =
@@ -256,7 +232,7 @@ async fn the_grid_toggle_and_the_snap_show_their_state_and_act() {
 /// runs the snap command of the view.
 #[wasm_bindgen_test]
 async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
-    use ambre_toile::ui::grid::{BoardLook, UserSnap};
+    use ambre_toile::ui::grid::{BoardLook, SnapToGrid};
     let owner = Owner::new();
     owner.set();
     let board = RwSignal::new(BoardLook::default());
@@ -282,21 +258,20 @@ async fn the_snap_toggle_sits_beside_the_grid_and_acts() {
         .previous_element_sibling()
         .expect("a toggle before the snap");
     assert_eq!(before.get_attribute("title").as_deref(), Some("Show grid"));
-    // `CHROME-502`: a board that asks no snap reads the toggle off.
+    // `CHROME-502`: the snap starts off, and the toggle reads off.
     assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("false"));
     leptos::wasm_bindgen::JsCast::dyn_ref::<web_sys::HtmlElement>(&snap)
         .unwrap()
         .click();
     assert_eq!(ran.get_untracked(), Some(ambre_toile::ui::menu_bar::SNAP));
     board.set(BoardLook {
-        snap: ambre_toile::message::GridSnap::Snapped,
+        snap: SnapToGrid::On,
         ..BoardLook::default()
     });
     leptos::task::tick().await;
     assert_eq!(snap.get_attribute("aria-pressed").as_deref(), Some("true"));
     board.set(BoardLook {
-        snap: ambre_toile::message::GridSnap::Snapped,
-        user_snap: UserSnap::Off,
+        snap: SnapToGrid::Off,
         ..BoardLook::default()
     });
     leptos::task::tick().await;
@@ -1897,20 +1872,16 @@ fn mount_presenter(
     count: usize,
     notes: &str,
 ) -> (web_sys::Element, RwSignal<Option<PresenterIntent>>) {
-    mount_presenter_follow(open, index, count, notes, false, None, None)
+    mount_presenter_live(open, index, count, notes, false)
 }
 
-/// Mount a `PresenterPanel` with full "Follow presenter" state. That is the
-/// broadcast toggle, the active follow target, and the latest broadcasting peer
-/// (which drives whether the Follow button renders).
-fn mount_presenter_follow(
+/// Mount a `PresenterPanel` with the Live switch set as `broadcasting` says.
+fn mount_presenter_live(
     open: bool,
     index: usize,
     count: usize,
     notes: &str,
     broadcasting: bool,
-    following: Option<Id<User>>,
-    presenter_peer: Option<Id<User>>,
 ) -> (web_sys::Element, RwSignal<Option<PresenterIntent>>) {
     let open = RwSignal::new(if open {
         PresentMode::Presenting
@@ -1927,10 +1898,10 @@ fn mount_presenter_follow(
     } else {
         Broadcast::Private
     });
-    let following = RwSignal::new(following);
-    let presenter_peer = RwSignal::new(presenter_peer);
     let fired = RwSignal::new(None::<PresenterIntent>);
     let on_intent = Callback::new(move |i: PresenterIntent| fired.set(Some(i)));
+    let show_bar = RwSignal::new(ambre_toile::chrome::ShowBar::default());
+    let show_intent = RwSignal::new(None::<ambre_toile::chrome::ShowIntent>);
     let root = mount_in_container(move || {
         view! {
             <PresenterPanel
@@ -1938,8 +1909,10 @@ fn mount_presenter_follow(
                 slide=slide
                 notes=notes
                 broadcasting=broadcasting
-                following=following
-                presenter_peer=presenter_peer
+                show_bar=show_bar
+                show_intent=show_intent
+                motion=RwSignal::new(Default::default())
+                presenter_view=RwSignal::new(ambre_toile::ui::PanelState::Closed)
                 on_intent=on_intent
             />
         }
@@ -1999,7 +1972,7 @@ fn presenter_nav_buttons_fire_intents() {
     assert!(click_by_aria(&root, "Previous slide"));
     assert_eq!(fired.get_untracked(), Some(PresenterIntent::Prev));
 
-    assert!(click_by_aria(&root, "Exit presentation"));
+    assert!(click_by_aria(&root, "End the show"));
     assert_eq!(fired.get_untracked(), Some(PresenterIntent::Exit));
 
     root.remove();
@@ -2027,54 +2000,79 @@ fn presenter_notes_edit_fires_minimal_delta() {
     root.remove();
 }
 
+/// The Live switch asks for the other broadcast state, and reads the one it has.
 #[wasm_bindgen_test]
-fn presenter_broadcast_button_fires_toggle() {
+fn presenter_live_switch_fires_toggle() {
     let owner = Owner::new();
     owner.set();
-    // Broadcasting off: clicking the button requests turning it on.
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, None, None);
-    assert!(click_by_aria(&root, "Broadcast position"));
+    let (root, fired) = mount_presenter_live(true, 0, 3, "", false);
+    let live = root
+        .query_selector(".ambre-presenter-broadcast")
+        .unwrap()
+        .expect("the Live switch");
+    assert_eq!(live.get_attribute("aria-pressed").as_deref(), Some("false"));
+    assert!(click_by_aria(&root, "Let co-editors follow"));
     assert_eq!(
         fired.get_untracked(),
         Some(PresenterIntent::ToggleBroadcast(Broadcast::Broadcasting))
     );
     root.remove();
-}
 
-#[wasm_bindgen_test]
-fn presenter_follow_button_hidden_without_presenter() {
     let owner = Owner::new();
     owner.set();
-    // No peer is broadcasting -> the Follow affordance is absent.
-    let (root, _fired) = mount_presenter_follow(true, 0, 3, "", false, None, None);
+    let (root, fired) = mount_presenter_live(true, 0, 3, "", true);
+    assert!(click_by_aria(&root, "Let co-editors follow"));
+    assert_eq!(
+        fired.get_untracked(),
+        Some(PresenterIntent::ToggleBroadcast(Broadcast::Private))
+    );
+    root.remove();
+}
+
+/// The grid and laser buttons of the bar hand their press to the view, which
+/// owns both.
+#[wasm_bindgen_test]
+fn presenter_grid_and_laser_buttons_reach_the_view() {
+    use ambre_toile::chrome::{ShowBar, ShowIntent};
+    let owner = Owner::new();
+    owner.set();
+    let show_intent = RwSignal::new(None::<ShowIntent>);
+    let presenter_view = RwSignal::new(ambre_toile::ui::PanelState::Closed);
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterPanel
+                open=RwSignal::new(PresentMode::Presenting)
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::ZERO, Len::<Slide>::of(3)))
+                notes=RwSignal::new(String::new())
+                broadcasting=RwSignal::new(Broadcast::Private)
+                show_bar=RwSignal::new(ShowBar::default())
+                show_intent=show_intent
+                motion=RwSignal::new(Default::default())
+                presenter_view=presenter_view
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    assert!(click_by_aria(&root, "Slide grid"));
+    assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Grid));
+    assert!(click_by_aria(&root, "Laser pointer"));
+    assert_eq!(show_intent.get_untracked(), Some(ShowIntent::Laser));
+    assert!(click_by_aria(&root, "Presenter view"));
+    assert!(presenter_view.get_untracked().is_open());
+    root.remove();
+}
+
+/// The bar holds no follow control: a presenter follows no one.
+#[wasm_bindgen_test]
+fn presenter_bar_offers_no_follow() {
+    let owner = Owner::new();
+    owner.set();
+    let (root, _fired) = mount_presenter(true, 0, 3, "");
     assert!(
         root.query_selector("[aria-label=\"Follow presenter\"]")
             .unwrap()
             .is_none()
     );
-    root.remove();
-}
-
-#[wasm_bindgen_test]
-fn presenter_follow_button_fires_with_peer() {
-    let owner = Owner::new();
-    owner.set();
-    let peer = Id::<User>::mint();
-    // A peer is broadcasting and we are not following: clicking follows it.
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, None, Some(peer));
-    assert!(click_by_aria(&root, "Follow presenter"));
-    assert_eq!(
-        fired.get_untracked(),
-        Some(PresenterIntent::Follow(Some(peer)))
-    );
-    root.remove();
-
-    // Already following the peer: clicking stops following (emits `Follow(None)`).
-    let owner = Owner::new();
-    owner.set();
-    let (root, fired) = mount_presenter_follow(true, 0, 3, "", false, Some(peer), Some(peer));
-    assert!(click_by_aria(&root, "Follow presenter"));
-    assert_eq!(fired.get_untracked(), Some(PresenterIntent::Follow(None)));
     root.remove();
 }
 
@@ -2099,7 +2097,12 @@ fn mount_deck(
     off_deck: Vec<DeckFrame>,
 ) -> (web_sys::Element, RwSignal<Option<DeckIntent>>) {
     let state = RwSignal::new(PanelState::Open);
-    let view = RwSignal::new(DeckView { slides, off_deck });
+    // The board answers with the show it plays: the written deck here.
+    let view = RwSignal::new(DeckView {
+        show: slides.clone(),
+        slides,
+        off_deck,
+    });
     let fired = RwSignal::new(None::<DeckIntent>);
     let on_intent = Callback::new(move |i: DeckIntent| fired.set(Some(i)));
     let root = mount_in_container(move || {
@@ -2189,8 +2192,7 @@ fn deck_panel_names_a_frame() {
     root.remove();
 }
 
-/// A board with no deck says so rather than showing an empty list
-/// (`TOILE-UI-342`).
+/// A board with no deck says so rather than showing an empty list.
 #[wasm_bindgen_test]
 fn deck_panel_empty_deck_invites_a_first_slide() {
     let owner = Owner::new();
@@ -2331,6 +2333,12 @@ fn mount_choosers(
         panel: RwSignal::new(PanelState::Closed),
         view: RwSignal::new(DeckView::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     let set_link = RwSignal::new(None);
     let root = mount_in_container(move || {
@@ -2599,6 +2607,7 @@ fn relay() -> ToileRelay {
         presenter_notes: RwSignal::new(String::new()),
         presenter_frame: RwSignal::new(None),
         broadcasting: RwSignal::new(Broadcast::Private),
+        live_start: RwSignal::new(Broadcast::Broadcasting),
         following: RwSignal::new(None),
         presenter_peer: RwSignal::new(None),
     }
@@ -2672,6 +2681,115 @@ fn a_note_edit_with_no_frame_on_screen_is_refused() {
         relay.command(edit()),
         Some(ToileCommand::EditNotes { frame: f, .. }) if f == frame
     ));
+}
+
+/// `TOILE-UI-319`: every control of the bar resolves to the local command it
+/// names, and none to an edit of the board.
+#[wasm_bindgen_test]
+fn every_control_of_the_bar_resolves_to_its_local_command() {
+    use ambre_toile::message::Broadcast;
+    let relay = relay();
+    let cmd = |i| relay.command(ToileIntent::Present(i)).expect("a command");
+    assert!(matches!(
+        cmd(PresenterIntent::Prev),
+        ToileCommand::PrevSlide
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Next),
+        ToileCommand::NextSlide
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Goto(Pos::new(2))),
+        ToileCommand::GotoSlide(at) if at == Pos::new(2)
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::Exit),
+        ToileCommand::ExitPresent
+    ));
+    assert!(matches!(
+        cmd(PresenterIntent::ToggleBroadcast(Broadcast::Private)),
+        ToileCommand::SetPresentBroadcast(Broadcast::Private)
+    ));
+    for intent in [
+        PresenterIntent::Prev,
+        PresenterIntent::Next,
+        PresenterIntent::Goto(Pos::new(0)),
+        PresenterIntent::Exit,
+        PresenterIntent::ToggleBroadcast(Broadcast::Broadcasting),
+    ] {
+        assert!(
+            !cmd(intent).is_mutating(),
+            "a control of the show edits nothing"
+        );
+    }
+}
+
+/// `TOILE-UI-494`: the Live switch of the Present menu becomes the choice
+/// the board keeps for the next show, which edits nothing. The board's
+/// answer is what the switch draws.
+#[wasm_bindgen_test]
+fn the_live_switch_of_the_menu_reaches_the_board_and_back() {
+    let owner = Owner::new();
+    owner.set();
+    let relay = relay();
+    let cmd = relay
+        .command(ToileIntent::Present(PresenterIntent::LiveStart(
+            Broadcast::Private,
+        )))
+        .expect("a command");
+    assert!(matches!(
+        cmd,
+        ToileCommand::SetLiveStart(Broadcast::Private)
+    ));
+    assert!(!cmd.is_mutating(), "a choice edits nothing");
+    assert!(relay.live_start.get_untracked().is_on(), "live by default");
+    relay.absorb(&board_event(ToileEvent::LiveStartChanged(
+        Broadcast::Private,
+    )));
+    assert!(!relay.live_start.get_untracked().is_on());
+    assert!(
+        !relay.broadcasting.get_untracked().is_on(),
+        "the choice is no broadcast"
+    );
+}
+
+/// `TOILE-UI-473`: the bar offers previous, the counter, next, the grid, the
+/// laser, the presenter view, the Live switch and the end, in that order.
+#[wasm_bindgen_test]
+fn the_bar_offers_its_controls_in_order() {
+    let owner = Owner::new();
+    owner.set();
+    let (root, _fired) = mount_presenter(true, 0, 3, "");
+    let bar = root
+        .query_selector(".ambre-presenter-nav")
+        .unwrap()
+        .expect("the bar");
+    let names: Vec<String> = (0..bar.children().length())
+        .filter_map(|i| bar.children().item(i))
+        .map(|el| {
+            el.get_attribute("aria-label")
+                .unwrap_or_else(|| el.class_name())
+        })
+        .collect();
+    let at = |name: &str| {
+        names
+            .iter()
+            .position(|n| n.contains(name))
+            .unwrap_or(usize::MAX)
+    };
+    let order = [
+        at("Previous slide"),
+        at("ambre-presenter-count"),
+        at("Next slide"),
+        at("Slide grid"),
+        at("Laser pointer"),
+        at("Presenter view"),
+        at("Let co-editors follow"),
+        at("End the show"),
+    ];
+    assert!(order.iter().all(|&i| i != usize::MAX), "{names:?}");
+    assert!(order.is_sorted(), "{names:?}");
+    root.remove();
 }
 
 /// Load the shell stylesheet into the page, as the app does, so the floating
@@ -2851,6 +2969,12 @@ fn panel_deck() -> ambre_toile::chrome::DeckSignals {
         panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         view: RwSignal::new(DeckView::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     }
 }
 
@@ -2924,6 +3048,7 @@ async fn the_frames_section_lists_the_frames_and_selects_one() {
             ..deck_frame("f1", "Intro")
         }],
         off_deck: vec![deck_frame("f2", "")],
+        ..Default::default()
     });
     let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
     leptos::task::tick().await;
@@ -3372,16 +3497,12 @@ fn is_text_list(root: &web_sys::Element, marker: &str) -> bool {
     glyphs == 1 && rows == 0 && !face.trim().is_empty()
 }
 
-/// `CHROME-444`: the snap of the board and the font of a shape name
-/// concepts with no established icon. Each is a list in text.
+/// `CHROME-444`: the font of a shape names a concept with no established
+/// icon. It is a list in text.
 #[wasm_bindgen_test]
 async fn the_named_choices_of_the_board_are_lists_in_text() {
     use ambre_chrome::commands::Reach;
     use ambre_toile::ui::panel;
-    let board = mount_toile_panel_on(None, CtxScope::default());
-    leptos::task::tick().await;
-    assert!(is_text_list(&board, &Reach::Property(panel::SNAP).marker()));
-    board.remove();
     let shape = mount_rectangle(1);
     leptos::task::tick().await;
     assert!(is_text_list(&shape, &Reach::Property(panel::FONT).marker()));
@@ -3727,7 +3848,9 @@ async fn the_shape_sections_follow_the_mockup() {
 }
 
 /// `CHROME-332`: with nothing selected the panel reads the board of the
-/// mockup: its head, the board section of three rows, then the frames.
+/// mockup: its head, the slides, the board section, then the frames. The section holds
+/// two rows: the snap of the mockup's third row is a setting of the user
+/// (`TOILE-UI-429`).
 #[wasm_bindgen_test]
 async fn the_board_panel_reads_the_board_of_the_mockup() {
     let root = mount_toile_panel_on(None, CtxScope::default());
@@ -3752,7 +3875,7 @@ async fn the_board_panel_reads_the_board_of_the_mockup() {
                 .unwrap_or_default()
         })
         .collect();
-    assert_eq!(keys, ["toile.board", "toile.frames"]);
+    assert_eq!(keys, ["toile.slides", "toile.board", "toile.frames"]);
     // `CHROME-346`: the header repeats the label of the board section.
     assert_eq!(
         ambre_chrome::repeated_title(&root).as_deref(),
@@ -3767,7 +3890,7 @@ async fn the_board_panel_reads_the_board_of_the_mockup() {
     let labels: Vec<String> = (0..labels.length())
         .map(|i| labels.item(i).unwrap().text_content().unwrap_or_default())
         .collect();
-    assert_eq!(labels, ["Background", "Grid", "Snap"]);
+    assert_eq!(labels, ["Background", "Grid"]);
     assert!(text(".ambre-ctx-section[data-section=\"toile.board\"]").contains("Dots \u{b7} 20 px"));
     root.remove();
 }
@@ -4056,4 +4179,190 @@ fn the_chord_of_import_opens_the_one_picker_of_the_board() {
         picked,
         format!("file {}", ambre_toile::ui::interop::IMPORT_ACCEPT)
     );
+}
+
+// -- The Slides section and the notes of a frame (`toile-presentation`) -------
+
+/// `TOILE-UI-342`, `TOILE-UI-490`: with nothing selected, the Slides
+/// section lists what the show plays, in its order, and says every frame is
+/// in it. `Alt+Down` on a row steps that slide. A drag of a row onto
+/// another moves it there. Each leaves as one intent, which the view turns
+/// into one order.
+#[wasm_bindgen_test]
+async fn the_slides_section_lists_the_show_and_moves_a_slide() {
+    let deck = panel_deck();
+    let frames = vec![
+        deck_frame("a", "Kick-off"),
+        deck_frame("b", "Discovery"),
+        deck_frame("c", ""),
+    ];
+    deck.view.set(DeckView {
+        slides: Vec::new(),
+        off_deck: frames.clone(),
+        show: frames,
+    });
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
+    leptos::task::tick().await;
+    let rows = root.query_selector_all(".toile-slide-row").unwrap();
+    assert_eq!(rows.length(), 3, "one row per slide of the show");
+    let head = root
+        .query_selector("[data-section=\"toile.slides\"] .ambre-ctx-section-head")
+        .unwrap()
+        .and_then(|h| h.text_content())
+        .unwrap_or_default();
+    assert_eq!(head, "Slides \u{b7} 3", "the head counts the slides");
+    let row = |i| {
+        rows.item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap()
+    };
+    let name = |i: u32| {
+        row(i)
+            .query_selector(".toile-slide-name")
+            .unwrap()
+            .unwrap()
+            .dyn_into::<web_sys::HtmlInputElement>()
+            .unwrap()
+    };
+    assert_eq!(name(0).value(), "Kick-off");
+    assert_eq!(
+        name(2).placeholder(),
+        "Frame 3",
+        "an unnamed frame reads by its rank"
+    );
+    assert!(
+        root.query_selector(".toile-slides-all").unwrap().is_some(),
+        "with no order written, every frame is in the show"
+    );
+
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("ArrowDown");
+    init.set_alt_key(true);
+    init.set_bubbles(true);
+    let down = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    row(0).dispatch_event(&down).unwrap();
+    assert_eq!(
+        deck.intent.get_untracked(),
+        Some(DeckIntent::Shift(Pos::<Slide>::ZERO, DeckMove::Down)),
+        "Alt+Down steps the slide later"
+    );
+
+    deck.intent.set(None);
+    let drag = |kind: &str, at: u32| {
+        let ev = web_sys::DragEvent::new(kind).unwrap();
+        row(at).dispatch_event(&ev).unwrap();
+    };
+    drag("dragstart", 0);
+    drag("drop", 2);
+    assert_eq!(
+        deck.intent.get_untracked(),
+        Some(DeckIntent::MoveTo(Pos::<Slide>::ZERO, Pos::<Slide>::new(2))),
+        "a drag moves the slide to the row it lands on"
+    );
+    root.remove();
+}
+
+/// `TOILE-UI-342`: a row of the Slides section stays blank until the
+/// picture of its frame lands, then shows it, and a new picture replaces it.
+#[wasm_bindgen_test]
+async fn a_slide_row_shows_the_picture_of_its_frame() {
+    use ambre_toile::message::SlidePictureSize;
+    use ambre_toile::ui::deck::SlidePng;
+    let deck = panel_deck();
+    let frames = vec![deck_frame("a", "Kick-off"), deck_frame("b", "Discovery")];
+    deck.view.set(DeckView {
+        slides: Vec::new(),
+        off_deck: frames.clone(),
+        show: frames,
+    });
+    let root = mount_toile_panel_with(None, CtxScope::default(), deck, RwSignal::new(None));
+    leptos::task::tick().await;
+    let src = |root: &web_sys::Element| {
+        root.query_selector_all(".toile-slide-thumb img")
+            .unwrap()
+            .item(0)
+            .and_then(|img| img.dyn_into::<web_sys::HtmlImageElement>().ok())
+            .map(|img| img.src())
+    };
+    assert_eq!(src(&root), None, "blank until a picture lands");
+    let a = Id::<Frame>::from_text("a".to_owned());
+    let png = |b: u8| SlidePng::new(ambre_core::Payload::new(vec![b]));
+    deck.pictures.update(|held| {
+        held.insert(
+            &a,
+            (
+                SlidePictureSize::Thumb,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(1),
+        )
+    });
+    leptos::task::tick().await;
+    let first = src(&root).expect("the row shows its picture");
+    assert!(first.starts_with("blob:"), "{first}");
+    assert_eq!(
+        root.query_selector_all(".toile-slide-thumb img")
+            .unwrap()
+            .length(),
+        1,
+        "the other row stays blank"
+    );
+    deck.pictures.update(|held| {
+        held.insert(
+            &a,
+            (
+                SlidePictureSize::Thumb,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(2),
+        )
+    });
+    leptos::task::tick().await;
+    let second = src(&root).expect("the row shows the new picture");
+    assert_ne!(first, second, "a new picture takes a new address");
+    root.remove();
+}
+
+/// `TOILE-UI-491`: a lone selected frame shows its speaker notes first. An
+/// edit leaves as the one splice that explains it, measured against the text
+/// the area held.
+#[wasm_bindgen_test]
+async fn the_notes_of_a_selected_frame_show_and_splice() {
+    let mut model = styled(ambre_toile::ui::style::Styled::Elements);
+    model.lone = Some(ambre_toile::ui::panel::Lone {
+        kind: ambre_toile::message::ElementKind::Frame,
+        text: String::new(),
+    });
+    let deck = panel_deck();
+    let frame = Id::<Frame>::from_text("f".to_owned());
+    deck.notes.set(Some(ambre_toile::ui::deck::FrameNotes {
+        frame: frame.clone(),
+        text: "Say why".to_owned(),
+    }));
+    let root = mount_toile_panel_with(Some(model), CtxScope::default(), deck, RwSignal::new(None));
+    leptos::task::tick().await;
+    let area: web_sys::HtmlTextAreaElement = root
+        .query_selector(".toile-notes")
+        .unwrap()
+        .expect("a lone frame shows its notes")
+        .dyn_into()
+        .unwrap();
+    assert_eq!(area.value(), "Say why");
+    area.set_value("Say why twice");
+    area.dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    assert_eq!(
+        deck.intent.get_untracked(),
+        Some(DeckIntent::EditNotes {
+            frame,
+            base: "Say why".to_owned(),
+            delta: TextDelta {
+                at: Pos::<Char>::new(7),
+                delete: Len::<Char>::ZERO,
+                insert: " twice".to_owned(),
+            },
+        })
+    );
+    root.remove();
 }

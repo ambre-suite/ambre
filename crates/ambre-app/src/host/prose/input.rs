@@ -57,16 +57,21 @@ impl ProseView {
                 Consumed::Yes
             }
             _ => {
-                // A primary press on an underlined word opens its spelling
-                // popover and asks for its corrections (`PROSE-UI-248`).
-                if let InputEvent::PointerDown {
-                    at,
-                    button: ambre_canvas::PointerButton::Primary,
-                    ..
-                } = ev
-                {
-                    if let Some(command) = self.state.press_spelling(*at) {
-                        send_edit(&mut self.outbox, self.document_id, command);
+                // A primary press places the caret alone (`PROSE-UI-248`). A
+                // secondary press on an underlined word names it for the page
+                // menu the browser's event opens next, and asks for its
+                // suggestions (`PROSE-UI-464`).
+                if let InputEvent::PointerDown { at, button, .. } = ev {
+                    match button {
+                        ambre_canvas::PointerButton::Primary => {
+                            self.state.primary_press_spelling();
+                        }
+                        ambre_canvas::PointerButton::Secondary => {
+                            if let Some(command) = self.state.secondary_press_spelling(*at) {
+                                send_edit(&mut self.outbox, self.document_id, command);
+                            }
+                        }
+                        _ => {}
                     }
                     self.publish_hover();
                 }
@@ -125,6 +130,9 @@ impl ProseView {
                 // (`PROSE-UI-237`).
                 if let Some(at) = self.state.menu_at.take() {
                     self.annotations.menu.set(Some(at));
+                    // With the word the menu key or `F7` named, if any
+                    // (`PROSE-UI-467`, `PROSE-UI-468`).
+                    self.publish_hover();
                 }
                 self.busy_pub
                     .publish(BusyLevel::from_busy(self.outbox.is_busy()));
@@ -247,6 +255,12 @@ impl ProseView {
                 if let Some(at) = self.state.touch_end(now) {
                     let _ = self.feed(&ProseInput::Tap { at, now });
                     let _ = self.feed(&ProseInput::Release);
+                    // A long press on a cell opens the page menu where it
+                    // held, once the tap put the caret in the cell
+                    // (`PROSE-UI-481`).
+                    if let Some(at) = self.state.menu_at.take() {
+                        self.annotations.menu.set(Some(at));
+                    }
                 }
             }
         }

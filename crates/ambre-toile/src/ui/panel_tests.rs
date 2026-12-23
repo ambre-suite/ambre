@@ -226,7 +226,32 @@ fn each_bar_reaches_the_panel_and_holds_no_clipboard() {
 #[test]
 fn no_selection_shows_the_board() {
     assert_eq!(PanelKind::of(None), PanelKind::Board);
-    assert_eq!(PanelKind::Board.sections(), &[BOARD, FRAMES]);
+    assert_eq!(PanelKind::Board.sections(), &[SLIDES, BOARD, FRAMES]);
+}
+
+/// `TOILE-UI-491`: a lone frame shows its speaker notes first, and any other
+/// selection shows none.
+#[test]
+fn a_lone_frame_shows_its_notes_first() {
+    let lone = |kind| StyleModel {
+        base: crate::message::ElementStyle::default(),
+        mixed: Default::default(),
+        kind: crate::ui::style::Styled::Elements,
+        placement: None,
+        lone: Some(Lone {
+            kind,
+            text: String::new(),
+        }),
+        kinds: vec![kind],
+        drawn_size: None,
+    };
+    let frame = lone(ElementKind::Frame);
+    let sections = PanelKind::sections_for(Some(&frame));
+    assert_eq!(sections.first(), Some(&NOTES));
+    assert_eq!(&sections[1..], PanelKind::of(Some(&frame)).sections());
+    let note = lone(ElementKind::Sticky);
+    assert!(!PanelKind::sections_for(Some(&note)).contains(&NOTES));
+    assert!(!PanelKind::sections_for(None).contains(&NOTES));
 }
 
 fn placed() -> Placement {

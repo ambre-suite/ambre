@@ -4,6 +4,7 @@ use crate::message::{CatalogPosition, CatalogueEntry, CategoryView};
 use ambre_bus::{
     ChannelActivity, ChannelName, ChannelPlace, DirectPeers, MemberChannel, Mentions, Role, Unread,
 };
+use ambre_client_core::ChannelVisibility;
 use ambre_core::StepDirection;
 use ambre_core::id::{Category, Channel, Id, Space};
 use std::collections::HashMap;
@@ -65,7 +66,12 @@ pub struct SidebarEntry {
     pub channel: Id<Channel>,
     /// Absent until a catalogue or the open channel names it.
     pub name: Option<ambre_core::Validated<ambre_core::Name>>,
+    /// The activity past the read cursor, a muted channel's quieted to its
+    /// mentions (`MURMURE-275`).
     pub activity: Activity,
+    /// Whether the user muted the channel: the entry then shows dimmed
+    /// (`MURMURE-917`).
+    pub muting: ambre_client_core::Muting,
 }
 
 /// One section of the sidebar, in the order it is drawn.
@@ -169,7 +175,7 @@ pub struct Sidebar {
     /// The spaces in the order the user's channels first named them.
     spaces: Vec<Id<Space>>,
     catalogues: HashMap<Id<Space>, Catalogue>,
-    activity: HashMap<Id<Channel>, Activity>,
+    pub(super) activity: HashMap<Id<Channel>, Activity>,
     /// What each open channel read in its meta, none when it holds no name.
     names: HashMap<Id<Channel>, Option<ambre_core::Validated<ambre_core::Name>>>,
     /// The names the relay's listing carried sealed, for channels not open
@@ -185,6 +191,9 @@ pub struct Sidebar {
     pub(super) requests: super::DirectRequests,
     /// The members each open direct message waits for (`MURMURE-907`).
     pub(super) awaiting: HashMap<Id<Channel>, Vec<ambre_core::Validated<ambre_core::DisplayName>>>,
+    /// The level and the visibility the user set on each channel, as the
+    /// account holds them (`SETTINGS-068`).
+    pub(super) prefs: ambre_client_core::ChannelPrefs,
 }
 
 impl std::fmt::Debug for Sidebar {
@@ -205,6 +214,7 @@ impl std::fmt::Debug for Sidebar {
             .field("unopened", &self.unopened)
             .field("requests", &self.requests.rows().len())
             .field("awaiting", &self.awaiting.len())
+            .field("prefs", &self.prefs)
             .finish()
     }
 }
@@ -285,10 +295,7 @@ impl Sidebar {
     fn space_activity(&self, space: Id<Space>) -> SpaceActivity {
         let active = self.members.iter().any(|m| {
             matches!(m.place, ChannelPlace::Public(s) | ChannelPlace::Private(s) if s == space)
-                && self
-                    .activity
-                    .get(&m.channel_id)
-                    .is_some_and(|a| *a != Activity::None)
+                && self.lit(m.channel_id) == SpaceActivity::Active
         });
         if active {
             SpaceActivity::Active
@@ -502,7 +509,8 @@ impl Sidebar {
         SidebarEntry {
             channel,
             name: self.name_of(channel),
-            activity: self.activity.get(&channel).copied().unwrap_or_default(),
+            activity: self.activity_of(channel),
+            muting: self.prefs.muting(channel),
         }
     }
 
@@ -543,7 +551,11 @@ impl Sidebar {
                     &mut sections,
                     SidebarGroup::Category { space, category },
                     title,
-                    channels.into_iter().map(|id| self.entry(id)).collect(),
+                    channels
+                        .into_iter()
+                        .map(|id| self.entry(id))
+                        .filter(|entry| self.drawn(entry) == ChannelVisibility::Shown)
+                        .collect(),
                 );
             }
         }
@@ -559,6 +571,7 @@ impl Sidebar {
                     Some(place) => m.place == place,
                 })
                 .map(|m| self.entry(m.channel_id))
+                .filter(|entry| self.drawn(entry) == ChannelVisibility::Shown)
                 .collect();
             entries.sort_by(|a, b| {
                 (a.name.is_none(), &a.name, a.channel.as_bytes()).cmp(&(
@@ -746,9 +759,9 @@ impl PhoneTab {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Channels => ambre_commands::tr!("Channels", "Canaux"),
-            Self::Direct => ambre_commands::tr!("Direct messages", "Messages directs"),
-            Self::Search => ambre_commands::tr!("Search", "Rechercher"),
+            Self::Channels => ambre_commands::tr!("Channels"),
+            Self::Direct => ambre_commands::tr!("Direct messages"),
+            Self::Search => ambre_commands::tr!("Search"),
         }
     }
 

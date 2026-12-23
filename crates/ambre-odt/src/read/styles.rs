@@ -9,11 +9,12 @@ use ambre_docx::model::{
 use crate::read::parts::MAX_CHAIN;
 use crate::read::points;
 use crate::read::state::{
-    Change, ChangeKind, Expansion, Family, ListLevel, Reader, RunProps, StyleDef,
+    Change, ChangeKind, DeclaredDropCap, Expansion, Family, ListLevel, Reader, RunProps, StyleDef,
 };
 use crate::read::values::{alignment, break_kind, decode_name, hex_color, odf_date};
 use crate::xml::{Element, Ns};
 use ambre_core::Flag as _;
+use ambre_core::{Bounded, PrintLength};
 
 impl Reader {
     pub(super) fn read_styles(&mut self, root: &Element) {
@@ -49,6 +50,17 @@ impl Reader {
                 let pick = |name: &str| paragraph.and_then(|p| p.attr(Ns::Fo, name));
                 let margin = |name: &str| pick(name).and_then(points);
                 let keep = |name: &str| pick(name).map(|value| value == "always");
+                let cell = style.child(Ns::Style, "table-cell-properties");
+                let (edges, fit) = cell.map_or(
+                    ([None; 4], crate::read::borders::LineFit::Exact),
+                    crate::read::borders::cell_edges,
+                );
+                if fit == crate::read::borders::LineFit::Approximated {
+                    self.report.record(
+                        ambre_docx::WordConstruct::BorderLine,
+                        ambre_docx::Outcome::Approximated,
+                    );
+                }
                 let def = StyleDef {
                     spelled: decode_name(display),
                     format: ambre_docx::model::ParagraphFormat {
@@ -73,12 +85,17 @@ impl Reader {
                     parent: style
                         .attr(Ns::Style, "parent-style-name")
                         .map(str::to_owned),
+                    next: style
+                        .attr(Ns::Style, "next-style-name")
+                        .filter(|next| *next != name)
+                        .map(str::to_owned),
                     automatic,
                     outline: style
                         .attr(Ns::Style, "default-outline-level")
                         .and_then(|level| level.parse().ok()),
                     align: pick("text-align").and_then(alignment),
                     tabs: paragraph.and_then(tab_stops),
+                    drop_cap: paragraph.and_then(drop_cap),
                     list_style: style
                         .attr(Ns::Style, "list-style-name")
                         .filter(|name| !name.is_empty())
@@ -98,6 +115,19 @@ impl Reader {
                         .and_then(|p| p.attr(Ns::Style, "rel-column-width"))
                         .and_then(|share| share.trim_end_matches('*').parse::<f32>().ok())
                         .filter(|share| share.is_finite() && *share > 0.0),
+                    table_place: style
+                        .child(Ns::Style, "table-properties")
+                        .and_then(|p| p.attr(Ns::Table, "align"))
+                        .map(|align| match align {
+                            "center" => ambre_docx::model::TablePlace::Centre,
+                            "right" => ambre_docx::model::TablePlace::Right,
+                            _ => ambre_docx::model::TablePlace::Left,
+                        }),
+                    row_height: style
+                        .child(Ns::Style, "table-row-properties")
+                        .and_then(|p| p.attr(Ns::Style, "min-row-height"))
+                        .and_then(points)
+                        .filter(|height| height.get() > 0.0),
                     table_width: style
                         .child(Ns::Style, "table-properties")
                         .and_then(|p| p.attr(Ns::Style, "width"))
@@ -106,9 +136,8 @@ impl Reader {
                         .child(Ns::Style, "table-cell-properties")
                         .and_then(|p| p.attr(Ns::Fo, "background-color"))
                         .and_then(hex_color),
-                    rules: style
-                        .child(Ns::Style, "table-cell-properties")
-                        .and_then(rules_of),
+                    rules: cell.and_then(rules_of),
+                    edges,
                 };
                 self.styles.insert((family, name.to_owned()), def);
             }
@@ -138,21 +167,25 @@ impl Reader {
         None
     }
 
-    /// The named styles of the model: each one the text names, with each
-    /// style it derives from, sorted by name. The writer's own stay out.
+    /// The named styles of the model, sorted by name: each one the text
+    /// names, each style it derives from, and the style it names next. The
+    /// writer's own stay out.
     pub(super) fn word_styles(&self) -> Vec<ambre_docx::model::WordStyle> {
         let mut keys = std::collections::BTreeSet::new();
-        for (family, name) in &self.used {
-            let mut next = Some(name.clone());
+        let mut pending: Vec<(Family, String)> = self.used.iter().cloned().collect();
+        while let Some((family, name)) = pending.pop() {
+            let mut next = Some(name);
             for _ in 0..MAX_CHAIN {
                 let Some(at) = next.take() else { break };
-                let key = (*family, at);
+                let key = (family, at);
                 let Some(def) = self.styles.get(&key) else {
                     break;
                 };
                 if def.automatic || self.own.contains(&key) || !keys.insert(key) {
                     break;
                 }
+                // The style of the paragraph after it travels with it.
+                pending.extend(def.next.clone().map(|after| (family, after)));
                 next.clone_from(&def.parent);
             }
         }
@@ -173,11 +206,17 @@ impl Reader {
             _ => return None,
         };
         Some(ambre_docx::model::WordStyle {
-            id: key.1.clone(),
+            id: super::values::model_id(&key.1),
             name: def.spelled.clone(),
             kind,
-            based_on: def.parent.clone(),
+            based_on: def.parent.as_deref().map(super::values::model_id),
             linked: None,
+            next: def.next.as_deref().map(super::values::model_id),
+            // The first level of the list style the style names alone.
+            numbering: def
+                .list_style
+                .as_ref()
+                .and_then(|name| self.lists.get(name)?.first()?.kind),
             paragraph: if kind == ambre_docx::model::WordStyleKind::Paragraph {
                 def.format
             } else {
@@ -262,6 +301,43 @@ impl Reader {
             author: change.author.clone(),
             date: change.date,
         }
+    }
+}
+
+/// The drop cap of a style's paragraph properties, `None` when it declares
+/// none. A letter of `style:length` past 1 is held to one letter, as Word
+/// draws one (`features/ambre-spec-prose-drop-caps.md section 3`).
+fn drop_cap(paragraph: &Element) -> Option<DeclaredDropCap> {
+    use ambre_docx::model::{DropCap, DropCapLines, DropCapPosition};
+    let declared = paragraph.child(Ns::Style, "drop-cap")?;
+    // ODF spans one line and one letter unless the style says more.
+    let spanned = declared
+        .attr(Ns::Style, "lines")
+        .map_or(Some(1), |lines| lines.trim().parse::<u32>().ok())?;
+    let letters = declared.attr(Ns::Style, "length").map(str::trim);
+    if spanned < 2 || letters == Some("0") {
+        return Some(DeclaredDropCap::Off);
+    }
+    let lines = u8::try_from(spanned)
+        .ok()
+        .and_then(Bounded::<DropCapLines>::new)
+        .unwrap_or(Bounded::<DropCapLines>::MAX);
+    let spaced = declared
+        .attr(Ns::Style, "distance")
+        .and_then(points)
+        .unwrap_or(PrintLength::ZERO);
+    let distance = ambre_docx::drop_cap::held_distance(spaced);
+    let cap = DropCap {
+        position: DropCapPosition::Dropped,
+        lines,
+        font: None,
+        distance,
+    };
+    let one_letter = letters.is_none_or(|length| length == "1");
+    if one_letter && u32::from(lines.get()) == spanned && distance == spaced {
+        Some(DeclaredDropCap::Exact(cap))
+    } else {
+        Some(DeclaredDropCap::Held(cap))
     }
 }
 

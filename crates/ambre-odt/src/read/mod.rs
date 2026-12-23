@@ -10,6 +10,8 @@
 
 /// The blocks of the body: paragraphs, headings and lists.
 mod blocks;
+/// The edges of a table cell.
+mod borders;
 /// The frames, tables and master pages.
 mod frames;
 /// The runs of a paragraph.
@@ -24,7 +26,7 @@ mod styles;
 mod values;
 
 pub use parts::{Parts, Pictures, read_parts};
-pub(crate) use values::points;
+pub(crate) use values::{COLON, points};
 
 /// The tests of the reader.
 #[cfg(test)]

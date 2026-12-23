@@ -268,6 +268,9 @@ web-sys = { version = "0.3.85", features = [
     "InputEvent",
     "KeyboardEvent",
     "KeyboardEventInit",
+    # The frame a Toile belt mounts the presenter view in, standing in for
+    # the window the host opens.
+    "HtmlIFrameElement",
     "Node",
     # `query_selector_all`. The DOM belts already call it; it built only because
     # a larger dependency graph unified the feature in, so a crate tested alone
@@ -370,6 +373,10 @@ time              = "0.3"
 openidconnect     = "4"
 reqwest           = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 url               = "2"
+# The VAPID key a push is signed under: ECDSA on P-256 alone, pure Rust, already
+# in the tree through the SFU's DTLS (`ambre-spec-murmure-notifications.md`
+# section 3). No `ecdh` feature: the relay derives no shared secret (`ZK-004`).
+p256              = { version = "0.14", default-features = false, features = ["ecdsa", "alloc"] }
 # The query encoder of ambre-sync; the lockfile already holds it through url.
 percent-encoding  = "2.3"
 jsonwebtoken      = "9"

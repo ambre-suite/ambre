@@ -232,10 +232,7 @@ pub fn paint_fatal(
 ) {
     const TITLE: Color = Color::from_rgba8(0xe0, 0x5a, 0x5a, 255);
     const BODY: Color = Color::from_rgba8(0x9a, 0xa0, 0xa6, 255);
-    let title_text = ambre_commands::tr!(
-        "Ambre encountered a fatal error and must reload.",
-        "Ambre a rencontr\u{e9} une erreur fatale et doit recharger la page."
-    );
+    let title_text = ambre_commands::tr!("Ambre encountered a fatal error and must reload.");
 
     let (width, height) = (size.width.get(), size.height.get());
     surface.fill_rect(

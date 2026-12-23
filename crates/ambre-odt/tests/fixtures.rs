@@ -189,6 +189,7 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
                 runs: r,
                 tabs,
                 format: _,
+                drop_cap: _,
             } => {
                 writeln!(out, "{pad}p {styled:?} {tabs:?} {}", runs(r)).ok();
             }
@@ -206,6 +207,7 @@ fn dump_blocks(blocks: &[IrBlock], depth: usize, out: &mut String) {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style: _,
             } => {
                 writeln!(out, "{pad}li {style:?} {}", runs(r)).ok();
                 dump_blocks(children, depth + 1, out);
@@ -780,4 +782,87 @@ fn the_tab_stops_of_a_paragraph_survive_a_round_trip() {
         panic!("a paragraph reads back");
     };
     assert_eq!(paragraph.tabs, tabs);
+}
+
+/// The paragraph `document` writes and reads back as, and the report of the
+/// write.
+fn written_paragraph(
+    document: &WordDocument,
+) -> (ambre_docx::model::Paragraph, ambre_docx::WordReport) {
+    let written = ambre_odt::write_reported(document).expect("writes");
+    let read = ambre_odt::read(written.file.as_ref())
+        .expect("reads")
+        .document;
+    let Some(Block::Paragraph(paragraph)) = read.body.first() else {
+        panic!("a paragraph reads back");
+    };
+    (paragraph.clone(), written.report)
+}
+
+/// `PROSE-IO-175`, `PROSE-IO-176`: a dropped letter leaves as `style:drop-cap`
+/// in the automatic style of its paragraph, and comes back with its lines and
+/// its distance. OpenDocument names no family for the letter.
+#[test]
+fn a_drop_cap_survives_a_round_trip() {
+    use ambre_core::{Bounded, PrintLength, Pt};
+    use ambre_docx::model::{DropCap, DropCapLines, DropCapPosition, Paragraph};
+    let cap = DropCap {
+        position: DropCapPosition::Dropped,
+        lines: Bounded::<DropCapLines>::of_u8::<4>(),
+        font: None,
+        distance: PrintLength::<Pt>::new(6.0),
+    };
+    let document = WordDocument {
+        body: vec![Block::Paragraph(Paragraph {
+            drop_cap: Some(cap.clone()),
+            inlines: vec![Inline::Run(Run::plain("Once upon a time"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let (paragraph, report) = written_paragraph(&document);
+    assert_eq!(paragraph.drop_cap, Some(cap));
+    assert!(report.is_lossless(), "{report:?}");
+    let Some(Inline::Run(run)) = paragraph.inlines.first() else {
+        panic!("the text reads back");
+    };
+    assert_eq!(run.text, "Once upon a time");
+}
+
+/// `PROSE-IO-176`: a letter in the margin leaves as a dropped one, and the
+/// report of the write names it approximated.
+#[test]
+fn a_letter_in_the_margin_leaves_as_a_dropped_one() {
+    use ambre_core::{Bounded, PrintLength, Pt};
+    use ambre_docx::WordConstruct;
+    use ambre_docx::model::{DropCap, DropCapLines, DropCapPosition, Paragraph};
+    use ambre_docx::report::Outcome;
+    let cap = DropCap {
+        position: DropCapPosition::InMargin,
+        lines: Bounded::<DropCapLines>::of_u8::<2>(),
+        font: None,
+        distance: PrintLength::<Pt>::ZERO,
+    };
+    let document = WordDocument {
+        body: vec![Block::Paragraph(Paragraph {
+            drop_cap: Some(cap.clone()),
+            inlines: vec![Inline::Run(Run::plain("Once"))],
+            ..Paragraph::default()
+        })],
+        ..WordDocument::default()
+    };
+    let (paragraph, report) = written_paragraph(&document);
+    assert_eq!(
+        paragraph.drop_cap,
+        Some(DropCap {
+            position: DropCapPosition::Dropped,
+            ..cap
+        })
+    );
+    assert_eq!(
+        report
+            .count(WordConstruct::DropCap, Outcome::Approximated)
+            .get(),
+        1
+    );
 }

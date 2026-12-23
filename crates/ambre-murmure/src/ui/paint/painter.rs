@@ -51,6 +51,9 @@ impl std::fmt::Debug for LinkHit {
 #[derive(Clone, Copy)]
 pub struct Pictured<'a> {
     pub shelf: &'a Pictures,
+    /// The faces of the avatars, each drawn in place of the initials of its
+    /// user (`PROFILE-003`).
+    pub faces: &'a crate::ui::faces::Faces,
     pub now: Instant<PageLoad>,
     /// The motion the user asks for: under reduced motion each picture
     /// shows its first frame (`MURMURE-130`).

@@ -216,6 +216,22 @@ pub struct PanelSection {
     /// Whether the section shows its body the first time the panel shows it.
     /// A group a user seldom edits, such as print setup, starts folded.
     pub opens: crate::Openness,
+    /// Whether the section shows a head. A bare row has none, and never
+    /// folds (`CHROME-654`).
+    pub head: SectionHead,
+    /// A count the head shows after the label and a middle dot. `None`
+    /// shows the label alone.
+    pub tally: Option<Signal<String>>,
+}
+
+/// Whether a section of the panel shows a head (`CHROME-654`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SectionHead {
+    /// The label and the fold chevron.
+    Labelled,
+    /// No head: a row between two sections, such as the row that opens a
+    /// section the selection does not show.
+    Bare,
 }
 
 impl PanelSection {
@@ -232,6 +248,29 @@ impl PanelSection {
             icon,
             body: ViewFn::from(body),
             opens: crate::Openness::Open,
+            head: SectionHead::Labelled,
+            tally: None,
+        }
+    }
+
+    /// A row of the panel with no head, which never folds (`CHROME-654`).
+    pub fn bare(
+        key: StaticKey<PanelSections>,
+        body: impl Fn() -> AnyView + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            head: SectionHead::Bare,
+            ..Self::new(key, "", icondata::LuPlus, body)
+        }
+    }
+
+    /// The same section, its head counting what `tally` reads after the
+    /// label.
+    #[must_use]
+    pub fn with_tally(self, tally: Signal<String>) -> Self {
+        Self {
+            tally: Some(tally),
+            ..self
         }
     }
 
@@ -302,6 +341,37 @@ pub fn show_panel() {
     }
 }
 
+thread_local! {
+    /// The section the last [`show_section`] asks to unfold. The UI thread
+    /// alone runs the panel.
+    static ASKED_SECTION: std::cell::Cell<Option<StaticKey<PanelSections>>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Open the context panel and unfold section `key`, then bring it into
+/// view. A palette command that names a folded section, such as Show the
+/// format source of Prose, calls it.
+pub fn show_section(key: StaticKey<PanelSections>) {
+    // Each panel of the page reads the ask while the event runs, so the
+    // ask ends with it.
+    ASKED_SECTION.with(|asked| asked.set(Some(key)));
+    show_panel();
+    ASKED_SECTION.with(|asked| asked.set(None));
+}
+
+/// Bring section `key` into view once the panel has drawn it.
+fn reveal(panel: NodeRef<leptos::html::Aside>, key: StaticKey<PanelSections>) {
+    request_animation_frame(move || {
+        let Some(aside) = panel.get_untracked() else {
+            return;
+        };
+        let query = format!("[data-section=\"{}\"]", key.as_str());
+        if let Ok(Some(section)) = aside.query_selector(&query) {
+            section.scroll_into_view();
+        }
+    });
+}
+
 /// Whether `chord` collapses or opens the panel.
 fn is_toggle(chord: KeyBinding) -> bool {
     shared::PANEL_TOGGLE_CHORDS.contains(&chord)
@@ -359,6 +429,17 @@ pub fn ContextPanel(
     on_cleanup(move || keys.remove());
     let shows = window_event_listener_untyped(SHOW_EVENT, move |_| {
         fold.set(Fold::Open);
+        if let Some(key) = ASKED_SECTION.with(std::cell::Cell::get) {
+            // A section the panel has not shown yet must not fold on its
+            // first showing: the ask outranks its start state.
+            seen.update_value(|s| {
+                s.insert(key);
+            });
+            folded.update(|f| {
+                f.remove(&key);
+            });
+            reveal(panel_ref, key);
+        }
         if let Some(sheet) = sheet {
             // A request keeps the sheet a format button chose, and opens a
             // closed sheet on the document.
@@ -455,7 +536,7 @@ pub fn ContextPanel(
         <aside
             class="ambre-ctx-panel"
             node_ref=panel_ref
-            aria-label=ambre_commands::tr!("Context panel", "Panneau contextuel")
+            aria-label=ambre_commands::tr!("Context panel")
             data-side=move || side.get().as_str()
             data-fold=move || fold.get().as_str()
             data-sheet=move || sheet.map(|s| s.get().as_str())
@@ -465,7 +546,7 @@ pub fn ContextPanel(
                 class="ambre-ctx-edge"
                 role="separator"
                 aria-orientation="vertical"
-                aria-label=ambre_commands::tr!("Panel width", "Largeur du panneau")
+                aria-label=ambre_commands::tr!("Panel width")
                 aria-valuemin=PanelWidth::MIN.get().get()
                 aria-valuemax=PanelWidth::MAX.get().get()
                 aria-valuenow=move || width.get().get().get()
@@ -476,13 +557,13 @@ pub fn ContextPanel(
                 on:pointercancel=on_edge_up
                 on:keydown=on_edge_key
             ></div>
-            <nav class="ambre-ctx-rail" aria-label=ambre_commands::tr!("Panel rail", "Rail du panneau")>
+            <nav class="ambre-ctx-rail" aria-label=ambre_commands::tr!("Panel rail")>
                 {move || {
                     view! {
                         <crate::IconButton
                             look=crate::IconLook::Ghost
                             icon=side_icon(side.get())
-                            label=ambre_commands::tr!("Show the panel", "Afficher le panneau")
+                            label=ambre_commands::tr!("Show the panel")
                             chord=Some(PANEL_CHORD)
                             on_press=Callback::new(move |()| fold.set(Fold::Open))
                             {..}
@@ -492,12 +573,12 @@ pub fn ContextPanel(
                 }}
                 {rail_button(
                     icondata::LuALargeSmall,
-                    ambre_commands::tr!("Formatting", "Mise en forme"),
+                    ambre_commands::tr!("Formatting"),
                     "formatting",
                 )}
                 {rail_button(
                     icondata::LuSlidersVertical,
-                    ambre_commands::tr!("Arrange", "Disposition"),
+                    ambre_commands::tr!(ctxt = "section", "Arrange"),
                     "arrange",
                 )}
             </nav>
@@ -515,7 +596,7 @@ pub fn ContextPanel(
                             <crate::IconButton
                                 look=crate::IconLook::Ghost
                                 icon=side_icon(side.get())
-                                label=ambre_commands::tr!("Collapse the panel", "R\u{e9}duire le panneau")
+                                label=ambre_commands::tr!("Collapse the panel")
                                 chord=Some(PANEL_CHORD)
                                 on_press=Callback::new(move |()| fold.set(Fold::Rail))
                                 {..}
@@ -532,7 +613,7 @@ pub fn ContextPanel(
                             <crate::IconButton
                                 look=crate::IconLook::Ghost
                                 icon=icondata::LuX
-                                label=ambre_commands::tr!("Close", "Fermer")
+                                label=ambre_commands::tr!("Close")
                                 on_press=Callback::new(move |()| sheet.set(PhoneSheet::Closed))
                                 {..}
                                 class:ambre-ctx-sheet-close=true
@@ -554,6 +635,14 @@ pub fn ContextPanel(
                                 });
                             }
                             let is_folded = move || folded.with(|f| f.contains(&key));
+                            if section.head == SectionHead::Bare {
+                                return view! {
+                                    <div class="ambre-ctx-bare" data-section=key.as_str()>
+                                        {section.body.run()}
+                                    </div>
+                                }
+                                .into_any();
+                            }
                             view! {
                                 <section
                                     class="ambre-ctx-section"
@@ -570,7 +659,14 @@ pub fn ContextPanel(
                                             }
                                         })
                                     >
-                                        <span>{section.label}</span>
+                                        <span>
+                                            {section.label}
+                                            {section.tally.map(|tally| view! {
+                                                <span class="ambre-ctx-section-tally">
+                                                    {move || format!(" \u{b7} {}", tally.get())}
+                                                </span>
+                                            })}
+                                        </span>
                                         // The fold chevron, turned while the
                                         // section is folded (`CHROME-260`).
                                         <leptos_icons::Icon icon=icondata::LuChevronDown />
@@ -578,6 +674,7 @@ pub fn ContextPanel(
                                     <div class="ambre-ctx-section-body">{section.body.run()}</div>
                                 </section>
                             }
+                            .into_any()
                         }
                     />
                 </div>

@@ -4,7 +4,7 @@
 // shares (`PROSE-FEAT-040`). The page view publishes them; this reads them.
 // ============================================================================
 
-use ambre_client_core::{SettingChange, SettingValue, SettingWord, UserSettings};
+use ambre_client_core::{FormattingMarks, SettingChange, SettingValue, SettingWord, UserSettings};
 use ambre_core::{Doc, Scale, StaticKey, StorageKeys, View};
 use ambre_prose::ui::column::PageBreaks;
 use ambre_prose::ui::ruler::RulerShown;
@@ -41,8 +41,8 @@ pub(crate) fn ProseFigures(
         // ruler glyph of the mockup.
         <ambre_chrome::ViewToggle
             icon=icondata::LuRulerDimensionLine
-            label=ambre_chrome::commands::tr!("Ruler", "R\u{e8}gle")
-            title=ambre_chrome::commands::tr!("Show the ruler", "Afficher la r\u{e8}gle")
+            label=ambre_chrome::commands::tr!("Ruler")
+            title=ambre_chrome::commands::tr!("Show the ruler")
             pressed=Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(signals.ruler_shown.get() == RulerShown::Shown)
             })
@@ -52,12 +52,25 @@ pub(crate) fn ProseFigures(
         // `PROSE-UI-297`).
         <ambre_chrome::ViewToggle
             icon=icondata::LuSquareSplitVertical
-            label=ambre_chrome::commands::tr!("Page breaks", "Sauts de page")
-            title=ambre_chrome::commands::tr!("Show the page breaks", "Afficher les sauts de page")
+            label=ambre_chrome::commands::tr!("Page breaks")
+            title=ambre_chrome::commands::tr!("Show the page breaks")
             pressed=Signal::derive(move || {
                 ambre_chrome::Pressed::from_bool(signals.page_breaks.get() == PageBreaks::Shown)
             })
             on_press=Callback::new(move |()| signals.page_breaks.update(|breaks| *breaks = breaks.toggled()))
+        />
+        // The formatting marks of this user, view state alone, homed here
+        // and nowhere else (`PROSE-UI-440`, `PROSE-UI-442`).
+        <ambre_chrome::ViewToggle
+            icon=icondata::LuPilcrow
+            label=ambre_chrome::commands::tr!("Formatting marks")
+            title=ambre_chrome::commands::tr!(
+                "Show the formatting marks"
+            )
+            pressed=Signal::derive(move || {
+                ambre_chrome::Pressed::from_bool(signals.formatting_marks.get() == FormattingMarks::Shown)
+            })
+            on_press=Callback::new(move |()| signals.formatting_marks.update(|marks| *marks = marks.toggled()))
         />
         // Fit to window and the zoom to the selection sit under the ladder.
         // A row reaches the view through the signal every control of the
@@ -65,7 +78,7 @@ pub(crate) fn ProseFigures(
         <ambre_chrome::ZoomChip
             zoom=zoom
             range=ambre_prose::ui::zoom::ZOOM_RANGE
-            title=ambre_chrome::commands::tr!("Page zoom", "Zoom de la page")
+            title=ambre_chrome::commands::tr!("Page zoom")
             app="Prose"
             foot=ambre_prose::chrome::zoom_foot(signals)
             on_command=Callback::new(move |id| signals.format.set(Some(id)))
@@ -77,36 +90,79 @@ pub(crate) fn ProseFigures(
 /// the account answer (`PROSE-UI-308`).
 const RULER_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.prose.ruler");
 
-/// Bind the ruler of this user to the account (`PROSE-UI-307`). Called once
-/// per Prose page, inside the reactive owner of the shell, before the ruler
-/// renders.
-///
-/// The device's own word sets the ruler at once. So a page boots with the
-/// ruler it showed last, and no ruler shows and then leaves (`PROSE-UI-308`). Once the account answers, its choice wins. A press of
-/// the toggle reaches the account through `outbox`, and a value that came
-/// from the account is never written back.
+/// The formatting marks this device showed last, read at boot before the
+/// settings of the account answer (`PROSE-UI-444`).
+const MARKS_KEY: StaticKey<StorageKeys> = StaticKey::new("ambre.prose.marks");
+
+/// Bind the ruler of this user to the account (`PROSE-UI-307`,
+/// `PROSE-UI-308`), as [`bind_choice`] states. Called once per Prose page,
+/// inside the reactive owner of the shell, before the ruler renders.
 pub(crate) fn bind_ruler(
     shown: RwSignal<RulerShown>,
     account: RwSignal<Option<UserSettings>>,
     outbox: crate::outbox::ShellOutbox,
 ) {
-    let kept = crate::platform::stored_word(RULER_KEY)
-        .and_then(|word| RulerShown::from_word(&SettingWord::new(word)))
+    bind_choice(
+        shown,
+        account,
+        outbox,
+        (RULER_KEY, |settings| settings.prose_ruler),
+        SettingChange::ProseRuler,
+    );
+}
+
+/// Bind the formatting marks of this user to the account (`PROSE-UI-443`,
+/// `PROSE-UI-444`), as [`bind_choice`] states. Called once per Prose page,
+/// inside the reactive owner of the shell.
+pub(crate) fn bind_marks(
+    shown: RwSignal<FormattingMarks>,
+    account: RwSignal<Option<UserSettings>>,
+    outbox: crate::outbox::ShellOutbox,
+) {
+    bind_choice(
+        shown,
+        account,
+        outbox,
+        (MARKS_KEY, |settings| settings.prose_marks),
+        SettingChange::ProseMarks,
+    );
+}
+
+/// Bind one view choice of this user to the account: the word `key` this
+/// device kept, then the value `read` takes from the account.
+///
+/// The device's own word sets the choice at once. So a page boots with what
+/// it showed last, and nothing shows and then leaves. Once the account
+/// answers, its choice wins. A press of the toggle reaches the account
+/// through `outbox` as `change`, and a value that came from the account is
+/// never written back.
+fn bind_choice<V>(
+    shown: RwSignal<V>,
+    account: RwSignal<Option<UserSettings>>,
+    outbox: crate::outbox::ShellOutbox,
+    (key, read): (StaticKey<StorageKeys>, fn(&UserSettings) -> V),
+    change: fn(V) -> SettingChange,
+) where
+    V: SettingValue + Copy + Send + Sync + 'static,
+{
+    let kept = crate::platform::stored_word(key)
+        .and_then(|word| V::from_word(&SettingWord::new(word)))
         .unwrap_or_default();
     shown.set(kept);
-    // What the account holds, as the ruler last applied it.
-    let applied = StoredValue::new(None::<RulerShown>);
+    // What the account holds, as the choice last applied it.
+    let applied = StoredValue::new(None::<V>);
     Effect::new(move |_| {
         let Some(settings) = account.get() else {
             return;
         };
-        applied.set_value(Some(settings.prose_ruler));
-        shown.set(settings.prose_ruler);
+        let held = read(&settings);
+        applied.set_value(Some(held));
+        shown.set(held);
     });
     let outbox = StoredValue::new_local(outbox);
     Effect::new(move |_| {
         let now = shown.get();
-        crate::platform::keep_setting_word(RULER_KEY, &now.to_word());
+        crate::platform::keep_setting_word(key, &now.to_word());
         let Some(held) = applied.get_value() else {
             return;
         };
@@ -116,7 +172,7 @@ pub(crate) fn bind_ruler(
         applied.set_value(Some(now));
         outbox.with_value(|outbox| {
             outbox.send(ambre_logic::app::LogicCommand::ChangeSetting {
-                change: SettingChange::ProseRuler(now),
+                change: change(now),
             });
         });
     });

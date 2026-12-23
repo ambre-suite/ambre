@@ -40,6 +40,10 @@ use x25519_dalek::StaticSecret;
 mod applied;
 /// The session handlers: sign-in, unlock, key setup and sign-out.
 mod auth;
+/// The avatar picture of the user, and the pictures of the users it shares a document with.
+mod avatar;
+/// The picture the user chose, cropped, scaled and encoded as an avatar.
+mod avatar_picture;
 /// The sender keys of one call.
 mod call;
 /// The call of one participant session, as the worker drives it.
@@ -115,6 +119,8 @@ pub mod mock_relay;
 mod peers;
 /// Compression and the cryptographic envelope of the three wire messages.
 mod pipeline;
+/// The push subscription of this device (`ambre-spec-push.md`).
+mod push;
 /// What this client sent, and what it owes, around a rotation.
 mod rekey;
 /// The renewal of the access token ahead of its expiry.
@@ -145,6 +151,11 @@ mod withheld;
 #[cfg(target_arch = "wasm32")]
 mod worker;
 
+/// The encoding of an avatar picture, for the wasm-tier test of
+/// `PROFILE-012`.
+#[cfg(target_arch = "wasm32")]
+#[doc(hidden)]
+pub use avatar_picture::encode_avatar;
 /// The metered read of an answer body, for the wasm-tier test of `SYNC-278`.
 #[cfg(target_arch = "wasm32")]
 #[doc(hidden)]

@@ -210,6 +210,7 @@ fn created_with(
         role: ambre_bus::Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     };
     state
         .rt_mut()

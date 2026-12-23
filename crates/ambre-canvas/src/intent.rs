@@ -18,6 +18,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use ambre_core::{Point, Px, View};
+
 /// Messages the view asks the shell to show the user. The view queues one
 /// when something it was doing failed in a way the board cannot show. The
 /// shell takes the queue once per frame and raises each as a warning notice.
@@ -64,5 +66,30 @@ impl FilterOpenPublisher {
     /// Consume the intent, returning `true` exactly once per `publish`.
     pub fn take(&self) -> bool {
         self.slot.replace(false)
+    }
+}
+
+/// One-slot, take-once signal that opens the values of a list cell
+/// (`trame-cell-editing`). The view raises it with the bottom-left corner of
+/// the active cell, where the dropdown opens. The launcher takes it once per
+/// frame. Cheap to clone (shared `Rc<Cell>`).
+#[derive(Clone, Default)]
+pub struct ListOpenPublisher {
+    slot: Rc<Cell<Option<Point<Px<View>>>>>,
+}
+
+impl ListOpenPublisher {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Raise the "open the list of values" intent, at `at` on the canvas.
+    pub fn publish(&self, at: Point<Px<View>>) {
+        self.slot.set(Some(at));
+    }
+
+    /// Consume the intent, returning the point exactly once per `publish`.
+    pub fn take(&self) -> Option<Point<Px<View>>> {
+        self.slot.take()
     }
 }

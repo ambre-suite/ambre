@@ -60,6 +60,7 @@ pub(super) fn reshape_window(
         && previous.style() == Some(style)
         && style.at_least_floor.is_none()
         && style.align != Align::Justify
+        && style.drop_cap.is_none()
         && previous.segment_count() < MAX_SEGMENTS;
     if !alike || text.chars().any(right_to_left) {
         return None;

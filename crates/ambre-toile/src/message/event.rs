@@ -124,7 +124,9 @@ pub enum ToileEvent {
     /// (`toile-presentation`). Carries the enriched [`SlideChange`] the
     /// `toile-presentation` camera pass consumes to glide + Smart Animate. Local view state:
     /// emitted by the playback commands, never crosses the wire.
-    SlideChanged(SlideChange),
+    /// Boxed: the two snapshots and the deck would widen every event of
+    /// the channel.
+    SlideChanged(Box<SlideChange>),
     /// The viewer entered or left presentation (focus) mode
     /// (`toile-presentation`). Local view state, like
     /// [`SlideChanged`](Self::SlideChanged).
@@ -133,6 +135,10 @@ pub enum ToileEvent {
     /// (`toile-presentation`, "Follow presenter"): the presenter panel
     /// reflects it. Local view state.
     PresentBroadcastChanged(Broadcast),
+    /// Whether the next show this viewer starts is live, the answer to a
+    /// [`SetLiveStart`](super::ToileCommand::SetLiveStart) (`TOILE-UI-494`).
+    /// The Live switch of the Present menu draws it.
+    LiveStartChanged(Broadcast),
     /// This viewer's follow target changed (`toile-presentation`, "Follow
     /// presenter"). `Some(u)` = now following `u`, `None` = stopped following
     /// (for example after taking control with a manual navigation). Local view
@@ -162,7 +168,8 @@ pub enum ToileEvent {
     /// The board's frames, deck first: the answer to a
     /// [`ReadDeck`](super::ToileCommand::ReadDeck). Goes straight to the deck panel's
     /// signals, which are the panel's only source (`toile-presentation`).
-    DeckData(DeckView),
+    /// Boxed: its three lists would widen every event of the channel.
+    DeckData(Box<DeckView>),
     /// The shared deck changed under this viewer (`toile-presentation`): a
     /// local write reordered it, or a deleted frame left it. The panel holds no
     /// authoritative state, so it re-reads on this event.
@@ -174,6 +181,15 @@ pub enum ToileEvent {
     NotesChanged {
         frame: Id<Frame>,
         notes: String,
+    },
+    /// A picture of one slide, the answer to a
+    /// [`PictureSlides`](super::ToileCommand::PictureSlides) (`TOILE-UI-495`).
+    /// The bytes are a PNG file, drawn from the board as the show paints it.
+    SlidePicture {
+        frame: Id<Frame>,
+        size: super::SlidePictureSize,
+        theme: super::PageTheme,
+        png: ambre_core::Payload<ambre_client_core::FileBytes>,
     },
     /// The shared answer of an import or an export (`INTEROP-001`). A
     /// finished import carries what landed and what the converter left behind,
@@ -253,6 +269,7 @@ impl fmt::Debug for ToileEvent {
             Self::PresentBroadcastChanged(broadcast) => {
                 tuple!("PresentBroadcastChanged", broadcast)
             }
+            Self::LiveStartChanged(broadcast) => tuple!("LiveStartChanged", broadcast),
             Self::FollowingChanged(user) => tuple!("FollowingChanged", user),
             Self::ReactionsUpdated(target) => tuple!("ReactionsUpdated", target),
             Self::CommentsUpdated(thread) => tuple!("CommentsUpdated", thread),
@@ -265,6 +282,18 @@ impl fmt::Debug for ToileEvent {
                 .debug_struct("NotesChanged")
                 .field("frame", frame)
                 .field("notes", &RedactedChars::of(notes))
+                .finish(),
+            Self::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            } => f
+                .debug_struct("SlidePicture")
+                .field("frame", frame)
+                .field("size", size)
+                .field("theme", theme)
+                .field("png", png)
                 .finish(),
             Self::Interop(event) => tuple!("Interop", event),
             Self::DocumentRefused(refusal) => tuple!("DocumentRefused", refusal),

@@ -656,7 +656,7 @@ async fn a_sign_out_erases_after_a_renewal_in_flight() {
     let (renewed, ()) = futures_util::join!(renewing.renew_via(&relay, &stale), async {
         // The renewal holds the lock and awaits the relay.
         tokio::task::yield_now().await;
-        crate::auth::finish_sign_out(vault.clone(), None, sink, id).await;
+        crate::auth::finish_sign_out(vault.clone(), None, None, sink, id).await;
     },);
     assert_eq!(renewed, Ok(()));
     assert_eq!(

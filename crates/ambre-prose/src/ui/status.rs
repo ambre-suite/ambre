@@ -25,7 +25,7 @@ impl StatusFigures {
 /// `n` with a mark between each group of three digits: `1,840`.
 fn grouped(n: u32) -> String {
     let digits = n.to_string();
-    let mark = ambre_commands::tr!(",", "\u{202f}");
+    let mark = ambre_commands::tr!(",");
     let len = digits.len();
     let mut out = String::with_capacity(len + len / 3 * mark.len());
     for (index, digit) in digits.chars().enumerate() {
@@ -52,16 +52,16 @@ pub fn status_figures(count: &WordCount, page: Pos<Page>) -> StatusFigures {
     StatusFigures {
         words: plural(
             count.words.get(),
-            ambre_commands::tr!("word", "mot"),
-            ambre_commands::tr!("words", "mots"),
+            ambre_commands::tr!("word"),
+            ambre_commands::tr!("words"),
         ),
         // The status bar counts the spaces and the breaks, by a ruling of
         // the owner of 2026-12-16 (`PROSE-FEAT-120`).
         characters: plural(
             count.characters_with_spaces.get(),
-            ambre_commands::tr!("character", "caract\u{e8}re"),
-            ambre_commands::tr!("characters", "caract\u{e8}res"),
+            ambre_commands::tr!("character"),
+            ambre_commands::tr!("characters"),
         ),
-        page: ambre_commands::trf!("page {} of {}", "page {} sur {}", on, pages),
+        page: ambre_commands::trf!("page {} of {}", on, pages),
     }
 }

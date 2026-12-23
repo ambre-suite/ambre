@@ -211,7 +211,11 @@ impl Reader {
         let run = Run {
             text: text.to_owned(),
             format: state.format.format(),
-            style: state.style.clone().map(ambre_core::Redacted::new),
+            style: state
+                .style
+                .as_deref()
+                .map(super::values::model_id)
+                .map(ambre_core::Redacted::new),
             revision: self.insertion.clone(),
         };
         let runs = match &mut state.link {

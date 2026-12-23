@@ -34,6 +34,28 @@ impl ToileView {
                 self.show_deck_panel();
                 return;
             }
+            // Start on the selected frame; the Logic thread finds its slide,
+            // and the first slide stands in for a selection of no frame
+            // (`TOILE-UI-468`).
+            // The show with the presenter view: the window opens once the
+            // show has begun (`TOILE-UI-487`).
+            mb::PRESENT_VIEW => {
+                self.open_presenter_view();
+                self.send_edit(ToileCommand::EnterPresent {
+                    focus: crate::message::PresentFocus::Focus,
+                });
+                return;
+            }
+            mb::PRESENT_FROM => {
+                let cmd = match self.selection.first() {
+                    Some(id) => ToileCommand::EnterPresentAt(id.clone()),
+                    None => ToileCommand::EnterPresent {
+                        focus: crate::message::PresentFocus::Focus,
+                    },
+                };
+                self.send_edit(cmd);
+                return;
+            }
             mb::ZOOM_IN => {
                 self.cam.step_zoom(ambre_core::ZoomStep::In);
                 self.needs_full = true;
@@ -98,11 +120,11 @@ impl ToileView {
                 self.needs_full = true;
                 return;
             }
-            // The snap of this user, view state alone (`CHROME-149`,
-            // `TOILE-UI-434`). The board keeps its own snap.
+            // The snap of this user, a setting of the account that writes
+            // nothing to the board (`CHROME-149`, `TOILE-UI-434`). The shell
+            // reads it off the look of the board and keeps it.
             mb::SNAP => {
-                self.user_snap = self.user_snap.toggled();
-                self.machine.set_user_snap(self.user_snap);
+                self.set_snap(self.snap.toggled());
                 return;
             }
             _ => {}

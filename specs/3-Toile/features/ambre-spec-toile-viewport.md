@@ -29,12 +29,13 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-424` | `OBS` | The default grid MUST be one discreet dot at each crossing of the grid step, drawn on the warm ground of the board. | this spec section 3, the default look; `features/ambre-spec-toile-board-rendering.md section 3` | `ambre_toile::ui::grid::tests::the_default_grid_is_dots_at_the_crossings_on_the_ground` -- one dot per crossing a step apart, no line, a dot colour apart from the ground, and the ground the chrome's sunken surface in both themes | none | verified |
 | `TOILE-UI-440` | `OBS` | A new board MUST take a grid unit of 20 px, and a board this client did not create MUST keep the unit it holds. | this spec section 2, the grid unit of a new board; `TOILE-UI-279`; `PROSE-UI-306` | `ambre_toile::logic::state::derive::tests::a_new_board_takes_the_grid_unit_of_the_mockup` -- the scaffold's unit, then the seed's, which no undo retracts; `ambre_logic::dispatch::tests::a_created_board_takes_the_grid_unit_and_an_opened_one_does_not` -- the launcher's create path alone seeds | none | verified |
 | `TOILE-UI-281` | `INV` | The rectangle the UI hands over for culling MUST carry a zoom the Logic thread can divide by. | this spec section 2 | `ambre_toile::message::tests::any_zoom_culls_a_finite_rect` | none | verified |
-| `TOILE-UI-025` | `INV` | While the board snaps and the user shows the grid, a drag MUST commit the nearest edge or the centre of the moved box on a line of the drawn grid. | this spec section 3; section 2; `research/ambre-toile-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
+| `TOILE-UI-025` | `INV` | While the user keeps the snap on and shows the grid, a drag MUST commit the nearest edge or the centre of the moved box on a line of the drawn grid. | this spec section 3; section 2; `research/ambre-toile-open-choices-study.md` section 2 | not built | unbuilt -- lands with the `Toile takes the open product choices the owner ruled` Story (`ambre-roadmap.md` V1). The code holds the rule the owner replaced | unimplemented |
 | `TOILE-UI-030` | `INV` | The minimap MUST NOT write to the document: dragging its rectangle moves the camera alone. | this spec section 5 | not built | unbuilt -- lands with the `The facilitation layer` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TOILE-UI-421` | `INV` | Snapping MUST move a world point to the nearest multiple of the grid step on each axis. | this spec section 3; `TOILE-UI-025` | `ambre_toile::ui::grid::tests::snap_quantizes_to_step` -- on a step of 20, (23, -31) lands on (20, -40) and (31, 9) on (40, 0) | none | verified |
-| `TOILE-UI-425` | `INV` | While the board snaps, a resize MUST commit each edge of the box on the drawn grid, at least one step wide and high. | this spec section 3; `TOILE-UI-025`; `research/ambre-toile-open-choices-study.md` section 2 | `ambre_toile::ui::tool::machine::tests::a_resize_on_a_snapping_board_lands_its_edges_on_the_grid` -- the four edges on the step, the preview equal to the commit, and a hidden grid landing free; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- an edge that collapses keeps one step | none | verified |
-| `TOILE-UI-427` | `INV` | The snap and the background MUST each be one register of the board: a write is one undo item, and two peers converge on one value. | this spec section 2; `ambre-spec-toile-schema.md section 3`; `research/ambre-toile-choices-study.md` section 4 | `ambre_toile::logic::state::groups::tests::the_board_snap_is_one_undoable_register_that_converges` -- a write of the value held makes no delta, one undo takes a write back, and concurrent writes converge; `ambre_toile::logic::state::groups::tests::the_board_ground_is_one_undoable_register_that_converges` -- the same for the background | none | verified |
-| `TOILE-UI-429` | `OBS` | The board section of the panel MUST show the snap and the background of the board, and a press MUST write the value it shows. | this spec section 3; `CHROME-163` | `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_snap_show_their_state_and_act` -- wasm tier, the snap toggle and the seven grounds read the board and each press writes one edit | none | verified |
+| `TOILE-UI-425` | `INV` | While the user keeps the snap on, a resize MUST commit each edge of the box on the drawn grid, at least one step wide and high. | this spec section 3; `TOILE-UI-025`; `research/ambre-toile-open-choices-study.md` section 2 | `ambre_toile::ui::tool::machine::tests::a_resize_with_the_snap_on_lands_its_edges_on_the_grid` -- the four edges on the step, the preview equal to the commit, and a hidden grid landing free; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- an edge that collapses keeps one step | none | verified |
+| `TOILE-UI-427` | `INV` | The background MUST be one register of the board: a write is one undo item, and two peers converge on one value. | this spec section 2; `ambre-spec-toile-schema.md section 3`; `research/ambre-toile-choices-study.md` section 4 | `ambre_toile::logic::state::groups::tests::the_board_ground_is_one_undoable_register_that_converges` -- a write of the value held makes no delta, one undo takes a write back, and concurrent writes converge | none | verified |
+| `TOILE-UI-467` | `INV` | A `grid_snap` register that a board holds MUST be read by no reader: the snap of a gesture comes from its user alone. | this spec section 2, the migration; `TOILE-UI-434`; `ambre-spec-toile-schema.md section 3` | type-level -- `DisplayViewport` and `BoardLook` carry no snap of the board, and `BoardEdit` writes none; `ambre_toile::logic::state::schema_reading::the_reading_a_build_makes_is_the_reading_frozen_for_its_version` -- `board/grid_snap` reads as read by no reader in each frozen version | none | verified |
+| `TOILE-UI-429` | `OBS` | The board section of the panel MUST show the background and the grid and no snap, and a press MUST write the value it shows. | this spec section 3; `CHROME-163`; `TOILE-UI-434` | `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_board_section_show_their_state_and_act` -- wasm tier, the grounds read the board, each press writes one edit, and the section shows no snap; `ambre_toile::tests::chrome_ui::the_board_panel_reads_the_board_of_the_mockup` -- wasm tier, the section holds the background and the grid alone | none | verified |
 | `TOILE-UI-430` | `OBS` | A board MUST lie on the ground its register holds: the theme's by default, or a tint drawn alike in both themes, under dots a shade off it. | this spec section 3; section 2 | `ambre_toile::ui::grid::tests::a_tint_draws_alike_in_both_themes_with_dots_off_it` -- the theme's ground in both themes, each tint alike in both, darker dots on a light tint and lighter on a dark one; `ambre_toile::ui::render::tests::a_hidden_grid_paints_the_ground_and_no_dot` -- a tinted board paints its tint first; `ambre_toile::logic::state::groups::tests::the_board_ground_is_one_undoable_register_that_converges` -- the scaffold's grey and a clear colour read as the theme's ground | none | verified |
 
 ### 1.2 Drag the board around
@@ -100,13 +101,15 @@ status values are normative in `ambre-spec-template.md`.
 | `TOILE-UI-431` | `POST` | A board MUST open fitted to the bounds of its content. A board with no content MUST open at 75 %, its origin 60 by 50 CSS pixels from the top-left corner of the canvas, or -40 by 40 on a canvas under 600 pixels wide. | this spec section 2, the opening camera; `ambre-spec-shell.md section 2`, the Toile panel | `ambre_toile::ui::view::view_tests::a_board_opens_fitted_to_its_content_and_an_empty_one_at_75_percent` -- the whole-board request on open, the fitted content, and an empty answer that keeps 75 %; `ambre_toile::ui::viewport::tests::a_board_opens_at_75_percent_with_its_origin_near_the_corner` -- the zoom and the screen point of the origin on a wide and a narrow canvas | none | verified |
 | `TOILE-UI-432` | `FRAME` | The opening camera MUST NOT change the canvas it opens on. | this spec section 2 | `ambre_toile::ui::viewport::tests::a_board_opens_at_75_percent_with_its_origin_near_the_corner` -- the size reads the same on both canvases | none | verified |
 
-### 1.9 Nudge on the grid, and hide it or its snap
+### 1.9 Nudge and draw on the grid, and hide it or its snap
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TOILE-UI-426` | `POST` | On a snapping board, an arrow MUST move the selection to the next grid line on its axis, `Shift` with an arrow ten lines, and `Ctrl` with an arrow one unit. | this spec section 3; `research/ambre-toile-choices-study.md` section 1; `TOILE-UI-025` | `ambre_toile::ui::view::driver::view_tests::a_nudge_on_a_snapping_board_reaches_the_next_grid_line` -- through the key handler, against a real Logic state; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- from a line and from between two lines, on both axes | none | verified |
-| `TOILE-UI-428` | `FRAME` | The grid toggle of the status bar MUST write nothing; a hidden grid MUST paint the bare ground and hold back the snap for that user alone. | this spec section 3; `CHROME-149` | `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing; `ambre_toile::ui::render::tests::a_hidden_grid_paints_the_ground_and_no_dot`; `ambre_toile::ui::view::driver::view_tests::a_nudge_on_a_snapping_board_reaches_the_next_grid_line` -- a hidden grid nudges free; `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_snap_show_their_state_and_act` -- wasm tier, the toggle shows its state and runs its command | none | verified |
-| `TOILE-UI-434` | `FRAME` | The snap toggle of the status bar MUST write nothing; turned off, it MUST hold back the snap of the board for that user alone. | this spec section 3; `CHROME-149`; `CHROME-277`; `research/ambre-toile-choices-study.md` section 4 | `ambre_toile::ui::view::driver::view_tests::the_snap_toggle_holds_back_the_snap_for_this_user_alone` -- the toggle writes nothing, the board still snaps and this user lands free, then on the step again; `ambre_toile::ui::grid::tests::a_user_snap_off_holds_back_the_snap_of_the_board`; `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing | none | verified |
+| `TOILE-UI-426` | `POST` | While the user keeps the snap on, an arrow MUST move the selection to the next grid line on its axis, `Shift` with an arrow ten lines, and `Ctrl` with an arrow one unit. | this spec section 3; `research/ambre-toile-choices-study.md` section 1; `TOILE-UI-025` | `ambre_toile::ui::view::driver::view_tests::a_nudge_with_the_snap_on_reaches_the_next_grid_line` -- through the key handler, against a real Logic state; `ambre_toile::ui::grid::tests::a_snapped_geometry_sits_on_the_step` -- from a line and from between two lines, on both axes | none | verified |
+| `TOILE-UI-428` | `FRAME` | The grid toggle of the status bar MUST write nothing; a hidden grid MUST paint the bare ground and hold back the snap for that user alone. | this spec section 3; `CHROME-149` | `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing; `ambre_toile::ui::render::tests::a_hidden_grid_paints_the_ground_and_no_dot`; `ambre_toile::ui::view::driver::view_tests::a_nudge_with_the_snap_on_reaches_the_next_grid_line` -- a hidden grid nudges free; `ambre_toile::tests::chrome_ui::the_grid_toggle_and_the_board_section_show_their_state_and_act` -- wasm tier, the toggle shows its state and runs its command; `ambre_toile::ui::grid::tests::the_snap_of_this_user_lands_a_gesture_on_the_drawn_step` -- a hidden grid holds back the snap | none | verified |
+| `TOILE-UI-434` | `FRAME` | The snap MUST be a setting of the user, off by default: the snap toggle of the status bar MUST turn it on and off for that user alone, write nothing to the board, and keep the choice in the account. | this spec section 3; `CHROME-149`; `CHROME-277`; `SETTINGS-069`; `research/ambre-toile-choices-study.md` section 4 | `ambre_toile::ui::view::driver::view_tests::the_snap_toggle_turns_the_snap_on_for_this_user_alone` -- off at the open, on after a press that writes nothing, off after a second; `ambre_toile::ui::view::driver::view_tests::the_view_adopts_the_snap_the_account_keeps`; `ambre_toile::ui::grid::tests::the_snap_of_this_user_lands_a_gesture_on_the_drawn_step` -- the board takes no part; `ambre_app::shell::toile_snap::tests::the_snap_follows_the_account` -- wasm tier, the account moves the snap, a press reaches the account, and no value of the account is written back; `ambre_app::shell::toile_snap::tests::a_board_boots_with_the_snap_the_device_kept` -- wasm tier; `ambre_toile::ui::view::driver::view_tests::each_command_keeps_the_rules_of_its_home` -- the toggle is homed in the status bar and writes nothing | none | verified |
+| `TOILE-UI-466` | `POST` | While the user keeps the snap on and shows the grid, a shape drawn by a press or a drag, a sticky and a text box MUST commit their corner and their four edges on the drawn grid, at least one step wide and high. A stroke and a pen path MUST land where the pointer goes. | this spec section 3; `TOILE-UI-425`; `TOILE-UI-434` | `ambre_toile::ui::tool::machine::tests::a_drawn_shape_lands_on_the_grid_while_the_snap_is_on` -- a drag in both directions, a press, a flat drag kept one step high, the preview equal to the commit, and the snap off or the grid hidden landing free; `ambre_toile::ui::tool::machine::tests::a_placed_sticky_and_text_land_on_the_grid_while_the_snap_is_on` -- a sticky and a text box placed by a press, on the grid and free | none | verified |
+| `TOILE-UI-463` | `POST` | A write of the board register MUST answer the frame that carries it, so the view reads the new value with no pan or zoom. | this spec section 2; `TOILE-UI-427`; `TOILE-UI-440` | `ambre_toile::ui::view::driver::view_tests::a_board_write_reaches_the_view_without_a_recull` -- the ground sent the way the panel sends it, then read off the next frame with no re-cull; `ambre_toile::logic::state::derive::tests::a_new_board_takes_the_grid_unit_of_the_mockup` -- the seed answers the frame that carries the unit of 20 | none | verified |
 
 * **Budget.** the pan and zoom latency under 15 ms, a row of `ambre-spec-budgets.md section 2`. It
   is held by construction rather than by a bench: the camera is applied locally and the cull request
@@ -114,25 +117,35 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the camera is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. What crosses to the Logic thread is a rectangle to cull
   against, never document data (`TOILE-UI-001`).
-* **Verification.** 45 `verified`, 2 `unimplemented`. The pure functions of the camera hold the
+* **Verification.** 48 `verified`, 2 `unimplemented`. The pure functions of the camera hold the
   geometry. View tests drive the wheel in each mode, the finger, the edge pan and the resize, then
   read the cull request each handler queues. The grid is painted into a recording surface on the
   board's own unit.
 
-  The select gestures run against a snapping board, and the wasm tier presses the two toggles. The
-  one `unimplemented` row is the minimap.
+  The select and shape gestures run with the snap of the user on. The wasm tier presses the two
+  toggles, and it binds the snap to the account.
 
 ---
 
 ## 2. MODEL
 
-**Containers.** None. The camera persists nothing. The board's grid unit and its snapping flag are
-declared in `ambre-spec-toile-schema.md section 3`, under the `board` register. Each frame carries
-both, and `ToileCommand::EditBoard` writes the flag, one undo item (`TOILE-UI-427`).
+**Containers.** None. The camera persists nothing. The board's grid unit and its ground are declared
+in `ambre-spec-toile-schema.md section 3`, under the `board` register. Each frame carries both, and
+`ToileCommand::EditBoard` writes the ground, one undo item (`TOILE-UI-427`). The view reads the
+register off the frame alone, so each write of it answers a frame (`TOILE-UI-463`).
+
+**The snap is the user's**, a setting of the account, off by default (`SETTINGS-069`). It follows
+the user from board to board, as in Figma and Miro, and no board holds it (`TOILE-UI-434`). The
+shell hands the view the value of the account through `BoardLook::kept`.
+
+**The migration.** An earlier build kept the snap in the `grid_snap` register of the board. No
+reader of this build reads it, so an old board opens with the snap of its user (`TOILE-UI-467`).
+The scaffold still writes it, as its bytes are its identity (`TOILE-265`). Its frozen reading
+already read "read by no reader", so no schema version moves (`SCHEMA-017`).
 
 **The grid unit of a new board** is 20 px. Each default size of a click is a whole multiple of 20 px
-(`ambre-spec-toile-tools.md section 2`, the default sizes). An element a click places on a snapping
-board therefore covers whole grid cells. Its position and its
+(`ambre-spec-toile-tools.md section 2`, the default sizes). An element a click places with the snap on
+therefore covers whole grid cells at the unit step. Its position and its
 size then read as round numbers in the panel. The owner ruled 20 px on 2026-12-10.
 
 **What the board lies on** is the `bg_color` register. The scaffold writes a dark grey that no build
@@ -141,9 +154,8 @@ another kind. A write back to the theme's ground stores the scaffold's grey, and
 its bytes (`TOILE-265`, `TOILE-UI-430`).
 
 **Whether the grid shows** is view state of one user, held on the view and never written. A hidden
-grid holds back the snap, so no gesture lands on dots the user cannot see (`TOILE-UI-428`). Whether the
-snap applies to this user is view state too. The Snap toggle of the status bar turns it off for
-this user alone, and the board keeps its own snap (`TOILE-UI-434`).
+grid holds back the snap, so no gesture lands on dots the user cannot see (`TOILE-UI-428`). The Snap
+toggle of the status bar turns the snap on and off for this user alone (`TOILE-UI-434`).
 
 **The camera** (`ambre-toile`):
 
@@ -229,14 +241,15 @@ request carries a kind token the reply echoes, so a pending fit spends only its 
 | a move, a resize, a marquee or a stroke held past the edge of the canvas | pans towards that edge, faster the deeper, and the gesture follows (`TOILE-UI-380`) |
 | the zoom control and the View menu | zoom in, zoom out, 100 %, fit the board, fit the selection (`features/ambre-spec-toile-menus.md`) |
 | a canvas resize | keeps the centre and the zoom, and re-culls (`TOILE-UI-296`, `TOILE-UI-297`) |
-| a drag, a resize or an arrow on a snapping board | lands on the grid the board draws (`TOILE-UI-025`, `TOILE-UI-425`, `TOILE-UI-426`) |
+| a drag, a resize or an arrow with the snap on | lands on the grid the board draws (`TOILE-UI-025`, `TOILE-UI-425`, `TOILE-UI-426`) |
+| a shape drawn, or a sticky or a text box placed, with the snap on | lands its corner and its edges on the grid the board draws (`TOILE-UI-466`) |
 | the grid toggle of the status bar | shows or hides the grid for this user alone (`TOILE-UI-428`) |
-| the snap toggle of the status bar | holds back or lets the snap of the board apply for this user alone (`TOILE-UI-434`) |
-| the snap toggle of the board section of the panel | asks every peer's gestures to land on the grid (`TOILE-UI-429`) |
+| the snap toggle of the status bar | turns the snap on or off for this user alone, and the account keeps it (`TOILE-UI-434`) |
 
 **How a gesture lands.** The snap step is the step the grid draws at the current zoom. The dots a
 user sees are thus the points a gesture lands on. A drag lands the top-left corner of the moved box,
-and the boxes of a selection keep their offsets to each other. A resize lands its four edges.
+and the boxes of a selection keep their offsets to each other. A resize, a drawn shape and a placed box
+land their four edges.
 
 **How an arrow lands.** An arrow moves the corner to the next line on its axis, and `Shift` ten
 lines. `Ctrl`, or `Cmd` on a Mac, takes the fine step of one unit, off the grid. PowerPoint keeps
@@ -291,8 +304,7 @@ take a shade off it: darker on a light tint, lighter on a dark one (`TOILE-UI-43
 
 ## 5. NOT BUILT, AND NOT YET RULED
 
-* **A drawing tool does not snap.** A shape drawn, a sticky placed or a connector routed lands where the
-  pointer ends, on a snapping board too. No row asks for it yet.
+* **A connector has no free end to snap.** Both ends of a connector of this build sit on an element.
 * **The grid toggle does not survive a reload**, as the pointer mode does not: the view holds it in
   memory.
 * **The minimap** (`TOILE-UI-030`): the design is a second small camera painted last, fed by the union of the

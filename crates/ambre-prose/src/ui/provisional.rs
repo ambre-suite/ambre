@@ -15,7 +15,7 @@ use ambre_core::index::{IdxVec, Len, Pos, Span};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use crate::logic::layout::measure::{MarkedSpan, reshape_paragraph, shape_paragraph};
+use crate::logic::layout::measure::{MarkedSpan, reshape_paragraph, shape_block};
 use crate::logic::layout::run::LayoutVersion;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
@@ -320,14 +320,13 @@ impl ProseUiState {
                         (format!("{held}{tail}"), ghost_marks, Some(caret))
                     }
                 };
-                let layout = shape_paragraph(
+                let run = shape_block(
                     font_cx,
                     layout_cx,
                     (&ghost_text, &ghost_marks),
                     &style,
                     style.text_width(width),
                 );
-                let run = ShapedRun::marked(&ghost_text, layout, &style, &ghost_marks);
                 if let Some(new_block) = split.new_block {
                     runs.insert(new_block, run.clone());
                 }
@@ -427,6 +426,7 @@ impl ProseUiState {
                     top: piece.top + piece.height,
                     height,
                     run_top: Px::<Doc>::ZERO,
+                    head: Px::<Doc>::ZERO,
                 });
                 shift += height;
             }

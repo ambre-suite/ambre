@@ -243,12 +243,27 @@ impl LogicState {
         ) {
             self.settings_reload = SettingsReload::Owed;
         }
+        // The relay holds a copy of a channel's level, since it alone picks
+        // the devices a push wakes. The setting is written first, then the
+        // copy of that one channel (`PUSH-025`, `PUSH-026`).
+        let copy = match change {
+            ambre_client_core::SettingChange::ChannelLevel(channel_id, level) => {
+                Some(ambre_bus::RestCommand::SetPushLevel { channel_id, level })
+            }
+            _ => None,
+        };
         match self.settings.as_mut() {
             Some(session) => session.change(change, now),
             None => self.held_settings.push(change),
         }
         self.release_settings(now);
         self.settings_changed();
+        if let Some(cmd) = copy {
+            self.send_to_sync(SyncCommand::Rest {
+                id: ambre_bus::next_request(),
+                cmd,
+            });
+        }
     }
 
     /// Sends the coalesced writes once their delay ended (`SETTINGS-036`).
@@ -279,6 +294,7 @@ impl LogicState {
             let document_id = session.document_id();
             let holds_every_change = session.holds_every_change();
             if let Some(settings) = settings {
+                self.adopt_dictionary(&settings.dictionary);
                 self.send_to_ui(UiEvent::SettingsChanged { settings });
             }
             if let Some(snapshot) = copy {

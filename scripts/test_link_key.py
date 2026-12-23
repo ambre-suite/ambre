@@ -162,6 +162,7 @@ class Patch(unittest.TestCase):
             root = tree(Path(d))
             for name in ("ambre-sync-0123456789abcdef_loader.js", "ambre-call-1_loader.js", "ambre-thread-2.js"):
                 (root / name).write_text("script")
+            (root / hook.SERVICE_WORKER).write_text("script")
             hook.write_headers(root)
             self.assertIsNone(lk.headers_refusal(root, root / WORKER))
 

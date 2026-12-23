@@ -457,6 +457,15 @@ impl SyncState {
             // -- Users ---------------------------------------------------------
             RestCommand::SearchUsers { query } => self.handle_search_users(id, query),
 
+            // -- Avatar --------------------------------------------------------
+            RestCommand::SetAvatar { file } => {
+                self.handle_avatar(id, crate::avatar::AvatarAsk::Set(file));
+            }
+            RestCommand::RemoveAvatar => self.handle_avatar(id, crate::avatar::AvatarAsk::Remove),
+            RestCommand::FetchAvatar { user_id } => {
+                self.handle_avatar(id, crate::avatar::AvatarAsk::Fetch(user_id));
+            }
+
             // -- Media ---------------------------------------------------------
             RestCommand::UploadMedia { document_id, data } => {
                 self.handle_upload_media(id, document_id, data);
@@ -496,6 +505,13 @@ impl SyncState {
             RestCommand::ListDirectRequests => self.handle_list_direct_requests(Some(id)),
             RestCommand::AnswerDirectRequest { channel_id, answer } => {
                 self.handle_answer_direct_request(id, channel_id, answer);
+            }
+
+            // -- Push notifications (`ambre-spec-push.md`) ---------------------
+            RestCommand::PushKey => self.handle_push_key(id),
+            RestCommand::SubscribePush { endpoint } => self.handle_subscribe_push(id, endpoint),
+            RestCommand::SetPushLevel { channel_id, level } => {
+                self.handle_set_push_level(id, channel_id, level);
             }
 
             // -- Meetings ------------------------------------------------------

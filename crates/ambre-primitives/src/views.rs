@@ -76,6 +76,10 @@ const ONE_EVENT_COPY_ACCEPTED: &[(&str, &str)] = &[
         "the view keeps the active sheet alone; the tab list is the strip's",
     ),
     (
+        "TrameEvent::SheetList -> hidden_sheets",
+        "the view keeps the active sheet alone; the hidden tabs are the tab menu's",
+    ),
+    (
         "TrameEvent::FilterApplied -> filter_popover",
         "the view keeps the filtered column and publishes the flag; the popover is chrome alone",
     ),

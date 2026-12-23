@@ -220,7 +220,10 @@ pub(super) fn next_stamp(document: &LoroDoc) -> ambre_core::LamportStamp {
 /// The blocks under `block`, depth first, children in order: the document
 /// flow inside it. A peer writes the tree and nothing bounds its depth, so
 /// the walk holds its own stack, never the call stack (`PROSE-140`).
-fn descendants<'t>(tree: &'t LoroTree, block: &TreeID) -> impl Iterator<Item = TreeID> + 't {
+pub(super) fn descendants<'t>(
+    tree: &'t LoroTree,
+    block: &TreeID,
+) -> impl Iterator<Item = TreeID> + 't {
     let mut pending: Vec<TreeID> = document::children_of(tree, Some(*block));
     pending.reverse();
     std::iter::from_fn(move || {
@@ -463,6 +466,15 @@ impl ProseState {
             None => tree.mov_to(row, *table, 0),
         };
         moved.map_err(Self::err_write)?;
+        // A row above the last header row is a header row (`PROSE-FEAT-432`).
+        let at = after_row
+            .and_then(|after| grid.rows.iter().position(|r| *r == after))
+            .map_or(0, |index| index + 1);
+        let headers = document::header_rows(&tree, table);
+        if at < headers.to_usize() {
+            self.write_header_rows(table, headers + Len::<Row>::ONE)
+                .map_err(Self::err_write)?;
+        }
         Ok(row)
     }
 
@@ -470,12 +482,20 @@ impl ProseState {
     /// (`PROSE-FEAT-049`). The last row takes the table with it
     /// (`PROSE-FEAT-293`).
     pub(super) fn delete_table_row(&mut self, row: &TreeID) -> ProseOutcome {
+        match self.drop_row(row) {
+            Ok(()) => self.commit_with(Vec::new()),
+            Err(refused) => refused,
+        }
+    }
+
+    /// The write half of a row delete. The caller commits.
+    pub(super) fn drop_row(&self, row: &TreeID) -> Result<(), ProseOutcome> {
         let tree = document::blocks(&self.doc);
         if document::block_type_of(&tree, row) != Some(BlockType::TableRow) {
-            return Self::err_no_block(row);
+            return Err(Self::err_no_block(row));
         }
         let Some(grid) = Self::table_of(&tree, row).and_then(|t| Grid::read(&tree, &t)) else {
-            return Self::err_no_block(row);
+            return Err(Self::err_no_block(row));
         };
         let Some(index) = grid
             .rows
@@ -483,7 +503,7 @@ impl ProseState {
             .position(|r| r == row)
             .map(Pos::<Row>::from_usize)
         else {
-            return Self::err_no_block(row);
+            return Err(Self::err_no_block(row));
         };
         let doomed = if grid.rows.len() == 1 {
             grid.table
@@ -491,12 +511,20 @@ impl ProseState {
             *row
         };
         if let Err(e) = self.drop_regions_cornered_in(&grid, |at| at.row == index) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
+        }
+        // A deleted header row lowers the count (`PROSE-FEAT-431`).
+        let headers = document::header_rows(&tree, &grid.table);
+        if index.to_usize() < headers.to_usize()
+            && let Err(e) =
+                self.write_header_rows(&grid.table, headers.saturating_sub(Len::<Row>::ONE))
+        {
+            return Err(Self::err_write(e));
         }
         if let Err(e) = document::hide_block(&self.doc, &tree, &doomed) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
         }
-        self.commit_with(Vec::new())
+        Ok(())
     }
 
     /// A cell in every row at `at_col`, and one width entry beside them, in
@@ -507,24 +535,41 @@ impl ProseState {
         at_col: Pos<Col>,
         width: Option<PrintLength<Pt>>,
     ) -> ProseOutcome {
+        match self.add_col(table, at_col, width) {
+            Ok(()) => self.commit_with(Vec::new()),
+            Err(refused) => refused,
+        }
+    }
+
+    /// The write half of a column insert. The caller commits.
+    pub(super) fn add_col(
+        &self,
+        table: &TreeID,
+        at_col: Pos<Col>,
+        width: Option<PrintLength<Pt>>,
+    ) -> Result<(), ProseOutcome> {
         let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
-            return Self::err_no_block(table);
+            return Err(Self::err_no_block(table));
         };
         let width = width.unwrap_or(document::DEFAULT_COLUMN_WIDTH);
         if !usable(width, Floor::AboveZero) {
-            return Self::err_table(TableValue::Width(width));
+            return Err(Self::err_table(TableValue::Width(width)));
         }
         let Some(widths) = document::col_widths_read(&tree, table) else {
-            return Self::err_write(WriteError::Refused(RefusalCause::NoWidthList));
+            return Err(Self::err_write(WriteError::Refused(
+                RefusalCause::NoWidthList,
+            )));
         };
         let at = at_col.to_usize();
         if at > widths.len() {
-            return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
+            return Err(ProseOutcome::refused(ProseRefusal::OutsideTheGrid));
         }
         for row in &grid.rows {
             let Some(cell) = self.mint_cell(row) else {
-                return Self::err_write(WriteError::Refused(RefusalCause::TreeRefusedCell));
+                return Err(Self::err_write(WriteError::Refused(
+                    RefusalCause::TreeRefusedCell,
+                )));
             };
             // A row a concurrent edit left short takes the cell at its end.
             let index = at.min(
@@ -533,49 +578,56 @@ impl ProseState {
                     .saturating_sub(1),
             );
             if let Err(e) = tree.mov_to(cell, *row, index) {
-                return Self::err_write(e);
+                return Err(Self::err_write(e));
             }
         }
         if let Err(e) = widths.insert(at, f64::from(width.get())) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
         }
-        self.commit_with(Vec::new())
+        Ok(())
     }
 
     /// Remove the cell at `col_index` in every row and the matching width
     /// entry (`PROSE-FEAT-235`). The last column takes the table with it
     /// (`PROSE-FEAT-045`).
     pub(super) fn delete_table_col(&mut self, table: &TreeID, col: Pos<Col>) -> ProseOutcome {
+        match self.drop_col(table, col) {
+            Ok(()) => self.commit_with(Vec::new()),
+            Err(refused) => refused,
+        }
+    }
+
+    /// The write half of a column delete. The caller commits.
+    pub(super) fn drop_col(&self, table: &TreeID, col: Pos<Col>) -> Result<(), ProseOutcome> {
         let tree = document::blocks(&self.doc);
         let Some(grid) = Grid::read(&tree, table) else {
-            return Self::err_no_block(table);
+            return Err(Self::err_no_block(table));
         };
         let Some(widths) = document::col_widths_read(&tree, table) else {
-            return Self::err_write(WriteError::Refused(RefusalCause::NoWidthList));
+            return Err(Self::err_write(WriteError::Refused(
+                RefusalCause::NoWidthList,
+            )));
         };
         if col.to_usize() >= widths.len() {
-            return ProseOutcome::refused(ProseRefusal::OutsideTheGrid);
+            return Err(ProseOutcome::refused(ProseRefusal::OutsideTheGrid));
         }
         if widths.len() == 1 {
-            if let Err(e) = document::hide_block(&self.doc, &tree, table) {
-                return Self::err_write(e);
-            }
-            return self.commit_with(Vec::new());
+            return document::hide_block(&self.doc, &tree, table).map_err(Self::err_write);
         }
         if let Err(e) = self.drop_regions_cornered_in(&grid, |at| at.col == col) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
         }
         for row in (0..grid.rows.len()).map(Pos::<Row>::from_usize) {
             if let Some(cell) = grid.cell(CellPos::new(row, col))
                 && let Err(e) = document::hide_block(&self.doc, &tree, &cell)
             {
-                return Self::err_write(e);
+                return Err(Self::err_write(e));
             }
         }
         if let Err(e) = widths.delete(col.to_usize(), 1) {
-            return Self::err_write(e);
+            return Err(Self::err_write(e));
         }
-        self.commit_with(Vec::new())
+        Ok(())
     }
 
     /// Rewrite one width entry, and never the count (`PROSE-FEAT-239`).

@@ -108,7 +108,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-266` | `POST` | With nothing in focus, the context panel MUST show the heading font of the document, a pick MUST write it, and every heading MUST be set in it. | `ambre-spec-prose-schema.md section 3`; `PROSE-UI-261` | `ambre_prose::logic::selection::tests::the_heading_font_reaches_every_heading_and_no_body_run` -- each of the six levels takes the font and the shaper sets the heading in it, a body run keeps the body font, an `ff` mark still wins, the Body font entry deletes the key, and one undo takes each write back; `ambre_prose::tests::chrome_panel::the_heading_font_picker_names_the_body_font_and_hands_each_pick` -- wasm tier, the picker names the Body font while the key is absent and hands each pick to the view | none | verified |
 | `PROSE-UI-191` | `POST` | Superscript, subscript and clearing the formatting MUST each reach a control of the context panel. | `ambre-spec-prose-schema.md section 3`; `CHROME-164` | `ambre_prose::tests::chrome_panel::superscript_subscript_and_clearing_reach_a_control_of_the_panel` -- wasm tier, the three controls show over a selection and each hands its id to the view; `ambre_prose::logic::marks::tests::superscript_from_the_panel_applies_and_reads_back_on`; `ambre_prose::logic::marks::tests::clearing_a_selection_over_two_blocks_is_one_undo_item` | none | verified |
 | `PROSE-UI-252` | `POST` | A page control of the context panel MUST write the format, the orientation or a margin of the document, and one undo MUST take that write back. | `ambre-spec-prose-schema.md section 3`; `CHROME-163`; `CHROME-203` | `ambre_prose::tests::chrome_panel::a_page_control_hands_the_whole_format_to_the_view` -- wasm tier, a margin stepper and the orientation each hand the whole format, one field changed; `ambre_prose::logic::bands::tests::a_page_write_sets_the_whole_format_and_one_undo_takes_it_back` -- the command writes the format, the layout is measured on it, one undo restores the page | none | verified |
-| `PROSE-UI-254` | `POST` | Clearing the formatting MUST remove every formatting mark over the whole selection, and one undo MUST take it back, whatever the number of blocks. | `ambre-spec-prose-schema.md section 3`; `PROSE-UI-191` | `ambre_prose::logic::marks::tests::clearing_a_selection_over_two_blocks_is_one_undo_item` -- bold and italic over two blocks clear in one command, and one undo puts both back | none | verified |
+| `PROSE-UI-254` | `POST` | Clearing the formatting MUST remove all inline formatting over the whole selection, and one undo MUST take it back, whatever the number of blocks. | `ambre-spec-prose-schema.md section 3`; `PROSE-UI-191` | `ambre_prose::logic::marks::tests::clearing_a_selection_over_two_blocks_is_one_undo_item` -- bold and italic over two blocks clear in one command, and one undo puts both back | none | verified |
 
 ### 1.5 Indent and leave a list over a selection
 
@@ -316,10 +316,13 @@ pick the sections:
 
 | State | Sections, in order | Rows |
 |---|---|---|
-| a selection of text | Paragraph style, Text, Paragraph, Actions folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
+| a selection of text | Paragraph style, Text, Paragraph, Actions folded, Format source folded | `PROSE-UI-311`, `PROSE-UI-312`, `PROSE-UI-331` |
 | a caret, no selection | the same, then Page folded | `PROSE-UI-309`, `PROSE-UI-310` |
 | the caret in a suggestion | Suggestion, then the sections of the caret | `PROSE-UI-317` |
 | nothing in focus | Page, then Default styles, both open | `PROSE-UI-253`, `PROSE-UI-291` |
+
+A caret or a selection in a table adds the sections of
+`features/ambre-spec-prose-table-configuration.md section 4`.
 
 Nothing is in focus after a click in the margin around the page (`PROSE-UI-327`). Page setup...,
 in the Ambre menu and the palette, shows the same view while the caret keeps its place
@@ -403,7 +406,7 @@ respecified here (`ambre-spec-chrome.md`).
 
 * **The context panel offers the built-in styles alone.** The list of the bar offers the styles of
   the document (`PROSE-UI-397`). The panel's list takes labels the build names, so a name a file
-  brought has no row there yet.
+  brought has no row there yet. `features/ambre-spec-prose-style-management.md` rules the list.
 * **No control opens a suggestion.** The comment of the creation bar opens a thread
   (`PROSE-UI-262`); a suggestion is still started by the mode alone
   (`features/ambre-spec-prose-track-changes.md section 6`).

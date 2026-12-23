@@ -11,7 +11,7 @@ use crate::{
 use ambre_bus::{Authored, DirectAnswer, Instant};
 use ambre_core::StaticKey;
 use ambre_core::Validated;
-use ambre_core::id::{Channel, Id, Space};
+use ambre_core::id::{Channel, Id, Space, User};
 use ambre_core::index::Pos;
 use leptos::prelude::*;
 
@@ -50,7 +50,7 @@ pub fn ChannelList(
         })
     });
     view! {
-        <nav class="murmure-channel-list" aria-label="Channels">
+        <nav class="murmure-channel-list" aria-label=ambre_commands::tr!("Channels")>
             <RequestList relay=relay send=send />
             {move || {
                 sections
@@ -91,7 +91,7 @@ fn RequestList(relay: MurmureRelay, send: Callback<LogicCommand>) -> impl IntoVi
             <section class="murmure-section murmure-requests" data-group="requests">
                 <h3 class="murmure-section-head">
                     <span class="murmure-section-title">
-                        <span class="murmure-section-name">{ambre_commands::tr!("Requests", "Demandes")}</span>
+                        <span class="murmure-section-name">{ambre_commands::tr!("Requests")}</span>
                     </span>
                 </h3>
                 <ul>
@@ -129,7 +129,7 @@ fn request_view(
     view! {
         <li class="murmure-request">
             <span class="murmure-entry murmure-request-who">
-                {avatar_view(&name, move || Some(colour), StaticKey::new("murmure-entry-avatar"))}
+                {avatar_view(&name, Signal::stored(Some(row.request.from)), move || Some(colour), StaticKey::new("murmure-entry-avatar"))}
                 <span class="murmure-entry-name" title=hint>{title}</span>
             </span>
             <span class="murmure-request-answers">
@@ -139,7 +139,7 @@ fn request_view(
                     disabled=busy
                     on:click=move |_| answer(DirectAnswer::Accept)
                 >
-                    {ambre_commands::tr!("Accept", "Accepter")}
+                    {ambre_commands::tr!("Accept")}
                 </button>
                 <button
                     r#type="button"
@@ -147,7 +147,7 @@ fn request_view(
                     disabled=busy
                     on:click=move |_| answer(DirectAnswer::Decline)
                 >
-                    {ambre_commands::tr!("Decline", "Refuser")}
+                    {ambre_commands::tr!("Decline")}
                 </button>
             </span>
         </li>
@@ -177,7 +177,7 @@ pub fn PhoneTabs(relay: MurmureRelay) -> impl IntoView {
     });
     view! {
         <nav class="murmure-tabs" aria-label="Murmure">
-            <ambre_chrome::SegmentBar label=ambre_commands::tr!("Murmure views", "Vues de Murmure") choices=choices selected=selected on_pick=on_pick />
+            <ambre_chrome::SegmentBar label=ambre_commands::tr!("Murmure views") choices=choices selected=selected on_pick=on_pick />
         </nav>
     }
 }
@@ -200,28 +200,28 @@ impl GroupWords {
         let (word, title, hint) = match group {
             SidebarGroup::Category { .. } => (
                 "category",
-                ambre_commands::tr!("Channels", "Canaux"),
-                ambre_commands::tr!("Channel", "Canal"),
+                ambre_commands::tr!("Channels"),
+                ambre_commands::tr!("Channel"),
             ),
             SidebarGroup::Private => (
                 "private",
-                ambre_commands::tr!("Private", "Priv\u{e9}s"),
-                ambre_commands::tr!("Private channel", "Canal priv\u{e9}"),
+                ambre_commands::tr!("Private"),
+                ambre_commands::tr!("Private channel"),
             ),
             SidebarGroup::Direct => (
                 "direct",
-                ambre_commands::tr!("Direct messages", "Messages directs"),
-                ambre_commands::tr!("Direct message", "Message direct"),
+                ambre_commands::tr!("Direct messages"),
+                ambre_commands::tr!("Direct message"),
             ),
             SidebarGroup::ToJoin => (
                 "to-join",
-                ambre_commands::tr!("To join", "\u{c0} rejoindre"),
-                ambre_commands::tr!("To join", "\u{c0} rejoindre"),
+                ambre_commands::tr!("To join"),
+                ambre_commands::tr!("To join"),
             ),
         };
         let unnamed = match group {
-            SidebarGroup::Direct => ambre_commands::tr!("Direct message", "Message direct"),
-            _ => ambre_commands::tr!("Private channel", "Canal priv\u{e9}"),
+            SidebarGroup::Direct => ambre_commands::tr!("Direct message"),
+            _ => ambre_commands::tr!("Private channel"),
         };
         Self {
             word,
@@ -297,7 +297,7 @@ fn section_view(
     // (`MURMURE-722`).
     let summary = (folding == Folding::Folded && !hidden.is_zero()).then(|| {
         view! {
-            <span class="murmure-section-hidden" aria-label=format!("{} hidden", hidden.get())>
+            <span class="murmure-section-hidden" aria-label=ambre_commands::trn!("{count} hidden", "{count} hidden", hidden.get())>
                 {(mark == HiddenMark::Active).then(|| view! { <span class="murmure-mark"></span> })}
                 {hidden.get()}
             </span>
@@ -347,10 +347,12 @@ fn section_view(
     }
 }
 
-/// The avatar of a member: the initials on the identity colour (`MURMURE-759`,
-/// `MURMURE-690`). A direct message reads the colour of the member of that name.
+/// The avatar of a member: the picture of `user` once the page holds one, else
+/// the initials on the identity colour (`MURMURE-759`, `MURMURE-690`,
+/// `PROFILE-003`). A direct message reads the colour of the member of that name.
 fn avatar_view<F>(
     name: &str,
+    user: Signal<Option<Id<User>>>,
     colour: F,
     class: StaticKey<ambre_core::CssClasses>,
 ) -> impl IntoView + use<F>
@@ -358,6 +360,7 @@ where
     F: Fn() -> Option<ambre_core::Rgb> + Send + Sync + 'static,
 {
     let initials = ambre_chrome::avatar_initials(name);
+    let initials = ambre_chrome::avatar_face(user, move || initials.clone());
     view! {
         <span
             class=format!("ambre-avatar {}", class.as_str())
@@ -392,27 +395,37 @@ fn entry_view(
     let badge = match entry.activity {
         Activity::None => None,
         Activity::Some => {
-            Some(view! { <span class="murmure-mark" aria-label="New messages"></span> }.into_any())
+            Some(view! { <span class="murmure-mark" aria-label=ambre_commands::tr!("New messages")></span> }.into_any())
         }
         // The mentions take the badge of the mention colour, the rest a plain count
         // (`MURMURE-761`).
         Activity::Count { messages, mentions } => Some(
             view! {
                 {(mentions.get() > 0).then(|| view! {
-                    <span class="murmure-mention-badge" aria-label="Mentions">{mentions.get()}</span>
+                    <span class="murmure-mention-badge" aria-label=ambre_commands::tr!("Mentions")>{mentions.get()}</span>
                 })}
                 {(messages.get() > mentions.get()).then(|| view! {
-                    <span class="murmure-count" aria-label="Unread messages">{messages.get() - mentions.get()}</span>
+                    <span class="murmure-count" aria-label=ambre_commands::tr!("Unread messages")>{messages.get() - mentions.get()}</span>
                 })}
             }
             .into_any(),
         ),
     };
+    // A muted channel shows dimmed (`MURMURE-917`).
+    let muted = match entry.muting {
+        ambre_client_core::Muting::Heard => "false",
+        ambre_client_core::Muting::Muted => "true",
+    };
     let start = match kind {
         EntryKind::Direct => {
             let peer = named;
+            let user = {
+                let peer = peer.clone();
+                Signal::derive(move || peer.as_ref().and_then(|peer| relay.user_of_name(peer)))
+            };
             avatar_view(
                 &name,
+                user,
                 move || peer.as_ref().and_then(|peer| relay.colour_of_name(peer)),
                 StaticKey::new("murmure-entry-avatar"),
             )
@@ -440,6 +453,7 @@ fn entry_view(
                     let colour = ambre_draw::peer_rgb(member);
                     avatar_view(
                         &text,
+                        Signal::stored(Some(*member)),
                         move || Some(colour),
                         StaticKey::new("murmure-call-face"),
                     )
@@ -448,7 +462,7 @@ fn entry_view(
             let more = (!more.is_zero()).then(|| {
                 let more = more.get();
                 view! {
-                    <span class="murmure-call-more" aria-label=ambre_commands::trf!("{more} more in the call", "{more} de plus dans l'appel")>
+                    <span class="murmure-call-more" aria-label=ambre_commands::trf!("{more} more in the call", more = more)>
                         {format!("+{more}")}
                     </span>
                 }
@@ -456,7 +470,7 @@ fn entry_view(
             view! { <span class="murmure-call-faces">{faces}</span> {more} }
         });
         Some(view! {
-            <span class="murmure-call-live" aria-label=ambre_commands::trf!("Call in progress, {count} in it", "Appel en cours, {count} participants")>
+            <span class="murmure-call-live" aria-label=ambre_commands::trf!("Call in progress, {count} in it", count = count)>
                 <span class="murmure-call-live-icon" aria-hidden="true"></span>
                 // The faces and `+N` stand for the count on the channel shown (`MURMURE-689`).
                 {(!shown).then(|| view! { <span class="murmure-call-live-count">{count}</span> })}
@@ -477,6 +491,7 @@ fn entry_view(
             <button
                 class="murmure-entry"
                 data-activity=active
+                data-muted=muted
                 aria-current=current
                 on:click=move |_| {
                     if let Some(command) = relay.select(channel) {
@@ -515,7 +530,7 @@ fn CallSince(at: Instant<Authored>) -> impl IntoView {
     };
     view! {
         <p class="murmure-call-since">
-            {ambre_commands::tr!("Call in progress", "Appel en cours")}
+            {ambre_commands::tr!("Call in progress")}
             " "
             <span class="murmure-call-since-clock">{clock}</span>
         </p>

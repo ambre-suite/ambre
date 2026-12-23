@@ -408,6 +408,24 @@ impl PayloadKind for ThumbnailPng {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ThumbnailPng");
 }
 
+/// The role of an avatar picture: a square JPEG within the bound of
+/// `ambre-spec-budgets.md section 6`. The relay holds it in the clear
+/// (`ZK-018`), so no seal ever takes it. `Payload<AvatarJpeg>`.
+pub enum AvatarJpeg {}
+
+impl PayloadKind for AvatarJpeg {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("AvatarJpeg");
+}
+
+/// The role of a picture file the user chose for their avatar, PNG or JPEG.
+/// The Sync worker crops, scales and encodes it as an [`AvatarJpeg`]
+/// (`PROFILE-012`). `Payload<PictureFile>`.
+pub enum PictureFile {}
+
+impl PayloadKind for PictureFile {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PictureFile");
+}
+
 /// The role of the four bytes that open an encoding of Ambre's own:
 /// `FixedBytes<FormatMagic>`. Bytes another encoding wrote under the same
 /// type then never decode as this one. A binary format sees the four bytes

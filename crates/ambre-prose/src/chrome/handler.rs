@@ -39,6 +39,9 @@ pub struct ProseHandler {
     pub intent: RwSignal<Option<AnnotationIntent>>,
     /// Whether Page setup... shows the page in the panel (`PROSE-UI-323`).
     pub page_setup: RwSignal<crate::ui::panel::PageSetup>,
+    /// Where the palette leaves a style command, which the panel resolves
+    /// (`PROSE-STYLE-023`).
+    pub style_ask: RwSignal<Option<StaticKey<Commands>>>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
     pub now: fn() -> ambre_core::Instant<ambre_core::Authored>,
@@ -90,7 +93,9 @@ impl CommandHandler for ProseHandler {
         // Fit to window and the zoom to the selection from the palette land
         // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
+            || crate::ui::table_write::table_command(id).is_some()
             || id == FIT_WINDOW
+            || id == crate::ui::commands::FORMATTING_MARKS
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
@@ -107,9 +112,22 @@ impl CommandHandler for ProseHandler {
             ambre_chrome::show_export();
             return Vec::new();
         }
+        // A style command opens the panel, which resolves it against the
+        // selection and the style it shows (`PROSE-STYLE-023`).
+        if crate::ui::commands::STYLE_COMMANDS.contains(&id) {
+            self.style_ask.set(Some(id));
+            ambre_chrome::show_panel();
+            return Vec::new();
+        }
         if id == crate::ui::commands::PAGE_SETUP {
             self.page_setup.set(crate::ui::panel::PageSetup::Shown);
             ambre_chrome::show_panel();
+            return Vec::new();
+        }
+        // A row of the spelling group hands its pick to the view, which knows
+        // the word the menu names (`PROSE-UI-466`).
+        if let Some(pick) = crate::ui::commands::SpellingPick::of(id) {
+            self.intent.set(Some(AnnotationIntent::Spelling(pick)));
             return Vec::new();
         }
         // The palette rules on the suggestion at the caret, through the path
@@ -128,19 +146,13 @@ impl CommandHandler for ProseHandler {
             IMPORT_MARKDOWN => pick(
                 ImportFormat::Markdown,
                 FileAccept::Markdown,
-                ambre_commands::tr!(
-                    "Could not read the Markdown file",
-                    "Impossible de lire le fichier Markdown"
-                ),
+                ambre_commands::tr!("Could not read the Markdown file"),
             ),
             // One picker takes every format, and the bytes name theirs
             // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {
                 accept: FileAccept::TextDocument,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the file",
-                    "Impossible de lire le fichier"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the file"),
                 read: Box::new(move |data| {
                     ProseCommand::Interop(InteropRequest::Import(ProseImport {
                         format: ImportFormat::of(ambre_client_core::interop::sniff(&data)),
@@ -156,20 +168,14 @@ impl CommandHandler for ProseHandler {
             IMPORT_WORD => pick(
                 ImportFormat::Word,
                 FileAccept::Word,
-                ambre_commands::tr!(
-                    "Could not read the Word file",
-                    "Impossible de lire le fichier Word"
-                ),
+                ambre_commands::tr!("Could not read the Word file"),
             ),
             EXPORT_ODT => ShellAction::Send(odt(ReviewExport::Omitted)),
             EXPORT_ODT_REVIEWED => ShellAction::Send(odt(ReviewExport::Included)),
             IMPORT_ODT => pick(
                 ImportFormat::OpenDocument,
                 FileAccept::OpenDocumentText,
-                ambre_commands::tr!(
-                    "Could not read the OpenDocument file",
-                    "Impossible de lire le fichier OpenDocument"
-                ),
+                ambre_commands::tr!("Could not read the OpenDocument file"),
             ),
             EXPORT_HTML => ShellAction::Send(export(ExportFormat::Html(ReviewExport::Omitted))),
             EXPORT_HTML_REVIEWED => {
@@ -181,20 +187,14 @@ impl CommandHandler for ProseHandler {
             IMPORT_HTML => pick(
                 ImportFormat::Html,
                 FileAccept::Html,
-                ambre_commands::tr!(
-                    "Could not read the HTML document",
-                    "Impossible de lire le document HTML"
-                ),
+                ambre_commands::tr!("Could not read the HTML document"),
             ),
             // The picture lands after the block the caret sits in, which
             // the Logic thread knows from the caret samples
             // (`PROSE-FEAT-316`).
             INSERT_PICTURE => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Picture,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the picture",
-                    "Impossible de lire l'image"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the picture"),
                 read: Box::new(|data| ProseCommand::InsertImageFile {
                     parent_id: None,
                     after_id: None,

@@ -143,6 +143,9 @@ pub fn main() {
     // FilterPopover through the same path as the context-menu "Filter by column"
     // entry. So there is one filter code path with two entry points.
     let filter_open_pub = ambre_canvas::FilterOpenPublisher::new();
+    // The arrow of a list cell, or Alt+Down, raises the same kind of one-shot
+    // intent: it carries where the dropdown of values opens.
+    let list_open_pub = ambre_canvas::ListOpenPublisher::new();
 
     // Canvas->DOM busy signal (`BUS-016`): the active view raises this level
     // while its lossless outbox holds a command the Logic thread has not taken.
@@ -173,6 +176,9 @@ pub fn main() {
     let invite_role = RwSignal::new(Role::Editor);
     let invite_link = RwSignal::new(None::<shell::InviteLink>);
     let me = RwSignal::new(None::<Id<User>>);
+    // The avatar pictures of the page, which the painter fills from the
+    // events (`PROFILE-001`).
+    let avatar_book = ambre_chrome::AvatarBook::new();
     let peers = RwSignal::new(None::<shell::DocPeers>);
     let gate = keys_gate::KeysGate::new();
     let home_state = home::HomeState::new();
@@ -201,6 +207,8 @@ pub fn main() {
     // broadcasting presence. `presenter_peer_toile` is the latest peer seen
     // broadcasting a slide; it drives the panel's Follow affordance.
     let broadcasting_toile = RwSignal::new(Broadcast::Private);
+    // The Live switch of the Present menu: a show starts live (`toile-presentation`).
+    let live_start_toile = RwSignal::new(Broadcast::Broadcasting);
     let following_toile = RwSignal::new(None::<Id<User>>);
     let presenter_peer_toile = RwSignal::new(None::<Id<User>>);
     let perf_snap = RwSignal::new(ambre_canvas::PerfSnapshot::default());
@@ -273,6 +281,12 @@ pub fn main() {
         panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         view: RwSignal::new(Default::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     // Interop (`toile-import-export`): the shell reads the file, the view lands
     // it where the user dropped it.
@@ -284,6 +298,10 @@ pub fn main() {
     // and a follow the board cannot perform comes back up to the shell.
     let toile_set_link = RwSignal::new(None::<toile_chrome::LinkEdit>);
     let toile_followed_link = RwSignal::new(None::<toile_chrome::ShellNav>);
+    // A followed cell link (`UI-THREAD-017`): the sheet hands the address up,
+    // and the shell opens it through the host. A sheet embedded in a board
+    // hands it to the same signal.
+    let trame_followed = RwSignal::new(None::<ambre_core::LinkUrl>);
     // Each set the shell shares with one view, handed to both.
     let trame_signals = ambre_trame::ui::TrameSignals {
         formula_ref,
@@ -301,6 +319,7 @@ pub fn main() {
         find_result,
         view_cmd: RwSignal::new(None),
         cover: shell_cover,
+        followed: trame_followed,
     };
     let toile_signals = ambre_toile::ui::ToileSignals {
         ctx_scope: toile_ctx_scope,
@@ -547,6 +566,7 @@ pub fn main() {
         invite_role,
         invite_link,
         me,
+        avatars: avatar_book,
         peers,
         gate,
         home: home_state,
@@ -554,6 +574,7 @@ pub fn main() {
         presenter_notes,
         presenter_frame,
         broadcasting_toile,
+        live_start_toile,
         following_toile,
         presenter_peer_toile,
         perf_snap,
@@ -647,6 +668,7 @@ pub fn main() {
     let mut anchor_mirror = anchor::AnchorMirror::new(anchor_pub.clone(), anchor_pos);
     let perf_pub_pump = perf_pub.clone();
     let filter_open_pump = filter_open_pub.clone();
+    let list_open_pump = list_open_pub.clone();
     let busy_pump = busy_pub.clone();
     let notice_pump = notice_pub.clone();
     let persist_store_frame = persist.store();
@@ -679,6 +701,16 @@ pub fn main() {
     };
     // The Murmure chrome, fed from each event, and its presence refresh.
     let murmure_mirror = murmure_mirror::MurmureMirror::new(murmure_relay, shell_outbox.clone());
+    // The avatar pictures each event asks for or drops (`PROFILE-003`).
+    let mut avatar_painter = avatars::AvatarPainter::new(
+        avatar_book,
+        shell_outbox.clone(),
+        if boot_is_murmure {
+            avatars::CanvasFaces::Drawn
+        } else {
+            avatars::CanvasFaces::None
+        },
+    );
     if boot_is_murmure {
         murmure_mirror.keep_presence();
         murmure_mirror.ring_here();
@@ -844,6 +876,12 @@ pub fn main() {
             // Each application's chrome, then Murmure's, from this event.
             chrome_mirror.mirror(&ev);
             murmure_mirror.mirror(&ev);
+            for face in avatar_painter.paint(&ev) {
+                view_fan_out_relay.deliver(face);
+            }
+            if !avatar_painter.current(&ev) {
+                continue;
+            }
             // The relay decides what a service event calls for, and this
             // closure applies each decision in order.
             let shown = switchboard::Shown {
@@ -950,7 +988,17 @@ pub fn main() {
                         let keeper = draft_keeper.clone();
                         tab_signal::on_sign_out(move || leave_tab(keeper));
                     }
+                    switchboard::Effect::SubscribePush(key) => {
+                        let outbox = relay_tx.clone();
+                        crate::push::subscribe(
+                            key.clone(),
+                            Rc::new(move |command| {
+                                outbox.send(command);
+                            }),
+                        );
+                    }
                     switchboard::Effect::LeaveSession => {
+                        crate::push::forget();
                         tab_signal::announce_sign_out();
                         leave_tab(draft_keeper.clone());
                     }
@@ -1087,8 +1135,7 @@ pub fn main() {
         // since the user meets a click that did nothing (`BUS-018`).
         if relay_tx.take_refusal() {
             toasts.error(ambre_chrome::commands::tr!(
-                "The document is busy, and an action did not go through. Try it again.",
-                "Le document est occup\u{e9}, et une action n'a pas abouti. R\u{e9}essayez."
+                "The document is busy, and an action did not go through. Try it again."
             ));
         }
 
@@ -1107,6 +1154,14 @@ pub fn main() {
             && let Some(trame) = commands.handler.trame()
         {
             commands.send(trame.open_filter());
+        }
+
+        // Open the values of a list cell when the canvas raised the intent: a
+        // press of its arrow, or Alt+Down (`trame-cell-editing`).
+        if let Some(at) = list_open_pump.take()
+            && let Some(trame) = commands.handler.trame()
+        {
+            commands.send(trame.open_cell_list(at));
         }
 
         // Mirror the view's perf snapshot into the status-bar signal, at the
@@ -1161,6 +1216,12 @@ pub fn main() {
         panel: RwSignal::new(ambre_toile::ui::PanelState::Closed),
         view: RwSignal::new(Default::default()),
         intent: RwSignal::new(None),
+        show_bar: RwSignal::new(Default::default()),
+        show_intent: RwSignal::new(None),
+        motion: RwSignal::new(Default::default()),
+        presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     let ch_toile_dropped_file = RwSignal::new(None::<toile_chrome::DroppedFile>);
     let ch_toile_placed_embed = RwSignal::new(None::<toile_chrome::PlacedEmbed>);
@@ -1246,6 +1307,7 @@ pub fn main() {
                     perf_pub: ambre_canvas::PerfPublisher::new(),
                     busy_pub: child_busy_pub.clone(),
                     filter_open: ambre_canvas::FilterOpenPublisher::new(),
+                    list_open: ambre_canvas::ListOpenPublisher::new(),
                     theme_ctl: child_theme_ctl.clone(),
                     clock: Box::new(host::PageClock),
                     signals: ambre_trame::ui::TrameSignals {
@@ -1266,6 +1328,7 @@ pub fn main() {
                         find_result: ch_tr_find_result,
                         view_cmd: RwSignal::new(None),
                         cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
+                        followed: trame_followed,
                     },
                 },
             )),
@@ -1339,6 +1402,7 @@ pub fn main() {
                         perf_pub,
                         busy_pub,
                         filter_open: filter_open_pub,
+                        list_open: list_open_pub,
                         theme_ctl,
                         clock: Box::new(host::PageClock),
                         signals: trame_signals,

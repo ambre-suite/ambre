@@ -160,7 +160,13 @@ impl ProseIr {
                     *style = None;
                     unstyle(runs);
                 }
-                IrBlock::ListItem { runs, children, .. } => {
+                IrBlock::ListItem {
+                    paragraph_style,
+                    runs,
+                    children,
+                    ..
+                } => {
+                    *paragraph_style = None;
                     unstyle(runs);
                     stack.extend(children.iter_mut());
                 }
@@ -379,6 +385,9 @@ pub enum IrBlock {
         /// The alignment, the indents, the spacing and the line spacing the
         /// paragraph sets of its own, its named style's left out.
         format: ambre_docx::model::ParagraphFormat,
+        /// The drop cap the first letter of the paragraph draws
+        /// (`features/ambre-spec-prose-drop-caps.md section 3`).
+        drop_cap: Option<crate::DropCap>,
     },
     /// The level is the stored one, unclamped (`PROSE-FEAT-091`).
     Heading {
@@ -402,6 +411,10 @@ pub enum IrBlock {
         /// The text around the item's number, or its bullet. `None` for the
         /// plain marker.
         marker: Option<ambre_docx::model::MarkerText>,
+        /// The id of the named style the item's paragraph carries, as the
+        /// file spells it: a key of [`IrStyles::named`] (`PROSE-STYLE-082`).
+        #[serde(default)]
+        paragraph_style: Option<ambre_core::Redacted<String>>,
     },
     Table {
         /// Two or more cells are merged into one.
@@ -412,6 +425,9 @@ pub enum IrBlock {
         columns: Vec<ambre_core::PrintLength<ambre_core::Pt>>,
         /// Whether the table draws lines between its cells.
         rules: ambre_docx::model::TableRules,
+        /// Where the table sits between the margins (`PROSE-IO-183`).
+        #[serde(default)]
+        place: ambre_docx::model::TablePlace,
     },
     CodeBlock {
         lang: Option<Validated<CodeLang>>,
@@ -435,6 +451,7 @@ impl std::fmt::Debug for IrBlock {
                 runs,
                 tabs,
                 format,
+                drop_cap,
             } => f
                 .debug_struct("Paragraph")
                 .field("styled", styled)
@@ -442,6 +459,7 @@ impl std::fmt::Debug for IrBlock {
                 .field("runs", runs)
                 .field("tabs", tabs)
                 .field("format", format)
+                .field("drop_cap", drop_cap)
                 .finish(),
             Self::Heading {
                 level,
@@ -461,6 +479,7 @@ impl std::fmt::Debug for IrBlock {
                 children,
                 format,
                 marker,
+                paragraph_style,
             } => f
                 .debug_struct("ListItem")
                 .field("style", style)
@@ -468,18 +487,21 @@ impl std::fmt::Debug for IrBlock {
                 .field("children", children)
                 .field("format", format)
                 .field("marker", marker)
+                .field("paragraph_style", paragraph_style)
                 .finish(),
             Self::Table {
                 merged,
                 rows,
                 columns,
                 rules,
+                place,
             } => f
                 .debug_struct("Table")
                 .field("merged", merged)
                 .field("rows", rows)
                 .field("columns", columns)
                 .field("rules", rules)
+                .field("place", place)
                 .finish(),
             Self::CodeBlock { lang, text } => f
                 .debug_struct("CodeBlock")
@@ -499,6 +521,10 @@ impl std::fmt::Debug for IrBlock {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableRow {
+    /// The row repeats at the top of each page the table reaches
+    /// (`PROSE-IO-182`).
+    #[serde(default)]
+    pub role: ambre_docx::model::RowRole,
     /// The height the row keeps at least (`PROSE-IO-171`).
     #[serde(default)]
     pub min_height: Option<ambre_core::PrintLength<ambre_core::Pt>>,
@@ -510,9 +536,14 @@ pub struct IrTableRow {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct IrTableCell {
-    /// The cell carries a fill, a border, a padding or a vertical alignment.
+    /// The cell carries a padding or a vertical alignment, which no other
+    /// field carries.
     pub styled: OwnStyle,
-    /// The border the source draws around the cell (`PROSE-IO-171`).
+    /// The colour the cell is filled with, or none (`PROSE-IO-186`).
+    #[serde(default)]
+    pub fill: Option<ambre_core::Rgb>,
+    /// The four edges of the cell, each with its width, its line and its
+    /// colour (`PROSE-IO-180`).
     #[serde(default)]
     pub border: Option<ambre_docx::model::CellBorder>,
     pub blocks: Vec<IrBlock>,

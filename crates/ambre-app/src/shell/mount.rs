@@ -68,6 +68,8 @@ pub(crate) struct ShellWiring {
     pub(crate) invite_role: RwSignal<Role>,
     pub(crate) invite_link: RwSignal<Option<InviteLink>>,
     pub(crate) me: RwSignal<Option<Id<User>>>,
+    /// The avatar pictures every face of the page reads (`PROFILE-001`).
+    pub(crate) avatars: ambre_chrome::AvatarBook,
     pub(crate) peers: RwSignal<Option<crate::shell::DocPeers>>,
     pub(crate) gate: crate::keys_gate::KeysGate,
     /// What the home keeps for the session (`ambre-spec-launcher.md`).
@@ -76,6 +78,9 @@ pub(crate) struct ShellWiring {
     pub(crate) presenter_notes: RwSignal<String>,
     pub(crate) presenter_frame: RwSignal<Option<Id<Frame>>>,
     pub(crate) broadcasting_toile: RwSignal<Broadcast>,
+    /// Whether the next show starts live: the Live switch of the Present menu
+    /// (`toile-presentation`).
+    pub(crate) live_start_toile: RwSignal<Broadcast>,
     pub(crate) following_toile: RwSignal<Option<Id<User>>>,
     pub(crate) presenter_peer_toile: RwSignal<Option<Id<User>>>,
     pub(crate) perf_snap: RwSignal<ambre_canvas::PerfSnapshot>,
@@ -110,6 +115,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         invite_role,
         invite_link,
         me,
+        avatars,
         peers,
         gate,
         home,
@@ -117,6 +123,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         presenter_notes,
         presenter_frame,
         broadcasting_toile,
+        live_start_toile,
         following_toile,
         presenter_peer_toile,
         perf_snap,
@@ -155,6 +162,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         find_result,
         view_cmd: trame_view_cmd,
         cover: _,
+        followed: trame_followed,
     } = trame;
     let ambre_toile::ui::ToileSignals {
         ctx_scope: toile_ctx_scope,
@@ -193,6 +201,16 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         toile_chrome::init_command_states(&toile_store);
         let toile_toggles = toile_chrome::Toggles::from_store(&toile_store);
         *toile_store_slot.borrow_mut() = Some(toile_store);
+        // A cell link a sheet followed leaves through the host's one opener
+        // (`UI-THREAD-017`): the sheet hands the address over
+        // and never opens it.
+        Effect::new(move |_| {
+            let Some(url) = trame_followed.get() else {
+                return;
+            };
+            trame_followed.set(None);
+            crate::host::open_address(&url);
+        });
         let anchor_pos = RwSignal::new(None::<ambre_core::Point<ambre_core::Px<ambre_core::View>>>);
         *anchor_slot.borrow_mut() = Some(anchor_pos);
         let toasts = Toasts::new();
@@ -223,8 +241,12 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             filter_popover,
             filter_values,
             sheets,
+            // The tab menu alone reads it, through the relay.
+            hidden_sheets: RwSignal::new(Vec::new()),
             sel_stats,
             locale: trame_locale,
+            threads: RwSignal::new(Vec::new()),
+            data: trame_chrome::DataSignals::new(),
         };
         let toile_relay = toile_chrome::ToileRelay {
             sel_stats: sel_stats_toile,
@@ -232,6 +254,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             presenter_notes,
             presenter_frame,
             broadcasting: broadcasting_toile,
+            live_start: live_start_toile,
             following: following_toile,
             presenter_peer: presenter_peer_toile,
         };
@@ -273,6 +296,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 at_caret: prose_signals.at_caret,
                 intent: prose_signals.intent,
                 page_setup: prose_signals.page_setup,
+                style_ask: prose_signals.style_ask,
                 now: || ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64),
                 // The session's zone, by its IANA name, as the browser
                 // resolves it. A name the browser does not give reads as UTC.
@@ -302,6 +326,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 anchor: anchor_pos,
                 view_cmd: trame_view_cmd,
                 sheets,
+                data: trame_relay.data,
             })
         };
         let commands = CommandPath {
@@ -330,6 +355,8 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
         // Provide the wiring via context rather than as a prop: `<Router>`'s
         // children must be `Fn` (re-runnable), so the children closure cannot
         // consume a moved `wiring`. `AppRoot` clones it back out of context.
+        // One book of pictures for every face of the page (`PROFILE-001`).
+        provide_context(avatars);
         provide_context(crate::creating::Creator {
             to_logic: to_logic.clone(),
             toasts,
@@ -386,6 +413,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             presenter_slide,
             presenter_notes,
             broadcasting_toile,
+            live_start_toile,
             following_toile,
             presenter_peer_toile,
             perf_snap,

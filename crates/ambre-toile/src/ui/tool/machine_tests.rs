@@ -86,9 +86,9 @@ fn viewport(nodes: Vec<DisplayNode>) -> DisplayViewport {
     DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes,
@@ -268,19 +268,19 @@ fn a_double_click_on_a_frames_title_edits_that_title() {
     let bounds = Rect::new(0.0, 0.0, 300.0, 300.0);
     let disp = viewport(vec![frame_elem("f", bounds, "Agenda")]);
     let cam = cam();
-    let band = super::super::super::render::frame_bands(&disp.nodes, &cam)
+    let band = super::super::super::render::frame_bands(&disp, &cam)
         .next()
         .expect("a named frame has a band")
         .1;
     assert_eq!(
-        double_click_edit(&disp.nodes, band.center(), &cam, |_| true),
+        double_click_edit(&disp, band.center(), &cam, |_| true),
         Some(DoubleClickEdit::FrameTitle(Id::<Element>::from_text(
             "f".into()
         )))
     );
     let inside = to_screen(&cam, Point::new(150.0, 150.0));
     assert_ne!(
-        double_click_edit(&disp.nodes, inside, &cam, |_| false),
+        double_click_edit(&disp, inside, &cam, |_| false),
         Some(DoubleClickEdit::FrameTitle(Id::<Element>::from_text(
             "f".into()
         )))
@@ -295,12 +295,12 @@ fn an_unnamed_frame_can_still_be_pressed_by_its_band() {
     let bounds = Rect::new(0.0, 0.0, 300.0, 300.0);
     let disp = viewport(vec![frame_elem("f", bounds, "")]);
     let cam = cam();
-    let band = super::super::super::render::frame_bands(&disp.nodes, &cam)
+    let band = super::super::super::render::frame_bands(&disp, &cam)
         .next()
         .expect("an unnamed frame still has a band")
         .1;
     assert_eq!(
-        super::super::super::hit::frame_title_at(&disp.nodes, band.center(), &cam),
+        super::super::super::hit::frame_title_at(&disp, band.center(), &cam),
         Some(Id::<Element>::from_text("f".into()))
     );
 }
@@ -369,25 +369,25 @@ fn drag_corner_handle_emits_resize() {
     }
 }
 
-/// A board that asks for snapping, on a unit of 20: at zoom 1 the grid
-/// draws a step of 40.
-fn snapping(nodes: Vec<DisplayNode>) -> DisplayViewport {
-    let mut disp = viewport(nodes);
-    disp.snap = crate::message::GridSnap::Snapped;
-    disp
+/// A select tool whose user keeps the snap on. On a unit of 20, at zoom 1
+/// the grid draws a step of 40.
+fn snapping() -> SelectTool {
+    let mut tool = SelectTool::new();
+    tool.snap = super::super::super::grid::SnapToGrid::On;
+    tool
 }
 
-/// The rule the owner replaced. On a snapping board a drag lands the corner of the
-/// moved box on the drawn step, in the preview as in the commit.
+/// The rule the owner replaced. With the snap of this user on, a drag lands the corner
+/// of the moved box on the drawn step. The preview shows the commit.
 #[test]
-fn a_drag_on_a_snapping_board_lands_the_box_on_the_grid() {
-    let disp = snapping(vec![rect_elem("a", Rect::new(3.0, 7.0, 53.0, 47.0))]);
+fn a_drag_with_the_snap_on_lands_the_box_on_the_grid() {
+    let disp = viewport(vec![rect_elem("a", Rect::new(3.0, 7.0, 53.0, 47.0))]);
     let cam = cam();
     assert_eq!(
         super::super::super::grid::grid_step(cam.zoom, super::super::super::grid::GridUnit::BASE),
         Px::<Board>::new(40.0)
     );
-    let mut tool = SelectTool::new();
+    let mut tool = snapping();
     let sel = vec![Id::<Element>::from_text("a".into())];
     let w0 = Point::new(20.0, 20.0);
     let _ = tool.pointer_down(w0, to_screen(&cam, w0), &sel, &disp, &cam, None);
@@ -405,16 +405,16 @@ fn a_drag_on_a_snapping_board_lands_the_box_on_the_grid() {
     }
 }
 
-/// `TOILE-UI-425`: on a snapping board a resize lands the four edges on
-/// the drawn step; a hidden grid lands it where the pointer ends.
+/// `TOILE-UI-425`: with the snap of this user on, a resize lands the four
+/// edges on the drawn step. A hidden grid lands it where the pointer ends.
 #[test]
-fn a_resize_on_a_snapping_board_lands_its_edges_on_the_grid() {
-    let disp = snapping(vec![rect_elem("a", Rect::new(3.0, 0.0, 100.0, 100.0))]);
+fn a_resize_with_the_snap_on_lands_its_edges_on_the_grid() {
+    let disp = viewport(vec![rect_elem("a", Rect::new(3.0, 0.0, 100.0, 100.0))]);
     let cam = cam();
     let sel = vec![Id::<Element>::from_text("a".into())];
     let se = Point::new(100.0, 100.0);
     let resize = |grid| {
-        let mut tool = SelectTool::new();
+        let mut tool = snapping();
         tool.grid = grid;
         let _ = tool.pointer_down(se, to_screen(&cam, se), &sel, &disp, &cam, None);
         let _ = tool.pointer_move(Point::new(150.0, 131.0));
@@ -434,6 +434,112 @@ fn a_resize_on_a_snapping_board_lands_its_edges_on_the_grid() {
     assert_eq!(
         resize(super::super::super::grid::GridShown::Hidden),
         Rect::new(3.0, 0.0, 150.0, 131.0)
+    );
+}
+
+/// One shape drawn with the rectangle tool from `from` to `to`: the box the
+/// preview shows before the release, and the box the release creates.
+fn draw_rect(
+    snap: super::super::super::grid::SnapToGrid,
+    grid: super::super::super::grid::GridShown,
+    from: Point,
+    to: Point,
+) -> (Option<Rect>, Rect) {
+    let disp = viewport(Vec::new());
+    let cam = cam();
+    let mut m = ToolMachine::new();
+    m.set_snap(snap);
+    m.set_grid(grid);
+    m.set_tool(Tool::Shape(ShapeKind::Rect));
+    let _ = m.pointer_down(from, to_screen(&cam, from), &[], &disp, &cam, None);
+    let _ = m.pointer_move(to);
+    let preview = match m.preview() {
+        Some(Preview::Shape { rect, .. }) => Some(rect),
+        _ => None,
+    };
+    match m.pointer_up(to, &disp) {
+        ToolOutcome::Command(ToileCommand::CreateElement { at, size, .. }) => {
+            (preview, Rect::from_origin_size(at, size))
+        }
+        other => panic!("expected CreateElement, got {other:?}"),
+    }
+}
+
+/// `TOILE-UI-466`: with the snap of this user on, a drawn shape lands its
+/// corner and its four edges on the drawn grid. It is at least one step
+/// wide and high, and the preview shows the commit. A press lands its
+/// corner on the grid and its default box on whole steps. With the snap off, or the grid
+/// hidden, the shape lands where the pointer ends.
+#[test]
+fn a_drawn_shape_lands_on_the_grid_while_the_snap_is_on() {
+    use super::super::super::grid::{GridShown, SnapToGrid};
+    // A unit of 20 draws a step of 40 at zoom 1.
+    let (from, to) = (Point::new(13.0, 27.0), Point::new(151.0, 94.0));
+    let (preview, drawn) = draw_rect(SnapToGrid::On, GridShown::Shown, from, to);
+    assert_eq!(drawn, Rect::new(0.0, 40.0, 160.0, 80.0));
+    assert_eq!(preview, Some(drawn), "the preview is the commit");
+    let (_, backwards) = draw_rect(SnapToGrid::On, GridShown::Shown, to, from);
+    assert_eq!(backwards, drawn, "a drag up and left lands alike");
+    let (_, pressed) = draw_rect(SnapToGrid::On, GridShown::Shown, from, from);
+    assert_eq!(pressed, Rect::new(0.0, 40.0, 120.0, 120.0));
+    let (_, flat) = draw_rect(
+        SnapToGrid::On,
+        GridShown::Shown,
+        from,
+        Point::new(151.0, 33.0),
+    );
+    assert_eq!(flat, Rect::new(0.0, 40.0, 160.0, 80.0), "one step high");
+    for (snap, grid) in [
+        (SnapToGrid::Off, GridShown::Shown),
+        (SnapToGrid::On, GridShown::Hidden),
+    ] {
+        let (preview, free) = draw_rect(snap, grid, from, to);
+        assert_eq!(free, Rect::new(13.0, 27.0, 151.0, 94.0));
+        assert_eq!(preview, Some(free));
+        let (_, pressed) = draw_rect(snap, grid, from, from);
+        assert_eq!(pressed, Rect::from_origin_size(from, CLICK_SHAPE_SIZE));
+    }
+}
+
+/// `TOILE-UI-466`: with the snap of this user on, a placed sticky and a
+/// placed text box land their corner and their box on the grid.
+/// With the snap off they land where the pointer pressed.
+#[test]
+fn a_placed_sticky_and_text_land_on_the_grid_while_the_snap_is_on() {
+    use super::super::super::grid::{GridShown, SnapToGrid};
+    let place = |tool: Tool, snap| {
+        let disp = viewport(Vec::new());
+        let cam = cam();
+        let mut m = ToolMachine::new();
+        m.set_snap(snap);
+        m.set_grid(GridShown::Shown);
+        m.set_tool(tool);
+        let at = Point::new(13.0, 27.0);
+        let _ = m.pointer_down(at, to_screen(&cam, at), &[], &disp, &cam, None);
+        match m.pointer_up(at, &disp) {
+            ToolOutcome::Command(ToileCommand::CreateElement { at, size, .. }) => {
+                Rect::from_origin_size(at, size)
+            }
+            other => panic!("expected CreateElement, got {other:?}"),
+        }
+    };
+    let sticky = Tool::Sticky(Rgba::from_bits(0xFEF0_8AFF));
+    // A step of 40 at zoom 1.
+    assert_eq!(
+        place(sticky, SnapToGrid::On),
+        Rect::new(0.0, 40.0, 120.0, 160.0)
+    );
+    assert_eq!(
+        place(Tool::Text, SnapToGrid::On),
+        Rect::new(0.0, 40.0, 200.0, 80.0)
+    );
+    assert_eq!(
+        place(sticky, SnapToGrid::Off),
+        Rect::from_origin_size(Point::new(13.0, 27.0), STICKY_SIZE)
+    );
+    assert_eq!(
+        place(Tool::Text, SnapToGrid::Off),
+        Rect::from_origin_size(Point::new(13.0, 27.0), TEXT_SIZE)
     );
 }
 

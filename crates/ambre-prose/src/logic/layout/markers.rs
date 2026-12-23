@@ -37,8 +37,12 @@ pub struct ListMark {
 
 impl ListMark {
     /// The marker of block `id`, `None` for a block that is no list item.
-    pub(crate) fn of(tree: &LoroTree, id: &TreeID) -> Option<Self> {
-        let style = document::list_style_of(tree, id)?;
+    pub(crate) fn of(
+        tree: &LoroTree,
+        sheet: &document::sheet::StyleSheet,
+        id: &TreeID,
+    ) -> Option<Self> {
+        let style = document::sheet::list_style_resolved(tree, sheet, id)?;
         let depth = document::numbering::list_depth(tree, id);
         Some(Self {
             style,

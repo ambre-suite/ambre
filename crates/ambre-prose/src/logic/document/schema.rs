@@ -32,7 +32,7 @@ use ambre_core::{Payload, SnapshotBytes};
 /// Raising it is not a decision about this constant. It is a layout change to a
 /// persisted record, and that obliges a `MIGRATIONS` row which carries an
 /// existing document across it (`SCHEMA-018`, `SCHEMA-009`).
-pub const SCHEMA_VERSION: Version<Schema> = Version::new(5);
+pub const SCHEMA_VERSION: Version<Schema> = Version::new(8);
 
 /// Write the current version into a document's `meta` register.
 ///
@@ -106,6 +106,21 @@ pub(crate) const MIGRATIONS: &[SchemaMigration<LoroDoc>] = &[
         to: Version::new(5),
         apply: list_marker_v5,
     },
+    SchemaMigration {
+        from: Version::new(5),
+        to: Version::new(6),
+        apply: drop_cap_v6,
+    },
+    SchemaMigration {
+        from: Version::new(6),
+        to: Version::new(7),
+        apply: table_look_v7,
+    },
+    SchemaMigration {
+        from: Version::new(7),
+        to: Version::new(8),
+        apply: style_life_v8,
+    },
 ];
 
 /// Version 1 to 2: `meta/defaults` may carry the heading font
@@ -152,6 +167,43 @@ fn char_style_v4(doc: &LoroDoc) -> Result<(), String> {
 /// of its paragraph, as it did. Its seeded spacing is stored in
 /// `meta/defaults`, so it reads as written. So no block moves.
 fn list_marker_v5(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 5 to 6: a paragraph may carry a drop cap, four keys of its node
+/// (`PROSE-172`).
+///
+/// The step rewrites nothing but the register. A version 5 document holds
+/// no `dc` key, and a block with none draws no drop cap, the version 5
+/// rule. So no block moves (`PROSE-173`).
+fn drop_cap_v6(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 6 to 7: a cell may carry a whole pen per edge, and a table its
+/// place and its count of header rows (`PROSE-FEAT-435`).
+///
+/// The step rewrites nothing but the register. A version 6 cell holds no
+/// pen, and an absent one reads the width and the colour as a solid line,
+/// the version 6 rule. A version 6 table holds no place and no header
+/// count, and each absent one reads left and none. So no block moves.
+fn table_look_v7(doc: &LoroDoc) -> Result<(), String> {
+    stamp(doc);
+    doc.commit();
+    Ok(())
+}
+
+/// Version 7 to 8: a style may be marked deleted, and may name its next
+/// style and its numbering (`PROSE-STYLE-080`).
+///
+/// The step rewrites nothing but the register. A version 7 style holds no
+/// `gn`, so it reads live. It holds no `nx`, `ls` or `lo`, so a split keeps
+/// the version 7 rule and its paragraphs take no list. So no block moves.
+fn style_life_v8(doc: &LoroDoc) -> Result<(), String> {
     stamp(doc);
     doc.commit();
     Ok(())

@@ -3133,6 +3133,7 @@ fn member(user_id: Id<User>) -> MemberInfo {
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     }
 }
 
@@ -4949,7 +4950,7 @@ fn a_first_reply_waits_for_the_thread_it_creates() {
     let shown = channel_events(&ui);
     assert!(
         shown.iter().any(|(_, event)| matches!(event,
-            MurmureEvent::ThreadMessages { root: r, thread: t, messages }
+            MurmureEvent::ThreadMessages { root: r, thread: t, messages, .. }
                 if *r == root && *t == thread && messages[0].text == "a reply")),
         "the view was told {shown:?}"
     );
@@ -5644,6 +5645,99 @@ fn marking_a_thread_read_moves_its_cursor_to_its_last_reply() {
         Some(ambre_core::Count::<Mentions>::new(0))
     );
     assert_eq!(channels[0].active, ambre_bus::Activity::Quiet);
+}
+
+/// The replies of a held thread reach the view with the first one past its
+/// read cursor by another member. Once the thread is read, a new reply is
+/// the first unread (the Murmure threads spec).
+#[test]
+fn the_replies_of_a_thread_reach_the_view_with_their_first_unread() {
+    let mut m = members();
+    let thread = held_mention(&mut m);
+    let first_unread = |ui: &Receiver<UiEvent>| {
+        drain(ui).into_iter().rev().find_map(|event| match event {
+            UiEvent::Channel {
+                event:
+                    MurmureEvent::ThreadMessages {
+                        thread: t,
+                        messages,
+                        first_unread,
+                        ..
+                    },
+                ..
+            } if t == thread => Some((messages, first_unread)),
+            _ => None,
+        })
+    };
+    let (replies, first) = first_unread(&m.bob_ui).expect("the thread's replies");
+    assert_eq!(
+        first,
+        replies.first().map(|reply| reply.id),
+        "no cursor yet"
+    );
+    m.bob.handle_logic_command(LogicCommand::Channel {
+        channel_id: m.channel_id,
+        command: MurmureCommand::MarkThreadRead { thread },
+    });
+    drain(&m.bob_ui);
+    let root = m.alice.messages(m.active).expect("held")[0].id;
+    let next = m
+        .alice
+        .reply(
+            root,
+            &MessageDraft {
+                text: "next".to_owned(),
+                styles: Vec::new(),
+                mentions: Vec::new(),
+            },
+            m.author,
+            NOW,
+            ambre_murmure::message::ReplyEcho::ThreadOnly,
+        )
+        .expect("reply");
+    m.bob.handle_logic_event(LogicEvent::RemoteUpdate {
+        document_id: thread,
+        delta: ambre_bus::SignedDelta {
+            peer: m.alice.peer(thread).expect("a session"),
+            user: Some(m.author),
+            ..crate::remote_delta(2, next.reply.delta)
+        },
+    });
+    let (replies, first) = first_unread(&m.bob_ui).expect("the thread's replies");
+    let last = replies.iter().find(|reply| reply.text == "next");
+    assert_eq!(first, last.map(|reply| reply.id), "past the cursor");
+}
+
+/// The replies of a held thread leave with their first unread reply, and
+/// naming it moves no read cursor (the Murmure threads spec).
+#[test]
+fn naming_the_first_unread_reply_moves_no_read_cursor() {
+    let mut m = members();
+    let thread = held_mention(&mut m);
+    let named = drain(&m.bob_ui).into_iter().any(|event| {
+        matches!(
+            event,
+            UiEvent::Channel {
+                event: MurmureEvent::ThreadMessages {
+                    thread: t,
+                    first_unread: Some(_),
+                    ..
+                },
+                ..
+            } if t == thread
+        )
+    });
+    assert!(named, "the replies name their first unread");
+    assert_eq!(m.bob.rt().read_cursors().get(&thread), None);
+    let marked = drain(&m.bob_sync).into_iter().find(|command| {
+        matches!(
+            command,
+            SyncCommand::MarkThreadRead { .. }
+                | SyncCommand::MarkRead { .. }
+                | SyncCommand::MoveReadCursors { .. }
+        )
+    });
+    assert!(marked.is_none(), "Sync was asked {marked:?}");
 }
 
 /// Bob holds a thread of the channel with one reply of Alice's that

@@ -125,7 +125,7 @@ fn who(gate: KeysGate, to_logic: crate::outbox::ShellOutbox) -> impl IntoView {
                             name="username"
                             autocomplete="username"
                             readonly=true
-                            aria-label=ambre_chrome::commands::tr!("Account address", "Adresse du compte")
+                            aria-label=ambre_chrome::commands::tr!("Account address")
                             value=identity.email.as_str().to_owned()
                         />
                     </span>
@@ -138,9 +138,9 @@ fn who(gate: KeysGate, to_logic: crate::outbox::ShellOutbox) -> impl IntoView {
                 on:click=sign_out
             >
                 {move || if leaving.get() == Submission::Sent {
-                    ambre_chrome::commands::tr!("Signing out...", "D\u{e9}connexion...")
+                    ambre_chrome::commands::tr!("Signing out...")
                 } else {
-                    ambre_chrome::commands::tr!("Not you? Sign out", "Pas vous\u{a0}? Se d\u{e9}connecter")
+                    ambre_chrome::commands::tr!("Not you? Sign out")
                 }}
             </button>
         </div>
@@ -153,16 +153,13 @@ pub(crate) fn step(n: SetupStep) -> impl IntoView {
     let (second, count, words) = match n {
         SetupStep::Passphrase => (
             "",
-            ambre_chrome::commands::tr!("Step 1 of 2.", "\u{c9}tape 1 sur 2."),
-            ambre_chrome::commands::tr!(
-                "Next: your recovery words.",
-                "Ensuite\u{a0}: vos mots de r\u{e9}cup\u{e9}ration."
-            ),
+            ambre_chrome::commands::tr!("Step 1 of 2."),
+            ambre_chrome::commands::tr!("Next: your recovery words."),
         ),
         SetupStep::Words => (
             "on",
-            ambre_chrome::commands::tr!("Step 2 of 2.", "\u{c9}tape 2 sur 2."),
-            ambre_chrome::commands::tr!("Last step.", "Derni\u{e8}re \u{e9}tape."),
+            ambre_chrome::commands::tr!("Step 2 of 2."),
+            ambre_chrome::commands::tr!("Last step."),
         ),
     };
     view! {
@@ -257,31 +254,20 @@ pub(crate) fn keys_gate_view(
         });
         let (heading, lede, action, busy) = match face {
             KeysFace::Unlock => (
+                ambre_chrome::commands::tr!("Unlock your account"),
                 ambre_chrome::commands::tr!(
-                    "Unlock your account",
-                    "D\u{e9}verrouillez votre compte"
+                    "Type your passphrase. It opens your keys on this device, and never leaves it."
                 ),
-                ambre_chrome::commands::tr!(
-                    "Type your passphrase. It opens your keys on this device, and never leaves it.",
-                    "Saisissez votre phrase de passe. Elle ouvre vos cl\u{e9}s sur cet appareil, et ne le quitte jamais."
-                ),
-                ambre_chrome::commands::tr!("Unlock", "D\u{e9}verrouiller"),
-                ambre_chrome::commands::tr!("Unlocking...", "D\u{e9}verrouillage..."),
+                ambre_chrome::commands::tr!("Unlock"),
+                ambre_chrome::commands::tr!("Unlocking..."),
             ),
             KeysFace::SetUp => (
+                ambre_chrome::commands::tr!("Choose your passphrase"),
                 ambre_chrome::commands::tr!(
-                    "Choose your passphrase",
-                    "Choisissez votre phrase de passe"
+                    "It opens your account on each new device. Nobody can reset it, Ambre included: your recovery words, shown next, are the only other way in."
                 ),
-                ambre_chrome::commands::tr!(
-                    "It opens your account on each new device. Nobody can reset it, Ambre included: your recovery words, shown next, are the only other way in.",
-                    "Elle ouvre votre compte sur chaque nouvel appareil. Personne ne peut la r\u{e9}initialiser, Ambre compris\u{a0}: vos mots de r\u{e9}cup\u{e9}ration, affich\u{e9}s ensuite, sont le seul autre moyen d'entrer."
-                ),
-                ambre_chrome::commands::tr!("Continue", "Continuer"),
-                ambre_chrome::commands::tr!(
-                    "Sealing your keys...",
-                    "Scellement de vos cl\u{e9}s..."
-                ),
+                ambre_chrome::commands::tr!("Continue"),
+                ambre_chrome::commands::tr!("Sealing your keys..."),
             ),
         };
         let (field, again) = match face {
@@ -304,8 +290,7 @@ pub(crate) fn keys_gate_view(
                     <Show when=move || face == KeysFace::SetUp>
                         {crate::account::offer_link(to_offer.clone())}
                         <p class="ambre-hint">{ambre_chrome::commands::tr!(
-                            "Four or more random words resist a guess. Ambre checks the strength on this device when you continue.",
-                            "Quatre mots al\u{e9}atoires ou plus r\u{e9}sistent \u{e0} une tentative. Ambre v\u{e9}rifie la solidit\u{e9} sur cet appareil quand vous continuez."
+                            "Four or more random words resist a guess. Ambre checks the strength on this device when you continue."
                         )}</p>
                     </Show>
                     <p id=GATE_ALERT.as_str() class="ambre-alert ambre-keys-refusal" role="alert">
@@ -330,8 +315,7 @@ pub(crate) fn keys_gate_view(
                     </button>
                     <Show when=move || waiting() && face == KeysFace::Unlock>
                         <p class="ambre-hint ambre-keys-slow" role="status">{ambre_chrome::commands::tr!(
-                            "This takes a second or two. The key is slow to derive on purpose, so a guess is slow too.",
-                            "Cela prend une seconde ou deux. La cl\u{e9} est lente \u{e0} d\u{e9}river \u{e0} dessein, et une tentative l'est donc aussi."
+                            "This takes a second or two. The key is slow to derive on purpose, so a guess is slow too."
                         )}</p>
                     </Show>
                     // The words open the account under a new passphrase. The
@@ -342,7 +326,7 @@ pub(crate) fn keys_gate_view(
                             class="ambre-link ambre-keys-recover"
                             on:click=move |_| keys.open(crate::account::KeysFace::Recover)
                         >
-                            {ambre_chrome::commands::tr!("Forgot your passphrase? Use your recovery words", "Phrase de passe oubli\u{e9}e\u{a0}? Utilisez vos mots de r\u{e9}cup\u{e9}ration")}
+                            {ambre_chrome::commands::tr!("Forgot your passphrase? Use your recovery words")}
                         </button>
                     </Show>
                 </div>

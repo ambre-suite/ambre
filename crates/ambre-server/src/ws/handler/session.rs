@@ -145,6 +145,7 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
         stored_counts: crate::storage_cap::StoredCounts::default(),
+        push_device: None,
     };
 
     let (mut ws_sink, mut ws_stream) = socket.split();
@@ -203,6 +204,12 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
                 frame = payload::next_frame(&mut ws_stream) => frame,
                 _ = sweep.tick() => {
                     access::sweep_revoked(&state, &mut conn, &connection_id).await;
+                    // The claim of the device lapses unless renewed, so an
+                    // instance that dies leaves it silent for one claim at
+                    // most (`PUSH-008`).
+                    if let Some(device) = &conn.push_device {
+                        claim_device(&state, device, &connection_id).await;
+                    }
                     continue;
                 }
                 () = &mut expiry => {
@@ -249,6 +256,7 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
                 WsClientMsg::Update(update) => Some(update.public_data.document_id),
                 WsClientMsg::Ephemeral(eph) => Some(eph.public_data.document_id),
                 WsClientMsg::RequestMissing { document_id, .. } => Some(*document_id),
+                WsClientMsg::Routed { update, .. } => Some(update.public_data.document_id),
                 _ => None,
             }
             .filter(|doc| conn.doc_subscriptions.contains(doc));
@@ -329,6 +337,19 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
                     handle_request_missing(&state, &mut conn, document_id, after_seq, &outbound_tx)
                         .await;
                 }
+                WsClientMsg::Routed { update, route } => {
+                    handle_routed_update(
+                        &state,
+                        &mut conn,
+                        update,
+                        Posting::Message(route),
+                        &outbound_tx,
+                    )
+                    .await;
+                }
+                WsClientMsg::PushDevice { subscription } => {
+                    name_device(&state, &mut conn, subscription, &connection_id).await;
+                }
                 // The session is bound once, by the first frame. A later token
                 // changes nothing on this connection.
                 WsClientMsg::Authenticate { .. } => {}
@@ -360,5 +381,48 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
     pubsub
         .unsubscribe(Topic::user(&user_id), connection_id.clone())
         .await;
+    if let Some(device) = &conn.push_device
+        && let Err(e) = redis_ops::device_offline(&state.redis, device, &connection_id).await
+    {
+        tracing::warn!("push device release failed: {e}");
+    }
     outbound_handle.abort();
 }
+
+/// Records the device a socket names, once the relay checked that the
+/// subscription belongs to the caller (`PUSH-008`). A subscription of
+/// another account, or a second name, is ignored: a socket holds one device.
+async fn name_device(
+    state: &AppState,
+    conn: &mut WsConnectionState,
+    subscription: Id<ambre_core::id::PushSubscription>,
+    connection_id: &ConnectionId,
+) {
+    if conn.push_device.is_some() {
+        return;
+    }
+    match db::owns_subscription(&state.db, &conn.user_id, &subscription).await {
+        Ok(true) => {
+            claim_device(state, &subscription, connection_id).await;
+            conn.push_device = Some(subscription);
+        }
+        Ok(false) => tracing::debug!("a socket named a subscription it does not own"),
+        Err(e) => tracing::warn!("push device check failed: {e}"),
+    }
+}
+
+/// Claims, or renews, the device of a socket as online (`PUSH-008`).
+async fn claim_device(
+    state: &AppState,
+    device: &Id<ambre_core::id::PushSubscription>,
+    connection_id: &ConnectionId,
+) {
+    if let Err(e) = redis_ops::device_online(&state.redis, device, connection_id).await {
+        tracing::warn!("push device claim failed: {e}");
+    }
+}
+
+/// The unit tests of the device a socket names.
+#[cfg(test)]
+#[path = "session_tests.rs"]
+mod tests;

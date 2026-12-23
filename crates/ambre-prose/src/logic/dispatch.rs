@@ -206,10 +206,68 @@ impl ProseState {
                 table_id,
                 start,
                 end,
-            } => self.merge_table_cells(&tree_id(table_id), start, end),
+                mode,
+            } => self.merge_table_cells(&tree_id(table_id), start, end, mode),
             ProseCommand::UnmergeTableCell { cell_id } => {
                 self.unmerge_table_cell(&tree_id(cell_id))
             }
+            ProseCommand::FormatTableCells {
+                table_id,
+                start,
+                end,
+                format,
+            } => self.format_table_cells(&tree_id(table_id), start, end, format),
+            ProseCommand::InsertTableLines {
+                table_id,
+                start,
+                end,
+                side,
+            } => self.insert_table_lines(&tree_id(table_id), start, end, side),
+            ProseCommand::DeleteTableLines {
+                table_id,
+                start,
+                end,
+                axis,
+            } => self.delete_table_lines(&tree_id(table_id), start, end, axis),
+            ProseCommand::PickTable {
+                after_id,
+                rows,
+                cols,
+            } => self.pick_table(&tree_id(after_id), rows, cols),
+            ProseCommand::DeleteTable { table_id } => self.delete_table(&tree_id(table_id)),
+            ProseCommand::ClearTableCells {
+                table_id,
+                start,
+                end,
+            } => self.clear_table_cells(&tree_id(table_id), start, end),
+            ProseCommand::SizeTableCols {
+                table_id,
+                first,
+                last,
+                size,
+            } => self.size_table_cols(&tree_id(table_id), first, last, size),
+            ProseCommand::ResizeTableRows {
+                table_id,
+                first,
+                last,
+                height,
+            } => self.resize_table_rows(&tree_id(table_id), first, last, height),
+            ProseCommand::SetTableWidth { table_id, width } => {
+                self.set_table_width(&tree_id(table_id), width)
+            }
+            ProseCommand::SetTablePlace { table_id, place } => {
+                self.set_table_place(&tree_id(table_id), place)
+            }
+            ProseCommand::RepeatHeaderRows { table_id, through } => {
+                self.repeat_header_rows(&tree_id(table_id), through)
+            }
+            ProseCommand::DrawTableBorders {
+                table_id,
+                start,
+                end,
+                preset,
+                pen,
+            } => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
             ProseCommand::SetCellStyle {
                 cell_id,
                 bg,
@@ -338,6 +396,11 @@ impl ProseState {
                 focus,
                 style,
             } => self.set_selection_paragraph(anchor, focus, &style),
+            ProseCommand::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            } => self.set_selection_drop_cap(anchor, focus, &edit),
             ProseCommand::SetSelectionKind {
                 anchor,
                 focus,
@@ -359,6 +422,45 @@ impl ProseState {
                 focus,
                 style,
             } => self.set_selection_style(anchor, focus, &style),
+            ProseCommand::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            } => self.create_style_from_selection(anchor, focus, &name, kind),
+            ProseCommand::EditStyle { style, edit } => {
+                let outcome = self.edit_style(&style, &edit);
+                self.with_style_values(outcome, &style)
+            }
+            ProseCommand::UpdateStyleToMatch { anchor, focus } => {
+                self.update_style_to_match(anchor, focus)
+            }
+            ProseCommand::RenameStyle { style, name } => {
+                let outcome = self.rename_style(&style, &name);
+                self.with_style_values(outcome, &style)
+            }
+            ProseCommand::ReadStyle { style } => {
+                let out = self.read_style(&style);
+                self.shown_style = super::styles::shown_in(&out);
+                out
+            }
+            ProseCommand::StopReadingStyle => {
+                self.shown_style = None;
+                ProseOutcome::nothing()
+            }
+            ProseCommand::ClearSourceProperty {
+                anchor,
+                focus,
+                property,
+            } => self.clear_source_property(anchor, focus, &property),
+            ProseCommand::DeleteStyle { style } => {
+                // The edit view of a style closes as it deletes it.
+                if self.shown_style.as_ref().is_some_and(|s| s.style == style) {
+                    self.shown_style = None;
+                }
+                self.delete_style(&style)
+            }
+            ProseCommand::RestoreStyle { style } => self.restore_style(&style),
             ProseCommand::IndentSelection {
                 anchor,
                 focus,
@@ -383,6 +485,10 @@ impl ProseState {
             ProseCommand::IgnoreSpelling { block_id, range } => {
                 self.ignore_spelling(block_id, range)
             }
+            // The Logic dispatcher writes the word into the reader's
+            // settings before the document sees the command, so the document
+            // itself does nothing (`PROSE-FEAT-108`).
+            ProseCommand::AddToDictionary { .. } => ProseOutcome::nothing(),
             ProseCommand::InsertFootnote {
                 block_id,
                 pos,

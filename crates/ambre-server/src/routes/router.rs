@@ -38,6 +38,15 @@ pub fn api_router(
         )
         .route("/users/search", axum::routing::get(search_users))
         .route("/users/{id}/pubkeys", axum::routing::get(get_pubkeys))
+        .route("/users/{id}/avatar", axum::routing::get(read_avatar))
+        .route(
+            "/profile/avatar",
+            axum::routing::post(confirm_avatar).delete(remove_avatar),
+        )
+        .route(
+            "/profile/avatar/upload-url",
+            axum::routing::post(avatar_upload_url),
+        )
         .route(
             "/settings",
             axum::routing::get(get_settings_document).post(claim_settings_document),
@@ -193,6 +202,16 @@ pub fn api_router(
         .route(
             "/documents/{id}/read-cursor",
             axum::routing::put(set_read_cursor),
+        )
+        .route("/push/key", axum::routing::get(get_push_key))
+        .route("/push/subscriptions", axum::routing::post(subscribe))
+        .route(
+            "/push/subscriptions/{id}",
+            axum::routing::delete(unsubscribe),
+        )
+        .route(
+            "/channels/{id}/push-level",
+            axum::routing::put(set_push_level),
         )
         .route("/limits", axum::routing::get(get_limits))
         .route("/activity", axum::routing::get(get_activity))

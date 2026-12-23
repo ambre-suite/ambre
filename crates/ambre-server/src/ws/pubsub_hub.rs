@@ -101,6 +101,12 @@ impl ConnectionId {
         Self(uuid::Uuid::new_v4().to_string())
     }
 
+    /// The key text, as the ephemeral store records an open socket under it
+    /// (`PUSH-008`).
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
     /// A fixed key, for a test that registers by name.
     #[cfg(test)]
     pub(crate) fn named(name: &str) -> Self {

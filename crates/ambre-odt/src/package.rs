@@ -56,6 +56,14 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, OdtError> {
     Ok(Decoded { document, report })
 }
 
+/// A document written, and what the format held no place for.
+#[cfg(feature = "codec")]
+#[derive(Debug)]
+pub struct Encoded {
+    pub file: Payload<FileBytes>,
+    pub report: WordReport,
+}
+
 /// The bytes of `document` as an `.odt` package. The same document writes
 /// the same bytes.
 ///
@@ -64,6 +72,17 @@ pub fn read(bytes: &[u8]) -> Result<Decoded, OdtError> {
 /// [`OdtError::Package`] when the ZIP writer fails.
 #[cfg(feature = "codec")]
 pub fn write(document: &WordDocument) -> Result<Payload<FileBytes>, OdtError> {
+    write_reported(document).map(|encoded| encoded.file)
+}
+
+/// The bytes of `document` as an `.odt` package, and the report of what the
+/// writer approximated. A letter in the margin leaves as a dropped one.
+///
+/// # Errors
+///
+/// [`OdtError::Package`] when the ZIP writer fails.
+#[cfg(feature = "codec")]
+pub fn write_reported(document: &WordDocument) -> Result<Encoded, OdtError> {
     let parts = write::write_parts(document);
     let mut package = OdfWriter::new(OdfType::TEXT);
     package.part(part_name("content.xml")?, OdfType::XML, parts.content);
@@ -72,7 +91,10 @@ pub fn write(document: &WordDocument) -> Result<Payload<FileBytes>, OdtError> {
     for (path, media_type, bytes) in parts.pictures {
         package.part(part_name(&path)?, OdfType::picture(media_type), bytes);
     }
-    Ok(package.finish()?.into_role())
+    Ok(Encoded {
+        file: package.finish()?.into_role(),
+        report: parts.report,
+    })
 }
 
 #[cfg(feature = "codec")]

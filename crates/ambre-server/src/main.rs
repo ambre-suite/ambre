@@ -18,6 +18,7 @@ mod metrics;
 mod middleware;
 mod oidc;
 mod payload;
+mod push;
 mod redis_keys;
 mod redis_ops;
 mod retention;
@@ -333,6 +334,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         tracing::warn!("OIDC not configured (provider login disabled)");
     }
 
+    // Push wakes a device with every tab closed. It needs a VAPID key and a
+    // contact; a relay without them answers that push is off (`PUSH-006`).
+    let (push_state, push_queue) = start_push(dev)?;
+
     // One process-wide PubSub subscriber on the shared RESP3 connection, fanned
     // out in-process to interested WS connections. Cloned into every AppState.
     let pubsub = ws::PubSubHub::spawn(redis.clone());
@@ -346,7 +351,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config: Arc::new(config.clone()),
         jwt: jwt_keys.clone(),
         oidc_clients: oidc_clients.clone(),
+        push: push_state.clone(),
     });
+    if let Some(queue) = push_queue {
+        tokio::spawn(push::send::run(Arc::clone(&state), queue));
+    }
 
     // Under a cap, the blobs no write sized are measured once, beside the
     // requests: the count reads them as zero until then (`SRV-390`, `SRV-391`).
@@ -362,6 +371,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config: Arc::new(config.clone()),
         jwt: jwt_keys.clone(),
         oidc_clients: oidc_clients.clone(),
+        push: push_state.clone(),
     };
     tokio::spawn(s3::global_s3_flusher(flush_state));
 
@@ -375,6 +385,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config: Arc::new(config),
         jwt: jwt_keys.clone(),
         oidc_clients: oidc_clients.clone(),
+        push: push_state.clone(),
     };
     tokio::spawn(snapshot_compaction_task(compact_state));
 
@@ -530,6 +541,45 @@ fn oidc_registration(
         client_secret: ambre_core::Confidential::<oidc::OidcSecret>::new(read("CLIENT_SECRET")),
         redirect_uri,
     }))
+}
+
+/// The push state of a relay, and the queue its worker serves when push is on.
+type StartedPush = (
+    push::PushState,
+    Option<tokio::sync::mpsc::Receiver<push::FanOut>>,
+);
+
+/// The push state the environment names (`PUSH-006`): on with
+/// `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`, off without the key. A dev relay
+/// draws a key, which a restart replaces, so its subscriptions lapse.
+fn start_push(dev: state::DevMode) -> Result<StartedPush, Box<dyn std::error::Error>> {
+    let key = match push::vapid::VapidKey::from_env()? {
+        Some(key) => key,
+        None if dev == state::DevMode::On => {
+            tracing::warn!("VAPID_PRIVATE_KEY not set: drawing a push key a restart replaces");
+            push::vapid::VapidKey::generate()
+                .map_err(|e| format!("no CSPRNG for the push key: {e}"))?
+        }
+        None => {
+            tracing::warn!("VAPID_PRIVATE_KEY not set: push notifications are off");
+            return Ok((push::PushState::Off, None));
+        }
+    };
+    // An empty line of a compose `.env` reads as unset.
+    let subject = match std::env::var("VAPID_SUBJECT")
+        .ok()
+        .filter(|t| !t.is_empty())
+    {
+        Some(text) => push::vapid::VapidSubject::parse(&text)?,
+        None if dev == state::DevMode::On => {
+            push::vapid::VapidSubject::parse("mailto:dev@localhost")?
+        }
+        None => return Err("VAPID_SUBJECT must be set beside VAPID_PRIVATE_KEY".into()),
+    };
+    let services =
+        push::endpoint::PushServices::from_setting(std::env::var("PUSH_SERVICES").ok().as_deref());
+    let (pusher, queue) = push::Pusher::start(key, subject, services)?;
+    Ok((push::PushState::On(Arc::new(pusher)), Some(queue)))
 }
 
 fn default_log_filter(dev_mode: state::DevMode) -> tracing_subscriber::EnvFilter {

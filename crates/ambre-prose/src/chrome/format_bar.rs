@@ -4,6 +4,7 @@
 use crate::message::TriState;
 use crate::ui::annotate::AnnotationIntent;
 use crate::ui::toolbar::state_of;
+use ambre_chrome::cell::glyphs;
 use ambre_chrome::{FormatBar, FormatControl, Pressed};
 use ambre_core::Flag as _;
 use ambre_core::index::Pos;
@@ -38,13 +39,13 @@ pub fn ProseGoChip(signals: ProseSignals) -> impl IntoView {
                 >
                     <ambre_chrome::IconButton
                         icon=icondata::LuArrowUpRight
-                        label=ambre_commands::tr!("Go to the target", "Aller \u{e0} la cible")
+                        label=ambre_commands::tr!("Go to the target")
                         on_press=Callback::new(move |()| {
                             signals.intent.set(Some(AnnotationIntent::Go));
                         })
                         class=GO_CLASSES.as_str()
                     >
-                        <span class="ambre-action-label">{ambre_commands::tr!("Go", "Aller")}</span>
+                        <span class="ambre-action-label">{ambre_commands::tr!("Go")}</span>
                     </ambre_chrome::IconButton>
                 </div>
             }
@@ -69,6 +70,13 @@ pub fn ProseFormatBar(
     // text the field opens on.
     let draft = RwSignal::new(None::<String>);
     move || {
+        // Over a selection of cells, the bar of the cells takes its place
+        // (`PROSE-UI-478`).
+        if let Some(at) = signals.cell_bar.get() {
+            signals.prompt.set(None);
+            let at = at.on_page(signals.canvas_origin.get());
+            return Some(super::cell_bar::cell_bar(signals, at, cover));
+        }
         let bar = signals.toolbar.get();
         let Some(anchor) = bar.anchor else {
             // The selection went: a field it opened goes with it.
@@ -101,19 +109,22 @@ pub fn ProseFormatBar(
                 "closed"
             }
         };
-        Some(view! {
-            <div class="ambre-prose-format-bar" data-field=field>
-            <FormatBar anchor=anchor controls=controls cover=cover>
-                <span class="ambre-format-sep" aria-hidden="true"></span>
-                {bar_kind_list(signals, bar.active.as_ref().map_or_else(
-                    crate::message::SelectionValues::default,
-                    |m| m.values.clone(),
-                ))}
-                {bar_comment(signals)}
-                {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
-            </FormatBar>
-            </div>
-        })
+        Some(
+            view! {
+                <div class="ambre-prose-format-bar" data-field=field>
+                <FormatBar anchor=anchor controls=controls cover=cover>
+                    <span class="ambre-format-sep" aria-hidden="true"></span>
+                    {bar_kind_list(signals, bar.active.as_ref().map_or_else(
+                        crate::message::SelectionValues::default,
+                        |m| m.values.clone(),
+                    ))}
+                    {bar_comment(signals)}
+                    {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
+                </FormatBar>
+                </div>
+            }
+            .into_any(),
+        )
     }
 }
 
@@ -124,7 +135,12 @@ pub fn ProseFormatBar(
 /// (`PROSE-UI-290`).
 fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues) -> impl IntoView {
     use crate::ui::panel::{BAR_KINDS, KIND, TextValue, bar_kind, bar_style_words};
-    let styles = values.styles;
+    // The bar names paragraph styles alone: a character style formats a run.
+    let styles: Vec<_> = values
+        .styles
+        .into_iter()
+        .filter(|style| style.kind == crate::logic::document::sheet::StyleKind::Paragraph)
+        .collect();
     let choices = BAR_KINDS
         .iter()
         .map(|(_, label)| ambre_chrome::ChoiceView::text(ambre_commands::shown(label)))
@@ -168,7 +184,7 @@ fn bar_kind_list(signals: ProseSignals, values: crate::message::SelectionValues)
     });
     view! {
         <ambre_chrome::Select
-            label=ambre_commands::tr!("Paragraph style", "Style de paragraphe")
+            label=ambre_commands::tr!("Paragraph style")
             choices=choices
             selected=Signal::stored(selected)
             on_pick=pick
@@ -217,18 +233,12 @@ fn bar_prompt(
         };
         let (placeholder, start) = match prompt {
             BarPrompt::Link => (
-                ambre_commands::tr!(
-                    "Paste or type an address",
-                    "Collez ou saisissez une adresse"
-                ),
+                ambre_commands::tr!("Paste or type an address"),
                 link.as_ref()
                     .map(|l| l.as_str().to_owned())
                     .unwrap_or_default(),
             ),
-            BarPrompt::Comment => (
-                ambre_commands::tr!("Write a comment", "\u{c9}crivez un commentaire"),
-                String::new(),
-            ),
+            BarPrompt::Comment => (ambre_commands::tr!("Write a comment"), String::new()),
         };
         let field = NodeRef::<leptos::html::Input>::new();
         Effect::new(move |_| {
@@ -332,10 +342,29 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "format-text" => icondata::LuType,
         "image-outline" => icondata::LuImage,
         "table-plus" => icondata::LuTable,
+        // The commands of a table draw the glyphs Trame's draw
+        // (`CHROME-643`).
+        "table-row-plus-before" => glyphs::ROW_ABOVE,
+        "table-row-plus-after" => glyphs::ROW_BELOW,
+        "table-column-plus-before" => glyphs::COLUMN_LEFT,
+        "table-column-plus-after" => glyphs::COLUMN_RIGHT,
+        "table-row-remove" => glyphs::ROW_DELETE,
+        "table-column-remove" => glyphs::COLUMN_DELETE,
+        "table-merge-all" => icondata::LuTableCellsMerge,
+        "table-merge-cells" => glyphs::MERGE_ACROSS,
+        "arrow-collapse-vertical" => glyphs::MERGE_DOWN,
+        "table-split-cell" => glyphs::UNMERGE,
+        "table-select-row" => icondata::LuRows3,
+        "table-select-col" => icondata::LuColumns3,
+        "table-select" => icondata::LuTable2,
+        "table-distribute" => icondata::LuMoveHorizontal,
+        "table-header" => icondata::LuHeading,
+        "table-remove" => icondata::LuTrash2,
         "separator-horizontal" => icondata::LuSeparatorHorizontal,
         "link" => icondata::LuLink,
         "comment-outline" => icondata::LuMessageSquare,
         "page-setup" => icondata::LuSlidersVertical,
+        "pilcrow" => icondata::LuPilcrow,
         "suggestion-accept" => icondata::LuCheck,
         "suggestion-reject" => icondata::LuX,
         "content-cut" => icondata::LuScissors,
@@ -346,6 +375,12 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "content-save" => icondata::LuSave,
         "undo" => icondata::LuUndo2,
         "redo" => icondata::LuRedo2,
+        "style-new" => icondata::LuPlus,
+        "style-update" => icondata::LuRefreshCw,
+        "style-rename" => icondata::LuPencil,
+        "style-edit" => icondata::LuSlidersHorizontal,
+        "style-source" => icondata::LuLayers,
+        "style-delete" => icondata::LuTrash2,
         _ => return None,
     })
 }
@@ -371,9 +406,9 @@ pub fn ProseModeChip(signals: ProseSignals) -> impl IntoView {
     let suggesting = move || signals.mode.get() == crate::message::EditMode::Suggesting;
     let words = move || {
         if suggesting() {
-            ambre_commands::tr!("Suggesting", "Suggestion")
+            ambre_commands::tr!("Suggesting")
         } else {
-            ambre_commands::tr!("Editing", "\u{c9}dition")
+            ambre_commands::tr!("Editing")
         }
     };
     command.map(|command| {

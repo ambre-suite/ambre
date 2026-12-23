@@ -153,7 +153,7 @@ impl MurmureRelay {
                         .map(|member| PaletteEntry {
                             key: PaletteKey::Member(member.user_id),
                             label: member.display_name.as_str().to_owned(),
-                            hint: Some(ambre_commands::tr!("Member", "Membre")),
+                            hint: Some(ambre_commands::tr!("Member")),
                         }),
                 );
             });

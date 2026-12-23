@@ -123,7 +123,7 @@ pub struct SelectTool {
     /// Whether this user shows the grid, which a snap needs.
     pub grid: super::grid::GridShown,
     /// Whether this user keeps the snap on, which a snap needs too.
-    pub user_snap: super::grid::UserSnap,
+    pub snap: super::grid::SnapToGrid,
 }
 
 impl Drag {
@@ -175,13 +175,7 @@ impl SelectTool {
         cam: &ViewportTransform,
         scope: Option<&Id<Element>>,
     ) -> SelectOutcome {
-        let step = super::grid::snap_step(
-            display.snap,
-            self.grid,
-            self.user_snap,
-            cam.zoom,
-            display.grid_unit,
-        );
+        let step = super::grid::snap_step(self.grid, self.snap, cam.zoom, display.grid_unit);
         // A single-element selection exposes transform handles; test them first so
         // a handle press starts a resize/rotate rather than a move.
         if let [only] = selection
@@ -229,7 +223,7 @@ impl SelectTool {
         // cannot see it. A press on one selects that frame: it is how a user
         // grabs a frame without clicking through what is inside it
         // (`TOILE-254`).
-        let title_hit = super::hit::frame_title_at(&display.nodes, screen, cam);
+        let title_hit = super::hit::frame_title_at(display, screen, cam);
 
         // No handle: hit-test the board, then resolve the raw hit up its group
         // chain to the selection target. That is the top-most enclosing group,

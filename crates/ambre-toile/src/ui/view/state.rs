@@ -137,9 +137,10 @@ pub struct ToileView {
     /// Whether this user shows the grid, toggled from the status bar. View
     /// state, never written to the board (`CHROME-149`).
     pub(super) grid: super::grid::GridShown,
-    /// Whether this user keeps the snap of the board on, toggled from the
-    /// status bar. View state too (`CHROME-277`).
-    pub(super) user_snap: super::grid::UserSnap,
+    /// Whether this user's gestures land on the grid, toggled from the
+    /// status bar. A setting of the account, never written to the board
+    /// (`TOILE-UI-434`).
+    pub(super) snap: super::grid::SnapToGrid,
     /// Latched device guess while `pointer_mode == Auto`. Starts `false` (trackpad,
     /// the gentler wrong default, `toile-viewport`) and flips to `true` on a
     /// confident mouse-wheel signature, back on a two-axis trackpad glide.
@@ -264,9 +265,11 @@ pub struct ToileView {
     pub(super) comments: super::comments::CommentSignals,
     /// The deck panel's signals (`toile-presentation`): the view publishes the
     /// frames it read back from Logic and drains the panel's intents. The panel
-    /// holds nothing of its own. Wasm-only.
+    /// holds nothing of its own. Wasm-only. Boxed, as `show_geo` is: a
+    /// signal handle per panel control would widen every variant of the
+    /// app's view enum.
     #[cfg(target_arch = "wasm32")]
-    pub(super) deck: super::deck::DeckSignals,
+    pub(super) deck: Box<super::deck::DeckSignals>,
     /// A file the shell read for the board (`toile-import-export`): a drop on
     /// the canvas, or a pick from the File menu. Drained each frame in `update`
     /// and sent to the importer at the world point under the drop
@@ -321,6 +324,15 @@ pub struct ToileView {
     /// (marquee, click, nudge) without a request threaded through each
     /// mutation site.
     pub(super) last_stats_sel: Vec<Id<Element>>,
+    /// The lone selected element whose speaker notes the context panel asked
+    /// for (`TOILE-UI-491`). The board answers for a frame alone.
+    pub(super) watched_notes: Option<Id<Element>>,
+    /// The frames the show plays, read off the last deck, whose pictures the
+    /// Slides section and the presenter view draw (`TOILE-UI-495`).
+    pub(super) pictured: Vec<Id<ambre_core::id::Frame>>,
+    /// When the pictures of those frames are drawn again: once the board
+    /// settles after a change (`TOILE-UI-495`).
+    pub(super) picture_clock: crate::ui::deck::PictureClock,
     /// A board change landed while something is selected, so the selection's
     /// data may be stale: its lock, its box, its frame (`TOILE-UI-384`).
     /// `plan_repaint` asks again once, whatever number of changes landed.
@@ -354,6 +366,23 @@ pub struct ToileView {
     /// glides the camera to the active frame, and it drives the Smart Animate
     /// content overrides. `None` when the deck is idle.
     pub(super) transition: Option<Transition>,
+    /// The show's own state: a typed number, the grid, the blank screen and
+    /// the laser (`toile-presentation`, section 4). Reset on each change of mode.
+    pub(super) show: crate::ui::show::ShowState,
+    /// The slide on screen and the deck's length, read off the last
+    /// `SlideChanged`, so a key of the show knows where it stands.
+    pub(super) show_at: crate::message::SlidePosition,
+    /// The touch in flight on the show and the frames the stage clips to.
+    /// Boxed: the view is a variant of the app's view enum, and the boxes of
+    /// a show it never plays need not widen every variant.
+    pub(super) show_geo: Box<crate::ui::show::ShowGeometry>,
+    /// The motion of the page, which cuts a slide change when reduced
+    /// (`TOILE-UI-474`). The wasm build reads it at each slide change.
+    pub(super) motion: crate::ui::show::Motion,
+    /// Whether the presenter view was asked for, which the host tests read;
+    /// the wasm build asks the chrome through its signal.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) presenter_view_asked: crate::ui::PanelState,
     /// Smart Animate overrides to paint this frame, keyed by element id, rebuilt
     /// from the active `transition` each frame and cleared when it completes. The
     /// content pass looks each element up here before falling back to its static
@@ -379,6 +408,13 @@ pub struct ToileView {
     /// the frames the Logic round-trip takes, which reads as a flicker. The
     /// next display update clears the flag and the overrides together.
     pub(super) gesture_commit_pending: bool,
+
+    /// The creation sent and not yet shown: its draft stays on screen and
+    /// the board input waits behind it (`TOILE-UI-464`, `TOILE-UI-465`).
+    pub(super) landing: Option<super::landing::Landing>,
+    /// The input a landed creation released, handed to the board in order
+    /// once the frame's drain ends (`TOILE-UI-465`).
+    pub(super) replay: std::collections::VecDeque<InputEvent>,
 
     /// Decoded image pixels keyed by media hash, passed to the content walk so
     /// `Image` elements paint real pixels (`toile-media`). Each holds the

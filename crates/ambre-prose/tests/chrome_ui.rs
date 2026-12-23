@@ -438,6 +438,104 @@ async fn a_ruler_drag_hands_back_one_release() {
     root.remove();
 }
 
+/// `PROSE-UI-460`, `PROSE-UI-461`: the edge of a margin follows the pointer
+/// on either band, under a guide and a badge. It hands nothing back until
+/// it lets go. Its release hands back one value, the margin where the
+/// pointer let go.
+#[wasm_bindgen_test]
+async fn a_margin_edge_drag_hands_back_one_release() {
+    use ambre_prose::ui::ruler::{RulerShown, length_text};
+    let signals = ProseSignals::new();
+    let ruler = RulerState {
+        canvas_height: Px::<View>::new(700.0),
+        sheet_top: Px::<View>::new(10.0),
+        sheet_height: Px::<View>::new(800.0),
+        body_top: Px::<View>::new(85.0),
+        body_height: Px::<View>::new(650.0),
+        ..a_ruler()
+    };
+    signals.canvas_origin.set(origin());
+    signals.ruler.set(ruler.clone());
+    signals.ruler_shown.set(RulerShown::Shown);
+    let root = mount_in_container(move || view! { <chrome::ProseRuler signals=signals /> });
+    leptos::task::tick().await;
+    for (side, handle) in [
+        ("left", RulerHandle::MarginLeft),
+        ("top", RulerHandle::MarginTop),
+    ] {
+        let edge: web_sys::Element =
+            one(&root, &format!(".ambre-ruler-edge[data-edge=\"{side}\"]"))
+                .expect("an edge")
+                .into();
+        assert_eq!(edge.get_attribute("role").as_deref(), Some("slider"));
+        let across = side == "left";
+        let along = |el: &web_sys::Element| {
+            let r = el.get_bounding_client_rect();
+            if across {
+                r.left() as f32
+            } else {
+                r.top() as f32
+            }
+        };
+        let start = along(&edge);
+        let press = |kind: &str, to: f32| {
+            if across {
+                pointer(&edge, kind, to);
+            } else {
+                pointer_at(&edge, kind, 5.0, to as i32);
+            }
+        };
+        press("pointerdown", start);
+        leptos::task::tick().await;
+        assert_eq!(edge.get_attribute("data-dragging").as_deref(), Some("true"));
+        for step in 1..=3 {
+            press("pointermove", start + 10.0 * step as f32);
+            leptos::task::tick().await;
+            assert_eq!(
+                signals.ruler_release.get_untracked(),
+                None,
+                "{side} step {step}"
+            );
+            assert!(
+                (along(&edge) - (start + 10.0 * step as f32)).abs() < 1.0,
+                "{side} step {step}"
+            );
+            assert_eq!(all(&root, ".ambre-ruler-guide").len(), 1, "{side}: a guide");
+            let to = start + 10.0 * step as f32;
+            let at = if across {
+                Px::<Css>::new(to).in_canvas(origin().x)
+            } else {
+                Px::<Css>::new(to).in_canvas(origin().y)
+            };
+            let badge = all(&root, ".ambre-ruler-badge")[0].text_content();
+            assert_eq!(
+                badge,
+                Some(length_text(ruler.points_at(handle, at), ruler.measure))
+            );
+        }
+        press("pointerup", start + 30.0);
+        leptos::task::tick().await;
+        let dropped = if across {
+            Px::<Css>::new(start + 30.0).in_canvas(origin().x)
+        } else {
+            Px::<Css>::new(start + 30.0).in_canvas(origin().y)
+        };
+        let expected = RulerDrag::press(handle, dropped)
+            .release(&ruler, ambre_prose::message::TabAlignment::Left);
+        assert_eq!(
+            signals.ruler_release.get_untracked(),
+            Some(expected),
+            "{side}"
+        );
+        assert!(
+            all(&root, ".ambre-ruler-guide").is_empty(),
+            "{side}: no guide after"
+        );
+        signals.ruler_release.set(None);
+    }
+    root.remove();
+}
+
 /// `PROSE-UI-386`, `PROSE-UI-382`, `PROSE-UI-389`: a press on the scale
 /// starts a new stop. While it is held, a guide drops into the page and a
 /// badge names its value. The release hands back a new stop of the
@@ -504,7 +602,7 @@ async fn a_stop_pulled_off_the_ruler_hands_back_a_removal() {
     leptos::task::tick().await;
     let mark: web_sys::Element = all(&root, ".ambre-prose-ruler-stop")[0].clone().into();
     let at = ruler
-        .handle_x(RulerHandle::Stop(stop))
+        .handle_at(RulerHandle::Stop(stop))
         .on_page(origin().x)
         .get();
     pointer(&mark, "pointerdown", at);
@@ -519,83 +617,83 @@ async fn a_stop_pulled_off_the_ruler_hands_back_a_removal() {
     root.remove();
 }
 
-/// `PROSE-UI-248`: the spelling popover sits under the pressed word, says it
-/// is looking up until the corrections arrive, then lists them. A pick and
-/// the Ignore button each hand their intent, naming the word's range, back to
-/// the view. The DOM sends no command.
+/// `PROSE-UI-464`, `PROSE-UI-465`, `CHROME-634`: over a misspelled word the
+/// page menu opens on its spelling group. The wait row comes first, then the
+/// suggestions in bold. Ignore all and Add to dictionary follow, then a
+/// separator and the clipboard.
 #[wasm_bindgen_test]
-async fn the_spelling_popover_lists_the_corrections_and_hands_back_a_pick() {
+fn the_spelling_group_heads_the_page_menu_in_bold() {
+    use ambre_chrome::{Availability, MenuEntry, RowWeight};
     use ambre_convert::spelling::SpellWord;
     use ambre_core::Validated;
     use ambre_core::index::Span;
     use ambre_prose::message::DocChar;
-    use ambre_prose::ui::annotate::{Offered, SpellingPopover};
+    use ambre_prose::ui::annotate::{Offered, SpellingMenu};
+    use ambre_prose::ui::commands as c;
 
-    let signals = ProseSignals::new();
-    signals.canvas_origin.set(origin());
     let block_id = ambre_prose::logic::outcome::block_id(loro::TreeID::new(1, 0));
     let range = Span::<DocChar>::new(Pos::<DocChar>::new(2), Pos::<DocChar>::new(9));
-    let open = |suggestions| SpellingPopover {
+    let menu = |suggestions| SpellingMenu {
         block_id,
         range,
-        rect: ScreenRect {
-            x0: Px::<View>::new(100.0),
-            y0: Px::<View>::new(200.0),
-            x1: Px::<View>::new(150.0),
-            y1: Px::<View>::new(220.0),
-        },
         suggestions,
     };
-    let root =
-        mount_in_container(move || view! { <chrome::ProseSpellingPopover signals=signals /> });
-    leptos::task::tick().await;
-    assert!(
-        one(&root, ".ambre-prose-spelling").is_none(),
-        "nothing pressed"
-    );
+    let rows = |entries: &[MenuEntry]| -> Vec<(String, RowWeight, Availability)> {
+        entries
+            .iter()
+            .filter_map(|e| match e {
+                MenuEntry::Item(item) => {
+                    Some((item.label().to_owned(), item.weight(), item.availability()))
+                }
+                MenuEntry::Separator => {
+                    Some(("-".to_owned(), RowWeight::Regular, Availability::Enabled))
+                }
+                MenuEntry::Note(_) => None,
+            })
+            .collect()
+    };
+    let (on, off) = (Availability::Enabled, Availability::Disabled);
+    let (bold, plain) = (RowWeight::Strong, RowWeight::Regular);
 
-    signals.spelling.set(Some(open(Offered::Waiting)));
-    leptos::task::tick().await;
-    let r = one(&root, ".ambre-prose-spelling")
-        .unwrap()
-        .get_bounding_client_rect();
-    // Under the word: its corner moved onto the page, 4 pixels below it.
-    assert_eq!((r.left() as f32, r.top() as f32), (140.0, 254.0));
-    assert!(one(&root, ".ambre-prose-spelling-waiting").is_some());
+    let waiting =
+        chrome::context_entries(chrome::MenuSelection::Caret, Some(&menu(Offered::Waiting)));
+    let head: Vec<_> = rows(&waiting).into_iter().take(5).collect();
+    assert_eq!(
+        head,
+        [
+            ("Looking for suggestions...".to_owned(), plain, off),
+            ("Ignore all".to_owned(), plain, on),
+            ("Add to dictionary".to_owned(), plain, on),
+            ("-".to_owned(), plain, on),
+            ("Cut".to_owned(), plain, off),
+        ]
+    );
 
     let receive = Validated::<SpellWord>::parse("receive").unwrap();
     let relieve = Validated::<SpellWord>::parse("relieve").unwrap();
-    signals
-        .spelling
-        .set(Some(open(Offered::Ready(vec![receive.clone(), relieve]))));
-    leptos::task::tick().await;
-    let picks = all(&root, ".ambre-prose-spelling-pick");
-    assert_eq!(picks.len(), 2);
-    assert_eq!(picks[0].text_content().as_deref(), Some("receive"));
-    picks[0].click();
-    assert_eq!(
-        signals.intent.get_untracked(),
-        Some(AnnotationIntent::Correct {
-            block_id,
-            range,
-            replacement: receive,
-        })
+    let ready = chrome::context_entries(
+        chrome::MenuSelection::Caret,
+        Some(&menu(Offered::Ready(vec![receive, relieve]))),
     );
-    let ignore = one(&root, ".ambre-prose-spelling-ignore").unwrap();
-    assert_eq!(ignore.text_content().as_deref(), Some("Ignore"));
-    ignore.click();
+    let head: Vec<_> = rows(&ready).into_iter().take(3).collect();
     assert_eq!(
-        signals.intent.get_untracked(),
-        Some(AnnotationIntent::Ignore { block_id, range })
+        head,
+        [
+            ("receive".to_owned(), bold, on),
+            ("relieve".to_owned(), bold, on),
+            ("Ignore all".to_owned(), plain, on),
+        ]
     );
+    let none = chrome::context_entries(
+        chrome::MenuSelection::Caret,
+        Some(&menu(Offered::Ready(Vec::new()))),
+    );
+    assert_eq!(rows(&none)[0], ("No suggestions".to_owned(), plain, off));
 
-    signals.spelling.set(Some(open(Offered::Ready(Vec::new()))));
-    leptos::task::tick().await;
-    assert!(one(&root, ".ambre-prose-spelling-none").is_some());
-    signals.spelling.set(None);
-    leptos::task::tick().await;
-    assert!(one(&root, ".ambre-prose-spelling").is_none(), "closed");
-    root.remove();
+    assert!(
+        matches!(&ready[0], MenuEntry::Item(first) if first.command() == c::SPELL_PICKS[0]),
+        "the first suggestion runs the first pick"
+    );
 }
 
 /// `PROSE-UI-364`, `PROSE-UI-365`: the Go chip sits under the reference or
@@ -1074,4 +1172,87 @@ async fn the_scroll_bar_sits_on_the_canvas_edge_and_hands_back_each_move() {
         "the column fits"
     );
     root.remove();
+}
+
+/// A label the view publishes for `page` out of 12, on a canvas of 900 by
+/// 600 pixels.
+fn a_page_label(page: u32) -> ambre_prose::ui::page_label::PageLabel {
+    ambre_prose::ui::page_label::PageLabel {
+        page: Pos::new(page),
+        count: ambre_core::index::Len::new(12),
+        canvas_width: Px::<View>::new(900.0),
+        canvas_height: Px::<View>::new(600.0),
+    }
+}
+
+/// `PROSE-UI-428`, `PROSE-UI-429`: the label rests on the bottom right
+/// corner of the canvas, left of the scroll bar. It shows the bare number,
+/// hidden from a screen reader, which hears a polite atomic status that
+/// reads the page out of the count. A canvas resized under the same page
+/// keeps the text node of the status, so nothing is announced; a page turn
+/// rewrites it. A label the view takes away leaves the page.
+#[wasm_bindgen_test]
+async fn the_page_label_sits_at_the_bottom_right_of_the_canvas() {
+    let signals = ProseSignals::new();
+    signals.canvas_origin.set(origin());
+    let root = mount_in_container(move || view! { <chrome::ProsePageLabel signals=signals /> });
+    leptos::task::tick().await;
+    assert!(
+        one(&root, ".ambre-prose-page-label").is_none(),
+        "no label yet"
+    );
+    signals.page_label.set(Some(a_page_label(2)));
+    leptos::task::tick().await;
+
+    let label = one(&root, ".ambre-prose-page-label").expect("the label shows");
+    let number = one(&root, ".ambre-prose-page-number").expect("the number");
+    assert_eq!(
+        number.text_content().as_deref(),
+        Some("3"),
+        "the bare number"
+    );
+    assert_eq!(number.get_attribute("aria-hidden").as_deref(), Some("true"));
+    let status = one(&root, ".ambre-prose-page-label [role=status]").expect("a status");
+    assert_eq!(status.text_content().as_deref(), Some("Page 3 of 12"));
+    assert_eq!(status.get_attribute("aria-live").as_deref(), Some("polite"));
+    assert_eq!(status.get_attribute("aria-atomic").as_deref(), Some("true"));
+    let style = label.style();
+    // The corner: the right edge of the canvas less the bar, and its foot.
+    assert_eq!(style.get_property_value("left").unwrap(), "928px");
+    assert_eq!(style.get_property_value("top").unwrap(), "630px");
+    let text = status.first_child().expect("one text node");
+
+    signals
+        .page_label
+        .set(Some(ambre_prose::ui::page_label::PageLabel {
+            canvas_height: Px::<View>::new(500.0),
+            ..a_page_label(2)
+        }));
+    leptos::task::tick().await;
+    let same = one(&root, ".ambre-prose-page-label").expect("the label");
+    assert!(same.is_same_node(Some(&label)), "the same element");
+    assert!(
+        status
+            .first_child()
+            .is_some_and(|node| node.is_same_node(Some(&text))),
+        "the same text node"
+    );
+    assert_eq!(status.text_content().as_deref(), Some("Page 3 of 12"));
+    assert_eq!(same.style().get_property_value("top").unwrap(), "530px");
+
+    signals.page_label.set(Some(a_page_label(3)));
+    leptos::task::tick().await;
+    assert_eq!(
+        status.text_content().as_deref(),
+        Some("Page 4 of 12"),
+        "a turn"
+    );
+    assert_eq!(number.text_content().as_deref(), Some("4"));
+
+    signals.page_label.set(None);
+    leptos::task::tick().await;
+    assert!(
+        one(&root, ".ambre-prose-page-label").is_none(),
+        "the sheets touch"
+    );
 }

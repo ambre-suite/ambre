@@ -15,7 +15,9 @@ use super::shell_header::expiry_chip;
 use super::shell_header::shell_rows;
 use super::shell_header::{ShellHeader, gone_card, sheet_lead};
 use super::shell_reach::{ShellReach, shell_row_sink, toggle_theme};
-use super::tables::{creation_bar, palette_command, palette_icon, palette_shell, palette_table};
+use super::tables::{
+    creation_bar, creation_bar_with, palette_command, palette_icon, palette_shell, palette_table,
+};
 use ambre_bus::DocType;
 use ambre_chrome::Show;
 use ambre_chrome::commands::{ClipboardWrite, PasteForm};
@@ -106,6 +108,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         presenter_slide,
         presenter_notes,
         broadcasting_toile,
+        live_start_toile,
         following_toile,
         presenter_peer_toile,
         perf_snap,
@@ -450,9 +453,23 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |patch| trame(TrameIntent::Style(patch))
     });
+    let on_size = Callback::new({
+        let trame = trame.clone();
+        move |size| trame(TrameIntent::Size(size))
+    });
+    let on_link = Callback::new({
+        let trame = trame.clone();
+        move |link| trame(TrameIntent::Link(link))
+    });
     let on_filter_apply = Callback::new({
         let trame = trame.clone();
         move |kind| trame(TrameIntent::Filter(kind))
+    });
+    // A pick in the dropdown of a list cell writes its value on the shared
+    // command path (`trame-cell-editing`).
+    let on_cell_pick = Callback::new({
+        let commands = commands.clone();
+        move |command| commands.send(command)
     });
     let on_sort_apply = Callback::new({
         let trame = trame.clone();
@@ -494,6 +511,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
         let trame = trame.clone();
         move |id| trame(TrameIntent::DeleteSheet(id))
     });
+    let on_sheet_visibility = Callback::new({
+        let trame = trame.clone();
+        move |(id, visibility)| trame(TrameIntent::SetSheetVisibility(id, visibility))
+    });
     let on_sheet_reorder = Callback::new(move |req| trame(TrameIntent::ReorderSheet(req)));
 
     // The menu layout follows the right-click scope the view published
@@ -508,15 +529,26 @@ pub(crate) fn AppRoot() -> impl IntoView {
         } else if boot_is_prose {
             // The rows and the note follow whether text is selected
             // (`CHROME-214`, `CHROME-355`).
-            ambre_prose::chrome::context_entries(if prose_signals.toolbar.with(|t| t.visible()) {
+            // A misspelled word under the pointer or the caret heads the
+            // menu with its spelling group (`CHROME-634`).
+            let selection = if prose_signals.toolbar.with(|t| t.visible()) {
                 ambre_prose::chrome::MenuSelection::Text
             } else {
                 ambre_prose::chrome::MenuSelection::Caret
-            })
+            };
+            // In a cell, the commands of the table follow the clipboard.
+            if prose_signals.table_focus.get() == ambre_prose::ui::panel::TableFocus::Outside {
+                prose_signals.spelling.with(|spelling| {
+                    ambre_prose::chrome::context_entries(selection, spelling.as_ref())
+                })
+            } else {
+                ambre_prose::chrome::cell_entries(selection)
+            }
         } else if boot_is_murmure {
             murmure_relay.menu_entries().get()
         } else {
-            trame_chrome::context_entries_for(ctx_scope.get().scope, filter_active.get())
+            let scope = ctx_scope.get();
+            trame_chrome::context_entries_for(scope.scope, filter_active.get(), scope.link)
         }
     });
 
@@ -581,6 +613,18 @@ pub(crate) fn AppRoot() -> impl IntoView {
             account_settings,
             to_logic.clone(),
         );
+        // The formatting marks follow the account the same way
+        // (`features/ambre-spec-prose-formatting-marks.md section 3`).
+        super::super::prose_status::bind_marks(
+            prose_signals.formatting_marks,
+            account_settings,
+            to_logic.clone(),
+        );
+    }
+    // The snap of this user follows the account, and boots from the word
+    // this device kept (`SETTINGS-069`).
+    if boot_is_toile {
+        super::super::toile_snap::bind_snap(toile_board, account_settings, to_logic.clone());
     }
     // Whether the document holds a selection, as each application publishes
     // it. A lone cell of a sheet is the cursor, not a selection, as the
@@ -621,11 +665,27 @@ pub(crate) fn AppRoot() -> impl IntoView {
             theme: theme_sig,
             on_command,
             on_style,
+            on_link,
             selection: selection_ref,
             sheet: sheet_setup,
             sheets,
             active_sheet,
+            on_size,
             on_rename: on_sheet_rename,
+            threads: trame_relay.threads,
+            on_comment: Callback::new({
+                let commands = commands.clone();
+                move |intent| {
+                    if let Some(command) = trame_relay.comment(intent) {
+                        commands.send(command);
+                    }
+                }
+            }),
+            data: trame_relay.data,
+            on_data: Callback::new({
+                let commands = commands.clone();
+                move |command| commands.send(command)
+            }),
         })
     } else {
         ambre_chrome::PanelContent::empty()
@@ -651,6 +711,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
         board_zoom,
         quick: if boot_is_trame {
             Some(trame_chrome::quick_entries(style_state))
+        } else if boot_is_prose {
+            Some(Signal::stored(ambre_prose::chrome::quick_entries()))
         } else if boot_is_toile {
             Some(toile_chrome::quick_entries(
                 toile_float_bar,
@@ -685,8 +747,41 @@ pub(crate) fn AppRoot() -> impl IntoView {
         .map(|(id, _)| id)
         .collect()
     });
+    // A board's header offers Present, and a co-editor who presents live
+    // by the name the member list holds.
+    let presenter_name = Signal::derive(move || {
+        let peer = presenter_peer_toile.get()?;
+        members.with(|list| {
+            list.iter()
+                .find(|m| m.user_id == peer)
+                .map(|m| m.display_name.as_str().to_owned())
+        })
+    });
+    let app_actions = boot_is_toile.then(|| {
+        ViewFn::from(move || {
+            let on_follow = Callback::new(move |peer| {
+                on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
+            });
+            let name = presenter_name;
+            view! {
+                <toile_chrome::FollowChip
+                    presenter=presenter_peer_toile
+                    following=following_toile
+                    present=present_toile
+                    name=name
+                    on_follow=on_follow
+                />
+                <toile_chrome::PresentSplit
+                    on_command=on_command
+                    live_start=live_start_toile
+                    on_intent=on_present_intent
+                />
+            }
+        })
+    });
     let header = {
         let theme_ctl = theme_ctl.clone();
+        let app_actions = app_actions.clone();
         let header_tx = to_logic.clone();
         move || {
             view! {
@@ -711,6 +806,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     disabled=ambre_menu_disabled
                     booted=booted
                     properties=properties
+                    app_actions=app_actions.clone()
                 />
             }
         }
@@ -726,6 +822,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 .map(|settings| settings.panel_side)
                 .unwrap_or_default()
         });
+        let channel_prefs = Signal::derive(move || {
+            account_settings
+                .with(|settings| settings.as_ref().map(|s| s.murmure_channels.clone()))
+                .unwrap_or_default()
+        });
+        let on_setting = super::super::panel::setting_sender(to_logic.clone());
         view! {
             <MurmureShell
                 relay=murmure_relay
@@ -734,12 +836,20 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 cover=shell_cover
                 sidebar_open=sidebar_open
                 panel_side=panel_side
+                channel_prefs=channel_prefs
+                on_setting=on_setting
             >
                 {header.clone()}
             </MurmureShell>
         }
         .into_any()
     } else {
+        // The bar of an open filter view sends Leave and its menu entry on the
+        // shared command path (`trame-shared-filter`).
+        let on_view_data = Callback::new({
+            let commands = commands.clone();
+            move |command| commands.send(command)
+        });
         view! {
         <AppShell rows=shell_rows(booted)>
             <Header slot>{header.clone()}</Header>
@@ -773,8 +883,14 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     }
                     .into_any()
                 } else {
+                    // The table entry of Prose opens the size picker.
+                    let slots = if boot_is_prose {
+                        vec![ambre_prose::chrome::table_entry(prose_signals)]
+                    } else {
+                        Vec::new()
+                    };
                     view! {
-                        {creation_bar(booted, toile_active_tool, on_command, shell_cover)}
+                        {creation_bar_with(booted, toile_active_tool, on_command, shell_cover, slots)}
                         {phone_surfaces.run()}
                     }
                     .into_any()
@@ -792,6 +908,12 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         content=formula_text
                         on_action=Callback::new(move |action| formula_action.set(Some(action)))
                         locale=trame_locale
+                    />
+                    // The bar of the view this reader has open, under the
+                    // formula bar and over the grid (`trame-shared-filter`).
+                    <trame_chrome::FilterViewBar
+                        views=trame_relay.data.views
+                        on_data=on_view_data
                     />
                 })}
             </FormulaBar>
@@ -826,11 +948,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
                             tabs=move || view! {
                                 <trame_chrome::SheetTabs
                                     sheets=sheets
+                                    hidden=trame_relay.hidden_sheets
                                     active=active_sheet
                                     on_activate=on_sheet_activate
                                     on_create=on_sheet_create
                                     on_rename=on_sheet_rename
                                     on_delete=on_sheet_delete
+                                    on_visibility=on_sheet_visibility
                                     on_reorder=on_sheet_reorder
                                 />
                             }
@@ -859,7 +983,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             })
         />
 
-        <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) />
+        <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) account=account_settings />
 
         // A row of Export whose label ends on an ellipsis asks its options
         // here first (`CHROME-303`).
@@ -874,9 +998,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <Dialog open=about_open class={StaticKey::<ambre_core::CssClasses>::new("ambre-about")}>
             <div class="ambre-about-panel">
                 <h2>"Ambre"</h2>
-                <p>{ambre_chrome::commands::tr!("Collaborative office suite, 100% Rust, E2EE encrypted.", "Suite bureautique collaborative, 100\u{a0}% Rust, chiffr\u{e9}e de bout en bout.")}</p>
+                <p>{ambre_chrome::commands::tr!("Collaborative office suite, 100% Rust, E2EE encrypted.")}</p>
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close", "Fermer")}</button>
+                    <button on:click=move |_| about_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>
@@ -887,7 +1011,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             class={StaticKey::<ambre_core::CssClasses>::new("ambre-share")}
         >
             <div class="ambre-share-panel">
-                <h2>{ambre_chrome::commands::tr!("Share document", "Partager le document")}</h2>
+                <h2>{ambre_chrome::commands::tr!("Share document")}</h2>
 
                 // Current members.
                 <ShareMembers
@@ -949,7 +1073,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     <input
                         r#type="text"
                         class="ambre-share-input"
-                        aria-label=ambre_chrome::commands::tr!("Invitee", "Invit\u{e9}")
+                        aria-label=ambre_chrome::commands::tr!("Invitee")
                         placeholder=move || {
                             if dev_mode.get().is_some_and(landing::SignInMode::is_dev) {
                                 "username or email"
@@ -961,22 +1085,22 @@ pub(crate) fn AppRoot() -> impl IntoView {
                         on:input=move |ev| invitee_input.set(event_target_value(&ev))
                     />
                     <select
-                        aria-label=ambre_chrome::commands::tr!("Role", "R\u{f4}le")
+                        aria-label=ambre_chrome::commands::tr!("Role")
                         on:change=move |ev| {
                             if let Ok(role) = event_target_value(&ev).parse::<Role>() {
                                 invite_role.set(role);
                             }
                         }
                     >
-                        <option value="editor" selected=true>{ambre_chrome::commands::tr!("Editor", "\u{c9}diteur")}</option>
-                        <option value="viewer">{ambre_chrome::commands::tr!("Viewer", "Lecteur")}</option>
-                        <option value="owner">{ambre_chrome::commands::tr!("Owner", "Propri\u{e9}taire")}</option>
+                        <option value="editor" selected=true>{ambre_chrome::commands::tr!("Editor")}</option>
+                        <option value="viewer">{ambre_chrome::commands::tr!("Viewer")}</option>
+                        <option value="owner">{ambre_chrome::commands::tr!("Owner")}</option>
                     </select>
-                    <button r#type="submit">{ambre_chrome::commands::tr!("Invite", "Inviter")}</button>
+                    <button r#type="submit">{ambre_chrome::commands::tr!("Invite")}</button>
                 </form>
 
                 <div class="ambre-dialog-actions">
-                    <button on:click=move |_| share_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close", "Fermer")}</button>
+                    <button on:click=move |_| share_open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>
             </div>
         </Dialog>
@@ -1014,6 +1138,10 @@ pub(crate) fn AppRoot() -> impl IntoView {
             on_apply=on_filter_apply
             on_command=on_command
         />
+
+        // The dropdown of a list cell (`trame-cell-editing`), under the cell
+        // on a desktop and a sheet on a phone. A pick writes its value.
+        <trame_chrome::CellListPopover list=trame_relay.data.list on_data=on_cell_pick />
 
         // The command palette (`CHROME-008`): every command the booted
         // application declares, searchable, whether or not a menu shows it. One
@@ -1058,9 +1186,46 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 broadcasting=broadcasting_toile
-                following=following_toile
-                presenter_peer=presenter_peer_toile
+                show_bar=toile_deck.show_bar
+                show_intent=toile_deck.show_intent
+                motion=toile_deck.motion
+                presenter_view=toile_deck.presenter_view
                 on_intent=on_present_intent
+            />
+            // The presenter view, in a window of its own (toile-presentation).
+            <toile_chrome::PresenterView
+                state=toile_deck.presenter_view
+                present=present_toile
+                slide=presenter_slide
+                notes=presenter_notes
+                deck=toile_deck.view
+                pictures=toile_deck.pictures
+                on_intent=on_present_intent
+                open=Callback::new(|()| crate::host::open_presenter_window())
+                on_blocked=Callback::new(move |()| {
+                    toasts.warning(ambre_chrome::commands::tr!(
+                        "The browser blocked the presenter view. Allow pop-ups for this site, then press S."
+                    ));
+                })
+            />
+            // On a phone held upright the show is the presenter's remote.
+            <toile_chrome::PresenterRemote
+                present=present_toile
+                slide=presenter_slide
+                notes=presenter_notes
+                deck=toile_deck.view
+                pictures=toile_deck.pictures
+                on_intent=on_present_intent
+            />
+            <toile_chrome::FollowAgain
+                presenter=presenter_peer_toile
+                following=following_toile
+                present=present_toile
+                broadcasting=broadcasting_toile
+                name=presenter_name
+                on_follow=Callback::new(move |peer| {
+                    on_present_intent.run(toile_chrome::PresenterIntent::Follow(Some(peer)));
+                })
             />
         })}
         // Toile content-anchored floating selection toolbar (toile-styles): follows
@@ -1127,12 +1292,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
         {boot_is_prose.then(|| view! {
             <ambre_prose::chrome::ProseCommentsPanel signals=prose_signals />
             <ambre_prose::chrome::ProseSuggestionPopover signals=prose_signals />
-            <ambre_prose::chrome::ProseSpellingPopover signals=prose_signals />
             <ambre_prose::chrome::ProseGoChip signals=prose_signals />
             <ambre_prose::chrome::ProseFormatBar signals=prose_signals cover=shell_cover />
+            <ambre_prose::chrome::ProseTablePicker signals=prose_signals />
             <ambre_prose::chrome::ProseSlashMenu signals=prose_signals />
             <ambre_prose::chrome::ProseRuler signals=prose_signals />
             <ambre_prose::chrome::ProseScrollBar signals=prose_signals />
+            <ambre_prose::chrome::ProsePageLabel signals=prose_signals />
             <ambre_prose::chrome::ProseTextBar signals=prose_signals />
         })}
 
@@ -1165,7 +1331,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         <Show when=move || chrome_status.get().hydrating == Hydration::Hydrating>
             <div class="ambre-doc-loading">
                 <div class="spinner"></div>
-                <p>{ambre_chrome::commands::tr!("Loading...", "Chargement...")}</p>
+                <p>{ambre_chrome::commands::tr!("Loading...")}</p>
             </div>
         </Show>
 
@@ -1236,8 +1402,7 @@ pub(in crate::shell) fn read_clipboard(
         ));
     } else {
         toasts.warning(ambre_chrome::commands::tr!(
-            "Clipboard unavailable here (needs HTTPS); use Ctrl+V to paste",
-            "Presse-papiers indisponible ici (HTTPS requis)\u{a0}; collez avec Ctrl+V"
+            "Clipboard unavailable here (needs HTTPS); use Ctrl+V to paste"
         ));
     }
 }

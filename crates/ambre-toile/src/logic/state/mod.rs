@@ -64,6 +64,8 @@ mod pptx_export;
 mod presence;
 /// The slide sequence and the local playback.
 pub(crate) mod presentation;
+/// The free helpers of the presentation: presence, seed, notes and order.
+mod presentation_parts;
 /// The reactions and the votes.
 mod reactions;
 /// The remote apply paths and the persistence of the board.

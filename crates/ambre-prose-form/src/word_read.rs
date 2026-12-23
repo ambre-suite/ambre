@@ -68,18 +68,7 @@ pub fn read_document(
     zone: &Zone,
 ) -> (ProseIr, FormReport) {
     let mut warnings = FormReport::default();
-    for entry in report.entries() {
-        let outcome = match entry.outcome {
-            ambre_docx::Outcome::Carried => FormOutcome::Carried,
-            ambre_docx::Outcome::Approximated => FormOutcome::Approximated,
-            ambre_docx::Outcome::Dropped => FormOutcome::Dropped,
-        };
-        warnings.record(
-            FormConstruct::Word(entry.construct),
-            outcome,
-            ambre_core::Count::new(entry.count.get()),
-        );
-    }
+    warnings.absorb(report);
     let mut reader = Reader {
         zone,
         document,
@@ -293,10 +282,11 @@ impl Reader<'_> {
     }
 
     pub(super) fn blocks(&mut self, blocks: &[Block]) -> Vec<IrBlock> {
+        let blocks = crate::word_drop_cap::joined(blocks);
         let mut out = Vec::new();
         // The items of the list being read, each with its level.
         let mut items: Vec<(Bounded<ListDepth>, IrBlock)> = Vec::new();
-        for block in blocks {
+        for block in blocks.iter() {
             match block {
                 Block::Paragraph(paragraph) if paragraph.list.is_some() => {
                     if let Some(item) = self.list_item(paragraph) {
@@ -343,6 +333,9 @@ impl Reader<'_> {
                 children: images,
                 format: self.word_lines(paragraph),
                 marker: list.marker,
+                // The item keeps the style its paragraph names
+                // (`PROSE-STYLE-082`).
+                paragraph_style: paragraph.style.clone(),
             },
         ))
     }
@@ -400,6 +393,8 @@ impl Reader<'_> {
                         format: empty_line(paragraph, self.word_lines(paragraph), &runs),
                         runs,
                         tabs: paragraph.tabs.clone(),
+                        // The letter opens the first piece alone.
+                        drop_cap: paragraph.drop_cap.clone().filter(|_| at == 0),
                     }
                 }
             };

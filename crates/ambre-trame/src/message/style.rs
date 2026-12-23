@@ -2,6 +2,7 @@
 //! (`trame-shared-filter`, `trame-cell-styles`): filter kinds, alignment, number
 //! formats, borders, and the resolved [`CellStyle`] / sparse [`StylePatch`].
 
+pub use ambre_core::{BorderLine, BorderPen, BorderPreset, CellHAlign, CellVAlign};
 use ambre_core::{Bounded, Bounds, FontFamily, FontSize, Refusal, Rgb};
 pub use ambre_core::{Grouping, Slant, Strikethrough, Underline, Weight, Wrapping};
 use serde::{Deserialize, Serialize};
@@ -82,28 +83,6 @@ pub enum FilterOp {
 // `AppCommand::Trame` / `AppEvent::Trame` -- no `serde`, like the rest of the data plane.
 // Colours are packed `0xRRGGBB`.
 // -----------------------------------------------------------------------------
-
-/// Horizontal text alignment of a cell (`trame-cell-styles`). [`Auto`](Self::Auto)
-/// is the spreadsheet default: numbers align right, everything else left.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub enum HAlign {
-    #[default]
-    Auto,
-    Left,
-    Center,
-    Right,
-}
-
-/// Vertical text alignment of a cell (`trame-cell-styles`). [`Bottom`](Self::Bottom)
-/// is the default, as the mockup draws it (`TRAME-326`). The variant order is the
-/// stored byte, so a stored `Middle` keeps reading as `Middle`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub enum VAlign {
-    Top,
-    Middle,
-    #[default]
-    Bottom,
-}
 
 /// A cell number-format family (`trame-number-formats`). The decimal places
 /// rides alongside in [`CellStyle::decimals`]; [`Custom`](Self::Custom) carries
@@ -239,84 +218,15 @@ impl CellFormat {
     }
 }
 
-/// A border preset naming a set of edges within the selection
-/// (`trame-cell-styles`). Resolved per cell (merge-aware) by the Logic thread
-/// into the concrete edges of [`Borders`] the chosen stroke is applied to. Every preset
-/// except [`BorderPreset::None`] is additive: it sets only its own edges and
-/// leaves the others untouched; `None` clears all four.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum BorderPreset {
-    #[default]
-    None,
-    /// Border around the outside of the selection rectangle only.
-    Outline,
-    /// Border on every cell edge in the selection.
-    All,
-    /// All interior edges of the selection (between adjacent selected cells).
-    Inner,
-    /// Interior horizontal edges only (between stacked rows).
-    InnerHorizontal,
-    /// Interior vertical edges only (between side-by-side columns).
-    InnerVertical,
-    Top,
-    Bottom,
-    Left,
-    Right,
-}
-
-/// The stroke style of a cell border, conflating line pattern and weight into a
-/// single choice (`trame-cell-styles`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub enum BorderStyle {
-    /// A solid line border.
-    #[default]
-    Solid,
-    /// A dashed line border.
-    Dashed,
-    /// A dotted line border.
-    Dotted,
-    /// A thicker line border.
-    Medium,
-    /// A very thick line border.
-    Thick,
-    /// A double line border.
-    Double,
-}
-
-impl BorderStyle {
-    /// The word the stylesheet selects the preview of this style by, as the
-    /// class `line-preview <word>`.
-    pub const fn css_word(self) -> &'static str {
-        match self {
-            Self::Solid => "solid",
-            Self::Dashed => "dashed",
-            Self::Dotted => "dotted",
-            Self::Medium => "medium",
-            Self::Thick => "thick",
-            Self::Double => "double",
-        }
-    }
-}
-
-/// A single cell edge's border: its stroke style and colour. The edge's
-/// presence is carried by the enclosing `Option<CellBorder>` in [`Borders`]
-/// (`None` = no border on that edge).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-pub struct CellBorder {
-    pub style: BorderStyle,
-    /// Border colour, packed `0xRRGGBB`. `None` = the default grid-line colour.
-    pub color: Option<Rgb>,
-}
-
 /// The four independent edges of a cell border (`trame-cell-styles`). Each edge
-/// carries its own stroke style and colour, so a cell can mix, for example, a thick
-/// red top with a dotted blue left. `None` on an edge means no border there.
+/// carries its own pen, so a cell can mix a thick red top with a dotted blue
+/// left. `None` on an edge means no border there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Borders {
-    pub top: Option<CellBorder>,
-    pub right: Option<CellBorder>,
-    pub bottom: Option<CellBorder>,
-    pub left: Option<CellBorder>,
+    pub top: Option<BorderPen>,
+    pub right: Option<BorderPen>,
+    pub bottom: Option<BorderPen>,
+    pub left: Option<BorderPen>,
 }
 
 /// The resolved manual formatting of a single cell, the value the toolbar
@@ -324,13 +234,15 @@ pub struct Borders {
 /// toggle commands and reported separately
 /// ([`TrameEvent::StyleApplied`](super::TrameEvent::StyleApplied)); the
 /// underline run lives here with the rest of the patchable attributes.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CellStyle {
     pub underline: Underline,
     /// Strikethrough run drawn through the glyphs (`trame-cell-styles`).
     pub strikethrough: Strikethrough,
-    pub h_align: HAlign,
-    pub v_align: VAlign,
+    /// [`CellHAlign::Auto`] by default: a number to the right.
+    pub h_align: CellHAlign,
+    /// [`CellVAlign::Bottom`] by default, as the mockup draws it (`TRAME-326`).
+    pub v_align: CellVAlign,
     /// Whether a line wider than the cell overflows, wraps or is clipped.
     pub wrap: Wrapping,
     /// Text colour, packed `0xRRGGBB`. `None` = theme default (adapts to the
@@ -361,6 +273,27 @@ pub struct CellStyle {
     /// locale. The last field, so a record of schema version 10 is the record
     /// of the same style without its last byte (`TRAME-339`).
     pub currency: Option<ambre_core::Validated<ambre_client_core::CurrencyCode>>,
+}
+
+impl Default for CellStyle {
+    fn default() -> Self {
+        Self {
+            underline: Underline::default(),
+            strikethrough: Strikethrough::default(),
+            h_align: CellHAlign::Auto,
+            v_align: CellVAlign::Bottom,
+            wrap: Wrapping::default(),
+            fg: None,
+            bg: None,
+            font: None,
+            size: None,
+            format: CellFormat::default(),
+            decimals: None,
+            borders: Borders::default(),
+            grouping: None,
+            currency: None,
+        }
+    }
 }
 
 impl CellStyle {
@@ -413,8 +346,8 @@ pub struct StylePatch {
     pub italic: Option<Slant>,
     pub underline: Option<Underline>,
     pub strikethrough: Option<Strikethrough>,
-    pub h_align: Option<HAlign>,
-    pub v_align: Option<VAlign>,
+    pub h_align: Option<CellHAlign>,
+    pub v_align: Option<CellVAlign>,
     pub wrap: Option<Wrapping>,
     pub fg: Option<Option<Rgb>>,
     pub bg: Option<Option<Rgb>>,
@@ -434,16 +367,14 @@ pub struct StylePatch {
     pub border: Option<BorderEdit>,
 }
 
-/// A border edit emitted by the toolbar's borders popover. It applies the chosen stroke
-/// `style` and `color` to the edges named by `preset`, or clears every edge for
+/// A border edit emitted by the toolbar's borders popover. It applies the chosen
+/// `pen` to the edges named by `preset`, or clears every edge for
 /// [`BorderPreset::None`]. Resolved per cell, merge-aware, by the Logic thread
 /// (`trame-cell-styles`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BorderEdit {
     pub preset: BorderPreset,
-    pub style: BorderStyle,
-    /// Border colour, packed `0xRRGGBB`. `None` = the default grid-line colour.
-    pub color: Option<Rgb>,
+    pub pen: BorderPen,
 }
 
 /// The unit tests of the style module.

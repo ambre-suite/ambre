@@ -23,6 +23,8 @@ mod actions;
 mod app_shell;
 /// A user's initials on their identity colour.
 mod avatar;
+/// The cell controls Prose and Trame share: borders, alignments, the edit.
+pub mod cell;
 /// The colour control: a toolbar button that opens a popover of swatches.
 mod color;
 /// The command-state store and the keybinding manager.
@@ -78,6 +80,8 @@ mod palette;
 mod passphrase;
 /// The phone surfaces of Prose, Trame and Toile.
 mod phone;
+/// What every popover of a panel shares: dismissal, focus, the list arrow.
+mod popover;
 /// The keybinding presentation: the `<Kbd>` component.
 mod shortcut;
 /// The conditional view of the suite, in place of the `Show` of leptos.
@@ -98,21 +102,23 @@ pub use app_shell::{
     AppShell, CanvasCell, CanvasOverlay, ContextRegion, FormulaBar, Header, Panel, RowShown,
     ShellRegion, ShellRows, Sidebar, StatusBar, Tabs, Toolbar,
 };
-pub use avatar::{Avatar, avatar_initials};
+pub use avatar::{
+    Avatar, AvatarBook, HeldPicture, NotAPictureSource, PictureSource, avatar_face, avatar_initials,
+};
 pub use color::{
     AlphaEdit, ColorPopover, ColourFace, InlineColour, PickedColour, SwatchSet, place_popover,
     popover_behaviour,
 };
 pub use command::{Availability, CommandStates, Toggle, keybinding_from_event};
 pub use composed::ComposedName;
-pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote};
+pub use context_menu::{ContextMenu, MenuEntry, MenuItem, MenuNote, RowWeight};
 pub use context_panel::{
     ContextPanel, DockSide, Fold, PanelContent, PanelPrefs, PanelSection, PanelWidth, PhoneSheet,
-    show_panel,
+    SectionHead, show_panel, show_section,
 };
 pub use controls::{
-    ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout, SegmentBar,
-    Select, Slider, Stepper,
+    ChoiceLook, ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout,
+    SegmentBar, Select, Slider, Stepper,
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
@@ -135,7 +141,9 @@ pub use kit::{
     LengthField, LengthUnit, PropertyToggle, Row, Segmented, SelectField, Step, native_controls,
     reach_markers, repeated_title, unreached_controls,
 };
-pub use language::{LanguageName, endonym, interface_locale, language, set_language, stored_tag};
+pub use language::{
+    LanguageChoice, LanguageName, endonym, interface_locale, language, set_language, stored_tag,
+};
 pub use menu::{
     Checked, MenuKey, MenuRow, Openness, Selected, focus_first_item, initial, menu_key,
     on_menu_keydown,
@@ -149,8 +157,9 @@ pub use passphrase::{
     PassphraseDialog, PassphraseIntent, PassphraseRefusal, vet as vet_passphrase,
 };
 pub use phone::{PhoneInsert, PinchZoom, QuickEntry, QuickSheet};
+pub use popover::{PREVIEW_LIST_CLASS, close_outside, focus_on_open, list_arrow};
 pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
 pub use tip::{CommandTip, untipped_icons};
-pub use toast::{ToastHost, ToastKind, ToastVoice, Toasts};
+pub use toast::{ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};

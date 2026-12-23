@@ -4,11 +4,13 @@
 use ambre_core::Flag as _;
 use ambre_core::{PrintLength, Pt, Rgb, Slant, Strikethrough, Underline, Weight};
 use ambre_docx::model::{
-    Alignment, BreakKind, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
+    Alignment, BreakKind, DropCap, LineSpacing, ListKind, MarkerText, NumberFormat, Orientation,
     ParagraphFormat, RunFormat, TabAlignment, TabLeader, TabStop, VerticalPosition, WordDocument,
     WordStyleKind,
 };
 
+use crate::read::COLON;
+use crate::write::parts::HEADINGS;
 use crate::xml::XmlWriter;
 
 /// The kind and the marker of one level of a list, as its first paragraph
@@ -26,13 +28,24 @@ pub(super) struct Styles {
     /// Each list's levels: its kind, and its marker when it is not the
     /// plain one.
     pub(super) lists: Vec<Vec<ListLevel>>,
-    /// Each table's column widths, its cell fills, and whether it draws
-    /// its lines.
-    pub(super) tables: Vec<(
-        Vec<PrintLength<Pt>>,
-        Vec<Rgb>,
-        ambre_docx::model::TableRules,
-    )>,
+    /// Each table's own styles.
+    pub(super) tables: Vec<TableStyles>,
+}
+
+/// The styles of one table: its place, its column widths, the heights its
+/// rows keep at least, and the looks of its cells.
+pub(super) struct TableStyles {
+    pub(super) place: ambre_docx::model::TablePlace,
+    pub(super) columns: Vec<PrintLength<Pt>>,
+    pub(super) heights: Vec<PrintLength<Pt>>,
+    pub(super) looks: Vec<CellLook>,
+}
+
+/// The look of a cell: its fill and its four edges.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct CellLook {
+    pub(super) fill: Option<Rgb>,
+    pub(super) border: Option<ambre_docx::model::CellBorder>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -42,6 +55,8 @@ pub(super) struct ParagraphStyle {
     /// The paragraph's own format, its alignment included.
     pub(super) format: ParagraphFormat,
     pub(super) tabs: Vec<TabStop>,
+    /// The drop cap of the paragraph, always dropped.
+    pub(super) drop_cap: Option<DropCap>,
     pub(super) before: Option<BreakKind>,
 }
 
@@ -61,7 +76,10 @@ impl Styles {
         if *format == RunFormat::default() && style.is_none() {
             return None;
         }
-        let key = (format.clone(), style.map(str::to_owned));
+        let key = (
+            format.clone(),
+            style.map(|name| odf_name(name).into_owned()),
+        );
         let at = match self.texts.iter().position(|held| *held == key) {
             Some(at) => at,
             None => {
@@ -92,13 +110,19 @@ impl Styles {
                 Some(BreakKind::Column) => props.push(("fo:break-before", "column")),
                 Some(BreakKind::Line) | None => {}
             }
-            if style.tabs.is_empty() {
+            if style.tabs.is_empty() && style.drop_cap.is_none() {
                 if !props.is_empty() {
                     xml.empty("style:paragraph-properties", &props);
                 }
             } else {
+                // The schema orders the stops before the drop cap.
                 xml.open("style:paragraph-properties", &props);
-                tab_stops(&mut xml, &style.tabs);
+                if !style.tabs.is_empty() {
+                    tab_stops(&mut xml, &style.tabs);
+                }
+                if let Some(cap) = &style.drop_cap {
+                    drop_cap(&mut xml, cap);
+                }
                 xml.close("style:paragraph-properties");
             }
             xml.close("style:style");
@@ -114,47 +138,52 @@ impl Styles {
             xml.close("style:style");
         }
         for (at, levels) in self.lists.iter().enumerate() {
-            let name = format!("L{}", at + 1);
-            xml.open("text:list-style", &[("style:name", &name)]);
-            for (level, held) in levels.iter().enumerate() {
-                let number = (level + 1).to_string();
-                // A list of no marker of its own draws the plain one
-                // (`ambre-spec-prose-import-export.md section 3`).
-                let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
-                let marker = held
-                    .and_then(|(_, marker)| marker)
-                    .unwrap_or(MarkerText::plain(kind));
-                let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
-                match kind {
-                    ListKind::Numbered(format) => {
-                        let (prefix, suffix) = (spelled(marker.before), spelled(marker.after));
-                        let mut attrs = vec![
-                            ("text:level", number.as_str()),
-                            ("style:num-format", number_format(format)),
-                        ];
-                        if !prefix.is_empty() {
-                            attrs.push(("style:num-prefix", &prefix));
-                        }
-                        if !suffix.is_empty() {
-                            attrs.push(("style:num-suffix", &suffix));
-                        }
-                        xml.empty("text:list-level-style-number", &attrs);
-                    }
-                    ListKind::Bullet => {
-                        let bullet = marker.before.unwrap_or('\u{2022}').to_string();
-                        xml.empty(
-                            "text:list-level-style-bullet",
-                            &[("text:level", &number), ("text:bullet-char", &bullet)],
-                        );
-                    }
-                }
-            }
-            xml.close("text:list-style");
+            list_style(&mut xml, &format!("L{}", at + 1), levels);
         }
-        for (at, (columns, fills, rules)) in self.tables.iter().enumerate() {
-            let ruled = *rules == ambre_docx::model::TableRules::Drawn;
+        for (at, styles) in self.tables.iter().enumerate() {
             let table = format!("Table{}", at + 1);
-            for (column, width) in columns.iter().enumerate() {
+            // A table of no place of its own spans the margins.
+            let align = match styles.place {
+                ambre_docx::model::TablePlace::Left => None,
+                ambre_docx::model::TablePlace::Centre => Some("center"),
+                ambre_docx::model::TablePlace::Right => Some("right"),
+            };
+            // A place holds with a width alone: a table of no width spans
+            // the margins.
+            let width = (!styles.columns.is_empty()).then(|| {
+                length(
+                    styles
+                        .columns
+                        .iter()
+                        .copied()
+                        .fold(PrintLength::ZERO, |a, b| a + b),
+                )
+            });
+            if let (Some(align), Some(width)) = (align, &width) {
+                xml.open(
+                    "style:style",
+                    &[("style:name", &table), ("style:family", "table")],
+                );
+                xml.empty(
+                    "style:table-properties",
+                    &[("style:width", width), ("table:align", align)],
+                );
+                xml.close("style:style");
+            }
+            for (row, height) in styles.heights.iter().enumerate() {
+                let name = format!("{table}.R{}", row + 1);
+                let height = length(*height);
+                xml.open(
+                    "style:style",
+                    &[("style:name", &name), ("style:family", "table-row")],
+                );
+                xml.empty(
+                    "style:table-row-properties",
+                    &[("style:min-row-height", &height)],
+                );
+                xml.close("style:style");
+            }
+            for (column, width) in styles.columns.iter().enumerate() {
                 let name = format!("{table}.C{}", column + 1);
                 let width = length(*width);
                 xml.open(
@@ -167,32 +196,95 @@ impl Styles {
                 );
                 xml.close("style:style");
             }
-            const BORDER: &str = "0.5pt solid #000000";
-            for (fill_at, fill) in fills.iter().enumerate() {
-                let name = format!("{table}.F{}", fill_at + 1);
-                let color = hex(*fill);
+            for (look_at, look) in styles.looks.iter().enumerate() {
+                let name = format!("{table}.S{}", look_at + 1);
                 xml.open(
                     "style:style",
                     &[("style:name", &name), ("style:family", "table-cell")],
                 );
-                let mut props = vec![("fo:background-color", color.as_str())];
-                if ruled {
-                    props.push(("fo:border", BORDER));
+                let color = look.fill.map(hex);
+                let edges = look.border.map(|border| border.edges().map(edge_value));
+                let mut props: Vec<(&str, &str)> = Vec::new();
+                if let Some(color) = &color {
+                    props.push(("fo:background-color", color));
+                }
+                if let Some(edges) = &edges {
+                    for (side, value) in [
+                        "fo:border-top",
+                        "fo:border-left",
+                        "fo:border-bottom",
+                        "fo:border-right",
+                    ]
+                    .into_iter()
+                    .zip(edges)
+                    {
+                        props.push((side, value));
+                    }
                 }
                 xml.empty("style:table-cell-properties", &props);
                 xml.close("style:style");
             }
-            if ruled {
-                let name = format!("{table}.R");
-                xml.open(
-                    "style:style",
-                    &[("style:name", &name), ("style:family", "table-cell")],
-                );
-                xml.empty("style:table-cell-properties", &[("fo:border", BORDER)]);
-                xml.close("style:style");
-            }
         }
         xml.into_string()
+    }
+}
+
+/// One `text:list-style` under `name`, each level showing what `levels`
+/// holds, the plain bullet where it holds nothing.
+fn list_style(xml: &mut XmlWriter, name: &str, levels: &[Option<(ListKind, Option<MarkerText>)>]) {
+    xml.open("text:list-style", &[("style:name", name)]);
+    for (level, held) in levels.iter().enumerate() {
+        let number = (level + 1).to_string();
+        // A list of no marker of its own draws the plain one
+        // (`ambre-spec-prose-import-export.md section 3`).
+        let kind = held.map_or(ListKind::Bullet, |(kind, _)| kind);
+        let marker = held
+            .and_then(|(_, marker)| marker)
+            .unwrap_or(MarkerText::plain(kind));
+        let spelled = |c: Option<char>| c.map(String::from).unwrap_or_default();
+        match kind {
+            ListKind::Numbered(format) => {
+                let (prefix, suffix) = (spelled(marker.before), spelled(marker.after));
+                let mut attrs = vec![
+                    ("text:level", number.as_str()),
+                    ("style:num-format", number_format(format)),
+                ];
+                if !prefix.is_empty() {
+                    attrs.push(("style:num-prefix", &prefix));
+                }
+                if !suffix.is_empty() {
+                    attrs.push(("style:num-suffix", &suffix));
+                }
+                xml.empty("text:list-level-style-number", &attrs);
+            }
+            ListKind::Bullet => {
+                let bullet = marker.before.unwrap_or('\u{2022}').to_string();
+                xml.empty(
+                    "text:list-level-style-bullet",
+                    &[("text:level", &number), ("text:bullet-char", &bullet)],
+                );
+            }
+        }
+    }
+    xml.close("text:list-style");
+}
+
+/// The ODF name of the style a model names by `id`. A Word role id becomes
+/// the name OpenDocument gives that role. So a style in the place of a role
+/// replaces the writer's own. Any other id is its own name, with each colon
+/// spelled `_3a_`: a style name is an `NCName`, which holds no colon.
+pub(super) fn odf_name(id: &str) -> std::borrow::Cow<'_, str> {
+    let heading = id
+        .strip_prefix("Heading")
+        .and_then(|level| level.parse::<usize>().ok())
+        .and_then(|level| HEADINGS.get(level.checked_sub(1)?));
+    match (id, heading) {
+        (_, Some(name)) => std::borrow::Cow::Borrowed(name),
+        ("Normal", _) => std::borrow::Cow::Borrowed("Standard"),
+        ("Quote", _) => std::borrow::Cow::Borrowed("Quotations"),
+        ("SourceCode", _) => std::borrow::Cow::Borrowed("Preformatted_20_Text"),
+        _ if id.contains(':') => std::borrow::Cow::Owned(id.replace(':', COLON)),
+        _ => std::borrow::Cow::Borrowed(id),
     }
 }
 
@@ -204,13 +296,32 @@ pub(super) fn named_styles(xml: &mut XmlWriter, document: &WordDocument) {
             WordStyleKind::Paragraph => "paragraph",
             WordStyleKind::Character => "text",
         };
+        let name = odf_name(&style.id);
+        let parent = style.based_on.as_deref().map(odf_name);
+        let next = style.next.as_deref().map(odf_name);
         let mut attrs = vec![
-            ("style:name", style.id.as_str()),
+            ("style:name", name.as_ref()),
             ("style:display-name", style.name.as_str()),
             ("style:family", family),
         ];
-        if let Some(parent) = &style.based_on {
+        if let Some(parent) = &parent {
             attrs.push(("style:parent-style-name", parent));
+        }
+        if let Some(next) = &next {
+            attrs.push(("style:next-style-name", next));
+        }
+        let list = style.numbering.map(|kind| {
+            // The list style a numbered paragraph style names.
+            let name = format!("{}_numbering", style.id);
+            let mut levels = vec![None; 9];
+            if let Some(first) = levels.first_mut() {
+                *first = Some((kind, None));
+            }
+            list_style(xml, &name, &levels);
+            name
+        });
+        if let Some(list) = &list {
+            attrs.push(("style:list-style-name", list));
         }
         xml.open("style:style", &attrs);
         if style.kind == WordStyleKind::Paragraph {
@@ -357,6 +468,27 @@ fn number_format(format: NumberFormat) -> &'static str {
     }
 }
 
+/// The value of one edge: its width, its line and its colour, or `none`
+/// (`ambre-spec-prose-table-configuration.md section 3`). The automatic colour names none. A medium and a
+/// thick line are solid lines of their width.
+fn edge_value(edge: Option<ambre_docx::model::CellEdge>) -> String {
+    let Some(edge) = edge else {
+        return "none".to_owned();
+    };
+    let line = match edge.line {
+        ambre_core::BorderLine::Solid
+        | ambre_core::BorderLine::Medium
+        | ambre_core::BorderLine::Thick => "solid",
+        ambre_core::BorderLine::Dashed => "dashed",
+        ambre_core::BorderLine::Dotted => "dotted",
+        ambre_core::BorderLine::Double => "double",
+    };
+    match edge.color {
+        Some(color) => format!("{} {line} {}", length(edge.width), hex(color)),
+        None => format!("{} {line}", length(edge.width)),
+    }
+}
+
 fn hex(color: Rgb) -> String {
     format!("#{:06x}", color.bits() & 0x00FF_FFFF)
 }
@@ -391,6 +523,22 @@ fn tab_stops(xml: &mut XmlWriter, tabs: &[TabStop]) {
         xml.empty("style:tab-stop", &attrs);
     }
     xml.close("style:tab-stops");
+}
+
+/// The `style:drop-cap` of a paragraph's drop cap: one letter, over its
+/// lines, at its distance (`features/ambre-spec-prose-drop-caps.md
+/// section 3`).
+fn drop_cap(xml: &mut XmlWriter, cap: &DropCap) {
+    let lines = cap.lines.get().to_string();
+    let distance = length(cap.distance);
+    xml.empty(
+        "style:drop-cap",
+        &[
+            ("style:lines", lines.as_str()),
+            ("style:length", "1"),
+            ("style:distance", distance.as_str()),
+        ],
+    );
 }
 
 pub(super) fn length(length: PrintLength<Pt>) -> String {

@@ -419,7 +419,7 @@ fn a_version_9_workbook_reads_its_styles_unchanged() {
 /// new workbook writes no defaults, so its cell sits at the bottom.
 #[test]
 fn a_version_8_workbook_keeps_its_unstyled_cells_in_the_middle() {
-    use crate::message::{StylePatch, TrameCommand, VAlign};
+    use crate::message::{CellVAlign, StylePatch, TrameCommand};
     let doc = LoroDoc::new();
     doc.set_peer_id(1).expect("a fixed peer");
     let _ = doc
@@ -444,11 +444,11 @@ fn a_version_8_workbook_keeps_its_unstyled_cells_in_the_middle() {
         ))
         .expect("version 9 migrates a version-8 workbook");
     assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
-    assert_eq!(first_cell(&mut reader).v_align, VAlign::Middle);
+    assert_eq!(first_cell(&mut reader).v_align, CellVAlign::Middle);
     // The bottom is no default in this workbook, so it is stored.
     reader.handle_command(TrameCommand::SetCellStyle {
         patch: StylePatch {
-            v_align: Some(VAlign::Bottom),
+            v_align: Some(CellVAlign::Bottom),
             ..StylePatch::default()
         },
     });
@@ -456,8 +456,11 @@ fn a_version_8_workbook_keeps_its_unstyled_cells_in_the_middle() {
     again
         .import_snapshot(&reader.export_snapshot())
         .expect("the same version reads it");
-    assert_eq!(first_cell(&mut again).v_align, VAlign::Bottom);
-    assert_eq!(first_cell(&mut TrameState::new()).v_align, VAlign::Bottom);
+    assert_eq!(first_cell(&mut again).v_align, CellVAlign::Bottom);
+    assert_eq!(
+        first_cell(&mut TrameState::new()).v_align,
+        CellVAlign::Bottom
+    );
 }
 
 /// `TRAME-324`: a workbook of version 7 stores a wrapped style in the byte
@@ -854,4 +857,306 @@ fn a_sheet_id_a_peer_wrote_names_a_root_loro_takes() {
         SheetContainer::of(SheetRoot::Cells, &minted).as_str(),
         "cells_0000000000000007_00000001"
     );
+}
+
+/// `TRAME-351`: a version-12 workbook holds no comment map. It opens under
+/// version 13 with its cell in place and no thread.
+#[test]
+fn a_version_12_workbook_reads_with_no_comment() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 12_i64)
+        .expect("version 12");
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "kept")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 13 migrates a version-12 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).text, "kept");
+    let sheet = reader.active_sheet.clone();
+    assert!(reader.threads_of(&sheet, &reader.index).is_empty());
+}
+
+/// `TRAME-352`: a build of version 12 would drop each comment on its next
+/// export. It refuses the workbook whole, and the build of version 13 reads
+/// the same bytes with the thread.
+#[test]
+fn a_version_12_build_refuses_a_workbook_that_holds_a_comment() {
+    use crate::message::TrameCommand;
+    let mut st = TrameState::new();
+    st.set_user_id(ambre_core::id::Id::<ambre_core::id::User>::mint());
+    st.handle_command(TrameCommand::AddComment {
+        text: "note".to_owned(),
+        now: ambre_core::Instant::<ambre_core::Authored>::new(1),
+    });
+    let bytes = st.export_snapshot();
+    let version_12 = Version::<Schema>::new(12);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..11], version_12, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_12,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 13 reads it");
+    let sheet = reader.active_sheet.clone();
+    assert_eq!(reader.threads_of(&sheet, &reader.index).len(), 1);
+}
+
+/// `TRAME-353`: a version-13 workbook holds no link map. It opens under
+/// version 14 with its cell in place and no link.
+#[test]
+fn a_version_13_workbook_reads_with_no_link() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 13_i64)
+        .expect("version 13");
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "https://example.com")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 14 migrates a version-13 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    let cell = first_cell(&mut reader);
+    assert_eq!(cell.text, "https://example.com");
+    assert_eq!(cell.link, None);
+}
+
+/// `TRAME-354`: a build of version 13 would drop each link on its next
+/// export. It refuses the workbook whole, and the build of version 14 reads
+/// the same bytes with the link.
+#[test]
+fn a_version_13_build_refuses_a_workbook_that_holds_a_link() {
+    use crate::message::TrameCommand;
+    let mut st = TrameState::new();
+    st.handle_command(TrameCommand::SetCellLink {
+        link: Some(ambre_core::LinkUrl::from("https://example.com")),
+    });
+    let bytes = st.export_snapshot();
+    let version_13 = Version::<Schema>::new(13);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..12], version_13, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_13,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 14 reads it");
+    assert_eq!(
+        first_cell(&mut reader).link,
+        Some(ambre_core::LinkUrl::from("https://example.com"))
+    );
+}
+
+/// `TRAME-355`, `TRAME-362`: a version-14 workbook holds no validation map
+/// and no conditional format map. It opens under version 15 with its cell in
+/// place and no rule.
+#[test]
+fn a_version_14_workbook_reads_with_no_validation() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 14_i64)
+        .expect("version 14");
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "kept")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 15 migrates a version-14 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).text, "kept");
+    assert!(reader.validations().is_empty());
+    assert!(reader.cond_formats().is_empty());
+}
+
+/// `TRAME-356`: a build of version 14 would take in a write against a rule
+/// without a word. It refuses the workbook whole, and the build of version 15
+/// reads the same bytes with the rule.
+#[test]
+fn a_version_14_build_refuses_a_workbook_that_holds_a_validation() {
+    use crate::message::{TrameCommand, ValidationKind, ValidationOnInvalid};
+    let mut st = TrameState::new();
+    let sheet_id = st.active_sheet.clone();
+    st.handle_command(TrameCommand::AddValidation {
+        sheet_id,
+        range: crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+            crate::CellPos::new(Pos::<Row>::new(9), Pos::<Col>::new(0)),
+        ),
+        kind: ValidationKind::List(vec!["a".to_owned()]),
+        on_invalid: ValidationOnInvalid::Reject,
+        message: String::new(),
+    });
+    let bytes = st.export_snapshot();
+    let version_14 = Version::<Schema>::new(14);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..13], version_14, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_14,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 15 reads it");
+    assert_eq!(reader.validations().len(), 1);
+}
+
+/// `TRAME-363`: a build of version 14 would draw each cell without its rule.
+/// It refuses the workbook whole, and the build of version 15 reads the same
+/// bytes with the rule.
+#[test]
+fn a_version_14_build_refuses_a_workbook_that_holds_a_conditional_format() {
+    use crate::message::{CondFormatKind, CondStyle, TrameCommand};
+    let mut st = TrameState::new();
+    let sheet_id = st.active_sheet.clone();
+    st.handle_command(TrameCommand::AddCondFormat {
+        sheet_id,
+        range: crate::CellRect::spanning(
+            crate::CellPos::new(Pos::<Row>::new(0), Pos::<Col>::new(0)),
+            crate::CellPos::new(Pos::<Row>::new(9), Pos::<Col>::new(0)),
+        ),
+        rule: CondFormatKind::IsEmpty,
+        style: CondStyle {
+            fg: None,
+            bg: Some(ambre_core::Rgb::from_bits(0xff_00_00)),
+            bold: ambre_core::Weight::Regular,
+        },
+        priority: ambre_core::Rank::new(0),
+    });
+    let bytes = st.export_snapshot();
+    let version_14 = Version::<Schema>::new(14);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..13], version_14, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_14,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 15 reads it");
+    assert_eq!(reader.cond_formats().len(), 1);
+}
+
+/// `TRAME-364`: a version-15 workbook kept no saved view, which lived in a
+/// session. It reads under version 16 with its cell, and lists no view.
+#[test]
+fn a_version_15_workbook_reads_with_no_saved_view() {
+    let doc = LoroDoc::new();
+    doc.set_peer_id(1).expect("a fixed peer");
+    doc.get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+        .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 15_i64)
+        .expect("version 15");
+    let row = "0000000000000001_00000000";
+    let col = "0000000000000001_00000001";
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Rows, &default_sheet()).as_str())
+        .push(row)
+        .expect("a row");
+    doc.get_movable_list(SheetContainer::of(SheetRoot::Cols, &default_sheet()).as_str())
+        .push(col)
+        .expect("a column");
+    doc.get_map(SheetContainer::of(SheetRoot::Cells, &default_sheet()).as_str())
+        .insert(&format!("{row}:{col}"), "kept")
+        .expect("a cell");
+    doc.commit();
+    let mut reader = TrameState::new();
+    reader
+        .import_snapshot(&ambre_core::Payload::<ambre_core::SnapshotBytes>::new(
+            doc.export(ExportMode::Snapshot).expect("a snapshot"),
+        ))
+        .expect("version 16 migrates a version-15 workbook");
+    assert_eq!(read_version(&reader.doc), Ok(SCHEMA_VERSION));
+    assert_eq!(first_cell(&mut reader).text, "kept");
+    let sheet_id = reader.active_sheet.clone();
+    let listed =
+        reader.handle_command(crate::message::TrameCommand::RequestFilterViews { sheet_id });
+    assert!(listed.display.iter().any(|e| matches!(
+        e,
+        crate::message::TrameEvent::FilterViews { views, .. } if views.is_empty()
+    )));
+}
+
+/// `TRAME-365`: a build of version 15 would drop each saved view on its
+/// next export. It refuses the workbook whole, and the build of version 16
+/// reads the same bytes with the view.
+#[test]
+fn a_version_15_build_refuses_a_workbook_that_holds_a_saved_view() {
+    use crate::message::{FilterKind, FilterOp, TrameCommand, TrameEvent, ViewCriterion};
+    let mut st = TrameState::new();
+    let sheet_id = st.active_sheet.clone();
+    st.handle_command(TrameCommand::SetCellText {
+        row: Pos::<Row>::new(0),
+        col: Pos::<Col>::new(0),
+        text: "2".to_owned(),
+    });
+    st.handle_command(TrameCommand::SaveFilterView {
+        name: "big".to_owned(),
+        sheet_id: sheet_id.clone(),
+        criterion: Some(ViewCriterion {
+            col: Pos::<Col>::new(0),
+            kind: FilterKind::Condition {
+                op: FilterOp::Gt,
+                value: "1".to_owned(),
+            },
+        }),
+    });
+    let bytes = st.export_snapshot();
+    let version_15 = Version::<Schema>::new(15);
+    assert_eq!(
+        gate_through(&MIGRATIONS[..14], version_15, &bytes).expect_err("refused"),
+        SchemaError::DocumentTooNew {
+            document: SCHEMA_VERSION,
+            binary: version_15,
+        }
+    );
+    let mut reader = TrameState::new();
+    reader.import_snapshot(&bytes).expect("version 16 reads it");
+    let listed = reader.handle_command(TrameCommand::RequestFilterViews { sheet_id });
+    assert!(listed.display.iter().any(|e| matches!(
+        e,
+        TrameEvent::FilterViews { views, .. } if views.len() == 1
+    )));
 }

@@ -83,6 +83,16 @@ pub struct TrameUiState {
     /// `TrameEvent::FilterApplied` / `FilterCleared`; UI-only derived state.
     pub filtered_col: Option<Pos<Col>>,
 
+    /// Whether this reader has a filter view open on the active sheet. The
+    /// header strips then draw on a grey ground (`TRAME-UI-245`). Tracked
+    /// from `TrameEvent::FilterViews`; UI-only, and no peer sees it.
+    pub view_open: crate::ui::data_tools::ViewOpen,
+
+    /// Whether a list rule covers the active cell, which then draws the arrow
+    /// that opens its values (`TRAME-UI-246`). Tracked from
+    /// `TrameEvent::StyleApplied` and `TrameEvent::DataRules`.
+    pub list_arrow: crate::message::ListArrow,
+
     /// Absolute grid rows hidden by the active shared filter, sorted ascending
     /// (`trame-shared-filter`). Derived from the `is_filtered` flag of cached cells and
     /// rebuilt whenever the cache changes. The row axis collapses over these (see
@@ -149,6 +159,11 @@ pub struct TrameUiState {
     /// `TrameEvent::FindResult`; empty when the panel is closed or there is no
     /// match. UI-only view state, never synced.
     pub find_matches: Vec<CellPos>,
+
+    /// The cells of the active sheet that hold an open comment thread, from
+    /// the last `TrameEvent::SheetComments` (`TRAME-UI-221`). The overlay
+    /// marks each one; the view keeps nothing else of the threads.
+    pub comment_marks: Vec<CellPos>,
 }
 
 impl TrameUiState {
@@ -180,6 +195,8 @@ impl TrameUiState {
             full_request: None,
             frozen: crate::message::FrozenPane::NONE,
             filtered_col: None,
+            view_open: crate::ui::data_tools::ViewOpen::Closed,
+            list_arrow: crate::message::ListArrow::Hidden,
             hidden_rows: Vec::new(),
             col_widths: HashMap::default(),
             row_heights: HashMap::default(),
@@ -190,6 +207,7 @@ impl TrameUiState {
             clipboard_anchor: None,
             fill_preview: None,
             find_matches: Vec::new(),
+            comment_marks: Vec::new(),
         };
         s.recompute_viewport_dims();
         s

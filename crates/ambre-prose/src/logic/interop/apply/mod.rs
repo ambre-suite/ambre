@@ -6,6 +6,8 @@
 
 /// The builder that turns a form into block operations in tree order.
 mod build;
+/// The named styles an export writes.
+mod export_styles;
 /// The named styles of a file, as the style store takes them.
 mod styles;
 /// The walk that reads the document into the form.
@@ -24,3 +26,9 @@ pub(in crate::logic) use write::{ImportAnnotations, ImportWriter};
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]
 mod tests;
+
+/// The styles a user made, through a file and back.
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "style_files_tests.rs"]
+mod style_files_tests;

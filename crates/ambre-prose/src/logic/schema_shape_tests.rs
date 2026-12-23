@@ -108,9 +108,9 @@ impl Shape {
 ///
 /// A list is recorded and not entered: a table's column widths is the one
 /// the schema holds, and its entries are numbers alone. The tree and the rich
-/// text have their own readers below. Three keys collapse to [`ANY`]. One
+/// text have their own readers below. Four keys collapse to [`ANY`]. One
 /// names a block, as a table's region map does. One names an annotation,
-/// and one is the position a tab stop is keyed by.
+/// one is the position a tab stop is keyed by, and one is the id of a style.
 fn walk_map(prefix: &str, value: &LoroValue, shape: &mut Shape) {
     let LoroValue::Map(entries) = value else {
         return;
@@ -119,7 +119,8 @@ fn walk_map(prefix: &str, value: &LoroValue, shape: &mut Shape) {
         // A tab stop is keyed by its position, so its key is a value.
         let names_one = TreeID::try_from(key.as_str()).is_ok()
             || ambre_core::Uuid::parse_str(key).is_ok()
-            || (prefix.ends_with("/tb") && key.parse::<i64>().is_ok());
+            || (prefix.ends_with("/tb") && key.parse::<i64>().is_ok())
+            || prefix == document::Root::Styles.as_str();
         let key = if names_one {
             ANY.to_owned()
         } else {
@@ -342,6 +343,7 @@ pub(super) fn declared_keys() -> Vec<String> {
     found.extend(names(document::RegionKey::ALL, document::RegionKey::as_str));
     found.extend(names(document::AnnotKey::ALL, document::AnnotKey::as_str));
     found.extend(names(document::ReplyKey::ALL, document::ReplyKey::as_str));
+    found.extend(names(document::StyleKey::ALL, document::StyleKey::as_str));
     found.extend(declared_string_consts(DOC_SOURCE));
     found
 }
@@ -441,6 +443,19 @@ pub(super) fn document_of_every_key() -> ProseState {
         )
     });
     state.doc.commit();
+    // Version 6: a drop cap, one key per field.
+    state.handle_command(ProseCommand::SetSelectionDropCap {
+        anchor: (root, Pos::<DocChar>::ZERO),
+        focus: (root, Pos::<DocChar>::ZERO),
+        edit: crate::message::DropCapEdit {
+            place: Some(crate::message::DropCapPlace::InMargin),
+            lines: Some(ambre_core::Bounded::<crate::message::DropCapLines>::of_u8::<4>()),
+            font: Some(crate::message::LetterFont::Family(
+                ambre_core::FontFamily::Serif,
+            )),
+            distance: Some(PrintLength::<Pt>::new(3.0)),
+        },
+    });
     // Version 3: a tab stop, one entry of the mergeable stop map.
     state.handle_command(ProseCommand::SetTabStop {
         block_id: root,
@@ -528,7 +543,49 @@ pub(super) fn document_of_every_key() -> ProseState {
     // Written last, so the blocks and the operations of every earlier line
     // keep the names and the counters version 1 froze them under.
     write_a_picture(&mut state);
+    write_the_styles(&mut state, root);
     state
+}
+
+/// An edited built-in with every field a style holds, and a character style
+/// made of the first word, then deleted. Written after the picture, so no
+/// earlier line moves.
+fn write_the_styles(state: &mut ProseState, root: crate::message::BlockId) {
+    use crate::message::{ListStyle, OrderedStyle, StyleEdit, StyleId};
+    let heading = StyleId::new("heading-1".to_owned());
+    let edits = [
+        StyleEdit::SetParagraph(ParagraphStyle {
+            space_after: Some(ambre_core::PrintLength::new(12.0)),
+            ..ParagraphStyle::default()
+        }),
+        StyleEdit::SetMark {
+            key: MarkKey::new("fs".to_owned()),
+            value: mark_value_for("fs"),
+        },
+        StyleEdit::SetParent(StyleId::new("body".to_owned())),
+        StyleEdit::SetNext(Some(StyleId::new("body".to_owned()))),
+        StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::LowerRoman))),
+    ];
+    for edit in edits {
+        state.handle_command(ProseCommand::EditStyle {
+            style: heading.clone(),
+            edit,
+        });
+    }
+    state.handle_command(ProseCommand::CreateStyleFromSelection {
+        anchor: (root, Pos::<DocChar>::ZERO),
+        focus: (root, Pos::<DocChar>::new(3)),
+        name: ambre_core::Opaque::new("Lead".to_owned()),
+        kind: crate::logic::document::sheet::StyleKind::Character,
+    });
+    let sheet = crate::logic::document::sheet::read_sheet(&state.doc, &state.roots);
+    let made = sheet
+        .iter()
+        .find(|(_, style)| style.name.as_ref().map(|n| n.as_str()) == Some("Lead"));
+    let Some(lead) = made.map(|(id, _)| id.clone()) else {
+        panic!("the scenario could not make a style");
+    };
+    state.handle_command(ProseCommand::DeleteStyle { style: lead });
 }
 
 /// Both sides shown, the first page's own bands on, one band aligned, a
@@ -647,6 +704,7 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
         table_id: table,
         start: crate::logic::tables::tests::pos((0, 0)),
         end: crate::logic::tables::tests::pos((0, 1)),
+        mode: crate::message::MergeMode::All,
     });
     let last = crate::logic::tables::tests::cell_at(state, tree_id(table), 1, 1);
     let cell = crate::logic::outcome::block_id(last);
@@ -659,6 +717,30 @@ fn write_a_table(state: &mut ProseState, root: crate::message::BlockId) {
             color: ambre_core::Rgb::from_bits(0x0000_0000),
         }),
         padding: Some(PrintLength::<Pt>::new(4.0)),
+    });
+    state.handle_command(ProseCommand::DrawTableBorders {
+        table_id: table,
+        start: crate::logic::tables::tests::pos((1, 0)),
+        end: crate::logic::tables::tests::pos((1, 0)),
+        preset: ambre_core::BorderPreset::All,
+        pen: ambre_core::BorderPen {
+            line: ambre_core::BorderLine::Dashed,
+            colour: Some(ambre_core::Rgb::from_bits(0x001f_4e79)),
+        },
+    });
+    state.handle_command(ProseCommand::SetTablePlace {
+        table_id: table,
+        place: crate::message::TablePlace::Centre,
+    });
+    state.handle_command(ProseCommand::RepeatHeaderRows {
+        table_id: table,
+        through: ambre_core::index::Pos::new(0),
+    });
+    state.handle_command(ProseCommand::ResizeTableRows {
+        table_id: table,
+        first: ambre_core::index::Pos::new(1),
+        last: ambre_core::index::Pos::new(1),
+        height: PrintLength::<Pt>::new(24.0),
     });
 }
 
@@ -774,6 +856,39 @@ fn canonical(from: ambre_core::Version<ambre_core::schema::Schema>) -> LoroDoc {
             let _ = doc
                 .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
                 .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 4_i64);
+            doc.commit();
+            doc
+        }
+        // Version 5: a document with no drop cap. The step to 6 rewrites
+        // nothing but the register.
+        5 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 5_i64);
+            doc.commit();
+            doc
+        }
+        // Version 6: a document with no edge pen, no table place and no header
+        // count. The step to 7 rewrites nothing but the register.
+        6 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 6_i64);
+            doc.commit();
+            doc
+        }
+        // Version 7: a document with no deleted style, no next style and no
+        // numbered style. The step to 8 rewrites nothing but the register.
+        7 => {
+            let doc = LoroDoc::new();
+            doc.set_peer_id(1).expect("a fixed peer");
+            let _ = doc
+                .get_map(ambre_core::crdt::FoundationRoot::Meta.as_str())
+                .insert(ambre_core::schema::MetaKey::SchemaVersion.as_str(), 7_i64);
             doc.commit();
             doc
         }

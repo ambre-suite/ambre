@@ -8,7 +8,7 @@ use leptos::prelude::IntoView;
 
 /// What an unnamed document shows. No creatable kind's word, so the
 /// placeholder never reads as the kind (`CHROME-079`).
-const UNTITLED: ambre_commands::TitleWords = ambre_commands::words!("Untitled", "Sans titre");
+const UNTITLED: ambre_commands::TitleWords = ambre_commands::words!("Untitled");
 
 /// The tab of a page with no document open.
 const BRAND: &str = "Ambre";

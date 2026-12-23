@@ -3,12 +3,18 @@ use super::*;
 /// The subtitle counts the words of a text selection (`CHROME-241`).
 #[test]
 fn the_subtitle_counts_the_selected_words() {
-    assert_eq!(PanelKind::Text.subtitle(Some(Count::of(1)), None), "1 word");
     assert_eq!(
-        PanelKind::Text.subtitle(Some(Count::of(4)), None),
+        PanelKind::Text.subtitle(Some(Count::of(1)), None, TableFocus::Outside),
+        "1 word"
+    );
+    assert_eq!(
+        PanelKind::Text.subtitle(Some(Count::of(4)), None, TableFocus::Outside),
         "4 words"
     );
-    assert_eq!(PanelKind::Text.subtitle(None, None), "");
+    assert_eq!(
+        PanelKind::Text.subtitle(None, None, TableFocus::Outside),
+        ""
+    );
 }
 
 /// `PROSE-UI-319`, `PROSE-UI-320`: a caret reads `Caret` over `no
@@ -20,33 +26,50 @@ fn the_head_names_the_caret_and_its_paragraph_or_nothing_in_focus() {
     let second = Some(Pos::<Flow>::from_usize(1));
     assert_eq!(PanelKind::Caret.title(), "Caret");
     assert_eq!(
-        PanelKind::Caret.subtitle(None, second),
+        PanelKind::Caret.subtitle(None, second, TableFocus::Outside),
         "no selection \u{b7} paragraph 2"
     );
-    assert_eq!(PanelKind::Caret.subtitle(None, None), "no selection");
+    assert_eq!(
+        PanelKind::Caret.subtitle(None, None, TableFocus::Outside),
+        "no selection"
+    );
     assert_eq!(PanelKind::Page.title(), "Document");
-    assert_eq!(PanelKind::Page.subtitle(None, None), "nothing in focus");
+    assert_eq!(
+        PanelKind::Page.subtitle(None, None, TableFocus::Outside),
+        "nothing in focus"
+    );
 }
 
 /// `PROSE-UI-309` to `PROSE-UI-313`, `PROSE-UI-291`: the sections of
 /// each kind, in order, and the two that start folded.
 #[test]
 fn each_kind_shows_its_sections_in_the_order_of_the_mockup() {
-    let text = [PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS];
+    let source = crate::ui::format_source::FORMAT_SOURCE;
+    let text = [PARAGRAPH_STYLE, TEXT, PARAGRAPH, ACTIONS, source];
     assert_eq!(PanelKind::Text.sections(), &text);
     assert_eq!(
-        PanelKind::Caret.sections()[..4],
+        PanelKind::Caret.sections()[..5],
         text,
         "a caret shows the text sections"
     );
+    assert!(PanelKind::Text.folds_first(source) && PanelKind::Caret.folds_first(source));
     assert_eq!(PanelKind::Caret.sections().last(), Some(&PAGE_AT_CARET));
     assert!(
         !PanelKind::Text.sections().contains(&PAGE)
             && !PanelKind::Text.sections().contains(&PAGE_AT_CARET),
         "a selection shows no page"
     );
-    assert_eq!(PanelKind::Page.sections(), &[PAGE, DEFAULT_STYLES]);
-    for kind in PanelKind::ALL {
+    // The Styles section follows the default styles.
+    assert_eq!(
+        PanelKind::Page.sections(),
+        &[PAGE, DEFAULT_STYLES, crate::ui::style_list::STYLES]
+    );
+    for kind in [
+        PanelKind::Page,
+        PanelKind::Caret,
+        PanelKind::Text,
+        PanelKind::CaretInCell,
+    ] {
         assert!(kind.folds_first(ACTIONS), "{kind:?}");
         assert!(!kind.folds_first(TEXT), "{kind:?}");
     }
@@ -65,20 +88,35 @@ fn page_setup_shows_the_page_whatever_holds_the_focus() {
     let caret = Some(Pos::<Flow>::from_usize(0));
     for selected in [TextSelected::Empty, TextSelected::Held] {
         assert_eq!(
-            PanelKind::of(selected, caret, PageSetup::Shown),
+            PanelKind::of(selected, caret, PageSetup::Shown, TableFocus::Outside),
             PanelKind::Page
         );
     }
     assert_eq!(
-        PanelKind::of(TextSelected::Empty, caret, PageSetup::Closed),
+        PanelKind::of(
+            TextSelected::Empty,
+            caret,
+            PageSetup::Closed,
+            TableFocus::Outside
+        ),
         PanelKind::Caret
     );
     assert_eq!(
-        PanelKind::of(TextSelected::Held, caret, PageSetup::Closed),
+        PanelKind::of(
+            TextSelected::Held,
+            caret,
+            PageSetup::Closed,
+            TableFocus::Outside
+        ),
         PanelKind::Text
     );
     assert_eq!(
-        PanelKind::of(TextSelected::Empty, None, PageSetup::Closed),
+        PanelKind::of(
+            TextSelected::Empty,
+            None,
+            PageSetup::Closed,
+            TableFocus::Outside
+        ),
         PanelKind::Page
     );
 }
@@ -87,15 +125,22 @@ use crate::logic::document::Orientation;
 #[test]
 fn each_bar_reaches_the_panel_and_holds_no_clipboard() {
     for kind in PanelKind::ALL {
-        assert_eq!(
-            ambre_commands::bar_defects(kind.bar(), commands::COMMANDS, PROPERTIES),
-            vec![],
-            "{kind:?}"
-        );
+        // The properties of a table are declared in their own table.
+        let defects: Vec<_> =
+            ambre_commands::bar_defects(kind.bar(), commands::COMMANDS, PROPERTIES)
+                .into_iter()
+                .filter(|defect| {
+                    !matches!(defect, ambre_commands::ReachDefect::Undeclared(Reach::Property(id))
+                    if crate::ui::panel::TABLE_PROPERTIES.iter().any(|p| p.id == *id))
+                })
+                .collect();
+        assert_eq!(defects, vec![], "{kind:?}");
         for entry in kind.bar() {
             if let Reach::Command(id) = entry {
                 assert!(
-                    TEXT_COMMANDS.contains(id) || ACTION_COMMANDS.contains(id),
+                    TEXT_COMMANDS.contains(id)
+                        || ACTION_COMMANDS.contains(id)
+                        || commands::TABLE_MENU.contains(id),
                     "{id:?} is in a section of the panel"
                 );
             }
@@ -241,7 +286,9 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
         .filter(|c| c.category.as_str() == "format")
     {
         assert!(
-            TEXT_COMMANDS.contains(&command.id) || ACTION_COMMANDS.contains(&command.id),
+            TEXT_COMMANDS.contains(&command.id)
+                || ACTION_COMMANDS.contains(&command.id)
+                || commands::STYLE_COMMANDS.contains(&command.id),
             "{:?} is in the panel",
             command.id
         );
@@ -256,4 +303,108 @@ fn the_clipboard_homes_in_the_menu_and_the_panel_holds_every_formatting_command(
         ])
         .collect();
     assert_eq!(bar, PanelKind::Text.bar());
+}
+
+fn n(value: u32) -> ambre_core::Count<GridCount> {
+    ambre_core::Count::new(value)
+}
+
+/// `PROSE-UI-472`: with the caret in a cell, the panel shows the sections of
+/// a caret, then Cell open. Rows and columns, Table and the page follow, folded.
+#[test]
+fn a_caret_in_a_cell_adds_the_cell_then_the_folded_table_sections() {
+    let caret = Some(Pos::<Flow>::from_usize(0));
+    let kind = PanelKind::of(
+        TextSelected::Empty,
+        caret,
+        PageSetup::Closed,
+        TableFocus::Caret,
+    );
+    assert_eq!(kind, PanelKind::CaretInCell);
+    assert_eq!(
+        kind.sections(),
+        [
+            PARAGRAPH_STYLE,
+            TEXT,
+            PARAGRAPH,
+            ACTIONS,
+            CELL,
+            ROWS_COLS,
+            TABLE,
+            PAGE_AT_CARET
+        ]
+    );
+    let folded: Vec<_> = kind
+        .sections()
+        .iter()
+        .filter(|s| kind.folds_first(**s))
+        .copied()
+        .collect();
+    assert_eq!(folded, [ACTIONS, ROWS_COLS, TABLE, PAGE_AT_CARET]);
+}
+
+/// `PROSE-UI-473`: over a selection of cells, Cell and Rows and columns
+/// open, then Table, Text and Paragraph folded.
+#[test]
+fn a_selection_of_cells_opens_cell_and_rows_and_columns() {
+    let focus = TableFocus::Cells {
+        cells: n(4),
+        rows: n(2),
+        cols: n(2),
+    };
+    let kind = PanelKind::of(TextSelected::Held, None, PageSetup::Closed, focus);
+    assert_eq!(kind, PanelKind::Cells);
+    assert_eq!(kind.sections(), [CELL, ROWS_COLS, TABLE, TEXT, PARAGRAPH]);
+    let open: Vec<_> = kind
+        .sections()
+        .iter()
+        .filter(|s| !kind.folds_first(**s))
+        .copied()
+        .collect();
+    assert_eq!(open, [CELL, ROWS_COLS]);
+}
+
+/// `PROSE-UI-474`: over a selected table, Table and Cell open, then Rows
+/// and columns, Text and Paragraph folded.
+#[test]
+fn a_selected_table_opens_table_and_cell() {
+    let focus = TableFocus::Table {
+        rows: n(4),
+        cols: n(3),
+    };
+    let kind = PanelKind::of(TextSelected::Empty, None, PageSetup::Closed, focus);
+    assert_eq!(kind, PanelKind::Table);
+    assert_eq!(kind.sections(), [TABLE, CELL, ROWS_COLS, TEXT, PARAGRAPH]);
+    let open: Vec<_> = kind
+        .sections()
+        .iter()
+        .filter(|s| !kind.folds_first(**s))
+        .copied()
+        .collect();
+    assert_eq!(open, [TABLE, CELL]);
+}
+
+/// `PROSE-UI-475`: the head reads `Cells` over the count of the selection,
+/// and `Table` over its rows and columns.
+#[test]
+fn the_head_names_the_cells_or_the_table_and_counts_them() {
+    let cells = TableFocus::Cells {
+        cells: n(4),
+        rows: n(2),
+        cols: n(2),
+    };
+    assert_eq!(PanelKind::Cells.title(), "Cells");
+    assert_eq!(
+        PanelKind::Cells.subtitle(None, None, cells),
+        "4 cells \u{b7} 2 rows, 2 columns"
+    );
+    let table = TableFocus::Table {
+        rows: n(4),
+        cols: n(1),
+    };
+    assert_eq!(PanelKind::Table.title(), "Table");
+    assert_eq!(
+        PanelKind::Table.subtitle(None, None, table),
+        "4 rows, 1 column"
+    );
 }

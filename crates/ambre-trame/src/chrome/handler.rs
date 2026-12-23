@@ -17,9 +17,10 @@ use ambre_core::{Css, Point, Px, View};
 use leptos::prelude::*;
 
 use super::commands::{
-    ADD_SHEET, BOLD, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
-    IMPORT_XLSX, INSERT_FUNCTION, ITALIC, PALETTE, PASTE, PASTE_PLAIN, REPLACE, SAVE_SEALED_FILE,
-    SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, ZOOM_TO_SELECTION, command_to_app,
+    ADD_SHEET, BOLD, COMMENT, COPY, CUT, FILTER_COLUMN, FIND, GROUPING, IMPORT, IMPORT_CSV,
+    IMPORT_ODS, IMPORT_XLSX, INSERT_FUNCTION, ITALIC, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN,
+    REPLACE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI,
+    ZOOM_TO_SELECTION, command_to_app,
 };
 use super::find_replace::{FindMode, FindReplaceState};
 use super::popovers::FilterPopoverState;
@@ -46,6 +47,9 @@ pub struct TrameHandler {
     /// The sheet tabs, in strip order. Add a sheet names the new sheet after
     /// their count, as the `+` of the strip does (`CHROME-457`).
     pub sheets: RwSignal<Vec<crate::message::SheetTab>>,
+    /// The data sections the cell menu opens, and the filter views the
+    /// palette saves and leaves (`TRAME-UI-234`).
+    pub data: super::data_panel::DataSignals,
 }
 
 impl TrameHandler {
@@ -61,6 +65,17 @@ impl TrameHandler {
         }));
         self.filter_values.set(Vec::new());
         TrameCommand::RequestActiveColumnValues
+    }
+
+    /// Ask the values of the active list cell, whose dropdown opens at `at`
+    /// on the canvas when they come (`TRAME-UI-247`). The arrow of the cell
+    /// and Alt+Down both come here.
+    pub fn open_cell_list(&self, at: Point<Px<View>>) -> TrameCommand {
+        let at = client_anchor(Some(at));
+        self.data
+            .list
+            .try_update(|list| list.ask(at))
+            .unwrap_or(TrameCommand::RequestCellList)
     }
 
     /// Open find and replace in `mode`, the panel that emits the search itself.
@@ -111,9 +126,42 @@ impl CommandHandler for TrameHandler {
                 self.open_find(FindMode::Replace);
                 return Vec::new();
             }
+            // The panel shows the comments of the active cell, and its field
+            // takes the focus (`TRAME-UI-225`).
+            COMMENT => {
+                self.data.open(COMMENT);
+                super::comments::focus_new_comment();
+                return Vec::new();
+            }
+            // Each opens its section in the panel, empty when the selection
+            // holds no rule (`TRAME-UI-234`).
+            crate::ui::commands::DATA_VALIDATION | crate::ui::commands::COND_FORMAT => {
+                self.data.open(id);
+                return Vec::new();
+            }
+            // The palette saves what the sheet shows under the next free
+            // name, and leaves the view open (`TRAME-UI-238`).
+            crate::ui::commands::FILTER_VIEW_SAVE => {
+                let command = self
+                    .data
+                    .views
+                    .with_untracked(|v| v.save(&crate::ui::data_forms::next_view_name(&v.views)));
+                match command {
+                    Some(command) => ShellAction::Send(command),
+                    None => return Vec::new(),
+                }
+            }
+            crate::ui::commands::FILTER_VIEW_LEAVE => {
+                match self.data.views.with_untracked(|v| v.sheet_id.clone()) {
+                    Some(sheet_id) => ShellAction::Send(TrameCommand::LeaveFilterView { sheet_id }),
+                    None => return Vec::new(),
+                }
+            }
             // The grid opens the editor on the active cell, seeded with the
             // sign a formula starts with (`CHROME-181`).
-            ZOOM_TO_SELECTION | INSERT_FUNCTION => {
+            // The view knows the link of the active cell, and hands it to the
+            // host opener (`TRAME-UI-228`).
+            ZOOM_TO_SELECTION | INSERT_FUNCTION | OPEN_LINK => {
                 self.view_cmd.set(Some(id));
                 return Vec::new();
             }
@@ -141,10 +189,7 @@ impl CommandHandler for TrameHandler {
             // (`CHROME-298`, `CHROME-299`).
             IMPORT => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Spreadsheet,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the file",
-                    "Impossible de lire le fichier"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the file"),
                 read: Box::new(|data| {
                     let sniffed = ambre_client_core::interop::sniff(&data);
                     TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(
@@ -156,10 +201,7 @@ impl CommandHandler for TrameHandler {
             // (`trame-import-export`).
             IMPORT_CSV => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Csv,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the CSV file",
-                    "Impossible de lire le fichier CSV"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the CSV file"),
                 read: Box::new(|data| {
                     TrameCommand::import_csv(crate::message::CsvImport {
                         data,
@@ -175,10 +217,7 @@ impl CommandHandler for TrameHandler {
             // the client (`trame-import-export`).
             IMPORT_XLSX => ShellAction::PickFile(FilePick {
                 accept: FileAccept::Excel,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the Excel file",
-                    "Impossible de lire le fichier Excel"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the Excel file"),
                 read: Box::new(|data| {
                     TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(
                         crate::message::TrameImport::Xlsx(crate::message::WorkbookImport { data }),
@@ -189,10 +228,7 @@ impl CommandHandler for TrameHandler {
             // (`TRAME-IO-029`).
             IMPORT_ODS => ShellAction::PickFile(FilePick {
                 accept: FileAccept::OpenDocumentSpreadsheet,
-                unreadable: ambre_commands::tr!(
-                    "Could not read the OpenDocument spreadsheet",
-                    "Impossible de lire le classeur OpenDocument"
-                ),
+                unreadable: ambre_commands::tr!("Could not read the OpenDocument spreadsheet"),
                 read: Box::new(|data| {
                     TrameCommand::Interop(ambre_bus::interop::InteropRequest::Import(
                         crate::message::TrameImport::Ods(crate::message::WorkbookImport { data }),

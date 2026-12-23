@@ -72,13 +72,13 @@ pub fn exact_hit(elem: &DisplayElement, world_pt: Point, pick: Px<Board>) -> boo
 /// it: this is what makes a title clickable. Screen space, because that is
 /// where the band is drawn.
 pub fn frame_title_at(
-    nodes: &[DisplayNode],
+    vp: &crate::message::DisplayViewport,
     screen_pt: Point,
     cam: &ViewportTransform,
 ) -> Option<Id<Element>> {
     // Reverse paint order: the band drawn last is the one on top, so it takes
     // the press where two overlap.
-    super::render::frame_bands(nodes, cam)
+    super::render::frame_bands(vp, cam)
         .filter(|(_, band, _)| band.contains(screen_pt))
         .last()
         .map(|(e, _, _)| e.id.clone())

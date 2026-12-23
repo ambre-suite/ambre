@@ -14,7 +14,8 @@
   --accent:#b4530b; --accent-ink:#ffffff; --accent-soft:#f6e3d1; --sel:#b4530b22;
   --ok:#2f8f5b; --danger:#c23a2b;
   --role-file:#2f6fd6; --role-me:#8a4fd1; --role-view:#138a86; --role-doc:#b4530b; --role-near:#c23a78; --role-modes:#3f8a2f; --role-cat:#5b6472; --role-ctx:#8f6a00;
-  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617;
+  --shadow:0 1px 2px #1f1b1614, 0 6px 20px #1f1b1617; --sheet-border:#d6d0c4;
+  --cf-red-bg:#fde2df; --cf-red-fg:#9c1c12; --cf-yel-bg:#fff3a8; --cf-yel-fg:#7a5d00; --cf-grn-bg:#dff0e3; --cf-grn-fg:#1f6b35; --cf-redtext:#b42318;
   --font-ui:system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-content:"Noto Sans", system-ui, sans-serif;
   --font-page:"Noto Serif", Georgia, serif;
@@ -26,7 +27,8 @@
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
-  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
+  --cf-red-bg:#4d211d; --cf-red-fg:#ffb4a8; --cf-yel-bg:#463a0c; --cf-yel-fg:#f3d66b; --cf-grn-bg:#1c3d28; --cf-grn-fg:#94dbab; --cf-redtext:#ff8a7a;
 }}
 :root[data-theme="dark"]{
   --bg:#13110e; --surface:#1d1a16; --sunken:#171511; --line:#312c25; --line-strong:#453e35;
@@ -34,7 +36,8 @@
   --accent:#ec8a3c; --accent-ink:#1d1206; --accent-soft:#3a2614; --sel:#ec8a3c2e;
   --ok:#4fbf83; --danger:#ef6a5a;
   --role-file:#6ea0f0; --role-me:#b48af0; --role-view:#3fc2bd; --role-doc:#ec8a3c; --role-near:#ec6aa6; --role-modes:#7cc46a; --role-cat:#9aa3b2; --role-ctx:#d9b040;
-  --shadow:0 1px 2px #0006, 0 8px 24px #0008; color-scheme:dark;
+  --shadow:0 1px 2px #0006, 0 8px 24px #0008; --sheet-border:#5a5348; color-scheme:dark;
+  --cf-red-bg:#4d211d; --cf-red-fg:#ffb4a8; --cf-yel-bg:#463a0c; --cf-yel-fg:#f3d66b; --cf-grn-bg:#1c3d28; --cf-grn-fg:#94dbab; --cf-redtext:#ff8a7a;
 }
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:14px;line-height:1.45;
@@ -203,6 +206,51 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .lpop .other input{width:44px;text-align:center;font-size:16px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .lpop .none{display:block;width:100%;margin-top:8px;padding:6px;border-top:1px solid var(--line);text-align:left;font-size:13px;border-radius:0 0 6px 6px}
 .lpop .none:hover{background:var(--sunken)}
+/* the styles of Prose (features/ambre-spec-prose-style-management.md): the style list with a preview, the
+   new-style row, the edit view of one style, the Styles section of the document and the format source */
+.stypop{left:0;right:0;width:auto;max-height:380px;overflow:auto;padding:6px}
+:root[data-theme="dark"] .sty .pv{filter:brightness(1.8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sty .pv{filter:brightness(1.8)}}
+.stypop h6,.sted h6{margin:8px 4px 4px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sty{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:4px 8px;border-radius:6px;text-align:left;color:var(--ink)}
+.sty:hover{background:var(--sunken)}
+.sty.cur{background:var(--accent-soft)}
+.sty .pv{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.sty .k{font-size:10.5px;color:var(--faint);white-space:nowrap}
+.sty .k.ed{color:var(--accent)}
+.styrow{display:flex;align-items:center;gap:6px;margin-top:4px;position:relative}
+.styrow .sty{flex:1;min-width:0}
+.styrow .icobtn{flex:none}
+.styrow input,.newsty input{flex:1;min-width:0;font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--accent);border-radius:6px;padding:4px 8px;outline:none}
+.newsty{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--sunken);display:grid;gap:8px;font-size:13px}
+.newsty .lbl{display:flex;align-items:center;gap:8px}
+.newsty .btns{display:flex;gap:6px;justify-content:flex-end}
+.btnp{padding:4px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:13px}
+.btns2{padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:13px}
+.segt{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.segt button{padding:3px 9px;font-size:12px;color:var(--muted)}
+.segt button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.stback{display:flex;align-items:center;gap:4px;padding:10px 14px 0;font-size:12.5px;color:var(--muted)}
+.stback .i{transform:rotate(90deg);width:14px;height:14px}
+.stback:hover{color:var(--ink)}
+/* a field the style sets reads in the ink with a reset; a field it inherits reads faint, with the style that gives it */
+.sf{display:flex;align-items:center;gap:4px;min-width:0}
+.sf .field{flex:1;min-width:0}
+.sf.inh .field{color:var(--faint);background:transparent;border-style:dashed}
+.sf .from{font-size:11px;color:var(--faint);white-space:nowrap}
+.sf .rst{width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:var(--muted);flex:none}
+.sf .rst:hover{background:var(--sunken);color:var(--ink)}
+.sf .rst .i{width:14px;height:14px}
+.sf .rst.ghost{visibility:hidden}
+.src{display:grid;grid-template-columns:78px 1fr auto;gap:2px 8px;align-items:center;font-size:12.5px}
+.src>span:nth-child(3n+1){color:var(--muted)}
+.src .lvl{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src .lvl b{font-weight:600;color:var(--ink)}
+.src .lvl.direct b{color:var(--accent)}
+.src .rst{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--muted)}
+.src .rst:hover{background:var(--sunken);color:var(--ink)}
+.src .rst .i{width:13px;height:13px}
+.src .v{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cpop h6{margin:10px 2px 5px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .cgrid{display:grid;grid-template-columns:repeat(10,18px);gap:5px 4px;padding:0 2px}
 .cgrid.tones{gap:0 4px}
@@ -285,30 +333,73 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 /* ---------- app canvases ---------- */
 /* Prose */
 .prose-scroll{position:absolute;inset:0;overflow:hidden;display:flex;justify-content:center;padding-top:28px}
-.page{width:794px;height:1123px;background:#fffdf9;color:#000;box-shadow:0 1px 3px #0002,0 10px 30px #0001;padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.5;transform-origin:top center;flex:none;position:relative}
+/* the bare number of the page in view, outside the document, at the bottom right of the canvas; a screen reader hears "Page 1 of 2"; gone when the page breaks are hidden (PROSE-UI-428) */
+.pagelabel{position:absolute;right:20px;bottom:6px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none}
+.page{width:794px;height:1123px;background:#fffdf9;color:#000;outline:1px solid var(--sheet-border);padding:2.5cm;font-family:var(--font-page);font-size:11pt;line-height:1.5;transform-origin:top center;flex:none;position:relative}
 :root[data-theme="dark"] .page{background:#fbf8f2}
+/* formatting marks (PROSE-UI-430..457): drawn over the text in the muted ink of the light theme in
+   both themes, since the paper is the same; each mark takes no room, so no line moves; aria-hidden */
+.page .fm-sp,.page .fm-nb{position:relative}
+.page .fm-pil,.page .fm-br{display:inline-block;width:0;overflow:visible}
+.page .tb{display:inline-block;width:1.25cm;position:relative}
+.page .fm-empty{min-height:1.5em}
+.page .fm-break{height:1.5em;margin:0 0 9pt;position:relative;background:inherit}
+.page.marks .fm-sp::after,.page.marks .fm-nb::after{position:absolute;left:50%;transform:translateX(-50%);color:#6f675c}
+.page.marks .fm-sp::after{content:"\00B7" / ""}
+.page.marks .fm-nb::after{content:"\00B0" / ""}
+.page.marks .fm-pil::after{content:"\00B6" / "";color:#6f675c}
+.page.marks .fm-br::after{content:"\21B5" / "";color:#6f675c}
+.page.marks .tb::after{content:"\2192" / "";position:absolute;top:0;left:0;right:0;text-align:center;color:#6f675c}
+.page.marks .fm-break::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dotted #6f675c}
+.page.marks .fm-break::after{content:"Page break" / "";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0 6px;background:inherit;font:11px var(--font-ui);color:#6f675c}
 .page h2{font-family:var(--font-content);font-size:21px;margin:0 0 14px;letter-spacing:-.01em;color:#1f1b16}
 .page p{margin:0 0 9pt}
+/* A drop cap: the letter spans three lines, its top on the cap height of the first (PROSE-FEAT-386) */
+.page .dropcap{float:left;font-size:4.1em;line-height:.78;margin:.07em .06em 0 0;color:#1f1b16}
 .margins{position:absolute;inset:44px 46px;border:1px dashed #b4530b55;pointer-events:none}
 /* The ruler band (features/ambre-spec-prose-ruler.md): a row on the canvas's top edge, as wide as the
-   canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded and
-   taking no gesture (PROSE-UI-377). A figure each centimetre, a tick each half, zero on the left
+   canvas, so the page starts below it (PROSE-UI-379). Its paper is the sheet: the margins shaded, and
+   their edges drag the page margins (PROSE-UI-377, PROSE-UI-460). A figure each centimetre, a tick each half, zero on the left
    margin (PROSE-UI-376). Keys: a surface face with a pale accent edge, pointed at their value; the
    first-line and hanging keys meet tip to tip, and the left block carries both (PROSE-UI-385). A stop
    is a bare accent glyph anchored on its upright stroke, a halo under the pointer (PROSE-UI-380). */
 .ruler{position:absolute;top:0;left:0;right:0;height:42px;background:var(--sunken);border-bottom:1px solid var(--line);z-index:3;user-select:none;
-  --key-face:var(--surface);--key-edge:color-mix(in srgb,var(--accent) 40%,var(--surface));--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
+  --key-face:var(--surface);--key-edge:color-mix(in srgb,var(--accent) 40%,var(--surface));--key-hover:color-mix(in srgb,var(--accent) 35%,var(--surface));--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
 .ruler .rpage{position:absolute;top:5px;bottom:5px;border:1px solid var(--line-strong);border-radius:6px;cursor:copy;
   background:linear-gradient(to right,var(--ruler-margin) 0 var(--ml),var(--surface) var(--ml) calc(100% - var(--mr)),var(--ruler-margin) calc(100% - var(--mr)) 100%)}
 .ruler .tick{position:absolute;top:50%;width:1px;height:6px;transform:translate(-50%,-50%);background:var(--faint);pointer-events:none}
 .ruler .num{position:absolute;top:50%;transform:translate(-50%,-50%);font:500 9.5px/1 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
-.ruler .mk{position:absolute;transform:translateX(-50%);cursor:grab;z-index:2;line-height:0}
-.ruler .mk::before{content:"";position:absolute;inset:-4px -5px}
+.ruler .mk{position:absolute;transform:translateX(-50%);cursor:default;z-index:2;line-height:0;pointer-events:none}
+.ruler .mk::before{content:"";position:absolute;inset:0 -3px;pointer-events:auto}
+.ruler .mk.first::before{inset:0 -3px 1px}.ruler .mk.hang::before{inset:1px -3px 0}
 .ruler .key{display:block;overflow:visible;filter:drop-shadow(0 1px 0 var(--key-edge))}
 .ruler .key path{fill:var(--key-face);stroke:var(--key-edge);stroke-width:1;stroke-linejoin:round;transition:fill .12s,stroke .12s}
 .ruler .key .g{fill:none;stroke:color-mix(in srgb,var(--accent) 55%,var(--muted));stroke-linecap:round}
-.ruler .mk:hover .key path,.ruler .mk.drag .key path,.ruler .rpage:has(.mk.left:hover) :is(.mk.hang,.mk.first) .key path{fill:var(--accent-soft);stroke:var(--accent)}
-.ruler .mk:hover .key .g,.ruler .mk.drag .key .g{stroke:var(--accent)}
+/* The pointer stays the arrow over a key, its tip on the value; the key lights instead (PROSE-UI-453),
+   and takes the accent in a drag. A key's hit area widens sideways alone (PROSE-UI-454). */
+.ruler .mk:hover .key path,.ruler .rpage:has(.mk.left:hover) :is(.mk.hang,.mk.first) .key path{fill:var(--key-hover);stroke:var(--accent)}
+.ruler .mk.drag .key path,.ruler .rpage:has(.mk.left.drag) :is(.mk.hang,.mk.first) .key path{fill:var(--accent);stroke:var(--accent)}
+.ruler .mk:hover .key .g{stroke:var(--accent)}.ruler .mk.drag .key .g{stroke:var(--accent-ink)}
+/* The edge of a margin, where the shade meets the paper: a strip of 8 px under a two-headed arrow, lit
+   in the accent; a key over it wins the press, and the strip runs into the band above and below the
+   keys (PROSE-UI-455, PROSE-UI-456). */
+.redge{position:absolute;z-index:1}
+.redge.x{top:-6px;bottom:-6px;width:8px;transform:translateX(-50%);cursor:ew-resize}
+.redge.y{left:-5px;right:-5px;height:8px;transform:translateY(-50%);cursor:ns-resize}
+.redge::after{content:"";position:absolute;background:var(--accent);opacity:0;transition:opacity .12s}
+.redge.x::after{top:6px;bottom:6px;left:3px;width:2px}.redge.y::after{left:5px;right:5px;top:3px;height:2px}
+.redge:hover::after,.redge.drag::after{opacity:1}
+/* The vertical ruler (PROSE-UI-457): a band of 24 px at the left of the canvas, the sheet in view, its
+   top and bottom margins shaded, zero on the top margin. */
+.vruler{position:absolute;top:42px;left:0;bottom:0;width:24px;background:var(--sunken);border-right:1px solid var(--line);z-index:3;user-select:none;
+  clip-path:inset(0 -100vw 0 0);--ruler-margin:color-mix(in srgb,var(--line-strong) 55%,var(--surface))}
+.vruler .rpage{position:absolute;left:3px;right:3px;border:1px solid var(--line-strong);border-radius:6px;
+  background:linear-gradient(to bottom,var(--ruler-margin) 0 var(--mt),var(--surface) var(--mt) calc(100% - var(--mb)),var(--ruler-margin) calc(100% - var(--mb)) 100%)}
+.vruler .tick{position:absolute;left:50%;width:6px;height:1px;transform:translate(-50%,-50%);background:var(--faint);pointer-events:none}
+.vruler .num{position:absolute;left:50%;transform:translate(-50%,-50%);font:500 9.5px/1 var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
+.vruler .guide{position:absolute;left:calc(100% + 3px);width:100vw;height:0;border-top:1px dashed var(--accent);pointer-events:none;display:none}
+.vruler .vbadge{position:absolute;left:calc(100% + 6px);transform:translateY(-50%);background:var(--accent);color:var(--accent-ink);font:600 11.5px/1 var(--font-ui);padding:4px 6px;border-radius:5px;white-space:nowrap;pointer-events:none;display:none;font-variant-numeric:tabular-nums}
+.vruler.dragging .guide,.vruler.dragging .vbadge{display:block}
 .ruler .mk.first{top:-1px}.ruler .mk.hang{bottom:8px}.ruler .mk.hang .key{filter:none}.ruler .mk.left,.ruler .mk.right{bottom:0}
 .ruler .mk.tab{bottom:1px}
 .ruler .mk.tab.l{transform:translateX(-1px)}.ruler .mk.tab.r{transform:translateX(-8px)}
@@ -328,6 +419,20 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .hit.on{background:#b4530b2e;box-shadow:0 0 0 1px #b4530b40}
 .sugg{color:#2f6fd6;text-decoration:underline;text-decoration-color:#2f6fd680;text-underline-offset:3px}
 .sugg.on{background:#2f6fd61a;box-shadow:0 0 0 1px #2f6fd640;border-radius:2px}
+/* a misspelled word: the wavy underline of the spell check (PROSE-UI-247); a right click opens the page menu on its spelling group */
+.miss{text-decoration:underline wavy #d33;text-decoration-skip-ink:none;text-underline-offset:3px;cursor:context-menu}
+.pop .it.strong{font-weight:600}
+/* Settings: the personal dictionary closes the dialog, one row per word and its remove (SETTINGS-073) */
+.setdlg{width:420px;max-width:92%;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:18px 20px}
+.setdlg h2{margin:0 0 12px;font-size:17px}
+.setdlg h3{margin:16px 0 8px;font-size:13px;font-weight:600}
+.setdlg ul{list-style:none;margin:0;padding:0;max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.setdlg li{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 4px 10px;font-size:14px}
+.setdlg li+li{border-top:1px solid var(--line)}
+.setdlg li button{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px;border-radius:6px;display:flex}
+.setdlg li button:hover{background:var(--sunken);color:var(--ink)}
+.setdlg .empty{font-size:12.5px;color:var(--muted);margin:0}
+.setdlg .acts{display:flex;justify-content:flex-end;margin-top:16px}
 .caret{display:inline-block;width:2px;height:1.15em;background:var(--accent);vertical-align:-2px;margin-left:1px}
 
 /* Trame */
@@ -341,6 +446,47 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .selbox{position:absolute;border:2px solid var(--accent);background:var(--sel);z-index:3;cursor:cell}
 .selbox::after{content:"";position:absolute;right:-4px;bottom:-4px;width:7px;height:7px;background:var(--accent);border:1px solid var(--surface)}
 .cellcur{position:absolute;border:2px solid var(--accent);z-index:3}
+/* data tools: a conditional format, the list of a validated cell, the badge of a personal filter view */
+.sheet td.cf{background:var(--cf-red-bg);color:var(--cf-red-fg)}
+.sheet td.cf2{color:var(--cf-redtext);font-weight:600}
+/* the five presets, one per row of C:E, in the state that draws them */
+.sheet td.cfp0{background:var(--cf-red-bg);color:var(--cf-red-fg)}.sheet td.cfp1{background:var(--cf-yel-bg);color:var(--cf-yel-fg)}.sheet td.cfp2{background:var(--cf-grn-bg);color:var(--cf-grn-fg)}.sheet td.cfp3{color:var(--cf-redtext)}.sheet td.cfp4{font-weight:700}
+.sheet th.gap{box-shadow:inset 0 2px 0 var(--muted)}
+.sheet th.fv{color:var(--ink);font-weight:600}
+.vdrop{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:4px;display:grid;place-items:center;background:var(--sunken);color:var(--muted)}
+.vlist{position:absolute;z-index:6;min-width:180px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px;font-family:var(--font-ui,inherit);font-size:13px}
+.vlist .it{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:6px;text-align:left}
+.vlist .it.on{background:var(--accent-soft);color:var(--accent)}
+.vlist .src{border-top:1px solid var(--line);margin-top:4px;padding:6px 8px 2px;color:var(--faint);font-size:11.5px}
+.rulecard{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);margin-bottom:6px;font-size:12.5px}
+.rulecard.on{border-color:var(--accent)}
+.rulecard .pv{width:28px;height:20px;border-radius:4px;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.rulecard .what{flex:1;min-width:0}
+.rulecard .what small{display:block;color:var(--faint);font-size:11.5px}
+.info{display:inline-grid;place-items:center;width:14px;height:14px;font-size:12px;color:var(--faint);cursor:help;vertical-align:-1px}
+.lrow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:13px;cursor:default}
+.lrow:hover,.lrow:focus-within{background:var(--sunken)}
+.lrow.on{color:var(--accent)}
+.lrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .pv{width:26px;height:18px;border-radius:4px;display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.lrow .ops{display:flex;gap:2px;visibility:hidden}
+.lrow:hover .ops,.lrow:focus-within .ops,.phone-frame .lrow .ops{visibility:visible}
+@media (hover:none){.lrow .ops{visibility:visible}}
+.subh{margin:12px 0 4px;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.addrow{display:flex;flex-wrap:wrap;gap:4px 12px;padding:10px 16px;border-top:1px solid var(--line);font-size:12.5px}
+.addrow button{color:var(--muted)}
+.addrow button:hover{color:var(--accent)}
+details.adv{margin-top:10px}
+details.adv summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+/* an open view tints the headers a warm grey, a neutral token, so the active cell's headers stay the only orange; no outline */
+.sheet.inview th:not(.hd-on){background:var(--line)}
+.fvbar{position:absolute;top:0;left:0;right:0;height:28px;z-index:5;display:flex;align-items:center;gap:6px;padding:0 6px 0 10px;background:var(--accent-soft);color:var(--accent);font-family:var(--font-ui,inherit);font-size:12.5px;border-bottom:1px solid var(--accent)}
+.fvbar .nm{font-weight:600;display:flex;align-items:center;gap:6px}
+.fvbar button{width:22px;height:22px;display:grid;place-items:center;border-radius:6px;color:var(--accent)}
+.fvbar button:hover{background:var(--surface)}
+.fvbar .x{margin-left:auto}
+.fvbar .lv{width:auto;padding:0 10px;font-weight:600;border:1px solid var(--accent)}
+select.field{appearance:auto;width:100%;font:inherit}
 
 /* Toile */
 .board{position:absolute;inset:0;background-color:var(--sunken);background-image:radial-gradient(var(--line-strong) 1px,transparent 1.2px);background-size:20px 20px}
@@ -445,6 +591,172 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
 .tip-l2{margin-top:4px;font-weight:400;font-size:12px;color:color-mix(in srgb,var(--bg) 72%,var(--ink))}
 @keyframes tipin{from{opacity:0;transform:translateY(var(--tip-dy,2px))}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.tip{animation:none}}
+/* Prose tables (features/ambre-spec-prose-table-configuration.md) */
+.ptable-wrap{position:relative;margin:4pt 0 12pt}
+.ptable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt;line-height:1.35}
+.ptable td{border:1px solid #8a8174;padding:4px 7px;height:30px;box-sizing:border-box;vertical-align:top;cursor:cell;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptable tr.th td{font-weight:600;background:#f3ede3}
+.ptable td.on{background:#b4530b2e;box-shadow:inset 0 0 0 1px #b4530b66}
+.thandle{position:absolute;left:-24px;top:4px;width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--muted)}
+.thandle svg.i{width:13px;height:13px}
+.tbar{position:absolute;height:1px}
+.tpick{left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);min-width:0;padding:10px}
+.tp-grid{display:grid;grid-template-columns:repeat(10,18px);gap:3px}
+.tp-grid span{width:18px;height:18px;border:1px solid var(--line);border-radius:3px;background:var(--sunken);cursor:pointer}
+.tp-grid span.on{background:var(--accent-soft);border-color:var(--accent)}
+.tp-size{text-align:center;font-size:12.5px;color:var(--ink);margin-top:6px;font-variant-numeric:tabular-nums}
+.tpick hr{border:none;border-top:1px solid var(--line);margin:8px 0}
+.tp-steps{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.tpick .hint{white-space:normal;width:226px}
+.tp-steps .mini{white-space:nowrap}
+.shared-note{display:flex;gap:6px;align-items:flex-start}
+.shared-note svg.i{width:13px;height:13px;margin-top:1px}
+/* Presenting a board (Toile): the Present split of the header, then the study below the rules. */
+.prsplit{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface)}
+.prsplit button{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.prsplit .prgo{padding:5px 10px;font-weight:600;border-radius:7px 0 0 7px}
+.prsplit .prchev{padding:5px 6px;border-left:1px solid var(--line);color:var(--muted);border-radius:0 7px 7px 0}
+.prsplit button:hover{background:var(--sunken)}
+.pr-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:30;min-width:320px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.pr-pop .it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left;font-size:13px;color:var(--ink)}
+.pr-pop .it:hover{background:var(--sunken)}
+.pr-pop .it svg{flex:none}
+.pr-pop .it .kbd{margin-left:auto;color:var(--faint);font-size:12px}
+.pr-pop hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+.pr{display:grid;gap:18px}
+.pr .lead{color:var(--muted);font-size:13px;max-width:980px;margin:0 0 12px}
+.pr .controls{margin-bottom:12px}
+.pr-hint{font-size:12.5px;color:var(--muted);margin:10px 0 0;max-width:980px}
+.pr-hint .kbd,.pr-cols .kbd{font-family:var(--font-mono);font-size:11.5px;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--sunken);color:var(--ink)}
+.pr-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:1100px){.pr-cols{grid-template-columns:minmax(0,1fr)}}
+.pr-cols ol{margin:0;padding-left:20px}.pr-cols ol li{margin:8px 0}
+.pr-cols .rec{color:var(--ok);font-weight:600}
+.pr-stage{overflow-x:auto;border-radius:12px}
+/* the audience screen: a neutral letterbox, the slide fitted inside, nothing else */
+.pr-screen{position:relative;min-width:960px;height:560px;border-radius:12px;background:#0b0a09;overflow:hidden;display:grid;place-items:center;container-type:size;outline:none}
+.pr-screen:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+.pr-screen.idle{cursor:none}
+.pr-screen.white{background:#fff}
+.pr-fit{width:min(100cqw,calc(100cqh*16/9));aspect-ratio:16/9;position:relative}
+.pr-slide{position:absolute;inset:0;container-type:inline-size;background:#fbf9f5;color:#1f1b16;font-family:var(--font-content);overflow:hidden}
+.pr-slide.thumb{position:relative;inset:auto;width:100%;aspect-ratio:16/9;border-radius:4px}
+.pr-slide .t{position:absolute;left:6cqw;top:5cqw;font-size:4.2cqw;font-weight:700;letter-spacing:-.01em}
+.pr-slide .k{position:absolute;left:6cqw;top:10.6cqw;font-size:1.7cqw;color:#6f675c}
+.pr-slide .bar{position:absolute;left:6cqw;top:20cqw;width:9cqw;height:.7cqw;background:#b4530b;border-radius:1cqw}
+.pr-slide .big{position:absolute;left:6cqw;top:23cqw;font-size:6.4cqw;font-weight:700;line-height:1.05;letter-spacing:-.02em;max-width:80cqw}
+.pr-slide .sub{position:absolute;left:6cqw;top:40cqw;font-size:2.2cqw;color:#6f675c}
+.pr-slide .note{position:absolute;width:17cqw;height:15cqw;padding:1.4cqw;font-size:1.7cqw;line-height:1.3;box-shadow:0 .3cqw .8cqw #0002;border-radius:.4cqw}
+.pr-slide .box{position:absolute;top:24cqw;width:21cqw;height:11cqw;border:.3cqw solid #b4530b;border-radius:1.4cqw;display:grid;place-items:center;font-size:1.9cqw;font-weight:600;background:#fff}
+.pr-slide .arr{position:absolute;top:29.2cqw;height:.3cqw;width:6cqw;background:#b4530b}
+.pr-slide .arr::after{content:"";position:absolute;right:-.3cqw;top:-.9cqw;border:1cqw solid transparent;border-left:1.4cqw solid #b4530b;border-right:0}
+.pr-slide .card{position:absolute;top:19cqw;width:26cqw;height:24cqw;padding:2cqw;border-radius:1.4cqw;background:#fff;border:.2cqw solid #e3ddd3}
+.pr-slide .card b{display:block;font-size:5.4cqw;color:#b4530b;letter-spacing:-.02em}
+.pr-slide .card span{font-size:1.8cqw;color:#4a443c}
+.pr-slide ul{position:absolute;left:6cqw;top:17cqw;margin:0;padding:0;list-style:none;font-size:2.4cqw;line-height:1.9}
+.pr-slide li::before{content:"";display:inline-block;width:1.6cqw;height:1.6cqw;border:.25cqw solid #b4530b;border-radius:.4cqw;margin-right:1.6cqw;vertical-align:-.2cqw}
+.pr-slide li.done::before{background:#b4530b}
+@keyframes pr-in-f{from{opacity:0;transform:translateX(1.5%)}to{opacity:1;transform:none}}
+@keyframes pr-in-b{from{opacity:0;transform:translateX(-1.5%)}to{opacity:1;transform:none}}
+.pr-slide.in-f{animation:pr-in-f .38s cubic-bezier(.65,0,.35,1)}
+.pr-slide.in-b{animation:pr-in-b .38s cubic-bezier(.65,0,.35,1)}
+.pr-rm .pr-slide.in-f,.pr-rm .pr-slide.in-b{animation:none}
+@media (prefers-reduced-motion: reduce){.pr-slide.in-f,.pr-slide.in-b{animation:none}}
+/* the control bar: shown on a pointer move in the lower part of the screen, gone 2 s later */
+.pr-ctl{position:absolute;left:50%;bottom:22px;transform:translate(-50%,8px);display:flex;align-items:center;gap:2px;padding:5px;border-radius:12px;background:#1b1916e0;backdrop-filter:blur(10px);color:#f3efe8;box-shadow:0 8px 30px #0008;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.pr-ctl.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.pr-rm .pr-ctl{transition:none}
+.pr-ctl button{height:36px;min-width:36px;display:grid;place-items:center;border-radius:8px;color:inherit;padding:0 8px}
+.pr-ctl button:hover{background:#ffffff1f}
+.pr-ctl button[aria-pressed="true"]{background:#ec8a3c;color:#1d1206}
+.pr-ctl .cnt{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;padding:0 10px;min-width:64px}
+.pr-ctl .sep{width:1px;height:22px;background:#ffffff2a;margin:0 4px}
+.pr-ctl .live{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600}
+.pr-ctl .live i{width:8px;height:8px;border-radius:50%;background:#4fbf83;box-shadow:0 0 0 3px #4fbf8333}
+.pr-ctl .end{color:#ffb4a8}
+.pr-prog{position:absolute;left:0;bottom:0;height:3px;background:#ec8a3c;transition:width .3s;opacity:0}
+.pr-ctl.show~.pr-prog{opacity:1}
+.pr-chip{position:absolute;top:16px;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:#1b1916e0;color:#f3efe8;font-size:12.5px;display:flex;gap:10px;align-items:center;transition:opacity .4s}
+.pr-chip button{color:#ec8a3c;font-weight:600}
+.pr-chip.gone{opacity:0}
+.pr-jump{position:absolute;top:16px;right:16px;padding:6px 10px;border-radius:8px;background:#1b1916e0;color:#f3efe8;font:600 14px var(--font-mono)}
+.pr-laser{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#ff3b2f;box-shadow:0 0 12px 4px #ff3b2f99;pointer-events:none}
+.pr-grid{position:absolute;inset:0;background:#0b0a09f2;padding:26px 34px;overflow:auto;color:#f3efe8}
+.pr-grid h3{margin:0 0 14px;font-size:14px;font-weight:600;color:#c9c0b2}
+.pr-grid .g{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.pr-grid button{text-align:left;color:inherit;font-size:12.5px}
+.pr-grid button .pr-slide{outline:2px solid transparent;outline-offset:3px}
+.pr-grid button.on .pr-slide{outline-color:#ec8a3c}
+.pr-grid button span{display:block;margin-top:8px;color:#c9c0b2}
+/* the presenter view: a window of its own, in the theme of the app */
+.pr-pv{min-width:960px;height:600px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);display:grid;grid-template-rows:48px minmax(0,1fr) 116px;overflow:hidden;color:var(--ink)}
+.pr-pv .top{display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.pr-pv .top .clock,.pr-pv .top .timer{font:600 15px var(--font-mono);font-variant-numeric:tabular-nums}
+.pr-pv .top .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);margin-right:-8px}
+.pr-pv .ib{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
+.pr-pv .ib:hover{background:var(--sunken);color:var(--ink)}
+.pr-pv .endb{margin-left:auto;padding:6px 12px;border-radius:8px;background:var(--danger);color:#fff;font-weight:600}
+.pr-pv .mid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding:16px;min-height:0}
+.pr-pv .cur{display:flex;flex-direction:column;gap:8px;min-height:0}
+.pr-pv .curbox{flex:1;min-height:0;container-type:size}
+.pr-pv .curbox .pr-fit{border-radius:6px;overflow:hidden;box-shadow:var(--shadow)}
+.pr-pv .cap{font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.pr-pv .side{display:grid;grid-template-rows:auto minmax(0,1fr);gap:12px;min-height:0}
+.pr-pv .nxt{width:62%}
+.pr-pv .notes{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;overflow:auto;min-height:0;line-height:1.5}
+.pr-pv .notes .h{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12px;color:var(--muted)}
+.pr-pv .notes .h span{margin-right:auto}
+.pr-pv .strip{display:flex;gap:10px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line);overflow-x:auto}
+.pr-pv .strip button{flex:none;width:128px;font-size:11px;color:var(--muted);text-align:left}
+.pr-pv .strip button .pr-slide{outline:2px solid transparent;outline-offset:2px}
+.pr-pv .strip button.on .pr-slide{outline-color:var(--accent)}
+/* the editor: the Slides section of the context panel */
+.pr-ed{min-width:960px;height:560px;border:1px solid var(--line);border-radius:12px;background:var(--surface);display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:48px 1fr;overflow:hidden}
+.pr-ed .top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid var(--line)}
+.pr-ed .top .dn{font-weight:600}
+.pr-ed .top .right{margin-left:auto}
+.pr-board{position:relative;background-color:var(--bg);background-image:radial-gradient(var(--line-strong) 1px,transparent 1px);background-size:20px 20px;overflow:hidden}
+.pr-frame{position:absolute;width:180px}
+.pr-frame .fl{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-bottom:4px}
+.pr-frame .num{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;display:grid;place-items:center}
+.pr-frame .num.off{background:var(--sunken);color:var(--faint);border:1px dashed var(--line-strong)}
+.pr-frame.sel .pr-slide{outline:2px solid var(--accent);outline-offset:2px}
+.pr-panel{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.pr-panel .ph{padding:12px 14px 10px;border-bottom:1px solid var(--line);font-weight:600}
+.pr-panel .ph small{display:block;font-weight:400;color:var(--faint);font-size:12px}
+.pr-panel .sb{padding:10px 12px;overflow:auto;min-height:0;flex:1}
+.pr-panel .sh{display:flex;align-items:center;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:4px 2px 8px}
+.pr-panel .sh button{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:var(--accent);font-size:12.5px}
+.pr-row{display:grid;grid-template-columns:14px 18px 72px 1fr 24px;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;font-size:13px;cursor:grab}
+.pr-row:hover{background:var(--sunken)}
+.pr-row.sel{background:var(--accent-soft)}
+.pr-row.drag{opacity:.4}
+.pr-row.over{box-shadow:0 -2px 0 var(--accent)}
+.pr-row .gr{color:var(--faint);font-size:12px;letter-spacing:-2px}
+.pr-row .n{font-weight:600;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.pr-row .x{color:var(--faint);border-radius:6px;height:24px;display:grid;place-items:center}
+.pr-row .x:hover{color:var(--danger);background:var(--surface)}
+.pr-add{display:flex;gap:8px;margin:8px 2px}
+.pr-add button{flex:1;padding:7px;border:1px dashed var(--line-strong);border-radius:8px;color:var(--muted);font-size:12.5px}
+.pr-add button:hover{color:var(--ink);border-style:solid}
+.pr-panel textarea{width:100%;min-height:92px;resize:vertical;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:13px/1.45 var(--font-ui)}
+.pr-follow{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--ink);font-size:12.5px}
+.pr-follow i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.pr-follow button{padding:3px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+/* the phone: the slide in landscape, and the phone as the presenter's remote */
+.pr-phones{display:flex;gap:28px;align-items:center;justify-content:center;min-width:960px;padding:10px 0}
+.pr-land{width:600px;height:290px;border:10px solid #1a1814;border-radius:40px;background:#000;position:relative;overflow:hidden;display:grid;place-items:center;container-type:size;touch-action:pan-y}
+.pr-land .pr-fit{width:min(100cqw,calc(100cqh*16/9))}
+.pr-port{width:300px;height:600px;border:10px solid #1a1814;border-radius:40px;background:var(--surface);overflow:hidden;display:flex;flex-direction:column;color:var(--ink)}
+.pr-port .os{height:30px}
+.pr-port .bd{padding:8px 14px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.pr-port .row2{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.pr-port .row2 b{font:600 15px var(--font-mono);color:var(--ink)}
+.pr-port .pn{flex:1;overflow:auto;font-size:15px;line-height:1.5;padding:10px 12px;background:var(--sunken);border-radius:10px}
+.pr-port .nav{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.pr-port .nav button{height:56px;border-radius:12px;background:var(--sunken);font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px}
+.pr-port .nav .nx{background:var(--accent);color:var(--accent-ink)}
+.pr-swipe{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:11.5px;color:#f3efe8;background:#1b1916c0;padding:4px 10px;border-radius:999px;white-space:nowrap}
 </style>
 
 <div class="wrap">
@@ -462,13 +774,19 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       <div class="seg" id="seg-dev"><button data-v="desktop">Desktop</button><button data-v="phone">Phone</button></div></div>
     <div class="ctl"><span class="ctl-label">Selection</span>
       <div class="seg" id="seg-sel"><button data-v="0">None</button><button data-v="1">A selection</button><button data-v="caret">Caret, no selection</button><button data-v="multi">Two shapes</button><button data-v="sug">Caret on a suggestion</button></div></div>
+    <div class="ctl" id="ctl-data"><span class="ctl-label">Data tools</span>
+      <div class="seg" id="seg-data"><button data-v="none">Plain sheet</button><button data-v="list">List on a cell</button><button data-v="view">In a filter view</button><button data-v="reader">A reader's views</button><button data-v="presets">Five styles</button></div></div>
     <div class="ctl"><span class="ctl-label">Menu</span>
       <div class="seg" id="seg-menu"><button data-v="none">None</button><button data-v="file">Ambre</button><button data-v="file-export">Export ▸</button></div></div>
     <div class="ctl"><span class="ctl-label">Limits</span>
       <div class="seg" id="seg-lim"><button data-v="none">No limit</button><button data-v="cap">Cap alone</button><button data-v="keep">Retention alone</button><button data-v="room">Cap and retention</button><button data-v="soon">Expires soon</button><button data-v="full">Cap reached</button><button data-v="owner">Owner's cap reached</button><button data-v="expired">Expired document</button><button data-v="unknown">Unknown link</button></div></div>
+    <div class="ctl"><span class="ctl-label">Styles</span>
+      <div class="seg" id="seg-sty"><button data-v="list">Style list</button><button data-v="new">New style</button><button data-v="edit">Edit Lead</button><button data-v="edith1">Edit Heading 1</button><button data-v="source">Format source</button><button data-v="doc">Styles of the document</button></div></div>
     <button class="switch" id="sw-roles" aria-pressed="false"><span class="knob"></span>Show roles</button>
   </div>
 
+  <div class="banner" role="note"><b>Styles.</b> Prose (<code>specs/4-Prose/features/ambre-spec-prose-style-management.md</code>). Every style command homes in the context panel, and the palette reaches it; the context menu gains none. Over a caret or a selection, the <b>Style</b> section holds the list with a preview, then New style, Update to match and Edit style. Edit style replaces the panel body, as Page setup does: each field writes at once, a faint field names the style it comes from, and its reset gives it back to the parent. With nothing in focus, a <b>Styles</b> section lists the styles the document holds, with Edit, Rename (<span class="kbd">F2</span>) and Delete (<span class="kbd">Del</span>). A folded <b>Format source</b> section says which level gives each property. Use the Styles control above, or click in the mock.</div>
+  <div class="banner" role="note"><b>Data tools (Trame).</b> Three sections of the context panel, folded by default, after Sort and filter: <b>Data validation</b>, <b>Conditional formatting</b> and <b>Filter views</b>. The context menu and the palette reach the first two; the palette also saves and leaves a view. The control <code>Data tools</code> draws the two states of the canvas. <code>List on a cell</code> puts the active cell on G2, which a list rule covers: the cell shows its arrow, and the list opens under it. <code>In a filter view</code> shows a saved view opened by this user, as Sheets draws one: the headers and the frame of the sheet take a tint, and a slim bar names the view, opens its menu (rename, duplicate, delete) and closes it with ✕. The rows it hides are gone for this user alone, and a total still counts what the shared filter counts. For a selection, the views sit under the filter controls in Sort and filter. Data validation, Conditional formatting and Comments show only when the selection holds a rule or a thread; a last row before Sheet, <code>+ Validation · + Conditional formatting · + Comment</code>, opens the empty section. Sheet and Print stay last and folded; a click on the sheet tab opens them. The panel carries labels only: each explanation sits in the tooltip of an ⓘ, and the 10,000-cell cap of a list range shows as the error of a range above it. The behaviour on an invalid entry folds under Advanced options. A conditional format picks a preset style, or Custom… for the controls, and lists the rules of the selection or of the whole sheet. Saved views are part of the workbook: every member sees the list, and an editor saves, renames and deletes them, each an undoable change. Which view is open stays with each user and changes nothing for others. <code>A reader's views</code> draws a member who cannot write: the list without its edit buttons, and <code>Open a temporary view</code>, which filters for this user until they leave and saves nothing. A rule of validation offers the six kinds the engine stores: a list, a list from a range, a number range, a whole-number range, a text length and a date range. The pattern and the custom formula wait for the second pass. A conditional format offers the kinds the engine stores; colour scales, data bars and top-N wait. <code>Five styles</code> paints one preset per row of C:E, in both themes: each preset is a pair of tokens, and the dark pair keeps the text legible on its fill.</div>
   <div class="banner" role="note"><b>Version history.</b> The Ambre menu draws the target state: the entry opens the history. The app shows the entry disabled until its Story ships (<code>specs/ambre-roadmap.md</code>).</div>
   <div class="banner" role="note" id="lim-note" hidden></div>
   <div class="stage" id="stage"></div>
@@ -479,10 +797,10 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       <div class="tbl"><table>
         <thead><tr><th>Region</th><th>What it holds</th><th>Criterion</th></tr></thead>
         <tbody>
-          <tr><td><span class="dot" style="background:var(--role-view)"></span>Status bar</td><td>zoom, ruler, gridlines, page breaks, statistics, sheet tabs, the Editing or Suggesting mode of Prose</td><td><b>My view</b>: writes nothing to the document</td></tr>
+          <tr><td><span class="dot" style="background:var(--role-view)"></span>Status bar</td><td>zoom, ruler, gridlines, page breaks, formatting marks, statistics, sheet tabs, the Editing or Suggesting mode of Prose</td><td><b>My view</b>: writes nothing to the document</td></tr>
           <tr><td><span class="dot" style="background:var(--role-doc)"></span>Context panel</td><td>formatting, merge, sort, filter; with no selection: margins, format, background</td><td><b>The document</b>: writes to the CRDT; the home of every command of the selection</td></tr>
           <tr><td><span class="dot" style="background:var(--role-near)"></span>Context bar</td><td>the 5 or 6 most frequent actions, near the selection</td><td><b>Frequency</b>: a shortcut to the panel, nothing the panel lacks</td></tr>
-          <tr><td><span class="dot" style="background:var(--role-ctx)"></span>Context menu</td><td>right click: cut, copy, paste, then the panel commands that apply under the pointer</td><td><b>The clipboard first</b>, then panel commands: nothing the panel lacks, except the clipboard</td></tr>
+          <tr><td><span class="dot" style="background:var(--role-ctx)"></span>Context menu</td><td>right click: cut, copy, paste, then the panel commands that apply under the pointer</td><td><b>The clipboard first</b>, then panel commands: nothing the panel lacks, except the clipboard. In Prose, over a misspelled word, its spelling group alone comes before the clipboard</td></tr>
           <tr><td><span class="dot" style="background:var(--role-modes)"></span>Creation bar</td><td>insert text, a picture, a table, a shape, a chart, a comment</td><td><b>A mode</b>: creates, does not modify</td></tr>
           <tr><td><span class="dot" style="background:var(--role-file)"></span>Ambre menu ▾</td><td>home, import, export, print, versions</td><td><b>The file</b>: nothing visual</td></tr>
           <tr><td><span class="dot" style="background:var(--role-me)"></span>Avatar menu</td><td>account, settings, theme, sign out</td><td><b>Me</b></td></tr>
@@ -508,6 +826,67 @@ svg.i.cv{width:12px;height:12px;color:var(--faint)}
       </ul>
     </div>
   </section>
+  <section class="pr" id="present-study" aria-labelledby="pr-h">
+    <div class="card">
+      <h2 id="pr-h">Presenting a board (Toile)</h2>
+      <p class="lead">A slide is a frame, and the show is the order of the frames. <b>Present</b> in the header starts the show from the first slide; its arrow offers the presenter view, a start from the selected frame and the slide order. The show takes the whole screen: the slide fits inside a neutral letterbox, and nothing else is drawn. A pointer move near the bottom brings the control bar, which leaves 2 s after the pointer stops. Click the screen below, then try the keys of the table.</p>
+      <div class="controls" role="toolbar" aria-label="Presentation states">
+        <div class="ctl"><span class="ctl-label">State</span>
+          <div class="seg" id="pr-seg"><button data-v="order">Slide order</button><button data-v="stage">The show</button><button data-v="controls">Control bar</button><button data-v="grid">Slide grid</button><button data-v="blank">Black screen</button><button data-v="presenter">Presenter view</button><button data-v="follow">A co-editor follows</button><button data-v="phone">Phone</button></div></div>
+        <button class="switch" id="pr-rm" aria-pressed="false"><span class="knob"></span>Reduce motion</button>
+      </div>
+      <div class="pr-stage" id="pr-stage"></div>
+      <p class="pr-hint" id="pr-hint"></p>
+    </div>
+    <div class="pr-cols">
+      <div class="card">
+        <h2>Keys during the show</h2>
+        <div class="tbl"><table>
+          <thead><tr><th>Key</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><span class="kbd">F5</span> <span class="kbd">Shift+F5</span></td><td>start from the first slide; from the selected frame</td></tr>
+            <tr><td><span class="kbd">Alt+F5</span></td><td>start with the presenter view</td></tr>
+            <tr><td><span class="kbd">&rarr;</span> <span class="kbd">&darr;</span> <span class="kbd">Space</span> <span class="kbd">PageDown</span> <span class="kbd">Enter</span></td><td>next slide</td></tr>
+            <tr><td><span class="kbd">&larr;</span> <span class="kbd">&uarr;</span> <span class="kbd">PageUp</span> <span class="kbd">Backspace</span></td><td>previous slide</td></tr>
+            <tr><td><span class="kbd">Home</span> <span class="kbd">End</span></td><td>first slide; last slide</td></tr>
+            <tr><td>digits, then <span class="kbd">Enter</span></td><td>slide n</td></tr>
+            <tr><td><span class="kbd">G</span></td><td>slide grid; a click or <span class="kbd">Enter</span> jumps</td></tr>
+            <tr><td><span class="kbd">B</span> <span class="kbd">W</span></td><td>black screen; white screen; any key comes back</td></tr>
+            <tr><td><span class="kbd">L</span></td><td>laser pointer</td></tr>
+            <tr><td><span class="kbd">S</span></td><td>open the presenter view</td></tr>
+            <tr><td><span class="kbd">Esc</span></td><td>closes the grid or the blank screen, then ends the show. In true fullscreen the browser takes <span class="kbd">Esc</span> to leave fullscreen, and leaving fullscreen ends the show</td></tr>
+            <tr><td>phone</td><td>swipe left or right; a tap shows the control bar</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>What goes away, and why</h2>
+        <ul class="gone">
+          <li><s>The floating panel at the bottom right</s> (Prev, <code>k / n</code>, Next, Exit, Broadcast, Follow and the notes): it sits on the slide, so the audience reads the speaker notes. The control bar replaces it, and the notes move to the presenter view.</li>
+          <li><s>The board painted around the slide</s>: a neighbouring frame shows at the edges. The show clips the slide to its frame, as the PDF export does.</li>
+          <li><s>The wheel and the drag that pan and zoom the show</s>: one accidental scroll leaves the slide. The show has no camera of its own.</li>
+          <li><s>The Exit button as the only way out</s>: <span class="kbd">Esc</span> ends the show, and so does leaving fullscreen.</li>
+          <li><s>The Follow button inside the presenter panel</s>: a co-editor had to start a presentation to see it. A chip in the header of each co-editor offers it.</li>
+          <li><s>The Broadcast button</s>: a show on a shared board is followable while it runs, and a switch of the control bar stops it.</li>
+          <li><s>The floating deck panel with up and down buttons</s>: the slide order becomes a section of the context panel, with thumbnails and a drag. <span class="kbd">Alt+&uarr;</span> and <span class="kbd">Alt+&darr;</span> move a row by keyboard.</li>
+          <li><s>The notes editable only while presenting</s>: a selected frame shows its speaker notes in the context panel.</li>
+          <li><s>The entry on an empty deck, reading <code>0 / 0</code></s>: see question 1.</li>
+          <li><s>The focus flag</s>: no reader, and the mode it named cannot be asked for.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Open product questions</h2>
+        <ol>
+          <li><b>A board with frames and no slide order.</b> <span class="rec">(a)</span> show every frame in reading order, top to bottom then left to right, writing nothing; (b) refuse, and open the Slides section; (c) show the whole board as one slide.</li>
+          <li><b>Where the presenter view lives.</b> <span class="rec">(a)</span> its own window, where the first window shows the audience view and follows it through the follow path the board has today; (b) one window split in two, for a presenter who shares a tab in a call; (c) later, and the phone carries the notes first.</li>
+          <li><b>Who can follow.</b> <span class="rec">(a)</span> a show on a shared board is followable by default, with a switch in the control bar; (b) keep the explicit Broadcast opt-in.</li>
+          <li><b>The laser pointer.</b> <span class="rec">(a)</span> local only; (b) followers see it, carried by the presence cursor sample, which <code>ZK-005</code> seals.</li>
+          <li><b>The wheel during the show.</b> <span class="rec">(a)</span> it does nothing; (b) it steps the slides, as PowerPoint does. A trackpad's inertia skips slides.</li>
+        </ol>
+        <p style="font-size:12.5px;color:var(--muted)">Kept as is: a frame shared by two slides glides, the rest cross-fades, over the length the deck carries (<code>TOILE-FEAT-004</code>, <code>TOILE-FEAT-028</code>). Under reduced motion the change is a cut. Nothing new reaches the relay: the slide index of a follow still rides a sealed presence sample.</p>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -525,7 +904,7 @@ const P={
  sigma:"M18 7V4H6l6 8-6 8h12v-3",filter:"M22 3H2l8 9.5V19l4 2v-8.5z",merge:"M3 5h18v14H3z M6 12h4 M8 10l2 2-2 2 M18 12h-4 M16 10l-2 2 2 2",mergev:"M5 3h14v18H5z M12 6v4 M10 8l2 2 2-2 M12 18v-4 M10 16l2-2 2 2",unmerge:"M3 5h18v14H3z M10 12H6 M8 10l-2 2 2 2 M14 12h4 M16 10l2 2-2 2",
  sort:"M3 6h12 M3 12h8 M3 18h4 M18 4v16 M15 17l3 3 3-3",search:"M11 4a7 7 0 1 0 .01 0 M21 21l-4.3-4.3",
  share:"M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7 M16 6l-4-4-4 4 M12 2v13",panel:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M15 3v18",
- plus:"M12 5v14 M5 12h14",minus:"M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",
+ plus:"M12 5v14 M5 12h14",minus:"M5 12h14",x:"M18 6 6 18 M6 6l12 12",ruler:"M3 8h18v8H3z M7 8v3 M11 8v4 M15 8v3 M19 8v4",pilcrow:"M13 4v16 M17 4v16 M19 4H9.5a4.5 4.5 0 0 0 0 9H13",
  pagebreak:"M5 3v6h14V3 M5 21v-6h14v6 M3 12h2 M8 12h2 M14 12h2 M19 12h2",grid:"M4 4h16v16H4z M4 10h16 M4 16h16 M10 4v16 M16 4v16",
  home:"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",up:"M12 15V3 M7 8l5-5 5 5 M5 21h14",down:"M12 3v12 M7 10l5 5 5-5 M5 21h14",
  print:"M6 9V3h12v6 M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2 M6 14h12v7H6z",
@@ -566,8 +945,8 @@ const ic=(n)=>{const [d,f]=(P[n]||"").split("||");
 const LADDER=[10,25,50,67,75,90,100,110,125,150,200,400,1000];
 const RANGE={prose:[25,400],trame:[50,200],toile:[10,1000]};
 const S={app:"prose",dev:"desktop",sel:true,sug:false,multi:false,caret:false,pop:null,pageView:false,mode:"edit",roles:false,panel:true,menu:null,sub:null,ctx:null,palette:false,q:"",hl:0,
-  zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,grid:true,heads:true,snap:false},
-  phoneSheet:null,kb:true,folds:{},lim:"none",docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
+  zoom:{prose:100,trame:100,toile:75},view:{ruler:false,breaks:true,marks:false,grid:true,heads:true,snap:false},
+  phoneSheet:null,kb:true,folds:{},lim:"none",spell:false,settings:false,dict:["Ambre","Loro","Toile"],fixed:false,styCur:"body",styEdit:null,styNew:false,styNm:"Style 1",styKind:"p",styGone:[],styRen:null,data:"none",vkind:"list",cfscope:"sel",cfstyle:"red",add:{},docName:{prose:"Letter to members",trame:"Budget 2027",toile:"Customer journey workshop"}};
 try{const r=localStorage.getItem("ambre-mock");if(r)Object.assign(S,JSON.parse(r),{menu:null,ctx:null,palette:false,phoneSheet:null,pop:null,pageView:false});}catch(e){}
 const save=()=>{try{localStorage.setItem("ambre-mock",JSON.stringify({app:S.app,dev:S.dev,sel:S.sel,sug:S.sug,multi:S.multi,caret:S.caret,mode:S.mode,roles:S.roles,panel:S.panel,folds:S.folds}));}catch(e){}};
 
@@ -579,7 +958,7 @@ def("Context menu","ctx",[["cut","cut","Cut","Ctrl+X"],["copy","copy","Copy","Ct
 def("Ambre menu","file",[["home","home","Back to home"],["import","up","Import a file…","Ctrl+O"],["export","down","Export…"],["print","print","Print","Ctrl+P"],
  ["history","history","Version history"],["pagesetup","sliders","Page setup…","","Opens the context panel on the page: format, orientation, margins"],["present","play","Start presentation","F5","Shows the frames of the board one by one"],["rename","rename","Rename the document","F2"],["ambre","chev","Ambre menu","","Home, import, export, print, versions"]]);
 def("Status bar","view",[["mode","pen","Editing or Suggesting","Ctrl+Alt+Shift+Z","The mode of the whole document: Suggesting records each change as a suggestion"],["zin","plus","Zoom in","Ctrl+="],["zout","minus","Zoom out","Ctrl+-"],["z100","search","Zoom to 100%","Ctrl+0"],["zsel","search","Zoom to selection","Shift+2"],
- ["ruler","ruler","Show the ruler"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
+ ["ruler","ruler","Show the ruler"],["marks","pilcrow","Formatting marks","Ctrl+Shift+8","Shows the spaces, tabs, line ends and page breaks; writes nothing to the document"],["gridv","grid","Show gridlines"],["panel","panel","Collapse the panel","Ctrl+."],["panelopen","panel","Show the panel","Ctrl+."],
  ["addsheet","plus","Add a sheet","Shift+F11"],["kb","keyboard","Hide the keyboard"],["close","x","Close","Esc"]]);
 def("Context panel","doc",[["bold","bold","Bold","Ctrl+B"],["italic","italic","Italic","Ctrl+I"],["underline","underline","Underline","Ctrl+U"],
  ["link","link","Link","Ctrl+K K","Links the text to an address or to another document"],["comment","comment","Comment","Ctrl+Alt+M","Opens a discussion thread in the margin"],
@@ -606,9 +985,23 @@ def("Context panel","doc",[["sup","sup","Superscript"],["sub","sub","Subscript"]
  ["cur","euro","Currency format","","Formats the number in the currency of the sheet"],["pctf","pctc","Percent format"],["decl","decl","Decrease decimal places"],["decm","decm","Increase decimal places"],["grp","grp","Group thousands"],
  ["numall","chev","All number formats","","Number, currency, accounting, date, time, percent, scientific, text"],
  ["borders","bd_all","Borders","","All, inner, outer, top, bottom, left, right or none"],["bordin","bd_in","Inner borders"],["bordt","bd_t","Top border"],["bordb","bd_b","Bottom border"],
- ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","fill","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
+ ["bordl","bd_l","Left border"],["bordr","bd_r","Right border"],["bordclr","bd_none","Clear borders"],["bordcolor","pen","Border colour"],["bordstyle","sep","Border style","","Solid, dashed or dotted; thin, medium or thick"],
  ["mergeopts","chev","Merge options","","Merge horizontally, merge vertically or unmerge"],["bulfmt","chev","Bullet","","The character each item of the list draws"],["numfmt2","chev","Numbering","","How each item of the list writes its number"],["mergeh","merge","Merge horizontally"],["mergev","mergev","Merge vertically"],
  ["fwd","fwd","Bring forward","Ctrl+]","Moves the element one step up the stack"],["bwd","bwd","Send backward","Ctrl+[","Moves the element one step down the stack"]]);
+/* the styles of Prose: each command homes in the context panel; the palette reaches it */
+def("Context panel","doc",[["newstyle","plus","New style from selection","","Makes a style of the format of the selection, based on the style of its paragraph"],
+ ["updstyle","check2","Update style to match selection","","Gives the style of the paragraph the format the selection sets over it"],
+ ["editstyle","sliders","Edit style","","Opens the style of the paragraph in the panel"],["renstyle","rename","Rename style"],["delstyle","trash","Delete style","","Its paragraphs take the format of its parent"],
+ ["resetstyle","history","Reset to built-in","","Gives a built-in style its own settings back"],["fmtsource","search","Show the format source","","Says which level gives each property of the selection"]]);
+/* the data tools of Trame: validation, conditional formats, personal filter views */
+def("Context panel","doc",[["validate","check","Data validation…","","Limits what the cells accept: a list, a number, a text length or a date"],
+ ["condfmt","fill","Conditional formatting…","","Colours the cells that meet a condition"],
+ ["vremove","trash","Remove the rule"],["cfadd","plus","Add a rule","","A new condition and its style on the selected range"],["cfremove","trash","Remove the rule"],
+ ["fvsave","filter","Save the filter as a view","","Adds the current filter to the views of the workbook, which every member can open"],
+ ["fvtemp","filter","Open a temporary view","","Filters the sheet for you alone until you leave; nothing is saved"],["fvrename","rename","Rename the view"],
+ ["fvleave","funnelx","Leave the filter view","","Shows the rows again, under the shared filter if there is one"],
+ ["fvdelete","trash","Delete the view","","Removes it from the workbook for every member; undo brings it back"],["fvdup","dup","Duplicate the view"],
+ ["fvmenu","chev","View options","","Rename, duplicate or delete the view"],["fvclose","x","Close the view","","Shows the sheet as the others see it; nothing changes for them"],["vrange","grid","Pick a range","","Selects the cells the list reads its values from"]]);
 def("Context panel","doc",[["margins","sliders","Page margins"],["pageformat","square","Page format"],["docprops","sliders","Document properties","","Format, margins, default styles"]]);
 def("Creation bar","modes",[["ptext","type","Write text","","The default mode: the keyboard writes into the page"],["pimage","image","Insert a picture","/image"],["ptable","table","Insert a table","/table"],
  ["psep","sep","Insert a separator","/separator","A line between two sections"],["addcomment","comment","Add a comment","","Pins a comment where you click"],
@@ -649,16 +1042,17 @@ const APP={
   tools:[["ptext",1],"pimage","ptable","psep","addcomment"],
   stats:()=>`<span class="stat">Prose</span><span class="stat">312 words</span><span class="stat">1,840 characters</span><span class="stat">page 1 of 2</span>`,
   mode:()=>`<button class="mode${S.mode==="sug"?" sug":""}" data-act="mode" ${tipAttrs("mode")} aria-pressed="${S.mode==="sug"}">${ic("pen")}${S.mode==="sug"?"Suggesting":"Editing"}</button>`,
-  views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"]],
+  views:[["ruler","ruler","Ruler"],["breaks","pagebreak","Page breaks"],["marks","pilcrow","Formatting marks"]],
   selTitle:"Selection",selCtx:"3 words",docTitle:"Document",docCtx:"nothing in focus",
   /* the mode lives in the status bar; Suggestion shows only with the caret on one */
   sugCtx:"caret on a suggestion",
   suggestion:()=>sec("Suggestion",`<p class="hint" style="margin:0">Bruno suggests inserting <span style="color:var(--ink)">“the room booking,”</span>.</p>${acts(["accept","reject"])}`),
   selPanel:()=>""
-   +sec("Paragraph style",field("Body ▾"))
+   +styleSec()
    +sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",`<div class="sizerow">${field("11 pt ▾")}${segIcons("Script",["sup","sub"])}</div>`)+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("code")}</div>`)+row("Colour",colourRow()))
-   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`))
-   +sec("Actions",acts(["link","comment","erase"]),true),
+   +sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))+row("Lists",listsRow())+row("Line spacing",field("1.5 ▾"))+row("Indents",`<div class="grid2">${mini("Left","0 cm")}${mini("First line","0 cm")}</div>`)+row("Drop cap",`<div><div class="segi" role="group" aria-label="Drop cap"><button aria-pressed="false">None</button><button aria-pressed="true">Dropped</button><button aria-pressed="false">In margin</button></div><div class="grid2" style="margin-top:6px">${mini("Lines","3 ▾")}${mini("Font","Paragraph ▾")}</div></div>`))
+   +sec("Actions",acts(["link","comment","erase"]),true)
+   +sec("Format source",sourceBody(),true),
   /* a caret with no selection shows the formatting, as Word, Docs and Pages do; a caret on a suggestion adds Suggestion first */
   caretTitle:"Caret",caretCtx:"no selection · paragraph 2",
   /* the caret is in a page, so a folded Page section closes the panel, as the Document tab of Pages is always there; a selection has none */
@@ -668,20 +1062,22 @@ const APP={
   /* the full Page view: a click in the margin around the page, or Page setup… from the Ambre menu or the palette */
   docPanel:()=>sec("Page",APP.prose.pageBody(true))
    +sec("Default styles",row("Body",field("Noto Serif 11 ▾"))+row("Headings",field("Noto Sans 700 ▾")))
+   +sec("Styles",docStyles())
  },
  trame:{
   near:["bold","fill",["numfmt",0,1],"|","merge","sort"],
-  ctx:["rowup","rowdn","colins","rowdel","coldel","|","sort","sortd","filter","merge"],
+  ctx:["rowup","rowdn","colins","rowdel","coldel","|","sort","sortd","filter","merge","|","validate","condfmt"],
   tools:["fx","chart","pimage","addcomment"],
-  stats:()=>`<div class="tabs"><span class="tab on">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 12,580</span><span class="stat">Average 1,048.33</span>`:""}`,
+  stats:()=>`<div class="tabs"><span class="tab on" data-act="sheettab" title="Opens the sheet and print settings in the panel" style="cursor:pointer">Expenses</span><span class="tab">Income</span><span class="tab">Summary</span>${iconBtn("addsheet","icobtn",'style="width:22px;height:22px"')}</div>${S.sel?`<span class="stat" style="margin-left:8px">Sum 12,580</span><span class="stat">Average 1,048.33</span>`:""}`,
   views:[["grid","grid","Gridlines"],["heads","table","Headers"]],
   selTitle:"Cells",selCtx:"B2:D5 · 12 cells",docTitle:"Cell B2",docCtx:"sheet “Expenses”",
   /* one order for a lone cell and a range; Number and Cell open, Merge in Cell; Sheet (name, freeze) folds */
   /* the Sheets pattern € % .0 .00 then one text dropdown of every format */
   sheetPanel:range=>sec("Number",row("Format",`<div class="chips" style="gap:6px;flex-wrap:nowrap">${segActs("Number format",["cur","pctf"])}${segActs("Decimal places",["decl","decm"])}${iconBtn("grp","")}</div>`)+row("All formats",`<button class="field" ${tipAttrs("numall")} aria-haspopup="menu">Number ▾</button>`))
-   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+row("Fill",`<div class="chips"><span class="sw" style="background:transparent"></span><span class="sw" style="background:#fbe7d2"></span><span class="sw" style="background:#dbe9f7"></span><span class="sw" style="background:#dff0e3"></span>${chipBtn("fill")}</div>`)+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
+   +sec("Cell",row("Font",field("Noto Sans 11 ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}${chipBtn("tcolor")}</div>`)+fillRow()+bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr"],"alignr"))+row("Vertical",`<div class="chips">${segIcons("Vertical alignment",["valt","valm","valb"],"valb")}${ddb("wrap",ic("wrapov"),"wrap")}</div>${S.pop==="wrap"?`<div class="ppop" role="menu" aria-label="Text wrapping" style="left:auto;right:0">${["wrapov","wrapwr","wrapcl"].map(id=>`<button class="it" role="menuitem" ${tipAttrs(id)}>${ic(CMD[id].icon)}${CMD[id].name}</button>`).join("")}</div>`:""}`)+mergeRow(range))
    +sec(tr("rows"),rowsCols(),true,"Rows and columns")
-   +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"]),true)
+   +sec("Sort and filter",acts(range?["sort","sortd","filter","clearf"]:["sortd2","filter","clearf"])+filterViewBlock(),!(S.data==="view"||S.data==="reader"),"Sort and filter")
+   +(hasRule(range)?validationSec(range):"")+(hasCf(range)?condFmtSec(range):"")+(S.add.comment?commentSec():"")+addRow(range)
    +sec("Sheet",row("Name",field("Expenses"))+row("Freeze",`<div class="grid2">${mini("Rows","1 ▾")}${mini("Columns","1 ▾")}</div>`),true)
    +sec("Print",row("Paper",field("A4 ▾"))+row("Orientation",segIcons("Orientation",["portrait","landscape"],"portrait"))+row("Margins",field("Normal ▾")),true),
   selPanel:()=>APP.trame.sheetPanel(true),
@@ -701,18 +1097,86 @@ const APP={
    /* the four stacking orders as icons; a lone action takes an icon when the icon is universal (Lock, Delete), text otherwise (Duplicate, Group) */
    +sec("Arrange",row("Order",segActs("Order",["front","fwd","bwd","back"]))+row("Element",`<div class="chips">${iconBtn("lock","chip",'aria-pressed="false"')}${iconBtn("del","chip")}</div>`)+acts(S.multi?["dup","group"]:["dup"]),true)
    +(S.multi?"":sec("Position",`<div class="grid4">${mini("X","240")}${mini("Y","120")}${mini("W","220")}${mini("H","120")}</div>`+row("Rotation",field("0°")),true)),
-  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`))+row("Snap",field("Off ▾")))
+  docPanel:()=>sec("Board",row("Background",`<div class="chips"><span class="sw" style="background:#efece6"></span><span class="sw" style="background:#ffffff"></span><span class="sw" style="background:#1d1a16"></span></div>`)+row("Grid",field(`<span class="gprev"></span><span style="flex:1">Dots · 20 px</span>▾`)))
    +sec("Frames",`<button class="act">${ic("square")}Customer journey<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">5 items</span></button><button class="act">${ic("square")}Loose ideas<span class="sub" style="margin-left:auto;color:var(--faint);font-size:12px">9 items</span></button>`)
  }
 };
+/* ---------- data tools ---------- */
+const VKINDS=[["list","List of values"],["listrange","List from a range"],["number","Number between"],["whole","Whole number between"],["length","Text length between"],["date","Date between"]];
+const pick=(label,opts,on)=>`<div class="chips" role="group" aria-label="${label}">${opts.map(([v,t])=>`<button class="chip${v===on?" on":""}" aria-pressed="${v===on}">${t}</button>`).join("")}</div>`;
+const sw=c=>`<span class="sw" style="background:${c}"></span>`;
+/* labels only, as Sheets: an explanation lives in the tooltip of an (i) beside its label */
+/* inside a section head (a button) the mark is not focusable: the head carries the text as its description */
+const info=(t,inHead)=>`<span class="info"${inHead?"":` tabindex="0"`} role="img" aria-label="${t}" title="${t}">ⓘ</span>`;
+/* a section of data shows only when the selection holds one; the "+" row opens it empty. Here a list rule covers G2:G6, a format C2:E6 */
+const hasRule=range=>S.data==="list"||!!S.add.validation;
+const hasCf=range=>range||S.data==="presets"||!!S.add.cf;
+function addRow(range){
+  const it=[[!hasRule(range),"validation","Validation"],[!hasCf(range),"cf","Conditional formatting"],[!S.add.comment,"comment","Comment"]].filter(x=>x[0]);
+  return it.length?`<div class="addrow">${it.map(([,k,t])=>`<button data-act="addsec" data-k="${k}">+ ${t}</button>`).join("")}</div>`:"";
+}
+function commentSec(){return sec("Comments",field(`<span style="color:var(--faint)">Add a comment…</span>`),false,"Comments");}
+/* one rule per range; the kind picks the fields below it; the behaviour on an invalid entry folds under Advanced options */
+function validationSec(range){
+  const k=S.vkind, at=S.data==="list"?"G2:G6":range?"B2:D5":"B2";
+  const fields={
+    list:row("Values",field("Paid, Due, Late"))+row("",`<button class="switch" aria-pressed="true"><span class="knob"></span>Show a dropdown</button>`),
+    listrange:row("Source",`<div class="chips" style="flex-wrap:nowrap;gap:6px">${field("'Lists'!A1:A3")}${iconBtn("vrange","chip")}</div>`),
+    number:`<div class="grid2">${mini("Minimum","0")}${mini("Maximum","10,000")}</div>`,
+    whole:`<div class="grid2">${mini("Minimum","1")}${mini("Maximum","12")}</div>`,
+    length:`<div class="grid2">${mini("Fewest characters","1")}${mini("Most characters","40")}</div>`,
+    date:`<div class="grid2">${mini("From","01/01/2027")}${mini("To","31/12/2027")}</div>`
+  }[k];
+  return sec(`Data validation ${info("A paste, a fill and a replace obey the rule. A collaborator's edit stays, and you are told it breaks the rule.",true)}`,
+    row("Applies to",field(at))
+    +row("Rule",`<select class="field" data-vkind aria-label="Kind of rule">${VKINDS.map(([v,t])=>`<option value="${v}"${v===k?" selected":""}>${t}</option>`).join("")}</select>`)
+    +fields
+    +`<details class="adv"><summary>Advanced options</summary>`
+      +row("If invalid",pick("If invalid",[["reject","Reject"],["warn","Warn"],["info","Inform"]],"reject"))
+      +row("Help text",field(`<span style="color:var(--faint)">Choose Paid, Due or Late</span>`))
+    +`</details>`
+    +acts(["vremove"]),false,"Data validation");
+}
+/* Excel's presets, then Custom… which shows the controls */
+const CFSTYLES=[["red","Red fill, red text","background:var(--cf-red-bg);color:var(--cf-red-fg)"],["yellow","Yellow fill, yellow text","background:var(--cf-yel-bg);color:var(--cf-yel-fg)"],
+  ["green","Green fill, green text","background:var(--cf-grn-bg);color:var(--cf-grn-fg)"],["redtext","Red text","color:var(--cf-redtext)"],["bold","Bold","font-weight:700"],["custom","Custom…",""]];
+/* a rule is one line: its style chip and its condition; the range is in the tooltip, the delete shows on hover or focus */
+const lrow=(lead,name,tip,ops,on)=>`<div class="lrow${on?" on":""}" tabindex="0" title="${tip}">${lead}<span class="nm">${name}</span><span class="ops">${ops}</span></div>`;
+/* Excel's Manage Rules: the rules of the selection by default, or of the whole sheet */
+function condFmtSec(range){
+  const all=S.cfscope==="sheet";
+  const st=CFSTYLES.find(x=>x[0]===S.cfstyle);
+  const chip=css=>`<span class="pv" style="${css}">Aa</span>`;
+  return sec("Conditional formatting",
+    row("Rules for",`<select class="field" data-cfscope aria-label="Rules for"><option value="sel"${all?"":" selected"}>Selection</option><option value="sheet"${all?" selected":""}>This sheet</option></select>`)
+    +`<div style="margin-top:6px">`
+    +(S.data==="presets"?CFSTYLES.slice(0,5).map((x,i)=>lrow(chip(x[2]),x[1],`Applies to C${i+2}:E${i+2}`,iconBtn("cfremove",""),i===0)).join(""):lrow(chip(st[2]||"background:var(--cf-red-bg);color:var(--cf-red-fg)"),"Value greater than 1,000","Applies to C2:E6",iconBtn("cfremove",""),true))
+    +(all?lrow(chip("color:var(--cf-redtext)"),"Formula =F2&gt;AVERAGE(F2:F6)","Applies to F2:F6",iconBtn("cfremove",""),false):"")
+    +`</div>`
+    +row("Applies to",field(range?"B2:D5":"C2:E6"))
+    +row("Condition",`<select class="field" aria-label="Condition">${["Greater than","Less than","Between","Equal to","Text contains","Text starts with","Is empty","Is not empty","Is an error","Formula is"].map((t,i)=>`<option${i===0?" selected":""}>${t}</option>`).join("")}</select>`)
+    +row("Value",field("1000"))
+    +row("Style",`<select class="field" data-cfstyle aria-label="Style">${CFSTYLES.map(([v,t])=>`<option value="${v}"${v===S.cfstyle?" selected":""}>${t}</option>`).join("")}</select>`)
+    +(S.cfstyle==="custom"?row("Fill",`<div class="chips">${sw("var(--cf-red-bg)")}${sw("var(--cf-grn-bg)")}${sw("#dbe9f7")}${sw("var(--cf-yel-bg)")}${sw("transparent")}</div>`)+row("Text",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("tcolor")}</div>`):"")
+    +acts(["cfadd"]),false,"Conditional formatting");
+}
+/* the views sit under the filter controls: saved views belong to the workbook, the open one to each user; a reader opens them and may filter for themselves */
+function filterViewBlock(){
+  const inView=S.data==="view", reader=S.data==="reader";
+  const ops=reader?"":iconBtn("fvrename","")+iconBtn("fvdelete","");
+  return `<div class="subh">Filter views ${info("Saved views are part of the workbook. The view you open is yours alone and changes nothing for others.")}</div>`
+    +lrow(ic(inView?"check2":"filter"),"Large items","Total greater than 2,000",ops,inView)
+    +lrow(ic("filter"),"Workshops only","Item equal to Workshops",ops,false)
+    +acts(reader?["fvtemp"]:inView?["fvleave","fvsave"]:["fvsave"]);
+}
 /* the head of the panel: a multiple selection of Toile names its count */
-const selT=A=>S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
+const selT=A=>S.table&&A===APP.prose?TB.title():S.multi&&A.multiTitle?A.multiTitle:A.selTitle, selC=A=>S.table&&A===APP.prose?TB.sub():S.multi&&A.multiCtx?A.multiCtx:A.selCtx;
 /* a Prose caret, alone or on a suggestion, shows the formatting; the document panel needs nothing in focus */
 const atCaret=A=>!S.sel&&(S.caret||S.sug)&&!!A.caretPanel;
 /* Page setup… shows the full Page view while the caret keeps its place; typing or Escape ends it */
-const fmtPanel=A=>S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
-const headT=A=>S.pageView?A.docTitle:S.sel?selT(A):atCaret(A)?A.caretTitle:A.docTitle;
-const headC=A=>S.pageView?"page setup · the caret keeps its place":S.sel?selC(A):S.sug?A.sugCtx:atCaret(A)?A.caretCtx:A.docCtx;
+const fmtPanel=A=>S.app==="prose"&&S.styEdit?styleEditView():S.table&&A===APP.prose?TB.panel():S.pageView?A.docPanel():S.sel?A.selPanel():atCaret(A)?A.caretPanel():A.docPanel();
+const headT=A=>S.app==="prose"&&S.styEdit?"Style":S.pageView?A.docTitle:S.sel?selT(A):atCaret(A)?A.caretTitle:A.docTitle;
+const headC=A=>S.app==="prose"&&S.styEdit?styleCtx():S.pageView?"page setup · the caret keeps its place":S.sel?selC(A):S.sug?A.sugCtx:atCaret(A)?A.caretCtx:A.docCtx;
 /* a section folds from its head; the default comes from the study, the user's choice is remembered */
 function sec(t,b,folded,key){const k=S.app+":"+(key||t);const f=k in S.folds?S.folds[k]:!!folded;
   return `<div class="sec${f?" folded":""}"><button class="sec-h" data-act="fold" data-sec="${k}" data-def="${folded?1:0}" aria-expanded="${!f}"><h4>${t}</h4>${ic("chev")}</button><div class="sec-b">${b}</div></div>`}
@@ -740,13 +1204,17 @@ const SHADES={"#000000":["#7f7f7f","#595959","#3f3f3f","#262626","#0d0d0d"],"#ff
  "#5b9bd5":["#deebf6","#bdd7ee","#9cc3e5","#2e75b5","#1e4e79"],"#70ad47":["#e2efd9","#c5e0b3","#a8d08d","#538135","#375623"]};
 const STANDARD=["#c00000","#ff0000","#ffc000","#ffff00","#92d050","#00b050","#00b0f0","#0070c0","#002060","#7030a0"];
 const HIGHLIGHTS=["#ffff00","#00ff00","#00ffff","#ff00ff","#0000ff","#ff0000","#000080","#008080","#008000","#800080","#800000","#808000","#808080","#c0c0c0","#000000"];
+/* one colour dropdown for every colour of the suite: the text colour, the highlight, the fill of a cell and the colour of a border (owner, 2026-12-22) */
+const COLOUR_NOW={tcolor:"#e00000",hlite:"#ffff00",fill:"#fbe7d2",bordcolor:"#000000"};
 function colourPop(kind){
-  const text=kind==="tcolor",cur=text?"#e00000":"#ffff00";
+  const text=kind!=="hlite",cur=COLOUR_NOW[kind];
   const sw=(c,cls="")=>`<button class="sw${c===cur?" cur":""}${cls}" style="background:${c}" title="${c}" aria-label="${c}"></button>`;
   const grid=(cs,cls="")=>`<div class="cgrid${cls}">${cs.map(c=>sw(c)).join("")}</div>`;
   const tones=`<div class="cgrid tones">${TONES.map(c=>sw(c," first")).join("")}${[0,1,2,3,4].map(r=>TONES.map(c=>sw(SHADES[c][r],r===0?" top":r===4?" bot":"")).join("")).join("")}</div>`;
+  const none=kind==="fill"?"No fill":"Automatic",noneSw=kind==="fill"
+    ?"linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)":"#000";
   const body=text
-    ?`<button class="auto"><span class="sw" style="background:#000"></span>Automatic</button>
+    ?`<button class="auto"><span class="sw" style="background:${noneSw}"></span>${none}</button>
       <h6>In this document</h6>${grid(["#e00000","#0b2a6b","#000000"])}
       <h6>Palette</h6>${tones}
       <h6>Standard</h6>${grid(STANDARD)}
@@ -754,7 +1222,7 @@ function colourPop(kind){
     :`<button class="auto"><span class="sw" style="background:linear-gradient(135deg,transparent 45%,var(--danger,#c00) 45%,var(--danger,#c00) 55%,transparent 55%)"></span>No highlight</button>
       <h6>Highlights</h6>${grid(HIGHLIGHTS)}
       <h6>Recent</h6>${grid(["#ffc000"])}`;
-  return `<div class="ppop cpop" role="dialog" aria-label="${text?"Text colour":"Highlight"}">${body}
+  return `<div class="ppop cpop" role="dialog" aria-label="${CMD[kind].name}">${body}
     <div class="ccustom"><span class="prev" style="background:${cur}"></span><span class="hex">${cur.toUpperCase()}</span>
     <button class="wheel" title="More colours…" aria-label="More colours…"></button>${iconBtn("eyedrop","")}</div></div>`;
 }
@@ -795,15 +1263,18 @@ function listsRow(){
   const pop=S.pop==="bulfmt"||S.pop==="numfmt2"?listPop(S.pop):"";
   return `<div class="chips" style="gap:6px;flex-wrap:nowrap">${split("bul","bulfmt")}${split("num","numfmt2")}${iconBtn("todo","")}${segIcons("Indent steps",["outdent","indent"])}</div>${pop}`;
 }
+/* the colour dropdown: an icon over a strip of the current colour, and the picker under it */
+const colourBtn=id=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${COLOUR_NOW[id]}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
+const colourPopOf=(...ids)=>ids.includes(S.pop)?colourPop(S.pop):"";
 function colourRow(){
-  const btn=(id,colour)=>`<button class="ddb" ${tipAttrs(id)} aria-haspopup="dialog" data-act="pop" data-pop="${id}" aria-expanded="${S.pop===id}"><span class="cbtn">${ic(CMD[id].icon)}<span class="strip" style="background:${colour}"></span></span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
-  const pop=S.pop==="tcolor"||S.pop==="hlite"?colourPop(S.pop):"";
-  return `<div class="chips" style="flex-wrap:nowrap">${btn("tcolor","#e00000")}${btn("hlite","#ffff00")}</div>${pop}`;
+  return `<div class="chips" style="flex-wrap:nowrap">${colourBtn("tcolor")}${colourBtn("hlite")}</div>${colourPopOf("tcolor","hlite")}`;
 }
+/* Fill: the same colour dropdown as the text colour, never a row of swatches */
+const fillRow=()=>row("Fill",`<div class="chips" style="flex-wrap:nowrap">${colourBtn("fill")}</div>${colourPopOf("fill")}`);
 /* the borders of Trame: one icon button opens the grid of eight, then a colour and a style (rules 1 and 2) */
 function bordersRow(){
   const grid=S.pop==="borders"?`<div class="ppop" role="menu" aria-label="Borders"><div class="bgrid">${["bordall","bordin","bordout","bordclr","bordt","bordb","bordl","bordr"].map(id=>iconBtn(id,"",'role="menuitem"')).join("")}</div></div>`:"";
-  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${ddb("bordcolor",`<span class="sw" style="background:var(--ink);width:14px;height:14px"></span>`)}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}`);
+  return row("Borders",`<div class="chips" style="flex-wrap:nowrap">${ddb("borders",ic("bd_all"),"borders")}${colourBtn("bordcolor")}${ddb("bordstyle",`<svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="currentColor" stroke-width="1.5"/></svg>`)}</div>${grid}${colourPopOf("bordcolor")}`);
 }
 /* Merge: an icon-only split button; a click merges, the arrow offers the three variants in text with their icons (rule 4) */
 function mergeRow(range){
@@ -815,14 +1286,198 @@ const CLIP=["cut","copy","paste"];
 /* a creation-bar entry that opens a submenu */
 const SUB={tdraw:["tpen","laser"],tinsert:["pimage","embweb","embdoc"]};
 
+/* ---------- the styles of Prose ----------
+   features/ambre-spec-prose-style-management.md. A style is keyed by an id and carries its name, so a rename writes
+   no paragraph. A built-in is compiled in: an edit stores an override, and Delete on it reads Reset to built-in.
+   A deleted style leaves the list, and its paragraphs take the format of its parent until an undo. */
+const STY=[
+ {id:"body",name:"Body",kind:"p",bi:1,pv:"font-family:var(--font-page);font-size:13px"},
+ {id:"h1",name:"Heading 1",kind:"p",bi:1,ed:1,pv:"font-family:var(--font-content);font-size:17px;font-weight:700;color:#0b2a6b"},
+ {id:"h2",name:"Heading 2",kind:"p",bi:1,pv:"font-family:var(--font-content);font-size:15px;font-weight:700"},
+ {id:"h3",name:"Heading 3",kind:"p",bi:1,pv:"font-family:var(--font-content);font-size:13.5px;font-weight:700"},
+ {id:"quote",name:"Quote",kind:"p",bi:1,pv:"font-family:var(--font-page);font-size:13px;font-style:italic;color:var(--muted)"},
+ {id:"code",name:"Code",kind:"p",bi:1,pv:"font-family:var(--font-mono);font-size:12px"},
+ {id:"lead",name:"Lead",kind:"p",base:"Body",pv:"font-family:var(--font-page);font-size:15px;color:#44546a"},
+ {id:"steps",name:"Steps",kind:"p",base:"Body",list:"1.",pv:"font-family:var(--font-page);font-size:13px"},
+ {id:"aside",name:"Aside",kind:"p",base:"Quote",pv:"font-family:var(--font-page);font-size:12.5px;font-style:italic;color:#538135"},
+ {id:"term",name:"Term",kind:"c",pv:"font-family:var(--font-page);font-size:13px;font-style:italic;color:#c55a11"},
+ {id:"strong",name:"Strong accent",kind:"c",pv:"font-family:var(--font-page);font-size:13px;font-weight:700;color:#b4530b"}];
+const styOf=id=>STY.find(x=>x.id===id);
+const live=()=>STY.filter(x=>!S.styGone.includes(x.id));
+/* the name of a row, drawn in the format of its style; the kind follows in words for a screen reader */
+const styKind=x=>x.kind==="c"?"character style":x.bi?(x.ed?"built-in, edited":"built-in"):"paragraph style"+(x.base?", based on "+x.base:"");
+const styPv=(x,cur,attrs="")=>`<button class="sty${cur?" cur":""}" role="option" aria-selected="${!!cur}" aria-label="${x.name}, ${styKind(x)}" ${attrs}><span class="pv" style="${x.pv}">${x.list?`<span style="color:var(--faint)">${x.list} </span>`:""}${x.name}</span><span class="k${x.ed?" ed":""}" aria-hidden="true">${x.kind==="c"?"character":x.ed?"edited":x.list?"list":""}</span></button>`;
+/* the style list: the built-ins in their order, then the paragraph styles of the document by name, then its character styles */
+function styleList(){
+  const cur=S.styCur, L=live();
+  const grp=(t,xs)=>xs.length?`<h6>${t}</h6>`+xs.map(x=>styPv(x,x.id===cur,`data-sact="apply" data-sty="${x.id}"`)).join(""):"";
+  return `<div class="ppop stypop" role="listbox" aria-label="Styles">${grp("Built in",L.filter(x=>x.bi))}${grp("This document",L.filter(x=>!x.bi&&x.kind==="p").sort((a,b)=>a.name.localeCompare(b.name)))}${grp("Character styles",L.filter(x=>x.kind==="c").sort((a,b)=>a.name.localeCompare(b.name)))}</div>`;
+}
+/* the Style section over a caret or a selection: the list, then three text actions; New style opens its name row */
+function styleSec(){
+  const x=styOf(S.styCur)||STY[0];
+  const trig=`<button class="ddb" ${tipAttrs("heading")} aria-haspopup="listbox" data-act="pop" data-pop="styles" aria-expanded="${S.pop==="styles"}" style="width:100%;justify-content:space-between;height:32px"><span class="pv" style="${x.pv};flex:1;text-align:left;padding-left:3px">${x.name}</span><svg class="i cv" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>`;
+  const upd=S.styCur==="body"||S.styCur==="lead";
+  const actions=`<div class="chips tacts" style="margin-top:8px">${`<button class="chip tact" ${tipAttrs("newstyle")} data-sact="new">${ic("plus")}New style</button>`}<button class="chip tact" ${tipAttrs("updstyle")} data-sact="upd"${upd?"":' disabled aria-disabled="true" style="opacity:.45"'}>${ic("check2")}Update to match</button><button class="chip tact" ${tipAttrs("editstyle")} data-sact="edit" data-sty="${x.id}">${ic("sliders")}Edit style</button></div>`;
+  const nw=S.styNew?`<div class="newsty" role="group" aria-label="New style">
+      <label class="lbl"><span style="color:var(--muted);width:44px">Name</span><input id="stynm" value="${S.styNm}" aria-describedby="stynote"></label>
+      <div class="lbl"><span style="color:var(--muted);width:44px">Kind</span><span class="segt" role="group" aria-label="Kind"><button aria-pressed="${S.styKind==="p"}" data-sact="kind" data-sty="p">Paragraph</button><button aria-pressed="${S.styKind==="c"}" data-sact="kind" data-sty="c">Character</button></span></div>
+      <p class="hint" id="stynote" style="margin:0">${S.styNm.trim()===""?`<span style="color:var(--danger,#c00)">A style needs a name.</span>`:live().some(y=>y.name.toLowerCase()===S.styNm.trim().toLowerCase())?`<span style="color:var(--danger,#c00)">This document already holds a style of that name.</span>`:S.styKind==="p"?`Takes what the paragraph sets over ${x.name}: 12 pt after, the red text. Based on ${x.name}; the selection takes the new style.`:`Takes the marks the whole selection shares: the red text. The selection takes the new style.`}</p>
+      <div class="btns"><button class="btns2" data-sact="newcancel">Cancel</button><button class="btnp" data-sact="create">Create</button></div></div>`:"";
+  return sec("Style",`<div style="position:relative">${trig}${S.pop==="styles"?styleList():""}</div>`+actions+nw);
+}
+/* the format source: one row per property of the first character of the selection, its value, then the level that gives it.
+   A direct row carries a clear of that property alone; the name of a style opens it in the panel */
+function sourceBody(){
+  const inLead=S.styCur==="lead";
+  const lv=(t,b,id)=>id?`<button class="lvl" data-sact="edit" data-sty="${id}" style="text-align:left">${t}<b>${b}</b></button>`:`<span class="lvl">${t}<b>${b}</b></span>`;
+  const dir=`<span class="lvl direct"><b>Direct</b></span>`;
+  const clr=p=>`<button class="rst" data-sact="srcclear" data-sty="${p}" aria-label="Clear the ${p} of the selection" title="Clear the ${p} of the selection">${ic("x")}</button>`;
+  const R=inLead?[["Font","Noto Serif",lv("","Document default"),""],["Size","15 pt",lv("","Lead","lead"),""],["Colour","#44546A",lv("","Lead","lead"),""],
+      ["Bold","Off",lv("","Document default"),""],["Space after","9 pt",lv("Lead ← ","Body","body"),""],["Line spacing","1.5",dir,clr("line spacing")]]
+    :[["Font","Noto Serif",lv("","Document default"),""],["Size","11 pt",lv("","Body","body"),""],["Colour","#E00000",dir,clr("colour")],
+      ["Bold","Off",lv("","Document default"),""],["Space after","12 pt",dir,clr("space after")],["Line spacing","1.5",lv("","Body","body"),""]];
+  return `<div class="src" role="table" aria-label="Format source">${R.map(([p,v,l,c])=>`<span role="cell">${p}</span><span role="cell" style="display:flex;gap:6px;min-width:0"><span class="v">${v}</span>${l}</span><span role="cell">${c}</span>`).join("")}</div>
+    <p class="hint">${inLead?"Space after comes from Body, the parent of Lead.":"The first character of the selection. A click on a style opens it."}</p>`;
+}
+/* a field of the edit view: set by the style, with a reset; or inherited, faint, naming the style that gives it */
+function sf(label,v,from){
+  return row(label,`<div class="sf${from?" inh":""}">${field(v)}${from?`<span class="from">${from}</span>`:""}<button class="rst${from?" ghost":""}" data-sact="reset" aria-label="Reset the ${label.toLowerCase()} to the parent" title="Reset to the parent"${from?' tabindex="-1" aria-hidden="true"':""}>${ic("erase")}</button></div>`);
+}
+const styleCtx=()=>{const x=styOf(S.styEdit);return x.bi?"built-in · edited in this document":x.kind==="c"?"character style":"paragraph style · based on "+x.base;};
+/* the edit view: Edit style replaces the panel body, as Page setup does; each field writes at once, one undo step each */
+function styleEditView(){
+  const x=styOf(S.styEdit), h1=x.id==="h1", P2=x.kind==="p";
+  const back=`<button class="stback" data-sact="back">${ic("chev")}Back</button>`;
+  const gen=sec("General",row("Name",h1?`<div class="field" style="color:var(--muted)">Heading 1 <span class="from">built in</span></div>`:`<div class="field">${x.name}</div>`)
+    +(P2?row("Based on",h1?field("Built-in settings"):field(`${x.base} ▾`))+row("Next style",field(`${h1?"Body":x.id==="steps"?"Steps":"Body"} ▾`)):row("Based on",field("None ▾"))),false,"Style general");
+  const txt=sec("Text",h1?sf("Font","Noto Sans","Heading 1")+sf("Size","17 pt","Heading 1")+sf("Colour",`<span class="sw" style="background:#0b2a6b;width:14px;height:14px"></span>#0B2A6B`)+sf("Weight","Bold","Heading 1")
+      :sf("Font","Noto Serif","Default")+sf("Size","15 pt")+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`)+sf("Colour",`<span class="sw" style="background:#44546a;width:14px;height:14px"></span>#44546A`)+sf("Highlight","None","Body"),false,"Style text");
+  const par=P2?sec("Paragraph",row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))
+      +(h1?sf("Space before","24 pt")+sf("Space after","10.5 pt","Heading 1"):sf("Space before","6 pt")+sf("Space after","9 pt","Body"))
+      +sf("Line spacing","1.5","Body")+sf("Keep with next",h1?"On":"Off",h1?"Heading 1":"Body"),false,"Style paragraph"):"";
+  const num=P2&&!h1?sec("Numbering",row("List",field(x.list?`<span style="font-family:var(--font-page)">1. 2. 3.</span> Numbered ▾`:"None ▾"))+`<p class="hint">A numbering makes each paragraph of this style a list item; its depth stays the list's.</p>`,!x.list,"Style numbering"):"";
+  const act=sec("Style",`<div class="chips tacts">${h1?`<button class="chip tact" ${tipAttrs("resetstyle")} data-sact="reset-bi" data-sty="h1">${ic("history")}Reset to built-in</button>`:`<button class="chip tact" ${tipAttrs("renstyle")} data-sact="ren" data-sty="${x.id}">${ic("rename")}Rename</button><button class="chip tact" ${tipAttrs("delstyle")} data-sact="del" data-sty="${x.id}">${ic("trash")}Delete</button>`}</div>
+    <p class="hint">${h1?"Heading 1 is built in: the edit lives in this document alone.":"Used by 3 paragraphs."} Each change applies at once to every paragraph of the style, for every collaborator; <span class="kbd">Ctrl+Z</span> takes it back.</p>`,false,"Style actions");
+  return back+gen+txt+par+num+act;
+}
+/* the Styles section, nothing in focus: one row per stored style, an edited built-in among them; a menu of Edit, Rename and Delete */
+function docStyles(){
+  const xs=live().filter(x=>!x.bi||x.ed);
+  const rows=xs.map(x=>{
+    const k="stymenu:"+x.id;
+    const menu=S.pop===k?`<div class="ppop" role="menu" aria-label="${x.name}" style="left:auto;right:0">
+      <button class="it" role="menuitem" data-sact="edit" data-sty="${x.id}">${ic("sliders")}Edit</button>
+      ${x.bi?`<button class="it" role="menuitem" data-sact="reset-bi" data-sty="${x.id}">${ic("history")}Reset to built-in</button>`
+        :`<button class="it" role="menuitem" data-sact="ren" data-sty="${x.id}">${ic("rename")}Rename<span class="kbd" style="margin-left:auto">F2</span></button><button class="it" role="menuitem" data-sact="del" data-sty="${x.id}">${ic("trash")}Delete<span class="kbd" style="margin-left:auto">Del</span></button>`}</div>`:"";
+    const body=S.styRen===x.id?`<input id="styren" value="${x.name}" aria-label="New name of ${x.name}">`:styPv(x,false,`data-sact="edit" data-sty="${x.id}"`);
+    return `<div class="styrow">${body}<button class="icobtn" aria-label="More for ${x.name}" aria-haspopup="menu" data-act="pop" data-pop="${k}" aria-expanded="${S.pop===k}">${ic("chev")}</button>${menu}</div>`;}).join("");
+  return `<div role="listbox" aria-label="Styles of the document">${rows}</div><p class="hint">The styles this document holds. To make one, select text, then New style in the Style section.</p>`;
+}
+function styleAct(a,id){
+  const x=id&&styOf(id);S.pop=null;
+  if(a==="apply"){S.styCur=id;render();flash(`${x.name} applied to the selection.`);return;}
+  if(a==="new"){S.styNew=!S.styNew;S.styNm="Style 1";S.styKind="p";render();const i=document.getElementById("stynm");if(i){i.focus();i.select();}return;}
+  if(a==="kind"){S.styKind=id;render();return;}
+  if(a==="newcancel"){S.styNew=false;render();return;}
+  if(a==="create"){const n=S.styNm.trim();if(!n||live().some(y=>y.name.toLowerCase()===n.toLowerCase())){render();return;}S.styNew=false;render();flash(`${n} created from the selection. Ctrl+Z takes it back.`);return;}
+  if(a==="upd"){render();flash(`${styOf(S.styCur).name} now sets 12 pt after and the red text; the other paragraphs of the style follow.`);return;}
+  if(a==="edit"){S.styEdit=id;S.styNew=false;if(S.dev==="phone")S.phoneSheet="format";else S.panel=true;render();return;}
+  if(a==="back"){S.styEdit=null;render();return;}
+  if(a==="reset"){render();flash("The field comes from the parent again.");return;}
+  if(a==="reset-bi"){S.styEdit=null;render();flash(`${x.name} is back to its built-in settings. Ctrl+Z takes it back.`);return;}
+  if(a==="ren"){S.styEdit=null;S.sel=false;S.caret=false;S.styRen=id;render();const i=document.getElementById("styren");if(i){i.focus();i.select();}return;}
+  if(a==="del"){S.styGone.push(id);S.styEdit=null;if(S.styCur===id)S.styCur="body";render();flash(`${x.name} deleted: 3 paragraphs now take the format of ${x.base||"their built-in"}. Undo (Ctrl+Z)`);return;}
+  if(a==="srcclear"){render();flash(`The ${id} of the selection cleared: it comes from Body again.`);return;}
+}
+
 /* ---------- commands for the palette ----------
    one list per application: the commands its registry table declares, in the order of the table (CHROME-008),
    then the rows of the shell, the same in the three applications */
 const CMDS_SHELL=["panelopen","home","theme","settings","logout"];
-const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste"],
- trame:["bold","italic","merge","sort","sortd","filter","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
+const CMDS_FIRST={prose:["bold","italic","underline","link","import","export","pagesetup","pimage","ptable","comment","cut","copy","paste","newstyle","updstyle","editstyle","renstyle","delstyle","fmtsource"],
+ trame:["bold","italic","merge","sort","sortd","filter","validate","condfmt","fvsave","fvtemp","fvleave","copy","cut","paste","import","export","pageformat","margins","zsel","fx"],
  toile:["cut","copy","paste","dup","group","lock","zin","zout","z100","zsel","gridv","import","link","export","rect","comment","present"]};
 const cmdsOf=app=>[...CMDS_FIRST[app],...CMDS_SHELL].map(id=>CMD[id]);
+
+/* ---------- Prose tables (features/ambre-spec-prose-table-configuration.md) ----------
+   The Cell and the Rows and columns sections are the shared cell controls of Trame
+   (1-Foundations/ambre-spec-cell-controls.md): the same bordersRow, mergeRow and rowsCols draw them.
+   S.table: false, "cells" (a rectangle of cells) or "all" (the whole table). */
+Object.assign(P,{
+ selrow:P.selrow||"M3 9h18v6H3z M3 4h18 M3 20h18",selcol:P.selcol||"M9 3h6v18H9z M4 3v18 M20 3v18",
+ seltab:P.seltab||"M4 4h16v16H4z M4 10h16 M10 4v16",thead:P.thead||"M4 4h16v16H4z M4 9h16 M4 4h16v5H4z",
+ twidth:P.twidth||"M3 12h18 M7 8l-4 4 4 4 M17 8l4 4-4 4",tmove:P.tmove||"M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3",
+ trash:P.trash||"M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3"});
+def("Context panel","doc",[["tselrow","selrow","Select row"],["tselcol","selcol","Select column"],["tseltab","seltab","Select table"],
+ ["thead","thead","Repeat header rows","","Repeats the first rows of the table on each page it runs onto"],["tdel","trash","Delete table"],
+ ["tleft","tal","Table at the left"],["tcentre","tac","Table at the centre"],["tright","tar","Table at the right"],
+ ["tdistc","disth","Distribute columns","","Gives each selected column the mean of their widths"],["tfull","twidth","Full width","","Fills the width of the text column"]]);
+CMDS_FIRST.prose.push("tseltab","thead","tdistc","tdel");
+const TB={
+ near:["fill","borders","merge","|","rowdn","colins2","rowdel"],
+ ctx:["rowup","rowdn","colins","colins2","rowdel","coldel","|","merge","unmerge","|","tselrow","tselcol","tseltab","|","tdel"],
+ title:()=>S.table==="all"?"Table":"Cells",
+ sub:()=>S.table==="all"?"4 rows, 3 columns":"4 cells · 2 rows, 2 columns",
+ shared:`<p class="hint shared-note">${ic("link")}Fill, Borders, Alignment, Vertical and Merge: the component Trame draws, shared through ambre-chrome.</p>`,
+ cell:folded=>sec("Cell",fillRow()
+   +bordersRow()+row("Alignment",segIcons("Alignment",["alignl","alignc","alignr","alignj"],"alignl"))
+   +row("Vertical",segIcons("Vertical alignment",["valt","valm","valb"],"valt"))+mergeRow(true)
+   +row("Padding",field("0.19 cm"))+TB.shared,folded,"Table cell"),
+ rows:folded=>sec(tr("rows"),rowsCols()
+   +`<div class="tgroup" role="group" aria-label="Size"><span class="tg-l" aria-hidden="true">Size</span><div class="grid2">${mini("Column width","4.25 cm")}${mini("Row height","at least 0.8 cm")}</div></div>`
+   +acts(["tdistc"]),folded,"Table rows and columns"),
+ table:folded=>sec("Table",row("Width",`<button class="field" ${tipAttrs("tfull")} aria-haspopup="menu">Full width ▾</button>`)
+   +row("Place",segIcons("Place on the page",["tleft","tcentre","tright"],"tleft"))
+   +row("Header",`<button class="chip tact" ${tipAttrs("thead")} aria-pressed="true" style="border-color:var(--accent);color:var(--accent);background:var(--accent-soft)">${ic("thead")}Repeat header rows</button>`)
+   +row("Select",acts(["tselrow","tselcol","tseltab"]))
+   +row("Table",`<div class="chips">${iconBtn("tdel","chip")}</div>`),folded,"Table "+S.table),
+ text:()=>sec("Text",row("Font",field("Noto Serif ▾"))+row("Size",field("11 pt ▾"))+row("Style",`<div class="chips">${chipBtn("bold")}${chipBtn("italic")}${chipBtn("underline")}${chipBtn("strike")}</div>`),true,"Text in cells")
+   +sec("Paragraph",row("Line spacing",field("1.15 ▾")),true,"Paragraph in cells"),
+ panel:()=>S.table==="all"?TB.table(false)+TB.cell(false)+TB.rows(true)+TB.text():TB.cell(false)+TB.rows(false)+TB.table(true)+TB.text(),
+ canvas:phone=>{
+  const R=[["Topic","Lead","Date"],["Next year's budget","Chloé","9 Jan"],["Workshop calendar","Bruno","16 Jan"],["Room booking","Alice","23 Jan"]];
+  const on=(r,c)=>S.table==="all"||(r>=1&&r<=2&&c>=1);
+  const bar=phone?"":S.table==="all"?`<span class="tbar" style="left:0;width:100%;top:0">${floatBar(TB.near,"near","near","Context bar")}</span>`
+    :`<span class="tbar" style="left:50%;width:50%;top:30px">${floatBar(TB.near,"near","near","Context bar")}</span>`;
+  return `<div class="ptable-wrap"><button class="thandle" ${tipAttrs("tseltab")} data-thandle>${ic("tmove")}</button>
+   <table class="ptable"><colgroup><col style="width:50%"><col style="width:25%"><col style="width:25%"></colgroup>${R.map((row,r)=>`<tr${r===0?' class="th"':""}>${row.map((v,c)=>`<td data-tcell data-hit class="${on(r,c)?"on":""}">${v}</td>`).join("")}</tr>`).join("")}</table>${bar}</div>`;
+ },
+ /* the table entry of the creation bar opens the size picker: a grid of 10 by 8, then two steppers */
+ tool:()=>{const off=!!S.table;
+  return `<span class="anchor"><button class="b" data-menu="ptable" aria-haspopup="dialog" aria-expanded="${S.menu==="ptable"}" ${tipAttrs("ptable")}${off?' disabled title="A cell holds no table"':""}>${ic("table")}</button>${S.menu==="ptable"&&!off?TB.picker():""}</span>`;},
+ picker:()=>{const h=S.tp||{r:3,c:4};let g="";
+  for(let r=1;r<=8;r++)for(let c=1;c<=10;c++)g+=`<span data-tp="${r},${c}" class="${r<=h.r&&c<=h.c?"on":""}"></span>`;
+  return `<div class="pop tpick" role="dialog" aria-label="Insert a table"><div class="tp-grid">${g}</div><div class="tp-size" id="tp-size">${h.c} × ${h.r}</div><hr>
+   <div class="tp-steps">${mini("Rows",`<span id="tp-r">${h.r}</span><span style="color:var(--faint)">▴▾</span>`)}${mini("Columns",`<span id="tp-c">${h.c}</span><span style="color:var(--faint)">▴▾</span>`)}<button class="share tp-insert" data-tpins>Insert</button></div>
+   <p class="hint">Up to 64 columns and 1,000 rows. The table fills the text column; the caret lands in its first cell.</p></div>`;},
+ before:()=>{if(S.app!=="prose"||!S.sel)S.table=false;},
+ after:()=>{const seg=document.getElementById("seg-sel");
+  seg.querySelectorAll('button[data-v="tcells"],button[data-v="tall"]').forEach(b=>{b.hidden=S.app!=="prose";});
+  if(S.table)seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===(S.table==="all"?"tall":"tcells"))));}
+};
+document.getElementById("seg-sel").insertAdjacentHTML("beforeend",`<button data-v="tcells">Table cells</button><button data-v="tall">Whole table</button>`);
+document.getElementById("seg-sel").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  /* after the main handler of the bar, which runs next and resets the selection */
+  const v=b.dataset.v;setTimeout(()=>{
+    if(v==="tcells"||v==="tall"){S.sel=true;S.multi=false;S.sug=false;S.caret=false;S.table=v==="tall"?"all":"cells";render();}
+    else if(S.table){S.table=false;render();}},0);});
+/* registered before the main handlers: a press on a cell selects cells, the handle selects the table, the picker inserts */
+document.getElementById("stage").addEventListener("click",e=>{const t=e.target;
+  const tp=t.closest("[data-tp],[data-tpins]");
+  if(tp){e.stopImmediatePropagation();const h=S.tp||{r:3,c:4};S.menu=null;S.tp=null;render();
+    flash(`A ${h.c} × ${h.r} table lands after the paragraph of the caret, at the full width of the text column; the caret goes to its first cell.`);return;}
+  if(t.closest(".tpick")){e.stopImmediatePropagation();return;}
+  if(S.app!=="prose"||t.closest(".float"))return;
+  if(t.closest("[data-thandle]")){e.stopImmediatePropagation();S.sel=true;S.table="all";S.menu=null;S.pop=null;render();return;}
+  if(t.closest("[data-tcell]")&&!S.pop){e.stopImmediatePropagation();S.sel=true;S.table=S.table||"cells";S.menu=null;render();}
+});
+document.getElementById("stage").addEventListener("contextmenu",e=>{if(S.app==="prose"&&e.target.closest("[data-tcell]")){S.sel=true;S.table=S.table||"cells";}});
+document.getElementById("stage").addEventListener("mouseover",e=>{const tp=e.target.closest("[data-tp]");if(!tp)return;
+  const [r,c]=tp.dataset.tp.split(",").map(Number);S.tp={r,c};
+  tp.closest(".tp-grid").querySelectorAll("[data-tp]").forEach(s=>{const [sr,sc]=s.dataset.tp.split(",").map(Number);s.className=sr<=r&&sc<=c?"on":"";});
+  const z=document.getElementById("tp-size");if(z)z.textContent=`${c} × ${r}`;
+  for(const [id,v] of [["tp-r",r],["tp-c",c]]){const el=document.getElementById(id);if(el)el.textContent=v;}});
 
 /* ---------- builders ---------- */
 const roleAttr=(rc,label)=>`data-rc="${rc}" data-role="${label}"`;
@@ -830,6 +1485,7 @@ function floatBar(items,cls,rc,label){
   return `<span class="float ${cls}" ${roleAttr(rc,label)}>`+items.map(it=>{
     if(it==="|")return `<span class="sep"></span>`;
     const [id,on,txt]=typeof it==="string"?[it]:it, c=CMD[id];
+    if(id==="ptable"&&S.app==="prose")return TB.tool();
     if(SUB[id])return `<span class="anchor"><button class="b" data-menu="${id}" aria-haspopup="menu" aria-expanded="${S.menu===id}" ${tipAttrs(id)}>${ic(c.icon)}<svg class="i subchev" viewBox="0 0 24 24" aria-hidden="true"><path d="${P.chev}"/></svg></button>${S.menu===id?subMenu(id):""}</span>`;
     return txt?`<button class="b${on?" on":""}">${ic(c.icon)}<span style="font-size:12px">${typeof txt==="string"?txt:c.name} ▾</span></button>`:iconBtn(id,"b"+(on?" on":""),on?'aria-pressed="true"':"");
   }).join("")+`</span>`;
@@ -923,7 +1579,7 @@ const LIM_NOTES={
 };
 function accountMenu(pos){
   return `<div class="pop" style="${pos}"><div class="who"><b>Alice Martin</b><small>alice@example.org</small></div><hr>${limSpace()}
-    <button class="it">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
+    <button class="it" data-act="settings">${ic("sliders")}Settings<span class="kbd">Ctrl+,</span></button>
     <button class="it" data-act="theme">${ic("moon")}Theme<span class="sub">${document.documentElement.dataset.theme==="dark"?"dark":document.documentElement.dataset.theme==="light"?"light":"system"}</span></button>
     <hr><button class="it">${ic("logout")}Sign out</button></div>`;
 }
@@ -931,10 +1587,22 @@ function accountMenu(pos){
 /* context menu: the clipboard first, then commands whose home is the panel */
 function ctxItems(phone){
   const full=S.sel;
+  /* over a misspelled word, its spelling group heads the menu, above the clipboard (CHROME-634, PROSE-UI-464):
+     the suggestions in bold, Ignore all, Add to dictionary, then a separator */
+  const spell=S.spell&&S.app==="prose"&&!S.fixed?["members","member","embers"].map(w=>`<button class="it strong" role="menuitem" data-spell="pick" data-w="${w}">${w}</button>`).join("")
+    +`<button class="it" role="menuitem" data-spell="ignore">Ignore all</button><button class="it" role="menuitem" data-spell="add">Add to dictionary</button><hr>`:"";
   const item=(id,clip,off)=>{const c=CMD[id];return `<button class="it" role="menuitem" data-ctx="${id}"${clip?' data-clip="1"':""}${off?" disabled":""}>${ic(c.icon)}${c.name}${phone?"":kbdHTML(c.chord)}</button>`;};
   const clip=CLIP.map(id=>item(id,true,!full&&id!=="paste")).join("");
-  const rest=full?`<hr>`+APP[S.app].ctx.map(id=>id==="|"?`<hr>`:item(id)).join(""):"";
-  return clip+rest+`<div class="note">${full?"After the clipboard, each row is also in the context panel.":"Nothing selected: only the clipboard applies."}</div>`;
+  const rest=full?`<hr>`+(S.table&&S.app==="prose"?TB.ctx:APP[S.app].ctx).map(id=>id==="|"?`<hr>`:item(id)).join(""):"";
+  return spell+clip+rest+`<div class="note">${spell?"Over a misspelled word, its spelling group comes first. While the suggestions load, one disabled row, Looking for suggestions…, holds the place of the first.":full?"After the clipboard, each row is also in the context panel.":"Nothing selected: only the clipboard applies."}</div>`;
+}
+function settingsHTML(){
+  const words=[...S.dict].sort((a,b)=>a.toLowerCase().localeCompare(b.toLowerCase()));
+  const list=words.length?`<ul>${words.map(w=>`<li><span>${w}</span><button data-act="dictrm" data-w="${w}" aria-label="Remove ${w}" title="Remove ${w}">${ic("x")}</button></li>`).join("")}</ul>`
+    :`<p class="empty">Add a word from the spelling menu of a document.</p>`;
+  return `<div class="scrim" data-act="closeset"><div class="setdlg" role="dialog" aria-label="Settings"><h2>Settings</h2>
+    <h3>Personal dictionary</h3>${list}
+    <div class="acts"><button class="it" data-act="closeset">Close</button></div></div></div>`;
 }
 function ctxMenu(){
   return `<div class="pop ctxmenu" role="menu" aria-label="Context menu" style="left:${S.ctx.x}px;top:${S.ctx.y}px" ${roleAttr("ctx","Context menu")}>${ctxItems(false)}</div>`;
@@ -968,7 +1636,25 @@ function rulerBand(){
       <div class="mk hang" style="left:${m}px" role="slider" aria-label="Hanging indent" aria-valuetext="0 cm">${KEY.hang}</div>
       <div class="mk left" style="left:${m}px" role="slider" aria-label="Left indent" aria-valuetext="0 cm">${KEY.left}</div>
       <div class="mk right" style="left:${w-m}px" role="slider" aria-label="Right indent" aria-valuetext="0 cm">${KEY.right}</div>
+      <div class="redge x" style="left:${m}px" role="slider" aria-label="Left margin" aria-valuetext="2.5 cm" data-edge="l"></div>
+      <div class="redge x" style="left:${w-m}px" role="slider" aria-label="Right margin" aria-valuetext="2.5 cm" data-edge="r"></div>
       ${stops}<div class="guide"></div><div class="vbadge"></div>
+    </div></div>`;
+}
+/* The vertical ruler beside the page (PROSE-UI-457): the sheet in view, 1123 px tall for 29.7 cm at
+   the zoom of the page, its top on the page's, its margins 2.5 cm, zero on the top margin. */
+function vrulerBand(){
+  const z=S.zoom.prose/100, h=1123*z, cm=h/29.7, m=2.5*cm, top=28;
+  let ticks="";
+  for(let q=Math.ceil(-m/(cm/2));q<=Math.floor((h-m)/(cm/2));q++){
+    const y=m+q*cm/2;
+    ticks+=q%2===0?(q?`<span class="num" style="top:${y}px">${Math.abs(q/2)}</span>`:""):`<span class="tick" style="top:${y}px"></span>`;
+  }
+  return `<div class="vruler" role="group" aria-label="Vertical ruler">
+    <div class="rpage" style="top:${top}px;height:${h}px;--mt:${m}px;--mb:${m}px" data-cm="${cm}" data-m="${m}" data-w="${h}">${ticks}
+      <div class="redge y" style="top:${m}px" role="slider" aria-label="Top margin" aria-valuetext="2.5 cm" data-edge="t"></div>
+      <div class="redge y" style="top:${h-m}px" role="slider" aria-label="Bottom margin" aria-valuetext="2.5 cm" data-edge="b"></div>
+      <div class="guide"></div><div class="vbadge"></div>
     </div></div>`;
 }
 /* app canvases */
@@ -976,30 +1662,47 @@ function rulerBand(){
 function proseCanvas(phone){
   const w=phone?330:794, z=S.zoom.prose/100;
   const sys=`<span class="sysmenu" aria-hidden="true" ${roleAttr("cat","System menu")}><span>Cut</span><span>Copy</span><span>Paste</span><span>Select all</span></span>`;
-  const selSpan=S.sel?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
+  const selSpan=S.sel&&!S.table?`<span class="hit on" data-hit>the workshop calendar${!phone?floatBar(APP.prose.near,"near","near","Context bar"):""}</span>`:`<span class="hit" data-hit>the workshop calendar</span>`;
   const ruled=S.view.ruler&&!phone;
-  return `${ruled?rulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px"':""}><div class="page" style="transform:scale(${phone?1:z})">
+  return `${ruled?rulerBand()+vrulerBand():""}<div class="prose-scroll" data-bg${ruled?' style="top:42px;left:24px"':""}><div class="page${S.view.marks?" marks":""}" style="transform:scale(${phone?1:z})">
     ${S.view.ruler&&!phone?`<div class="margins"></div>`:""}
-    <h2>Meeting of 12 December</h2>
-    <p>Dear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
-    <p style="position:relative">${phone&&S.sel?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new members.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
-    ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee</p>`}
-  </div></div>`;
+    <h2>Meeting of 12<span class="fm-nb">&nbsp;</span>December</h2>
+    <p><span class="dropcap">D</span>ear members, the autumn workshop showed that several people can write one document without ever waiting for anyone. Each keeps their own copy, and convergence without a server reconciles the changes as soon as the machines meet again.</p>
+    <p style="position:relative">${phone&&S.sel&&!S.table?sys:""}We propose three topics for the session: next year's budget, ${selSpan}, <span class="sugg${S.sug?" on":""}">the room booking${S.sug?`<span class="caret"></span>`:""},</span> and the welcome of new ${S.fixed?"members":`<span class="miss" data-miss>membres</span>`}.${S.caret&&!S.sel&&!S.sug?`<span class="caret"></span>`:""}</p>
+    ${S.table?TB.canvas(phone):""}
+    ${phone?"":`<p>The minutes will be shared in Ambre the same evening. You can comment on them right in the margin, with no attachment and no message thread.</p><p style="color:#8a8174">The committee<span class="fm-br" aria-hidden="true"></span><br>Secretary<span class="tb">&nbsp;</span>A. Martin</p><p class="fm-empty"></p><div class="fm-break" aria-hidden="true"></div>`}
+  </div>${!phone&&S.view.breaks?`<span class="pagelabel" role="status" aria-live="polite" aria-label="Page 1 of 2">1</span>`:""}</div>`;
 }
 function trameCanvas(phone){
   const cols=phone?["A","B","C","D"]:["A","B","C","D","E","F","G","H","I","J"];
+  /* data tools: column G holds a list rule; a value above 1,000 wears its conditional format; a view hides rows 3 and 6 */
+  const status=["Status","Paid","Due","Paid","Late","Due"], fvHidden=S.data==="view"?[3,6]:[];
+  const num=v=>+String(v).replace(/,/g,"");
   const z=S.zoom.trame/100, cw=Math.round(92*z), rh=Math.round(26*z), hw=40;
   const data=[["Item","Q1","Q2","Q3","Q4","Total"],["Rent","2,400","2,400","2,400","2,400","9,600"],["Energy","610","380","290","720","2,000"],["Equipment","1,150","300","0","900","2,350"],["Workshops","800","1,200","650","1,400","4,050"],["Communication","240","180","300","240","960"],["Total","5,200","4,460","3,640","5,660","18,960"]];
-  let h=`<div class="sheet" data-bg><table style="width:${hw+cw*cols.length}px"><colgroup><col style="width:${hw}px">${cols.map(()=>`<col style="width:${cw}px">`).join("")}</colgroup>`;
+  const bar=S.data==="view"?28:0;
+  let h=`<div class="sheet${bar?" inview":""}" data-bg>${bar?`<div class="fvbar" role="toolbar" aria-label="Filter view"><span class="nm" title="Filter view: Large items. Nothing changes for others.">${ic("filter")}Large items</span>${iconBtn("fvmenu","",'aria-haspopup="menu"')}<button class="x lv" ${tipAttrs("fvclose")}>Leave</button></div>`:""}<table style="width:${hw+cw*cols.length}px;margin-top:${bar}px"><colgroup><col style="width:${hw}px">${cols.map(()=>`<col style="width:${cw}px">`).join("")}</colgroup>`;
   /* the active cell is B2: its column head and its row head carry the tint (TRAME-UI-045, TRAME-UI-122) */
-  if(S.view.heads)h+=`<tr><th></th>${cols.map(c=>`<th${c==="B"?' class="hd-on"':""}>${c}</th>`).join("")}</tr>`;
+  const lc=phone?"C":"G", onCol=S.data==="list"&&!S.sel?lc:"B";
+  if(S.view.heads)h+=`<tr><th></th>${cols.map(c=>`<th class="${c===onCol?"hd-on":""}${c==="F"&&S.data==="view"?" fv":""}">${c}${c==="F"&&S.data==="view"?` <span style="display:inline-block;vertical-align:-3px;width:14px;height:14px" aria-label="Filtered by your view">${ic("filter")}</span>`:""}</th>`).join("")}</tr>`;
+  const list=S.data==="list"&&!S.sel;
   for(let r=1;r<=24;r++){
-    h+=`<tr class="${r===1||r===7?"h":""}" style="height:${rh}px">${S.view.heads?`<th${r===2?' class="hd-on"':""}>${r}</th>`:""}`;
-    cols.forEach((c,ci)=>{const v=(data[r-1]||[])[ci]||"";h+=`<td class="${ci>0?"n":""}" style="${S.view.grid?"":"border-color:transparent"}">${v}</td>`;});
+    if(fvHidden.includes(r))continue;
+    const gap=fvHidden.includes(r-1), on=r===2;
+    h+=`<tr class="${r===1||r===7?"h":""}" style="height:${rh}px">${S.view.heads?`<th class="${on?"hd-on":""}${gap?" gap":""}">${r}</th>`:""}`;
+    cols.forEach((c,ci)=>{let v=(data[r-1]||[])[ci]||"";if(c===(phone&&S.data==="list"?"C":"G")&&r<=6)v=status[r-1];
+      const cf=S.data==="presets"?(r>1&&r<7&&ci>=2&&ci<=4?` cfp${r-2}`:""):r>1&&r<7&&ci>=2&&ci<=4&&num(v)>1000?" cf":r>1&&r<7&&ci===5&&num(v)>3780?" cf2":"";
+      h+=`<td class="${ci>0&&c!=="G"&&!(phone&&S.data==="list"&&c==="C")?"n":""}${cf}" style="position:relative;${S.view.grid?"":"border-color:transparent"}">${v}${list&&c===lc&&r===2?`<span class="vdrop" aria-hidden="true">${ic("chev")}</span>`:""}</td>`;});
     h+=`</tr>`;
   }
   h+=`</table>`;
-  const top=(S.view.heads?26:0)+rh, left=(S.view.heads?hw:0)+cw;
+  const top=bar+(S.view.heads?26:0)+rh, left=(S.view.heads?hw:0)+cw;
+  /* the arrow shows on the active cell alone, never on hover; a phone opens the values in a sheet */
+  if(list){const gl=(S.view.heads?hw:0)+cw*(phone?2:6);
+    h+=`<div class="cellcur" style="top:${top}px;left:${gl}px;width:${cw}px;height:${rh}px"></div>`;
+    if(phone)return h+`</div>`;
+    h+=`<div class="vlist" role="listbox" aria-label="Values of G2" style="top:${top+rh+2}px;left:${gl}px">${["Paid","Due","Late"].map(v=>`<button class="it${v==="Paid"?" on":""}" role="option" aria-selected="${v==="Paid"}">${v==="Paid"?ic("check2"):`<span style="width:16px"></span>`}${v}</button>`).join("")}</div>`;
+    return h+`</div>`;}
   if(S.sel)h+=`<div class="selbox" data-hit style="top:${top}px;left:${left}px;width:${cw*3}px;height:${rh*4}px">${!phone?floatBar(APP.trame.near,"near","near","Context bar"):""}</div>`;
   else h+=`<div class="cellcur" style="top:${top}px;left:${left}px;width:${cw}px;height:${rh}px"></div>`;
   return h+`</div>`;
@@ -1039,11 +1742,12 @@ function desktop(){
       <button class="cmdk" data-act="palette" ${roleAttr("cat","Command palette")}>${ic("search")}Search for a command<kbd>Ctrl+K</kbd></button>
       <div class="right">
         <div class="peers" title="Also in the document: Bruno, Chloé"><span class="av" style="background:#2f6fd6">BR</span><span class="av" style="background:#2f8f5b">CH</span></div>
+        ${S.app==="toile"?`<span class="anchor prsplit" ${roleAttr("file","Present: a reach of Start presentation, whose home is the Ambre menu")}><button class="prgo" data-pr-go="stage" title="Present from the first slide (F5)">${ic("play")}Present</button><button class="prchev" data-pr-menu aria-haspopup="menu" aria-label="Presentation options">${ic("chev")}</button></span>`:""}
         <button class="share">${ic("share")}Share</button>
         <span class="anchor"><button class="me" data-menu="account" aria-haspopup="menu" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
       </div>
     </div>
-    ${S.app==="trame"?`<div class="formula" ${roleAttr("doc","Formula bar")}><span class="name">${S.sel?"B2:D5":"B2"}</span><span class="fx">fx</span><span>2400</span></div>`:""}
+    ${S.app==="trame"?`<div class="formula" ${roleAttr("doc","Formula bar")}><span class="name">${S.sel?"B2:D5":S.data==="list"?"G2":"B2"}</span><span class="fx">fx</span><span>${S.data==="list"&&!S.sel?"Paid":"2400"}</span></div>`:""}
     <div class="content" style="grid-row:3">
       ${limOpen()?goneCard():canvas(false)+floatBar(APP[S.app].tools.map(t=>t),"tools","modes","Creation bar")}
       ${limToast()}
@@ -1056,6 +1760,7 @@ function desktop(){
     ${limOpen()?"":panel}
     ${S.ctx?ctxMenu():""}
     ${S.palette?paletteHTML():""}
+    ${S.settings?settingsHTML():""}
   </div>`;
 }
 
@@ -1063,11 +1768,11 @@ function desktop(){
 function phone(){
   const A=APP[S.app];
   let bottom="", overlay="";
-  const proseEditing=S.app==="prose"&&(S.sel||S.caret||S.sug);
+  const proseEditing=S.app==="prose"&&!S.table&&(S.sel||S.caret||S.sug);
   if(S.phoneSheet==="format"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:62%"><div class="grab"></div>
       <div class="sh-head"><b>${headT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${headC(A)}</span></b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
-      <div class="sh-body">${S.sel?A.selPanel():fmtPanel(A)}</div></div>`;
+      <div class="sh-body">${S.app==="prose"&&S.styEdit?styleEditView():S.sel&&!S.table?A.selPanel():fmtPanel(A)}</div></div>`;
   }else if(S.phoneSheet==="doc"){
     overlay=`<div class="pscrim" data-act="closesheet"></div><div class="sheetp" style="height:58%"><div class="grab"></div>
       <div class="sh-head"><b>${A.docTitle}</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
@@ -1085,6 +1790,11 @@ function phone(){
       <div class="sh-head"><b>Insert</b>${iconBtn("close","icobtn",'data-act="closesheet"')}</div>
       <div class="toolgrid">${A.tools.filter(it=>it!=="|").flatMap(it=>SUB[it]||[it]).map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}${c.name}</button>`;}).join("")}</div></div>`;
   }
+  if(S.app==="trame"&&S.data==="list"&&!S.sel&&!S.phoneSheet){
+    overlay+=`<div class="pscrim"></div><div class="sheetp" style="height:auto" role="listbox" aria-label="Values of C2"><div class="grab"></div>
+      <div class="sh-head"><b>C2 <span style="color:var(--faint);font-weight:500;font-size:12px">List of values</span></b>${iconBtn("close","icobtn")}</div>
+      <div class="sh-body"><div class="mlist">${["Paid","Due","Late"].map(v=>`<button class="it" role="option" aria-selected="${v==="Paid"}" style="min-height:44px">${v==="Paid"?ic("check2"):`<span style="width:16px"></span>`}${v}</button>`).join("")}</div></div></div>`;
+  }
   if(proseEditing&&S.phoneSheet!=="format"){
     bottom=`<div class="acc" ${roleAttr("near","Context bar")}>
       ${["bold","italic","underline","link","list"].map((id,k)=>iconBtn(id,"b")).join("")}
@@ -1094,11 +1804,11 @@ function phone(){
   }else if(S.sel&&!S.phoneSheet){
     overlay+=`<div class="sheetp" style="height:auto" ${roleAttr("doc","Context panel · the selection")}><div class="grab" data-act="sheet-format"></div>
       <div class="sh-head"><b>${selT(A)} <span style="color:var(--faint);font-weight:500;font-size:12px">${selC(A)}</span></b>${iconBtn("showall","icobtn",'data-act="sheet-format"')}</div>
-      <div class="quick">${A.near.filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
+      <div class="quick">${(S.table&&S.app==="prose"?TB.near:A.near).filter(x=>x!=="|").map(it=>{const c=cmdOf(it);return `<button class="b">${ic(c.icon)}<span>${c.name}</span></button>`;}).join("")}</div></div>`;
   }
   const showFab=!S.sel&&!proseEditing&&!S.phoneSheet;
-  const lpHint=S.app!=="prose"&&S.sel&&!S.phoneSheet?`<button class="lp-hint" data-act="sheet-ctx" title="Simulates a long press on the selection"><span class="dot2"></span>Long press on the ${S.app==="trame"?"cell":"shape"}: context menu</button>`:"";
-  const proseNote=S.app==="prose"&&S.sel&&S.phoneSheet!=="format"?`<span class="pnote">On text, the system menu carries cut, copy and paste: Ambre draws no context menu there.</span>`:"";
+  const lpHint=(S.app!=="prose"||S.table)&&S.sel&&!S.phoneSheet?`<button class="lp-hint" data-act="sheet-ctx" title="Simulates a long press on the selection"><span class="dot2"></span>Long press on the ${S.app==="toile"?"shape":"cell"}: context menu</button>`:"";
+  const proseNote=S.app==="prose"&&S.sel&&!S.table&&S.phoneSheet!=="format"?`<span class="pnote">On text, the system menu carries cut, copy and paste: Ambre draws no context menu there.</span>`:"";
   return `<div class="phone-frame${S.roles?" roles":""}" id="mock">
     <div class="os"><span>9:41</span><span class="notch"></span><span>5G ▮▮▮</span></div>
     <div class="ptop">
@@ -1106,6 +1816,7 @@ function phone(){
       <span class="docname">${limOpen()?"":S.docName[S.app]}</span>
       ${S.lim==="soon"?`<span class="sync soon">3 days</span>`:limRefused()?`<span class="sync bad">Not saved</span>`:""}
       ${S.sel||proseEditing||limOpen()?"":`${iconBtn("docprops","icobtn",'data-act="sheet-doc"')}`}
+      ${S.app==="toile"&&!S.sel&&!limOpen()?iconBtn("present","icobtn",'data-pr-go="phone"'):""}
       <span class="anchor"><button class="me" data-menu="account" aria-expanded="${S.menu==="account"}" ${tipAttrs("account")} ${roleAttr("me","Avatar menu")}><span class="av">AM</span></button>${S.menu==="account"?accountMenu("top:calc(100% + 6px);right:0"):""}</span>
     </div>
     <div class="pcontent">${limOpen()?goneCard():canvas(true)}${limToast()}${lpHint}${proseNote}
@@ -1138,6 +1849,7 @@ function paletteHTML(){
 const stage=document.getElementById("stage");
 function render(){
   hideTip();
+  TB.before();
   if(S.app!=="prose")S.sug=false;
   if(S.sel)S.sug=false;
   if(S.app!=="toile"||!S.sel)S.multi=false;
@@ -1148,9 +1860,14 @@ function render(){
   for(const [id,key] of [["seg-app","app"],["seg-dev","dev"],["seg-sel","sel"]]){
     document.querySelectorAll(`#${id} button`).forEach(b=>b.setAttribute("aria-pressed",String(String(key==="sel"?(S.multi?"multi":S.sel?1:S.sug?"sug":S.caret?"caret":0):S[key])===b.dataset.v)));
   }
+  document.getElementById("ctl-data").hidden=S.app!=="trame";
+  if(S.app!=="trame")S.data="none";
+  document.querySelectorAll("#seg-data button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===S.data)));
+  APP.trame.docTitle=S.data==="list"?"Cell G2":"Cell B2";
   document.querySelector('#seg-sel button[data-v="sug"]').hidden=S.app!=="prose";
   document.querySelector('#seg-sel button[data-v="multi"]').hidden=S.app!=="toile";
   document.querySelector('#seg-sel button[data-v="caret"]').hidden=S.app!=="prose";
+  TB.after();
   if(S.menu!=="file")S.sub=null;
   const mv=S.sub==="export"||S.phoneSheet==="export"?"file-export":S.menu==="file"?"file":"none";
   document.querySelectorAll("#seg-menu button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===mv)));
@@ -1159,12 +1876,25 @@ function render(){
   const ln=document.getElementById("lim-note");ln.hidden=S.lim==="none";ln.innerHTML=LIM_NOTES[S.lim]||"";
   stage.className="stage"+(S.dev==="phone"?" phone":"");
   stage.innerHTML=S.dev==="phone"?phone():desktop();
+  markPage(stage.querySelector(".page.marks"));
   placeCtx();
   if(S.focusPage){S.focusPage=false;const f=stage.querySelector("[data-pagefirst]");if(f)f.focus();}
   if(S.palette){const q=document.getElementById("palq");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}}
   save();
 }
-function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();});}
+function seg(id,fn){document.getElementById(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fn(b.dataset.v);S.styEdit=null;S.styNew=false;S.styRen=null;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();});}
+/* the marks of the spaces and paragraph ends, added over the text of the page: a span per space, a
+   zero-width pilcrow after each paragraph, empty ones included; the menus that float in it are left.
+   A space keeps its text for a screen reader; the sign drawn over it has an empty alternative */
+function markPage(page){
+  if(!page)return;
+  const w=document.createTreeWalker(page,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest(".sysmenu,.float,.fm-nb,.tb")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const texts=[];while(w.nextNode())texts.push(w.currentNode);
+  texts.forEach(t=>{if(!t.data.includes(" ")||!t.data.trim())return;const fr=document.createDocumentFragment();
+    t.data.split(" ").forEach((part,i)=>{if(i){const sp=document.createElement("span");sp.className="fm-sp";sp.textContent=" ";fr.append(sp);}if(part)fr.append(part);});
+    t.replaceWith(fr);});
+  page.querySelectorAll("h2,p").forEach(b=>{const m=document.createElement("span");m.className="fm-pil";m.setAttribute("aria-hidden","true");b.append(m);});
+}
 /* keep the open context menu inside the mock: flip left or up like a native menu */
 function placeCtx(){
   if(!S.ctx||S.dev!=="desktop")return;
@@ -1183,7 +1913,7 @@ function openCtxAtSelection(){
   if(S.app==="trame")S.sel=true;
   render();
   const m=document.getElementById("mock"),mr=m.getBoundingClientRect();
-  const h=m.querySelector(".hit.on,.selbox,.shape.on");
+  const h=m.querySelector(".hit.on,.selbox,.shape.on,.ptable td.on");
   if(!h){openCtx(mr.width/2-120,mr.height/2-80);return;}
   const r=h.getBoundingClientRect();
   openCtx(r.right-mr.left+10,Math.max(8,r.top-mr.top),r.bottom-mr.top,r.left-mr.left-10);
@@ -1200,21 +1930,42 @@ function runCtx(label,clip){
 document.getElementById("seg-lim").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
   S.lim=b.dataset.v;S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.pop=null;S.pageView=false;
   S.menu=S.lim==="cap"||S.lim==="room"||S.lim==="full"?"account":null;render();});
+seg("seg-data",v=>{S.data=v;S.add={};if(v==="list")S.sel=false;});
+stage.addEventListener("change",e=>{const t=e.target;
+  if(t.closest("[data-vkind]"))S.vkind=t.value;else if(t.closest("[data-cfscope]"))S.cfscope=t.value;else if(t.closest("[data-cfstyle]"))S.cfstyle=t.value;else return;render();});
 seg("seg-app",v=>S.app=v);seg("seg-dev",v=>S.dev=v);seg("seg-sel",v=>{S.sel=v==="1"||v==="multi";S.multi=v==="multi";S.sug=v==="sug";S.caret=v==="caret";S.kb=true;});
 document.getElementById("seg-menu").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
   S.ctx=null;S.palette=false;S.sub=null;S.phoneSheet=null;S.menu=null;
   if(v==="file")S.menu="file";
   else if(v==="file-export"){if(S.dev==="phone")S.phoneSheet="export";else{S.menu="file";S.sub="export";}}
   render();});
+/* Styles: each state of the styles of Prose; a click in the mock reaches the same states */
+document.getElementById("seg-sty").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
+  Object.assign(S,{app:"prose",menu:null,ctx:null,palette:false,sub:null,phoneSheet:null,pop:null,pageView:false,styEdit:null,styNew:false,styRen:null,styCur:"body",styGone:[]});
+  if(v==="doc"){S.sel=false;S.caret=false;S.sug=false;if(S.dev==="phone")S.phoneSheet="doc";}
+  else{S.sel=true;S.caret=false;S.sug=false;if(S.dev==="phone")S.phoneSheet="format";else S.panel=true;}
+  if(v==="list")S.pop="styles";
+  if(v==="new"){S.styNew=true;S.styNm="Style 1";S.styKind="p";}
+  if(v==="edit")S.styEdit="lead";
+  if(v==="edith1")S.styEdit="h1";
+  if(v==="source"){S.styCur="lead";S.folds["prose:Format source"]=false;}
+  render();});
 document.getElementById("sw-roles").addEventListener("click",()=>{S.roles=!S.roles;S.ctx=null;render();if(S.roles&&S.dev==="desktop"&&S.sel)openCtxAtSelection();});
 
 stage.addEventListener("click",e=>{
   const t=e.target;
   if(lpFired){lpFired=false;return;}
+  const sp=t.closest("[data-spell]");
+  if(sp){const k=sp.dataset.spell;S.ctx=null;S.phoneSheet=null;S.spell=false;
+    if(k==="add"&&!S.dict.includes("membres"))S.dict.push("membres");
+    S.fixed=true;render();
+    flash(k==="pick"?`“${sp.dataset.w}” replaces the word, in one undo step.`:k==="ignore"?"Ignore all: the word is underlined nowhere else in this document, for this session.":"Added to the personal dictionary: no document underlines it again, on any of your devices. Settings lists it.");return;}
   const ci=t.closest("[data-ctx]");
   if(ci){if(!ci.disabled)runCtx(CMD[ci.dataset.ctx].name,!!ci.dataset.clip);return;}
   if(S.ctx){if(!t.closest(".ctxmenu")){S.ctx=null;render();}return;}
   if(t.closest(".palette")&&!t.closest("[data-act]")) return;
+  const sa=t.closest("[data-sact]"); if(sa){if(!sa.disabled)styleAct(sa.dataset.sact,sa.dataset.sty);return;}
+  if(S.styRen&&!t.closest("#styren")){S.styRen=null;render();return;}
   /* a popover of the panel: a choice in it, or a click elsewhere, closes it */
   if(S.pop&&!t.closest('[data-act="pop"]')){if(t.closest(".ppop")&&!t.closest(".ppop button"))return;S.pop=null;render();return;}
   const zb=t.closest("[data-zoom]"); if(zb){S.zoom[S.app]=+zb.dataset.zoom;S.menu=null;render();return;}
@@ -1222,8 +1973,14 @@ stage.addEventListener("click",e=>{
   if(a){const act=a.dataset.act;
     if(act==="export-sub"){if(S.dev==="phone"){S.menu=null;S.phoneSheet="export";}else S.sub=S.sub?null:"export";render();return;}
     if(act==="closepal"&&t.closest(".palette"))return;
+    if(act==="closeset"&&t.closest(".setdlg")&&!t.closest('button[data-act="closeset"]'))return;
+    if(act==="settings"){S.menu=null;S.settings=true;render();return;}
+    if(act==="closeset"){S.settings=false;render();return;}
+    if(act==="dictrm"){S.dict=S.dict.filter(w=>w!==a.dataset.w);if(a.dataset.w==="membres")S.fixed=false;render();return;}
     if(act==="pagesetup"){pageSetup();return;}
     if(act==="pop"){S.pop=S.pop===a.dataset.pop?null:a.dataset.pop;render();return;}
+    if(act==="addsec"){S.add[a.dataset.k]=true;render();return;}
+    if(act==="sheettab"){S.folds["trame:Sheet"]=false;S.folds["trame:Print"]=false;render();const pb=document.querySelector(".panel-body");if(pb)pb.scrollTop=pb.scrollHeight;return;}
     if(act==="fold"){const k=a.dataset.sec;const cur=k in S.folds?S.folds[k]:a.dataset.def==="1";S.folds[k]=!cur;render();return;}
     if(act==="panel")S.panel=!S.panel;
     else if(act==="palette"){S.palette=true;S.q="";S.hl=0;S.menu=null;}
@@ -1263,7 +2020,9 @@ stage.addEventListener("contextmenu",e=>{
   }
   if(!t.closest(".content")||t.closest(".float")||t.closest(".ctxmenu"))return;
   e.preventDefault();
-  if(t.closest("[data-hit]")||S.app==="trame")S.sel=true; else S.sel=false;
+  S.spell=!!t.closest("[data-miss]");
+  if(S.spell)S.sel=false;
+  else if(t.closest("[data-hit]")||S.app==="trame")S.sel=true; else S.sel=false;
   const mr=document.getElementById("mock").getBoundingClientRect();
   openCtx(e.clientX-mr.left,e.clientY-mr.top);
 });
@@ -1276,6 +2035,10 @@ let rdrag=null;
 stage.addEventListener("pointerdown",e=>{
   const sel=e.target.closest("[data-rsel]");
   if(sel){const order=["left","center","right","decimal"];RULER.sel=order[(order.indexOf(RULER.sel)+1)%4];render();return;}
+  const ed=e.target.closest(".redge");
+  if(ed){e.stopPropagation();const rp=ed.closest(".rpage"),band=rp.parentElement,y=ed.classList.contains("y");
+    redrag={ed,rp,band,y,cm:+rp.dataset.cm,w:+rp.dataset.w,x0:parseFloat(y?ed.style.top:ed.style.left),px:y?e.clientY:e.clientX};
+    ed.classList.add("drag");band.classList.add("dragging");remove(e);return;}
   const rp=e.target.closest(".ruler .rpage");if(!rp)return;
   e.stopPropagation();
   const cm=+rp.dataset.cm, m=+rp.dataset.m, w=+rp.dataset.w, box=rp.getBoundingClientRect();
@@ -1297,23 +2060,47 @@ function rmove(e){
   b.textContent=off?"Remove":(Math.round(v*20)/20).toString()+" cm";d.at=Math.round(v*4)/4;d.off=off;
 }
 addEventListener("pointermove",rmove);
+/* A margin edge: a quarter-centimetre snap from the edge of the sheet, a column of 72 pt (2.54 cm) at
+   least, the shade following it, a guide across the page and the margin on a badge (PROSE-UI-460 to 452). */
+let redrag=null;
+function remove(e){
+  if(!redrag)return;const d=redrag,side=d.ed.dataset.edge,far=side==="r"||side==="b";
+  const other=parseFloat(getComputedStyle(d.rp).getPropertyValue(far?(d.y?"--mt":"--ml"):(d.y?"--mb":"--mr")));
+  let at=d.x0+((d.y?e.clientY:e.clientX)-d.px);let mg=far?d.w-at:at;
+  mg=Math.round(mg/(d.cm/4))*(d.cm/4);mg=Math.max(0,Math.min(d.w-other-2.54*d.cm,mg));at=far?d.w-mg:mg;
+  d.ed.style[d.y?"top":"left"]=at+"px";d.rp.style.setProperty({l:"--ml",r:"--mr",t:"--mt",b:"--mb"}[side],mg+"px");
+  const g=d.rp.querySelector(".guide"),b=d.rp.querySelector(".vbadge");g.style[d.y?"top":"left"]=b.style[d.y?"top":"left"]=at+"px";
+  b.textContent=(Math.round(mg/d.cm*20)/20).toString()+" cm";
+}
+addEventListener("pointermove",remove);
+addEventListener("pointerup",()=>{if(!redrag)return;redrag.ed.classList.remove("drag");redrag.band.classList.remove("dragging");redrag=null;});
 addEventListener("pointerup",()=>{if(!rdrag)return;const d=rdrag;rdrag=null;
   if(d.mk.dataset.tab){const t=RULER.stops.find(s=>String(s.at)===d.mk.dataset.tab);
     if(t){if(d.off)RULER.stops.splice(RULER.stops.indexOf(t),1);else t.at=d.at;}render();return;}
   d.mk.classList.remove("drag");d.band.classList.remove("dragging");});
 stage.addEventListener("pointerdown",e=>{
+  /* a long press on a misspelled word opens the same menu as a sheet (PROSE-UI-470) */
+  if(S.dev==="phone"&&S.app==="prose"&&e.target.closest("[data-miss]")){
+    lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.sel=false;S.spell=true;S.phoneSheet="ctx";render();},550);return;}
   if(S.dev!=="phone"||S.app==="prose"||!e.target.closest("[data-hit]"))return;
-  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.sel=true;S.phoneSheet="ctx";render();},550);
+  lpTimer=setTimeout(()=>{lpTimer=null;lpFired=true;S.spell=false;S.sel=true;S.phoneSheet="ctx";render();},550);
 });
 ["pointerup","pointerleave","pointercancel","pointermove"].forEach(n=>stage.addEventListener(n,e=>{if(lpTimer&&(n!=="pointermove"||Math.abs(e.movementX)+Math.abs(e.movementY)>4)){clearTimeout(lpTimer);lpTimer=null;}}));
 stage.addEventListener("input",e=>{
+  if(e.target.id==="stynm"){S.styNm=e.target.value;const n=document.getElementById("stynote");const t=S.styNm.trim();
+    if(n)n.innerHTML=t===""?'<span style="color:var(--danger,#c00)">A style needs a name.</span>':live().some(y=>y.name.toLowerCase()===t.toLowerCase())?'<span style="color:var(--danger,#c00)">This document already holds a style of that name.</span>':"Takes the format of the selection. The selection takes the new style.";return;}
   if(e.target.id==="palq"){S.q=e.target.value;S.hl=0;const ul=stage.querySelector(".palette ul");const tmp=document.createElement("div");tmp.innerHTML=paletteHTML();ul.replaceWith(tmp.querySelector("ul"));}
   if(e.target.matches("[data-doc]"))S.docName[S.app]=e.target.textContent;
 });
 document.addEventListener("keydown",e=>{
+  /* the name fields of the styles: Enter commits, as a click on Create does */
+  if(e.key==="Enter"&&e.target.id==="styren"){const n=e.target.value.trim(),old=styOf(S.styRen);if(n&&old)old.name=n;S.styRen=null;render();flash(`Renamed to ${n}: no paragraph is written.`);return;}
+  if(e.key==="Enter"&&e.target.id==="stynm"){e.preventDefault();styleAct("create");return;}
+  /* F2 and Delete on a row of the Styles section */
+  {const r=e.target.closest&&e.target.closest(".styrow .sty[data-sty]");if(r&&(e.key==="F2"||e.key==="Delete")){e.preventDefault();styleAct(e.key==="F2"?"ren":"del",r.dataset.sty);return;}}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();S.palette=!S.palette;S.q="";S.hl=0;S.menu=null;render();return;}
   if((e.ctrlKey||e.metaKey)&&e.key==="."){e.preventDefault();S.panel=!S.panel;render();return;}
-  if(e.key==="Escape"){if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;render();}return;}
+  if(e.key==="Escape"){if(S.styEdit||S.styNew||S.styRen){S.styEdit=null;S.styNew=false;S.styRen=null;render();return;}if(S.palette||S.menu||S.ctx||S.phoneSheet||S.pop||S.pageView||S.settings){S.palette=false;S.menu=null;S.ctx=null;S.phoneSheet=null;S.pop=null;S.pageView=false;S.settings=false;render();}return;}
   /* typing returns to the text: the panel shows Text and Paragraph again */
   if(S.pageView&&!S.palette&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.("input,[contenteditable]")){S.pageView=false;render();return;}
   if(((e.shiftKey&&e.key==="F10")||e.key==="ContextMenu")&&!S.palette&&!e.target.closest?.("[contenteditable],input")){e.preventDefault();openCtxAtSelection();return;}
@@ -1393,4 +2180,228 @@ function flash(msg){const d=document.createElement("div");d.textContent=msg;d.se
 render();
 })();
 
+</script>
+<script>
+/* Presenting a board (Toile): a self-contained mock of the show, the presenter view, the slide order and the phone. */
+(function(){
+const I={
+ prev:"M15 6l-6 6 6 6",next:"M9 6l6 6-6 6",grid:"M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+ laser:"M12 3v3 M12 18v3 M3 12h3 M18 12h3 M12 9a3 3 0 1 0 .01 0",pv:"M3 4h18v12H3z M8 20h8 M12 16v4",
+ x:"M18 6 6 18 M6 6l12 12",play:"M7 4l13 8-13 8z",pause:"M7 4h4v16H7z M13 4h4v16h-4z",reset:"M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5",
+ fs:"M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5",more:"M5 12h.01 M12 12h.01 M19 12h.01",minus:"M5 12h14",plus:"M12 5v14 M5 12h14",
+ chev:"M6 9l6 6 6-6",slides:"M3 5h18v11H3z M7 20h10"};
+const ic=(k,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[k]}"/></svg>`;
+const NOTES=[
+ "Welcome everyone. Thank the team for the twelve interviews. Goal of the day: agree on the three moments that matter, and leave with owners.",
+ "Read the four notes aloud. Ask the room which one surprised them. Keep it under five minutes.",
+ "Recruiting took two weeks, not one: say why. The synthesis board is linked from this frame.",
+ "62% is the headline. Do not linger on the 2 days: it is the next slide's topic.",
+ "Assign an owner to each line before we leave. Next review: 28 January."];
+const SLIDES=[
+ {name:"Kick-off",html:`<div class="bar" style="top:16cqw"></div><div class="big" style="top:19cqw">Customer journey<br>workshop</div><div class="sub" style="top:36cqw">Kick-off &middot; 14 January 2027</div>`},
+ {name:"Discovery",html:`<div class="t">Discovery</div><div class="k">What we heard before the interviews</div>
+   ${[["#ffe58a","Sign-up asks for too much, too early",6],["#ffc2d4","Nobody reads the welcome email",28],["#c8efc0","Support answers in under 1 h",50],["#bfe0ff","Pricing page is the most visited",72]].map(([c,t,x],k)=>`<div class="note" style="left:${x}cqw;top:${20+(k%2)*3}cqw;background:${c};transform:rotate(${k%2?1.5:-1.5}deg)">${t}</div>`).join("")}`},
+ {name:"Interviews",html:`<div class="t">Interviews</div><div class="k">Twelve users, three steps</div>
+   <div class="box" style="left:6cqw">Recruit 12 users</div><div class="arr" style="left:28cqw"></div>
+   <div class="box" style="left:36cqw">45 min interview</div><div class="arr" style="left:58cqw"></div>
+   <div class="box" style="left:66cqw">Synthesis board</div>`},
+ {name:"Insights",html:`<div class="t">Insights</div><div class="k">Three numbers to remember</div>
+   ${[["62%","drop off at the second step of sign-up"],["3 of 12","found the pricing page by themselves"],["2 days","between sign-up and the first document"]].map(([b,s],k)=>`<div class="card" style="left:${6+k*30}cqw"><b>${b}</b><span>${s}</span></div>`).join("")}`},
+ {name:"Next steps",html:`<div class="t">Next steps</div><ul><li class="done">Share the synthesis board</li><li>Shorten sign-up to one step</li><li>Rewrite the welcome email</li><li>Review on 28 January</li></ul>`}];
+const P={view:"order",order:[0,1,2,3,4],sel:2,i:0,dir:"f",ctl:false,grid:false,blank:null,laser:false,live:true,digits:"",
+  timer:252,run:true,fs:17,follow:false,took:false,rm:false,menu:false};
+const N=()=>P.order.length;
+const slide=(k,cls="")=>`<div class="pr-slide ${cls}" aria-label="Slide: ${SLIDES[k].name}">${SLIDES[k].html}</div>`;
+const thumb=k=>slide(k,"thumb");
+const stage=document.getElementById("pr-stage"),hint=document.getElementById("pr-hint");
+const HINTS={
+ order:"The slide order is document data, so it lives in the context panel. With nothing selected the panel shows the board, and its Slides section lists the show: drag a row, or press Alt+Up and Alt+Down. A numbered badge marks each frame of the show on the board; a dashed one marks a frame left out. A selected row selects its frame and shows its speaker notes.",
+ stage:"The show at rest: the slide fitted in a neutral letterbox, no chrome and no cursor. Click the screen, then press the arrows, G, B, L or a digit and Enter. Move the pointer to the lower part of the screen to bring the control bar.",
+ controls:"The control bar: previous, the slide counter, next, the slide grid, the laser, the presenter view, the follow switch and the end. It shows while the pointer moves in the lower third, and leaves 2 s after it stops, unless the pointer rests on it. A thin progress line shows with it.",
+ grid:"G opens the slide grid over the show. The current slide carries the accent. A click or Enter jumps; Esc or G closes the grid.",
+ blank:"B blacks the screen, W whitens it, and any key comes back to the same slide. The audience sees nothing of the board or of the controls.",
+ presenter:"The presenter view opens in a window of its own, in the theme of the app. The current slide, the next one, the notes with their font size, the elapsed time with pause and reset, the clock and the slide strip. Its arrows drive the audience window.",
+ follow:"Bruno edits the same board while Alice presents. His header shows a chip naming her, and Follow puts him on her slide in the audience view. A key he presses takes control back, and the chip offers to follow again (TOILE-FEAT-082).",
+ phone:"On a phone the show turns the device to landscape: a swipe steps, a tap shows the control bar. In portrait, the same phone is the presenter's remote, with the notes, the next slide, the timer and two large buttons."};
+const fmt=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+const clock=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;};
+
+function ctlBar(){
+  return `<div class="pr-ctl${P.ctl||P.view==="controls"?" show":""}" role="toolbar" aria-label="Show controls">
+    <button data-pr="prev" title="Previous (Left)">${ic("prev")}</button>
+    <span class="cnt" aria-live="polite">${P.i+1} / ${N()}</span>
+    <button data-pr="next" title="Next (Right, Space)">${ic("next")}</button><span class="sep"></span>
+    <button data-pr="grid" title="Slide grid (G)" aria-pressed="${P.grid}">${ic("grid")}</button>
+    <button data-pr="laser" title="Laser pointer (L)" aria-pressed="${P.laser}">${ic("laser")}</button>
+    <button data-pr="pv" title="Presenter view (S)">${ic("pv")}</button><span class="sep"></span>
+    <button data-pr="live" title="Let co-editors follow this show" aria-pressed="false" class="live">${P.live?`<i></i>Live &middot; 2 following`:`Private`}</button><span class="sep"></span>
+    <button data-pr="end" class="end" title="End the show (Esc)">${ic("x")}</button>
+  </div><div class="pr-prog" style="width:${(P.i+1)/N()*100}%"></div>`;
+}
+function screen(){
+  const k=P.order[P.i];
+  const inner=P.blank?"":`<div class="pr-fit">${slide(k,P.dir?"in-"+P.dir:"")}</div>`;
+  const grid=P.grid?`<div class="pr-grid" role="dialog" aria-label="Slide grid"><h3>${N()} slides &middot; Esc closes</h3><div class="g">${P.order.map((s,j)=>`<button data-pr-go-to="${j}" class="${j===P.i?"on":""}">${thumb(s)}<span>${j+1}. ${SLIDES[s].name}</span></button>`).join("")}</div></div>`:"";
+  const chip=P.view==="follow"?(P.took?`<div class="pr-chip">You took control<button data-pr="refollow">Follow Alice again</button></div>`:`<div class="pr-chip" id="pr-fchip">Following Alice<button data-pr="unfollow">Stop</button></div>`):"";
+  return `<div class="pr-screen${P.blank==="w"?" white":""}${P.ctl?"":" idle"}" tabindex="0" id="pr-screen" aria-label="The show: slide ${P.i+1} of ${N()}">${inner}${grid}${chip}${P.digits?`<div class="pr-jump">Go to ${P.digits}</div>`:""}${P.blank?"":ctlBar()}</div>`;
+}
+function presenter(){
+  const k=P.order[P.i],n=P.order[P.i+1];
+  return `<div class="pr-pv" id="pr-pv" tabindex="0" aria-label="Presenter view">
+    <div class="top"><b>Customer journey workshop</b><span style="color:var(--muted)">Slide ${P.i+1} of ${N()}</span>
+      <span style="margin-left:24px" class="lbl">Elapsed</span><span class="timer">${fmt(P.timer)}</span>
+      <button class="ib" data-pr="run" title="${P.run?"Pause":"Resume"} the timer">${ic(P.run?"pause":"play",16)}</button><button class="ib" data-pr="reset" title="Reset the timer">${ic("reset",16)}</button>
+      <span style="margin-left:16px" class="lbl">Clock</span><span class="clock">${clock()}</span>
+      <button class="endb" data-pr="end">End show</button></div>
+    <div class="mid"><div class="cur"><span class="cap">Current &middot; ${SLIDES[k].name}</span><div class="curbox"><div class="pr-fit">${slide(k)}</div></div></div>
+      <div class="side"><div><span class="cap">Next</span><div class="nxt">${n===undefined?`<div class="pr-slide thumb" style="display:grid;place-items:center;background:#0b0a09;color:#c9c0b2;font-size:12px">End of the show</div>`:thumb(n)}</div></div>
+        <div class="notes"><div class="h"><span>Speaker notes</span><button class="ib" data-pr="fs-" title="Smaller text">${ic("minus",14)}</button><button class="ib" data-pr="fs+" title="Larger text">${ic("plus",14)}</button></div><div style="font-size:${P.fs}px">${NOTES[k]}</div></div></div></div>
+    <div class="strip">${P.order.map((s,j)=>`<button data-pr-go-to="${j}" class="${j===P.i?"on":""}">${thumb(s)}${j+1}. ${SLIDES[s].name}</button>`).join("")}</div></div>`;
+}
+const POS=[[40,40],[260,40],[480,40],[40,250],[260,250]];
+function order(){
+  const inShow=new Set(P.order);
+  const frames=SLIDES.map((s,k)=>{const j=P.order.indexOf(k);return `<div class="pr-frame${P.sel===k?" sel":""}" style="left:${POS[k][0]}px;top:${POS[k][1]}px" data-pr-sel="${k}"><div class="fl"><span class="num${j<0?" off":""}">${j<0?"&ndash;":j+1}</span>${s.name}</div>${thumb(k)}</div>`;}).join("");
+  const rows=P.order.map((k,j)=>`<div class="pr-row${P.sel===k?" sel":""}" draggable="true" data-pr-row="${j}" data-pr-sel="${k}" tabindex="0" aria-label="Slide ${j+1}: ${SLIDES[k].name}"><span class="gr">&#8942;&#8942;</span><span class="n">${j+1}</span>${thumb(k)}<span>${SLIDES[k].name}</span><button class="x" data-pr-drop="${j}" title="Leave out of the show">${ic("x",14)}</button></div>`).join("");
+  const out=SLIDES.map((s,k)=>k).filter(k=>!inShow.has(k));
+  return `<div class="pr-ed"><div class="top"><span class="dn">Customer journey workshop</span><span class="right"></span>
+      <span class="prsplit"><button class="prgo" data-pr-start="stage">${ic("play",16)}Present</button><button class="prchev" data-pr-menu2 aria-haspopup="menu" aria-label="Presentation options">${ic("chev",16)}</button></span></div>
+    <div class="pr-board">${frames}</div>
+    <aside class="pr-panel"><div class="ph">Board<small>Context panel &middot; no selection</small></div><div class="sb">
+      <div class="sh">Slides &middot; ${N()}<button data-pr="sortpos" title="Order the show by position on the board">Order by position</button></div>
+      ${rows}
+      <div class="pr-add">${out.length?out.map(k=>`<button data-pr-add="${k}">+ ${SLIDES[k].name}</button>`).join(""):`<button disabled>Every frame is in the show</button>`}</div>
+      <div class="sh" style="margin-top:14px">Speaker notes &middot; ${SLIDES[P.sel].name}</div>
+      <textarea aria-label="Speaker notes of ${SLIDES[P.sel].name}">${NOTES[P.sel]}</textarea>
+    </div></aside></div>`;
+}
+function follow(){
+  if(P.follow)return screen();
+  return `<div class="pr-ed" style="grid-template-columns:1fr"><div class="top"><span class="dn">Customer journey workshop</span><span style="color:var(--muted);font-size:12.5px">Bruno's screen</span><span class="right"></span>
+    <span class="pr-follow"><i></i>Alice is presenting &middot; slide ${P.i+1} of ${N()}<button data-pr="dofollow">Follow</button></span></div>
+    <div class="pr-board">${SLIDES.map((s,k)=>`<div class="pr-frame" style="left:${POS[k][0]+60}px;top:${POS[k][1]}px"><div class="fl"><span class="num">${P.order.indexOf(k)+1}</span>${s.name}</div>${thumb(k)}</div>`).join("")}</div></div>`;
+}
+function phone(){
+  const k=P.order[P.i],n=P.order[P.i+1];
+  return `<div class="pr-phones"><div class="pr-land" id="pr-land" aria-label="Phone, landscape: the show"><div class="pr-fit">${slide(k,P.dir?"in-"+P.dir:"")}</div><span class="pr-swipe">Swipe to step &middot; tap for the controls</span></div>
+    <div class="pr-port" aria-label="Phone, portrait: the presenter's remote"><div class="os"></div><div class="bd">
+      <div class="row2"><span>Slide ${P.i+1} of ${N()}</span><b>${fmt(P.timer)}</b></div>
+      <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px;align-items:end">${thumb(k)}<div><div style="font-size:11px;color:var(--muted)">Next</div>${n===undefined?"":thumb(n)}</div></div>
+      <div class="pn">${NOTES[k]}</div>
+      <div class="nav"><button data-pr="prev">${ic("prev")}Back</button><button class="nx" data-pr="next">Next${ic("next")}</button></div></div></div></div>`;
+}
+function render(focus){
+  document.querySelectorAll("#pr-seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===P.view)));
+  document.getElementById("pr-rm").setAttribute("aria-pressed",String(P.rm));
+  stage.classList.toggle("pr-rm",P.rm);
+  stage.innerHTML=P.view==="order"?order():P.view==="presenter"?presenter():P.view==="follow"?follow():P.view==="phone"?phone():screen();
+  hint.textContent=HINTS[P.view];
+  P.dir="";
+  if(focus){const f=stage.querySelector("#pr-screen,#pr-pv");if(f)f.focus({preventScroll:true});}
+  if(P.view==="follow"&&P.follow&&!P.took){setTimeout(()=>{const c=document.getElementById("pr-fchip");if(c)c.classList.add("gone");},2500);}
+}
+function go(j,by){
+  if(j<0||j>=N()||j===P.i)return;
+  P.dir=j>P.i?"f":"b";P.i=j;
+  if(by&&P.view==="follow"&&P.follow)P.took=true;
+  render(true);
+}
+function set(v){P.view=v;P.grid=v==="grid";P.blank=v==="blank"?"b":null;P.ctl=v==="controls";P.laser=false;P.digits="";
+  if(v!=="follow"){P.follow=false;P.took=false;}render(v!=="order");}
+document.getElementById("pr-seg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set(b.dataset.v);});
+document.getElementById("pr-rm").addEventListener("click",()=>{P.rm=!P.rm;render();});
+let hideT=null;
+function showCtl(){if(!P.ctl){P.ctl=true;const c=stage.querySelector(".pr-ctl");if(c){c.classList.add("show");stage.querySelector("#pr-screen")?.classList.remove("idle");}}
+  clearTimeout(hideT);hideT=setTimeout(()=>{if(P.view==="controls")return;if(stage.querySelector(".pr-ctl:hover"))return showCtl();P.ctl=false;
+    stage.querySelector(".pr-ctl")?.classList.remove("show");stage.querySelector("#pr-screen")?.classList.add("idle");},2000);}
+stage.addEventListener("pointermove",e=>{
+  const s=e.target.closest("#pr-screen");if(!s)return;const r=s.getBoundingClientRect();
+  if(P.laser){let d=s.querySelector(".pr-laser");if(!d){d=document.createElement("div");d.className="pr-laser";s.appendChild(d);}d.style.left=(e.clientX-r.left)+"px";d.style.top=(e.clientY-r.top)+"px";}
+  if(e.clientY-r.top>r.height*0.66)showCtl();
+});
+/* the phone: a horizontal swipe steps */
+let sx=null;
+stage.addEventListener("pointerdown",e=>{if(e.target.closest("#pr-land"))sx=e.clientX;});
+stage.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)go(P.i+(dx<0?1:-1),true);});
+stage.addEventListener("click",e=>{
+  const t=e.target;
+  const a=t.closest("[data-pr]");
+  const to=t.closest("[data-pr-go-to]");
+  if(to){P.grid=false;if(P.view==="grid")P.view="stage";const j=+to.dataset.prGoTo;if(j===P.i)render(true);else go(j,true);return;}
+  if(t.closest("[data-pr-start]")){set("stage");return;}
+  if(t.closest("[data-pr-menu2]")){flash2("The arrow opens the same menu as the header's Present: see the Toile header above.");return;}
+  const drop=t.closest("[data-pr-drop]");
+  if(drop){e.stopPropagation();P.order.splice(+drop.dataset.prDrop,1);P.i=Math.min(P.i,N()-1);render();return;}
+  const add=t.closest("[data-pr-add]");
+  if(add){P.order.push(+add.dataset.prAdd);render();return;}
+  const sel=t.closest("[data-pr-sel]");
+  if(sel&&!a){P.sel=+sel.dataset.prSel;render();return;}
+  if(!a){if(t.closest("#pr-screen")&&!P.ctl)showCtl();return;}
+  const v=a.dataset.pr;
+  if(v==="prev")go(P.i-1,true);else if(v==="next")go(P.i+1,true);
+  else if(v==="grid"){P.grid=!P.grid;render(true);}
+  else if(v==="laser"){P.laser=!P.laser;render(true);}
+  else if(v==="pv")set("presenter");
+  else if(v==="live"){P.live=!P.live;render(true);}
+  else if(v==="end")set("order");
+  else if(v==="run")P.run=!P.run,render();
+  else if(v==="reset")P.timer=0,render();
+  else if(v==="fs-")P.fs=Math.max(12,P.fs-2),render();
+  else if(v==="fs+")P.fs=Math.min(32,P.fs+2),render();
+  else if(v==="dofollow"){P.follow=true;P.took=false;render(true);}
+  else if(v==="unfollow"){P.follow=false;render();}
+  else if(v==="refollow"){P.took=false;P.dir="f";render(true);}
+  else if(v==="sortpos"){P.order.sort((x,y)=>POS[x][1]-POS[y][1]||POS[x][0]-POS[y][0]);render();}
+});
+function flash2(m){hint.textContent=m;}
+/* drag to reorder, and Alt+Up / Alt+Down on a focused row */
+let dragFrom=null;
+stage.addEventListener("dragstart",e=>{const r=e.target.closest?.("[data-pr-row]");if(!r)return;dragFrom=+r.dataset.prRow;r.classList.add("drag");e.dataTransfer.effectAllowed="move";});
+stage.addEventListener("dragover",e=>{const r=e.target.closest?.("[data-pr-row]");if(!r||dragFrom===null)return;e.preventDefault();stage.querySelectorAll(".pr-row.over").forEach(x=>x.classList.remove("over"));r.classList.add("over");});
+stage.addEventListener("drop",e=>{const r=e.target.closest?.("[data-pr-row]");if(!r||dragFrom===null)return;e.preventDefault();const to=+r.dataset.prRow;const [m]=P.order.splice(dragFrom,1);P.order.splice(to,0,m);dragFrom=null;render();});
+stage.addEventListener("dragend",()=>{dragFrom=null;stage.querySelectorAll(".pr-row").forEach(x=>x.classList.remove("drag","over"));});
+stage.addEventListener("keydown",e=>{
+  const row=e.target.closest?.("[data-pr-row]");
+  if(row&&e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();const j=+row.dataset.prRow,k=j+(e.key==="ArrowUp"?-1:1);
+    if(k<0||k>=N())return;[P.order[j],P.order[k]]=[P.order[k],P.order[j]];render();stage.querySelector(`[data-pr-row="${k}"]`)?.focus();return;}
+  if(!e.target.closest?.("#pr-screen,#pr-pv"))return;
+  const key=e.key;
+  if(P.blank){e.preventDefault();P.blank=null;if(P.view==="blank")P.view="stage";render(true);return;}
+  if(P.grid){
+    if(key==="Escape"||key==="g"||key==="G"){e.preventDefault();P.grid=false;if(P.view==="grid")P.view="stage";render(true);}
+    return;}
+  if(/^[0-9]$/.test(key)){e.preventDefault();P.digits+=key;render(true);return;}
+  if(key==="Enter"&&P.digits){e.preventDefault();const j=Math.min(Math.max(+P.digits,1),N())-1;P.digits="";if(j===P.i)render(true);else go(j,true);return;}
+  const map={ArrowRight:1,ArrowDown:1," ":1,PageDown:1,Enter:1,n:1,ArrowLeft:-1,ArrowUp:-1,PageUp:-1,Backspace:-1,p:-1};
+  if(key in map){e.preventDefault();P.digits="";go(P.i+map[key],true);return;}
+  if(key==="Home"){e.preventDefault();go(0,true);return;}
+  if(key==="End"){e.preventDefault();go(N()-1,true);return;}
+  if(key==="g"||key==="G"){P.grid=true;render(true);return;}
+  if(key==="b"||key==="B"){P.blank="b";render(true);return;}
+  if(key==="w"||key==="W"){P.blank="w";render(true);return;}
+  if(key==="l"||key==="L"){P.laser=!P.laser;if(!P.laser)stage.querySelector(".pr-laser")?.remove();return;}
+  if(key==="s"||key==="S"){set("presenter");return;}
+  if(key==="Escape"){e.preventDefault();if(P.digits){P.digits="";render(true);return;}set("order");}
+});
+setInterval(()=>{if(P.run){P.timer++;if(P.view==="presenter"||P.view==="phone"){const t=stage.querySelector(".timer,.row2 b");if(t)t.textContent=fmt(P.timer);}}},1000);
+/* the Present split of the header in the shared mock above */
+function popHTML(){return `<div class="pr-pop" role="menu">
+  <button class="it" data-pr-h="stage">${ic("play",16)}Present from the first slide<span class="kbd">F5</span></button>
+  <button class="it" data-pr-h="stage-sel">${ic("play",16)}Present from the selected frame<span class="kbd">Shift+F5</span></button>
+  <button class="it" data-pr-h="presenter">${ic("pv",16)}Presenter view<span class="kbd">Alt+F5</span></button><hr>
+  <button class="it" data-pr-h="order">${ic("slides",16)}Slide order</button>
+  <button class="it" data-pr-h="live">${P.live?"&#10003;":"&nbsp;&nbsp;"}&nbsp;Let co-editors follow</button></div>`;}
+document.addEventListener("click",e=>{
+  const go2=e.target.closest?.("[data-pr-go]"),chev=e.target.closest?.("[data-pr-menu]"),h=e.target.closest?.("[data-pr-h]");
+  const open=document.querySelector("#mock .pr-pop");
+  if(h){e.stopPropagation();e.preventDefault();open?.remove();const v=h.dataset.prH;
+    if(v==="live"){P.live=!P.live;return;}
+    if(v==="stage-sel")P.i=Math.max(0,P.order.indexOf(P.sel));else if(v==="stage")P.i=0;
+    set(v==="stage-sel"?"stage":v);document.getElementById("present-study").scrollIntoView({behavior:P.rm?"auto":"smooth"});return;}
+  if(chev){e.stopPropagation();e.preventDefault();if(open){open.remove();return;}chev.parentElement.insertAdjacentHTML("beforeend",popHTML());return;}
+  if(go2){e.stopPropagation();e.preventDefault();P.i=0;set(go2.dataset.prGo==="phone"?"phone":"stage");document.getElementById("present-study").scrollIntoView({behavior:P.rm?"auto":"smooth"});return;}
+  if(open&&!e.target.closest(".pr-pop"))open.remove();
+},true);
+render();
+})();
 </script>

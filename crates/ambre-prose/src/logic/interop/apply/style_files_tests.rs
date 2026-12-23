@@ -1,0 +1,325 @@
+//! The styles a user made, through a Word or an OpenDocument file and back
+//! (`features/ambre-spec-prose-style-management.md section 3`, the files).
+
+use crate::logic::ProseState;
+use crate::logic::document::sheet::{StyleKind, read_sheet};
+use crate::logic::styles::tests::{fresh, made_style};
+use crate::message::{
+    ExportFormat, ImportFormat, ProseCommand, ProseEvent, ProseImport, ReviewExport, TimeZone,
+    WordExport,
+};
+use ambre_bus::interop::{InteropAnswer, InteropRequest};
+use ambre_core::Opaque;
+use ambre_core::id::{Id, User};
+use ambre_prose_form::IrBlock;
+
+const ALICE: Id<User> = Id::from_bytes([1; 16]);
+
+/// The two formats a style crosses, each beside the format of its import.
+fn formats() -> [(ExportFormat, ImportFormat); 2] {
+    let options = WordExport {
+        review: ReviewExport::Omitted,
+        zone: TimeZone::UTC,
+    };
+    [
+        (ExportFormat::Word(options.clone()), ImportFormat::Word),
+        (
+            ExportFormat::OpenDocument(options),
+            ImportFormat::OpenDocument,
+        ),
+    ]
+}
+
+/// The bytes of the file `format` writes of `state`.
+fn export(state: &mut ProseState, format: ExportFormat) -> Vec<u8> {
+    let outcome =
+        state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Export(format)));
+    match outcome.display.into_iter().next() {
+        Some(ProseEvent::Interop(InteropAnswer::ExportReady { file, .. })) => {
+            file.data.into_bytes()
+        }
+        other => panic!("an export answers with a file: {other:?}"),
+    }
+}
+
+/// A fresh document that imported `bytes` as `format`.
+fn imported(bytes: Vec<u8>, format: ImportFormat) -> ProseState {
+    let mut state = ProseState::new().expect("a document is built");
+    state.set_user_id(ALICE);
+    let outcome = state.handle_converted_in_family(ProseCommand::Interop(InteropRequest::Import(
+        ProseImport {
+            format,
+            data: ambre_core::Payload::<ambre_client_core::FileBytes>::new(bytes),
+            now: ambre_core::Instant::new(1_700_000_000_000),
+            zone: TimeZone::UTC,
+        },
+    )));
+    let shown = format!("{:?}", outcome.display);
+    assert!(
+        outcome.display.iter().any(|event| matches!(
+            event,
+            ProseEvent::Interop(InteropAnswer::ImportCompleted { .. })
+        )),
+        "the import completes: {shown}"
+    );
+    state
+}
+
+/// The style each paragraph of `state` names, in order, as a file would.
+fn paragraph_styles(state: &ProseState) -> Vec<Option<String>> {
+    state
+        .walk()
+        .blocks
+        .iter()
+        .filter_map(|block| match block {
+            IrBlock::Paragraph { style, .. } => Some(style.as_ref().map(|s| s.as_str().to_owned())),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `PROSE-STYLE-031`, `PROSE-STYLE-032`, `PROSE-STYLE-077`,
+/// `PROSE-STYLE-078`: a deleted style stays out of a Word and an
+/// OpenDocument file. A paragraph that names it leaves under its parent.
+#[test]
+fn a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent() {
+    for (export_as, import_as) in formats() {
+        let (mut state, first, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let lead = made_style(&mut state, anchor, focus, "Lead");
+        state.handle_command(ProseCommand::CreateStyleFromSelection {
+            anchor,
+            focus: anchor,
+            name: Opaque::new("Aside".to_owned()),
+            kind: StyleKind::Paragraph,
+        });
+        let aside = state.style_of(&first).expect("the first block names Aside");
+        assert_ne!(aside, lead);
+        state.handle_command(ProseCommand::DeleteStyle {
+            style: aside.clone(),
+        });
+        let again = imported(export(&mut state, export_as), import_as);
+        let sheet = read_sheet(&again.doc, &again.roots);
+        let names: Vec<String> = sheet
+            .iter()
+            .filter_map(|(_, style)| style.name.as_ref().map(|n| n.as_str().to_owned()))
+            .collect();
+        assert!(
+            names.iter().any(|n| n == "Lead"),
+            "{import_as:?}: {names:?}"
+        );
+        assert!(
+            !names.iter().any(|n| n == "Aside"),
+            "{import_as:?}: {names:?}"
+        );
+        let lead_again = sheet
+            .iter()
+            .find(|(_, style)| style.name.as_ref().map(Opaque::as_str) == Some("Lead"))
+            .map(|(id, _)| id.as_str().to_owned());
+        let shown = paragraph_styles(&again);
+        assert_eq!(
+            shown.first().cloned().flatten(),
+            lead_again,
+            "{import_as:?}"
+        );
+    }
+}
+
+/// What each style of `state` reads as in a file. That is its name and its
+/// kind, the names of its parent and of its next style, and its fields.
+fn named_styles(state: &ProseState) -> Vec<String> {
+    let sheet = read_sheet(&state.doc, &state.roots);
+    let name_of = |id: &crate::message::StyleId| {
+        sheet
+            .get(id)
+            .and_then(|style| style.name.as_ref().map(|n| n.as_str().to_owned()))
+            .unwrap_or_else(|| id.as_str().to_owned())
+    };
+    let mut out: Vec<String> = sheet
+        .live()
+        .filter(|(_, style)| style.overrides.is_none())
+        .map(|(id, style)| {
+            format!(
+                "{} {:?} parent={:?} next={:?} numbering={:?} {:?} {:?}",
+                name_of(id),
+                style.kind,
+                style.based_on.as_ref().map(name_of),
+                style.next.as_ref().map(name_of),
+                style.numbering,
+                style.paragraph,
+                style.marks,
+            )
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// `PROSE-STYLE-033`, `PROSE-STYLE-034`, `PROSE-STYLE-038`. A style a user
+/// made reads back from a Word and an OpenDocument file. It keeps its name,
+/// its parent, its next style and its fields.
+#[test]
+fn a_style_a_user_made_reads_back_with_its_parent_next_and_fields() {
+    use crate::logic::document::mark::MarkRoot;
+    use crate::message::{ParagraphStyle, StyleEdit};
+    for (export_as, import_as) in formats() {
+        let (mut state, first, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let lead = made_style(&mut state, anchor, focus, "Lead");
+        state.handle_command(ProseCommand::CreateStyleFromSelection {
+            anchor,
+            focus: anchor,
+            name: Opaque::new("Aside".to_owned()),
+            kind: StyleKind::Paragraph,
+        });
+        let aside = state.style_of(&first).expect("the first block names Aside");
+        for (style, edit) in [
+            (lead.clone(), StyleEdit::SetNext(Some(aside.clone()))),
+            (
+                aside.clone(),
+                StyleEdit::SetMark {
+                    key: MarkRoot::Bold.key(),
+                    value: None,
+                },
+            ),
+            (
+                aside.clone(),
+                StyleEdit::SetParagraph(ParagraphStyle {
+                    space_after: Some(ambre_core::PrintLength::new(6.0)),
+                    ..ParagraphStyle::default()
+                }),
+            ),
+        ] {
+            state.handle_command(ProseCommand::EditStyle { style, edit });
+        }
+        let before = named_styles(&state);
+        assert!(before.iter().any(|s| s.contains("next=Some(\"Aside\")")));
+        let again = imported(export(&mut state, export_as), import_as);
+        assert_eq!(named_styles(&again), before, "{import_as:?}");
+    }
+}
+
+/// `PROSE-STYLE-035`, `PROSE-STYLE-036`, `PROSE-STYLE-039`. A paragraph
+/// style that numbers its paragraphs reads back from a Word and an
+/// OpenDocument file with that numbering.
+#[test]
+fn a_numbered_style_reads_back_with_its_numbering() {
+    use crate::message::{ListStyle, OrderedStyle, StyleEdit};
+    for (export_as, import_as) in formats() {
+        let (mut state, _, _, anchor, focus) = fresh();
+        state.set_user_id(ALICE);
+        let steps = made_style(&mut state, anchor, focus, "Steps");
+        state.handle_command(ProseCommand::EditStyle {
+            style: steps,
+            edit: StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::LowerRoman))),
+        });
+        let before = named_styles(&state);
+        assert!(
+            before
+                .iter()
+                .any(|s| s.contains("numbering=Some(Ordered(LowerRoman))"))
+        );
+        let again = imported(export(&mut state, export_as), import_as);
+        assert_eq!(named_styles(&again), before, "{import_as:?}");
+    }
+}
+
+/// `PROSE-STYLE-037`: an edited built-in reads back from an OpenDocument
+/// file, and from a Word file, as a style in the place of that built-in.
+/// The heading reads its fields again.
+#[test]
+fn an_edited_built_in_reads_back_in_the_place_of_its_built_in() {
+    use crate::logic::document::BuiltInStyle;
+    use crate::message::{HeadingLevel, ParagraphKind, ParagraphStyle, StyleEdit, StyleId};
+    let after = Some(ambre_core::PrintLength::new(30.0));
+    for (export_as, import_as) in formats() {
+        let (mut state, _, _, anchor, _) = fresh();
+        state.set_user_id(ALICE);
+        state.handle_command(ProseCommand::SetSelectionKind {
+            anchor,
+            focus: anchor,
+            kind: ParagraphKind::Heading(HeadingLevel::H1),
+        });
+        state.handle_command(ProseCommand::EditStyle {
+            style: StyleId::new(BuiltInStyle::Heading(HeadingLevel::H1).name().to_owned()),
+            edit: StyleEdit::SetParagraph(ParagraphStyle {
+                space_after: after,
+                ..ParagraphStyle::default()
+            }),
+        });
+        let again = imported(export(&mut state, export_as), import_as);
+        let sheet = read_sheet(&again.doc, &again.roots);
+        let heading = BuiltInStyle::Heading(HeadingLevel::H1);
+        let placed = sheet
+            .override_of(heading)
+            .expect("an entry takes its place");
+        assert_eq!(placed.paragraph.space_after, after, "{import_as:?}");
+        let reads = sheet.paragraph_of(&StyleId::new(heading.name().to_owned()));
+        assert_eq!(reads.space_after, after, "{import_as:?}");
+    }
+}
+
+/// The name of the style each list item of `state` names, in order.
+fn item_style_names(state: &ProseState) -> Vec<Option<String>> {
+    let sheet = read_sheet(&state.doc, &state.roots);
+    state
+        .root_blocks()
+        .iter()
+        .filter(|block| state.block_type_of(block) == Some(crate::message::BlockType::ListItem))
+        .map(|block| {
+            state
+                .style_of(block)
+                .and_then(|id| sheet.get(&id).and_then(|style| style.name.clone()))
+                .map(|name| name.as_str().to_owned())
+        })
+        .collect()
+}
+
+/// `PROSE-STYLE-082`. A list item keeps the style it names through a Word
+/// and an OpenDocument file. One item names a plain style, and a numbered
+/// style makes the other.
+#[test]
+fn a_list_item_reads_back_in_the_style_it_names() {
+    use crate::message::{ListStyle, OrderedStyle, ParagraphKind, StyleEdit};
+    for (export_as, import_as) in formats() {
+        let (mut state, first, second, _, _) = fresh();
+        state.set_user_id(ALICE);
+        let at = |block| {
+            (
+                block,
+                ambre_core::index::Pos::<crate::message::DocChar>::ZERO,
+            )
+        };
+        let lead = made_style(&mut state, at(first), at(first), "Lead");
+        // A change of kind sets the built-in of the kind: the style lands
+        // after it, and the item keeps its own list kind.
+        state.handle_command(ProseCommand::SetSelectionKind {
+            anchor: at(first),
+            focus: at(first),
+            kind: ParagraphKind::List(ListStyle::Bullet),
+        });
+        state.handle_command(ProseCommand::SetSelectionStyle {
+            anchor: at(first),
+            focus: at(first),
+            style: lead,
+        });
+        let steps = made_style(&mut state, at(second), at(second), "Steps");
+        state.handle_command(ProseCommand::EditStyle {
+            style: steps.clone(),
+            edit: StyleEdit::SetNumbering(Some(ListStyle::Ordered(OrderedStyle::Decimal))),
+        });
+        state.handle_command(ProseCommand::SetSelectionStyle {
+            anchor: at(second),
+            focus: at(second),
+            style: steps,
+        });
+        let before = item_style_names(&state);
+        assert_eq!(
+            before,
+            [Some("Lead".to_owned()), Some("Steps".to_owned())],
+            "both blocks are items that name their style"
+        );
+        let again = imported(export(&mut state, export_as), import_as);
+        assert_eq!(item_style_names(&again), before, "{import_as:?}");
+    }
+}

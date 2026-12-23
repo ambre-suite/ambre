@@ -8,6 +8,9 @@ use super::batch::{
     BatchLayout, added_cells, gone_cells, left_under, moved_cells, restored_texts, shown_text,
     text_under,
 };
+#[cfg(test)]
+use super::flags::RemotePath;
+use super::flags::{LocalNote, Reach, Readers};
 use crate::logic::document::{
     CellKey, HiddenEdit, HidingKey, Kept, LayoutChange, LineRead, ListAxis, SlotEdit, axis_list,
     parse_register, slot_edits,
@@ -21,19 +24,6 @@ use ambre_core::id::{Id, Sheet};
 use loro::event::{ContainerDiff, Diff, DiffEvent};
 use loro::{ContainerID, EventTriggerKind, LoroDoc, Subscription};
 use std::sync::{Arc, Mutex, PoisonError};
-
-ambre_core::define_flag! {
-    /// Whether the imports since the last take wrote only where the carried
-    /// path can follow.
-    pub(in crate::logic) enum Reach {
-        /// Every change landed in a container the note places.
-        Placed,
-        /// A change landed where the note cannot follow it. That is the sheet
-        /// list, the tab order, a defined name or the schema register. A
-        /// container no family names, or a nested one, counts too.
-        Whole,
-    }
-}
 
 /// What the imports since the last take wrote, by container.
 #[derive(Debug)]
@@ -55,16 +45,27 @@ pub(in crate::logic) struct Imported {
     styles: HashSet<Id<Sheet>>,
     /// The cell keys each sheet's style map gained, changed or lost.
     styled: HashMap<Id<Sheet>, HashSet<CellKey>>,
+    /// The cell keys each sheet's link map gained, changed or lost
+    /// (`trame-cell-links`). No cache holds a link: each such cell repaints.
+    linked: HashMap<Id<Sheet>, HashSet<CellKey>>,
     /// The sheets whose width or height map changed.
     sizes: HashSet<Id<Sheet>>,
     /// The sheets whose filter or hidden-row map changed.
     filters: HashSet<Id<Sheet>>,
+    /// The sheets whose validations or conditional formats changed, whose
+    /// panel lists them again (`TRAME-FEAT-093`).
+    rules: HashSet<Id<Sheet>>,
+    /// The sheets whose saved filter views changed (`TRAME-FEAT-099`).
+    views: HashSet<Id<Sheet>>,
     /// Whether a cell key arrived that no build writes (`TRAME-248`).
     keys: LineRead,
     reach: Reach,
     /// The hiding registers each sheet gained or lost, in order
     /// (`TRAME-303`).
     hidden: HashMap<Id<Sheet>, Vec<HiddenEdit>>,
+    /// The sheets whose comment threads changed (`TRAME-UI-223`). No cache
+    /// holds a thread: the tail sends the threads of the active sheet again.
+    comments: HashSet<Id<Sheet>>,
 }
 
 impl Default for Imported {
@@ -78,23 +79,36 @@ impl Default for Imported {
             merges: HashSet::default(),
             styles: HashSet::default(),
             styled: HashMap::default(),
+            linked: HashMap::default(),
             sizes: HashSet::default(),
             filters: HashSet::default(),
+            rules: HashSet::default(),
+            views: HashSet::default(),
             keys: LineRead::Clean,
             reach: Reach::Placed,
             hidden: HashMap::default(),
+            comments: HashSet::default(),
         }
     }
 }
 
-ambre_core::define_flag! {
-    /// Whether the subscription notes a local commit as it notes an import.
-    pub(in crate::logic) enum LocalNote {
-        /// A local commit keeps the caches on its own path.
-        Ignored,
-        /// An undo or a redo runs: its commit is noted, so the tail carries
-        /// the engine by what it wrote, as after a remote batch.
-        Noted,
+impl Imported {
+    /// Whether the validations or the conditional formats of `sheet` moved.
+    pub(in crate::logic) fn rules_of(&self, sheet: &Id<Sheet>) -> bool {
+        self.rules.contains(sheet)
+    }
+
+    /// Whether the saved filter views of `sheet` moved.
+    pub(in crate::logic) fn views_of(&self, sheet: &Id<Sheet>) -> bool {
+        self.views.contains(sheet)
+    }
+
+    /// The cell keys of `sheet` the batch gained, changed or lost.
+    pub(in crate::logic) fn cells_of(&self, sheet: &Id<Sheet>) -> Vec<CellKey> {
+        self.cells
+            .get(sheet)
+            .map(|keys| keys.iter().cloned().collect())
+            .unwrap_or_default()
     }
 }
 
@@ -164,6 +178,12 @@ fn note_purged(root: SheetRoot, sheet: Id<Sheet>, keys: &[KeyChange<'_>], import
                 }
             }
         }
+        SheetRoot::Links => {
+            imported.linked.entry(sheet).or_default().extend(
+                keys.iter()
+                    .filter_map(|change| Some(CellKey::of_read(change.key, change.pair?))),
+            );
+        }
         _ => {
             let styled = imported.styled.entry(sheet.clone()).or_default();
             styled.extend(
@@ -178,8 +198,14 @@ fn note_purged(root: SheetRoot, sheet: Id<Sheet>, keys: &[KeyChange<'_>], import
 /// Place one container change in the note.
 fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
     let ContainerID::Root { name, .. } = change.target else {
-        // The workbook holds no nested container: a peer wrote one.
-        imported.reach = Reach::Whole;
+        // A thread, its replies and their bodies are the only nested
+        // containers of the workbook. Any other a peer wrote.
+        match comments_sheet(change) {
+            Some(sheet) => {
+                imported.comments.insert(sheet);
+            }
+            None => imported.reach = Reach::Whole,
+        }
         return;
     };
     let name = name.as_str();
@@ -223,13 +249,38 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
         SheetRoot::Filters | SheetRoot::FilterHidden => {
             imported.filters.insert(sheet);
         }
-        // No cache holds the page setup: an export reads it from the
-        // document when it starts (`TRAME-IO-022`).
+        // No cache holds the page setup, which an export reads when it starts
+        // (`TRAME-IO-022`).
         SheetRoot::PageSetup => {}
+        SheetRoot::Comments => {
+            imported.comments.insert(sheet);
+        }
+        // A link map's change is a map diff, which the purged path notes.
+        SheetRoot::Links => {
+            if let Diff::Map(map) = &change.diff {
+                let keys = imported.linked.entry(sheet).or_default();
+                keys.extend(map.updated.keys().filter_map(|key| CellKey::read(key)));
+            }
+        }
+        // Nor the validations: a write reads them when it reaches the gate.
+        // The panel lists them again.
+        SheetRoot::Validations => {
+            imported.rules.insert(sheet);
+        }
+        // No cache holds a saved view: the tail lists them again.
+        SheetRoot::FilterViews => {
+            imported.views.insert(sheet);
+        }
         // A frozen pane moves where every cell is drawn: the window
         // re-fetches, and its answer carries the new pane (`TRAME-UI-029`).
+        // A conditional format moves no cache but what the window draws:
+        // the window re-fetches with the new overrides (`TRAME-FEAT-018`).
         SheetRoot::Frozen => {
             imported.sizes.insert(sheet);
+        }
+        SheetRoot::CondFormats => {
+            imported.sizes.insert(sheet.clone());
+            imported.rules.insert(sheet);
         }
         // The axis module alone names a line list (`TRAME-275`).
         other => match axis_list(other) {
@@ -237,6 +288,18 @@ fn note(change: &ContainerDiff<'_>, imported: &mut Imported) {
             Some(axis) => note_lines(change, axis, sheet, imported),
             None => imported.reach = Reach::Whole,
         },
+    }
+}
+
+/// The sheet whose comment map holds the nested container `change` reached,
+/// read from the root its path starts at.
+fn comments_sheet(change: &ContainerDiff<'_>) -> Option<Id<Sheet>> {
+    let (ContainerID::Root { name, .. }, _) = change.path.first()? else {
+        return None;
+    };
+    match SheetContainer::parse(name.as_str())? {
+        (SheetRoot::Comments, sheet) => Some(sheet),
+        _ => None,
     }
 }
 
@@ -301,30 +364,6 @@ fn note_lines(
     imported.axes.insert(sheet);
 }
 
-/// The path a remote batch takes, for the test that holds the carried engine
-/// against a full rebuild (`TRAME-282`).
-#[cfg(test)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in crate::logic) enum RemotePath {
-    /// The engine carried by what the batch wrote.
-    Carry,
-    /// The reference model: a full reseed after every batch.
-    Reseed,
-}
-
-ambre_core::define_flag! {
-    /// When the carried step compiles again the formulas that read positions.
-    pub(in crate::logic) enum Readers {
-        /// When the batch moved a line of the sheet on screen.
-        OnMove,
-        /// Always: an undo or a redo. A local write that adds a line leaves
-        /// a formula reading a position the line now holds, which a reseed
-        /// would bind to the line. The history step binds it too, so the
-        /// engine equals a reseed after it (`TRAME-285`).
-        Always,
-    }
-}
-
 /// What the engine does once a remote batch merged, and the caches are
 /// rebuilt.
 struct RemoteStep {
@@ -360,6 +399,15 @@ impl TrameState {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .local = local;
+    }
+
+    /// Whether the batch that wrote `imported` may move a thread of the
+    /// active sheet. It wrote a thread, or moved the lines of a commented
+    /// sheet.
+    pub(in crate::logic) fn moves_threads(&self, imported: &Imported) -> bool {
+        let active = &self.active_sheet;
+        imported.comments.contains(active)
+            || (imported.axes.contains(active) && self.holds_threads(active))
     }
 
     /// Whether the engine may carry a batch that wrote `imported`, judged on
@@ -463,7 +511,11 @@ impl TrameState {
             )
             .map(|(master, end)| CellRect::spanning(*master, *end))
             .fold(repaint, Repaint::with_rect);
-        if let Some(keys) = imported.styled.get(&active) {
+        // A cell whose style or link changed repaints.
+        for keys in [imported.styled.get(&active), imported.linked.get(&active)]
+            .into_iter()
+            .flatten()
+        {
             repaint = keys
                 .iter()
                 .filter_map(|key| key.place_in(&self.index))
@@ -478,6 +530,9 @@ impl TrameState {
         }
         if moved || imported.filters.contains(&active) {
             self.rebuild_filter();
+        } else if !imported.filters.is_empty() {
+            // Another sheet's filter moved: its totals of shown rows follow.
+            self.sync_engine_filter();
         }
         (conflicts, repaint)
     }

@@ -10,7 +10,7 @@ use ambre_core::Rgb;
 use ambre_draw::Color;
 
 /// A cached cell ready to render: text plus its pinned formatting runs.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct CellData {
     pub text: String,
     /// Raw cell text (formula source for formula cells, equal to `text`
@@ -23,10 +23,10 @@ pub struct CellData {
     /// cell, fed by [`DisplayCell`](crate::DisplayCell).
     pub underline: ambre_core::Underline,
     pub strikethrough: ambre_core::Strikethrough,
-    pub h_align: crate::message::HAlign,
+    pub h_align: crate::message::CellHAlign,
     /// What the computed value is (`DisplayCell::numeric`).
     pub numeric: crate::message::CellValueKind,
-    pub v_align: crate::message::VAlign,
+    pub v_align: crate::message::CellVAlign,
     pub wrap: ambre_core::Wrapping,
     pub fg: Option<Rgb>,
     pub bg: Option<Rgb>,
@@ -40,6 +40,35 @@ pub struct CellData {
     /// the row axis collapses over it. Drives
     /// [`TrameUiState::hidden_rows`](super::TrameUiState::hidden_rows).
     pub is_filtered: crate::message::RowFilter,
+    /// The link the cell stores (`DisplayCell::link`), unchecked.
+    pub link: Option<ambre_core::LinkUrl>,
+}
+
+/// A blank cell, aligned as a sheet cell with no stored style
+/// (`TRAME-326`).
+impl Default for CellData {
+    fn default() -> Self {
+        Self {
+            text: Default::default(),
+            raw: Default::default(),
+            bold: Default::default(),
+            italic: Default::default(),
+            underline: Default::default(),
+            strikethrough: Default::default(),
+            h_align: crate::message::CellHAlign::Auto,
+            numeric: Default::default(),
+            v_align: crate::message::CellVAlign::Bottom,
+            wrap: Default::default(),
+            fg: Default::default(),
+            bg: Default::default(),
+            font: Default::default(),
+            size: Default::default(),
+            borders: Default::default(),
+            merge_span: Default::default(),
+            is_filtered: Default::default(),
+            link: Default::default(),
+        }
+    }
 }
 
 impl From<crate::DisplayCell> for CellData {
@@ -64,6 +93,7 @@ impl From<crate::DisplayCell> for CellData {
             borders: cell.borders,
             merge_span: cell.merge_span,
             is_filtered: cell.is_filtered,
+            link: cell.link,
         }
     }
 }
@@ -88,6 +118,7 @@ impl CellData {
             size: self.size,
             wrap: self.wrap,
             borders: self.borders,
+            link: self.link.as_ref(),
         }
     }
 }

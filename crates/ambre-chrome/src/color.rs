@@ -41,37 +41,37 @@ pub type InlineColour = (ambre_commands::TitleWords, &'static str, Rgb);
 
 pub(crate) const INLINE: [InlineColour; 7] = [
     (
-        ambre_commands::words!("Black", "Noir"),
+        ambre_commands::words!("Black"),
         "#000000",
         Rgb::from_bits(0x00_0000),
     ),
     (
-        ambre_commands::words!("Light grey", "Gris clair"),
+        ambre_commands::words!("Light grey"),
         "#d9d9d9",
         Rgb::from_bits(0xd9_d9d9),
     ),
     (
-        ambre_commands::words!("Red", "Rouge"),
+        ambre_commands::words!("Red"),
         "#ff0000",
         Rgb::from_bits(0xff_0000),
     ),
     (
-        ambre_commands::words!("Amber", "Ambre"),
+        ambre_commands::words!("Amber"),
         "#ffc000",
         Rgb::from_bits(0xff_c000),
     ),
     (
-        ambre_commands::words!("Green", "Vert"),
+        ambre_commands::words!("Green"),
         "#00b050",
         Rgb::from_bits(0x00_b050),
     ),
     (
-        ambre_commands::words!("Blue", "Bleu"),
+        ambre_commands::words!("Blue"),
         "#0070c0",
         Rgb::from_bits(0x00_70c0),
     ),
     (
-        ambre_commands::words!("Purple", "Violet"),
+        ambre_commands::words!("Purple"),
         "#7030a0",
         Rgb::from_bits(0x70_30a0),
     ),
@@ -637,21 +637,21 @@ fn color_popover(
                     {move || {
                         let held: Vec<Rgb> = used.get().into_iter().map(Rgba::rgb).collect();
                         (!held.is_empty()).then(|| view! {
-                            <h6>{ambre_commands::tr!("In this document", "Dans ce document")}</h6>
+                            <h6>{ambre_commands::tr!("In this document")}</h6>
                             {swatch_grid("swatches", held, current, pick_rgb)}
                         })
                     }}
                     {match swatches {
                         SwatchSet::Palette => view! {
-                            <h6>{ambre_commands::tr!("Palette", "Palette")}</h6>
+                            <h6>{ambre_commands::tr!("Palette")}</h6>
                             {swatch_grid("swatches hues", HUES.to_vec(), current, pick_rgb)}
                             {swatch_grid("swatches tones", TONES.concat(), current, pick_rgb)}
-                            <h6>{ambre_commands::tr!("Standard", "Standard")}</h6>
+                            <h6>{ambre_commands::tr!("Standard")}</h6>
                             {swatch_grid("swatches", STANDARD.to_vec(), current, pick_rgb)}
                         }
                         .into_any(),
                         SwatchSet::Highlight => view! {
-                            <h6>{ambre_commands::tr!("Highlights", "Surlignages")}</h6>
+                            <h6>{ambre_commands::tr!("Highlights")}</h6>
                             {swatch_grid("swatches", HIGHLIGHTS.to_vec(), current, pick_rgb)}
                         }
                         .into_any(),
@@ -659,7 +659,7 @@ fn color_popover(
                     {
                         let recent = RECENT.with_borrow(Clone::clone);
                         (!recent.is_empty()).then(|| view! {
-                            <h6>{ambre_commands::tr!("Recent", "R\u{e9}centes")}</h6>
+                            <h6>{ambre_commands::tr!("Recent")}</h6>
                             {swatch_grid("swatches", recent, current, pick_rgb)}
                         })
                     }
@@ -678,7 +678,7 @@ fn color_popover(
                             type="text"
                             spellcheck="false"
                             maxlength="7"
-                            aria-label=ambre_commands::tr!("Hex colour", "Couleur hexad\u{e9}cimale")
+                            aria-label=ambre_commands::tr!("Hex colour")
                             prop:value=hex_of
                             on:change=move |ev| {
                                 let typed = event_target_value(&ev);
@@ -696,11 +696,11 @@ fn color_popover(
                         <label
                             class="wheel"
                             style:background=WHEEL
-                            title=ambre_commands::tr!("More colours...", "Plus de couleurs...")
+                            title=ambre_commands::tr!("More colours...")
                         >
                             <input
                                 type="color"
-                                aria-label=ambre_commands::tr!("More colours...", "Plus de couleurs...")
+                                aria-label=ambre_commands::tr!("More colours...")
                                 prop:value=hex_of
                                 on:input=move |ev| {
                                     if let Some(pick) = parse_hex_color(&event_target_value(&ev)) {
@@ -716,7 +716,7 @@ fn color_popover(
                         {has_eyedropper().then(|| view! {
                             <crate::IconButton
                                 icon=icondata::LuPipette
-                                label=ambre_commands::tr!("Pick a colour on the page", "Prendre une couleur sur la page").to_owned()
+                                label=ambre_commands::tr!("Pick a colour on the page").to_owned()
                                 on_press=Callback::new(move |()| {
                                     eyedrop(move |rgb| pick_rgb.run(rgb));
                                 })
@@ -749,7 +749,7 @@ fn color_popover(
                                             alpha_drag.call(DRAG_DEBOUNCE, move || on_pick.run(Some(picked)));
                                         }
                                     />
-                                    {ambre_commands::tr!("Opacity", "Opacit\u{e9}")}
+                                    {ambre_commands::tr!("Opacity")}
                                 </label>
                             }
                         })}

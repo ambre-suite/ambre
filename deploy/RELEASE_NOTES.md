@@ -70,7 +70,19 @@ The patch refuses an empty key, a malformed key and the development key. The web
 not start, and the log of `link-key` says why. The log is
 `kubectl logs <web pod> -c link-key` for the chart, or `docker compose logs link-key` for compose.
 
-### 5. Check a deployment against the manifest
+### 5. Optional: turn on push notifications with `vapid-private-key`, `VAPID_PRIVATE_KEY`
+
+The relay can wake a device whose tabs are closed, under a VAPID key of its own (`PUSH-006`). An
+install without the key keeps running, with push off. To turn it on, draw a key and add it:
+
+| Install | Where the key goes |
+| :--- | :--- |
+| the chart | the key `vapid-private-key` of the Secret that `existingSecret` names |
+| the compose file | the lines `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` of the `.env` |
+
+`deploy/README.md` and `deploy/chart/README.md` draw the key and restart the relay.
+
+### 6. Check a deployment against the manifest
 
 The served Sync worker holds the key of the install, so its bytes differ from the release. One
 command zeroes the key in a copy, decodes each brotli copy against the file beside it, and checks

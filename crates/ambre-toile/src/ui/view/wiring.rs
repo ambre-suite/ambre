@@ -148,10 +148,10 @@ impl ToileView {
             display: DisplayViewport {
                 version: ambre_core::Seq::ZERO,
                 grid_unit: super::grid::BASE_GRID,
-                snap: crate::message::GridSnap::Free,
                 ground: crate::message::BoardGround::Theme,
                 reactions: Default::default(),
                 pins: Vec::new(),
+                slides: Default::default(),
                 viewport: Viewport::default(),
                 nodes: Vec::new(),
             },
@@ -188,7 +188,7 @@ impl ToileView {
             space_down: false,
             pointer_mode: PointerMode::default(),
             grid: super::grid::GridShown::Shown,
-            user_snap: super::grid::UserSnap::On,
+            snap: super::grid::SnapToGrid::Off,
             detected_mouse: false,
             text_input,
             embedded,
@@ -234,7 +234,7 @@ impl ToileView {
             #[cfg(target_arch = "wasm32")]
             comments,
             #[cfg(target_arch = "wasm32")]
-            deck,
+            deck: Box::new(deck),
             #[cfg(target_arch = "wasm32")]
             dropped_file,
             #[cfg(target_arch = "wasm32")]
@@ -252,6 +252,9 @@ impl ToileView {
             pending_comment_focus: None,
             pending_fit: false,
             last_stats_sel: Vec::new(),
+            watched_notes: None,
+            pictured: Vec::new(),
+            picture_clock: crate::ui::deck::PictureClock::default(),
             selection_stale: false,
             board_count_stale: false,
             announce_next_data: false,
@@ -259,9 +262,17 @@ impl ToileView {
             presence_out: PresenceSender::default(),
             present: PresentMode::Editing,
             transition: None,
+            show: crate::ui::show::ShowState::default(),
+            show_at: crate::message::SlidePosition::default(),
+            show_geo: Box::default(),
+            motion: crate::ui::show::Motion::Full,
+            #[cfg(not(target_arch = "wasm32"))]
+            presenter_view_asked: crate::ui::PanelState::Closed,
             anim_overrides: HashMap::default(),
             gesture_overrides: HashMap::default(),
             gesture_commit_pending: false,
+            landing: None,
+            replay: std::collections::VecDeque::new(),
             images: HashMap::default(),
             media_requested: HashSet::default(),
             media_retry: false,
@@ -272,6 +283,8 @@ impl ToileView {
             frame_now: Instant::<PageLoad>::new(0.0),
         };
         view.request_opening_fit();
+        // The pictures of the slides follow the theme the page opens in.
+        view.show_picture_theme();
         view
     }
 

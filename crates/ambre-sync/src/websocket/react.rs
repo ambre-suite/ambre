@@ -22,6 +22,9 @@ impl SyncState {
                 // closes the socket next, and the close reports the link down.
                 self.report_relay_link(ambre_core::LinkState::Connected);
                 self.authenticate_socket();
+                // The relay reads the device after the token, and skips it
+                // while this socket stays open (`PUSH-008`).
+                self.name_push_device();
                 self.resubscribe_all();
                 self.flush_held_outbox();
                 // No push tells of a request that arrived while the socket
@@ -718,6 +721,7 @@ impl SyncState {
             SyncEvent::DirectRequestsListed { id, asked, result } => {
                 self.direct_requests_listed((id, asked), result);
             }
+            SyncEvent::PushAnswered { id, answer } => self.push_answered(id, answer),
             SyncEvent::DirectRequestAnswered {
                 id,
                 channel_id,

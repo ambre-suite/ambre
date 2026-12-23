@@ -23,14 +23,22 @@ pub mod model;
 /// OpenDocument package in its `odf` module.
 #[cfg(feature = "codec")]
 pub use ambre_opc as opc;
+/// The conditional formats of a sheet.
+pub mod conditional;
 /// The OpenDocument spreadsheet codec.
 #[cfg(feature = "codec")]
 mod ods;
+
+/// The notes of a sheet: its comments part and its VML drawing.
+#[cfg(feature = "codec")]
+mod notes;
 /// The reader of an xlsx package.
 #[cfg(feature = "codec")]
 mod read;
 /// The report each entry hands back beside its result.
 pub mod report;
+/// The data rules of a sheet: its data validations.
+pub mod rules;
 /// The styles part of an xlsx package.
 #[cfg(feature = "codec")]
 mod styles;

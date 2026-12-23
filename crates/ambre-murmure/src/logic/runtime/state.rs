@@ -312,7 +312,7 @@ impl<D> Runtime<D> {
 
     /// Owe the view `event`.
     pub(super) fn emit(&self, event: UiEvent<D>) {
-        let event = self.vouch_threads(event);
+        let event = self.name_first_reply(self.vouch_threads(event));
         self.owe(Effect::Ui(event));
     }
 

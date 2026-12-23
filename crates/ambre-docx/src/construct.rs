@@ -67,6 +67,12 @@ pub enum WordConstruct {
     /// A date Word wrote as a wall time with no zone, read in the zone of
     /// the importing session.
     LocalDate,
+    /// A border line Prose does not draw, a wave or a triple line, read
+    /// as a solid line of its width.
+    BorderLine,
+    /// A drop cap the other format cannot hold as it is. Its lines are out of
+    /// range, or its letter stands in the margin.
+    DropCap,
 }
 
 impl WordConstruct {
@@ -103,6 +109,8 @@ impl WordConstruct {
             Self::HiddenText => "hidden text",
             Self::DoubleStrike => "double strikethrough",
             Self::LocalDate => "date with no time zone",
+            Self::BorderLine => "border line",
+            Self::DropCap => "drop cap",
         }
     }
 
@@ -139,6 +147,8 @@ impl WordConstruct {
             Self::HiddenText => "hidden texts",
             Self::DoubleStrike => "double strikethroughs",
             Self::LocalDate => "dates with no time zone",
+            Self::BorderLine => "border lines",
+            Self::DropCap => "drop caps",
         }
     }
 }

@@ -227,6 +227,9 @@ pub struct ProseState {
     /// The changes the view has not drawn yet, and what it drew for the
     /// command in dispatch (`catchup`).
     pub(super) catchup: catchup::CatchUp,
+    /// The values the open edit view shows, which a remote change reads
+    /// again. Session state: `None` while no edit view is open.
+    pub(super) shown_style: Option<crate::message::StyleShown>,
     /// What a converter module read for the command in flight, set by
     /// `handle_conversion` for the length of one dispatch.
     pub(super) converted: Option<conversion::ConvertedInput>,
@@ -389,6 +392,7 @@ impl ProseState {
             touched,
             roots,
             catchup: catchup::CatchUp::default(),
+            shown_style: None,
             converted: None,
             file_jobs: conversion::FileJobs::default(),
             conversion: None,

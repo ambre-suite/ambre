@@ -212,7 +212,7 @@ impl VersionKind for Protocol {
 }
 
 impl Current for Protocol {
-    const CURRENT: Version<Self> = Version::V9;
+    const CURRENT: Version<Self> = Version::V10;
 }
 
 impl Version<Protocol> {
@@ -261,6 +261,11 @@ impl Version<Protocol> {
     /// (`SYNC-376`). An entry drops the member's exchange key, which the
     /// digest of the member's keys covers (`SYNC-197`).
     pub const V9: Self = Self::at(9);
+
+    /// Version 10 - a client marks the update that adds a message with its
+    /// push route, and names the device its socket wakes (`PUSH-012`,
+    /// `PUSH-008`).
+    pub const V10: Self = Self::at(10);
 
     /// Creates a version from a `u8`, returning an error if the value exceeds
     /// 127.

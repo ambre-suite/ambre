@@ -163,6 +163,25 @@ impl ToileView {
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(super) fn show_deck_panel(&mut self) {}
 
+    /// Ask the chrome for the presenter view's window (`TOILE-UI-487`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn open_presenter_view(&mut self) {
+        self.deck.presenter_view.set(PanelState::Open);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn open_presenter_view(&mut self) {
+        self.presenter_view_asked = crate::ui::PanelState::Open;
+    }
+
+    /// Read the deck on entering the show, for the strip of the presenter
+    /// view (`TOILE-UI-487`). The host build holds no panel to fill.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn read_show_deck(&mut self) {
+        self.send_edit(ToileCommand::ReadDeck);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn read_show_deck(&mut self) {}
+
     /// Re-read the deck after it changed, while the panel is open.
     #[cfg(target_arch = "wasm32")]
     pub(super) fn reread_deck(&mut self) {
@@ -191,9 +210,146 @@ impl ToileView {
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn reread_frames(&mut self) {}
 
+    /// Ask for the notes of a lone selected element, which the board answers
+    /// for a frame alone, and stop watching any other selection
+    /// (`TOILE-UI-491`). The panel drops the notes it showed until the answer
+    /// lands, so it never shows one frame's notes under another.
+    pub(super) fn watch_notes(&mut self) {
+        let lone = match self.selection.as_slice() {
+            [one] => Some(one.clone()),
+            _ => None,
+        };
+        if lone == self.watched_notes {
+            return;
+        }
+        self.clear_frame_notes();
+        self.watched_notes = lone.clone();
+        self.send_edit(ToileCommand::WatchNotes(lone));
+    }
+
+    /// Publish the notes of the watched frame, and drop an answer about any
+    /// other: the selection may have moved on since the ask.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_frame_notes(&mut self, frame: Id<ambre_core::id::Frame>, text: String) {
+        let watched = self.watched_notes.as_ref().map(Id::as_str);
+        if watched == Some(frame.as_str()) {
+            self.deck.notes.set(Some(deck::FrameNotes { frame, text }));
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_frame_notes(&mut self, _frame: Id<ambre_core::id::Frame>, _text: String) {
+    }
+
+    /// Drop the notes the panel shows.
+    #[cfg(target_arch = "wasm32")]
+    fn clear_frame_notes(&mut self) {
+        if self.deck.notes.get_untracked().is_some() {
+            self.deck.notes.set(None);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    fn clear_frame_notes(&mut self) {}
+
+    /// Keep the frames the show plays, whose pictures the chrome draws
+    /// (`TOILE-UI-495`). A changed list is drawn once the board settles, and
+    /// a show in progress draws its current and next slide at once.
+    pub(super) fn picture_deck(&mut self, view: &crate::message::DeckView) {
+        let rows: Vec<_> = view.show.iter().map(|row| row.id.clone()).collect();
+        if rows != self.pictured {
+            self.pictured = rows;
+            self.picture_clock.arm(self.frame_now);
+            self.ask_stage_pictures();
+        }
+    }
+
+    /// Ask for the pictures of every slide once the board has settled
+    /// (`TOILE-UI-495`). The converter thread draws them, one job a frame.
+    pub(super) fn draw_pictures(&mut self, now: ambre_core::Instant<ambre_core::PageLoad>) {
+        if self.picture_clock.fire(now) {
+            self.ask_thumbnails();
+        }
+    }
+
+    /// Ask for the thumbnail of every slide, in the theme of the page.
+    fn ask_thumbnails(&mut self) {
+        if !self.pictured.is_empty() {
+            self.send_edit(ToileCommand::PictureSlides {
+                frames: self.pictured.clone(),
+                size: crate::message::SlidePictureSize::Thumb,
+                theme: self.page_theme(),
+            });
+        }
+    }
+
+    /// The page changed theme: read the pictures of that theme, and draw
+    /// them again at once (`TOILE-UI-495`). The other theme's pictures are
+    /// the ones drawn last.
+    pub(super) fn picture_theme(&mut self) {
+        self.show_picture_theme();
+        self.ask_thumbnails();
+        self.ask_stage_pictures();
+    }
+
+    /// The theme of the page, as the Logic thread reads it.
+    fn page_theme(&self) -> crate::message::PageTheme {
+        match self.theme {
+            ambre_canvas::Theme::Dark => crate::message::PageTheme::Dark,
+            ambre_canvas::Theme::Light => crate::message::PageTheme::Light,
+        }
+    }
+
+    /// Tell the chrome which theme's pictures to show.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn show_picture_theme(&mut self) {
+        let theme = self.page_theme();
+        self.deck.pictures.update(|held| held.show(theme));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn show_picture_theme(&mut self) {}
+
+    /// Ask for the stage pictures of the current slide and the next one,
+    /// which the presenter view shows large (`TOILE-UI-495`).
+    pub(super) fn ask_stage_pictures(&mut self) {
+        if !self.present.is_presenting() {
+            return;
+        }
+        let frames = crate::ui::deck::stage_frames(&self.pictured, self.show_at.index());
+        if !frames.is_empty() {
+            self.send_edit(ToileCommand::PictureSlides {
+                frames,
+                size: crate::message::SlidePictureSize::Stage,
+                theme: self.page_theme(),
+            });
+        }
+    }
+
+    /// Hold a picture of a slide where the chrome reads it (`TOILE-UI-495`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_slide_picture(
+        &mut self,
+        frame: &Id<ambre_core::id::Frame>,
+        picture: (crate::message::SlidePictureSize, crate::message::PageTheme),
+        png: ambre_core::Payload<ambre_client_core::FileBytes>,
+    ) {
+        let png = deck::SlidePng::new(png);
+        self.deck
+            .pictures
+            .update(|held| held.insert(frame, picture, png));
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_slide_picture(
+        &mut self,
+        _frame: &Id<ambre_core::id::Frame>,
+        _picture: (crate::message::SlidePictureSize, crate::message::PageTheme),
+        _png: ambre_core::Payload<ambre_client_core::FileBytes>,
+    ) {
+    }
+
     /// Publish the frames the panel renders.
     #[cfg(target_arch = "wasm32")]
     pub(super) fn publish_deck(&mut self, view: crate::message::DeckView) {
+        // A frame that left the show takes its pictures with it.
+        self.deck.pictures.update(|held| held.retain(&view.show));
         self.deck.view.set(view);
     }
     #[cfg(not(target_arch = "wasm32"))]
@@ -209,18 +365,24 @@ impl ToileView {
             return;
         };
         self.deck.intent.set(None);
-        let order: Vec<Id<ambre_core::id::Frame>> = self
-            .deck
-            .view
-            .get_untracked()
-            .slides
-            .into_iter()
-            .map(|f| f.id)
-            .collect();
+        // Each edit is over the order the show plays. With none written, the
+        // show plays every frame in reading order, so the first edit writes
+        // that order whole (`TOILE-FEAT-117`).
+        let view = self.deck.view.get_untracked();
+        let order: Vec<Id<ambre_core::id::Frame>> =
+            deck::rows(&view).iter().map(|f| f.id.clone()).collect();
         let next = match intent {
             DeckIntent::Add(frame) => deck::add(&order, &frame),
             DeckIntent::Remove(at) => deck::remove(&order, at),
             DeckIntent::Shift(at, to) => deck::shift(&order, at, to),
+            DeckIntent::MoveTo(from, to) => deck::move_to(&order, from, to),
+            // An empty order plays every frame in reading order. A board with
+            // no order written has nothing to drop.
+            DeckIntent::ByPosition => (!view.slides.is_empty()).then(Vec::new),
+            DeckIntent::EditNotes { frame, base, delta } => {
+                self.send_edit(ToileCommand::EditNotes { frame, base, delta });
+                return;
+            }
             DeckIntent::Goto(at) => {
                 self.send_edit(ToileCommand::GotoSlide(at));
                 return;
@@ -250,6 +412,40 @@ impl ToileView {
     }
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn drain_deck_intent(&mut self) {}
+
+    /// Run the grid or laser press the control bar of the show emitted this
+    /// frame, as its key would (`TOILE-UI-473`).
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn drain_show_intent(&mut self) {
+        let Some(intent) = self.deck.show_intent.get_untracked() else {
+            return;
+        };
+        self.deck.show_intent.set(None);
+        if !self.present.is_presenting() {
+            return;
+        }
+        let key = match intent {
+            crate::ui::show::ShowIntent::Grid => ambre_commands::KeyChar::G,
+            crate::ui::show::ShowIntent::Laser => ambre_commands::KeyChar::L,
+        };
+        let _ = self.show_key(
+            ambre_commands::Key::Char(key),
+            ambre_commands::ModifierKeys::NONE,
+        );
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn drain_show_intent(&mut self) {}
+
+    /// Publish what the control bar of the show draws pressed.
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn publish_show_bar(&self) {
+        let bar = self.show.bar();
+        if self.deck.show_bar.get_untracked() != bar {
+            self.deck.show_bar.set(bar);
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn publish_show_bar(&self) {}
 
     /// Bring the camera to a thread's anchor (`TOILE-UI-309`). A point anchor is
     /// its own target. An element anchor may sit outside the culled set. The

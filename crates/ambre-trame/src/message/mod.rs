@@ -25,6 +25,8 @@ mod calendar;
 mod clipboard;
 /// The commands the UI sends to the Logic thread.
 mod command;
+/// The comment threads of a sheet, as the view reads them.
+mod comments;
 /// The events the Logic thread sends to the UI.
 mod event;
 /// The payloads of the deferred commands: fill, sort, conditional formats.
@@ -41,24 +43,26 @@ pub use calendar::{DateParts, DayOfMonth, Month, Year};
 pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
     CsvDelimiter, CsvImport, DefinedName, DelimiterByte, EditSession, FreezeIntent, FrozenPane,
-    InvalidDefinedName, MergeLines, PageMargins, PageOrientation, PageSetup, PageSetupPatch,
-    PaperSize, PdfExport, PrintFit, PrintRange, SelectionKind, SheetName, SheetNameKey,
-    SheetNameRefusal, TitleRow, TrameCommand, TrameExport, TrameImport, TrameInterop,
-    WorkbookImport,
+    InvalidDefinedName, LineSize, MergeLines, PageMargins, PageOrientation, PageSetup,
+    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, SelectionKind, SheetName,
+    SheetNameKey, SheetNameRefusal, SizeRefusal, TitleRow, TrameCommand, TrameExport, TrameImport,
+    TrameInterop, WorkbookImport,
 };
+pub use comments::{CellReply, CellThread};
 pub use event::{
-    CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, Merge,
-    NumericStats, RowFilter, SheetTab, TabStrip, TrameConstruct, TrameEvent, TrameRefusal,
-    TrameReport,
+    CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, ListArrow, Merge,
+    NumericStats, RowFilter, SheetTab, SheetVisibility, TabStrip, TrameConstruct, TrameEvent,
+    TrameRefusal, TrameReport,
 };
 pub use features::{
-    CondFormatKind, CondStyle, FillMode, HeaderRow, InvalidNumberBounds, NumberBounds, Percent,
-    RangeBounds, Ranks, SortKey, SortOrder, ValidationKind, ValidationOnInvalid,
+    CondFormatEntry, CondFormatKind, CondStyle, FillMode, FilterViewEntry, HeaderRow,
+    InvalidNumberBounds, NumberBounds, Percent, RangeBounds, Ranks, RuleKind, RuleScope, SortKey,
+    SortOrder, ValidationEntry, ValidationForm, ValidationKind, ValidationOnInvalid, ViewCriterion,
 };
 pub use find::{CaseMatch, FindOptions, MatchExtent, SearchScope, SheetScope};
 pub use style::{
-    BorderEdit, BorderPreset, BorderStyle, Borders, CELL_FONT_SIZE_MAX, CELL_FONT_SIZE_MIN,
-    CellBorder, CellFormat, CellStyle, Decimals, DecimalsStep, FilterKind, FilterOp, Grouping,
-    HAlign, Slant, Strikethrough, StylePatch, Underline, VAlign, Weight, Wrapping,
+    BorderEdit, BorderLine, BorderPen, BorderPreset, Borders, CELL_FONT_SIZE_MAX,
+    CELL_FONT_SIZE_MIN, CellFormat, CellHAlign, CellStyle, CellVAlign, Decimals, DecimalsStep,
+    FilterKind, FilterOp, Grouping, Slant, Strikethrough, StylePatch, Underline, Weight, Wrapping,
 };
 pub use text::{CellText, DisplayForm, SourceForm, StoredForm, TextForm, literal_of};

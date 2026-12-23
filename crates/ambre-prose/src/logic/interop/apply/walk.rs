@@ -4,7 +4,7 @@
 use super::build::cell_styled;
 use crate::logic::ProseState;
 use crate::logic::document::mark::MarkRoot;
-use crate::logic::document::{self, StoredLevel};
+use crate::logic::document::{self, BuiltInStyle, StoredLevel};
 use crate::logic::interop::{
     Banding, IrBlock, IrChange, IrComment, IrFootnote, IrListStyle, IrLook, IrMeta, IrOrderedStyle,
     IrReply, IrRun, IrSuggestion, IrTableCell, IrTableRow, IrThread, Merging, OwnStyle, Paging,
@@ -201,15 +201,19 @@ fn read_look(look: &mut IrLook, root: MarkRoot, value: &LoroValue) -> bool {
     }
 }
 
-/// The stored style the block `id` names, as the form names it.
+/// The stored style the block `id` names, as the form names it. A deleted
+/// style leaves as the live style it resolves to (`PROSE-STYLE-077`,
+/// `PROSE-STYLE-078`). An entry in the place of a built-in leaves under
+/// the id of its role.
 fn named_style(
     tree: &loro::LoroTree,
     id: &TreeID,
     maps: &WalkMaps,
 ) -> Option<ambre_core::Redacted<String>> {
     document::style_of(tree, id)
-        .filter(|style| maps.sheet.get(style).is_some())
-        .map(|style| ambre_core::Redacted::new(style.as_str().to_owned()))
+        .filter(|style| BuiltInStyle::of(style).is_none())
+        .and_then(|style| super::export_styles::file_id(&maps.sheet, &style))
+        .map(ambre_core::Redacted::new)
 }
 
 /// The paragraph defaults of the document as a Word file sets them: its
@@ -242,7 +246,7 @@ pub(super) fn ir_run(run: MarkedRun, maps: &WalkMaps) -> IrRun {
         }
         _ => None,
     });
-    if let Some(id) = character.filter(|id| maps.sheet.get(id).is_some()) {
+    if let Some(id) = character.and_then(|id| maps.sheet.live_of(&id)) {
         let flags = [
             MarkRoot::Bold,
             MarkRoot::Italic,
@@ -402,7 +406,7 @@ impl ProseState {
                 comments,
                 suggestions,
                 styles: ambre_prose_form::IrStyles {
-                    named: super::styles::word_styles(&maps.sheet),
+                    named: super::export_styles::word_styles(&maps.sheet),
                     default_paragraph: default_paragraph(&self.doc, &self.roots),
                     ..ambre_prose_form::IrStyles::default()
                 },
@@ -529,6 +533,7 @@ impl ProseState {
                 runs: runs(),
                 tabs: document::read_tab_stops(tree, &id),
                 format: super::styles::format_of(&document::read_paragraph_style(tree, &id)),
+                drop_cap: document::read_drop_cap(tree, &id),
             },
             // The stored level, unclamped (`PROSE-FEAT-091`).
             BlockType::Heading => IrBlock::Heading {
@@ -546,6 +551,9 @@ impl ProseState {
                 children: self.walk_children(tree, Some(id), maps, depth),
                 format: Default::default(),
                 marker: document::read_paragraph_style(tree, &id).list_marker,
+                // A stored style leaves named, as a paragraph's does
+                // (`PROSE-STYLE-082`).
+                paragraph_style: named_style(tree, &id, maps),
             },
             BlockType::CodeBlock => IrBlock::CodeBlock {
                 lang: self.code_lang_of(&crate::logic::outcome::block_id(id)),
@@ -569,22 +577,40 @@ impl ProseState {
                 } else {
                     ambre_prose_form::TableRules::Drawn
                 };
+                // The header rows and the place leave with the table
+                // (`PROSE-IO-182`, `PROSE-IO-183`).
+                let headers = document::header_rows(tree, &id).to_usize();
+                let place = match document::table_place(tree, &id) {
+                    crate::message::TablePlace::Left => ambre_prose_form::TablePlace::Left,
+                    crate::message::TablePlace::Centre => ambre_prose_form::TablePlace::Centre,
+                    crate::message::TablePlace::Right => ambre_prose_form::TablePlace::Right,
+                };
                 IrBlock::Table {
                     columns: document::col_widths(tree, &id),
                     rules,
+                    place,
                     merged: Merging::from_bool(!document::regions(tree, &id).is_empty()),
                     rows: grid
                         .cells
                         .iter()
                         .zip(&grid.rows)
-                        .map(|(cells, row)| IrTableRow {
+                        .enumerate()
+                        .map(|(at, (cells, row))| IrTableRow {
+                            role: if at < headers {
+                                ambre_prose_form::RowRole::Header
+                            } else {
+                                ambre_prose_form::RowRole::Body
+                            },
                             min_height: crate::logic::layout::pass::row_min_height(tree, row),
                             cant_split: crate::logic::layout::pass::row_whole(tree, row),
                             cells: cells
                                 .iter()
                                 .map(|cell| IrTableCell {
-                                    styled: OwnStyle::from_bool(cell_styled(tree, cell, rules)),
-                                    border: None,
+                                    styled: OwnStyle::from_bool(cell_styled(tree, cell)),
+                                    fill: crate::logic::layout::pass::cell_style(tree, cell)
+                                        .fill
+                                        .map(|fill| fill.rgb()),
+                                    border: cell_border(tree, cell, rules),
                                     blocks: self.walk_children(tree, Some(*cell), maps, depth),
                                 })
                                 .collect(),
@@ -625,4 +651,35 @@ impl ProseState {
             }
         }
     }
+}
+
+/// The edges a cell of a table that draws lines stores, each with its width,
+/// its line and its colour (`PROSE-IO-180`). A cell that stores none leaves
+/// with none, so the table's own lines draw it.
+fn cell_border(
+    tree: &loro::LoroTree,
+    cell: &TreeID,
+    rules: ambre_prose_form::TableRules,
+) -> Option<ambre_prose_form::CellBorder> {
+    if rules == ambre_prose_form::TableRules::Hidden
+        || crate::logic::layout::pass::cell_style(tree, cell)
+            .border
+            .is_none()
+    {
+        return None;
+    }
+    let edges = document::cell_edges(tree, cell);
+    let edge = |edge: Option<crate::message::CellEdge>| {
+        edge.map(|edge| ambre_prose_form::CellEdge {
+            width: edge.width,
+            line: edge.line,
+            color: Some(edge.colour),
+        })
+    };
+    Some(ambre_prose_form::CellBorder {
+        top: edge(edges.top),
+        left: edge(edges.left),
+        bottom: edge(edges.bottom),
+        right: edge(edges.right),
+    })
 }

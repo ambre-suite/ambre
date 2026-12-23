@@ -12,6 +12,7 @@
 //! | a network call outside the Sync worker, the relay, the SFU and the belt | `ARCH-005` |
 //! | a worker spawned outside the launcher's spawner | `ARCH-001`, `ARCH-011` |
 //! | a worker that two tabs would share | `ARCH-011` |
+//! | the push file reaches a worker beyond its registration | `ARCH-145` |
 //! | browser storage named by the Sync worker, the database of its kept session aside | `SYNC-054`, `SYNC-060` |
 //! | the PDF back end named outside a `src/logic/` directory and the converter module | `CANVAS-028` |
 //! | the display density read outside `density.rs` | `CANVAS-031`, `CANVAS-043` |
@@ -36,6 +37,7 @@
 //! | a parley layout builder called outside `ambre_draw::text_builder` | `CANVAS-090` |
 //! | a drag step built away from the board, the grid panned outside its accumulator | `KINETIC-001` |
 //! | a Logic path to a view module or to `ambre-canvas` that no list names, in `logic.rs` | `UI-THREAD-064` |
+//! | a tab opened outside the host's openers, the page sent to an address by an application | `UI-THREAD-052` |
 //!
 //! The chrome rules are `chrome.rs`, its path rules beside [`BOUNDS`]. The
 //! checks that read a type, a body or a fact of the whole unit are
@@ -71,10 +73,10 @@ use table::BOUNDS;
 
 use rules::{
     APPLICATIONS, BROWSER_CRATES, DENSITY, DRAG_CALLER, DRAWING_OWNERS, HIT_NAMES, HOST_MODULES,
-    LAYOUT_BUILDERS, LOGIC_ROUTES, MESSAGES, NETWORK_CRATES, NETWORK_EXCEPTIONS, NETWORK_TYPES,
-    NON_CLIENT_CRATES, RENDERER, STORAGE_OWNERS, SWITCHBOARD, TEXT_BUILDER, TRANSPORT_CRATES,
-    WORKER_SPAWNER, address, app_message, blocking, browser_database, browser_storage, clock,
-    colour, compute, drawing, engine_logic,
+    LAYOUT_BUILDERS, LOGIC_ROUTES, MESSAGES, NAVIGATIONS, NETWORK_CRATES, NETWORK_EXCEPTIONS,
+    NETWORK_TYPES, NON_CLIENT_CRATES, PUSH_WORKER, RENDERER, SERVICE_WORKER_CALLS, STORAGE_OWNERS,
+    SWITCHBOARD, TAB_OPENERS, TEXT_BUILDER, TRANSPORT_CRATES, WORKER_SPAWNER, address, app_message,
+    blocking, browser_database, browser_storage, clock, colour, compute, drawing, engine_logic,
 };
 pub(crate) use rules::{Bound, Reads};
 pub use rules::{

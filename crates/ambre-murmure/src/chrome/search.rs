@@ -7,8 +7,7 @@ use ambre_core::Validated;
 use leptos::prelude::*;
 
 /// The heading of the matches of a channel with no name read yet.
-const UNNAMED_CHANNEL: ambre_commands::TitleWords =
-    ambre_commands::words!("Unnamed channel", "Canal sans nom");
+const UNNAMED_CHANNEL: ambre_commands::TitleWords = ambre_commands::words!("Unnamed channel");
 
 /// The search box of the command bar, open on the find chord (`MURMURE-213`).
 /// Each change of its words asks the Logic thread, and the answer lists the

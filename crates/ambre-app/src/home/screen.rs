@@ -107,8 +107,8 @@ impl Place {
 
     pub(super) fn title(self) -> &'static str {
         match self {
-            Self::Documents => ambre_chrome::commands::tr!("Documents", "Documents"),
-            Self::Shared => ambre_chrome::commands::tr!("Shared with me", "Partag\u{e9}s avec moi"),
+            Self::Documents => ambre_chrome::commands::tr!("Documents"),
+            Self::Shared => ambre_chrome::commands::tr!("Shared with me"),
             Self::Murmure => "Murmure",
         }
     }
@@ -341,7 +341,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                 <label class="ambre-home-search" role="search">
                     <button
                         class="ambre-home-search-back"
-                        aria-label=ambre_chrome::commands::tr!("Close the search", "Fermer la recherche")
+                        aria-label=ambre_chrome::commands::tr!("Close the search")
                         on:click=move |_| {
                             query.set(String::new());
                             searching.set(Openness::Closed);
@@ -354,8 +354,8 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         type="search"
                         class="ambre-home-search-input"
                         node_ref=search_ref
-                        aria-label=ambre_chrome::commands::tr!("Search documents", "Rechercher des documents")
-                        placeholder=ambre_chrome::commands::tr!("Search documents", "Rechercher des documents")
+                        aria-label=ambre_chrome::commands::tr!("Search documents")
+                        placeholder=ambre_chrome::commands::tr!("Search documents")
                         autocomplete="off"
                         prop:value=move || query.get()
                         on:input=move |e| query.set(event_target_value(&e))
@@ -373,7 +373,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     >
                         <button
                             class="ambre-home-search-clear"
-                            aria-label=ambre_chrome::commands::tr!("Clear the search", "Effacer la recherche")
+                            aria-label=ambre_chrome::commands::tr!("Clear the search")
                             on:click=move |_| query.set(String::new())
                         >
                             <Icon icon=icondata::LuX />
@@ -386,17 +386,16 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         <span
                             class="ambre-sync ambre-home-offline"
                             title=ambre_chrome::commands::tr!(
-                                "The link to the relay is down. The list is the one this device last received.",
-                                "Le lien avec le relais est coup\u{e9}. La liste est la derni\u{e8}re que cet appareil a re\u{e7}ue."
+                                "The link to the relay is down. The list is the one this device last received."
                             )
                         >
                             <span class="dot offline"></span>
-                            <span class="label">{ambre_chrome::commands::tr!("Offline", "Hors ligne")}</span>
+                            <span class="label">{ambre_chrome::commands::tr!("Offline")}</span>
                         </span>
                     </Show>
                     <button
                         class="ambre-home-search-open"
-                        aria-label=ambre_chrome::commands::tr!("Search documents", "Rechercher des documents")
+                        aria-label=ambre_chrome::commands::tr!("Search documents")
                         on:click=move |_| searching.set(Openness::Open)
                     >
                         <Icon icon=icondata::LuSearch />
@@ -415,20 +414,20 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
             <Show when=move || place.get() != Place::Murmure && query.with(String::is_empty)>
                 <button
                     class="ambre-home-fab"
-                    aria-label=ambre_chrome::commands::tr!("New", "Nouveau")
+                    aria-label=ambre_chrome::commands::tr!("New")
                     aria-haspopup="dialog"
                     on:click=move |_| sheet.set(Openness::Open)
                 >
                     <Icon icon=icondata::LuPlus />
                 </button>
             </Show>
-            <nav class="ambre-home-tabbar" aria-label=ambre_chrome::commands::tr!("Places", "Lieux")>
+            <nav class="ambre-home-tabbar" aria-label=ambre_chrome::commands::tr!("Places")>
                 {[Place::Documents, Place::Shared, Place::Murmure]
                     .into_iter()
                     .map(|tab| {
                         let (icon, label) = match tab {
                             Place::Documents => (icondata::LuFileText, Place::Documents.title()),
-                            Place::Shared => (icondata::LuUsers, ambre_chrome::commands::tr!("Shared", "Partag\u{e9}s")),
+                            Place::Shared => (icondata::LuUsers, ambre_chrome::commands::tr!("Shared")),
                             Place::Murmure => (icondata::LuMessagesSquare, "Murmure"),
                         };
                         view! {
@@ -446,14 +445,14 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
             <ambre_chrome::Dialog
                 open=sheet
                 class={ambre_core::StaticKey::<ambre_core::CssClasses>::new("ambre-home-sheet")}
-                label=ambre_chrome::commands::tr!("New", "Nouveau")
+                label=ambre_chrome::commands::tr!("New")
             >
                     <span class="ambre-sheet-grab" aria-hidden="true"></span>
                     <div class="ambre-home-sheet-head">
-                        <b>{ambre_chrome::commands::tr!("New", "Nouveau")}</b>
+                        <b>{ambre_chrome::commands::tr!("New")}</b>
                         <button
                             class="ambre-home-sheet-close"
-                            aria-label=ambre_chrome::commands::tr!("Close", "Fermer")
+                            aria-label=ambre_chrome::commands::tr!("Close")
                             on:click=move |_| sheet.set(Openness::Closed)
                         >
                             <Icon icon=icondata::LuX />
@@ -496,33 +495,26 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
 
 /// The words of the control that opens a file.
 pub(super) fn open_file_label() -> &'static str {
-    ambre_chrome::commands::tr!("Open a file...", "Ouvrir un fichier...")
+    ambre_chrome::commands::tr!("Open a file...")
 }
 
 /// The words of the control that creates a document of `kind`.
 fn new_label(kind: DocType) -> String {
-    ambre_chrome::commands::trf!(
-        "New {}",
-        "Nouveau : {}",
-        kind.generic_label().to_lowercase()
-    )
+    ambre_chrome::commands::trf!("New {}", kind.generic_label().to_lowercase())
 }
 
 /// The line that says what a kind makes, on the first launch (`CHROME-519`).
 fn purpose(kind: DocType) -> &'static str {
     match kind {
         DocType::Prose => ambre_chrome::commands::tr!(
-            "Write a text, alone or together, with comments and suggestions.",
-            "\u{c9}crire un texte, seul ou \u{e0} plusieurs, avec commentaires et suggestions."
+            "Write a text, alone or together, with comments and suggestions."
         ),
-        DocType::Trame => ambre_chrome::commands::tr!(
-            "Calculate in a sheet, with formulas, filters and charts.",
-            "Calculer dans une feuille, avec formules, filtres et graphiques."
-        ),
-        DocType::Toile => ambre_chrome::commands::tr!(
-            "Draw on an infinite board, then present it as slides.",
-            "Dessiner sur un tableau infini, puis le pr\u{e9}senter en diapositives."
-        ),
+        DocType::Trame => {
+            ambre_chrome::commands::tr!("Calculate in a sheet, with formulas, filters and charts.")
+        }
+        DocType::Toile => {
+            ambre_chrome::commands::tr!("Draw on an infinite board, then present it as slides.")
+        }
         DocType::Murmure | DocType::Settings => "",
     }
 }
@@ -584,29 +576,20 @@ fn main_column(
     let searching = move || query.with(|q| !q.trim().is_empty());
     let title = move || {
         if searching() {
-            ambre_chrome::commands::trf!(
-                "Results for \"{}\"",
-                "R\u{e9}sultats pour \u{ab}\u{a0}{}\u{a0}\u{bb}",
-                query.get()
-            )
+            ambre_chrome::commands::trf!("Results for \"{}\"", query.get())
         } else {
             place.get().title().to_owned()
         }
     };
     let counted = move || {
-        arranged.with(|found| match found.len() {
-            1 => ambre_chrome::commands::tr!("1 document", "1 document").to_owned(),
-            n => ambre_chrome::commands::trf!("{} documents", "{} documents", n),
+        arranged.with(|found| {
+            ambre_chrome::commands::trn!("{count} document", "{count} documents", found.len())
         })
     };
     // One polite status line says what the list holds: the wait, the count a
     // query lists, or that it answers nothing (`CHROME-123`).
     let status = move || match column.get() {
-        Column::Waiting => ambre_chrome::commands::tr!(
-            "Loading your documents...",
-            "Chargement de vos documents..."
-        )
-        .to_owned(),
+        Column::Waiting => ambre_chrome::commands::tr!("Loading your documents...").to_owned(),
         _ if !searching() => String::new(),
         _ if arranged.with(Vec::is_empty) => no_match(&query.get()),
         _ => counted(),
@@ -645,11 +628,10 @@ fn main_column(
                 <div class="ambre-home-notice ambre-home-notice-off" role="status">
                     <Icon icon=icondata::LuCloudOff />
                     <div>
-                        <b>{ambre_chrome::commands::tr!("Offline.", "Hors ligne.")}</b>
+                        <b>{ambre_chrome::commands::tr!("Offline.")}</b>
                         " "
                         {ambre_chrome::commands::tr!(
-                            "The list is the one this device last received. A document this device holds opens; the others need the network. A new document opens now and reaches the relay with the link.",
-                            "La liste est la derni\u{e8}re que cet appareil a re\u{e7}ue. Un document que cet appareil d\u{e9}tient s'ouvre ; les autres demandent le r\u{e9}seau. Un nouveau document s'ouvre tout de suite et rejoint le relais avec le lien."
+                            "The list is the one this device last received. A document this device holds opens; the others need the network. A new document opens now and reaches the relay with the link."
                         )}
                     </div>
                 </div>
@@ -665,11 +647,7 @@ fn main_column(
 
 /// The words of a query that answers nothing.
 fn no_match(query: &str) -> String {
-    ambre_chrome::commands::trf!(
-        "No document name contains \"{}\".",
-        "Aucun nom de document ne contient \u{ab}\u{a0}{}\u{a0}\u{bb}.",
-        query
-    )
+    ambre_chrome::commands::trf!("No document name contains \"{}\".", query)
 }
 
 /// A query that answers nothing says so, and says that the search reads the
@@ -680,11 +658,10 @@ fn no_result(query: RwSignal<String>) -> impl IntoView {
             <Icon icon=icondata::LuSearch />
             <h2>{move || no_match(&query.get())}</h2>
             <p>{ambre_chrome::commands::tr!(
-                "The search reads the names alone. The contents stay encrypted on each device, so no server can search them.",
-                "La recherche lit les noms seuls. Les contenus restent chiffr\u{e9}s sur chaque appareil, et aucun serveur ne peut y chercher."
+                "The search reads the names alone. The contents stay encrypted on each device, so no server can search them."
             )}</p>
             <button class="ambre-home-btn" on:click=move |_| query.set(String::new())>
-                {ambre_chrome::commands::tr!("Clear the search", "Effacer la recherche")}
+                {ambre_chrome::commands::tr!("Clear the search")}
                 <kbd class="ambre-kbd">"Esc"</kbd>
             </button>
         </div>
@@ -700,7 +677,7 @@ fn creation_row(
     busy: RwSignal<Option<DocType>>,
 ) -> impl IntoView {
     view! {
-        <div class="ambre-home-create" role="group" aria-label=ambre_chrome::commands::tr!("New", "Nouveau")>
+        <div class="ambre-home-create" role="group" aria-label=ambre_chrome::commands::tr!("New")>
             {DocType::creatable()
                 .iter()
                 .map(|&kind| view! {
@@ -717,10 +694,7 @@ fn creation_row(
                             view! {
                                 <span class="ambre-home-spin" aria-hidden="true"></span>
                                 {ambre_chrome::commands::trf!(
-                                    "Opening a new {}...",
-                                    "Ouverture : {}...",
-                                    kind.generic_label().to_lowercase()
-                                )}
+                                    "Opening a new {}...", kind.generic_label().to_lowercase())}
                             }
                             .into_any()
                         } else {
@@ -746,10 +720,9 @@ fn welcome(
 ) -> impl IntoView {
     view! {
         <div class="ambre-home-welcome">
-            <h1>{ambre_chrome::commands::tr!("Create your first document", "Cr\u{e9}ez votre premier document")}</h1>
+            <h1>{ambre_chrome::commands::tr!("Create your first document")}</h1>
             <p class="ambre-home-lede">{ambre_chrome::commands::tr!(
-                "Every document you create or someone shares with you shows here, the most recent first.",
-                "Chaque document que vous cr\u{e9}ez ou qu'on partage avec vous s'affiche ici, le plus r\u{e9}cent d'abord."
+                "Every document you create or someone shares with you shows here, the most recent first."
             )}</p>
             <div class="ambre-home-kinds">
                 {DocType::creatable()
@@ -765,17 +738,16 @@ fn welcome(
             </div>
             <div class="ambre-home-alt">
                 <button class="ambre-home-alt-file" on:click=move |_| open_file.run(())>
-                    {ambre_chrome::commands::tr!("Open an .ambre file from this device", "Ouvrir un fichier .ambre de cet appareil")}
+                    {ambre_chrome::commands::tr!("Open an .ambre file from this device")}
                 </button>
                 <a rel="external" href=move || murmure_path(murmure)>
-                    {ambre_chrome::commands::tr!("Join a space with an invite link", "Rejoindre un espace par un lien d'invitation")}
+                    {ambre_chrome::commands::tr!("Join a space with an invite link")}
                 </a>
             </div>
             <p class="ambre-home-zk">
                 <Icon icon=icondata::LuLock />
                 <span>{ambre_chrome::commands::tr!(
-                    "Names and contents are encrypted on this device before they leave it. The server stores them and can read none of them.",
-                    "Les noms et les contenus sont chiffr\u{e9}s sur cet appareil avant de le quitter. Le serveur les stocke et ne peut en lire aucun."
+                    "Names and contents are encrypted on this device before they leave it. The server stores them and can read none of them."
                 )}</span>
             </p>
         </div>

@@ -64,20 +64,28 @@ BUDGET = 4_000_000
 # the commitments to each copy of a key put it at 1,469,171 the same day. It
 # held 1,500,000, 2 % above that measure rounded up to 10,000, until the call
 # join under X-Wing and ML-DSA-65 put it at 1,518,771 the same day. It now
-# holds 1,550,000: 2 % above that measure, rounded up to 10,000. The wrap of
+# held 1,550,000: 2 % above that measure, rounded up to 10,000. The wrap of
 # version 2 at every site links the same encapsulation, and the two merged
-# measure 1,522,316. Main held 11,330,000 by the owner's
+# measure 1,522,316. It now holds 1,575,000 by the owner's ruling of
+# 2026-12-22, for the avatars and the push notifications: two MVP features of
+# the network worker, the one worker that runs browser promises, so the
+# picture encoder of the avatars lives there too. Main held 11,330,000 by the owner's
 # ruling of 2026-12-11, for the limits of an instance and the MVP product
 # choices merged together. It held 11,360,000 by the owner's ruling of
 # 2026-12-15, for the tab stops and the ruler, after a cut of the ruler's
 # views. Two cuts then took Main to 11,331,847 on 2026-12-15. It held
 # 11,560,000 by the owner's ruling of that day: the rule of section 5, 2 %
 # above that measure, rounded up to 10,000. The Word layout of Prose took
-# Main to 11,719,856, and it now holds 11,960,000 by the owner's ruling of
-# 2026-12-21, by the same rule (`ambre-spec-budgets.md` section 5).
+# Main to 11,719,856, and it held 11,960,000 by the owner's ruling of
+# 2026-12-21, by the same rule. It held 12,450,000 by the owner's ruling
+# of 2026-12-22, for the MVP batch of that day, with a story to bring it back
+# under 11,960,000 (`ambre-spec-budgets.md` section 5). The lanes of that batch
+# measured 12,628,006, and the end of the presentation of Toile 12,703,253. It
+# now holds 12,750,000 by the owner's ruling of 2026-12-23, and the same story
+# owes the return.
 CEILINGS = {
-    "Main": 11_960_000,
-    "Sync": 1_550_000,
+    "Main": 12_750_000,
+    "Sync": 1_575_000,
 }
 
 # The brotli budget of each lazy artefact, its row of `ambre-spec-budgets.md

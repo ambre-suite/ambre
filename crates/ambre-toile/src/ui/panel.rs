@@ -11,7 +11,7 @@
 // panel shows for that kind (`CHROME-208`).
 // ============================================================================
 
-use ambre_commands::{Property, Reach};
+use ambre_commands::{Property, Reach, words};
 use ambre_core::id::{Element, Id};
 use ambre_core::{Board, Count, PanelSections, Properties, Px, Radians, StaticKey};
 
@@ -22,6 +22,10 @@ use super::style::{StyleModel, Styled};
 
 /// The board, with nothing selected.
 pub const BOARD: StaticKey<PanelSections> = StaticKey::new("toile.board");
+/// The slides the show plays, with nothing selected (`TOILE-UI-342`).
+pub const SLIDES: StaticKey<PanelSections> = StaticKey::new("toile.slides");
+/// The speaker notes of a lone selected frame (`TOILE-UI-491`).
+pub const NOTES: StaticKey<PanelSections> = StaticKey::new("toile.notes");
 /// The frames of the board, with nothing selected.
 pub const FRAMES: StaticKey<PanelSections> = StaticKey::new("toile.frames");
 /// The place, the size and the rotation of a lone selected shape.
@@ -73,8 +77,6 @@ pub const CORNERS: StaticKey<Properties> = StaticKey::new("toile.style.corner");
 /// The rotation of a shape about its centre.
 pub const ROTATION: StaticKey<Properties> = StaticKey::new("toile.place.rotation");
 
-/// Whether the board lands its gestures on the grid (`TOILE-UI-025`).
-pub const SNAP: StaticKey<Properties> = StaticKey::new("toile.board.snap");
 /// What the board lies on (`TOILE-UI-430`).
 pub const BACKGROUND: StaticKey<Properties> = StaticKey::new("toile.board.background");
 
@@ -82,54 +84,53 @@ pub const BACKGROUND: StaticKey<Properties> = StaticKey::new("toile.board.backgr
 /// (`CHROME-335`). The full picker is the Fill entry of the context bar.
 pub const FILLS: [(ambre_commands::TitleWords, ambre_core::Rgba); 4] = [
     (
-        ambre_commands::words!("Apricot", "Abricot"),
+        ambre_commands::words!("Apricot"),
         ambre_core::Rgba::from_bits(0xFBE7_D2FF),
     ),
     (
-        ambre_commands::words!("Sky", "Ciel"),
+        ambre_commands::words!("Sky"),
         ambre_core::Rgba::from_bits(0xDBE9_F7FF),
     ),
     (
-        ambre_commands::words!("Lemon", "Citron"),
+        ambre_commands::words!("Lemon"),
         ambre_core::Rgba::from_bits(0xFFF3_A8FF),
     ),
     (
-        ambre_commands::words!("Mint", "Menthe"),
+        ambre_commands::words!("Mint"),
         ambre_core::Rgba::from_bits(0xDFF0_E3FF),
     ),
 ];
 
 /// Describe one property per line: its id, its title function and its label.
 macro_rules! properties {
-    ($($title_fn:ident: $id:expr, $label:literal, $fr:literal;)*) => {
+    ($($title_fn:ident: $id:expr, $title:expr;)*) => {
 
         /// Every property the board's panel edits, described once.
         pub const PROPERTIES: &[Property] = &[
-            $(Property { id: $id, title: ambre_commands::TitleWords { en: $label, fr: $fr }, icon: None },)*
+            $(Property { id: $id, title: $title, icon: None },)*
         ];
     };
 }
 
 properties! {
-    FILL: FILL, "Fill", "Remplissage";
-    STROKE: STROKE, "Stroke", "Contour";
-    STROKE_WIDTH: STROKE_WIDTH, "Stroke width", "\u{c9}paisseur du contour";
-    OPACITY: OPACITY, "Opacity", "Opacit\u{e9}";
-    TEXT_COLOUR: TEXT_COLOUR, "Text colour", "Couleur du texte";
-    FONT: FONT, "Font", "Police";
-    SIZE: SIZE, "Size", "Taille";
-    BOLD: BOLD, "Bold", "Gras";
-    ITALIC: ITALIC, "Italic", "Italique";
-    UNDERLINE: UNDERLINE, "Underline", "Soulign\u{e9}";
-    STRIKETHROUGH: STRIKETHROUGH, "Strikethrough", "Barr\u{e9}";
-    X: X, "X", "X";
-    Y: Y, "Y", "Y";
-    WIDTH: WIDTH, "Width", "Largeur";
-    HEIGHT: HEIGHT, "Height", "Hauteur";
-    ROTATION: ROTATION, "Rotation", "Rotation";
-    CORNERS: CORNERS, "Corners", "Coins";
-    SNAP: SNAP, "Snap to grid", "Aimanter \u{e0} la grille";
-    BACKGROUND: BACKGROUND, "Background", "Arri\u{e8}re-plan";
+    FILL: FILL, words!("Fill");
+    STROKE: STROKE, words!("Stroke");
+    STROKE_WIDTH: STROKE_WIDTH, words!("Stroke width");
+    OPACITY: OPACITY, words!("Opacity");
+    TEXT_COLOUR: TEXT_COLOUR, words!("Text colour");
+    FONT: FONT, words!("Font");
+    SIZE: SIZE, words!("Size");
+    BOLD: BOLD, words!("Bold");
+    ITALIC: ITALIC, words!("Italic");
+    UNDERLINE: UNDERLINE, words!("Underline");
+    STRIKETHROUGH: STRIKETHROUGH, words!("Strikethrough");
+    X: X, words!("X");
+    Y: Y, words!("Y");
+    WIDTH: WIDTH, words!("Width");
+    HEIGHT: HEIGHT, words!("Height");
+    ROTATION: ROTATION, words!("Rotation");
+    CORNERS: CORNERS, words!("Corners");
+    BACKGROUND: BACKGROUND, words!("Background");
 }
 
 /// The box and the rotation of a lone selected shape, as the board stores
@@ -195,10 +196,7 @@ impl PlaceEdit {
 }
 
 /// The title of a property no table describes.
-const UNNAMED_TITLE: ambre_commands::TitleWords = ambre_commands::TitleWords {
-    en: "Property",
-    fr: "Propri\u{e9}t\u{e9}",
-};
+const UNNAMED_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Property");
 
 /// What [`property`] answers for an id no table describes. Every id the
 /// panel names is in the table, which a test holds.
@@ -250,19 +248,19 @@ impl Lone {
 pub fn kind_name(kind: ElementKind) -> &'static str {
     use ambre_commands::tr;
     match kind {
-        ElementKind::Sticky => tr!("Note", "Note"),
-        ElementKind::Shape(ShapeKind::Rect) => tr!("Rectangle", "Rectangle"),
-        ElementKind::Shape(ShapeKind::Ellipse) => tr!("Ellipse", "Ellipse"),
-        ElementKind::Shape(ShapeKind::Triangle) => tr!("Triangle", "Triangle"),
-        ElementKind::Shape(ShapeKind::Line) => tr!("Line", "Ligne"),
-        ElementKind::Shape(ShapeKind::Path) => tr!("Path", "Trac\u{e9}"),
-        ElementKind::Text => tr!("Text", "Texte"),
-        ElementKind::Image => tr!("Picture", "Image"),
-        ElementKind::Frame => tr!("Frame", "Cadre"),
-        ElementKind::Group => tr!("Group", "Groupe"),
-        ElementKind::Drawing => tr!("Drawing", "Dessin"),
-        ElementKind::Embed => tr!("Web page", "Page web"),
-        ElementKind::DocEmbed => tr!("Document", "Document"),
+        ElementKind::Sticky => tr!("Note"),
+        ElementKind::Shape(ShapeKind::Rect) => tr!("Rectangle"),
+        ElementKind::Shape(ShapeKind::Ellipse) => tr!("Ellipse"),
+        ElementKind::Shape(ShapeKind::Triangle) => tr!("Triangle"),
+        ElementKind::Shape(ShapeKind::Line) => tr!("Line"),
+        ElementKind::Shape(ShapeKind::Path) => tr!("Path"),
+        ElementKind::Text => tr!("Text"),
+        ElementKind::Image => tr!("Picture"),
+        ElementKind::Frame => tr!("Frame"),
+        ElementKind::Group => tr!("Group"),
+        ElementKind::Drawing => tr!("Drawing"),
+        ElementKind::Embed => tr!("Web page"),
+        ElementKind::DocEmbed => tr!("Document"),
     }
 }
 
@@ -326,12 +324,12 @@ impl PanelKind {
             .then(|| Count::<Elements>::of(kinds.len()))
             .or(count);
         match (self, lone, n) {
-            (Self::Board, _, _) => ambre_commands::tr!("Board", "Tableau").to_owned(),
-            (Self::Connector, _, _) => ambre_commands::tr!("Arrow", "Fl\u{e8}che").to_owned(),
+            (Self::Board, _, _) => ambre_commands::tr!("Board").to_owned(),
+            (Self::Connector, _, _) => ambre_commands::tr!("Arrow").to_owned(),
             (Self::Shape | Self::Placed, Some(lone), _) => lone.name().to_owned(),
             (Self::Several, _, Some(n)) => elements(n),
             (Self::Shape | Self::Placed | Self::Several, _, _) => {
-                ambre_commands::tr!("Selection", "S\u{e9}lection").to_owned()
+                ambre_commands::tr!("Selection").to_owned()
             }
         }
     }
@@ -366,12 +364,27 @@ impl PanelKind {
     #[must_use]
     pub fn sections(self) -> &'static [StaticKey<PanelSections>] {
         match self {
-            Self::Board => &[BOARD, FRAMES],
+            Self::Board => &[SLIDES, BOARD, FRAMES],
             Self::Shape => &[SHAPE, TEXT, ARRANGE],
             Self::Placed => &[SHAPE, TEXT, ARRANGE, POSITION],
             Self::Several => &[SHAPE, TEXT, ALIGN, ARRANGE],
             Self::Connector => &[CONNECTOR],
         }
+    }
+
+    /// The sections the panel shows for the selection `model` describes. A
+    /// lone frame shows its speaker notes first (`TOILE-UI-491`), then the
+    /// sections of its kind.
+    #[must_use]
+    pub fn sections_for(model: Option<&StyleModel>) -> Vec<StaticKey<PanelSections>> {
+        let lone_frame = model
+            .and_then(|m| m.lone.as_ref())
+            .is_some_and(|lone| lone.kind == ElementKind::Frame);
+        let notes = lone_frame.then_some(NOTES);
+        notes
+            .into_iter()
+            .chain(Self::of(model).sections().iter().copied())
+            .collect()
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`,

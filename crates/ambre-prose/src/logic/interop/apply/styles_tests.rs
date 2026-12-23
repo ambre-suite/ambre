@@ -1,5 +1,6 @@
 use super::*;
 use crate::logic::document::sheet::NamedStyle;
+use crate::logic::interop::apply::export_styles::run_format_of;
 
 fn word(id: &str, kind: WordStyleKind) -> WordStyle {
     WordStyle {

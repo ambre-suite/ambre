@@ -2,7 +2,7 @@
 //!
 //! The `TrameEvent` family plus its display value type [`DisplayCell`], carried
 //! by move inside `AppEvent::Trame` of the Logic runtime. The command-side
-//! value types it reuses (`CellStyle`, `HAlign`, `VAlign`, `Borders`, ...) arrive
+//! value types it reuses (`CellStyle`, `CellHAlign`, `CellVAlign`, `Borders`, ...) arrive
 //! by glob from the sibling command modules of `crate::message`.
 
 pub use ambre_core::Cells;
@@ -21,5 +21,7 @@ mod stats;
 /// The event vocabulary of Trame and its display types.
 mod vocabulary;
 
-pub use vocabulary::{CellValueKind, Merge, RowFilter};
-pub use vocabulary::{CondFormatPriority, DisplayCell, FrozenView, SheetTab, TabStrip, TrameEvent};
+pub use vocabulary::{CellValueKind, ListArrow, Merge, RowFilter};
+pub use vocabulary::{
+    CondFormatPriority, DisplayCell, FrozenView, SheetTab, SheetVisibility, TabStrip, TrameEvent,
+};

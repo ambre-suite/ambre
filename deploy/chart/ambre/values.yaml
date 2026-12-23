@@ -52,6 +52,9 @@ relay:
   # creation. Empty keeps each one (`SRV-387`). A value set or shortened on a
   # running release deletes nothing before seven days have passed (`SRV-388`).
   documentRetentionDays: ""
+  # The contact a push service may write to about the pushes of this relay:
+  # a mailto: or https: address (RFC 8292). Empty names the site itself.
+  pushSubject: ""
   resources: {}
 
 # The SFU. One pod, on the network of its node, so the address it announces

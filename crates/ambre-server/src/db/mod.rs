@@ -8,6 +8,8 @@ use sqlx::{PgPool, Row};
 // Query functions are split by domain into sibling modules; each reaches the
 // shared imports and the private uuid bridges of `decode` via `use super::*`.
 // All items are re-globbed so every `db::*` path stays valid.
+/// The avatar picture of an account: the id of its current object.
+mod avatar;
 /// The one read of a call the database answers: its channel's membership.
 mod calls;
 /// The membership of a channel, its direct messages and its deletion.
@@ -34,6 +36,8 @@ mod members;
 mod orgs;
 /// The two post-quantum public keys of an account.
 mod post_quantum;
+/// The push subscriptions of each device and the relay's copy of the levels.
+mod push;
 /// The queries of the read cursors and the activity of a channel.
 mod read_cursors;
 /// The retention record and the documents it expires.
@@ -47,6 +51,7 @@ mod storage;
 /// The queries of an account, its sign-in and its keys.
 mod users;
 
+pub use avatar::{avatar_of, readable_avatar, set_avatar};
 pub use calls::is_channel_member;
 pub use channel_membership::{
     CatalogueRemovalRow, DeletedChannel, DirectMessage, NewDirectMessage,
@@ -114,6 +119,10 @@ pub use orgs::{
 };
 use post_quantum::decode as decode_opt_role;
 pub use post_quantum::post_quantum_keys;
+pub use push::{
+    PushTarget, drop_subscription, owns_subscription, push_targets, set_push_level,
+    subscribe_device, unsubscribe_device,
+};
 pub use read_cursors::{ActivityRow, channel_activity, set_read_cursor, set_read_cursors};
 pub use retention::{clear_retention, expired_documents, record_retention, retention_set_at};
 pub use segment_leases::{

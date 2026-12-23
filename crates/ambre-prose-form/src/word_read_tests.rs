@@ -189,3 +189,62 @@ fn a_footnote_keeps_its_paragraph_format_and_its_paragraphs() {
     let after = note.format.space_after.expect("room below the note").get();
     assert!((after - 11.5).abs() < 0.05, "the room below is {after} pt");
 }
+
+/// `PROSE-IO-173`: a framed letter lands on the paragraph after it, its text
+/// put back at the start. It keeps its place, lines, font and distance. A letter that no paragraph follows keeps its drop cap.
+#[test]
+fn a_framed_drop_cap_lands_on_the_paragraph_after_it() {
+    use ambre_core::{FontFamily, PrintLength, Pt};
+    use ambre_docx::model::{DropCap, DropCapLines, DropCapPosition, Placement};
+    let cap = DropCap {
+        position: DropCapPosition::InMargin,
+        lines: ambre_core::Bounded::<DropCapLines>::of_u8::<4>(),
+        font: Some(FontFamily::Serif),
+        distance: PrintLength::<Pt>::new(6.0),
+    };
+    let framed = |letter: &str| {
+        Block::Paragraph(Paragraph {
+            placement: Placement::Framed,
+            drop_cap: Some(cap.clone()),
+            inlines: vec![Inline::Run(Run {
+                text: letter.to_owned(),
+                format: ambre_docx::model::RunFormat {
+                    font: Some("Serif".to_owned()),
+                    ..Default::default()
+                },
+                ..Run::default()
+            })],
+            ..Paragraph::default()
+        })
+    };
+    let document = WordDocument {
+        body: vec![
+            framed("O"),
+            Block::Paragraph(Paragraph {
+                inlines: vec![text("nce upon a time")],
+                ..Paragraph::default()
+            }),
+            framed("T"),
+        ],
+        ..WordDocument::default()
+    };
+    let (ir, _) = read_document(&document, &WordReport::default(), &Zone::utc());
+    let [
+        IrBlock::Paragraph { runs, drop_cap, .. },
+        IrBlock::Paragraph {
+            runs: last,
+            drop_cap: kept,
+            ..
+        },
+    ] = ir.blocks.as_slice()
+    else {
+        panic!("two paragraphs: {:?}", ir.blocks);
+    };
+    let text: String = runs.iter().map(|run| run.text.as_str()).collect();
+    assert_eq!(text, "Once upon a time");
+    assert_eq!(drop_cap.as_ref(), Some(&cap));
+    // The family is the drop cap's, never the letter's own.
+    assert!(runs.iter().all(|run| run.look.font_family.is_none()));
+    assert_eq!(last.first().map(|run| run.text.as_str()), Some("T"));
+    assert_eq!(kept.as_ref(), Some(&cap));
+}

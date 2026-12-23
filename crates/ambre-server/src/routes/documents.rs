@@ -25,6 +25,14 @@ pub struct MeResponse {
     /// Whether a provider sign-in reclaimed the address of the account
     /// (`SRV-321`). The launcher names the reclaim (`CHROME-146`).
     pub address_reclaimed: ambre_core::AddressStanding,
+    /// The id of the avatar picture of the caller, absent for the initials
+    /// (`ambre-spec-profile.md section 3`). Additive: an older client
+    /// ignores it.
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        with = "ambre_core::serde_id::text::option"
+    )]
+    pub avatar: Option<Id<ambre_core::id::Avatar>>,
 }
 
 pub async fn me(
@@ -38,8 +46,10 @@ pub async fn me(
             resource: Resource::User,
         })?;
     let uid = u.id;
+    let avatar = db::avatar_of(&state.db, &uid).await?;
     Ok(axum::Json(MeResponse {
         user_id: uid,
+        avatar,
         address_reclaimed: db::address_standing(&u.email),
         email: u.email,
         display_name: u.display_name,
@@ -569,6 +579,13 @@ pub struct MemberInfoJson {
     pub mldsa_pub_key: Option<FixedBytes<MlDsaPublicKey>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wrapper_signing_pub_key: Option<FixedBytes<PublicKey>>,
+    /// The id of the member's avatar picture, absent for the initials
+    /// (`ambre-spec-profile.md section 3`). Additive.
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        with = "ambre_core::serde_id::text::option"
+    )]
+    pub avatar: Option<Id<ambre_core::id::Avatar>>,
 }
 
 pub async fn list_document_members(
@@ -610,6 +627,7 @@ pub async fn list_document_members(
                 xwing_pub_key: m.xwing_pubkey,
                 mldsa_pub_key: m.mldsa_pubkey,
                 wrapper_signing_pub_key: m.wrapper_signing_pubkey.or(Some(m.signing_pubkey)),
+                avatar: m.avatar,
             }
         })
         .collect();

@@ -41,11 +41,14 @@ impl fmt::Debug for DeckFrame {
 /// `slides` is the deck in playback order. A slide whose frame is gone drops
 /// out, so the deck holds only live frames (`TOILE-FEAT-027`). `off_deck`
 /// is every other frame, in paint order, so the panel can offer them for adding
-/// without deriving an order of its own.
+/// without deriving an order of its own. `show` is what the show plays: the
+/// deck, or every frame in reading order when the deck is empty
+/// (`TOILE-FEAT-117`). The presenter view's strip lists it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct DeckView {
     pub slides: Vec<DeckFrame>,
     pub off_deck: Vec<DeckFrame>,
+    pub show: Vec<DeckFrame>,
 }
 
 /// Per-viewer presentation playback (`toile-presentation`). Purely local,
@@ -229,6 +232,10 @@ pub struct SlideChange {
     /// off the document (`TOILE-FEAT-028`). The render thread holds no board
     /// data, so the length rides the event like the snapshots beside it.
     pub transition: std::time::Duration,
+    /// The world box of every slide, in show order, `None` for a slide with
+    /// no frame to resolve. The slide grid of the show lays them out
+    /// (`TOILE-UI-478`).
+    pub deck: Vec<Option<Rect>>,
 }
 
 // The speaker notes are the author's: a log carries their length alone.
@@ -242,6 +249,41 @@ impl fmt::Debug for SlideChange {
             .field("frame", &self.frame)
             .field("notes", &ambre_core::RedactedChars::of(&self.notes))
             .field("transition", &self.transition)
+            .field("deck", &self.deck.len())
             .finish()
+    }
+}
+
+/// The theme of the page, which a picture of a slide paints with
+/// (`TOILE-UI-495`). The view maps its canvas theme to it, so the Logic
+/// thread reads no view type.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum PageTheme {
+    /// The dark palette, the one the app boots in.
+    #[default]
+    Dark,
+    /// The light palette, the one an export paints with.
+    Light,
+}
+
+/// The size a picture of a slide is drawn at (`TOILE-UI-495`). Each names the
+/// longest edge of the raster, so a tall frame and a wide one cost alike.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SlidePictureSize {
+    /// A row of the Slides section and a cell of the presenter's strip.
+    Thumb,
+    /// The current slide and the next one of the presenter view.
+    Stage,
+}
+
+impl SlidePictureSize {
+    /// The longest edge of the raster, in pixels: twice the width the
+    /// picture takes on screen, so it stays sharp on a dense display.
+    #[must_use]
+    pub const fn edge(self) -> ambre_core::Px<ambre_core::Image> {
+        match self {
+            Self::Thumb => ambre_core::Px::new(256),
+            Self::Stage => ambre_core::Px::new(1280),
+        }
     }
 }

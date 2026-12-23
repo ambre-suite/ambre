@@ -42,8 +42,8 @@ pub use call::call_upgrade;
 /// The handlers of each message a document socket receives.
 mod message;
 use message::{
-    ClockFences, announce_departure, contiguous_prefix, handle_ephemeral, handle_subscribe,
-    handle_unsubscribe, handle_update, refuse,
+    ClockFences, Posting, announce_departure, contiguous_prefix, handle_ephemeral,
+    handle_routed_update, handle_subscribe, handle_unsubscribe, handle_update, refuse,
 };
 
 /// The paged replay of the deltas a client lacks.

@@ -43,6 +43,25 @@ pub(crate) fn fill_disc<S: DrawSurface>(
     }
 }
 
+/// The comment mark of `cell`: a right triangle of side `side` in its
+/// top-right corner. Painted as 1px-tall `fill_rect` spans, as
+/// [`fill_disc`] is, since the GPU surface fills axis-aligned quads alone.
+pub(crate) fn fill_corner_mark<S: DrawSurface>(s: &mut S, cell: Rect, side: f64, color: Color) {
+    if side <= 0.0 {
+        return;
+    }
+    let mut dy = 0.0;
+    while dy < side {
+        // Each span runs from the hypotenuse to the right edge of the cell.
+        let width = side - dy;
+        s.fill_rect(
+            Rect::new(cell.x1 - width, cell.y0 + dy, cell.x1, cell.y0 + dy + 1.0),
+            color,
+        );
+        dy += 1.0;
+    }
+}
+
 /// Inline insert badge: an Excel-style filled pill floating on the hovered header
 /// boundary (`trame-headers`). A solid `fill` disc with a 1px contrasting `ring` halo
 /// (so it reads on both header and content backgrounds) and a centred `glyph`-
@@ -216,6 +235,15 @@ pub(crate) fn dashed_v<S: DrawSurface>(
 /// Draw the overlay layer (headers + active border + header labels + HUD).
 /// This is re-rendered every dirty frame onto the swapchain after the cells
 /// layer has been blitted from its persistent offscreen.
+/// The ground of the header strips: grey while this reader has a filter
+/// view open on the sheet (`TRAME-UI-245`).
+pub(crate) fn header_ground(view: crate::ui::data_tools::ViewOpen) -> render::HeaderGround {
+    match view {
+        crate::ui::data_tools::ViewOpen::Closed => render::HeaderGround::Plain,
+        crate::ui::data_tools::ViewOpen::Open => render::HeaderGround::View,
+    }
+}
+
 pub fn draw_overlay<S: DrawSurface>(
     surface: &mut S,
     state: &TrameUiState,
@@ -247,11 +275,13 @@ pub fn draw_overlay<S: DrawSurface>(
     let hover_corner =
         render::CornerHover::from_bool(matches!(state.hover_header, Some(grid::HeaderHit::Corner)));
     // A user who hid the strips sees none of them (`CHROME-276`).
+    let ground = header_ground(state.view_open);
     if state.headers == grid::HeaderStrips::Shown {
         render::draw_col_headers_on(
             surface,
             &layout,
             palette,
+            ground,
             Some(state.active_col()),
             hover_col,
             TextPen {
@@ -264,6 +294,7 @@ pub fn draw_overlay<S: DrawSurface>(
             surface,
             &layout,
             palette,
+            ground,
             Some(state.active_row()),
             hover_row,
             hover_corner,
@@ -337,6 +368,28 @@ pub fn draw_overlay<S: DrawSurface>(
         }
     }
 
+    // -- 1b''. The arrow of a list cell (`TRAME-UI-246`): while a list rule
+    //          covers the active cell, a chevron button at its right edge opens
+    //          the values. The press, or Alt+Down, raises the dropdown.
+    if let Some(r) = state.list_button_rect() {
+        surface.fill_rect(r, palette.header_bg);
+        surface.stroke_rect(
+            r,
+            palette.grid_line,
+            ambre_core::Px::<ambre_core::Surface>::new(1.0),
+        );
+        let pad = 3.0 * state.zoom.get();
+        let gw = (r.width() - 2.0 * pad).max(0.0);
+        let gh = (r.height() - 2.0 * pad).max(0.0);
+        let chevron = Rect::new(
+            r.x0 + pad,
+            r.y0 + pad,
+            r.x0 + pad + gw,
+            r.y0 + pad + gh * 0.7,
+        );
+        draw_chevron(surface, chevron, palette.header_text);
+    }
+
     // -- 1c. Find matches (`trame-find-replace`): a translucent highlight behind each matched
     //        cell so every hit is visible at a glance; the focused match is the
     //        active cell, so it also carries the active border drawn below.
@@ -345,6 +398,18 @@ pub fn draw_overlay<S: DrawSurface>(
             if let Some(cell) = state.cell_pixel_rect(at) {
                 surface.fill_rect(cell, palette.selection.with_alpha(0.28));
             }
+        }
+    }
+
+    // -- 1c'. Comment marks (`TRAME-UI-221`): a triangle in the top-right
+    //         corner of each cell that holds an open thread. Its side scales
+    //         with the zoom, and never exceeds half the cell.
+    for &at in &state.comment_marks {
+        if let Some(cell) = state.cell_pixel_rect(at) {
+            let side = (6.0 * state.zoom.get())
+                .min(cell.width() / 2.0)
+                .min(cell.height() / 2.0);
+            fill_corner_mark(surface, cell, side, palette.selection);
         }
     }
 

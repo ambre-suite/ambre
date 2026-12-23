@@ -23,14 +23,15 @@ use super::icons;
 use crate::ui::commands as registry;
 
 pub use crate::ui::commands::{
-    ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, DELETE_COLS, DELETE_ROWS, EXPORT_CSV,
-    FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV, IMPORT_ODS,
-    IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE,
-    INSERT_ROW_BELOW, ITALIC, MERGE, MERGE_ACROSS, MERGE_DOWN, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI,
-    SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE, ZOOM_TO_SELECTION, command_to_app,
+    ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COMMENT, COPY, CUT, DELETE_COLS, DELETE_ROWS,
+    EXPORT_CSV, FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV,
+    IMPORT_ODS, IMPORT_XLSX, INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE,
+    INSERT_ROW_BELOW, ITALIC, MERGE, MERGE_ACROSS, MERGE_DOWN, OPEN_LINK, PALETTE, PASTE,
+    PASTE_PLAIN, REDO, REMOVE_LINK, REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC,
+    SORT_RANGE_DESC, SORT_RANGE_MULTI, SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE,
+    ZOOM_TO_SELECTION, command_to_app,
 };
-pub use crate::ui::grid::{CtxScope, MenuScope};
+pub use crate::ui::grid::{CtxScope, MenuLink, MenuScope};
 
 /// Bind Trame's command chords into the launcher's keymap.
 ///
@@ -67,6 +68,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::SelectRange { .. }
             | TrameEvent::MergeRejected { .. }
             | TrameEvent::MergeConflictDetected { .. }
+            | TrameEvent::SheetComments(_)
             | TrameEvent::SheetList { .. }
             | TrameEvent::LocaleState { .. }
             | TrameEvent::Error { .. }
@@ -86,6 +88,9 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::ReplaceDone { .. }
             | TrameEvent::PasteRejected
             | TrameEvent::FilterViewSaved { .. }
+            | TrameEvent::FilterViews { .. }
+            | TrameEvent::DataRules { .. }
+            | TrameEvent::CellList { .. }
             | TrameEvent::CondFormatsUpdated { .. }
             | TrameEvent::ValidationError { .. }
             | TrameEvent::ValidationWarning { .. }
@@ -123,30 +128,35 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         // needs to know why their action did nothing.
         TrameEvent::MergeRejected { at } => {
             toasts.warning(ambre_commands::trf!(
-                "Merge rejected: cell {}{} is not empty", "Fusion refus\u{e9}e\u{a0}: la cellule {}{} n'est pas vide",
+                "Merge rejected: cell {}{} is not empty",
                 crate::logic::document::columns::col_to_alpha(at.col),
                 crate::logic::document::columns::row_label(at.row)
             ));
         }
         TrameEvent::ValidationError { message, .. } => {
-            toasts.warning(ambre_commands::trf!("Invalid value: {message}", "Valeur non valide\u{a0}: {message}"));
+            toasts.warning(ambre_commands::trf!(
+                "Invalid value: {message}",
+                message = message
+            ));
         }
         TrameEvent::Error { refusal } => toasts.warning(refusal.to_string()),
         // A peer deleted the cell an open session was writing to, and the
         // session closed with nothing written (`TRAME-UI-176`).
-        TrameEvent::EditTargetGone { .. } => toasts.warning(
-            ambre_commands::tr!("A collaborator deleted the cell you were editing. Your edit was not written.", "Un collaborateur a supprim\u{e9} la cellule que vous modifiiez. Votre modification n'a pas \u{e9}t\u{e9} \u{e9}crite."),
-        ),
+        TrameEvent::EditTargetGone { .. } => toasts.warning(ambre_commands::tr!(
+            "A collaborator deleted the cell you were editing. Your edit was not written."
+        )),
         // The workbook was written by a newer client (`SCHEMA-008`). An error,
         // not a warning: nothing opened, and the remedy is not in this workbook.
-        TrameEvent::DocumentRefused { refusal } => toasts.error(ambre_commands::failure::schema(refusal)),
+        TrameEvent::DocumentRefused { refusal } => {
+            toasts.error(ambre_commands::failure::schema(refusal))
+        }
         // Part of the workbook could not be read and lost its formatting
         // (`SCHEMA-003`). The document is open and usable, so this is a
         // warning. But it must be said: a register that silently reads as
         // unformatted is a workbook that looks intact and is not.
-        TrameEvent::UndecodableRecords => toasts.warning(
-            ambre_commands::tr!("Some formatting in this workbook was written by a newer client and could not be read.", "Une partie de la mise en forme de ce classeur vient d'un client plus r\u{e9}cent et n'a pas pu \u{ea}tre lue."),
-        ),
+        TrameEvent::UndecodableRecords => toasts.warning(ambre_commands::tr!(
+            "Some formatting in this workbook was written by a newer client and could not be read."
+        )),
         // A converged concurrent edit masked a covered cell on an active merge.
         // Purely informational: the value reappears on unmerge.
         TrameEvent::MergeConflictDetected {
@@ -156,7 +166,6 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         } => {
             toasts.info(ambre_commands::trf!(
                 "A merge now covers a non-empty cell ({}, {}); its value is hidden until unmerge",
-                "Une fusion couvre maintenant une cellule non vide ({}, {})\u{a0}; sa valeur est masqu\u{e9}e jusqu'\u{e0} l'annulation de la fusion",
                 covered_row.get(),
                 covered_col.get()
             ));
@@ -167,21 +176,17 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             hidden_row_count, ..
         } => {
             toasts.info(ambre_commands::trf!(
-                "Filter applied ({} rows hidden)", "Filtre appliqu\u{e9} ({} lignes masqu\u{e9}es)",
+                "Filter applied ({} rows hidden)",
                 hidden_row_count.get()
             ));
         }
-        TrameEvent::FilterCleared => toasts.info(ambre_commands::tr!("Filter cleared", "Filtre effac\u{e9}")),
-        TrameEvent::SortComplete => toasts.info(ambre_commands::tr!("Range sorted", "Plage tri\u{e9}e")),
+        TrameEvent::FilterCleared => toasts.info(ambre_commands::tr!("Filter cleared")),
+        TrameEvent::SortComplete => toasts.info(ambre_commands::tr!("Range sorted")),
         // A Replace All finished; confirm the rewritten-cell count (the data
         // refresh rides on the accompanying DataReset). `ui.rs` documents this
         // toast as the surface for ReplaceDone.
         TrameEvent::ReplaceDone { replaced } => {
-            toasts.info(ambre_commands::trf!(
-                "{} cells replaced",
-                "{} cellules remplac\u{e9}es",
-                replaced.get()
-            ));
+            toasts.info(ambre_commands::trf!("{} cells replaced", replaced.get()));
         }
         // Interop (`trame-import-export`): confirm an import/export finished (the
         // download itself is triggered canvas-side on ExportComplete).
@@ -197,22 +202,31 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         }
         // A paste blocked by a protected range (Post-MVP); no CRDT mutation.
         TrameEvent::PasteRejected => {
-            toasts.warning(ambre_commands::tr!("Paste rejected: the destination overlaps a protected range", "Collage refus\u{e9}\u{a0}: la destination chevauche une plage prot\u{e9}g\u{e9}e"));
+            toasts.warning(ambre_commands::tr!(
+                "Paste rejected: the destination overlaps a protected range"
+            ));
         }
         // Validation warning (`trame-cell-editing`): the edit was applied
         // despite failing a Warn rule -- non-blocking, unlike ValidationError.
         TrameEvent::ValidationWarning { message, .. } => {
-            toasts.warning(ambre_commands::trf!("Validation warning: {message}", "Avertissement de validation\u{a0}: {message}"));
+            toasts.warning(ambre_commands::trf!(
+                "Validation warning: {message}",
+                message = message
+            ));
         }
         // Range protection (`trame-cell-editing`, Post-MVP): a local edit was
         // blocked, or a remote delta violated a protection. Both inform the user;
         // neither rolls back.
         TrameEvent::ProtectionDenied { description, .. } => {
-            toasts.warning(ambre_commands::trf!("Edit blocked: {description}", "Modification bloqu\u{e9}e\u{a0}: {description}"));
+            toasts.warning(ambre_commands::trf!(
+                "Edit blocked: {description}",
+                description = description
+            ));
         }
         TrameEvent::ProtectionViolationWarning { description, .. } => {
             toasts.warning(ambre_commands::trf!(
-                "Protection violated by a collaborator: {description}", "Protection enfreinte par un collaborateur\u{a0}: {description}"
+                "Protection violated by a collaborator: {description}",
+                description = description
             ));
         }
         // No toast for state-only events: cell data, toolbar style, sheet list,
@@ -225,6 +239,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::CellsChanged { .. }
         | TrameEvent::SelectRange { .. }
         | TrameEvent::UndoState { .. }
+        | TrameEvent::SheetComments(_)
         | TrameEvent::SheetList { .. }
         | TrameEvent::LocaleState { .. }
         | TrameEvent::EditTargetMoved { .. }
@@ -235,6 +250,9 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::SelectionStats { .. }
         | TrameEvent::FindResult { .. }
         | TrameEvent::FilterViewSaved { .. }
+        | TrameEvent::FilterViews { .. }
+        | TrameEvent::DataRules { .. }
+        | TrameEvent::CellList { .. }
         | TrameEvent::Clipboard(_)
         | TrameEvent::CondFormatsUpdated { .. } => {}
     }
@@ -265,10 +283,15 @@ fn entry(row: registry::MenuRow) -> Option<MenuEntry> {
 
 /// The right-click context-menu entries Trame contributes, grouped, iconed and
 /// separated (`trame-context-menu`). `scope` and `filter` select the
-/// layout; see [`registry::context_layout`]. A cell or a header is always
+/// layout, and `link` the entries of a cell's link; see
+/// [`registry::context_layout`]. A cell or a header is always
 /// selected, so the menu ends on the note of a selection (`CHROME-355`).
-pub fn context_entries_for(scope: CtxScope, filter: super::SheetFilter) -> Vec<MenuEntry> {
-    registry::context_layout(scope, filter)
+pub fn context_entries_for(
+    scope: CtxScope,
+    filter: super::SheetFilter,
+    link: crate::ui::grid::MenuLink,
+) -> Vec<MenuEntry> {
+    registry::context_layout(scope, filter, link)
         .into_iter()
         .filter_map(entry)
         .chain([MenuEntry::note(ambre_chrome::MenuNote::AfterClipboard)])
@@ -279,7 +302,11 @@ pub fn context_entries_for(scope: CtxScope, filter: super::SheetFilter) -> Vec<M
 /// the launcher's initial layout; a header right-click swaps in
 /// [`context_entries_for`] with the resolved scope and live filter state.
 pub fn context_entries() -> Vec<MenuEntry> {
-    context_entries_for(CtxScope::Cell, super::SheetFilter::Unfiltered)
+    context_entries_for(
+        CtxScope::Cell,
+        super::SheetFilter::Unfiltered,
+        crate::ui::grid::MenuLink::None,
+    )
 }
 
 /// The status-bar label for a Trame document.
@@ -292,5 +319,5 @@ pub const DOC_TYPE: DocType = DocType::Trame;
 
 /// The label of the landing "new document" button for this app.
 pub fn new_doc_label() -> &'static str {
-    ambre_commands::tr!("New Trame", "Nouvelle Trame")
+    ambre_commands::tr!("New Trame")
 }

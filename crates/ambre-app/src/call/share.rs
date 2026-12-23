@@ -33,6 +33,9 @@ pub(crate) fn toggle_camera() {
                 }
             });
         }
+        // The audio-only switch holds the camera off: the button reads disabled, and a
+        // command of the palette opens nothing (the Murmure calls spec, audio only).
+        CameraPress::Open if call_devices::audio_only().get_untracked() == AudioOnly::On => {}
         CameraPress::Open => {
             CAMERA.with(|camera| camera.set(Camera::Asking));
             wasm_bindgen_futures::spawn_local(async {
@@ -50,6 +53,45 @@ pub(crate) fn toggle_camera() {
                     }
                 }
             });
+        }
+    }
+}
+
+/// Turns the audio-only switch of the device panel to `next`, and keeps it on this browser
+/// alone (the Murmure calls spec, section 3, audio only). During a call, the switch on stops the
+/// camera and asks the SFU for no video (`CALL-185`). The switch off asks again for the videos
+/// the stage chose last, and opens again the camera it stopped. The change of a
+/// checkbox is a gesture, so the browser may open the camera from it.
+pub(crate) fn set_audio_only(next: AudioOnly) {
+    let before = call_devices::audio_only().get_untracked();
+    call_devices::keep_audio_only(next);
+    if before == next || SESSION.with(|slot| slot.borrow().is_none()) {
+        return;
+    }
+    match next {
+        AudioOnly::On => {
+            let sends = CAMERA.with(|camera| camera.get_untracked().sends());
+            STOPPED.with(|stopped| {
+                stopped.set(if sends {
+                    Stopped::Camera
+                } else {
+                    Stopped::Nothing
+                });
+            });
+            if sends {
+                toggle_camera();
+            }
+            to_sync(&SyncCommand::ChooseVideos(VideoChoice::none()), None);
+        }
+        AudioOnly::Off => {
+            // No choice of the stage yet: the choice the SFU holds before any.
+            let chosen = PAGE_CHOICE
+                .with(|page| page.borrow().clone())
+                .unwrap_or_default();
+            to_sync(&SyncCommand::ChooseVideos(chosen), None);
+            if STOPPED.with(|stopped| stopped.replace(Stopped::Nothing)) == Stopped::Camera {
+                toggle_camera();
+            }
         }
     }
 }
@@ -261,6 +303,19 @@ async fn send_camera(track: web_sys::MediaStreamTrack) {
         track.stop();
         return;
     };
+    // The switch went on while the browser was asked, so the camera stays out of the call.
+    // Turning the switch off opens it (the Murmure calls spec, audio only).
+    if call_devices::audio_only().get_untracked() == AudioOnly::On {
+        SESSION.with(|slot| {
+            if let Some(session) = slot.borrow_mut().as_mut() {
+                session.camera = None;
+            }
+        });
+        track.stop();
+        STOPPED.with(|stopped| stopped.set(Stopped::Camera));
+        CAMERA.with(|camera| camera.set(Camera::Off));
+        return;
+    }
     CAMERA.with(|camera| camera.set(Camera::On));
     // A sender not made yet takes the camera from the session when the peer connection opens.
     if let Some(video) = video {

@@ -18,36 +18,30 @@ use ambre_draw::{Consumed, Point};
 
 /// What the user is told when an edit is lost with its target
 /// (`TOILE-UI-387`, `TOILE-UI-388`, `TOILE-UI-389`).
-pub(super) const EDIT_LOST: ambre_commands::TitleWords = ambre_commands::words!(
-    "Someone deleted what you were editing. Your edit was not saved.",
-    "Quelqu'un a supprim\u{e9} ce que vous modifiiez. Votre modification n'a pas \u{e9}t\u{e9} enregistr\u{e9}e."
-);
+pub(super) const EDIT_LOST: ambre_commands::TitleWords =
+    ambre_commands::words!("Someone deleted what you were editing. Your edit was not saved.");
+/// What the user is told when a show finds no frame to present
+/// (`TOILE-FEAT-118`).
+pub(super) const NO_FRAME_TO_PRESENT: ambre_commands::TitleWords =
+    ambre_commands::words!("Add a frame to present: each frame of the board is a slide.");
 /// What the user is told when a frame entry finds no frame to act on
 /// (`TOILE-UI-153`).
 #[cfg(any(test, target_arch = "wasm32"))]
-pub(super) const NO_FRAME_CONTAINS: ambre_commands::TitleWords = ambre_commands::words!(
-    "No frame contains the selection, so nothing was added.",
-    "Aucun cadre ne contient la s\u{e9}lection\u{a0}: rien n'a \u{e9}t\u{e9} ajout\u{e9}."
-);
+pub(super) const NO_FRAME_CONTAINS: ambre_commands::TitleWords =
+    ambre_commands::words!("No frame contains the selection, so nothing was added.");
 #[cfg(any(test, target_arch = "wasm32"))]
-pub(super) const NO_FRAME_HOLDS: ambre_commands::TitleWords = ambre_commands::words!(
-    "The selection is in no frame, so nothing was removed.",
-    "La s\u{e9}lection n'est dans aucun cadre\u{a0}: rien n'a \u{e9}t\u{e9} retir\u{e9}."
-);
+pub(super) const NO_FRAME_HOLDS: ambre_commands::TitleWords =
+    ambre_commands::words!("The selection is in no frame, so nothing was removed.");
 /// What the user is told when the Text entry finds no text to open: only a
 /// note and a text hold one (`CHROME-338`).
 #[cfg(any(test, target_arch = "wasm32"))]
-pub(super) const NO_TEXT_HERE: ambre_commands::TitleWords = ambre_commands::words!(
-    "Only a note or a text holds text to edit.",
-    "Seuls une note ou un texte ont un texte \u{e0} modifier."
-);
+pub(super) const NO_TEXT_HERE: ambre_commands::TitleWords =
+    ambre_commands::words!("Only a note or a text holds text to edit.");
 /// What the user is told when a fit to the selection has nothing to fit
 /// (`TOILE-UI-160`).
 #[cfg(any(test, target_arch = "wasm32"))]
-pub(super) const NOTHING_TO_ZOOM: ambre_commands::TitleWords = ambre_commands::words!(
-    "Nothing is selected, so there is nothing to zoom to.",
-    "Rien n'est s\u{e9}lectionn\u{e9}\u{a0}: il n'y a rien sur quoi zoomer."
-);
+pub(super) const NOTHING_TO_ZOOM: ambre_commands::TitleWords =
+    ambre_commands::words!("Nothing is selected, so there is nothing to zoom to.");
 
 /// Hand one child-session control command to the outbox, and report whether
 /// it is on its way (`TOILE-UI-338`, `TOILE-UI-339`).
@@ -529,15 +523,18 @@ impl ToileView {
         // editor on it (`toile-text-editing`), taking precedence over group
         // entering.
         if self.machine.tool() == Tool::Select {
-            let nodes = &self.display.nodes;
             // A body inside a group the scope has not entered is not yet the
             // target: the double-click enters the group first (`TOILE-UI-444`).
-            let edit = super::super::tool::double_click_edit(nodes, screen, &self.cam, |hit| {
-                self.find_element(hit)
-                    .is_some_and(|e| e.kind.carries_body())
-                    && resolve_group_target(hit.clone(), &self.display, self.group_scope.as_ref())
-                        == *hit
-            });
+            let edit =
+                super::super::tool::double_click_edit(&self.display, screen, &self.cam, |hit| {
+                    self.find_element(hit)
+                        .is_some_and(|e| e.kind.carries_body())
+                        && resolve_group_target(
+                            hit.clone(),
+                            &self.display,
+                            self.group_scope.as_ref(),
+                        ) == *hit
+                });
             match edit {
                 Some(super::super::tool::DoubleClickEdit::FrameTitle(frame)) => {
                     self.open_frame_title_editor(frame);

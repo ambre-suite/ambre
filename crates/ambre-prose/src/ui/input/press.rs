@@ -85,6 +85,11 @@ impl ProseUiState {
         if self.press_handle(at).is_yes() {
             return Consumed::Yes;
         }
+        // A press on the handle of a table selects the table, and moves no
+        // caret (`PROSE-FEAT-446`).
+        if self.press_table_handle(at).is_yes() {
+            return Consumed::Yes;
+        }
         // A press on a picture that failed for good asks for it again, and
         // moves no caret (`PROSE-UI-145`). One on any other picture selects
         // it, and places the caret as before (`PROSE-UI-241`).

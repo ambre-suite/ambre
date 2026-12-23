@@ -133,10 +133,7 @@ impl ToileView {
             return;
         }
         if self.outbox.flush() == SendOutcome::Disconnected {
-            self.signal_fatal(ambre_commands::tr!(
-                "Logic thread disconnected",
-                "Fil logique d\u{e9}connect\u{e9}"
-            ));
+            self.signal_fatal(ambre_commands::tr!("Logic thread disconnected"));
             return;
         }
         if self
@@ -160,6 +157,7 @@ impl ToileView {
     }
 
     pub(super) fn signal_fatal(&mut self, message: &str) {
+        self.forget_landing();
         if !self.fatal {
             self.fatal = true;
             ambre_canvas::signal_fatal(message);
@@ -194,7 +192,7 @@ impl ToileView {
                     .cloned()
                     .collect()
             }),
-            laser: self.machine.laser(),
+            laser: self.machine.laser().or_else(|| self.show_laser()),
             // The presentation broadcast rides its own sample, emitted by the
             // Logic thread on a slide change (`toile-presentation`).
             present_slide: None,

@@ -1,7 +1,6 @@
 #[cfg(test)]
 pub(super) use handler::PANIC_DOCUMENT;
 pub use handler::{call_upgrade, ws_upgrade};
-#[cfg(test)]
 pub use pubsub_hub::ConnectionId;
 pub use pubsub_hub::{PubSubHub, Topic};
 

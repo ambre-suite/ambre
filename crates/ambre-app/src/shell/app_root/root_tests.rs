@@ -1391,6 +1391,7 @@ async fn mount_header(width: u32, name: Option<&str>) -> HeaderFrame {
         role: Role::Editor,
         standing: ambre_bus::MemberStanding::Verified,
         consent: ambre_bus::Consent::Accepted,
+        avatar: None,
     };
     let members = RwSignal::new(vec![
         member(me, "Alice Martin"),

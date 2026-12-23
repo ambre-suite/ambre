@@ -21,9 +21,9 @@ use super::html_read::{canonical_color, pasted_size};
 use ambre_core::Flag as _;
 use ambre_prose_form::link::{openable, within_href_max};
 use ambre_prose_form::{
-    Banding, FormReport, InlineCode, IrBlock, IrComment, IrImage, IrImageAlign, IrListStyle,
-    IrLook, IrOrderedStyle, IrRun, IrSuggestion, IrTableRow, Merging, OwnStyle, Paging, ProseIr,
-    Subscript, Superscript, UnsupportedFeature,
+    Banding, DropCap, DropCapPosition, FormReport, InlineCode, IrBlock, IrComment, IrImage,
+    IrImageAlign, IrListStyle, IrLook, IrOrderedStyle, IrRun, IrSuggestion, IrTableRow, Merging,
+    OwnStyle, Paging, ProseIr, Subscript, Superscript, UnsupportedFeature, drop_cap_letter,
 };
 
 /// The stylesheet every file carries in its head: the file needs no other
@@ -189,6 +189,7 @@ impl Writer<'_> {
                 runs,
                 tabs,
                 format: _,
+                drop_cap,
             } => {
                 // A stop and a named style have no form in the format, so
                 // they are lost.
@@ -196,7 +197,10 @@ impl Writer<'_> {
                     self.report
                         .unsupported(UnsupportedFeature::ParagraphFormatting);
                 }
-                self.element("p", runs);
+                match drop_cap {
+                    Some(cap) => self.dropped(runs, cap),
+                    None => self.element("p", runs),
+                }
             }
             IrBlock::Heading {
                 style,
@@ -220,7 +224,14 @@ impl Writer<'_> {
                 children,
                 format: _,
                 marker: _,
+                paragraph_style,
             } => {
+                // A named style has no form in the format, so it is lost
+                // (`PROSE-STYLE-082`).
+                if paragraph_style.is_some() {
+                    self.report
+                        .unsupported(UnsupportedFeature::ParagraphFormatting);
+                }
                 self.out.push_str("<li>");
                 if let IrListStyle::Todo(mark) = style {
                     self.out.push_str(if mark.is_done() {
@@ -271,6 +282,61 @@ impl Writer<'_> {
         let _ = write!(self.out, "<{tag}>");
         self.runs(runs);
         let _ = writeln!(self.out, "</{tag}>");
+    }
+
+    /// A paragraph whose letter is a drop cap. The letter goes in a span
+    /// floated left, as high as the lines it spans (`features/ambre-spec-prose-drop-caps.md section 3`). HTML holds no
+    /// letter in the margin, so one leaves dropped, and the report names it.
+    fn dropped(&mut self, runs: &[IrRun], cap: &DropCap) {
+        let at = runs.iter().position(|run| !run.text.is_empty());
+        let Some((at, run)) = at.and_then(|at| runs.get(at).map(|run| (at, run))) else {
+            self.element("p", runs);
+            return;
+        };
+        let letter = drop_cap_letter(&run.text);
+        if letter.is_empty() {
+            self.element("p", runs);
+            return;
+        }
+        if cap.position == DropCapPosition::InMargin {
+            self.report
+                .approximated(UnsupportedFeature::ParagraphFormatting);
+        }
+        // The browser's normal line height is about 1.2 times the size.
+        let mut style = format!(
+            "float:left;font-size:calc({} * 1.2em);line-height:1;margin-right:{}pt",
+            cap.lines.get(),
+            cap.distance.get()
+        );
+        if let Some(family) = cap
+            .font
+            .as_ref()
+            .map(ambre_core::FontFamily::label)
+            .filter(|name| safe_family(name) && !name.contains(['\\', '\'']))
+        {
+            style.push_str(&[";font-family:'", family, "'"].concat());
+        }
+        // The rest of the first run, then the runs after it. The empty runs
+        // before the letter stay ahead of it.
+        let tail = run.text.get(letter.len()..).unwrap_or_default();
+        let rest: Vec<IrRun> = (!tail.is_empty())
+            .then(|| IrRun {
+                text: tail.to_owned(),
+                ..run.clone()
+            })
+            .into_iter()
+            .chain(runs.get(at + 1..).unwrap_or_default().iter().cloned())
+            .collect();
+        self.out.push_str("<p>");
+        self.runs(runs.get(..at).unwrap_or_default());
+        let _ = write!(self.out, "<span style=\"{}\">", escape(&style));
+        self.runs(&[IrRun {
+            text: letter.to_owned(),
+            ..run.clone()
+        }]);
+        self.out.push_str("</span>");
+        self.runs(&rest);
+        self.out.push_str("</p>\n");
     }
 
     /// A picture as a figure: its bytes inline as a `data:` address, so the
@@ -327,10 +393,17 @@ impl Writer<'_> {
         for row in rows {
             self.out.push_str("<tr>");
             for cell in &row.cells {
-                if cell.styled == OwnStyle::Styled {
+                // The format carries no edge either. A fill leaves as the
+                // ground of the cell (`PROSE-IO-186`).
+                if cell.styled == OwnStyle::Styled || cell.border.is_some() {
                     self.report.unsupported(UnsupportedFeature::CellFormatting);
                 }
-                self.out.push_str("<td>\n");
+                match cell.fill {
+                    Some(fill) => {
+                        let _ = writeln!(self.out, "<td style=\"background-color:{fill}\">");
+                    }
+                    None => self.out.push_str("<td>\n"),
+                }
                 self.blocks(&cell.blocks, headings);
                 self.out.push_str("</td>");
             }

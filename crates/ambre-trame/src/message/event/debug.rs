@@ -49,11 +49,23 @@ impl std::fmt::Debug for TrameEvent {
                 italic,
                 merged,
                 numeric,
-            } => fields!("StyleApplied", style, bold, italic, merged, numeric),
+                link,
+                list,
+            } => fields!(
+                "StyleApplied",
+                style,
+                bold,
+                italic,
+                merged,
+                numeric,
+                link,
+                list
+            ),
             Self::DataReset => f.write_str("DataReset"),
             Self::CellsChanged { version, range } => fields!("CellsChanged", version, range),
             Self::SelectRange { rect } => fields!("SelectRange", rect),
             Self::MergeRejected { at } => fields!("MergeRejected", at),
+            Self::SheetComments(threads) => f.debug_tuple("SheetComments").field(threads).finish(),
             Self::MergeConflictDetected {
                 master_row,
                 master_col,
@@ -69,10 +81,11 @@ impl std::fmt::Debug for TrameEvent {
             Self::UndoState { undo, redo } => fields!("UndoState", undo, redo),
             Self::SheetList {
                 sheets,
+                hidden,
                 active,
                 page,
                 frozen,
-            } => fields!("SheetList", sheets, active, page, frozen),
+            } => fields!("SheetList", sheets, hidden, active, page, frozen),
             Self::LocaleState { document, reader } => fields!("LocaleState", document, reader),
             Self::Error { refusal } => fields!("Error", refusal),
             Self::EditTargetMoved { session, row, col } => {
@@ -107,6 +120,35 @@ impl std::fmt::Debug for TrameEvent {
             Self::PasteRejected => f.write_str("PasteRejected"),
             Self::Clipboard(payload) => f.debug_tuple("Clipboard").field(payload).finish(),
             Self::FilterViewSaved { view_id } => fields!("FilterViewSaved", view_id),
+            Self::DataRules {
+                sheet_id,
+                selection,
+                validation,
+                cond_formats,
+                list_arrow,
+            } => fields!(
+                "DataRules",
+                sheet_id,
+                selection,
+                validation,
+                cond_formats,
+                list_arrow
+            ),
+            // A value of the list is cell content: its count alone prints.
+            Self::CellList {
+                row, col, values, ..
+            } => f
+                .debug_struct("CellList")
+                .field("row", row)
+                .field("col", col)
+                .field("values", &values.len())
+                .finish(),
+            Self::FilterViews {
+                sheet_id,
+                views,
+                active,
+                temporary,
+            } => fields!("FilterViews", sheet_id, views, active, temporary),
             Self::CondFormatsUpdated { version } => fields!("CondFormatsUpdated", version),
             Self::ValidationError {
                 version,

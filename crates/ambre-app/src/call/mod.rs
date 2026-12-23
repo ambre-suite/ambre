@@ -58,8 +58,11 @@ use ambre_murmure::ui::call_controls::{
     CallPhase, Camera, CameraPress, CameraRefusal, Microphone, MicrophoneRefusal, Share,
     SharePress, ShareRefusal,
 };
-use ambre_murmure::ui::call_devices::{DeviceChoice, DeviceIds, DeviceKind, Fallback, Resolved};
+use ambre_murmure::ui::call_devices::{
+    AudioOnly, DeviceChoice, DeviceIds, DeviceKind, Fallback, Resolved,
+};
 use ambre_murmure::ui::call_volumes::Gain;
+use ambre_protocol::signaling::VideoChoice;
 use devices::{Opened, first_track, microphone, open_camera, share_refusal_of, watch_end};
 pub(crate) use devices::{
     set_gain, switch_microphone, switch_speaker, toggle_mute, watch_level, with_graph,
@@ -67,7 +70,7 @@ pub(crate) use devices::{
 use leptos::prelude::{GetUntracked, Set};
 pub use seat::leave_call;
 pub(crate) use seat::{join, start};
-pub(crate) use share::{toggle_camera, toggle_share};
+pub(crate) use share::{set_audio_only, toggle_camera, toggle_share};
 pub(crate) use slots::{audio_receivers, camera_track, set_volume};
 use slots::{play_at, slot_sender};
 use std::rc::Rc;
@@ -94,6 +97,7 @@ use session::CAMERA_HEIGHT;
 use session::CAMERA_WIDTH;
 use session::Drive;
 use session::LOGIC;
+use session::PAGE_CHOICE;
 use session::PHASE;
 use session::Player;
 use session::SCREEN_CAPTURE_RATE;
@@ -101,7 +105,9 @@ use session::SCREEN_HEIGHT;
 use session::SCREEN_WIDTH;
 use session::SESSION;
 use session::SHARE;
+use session::STOPPED;
 use session::Session;
+use session::Stopped;
 use session::WHERE;
 use session::drive;
 use session::send_screen;

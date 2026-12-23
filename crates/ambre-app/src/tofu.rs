@@ -234,12 +234,12 @@ pub(crate) fn TofuDialog(
                             <div class="ambre-tofu-panel">
                                 <h2>
                                     {match contact {
-                                        KeyContact::Changed => ambre_chrome::commands::tr!("Recipient key changed", "La cl\u{e9} du destinataire a chang\u{e9}"),
-                                        KeyContact::New => ambre_chrome::commands::tr!("Verify recipient key", "V\u{e9}rifier la cl\u{e9} du destinataire"),
+                                        KeyContact::Changed => ambre_chrome::commands::tr!("Recipient key changed"),
+                                        KeyContact::New => ambre_chrome::commands::tr!("Verify recipient key"),
                                     }}
                                 </h2>
                                 <p class="ambre-tofu-who">
-                                    <span class="ambre-tofu-name">{p.display_name.as_ref().map_or("This member", ambre_core::Validated::as_str).to_owned()}</span>
+                                    <span class="ambre-tofu-name">{p.display_name.as_ref().map_or(ambre_chrome::commands::tr!("This member"), ambre_core::Validated::as_str).to_owned()}</span>
                                     {email
                                         .map(|email| {
                                             view! { <span class="ambre-tofu-email">{email}</span> }
@@ -253,8 +253,7 @@ pub(crate) fn TofuDialog(
                                                 "No provider has proven this address. Whoever set up \
                                                  the account first holds it, and may not be the person \
                                                  you mean. Compare the fingerprint with them before you \
-                                                 invite.",
-                                                    "Aucun fournisseur n'a prouv\u{e9} cette adresse. Celui qui a cr\u{e9}\u{e9} le compte en premier la d\u{e9}tient, et ce n'est peut-\u{ea}tre pas la personne que vous pensez. Comparez l'empreinte avec elle avant d'inviter."
+                                                 invite."
                                                 )}
                                             </p>
                                         }
@@ -267,8 +266,7 @@ pub(crate) fn TofuDialog(
                                                 "This user's key differs from the one you trusted before. \
                                                  A legitimate cause exists (they reinstalled and lost their \
                                                  keys), but a compromised server can also substitute keys. \
-                                                 Re-verify out of band before proceeding.",
-                                                    "La cl\u{e9} de cette personne diff\u{e8}re de celle \u{e0} laquelle vous faisiez confiance. Une cause l\u{e9}gitime existe (elle a r\u{e9}install\u{e9} et perdu ses cl\u{e9}s), mais un serveur compromis peut aussi substituer des cl\u{e9}s. Rev\u{e9}rifiez hors bande avant de continuer."
+                                                 Re-verify out of band before proceeding."
                                                 )}
                                             </p>
                                         }
@@ -283,14 +281,13 @@ pub(crate) fn TofuDialog(
                                         }
                                     }
                                 >
-                                    {ambre_chrome::commands::tr!("Copy fingerprint", "Copier l'empreinte")}
+                                    {ambre_chrome::commands::tr!("Copy fingerprint")}
                                 </button>
                                 <p class="ambre-tofu-limit">
                                     {ambre_chrome::commands::tr!(
                                     "Without out-of-band verification (in person, phone, SMS), this \
                                      protection reduces to trusting the server. Compare this fingerprint \
-                                     with the recipient over a channel the server does not control.",
-                                        "Sans v\u{e9}rification hors bande (en personne, par t\u{e9}l\u{e9}phone, par SMS), cette protection se r\u{e9}duit \u{e0} faire confiance au serveur. Comparez cette empreinte avec le destinataire par un canal que le serveur ne contr\u{f4}le pas."
+                                     with the recipient over a channel the server does not control."
                                     )}
                                 </p>
                                 <div class="ambre-dialog-actions">
@@ -301,7 +298,7 @@ pub(crate) fn TofuDialog(
                                         class="ambre-tofu-cancel"
                                         on:click=move |_| prompt.set(None)
                                     >
-                                        {ambre_chrome::commands::tr!("Cancel", "Annuler")}
+                                        {ambre_chrome::commands::tr!("Cancel")}
                                     </button>
                                     <button
                                         r#type="button"
@@ -312,13 +309,13 @@ pub(crate) fn TofuDialog(
                                         }
                                     >
                                         {match (contact, direct) {
-                                            (KeyContact::Changed, false) => ambre_chrome::commands::tr!("Re-pin and invite", "R\u{e9}\u{e9}pingler et inviter"),
+                                            (KeyContact::Changed, false) => ambre_chrome::commands::tr!("Re-pin and invite"),
                                             (KeyContact::New, false) if unproven => {
-                                                ambre_chrome::commands::tr!("Invite the unproven address", "Inviter l'adresse non prouv\u{e9}e")
+                                                ambre_chrome::commands::tr!("Invite the unproven address")
                                             }
-                                            (KeyContact::New, false) => ambre_chrome::commands::tr!("Confirm and invite", "Confirmer et inviter"),
-                                            (KeyContact::Changed, true) => ambre_chrome::commands::tr!("Re-pin and message", "R\u{e9}\u{e9}pingler et \u{e9}crire"),
-                                            (KeyContact::New, true) => ambre_chrome::commands::tr!("Confirm and message", "Confirmer et \u{e9}crire"),
+                                            (KeyContact::New, false) => ambre_chrome::commands::tr!("Confirm and invite"),
+                                            (KeyContact::Changed, true) => ambre_chrome::commands::tr!("Re-pin and message"),
+                                            (KeyContact::New, true) => ambre_chrome::commands::tr!("Confirm and message"),
                                         }}
                                     </button>
                                 </div>

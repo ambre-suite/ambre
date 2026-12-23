@@ -293,6 +293,7 @@ impl Reader {
                         children,
                         format: Default::default(),
                         marker: Default::default(),
+                        paragraph_style: None,
                     });
                     for item in trailing {
                         self.place(item);
@@ -305,6 +306,7 @@ impl Reader {
                 if let Some(Frame::Row { cells }) = self.frames.last_mut() {
                     cells.push(IrTableCell {
                         styled: OwnStyle::Plain,
+                        fill: None,
                         border: None,
                         blocks: vec![IrBlock::Paragraph {
                             style: None,
@@ -312,6 +314,7 @@ impl Reader {
                             runs,
                             tabs: Vec::new(),
                             format: Default::default(),
+                            drop_cap: None,
                         }],
                     });
                 }
@@ -321,6 +324,7 @@ impl Reader {
                     && let Some(Frame::Table { rows }) = self.frames.last_mut()
                 {
                     rows.push(IrTableRow {
+                        role: ambre_prose_form::RowRole::Body,
                         min_height: None,
                         cant_split: ambre_prose_form::RowSplit::Splits,
                         cells,
@@ -334,6 +338,7 @@ impl Reader {
                         rows,
                         columns: Vec::new(),
                         rules: ambre_prose_form::TableRules::Drawn,
+                        place: ambre_prose_form::TablePlace::Left,
                     });
                 }
             }
@@ -406,6 +411,7 @@ impl Reader {
             runs,
             tabs: Vec::new(),
             format: Default::default(),
+            drop_cap: None,
         });
     }
 

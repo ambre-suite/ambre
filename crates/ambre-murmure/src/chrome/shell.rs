@@ -38,7 +38,7 @@ pub fn panel_open(pane: MurmurePane) -> ambre_chrome::Openness {
 /// The accessible name of the panel: what it holds.
 pub fn panel_label(pane: MurmurePane) -> &'static str {
     match pane {
-        MurmurePane::Members { .. } => ambre_commands::tr!("Members", "Membres"),
-        _ => ambre_commands::tr!("Thread", "Fil"),
+        MurmurePane::Members { .. } => ambre_commands::tr!("Members"),
+        _ => ambre_commands::tr!("Thread"),
     }
 }

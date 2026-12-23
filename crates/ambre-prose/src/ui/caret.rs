@@ -145,7 +145,7 @@ impl ProseUiState {
         if anchor == focus {
             return None;
         }
-        let rank = |spot: Spot| (self.flow_index(&tree_id(spot.0)), spot.1);
+        let rank = |spot: Spot| (self.reading_rank(spot.0), spot.1);
         if rank(anchor) <= rank(focus) {
             Some((anchor, focus))
         } else {
@@ -172,15 +172,15 @@ impl ProseUiState {
         let Some(run) = self.run_of(block) else {
             return;
         };
-        let x_goal = if vertical {
-            let caret = run.caret_box_at(laid, affinity);
-            Some(
-                self.x_goal
-                    .unwrap_or(run.indent() + Px::<Doc>::new(caret.x0 as f32)),
-            )
-        } else {
-            None
-        };
+        let x_goal =
+            if vertical {
+                let caret = run.caret_box_at(laid, affinity);
+                Some(self.x_goal.unwrap_or(
+                    self.text_left(block) + run.indent() + Px::<Doc>::new(caret.x0 as f32),
+                ))
+            } else {
+                None
+            };
         let next = match direction {
             Direction::Left => self.step(block, laid, StepDirection::Backward, StepUnit::Grapheme),
             Direction::Right => self.step(block, laid, StepDirection::Forward, StepUnit::Grapheme),
@@ -218,13 +218,19 @@ impl ProseUiState {
                 let (offset, up) = run.line_edge(laid, affinity, edge);
                 (block, offset, up)
             }
-            Direction::DocStart => match self.text_ends() {
-                Some((first, ..)) => (first, Pos::<RunChar>::ZERO, Affinity::Downstream),
-                None => (block, laid, affinity),
+            Direction::DocStart => match self.reading_end(StepDirection::Backward) {
+                Some(first) => (first, Pos::<RunChar>::ZERO, Affinity::Downstream),
+                None => match self.text_ends() {
+                    Some((first, ..)) => (first, Pos::<RunChar>::ZERO, Affinity::Downstream),
+                    None => (block, laid, affinity),
+                },
             },
-            Direction::DocEnd => match self.text_ends() {
-                Some((_, last, len)) => (last, len.as_end(), Affinity::Downstream),
-                None => (block, laid, affinity),
+            Direction::DocEnd => match self.reading_end(StepDirection::Forward) {
+                Some(last) => (last, self.laid_end(last), Affinity::Downstream),
+                None => match self.text_ends() {
+                    Some((_, last, len)) => (last, len.as_end(), Affinity::Downstream),
+                    None => (block, laid, affinity),
+                },
             },
         };
         // A move that lands on the end of a run lands past any text drafted
@@ -273,24 +279,28 @@ impl ProseUiState {
         if let Some(offset) = inside {
             return (block, offset, Affinity::Downstream);
         }
-        match (self.neighbour(block, direction), direction) {
+        match (self.reading_neighbour(block, direction), direction) {
             (Some(next), StepDirection::Forward) => {
                 (next, Pos::<RunChar>::ZERO, Affinity::Downstream)
             }
-            (Some(next), StepDirection::Backward) => (
-                next,
-                self.run_of(next)
-                    .map_or(Len::<RunChar>::ZERO, ParleyRunData::len)
-                    .as_end(),
-                Affinity::Downstream,
-            ),
+            (Some(next), StepDirection::Backward) => {
+                (next, self.laid_end(next), Affinity::Downstream)
+            }
             (None, _) => (block, laid, Affinity::Downstream),
         }
     }
 
-    /// One wrapped line up or down, at the column `x_goal` holds, into the
-    /// next block past the first line or the last. At the ends of the
-    /// document it goes to the start or the end.
+    /// The end of the run the view draws `block` with, zero for none.
+    fn laid_end(&self, block: BlockId) -> Pos<RunChar> {
+        self.run_of(block)
+            .map_or(Len::<RunChar>::ZERO, ParleyRunData::len)
+            .as_end()
+    }
+
+    /// One wrapped line up or down, at the column `x_goal` holds. Past the
+    /// first line or the last, it goes to the next block of the walk. That
+    /// block may sit in a cell, under the column, or past a table. At the
+    /// ends of the document it goes to the start or the end.
     fn line_step(
         &self,
         block: BlockId,
@@ -311,10 +321,10 @@ impl ProseUiState {
             line.prev()
         };
         if let Some(target) = inside {
-            let (offset, up) = run.at_line(target, x - run.indent());
+            let (offset, up) = run.at_line(target, x - self.text_left(block) - run.indent());
             return (block, offset, up);
         }
-        match self.neighbour(block, direction) {
+        match self.vertical_neighbour(block, direction, x) {
             Some(next) => {
                 let Some(next_run) = self.run_of(next) else {
                     return (block, laid, affinity);
@@ -328,7 +338,8 @@ impl ProseUiState {
                         .prev()
                         .unwrap_or(Pos::<RunLine>::ZERO)
                 };
-                let (offset, up) = next_run.at_line(target, x - next_run.indent());
+                let left = self.text_left(next) + next_run.indent();
+                let (offset, up) = next_run.at_line(target, x - left);
                 (next, offset, up)
             }
             None if down => (block, run.len().as_end(), Affinity::Downstream),
@@ -393,7 +404,7 @@ impl ProseUiState {
     /// bottom, in document pixels.
     pub(crate) fn caret_span(&self) -> Option<(Px<Doc>, Px<Doc>)> {
         let cursor = self.cursor.as_ref()?;
-        if self.flow_index(&tree_id(cursor.block_id)).is_none() {
+        if self.reading_rank(cursor.block_id).is_none() {
             let laid = self.to_laid(cursor.block_id, cursor.offset);
             return self.band_caret_span(cursor.block_id, laid);
         }
@@ -406,7 +417,7 @@ impl ProseUiState {
     pub(crate) fn selection_span(&self) -> Option<(Px<Doc>, Px<Doc>)> {
         let (start, end) = self.selection()?;
         let span = |(block, offset): Spot, affinity: Affinity| {
-            if self.flow_index(&tree_id(block)).is_none() {
+            if self.reading_rank(block).is_none() {
                 return self.band_caret_span(block, self.to_laid(block, offset));
             }
             self.flow_span(block, offset, affinity)
@@ -433,31 +444,22 @@ impl ProseUiState {
         affinity: Affinity,
     ) -> Option<(Px<Doc>, Px<Doc>)> {
         let laid = self.to_laid(block_id, offset);
-        let index = self.flow_index(&tree_id(block_id))?;
-        let block = self.shaped.block(index)?;
         let run = self.run_of(block_id)?;
         let caret = run.caret_box_at(laid, affinity);
+        // A cell block counts from the top of its table, which is the block
+        // the flow places (`PROSE-UI-419`).
+        let (index, top) = match self.cell_top(block_id) {
+            Some((table, top)) => (self.flow_index(&table)?, top),
+            None => (self.flow_index(&tree_id(block_id))?, Px::<Doc>::ZERO),
+        };
         let (y0, y1) = (
-            Px::<Doc>::new(caret.y0 as f32),
-            Px::<Doc>::new(caret.y1 as f32),
+            top + Px::<Doc>::new(caret.y0 as f32),
+            top + Px::<Doc>::new(caret.y1 as f32),
         );
+        let (page, piece) = self.flow_piece(index, y0)?;
         let body_top = self.shaped.layout.body_top();
-        let last = block.last_page();
-        for page in block.page_span() {
-            let (pieces, _) = self.pieces(page);
-            let Some(piece) = pieces
-                .iter()
-                .find(|piece| piece.index == index)
-                .map(|piece| piece.fragment)
-            else {
-                continue;
-            };
-            if page == last || y0 < piece.run_top + piece.height {
-                let base = self.column.page_top_y(page) + body_top + piece.top - piece.run_top;
-                return Some((base + y0, base + y1));
-            }
-        }
-        None
+        let base = self.column.page_top_y(page) + body_top + piece.top - piece.run_top;
+        Some((base + y0, base + y1))
     }
 
     /// Where the caret is drawn in a band, on the page it was placed on, or

@@ -25,6 +25,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-194` | `INV` | A function MUST NOT read the clock for itself. | this spec section 2 | type-level -- the clock reader `now_serial` is private to the engine module, so a function reads the clock of its context alone | none | verified |
 | `TRAME-195` | `INV` | Every name a formula can call MUST appear in the catalogue. | this spec section 3 | `ambre_trame::logic::formula::functions::tests::catalogue_lists_every_dispatched_name` -- reads the `match` arms of `call_builtin` and the table of section 3 | none | verified |
 | `TRAME-196` | `INV` | A name MUST be recognised whatever its case. | this spec section 3 | `ambre_trame::logic::tests::group12::a_function_name_is_read_whatever_its_case` | none | verified |
+| `TRAME-360` | `INV` | A total of shown rows MUST read the same on every peer, whatever view each one shows. | this spec section 3; section 4 | `ambre_trame::logic::tests::group18::two_peers_read_one_subtotal_under_a_filter` -- the filter and its clear, each through a delta | none | verified |
 
 ### 1.2 Call a function in a formula
 
@@ -49,7 +50,8 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-057` | `POST` | A function given a range MUST be able to answer a reference into it, not only a value. | this spec section 5 | not built | unbuilt -- lands with the `Functions that answer a reference` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-058` | `POST` | A lookup MUST be expressible without counting columns from the key. | this spec section 5 | not built | unbuilt -- lands with the `Functions that answer a reference` Story (`ambre-roadmap.md` E6) | unimplemented |
 | `TRAME-059` | `POST` | A user MUST be able to name a formula of their own and call it. | this spec section 5 | not built | unbuilt -- lands with the `User-defined functions` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-061` | `POST` | A total MUST be able to skip the rows a filter hides. | this spec section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-061` | `POST` | A total MUST be able to skip the rows a filter hides. | this spec section 3 | `ambre_trame::logic::tests::group18::a_subtotal_skips_the_rows_the_filter_hides`; `::each_subtotal_number_folds_the_shown_rows` -- the eleven aggregates; `::a_subtotal_reads_the_filter_of_the_sheet_it_names` -- another sheet, and a reload | none | verified |
+| `TRAME-359` | `POST` | A total of shown rows MUST skip a cell that holds such a total itself. | this spec section 3 | `ambre_trame::logic::tests::group18::a_nested_subtotal_counts_once` | none | verified |
 | `TRAME-203` | `FRAME` | A function MUST NOT read or write the document. | this spec section 2 | type-level -- `call_builtin(name, &[CellValue], FnCtx)` receives no document, no cell cache and no index, so a body has nothing to reach for | none | verified |
 | `TRAME-204` | `FRAME` | A call MUST NOT consume a value that is not one of its arguments. | this spec section 2 | `ambre_trame::logic::formula::prop_tests::compile_emits_balanced_bytecode` -- its generator emits `FnCall` nodes with 0 to 3 arguments and its stack simulation rejects any `CallFn` reading below its own operands | none | verified |
 | `TRAME-049` | `FAIL` | A name the library does not know MUST read as an error, never as a blank. | this spec section 3 | `ambre_trame::logic::tests::group12::an_unknown_function_reads_as_an_error` | none | verified |
@@ -59,6 +61,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-254` | `FAIL` | `LEFT` and `RIGHT` given an error as a count MUST answer that error unchanged. | this spec section 3; `ambre-spec-trame-formula-engine.md section 4` | `ambre_trame::logic::formula::functions::tests::left_and_right_read_their_count_as_mid_does` -- `#DIV/0!` as the count | none | verified |
 | `TRAME-258` | `FAIL` | `MID` given a count that is no number, a text that spells none or a range, MUST answer `#VALUE!`. | this spec section 3; `ambre-spec-trame-formula-engine.md section 4`, the error codes | `ambre_trame::logic::formula::functions::tests::mid_refuses_a_count_that_is_no_number` -- a non-numeric text and a two-cell range, as the start and as the length | none | verified |
 | `TRAME-251` | `FAIL` | `MID` given an error as a count MUST answer that error unchanged. | this spec section 3; `ambre-spec-trame-formula-engine.md section 4` | `ambre_trame::logic::formula::functions::tests::mid_passes_an_error_count_through` -- `#DIV/0!` as the start and as the length | none | verified |
+| `TRAME-361` | `FAIL` | `SUBTOTAL` given a function number outside 1 to 11 and 101 to 111, or no range, MUST answer `#VALUE!`. | this spec section 3 | `ambre_trame::logic::tests::group18::a_subtotal_number_that_names_no_aggregate_answers_value` | none | verified |
 
 ### 1.3 Spill a result across the cells beside it
 
@@ -73,7 +76,7 @@ status values are normative in `ambre-spec-template.md`.
   `features/ambre-spec-trame-formula-engine.md` owns.
 * **Boundary.** none: a function reads cells and returns a value in the Logic thread. It opens no
   path, and `ZK-001` seals what the document sends.
-* **Verification.** 30 `verified`, 7 `unimplemented`. What holds is the arithmetic core and the
+* **Verification.** 34 `verified`, 6 `unimplemented`. What holds is the arithmetic core and the
   edges of the library. A total is rounded once from an exact sum, so its order cannot change it
   (`TRAME-199`), and one past the largest number reads `#NUM!` (`TRAME-244`). A lookup refuses keys
   out of order, and no function can read the clock for itself. The seven unimplemented rows are
@@ -125,11 +128,11 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 
 ## 3. SURFACE
 
-**The catalogue**, 113 names in seven families:
+**The catalogue**, 114 names in seven families:
 
 | Family | Count | Names |
 |---|---|---|
-| Math | 35 | `SUM` `AVERAGE` `MIN` `MAX` `COUNT` `COUNTA` `ABS` `ROUND` `SQRT` `POWER` `SUMIF` `COUNTIF` `INT` `MOD` `ROUNDUP` `ROUNDDOWN` `CEILING` `FLOOR` `PRODUCT` `SUMPRODUCT` `MEDIAN` `COUNTBLANK` `TRUNC` `SIGN` `SUMSQ` `EXP` `LN` `LOG10` `LOG` `PI` `SIN` `COS` `TAN` `RADIANS` `DEGREES` |
+| Math | 36 | `SUM` `AVERAGE` `MIN` `MAX` `COUNT` `COUNTA` `ABS` `ROUND` `SQRT` `POWER` `SUMIF` `COUNTIF` `INT` `MOD` `ROUNDUP` `ROUNDDOWN` `CEILING` `FLOOR` `PRODUCT` `SUMPRODUCT` `MEDIAN` `COUNTBLANK` `TRUNC` `SIGN` `SUMSQ` `EXP` `LN` `LOG10` `LOG` `PI` `SIN` `COS` `TAN` `RADIANS` `DEGREES` `SUBTOTAL` |
 | Statistics | 10 | `AVERAGEIF` `AVERAGEIFS` `SUMIFS` `COUNTIFS` `STDEV` `VAR` `LARGE` `SMALL` `RANK` `MODE` |
 | Financial | 7 | `PMT` `FV` `PV` `RATE` `NPER` `NPV` `IRR` |
 | Logic | 18 | `IF` `IFERROR` `AND` `OR` `NOT` `XOR` `ISBLANK` `ISNUMBER` `ISTEXT` `ISERROR` `ISNA` `ISEVEN` `ISODD` `IFNA` `IFS` `SWITCH` `TRUE` `FALSE` |
@@ -154,6 +157,9 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 | How a date is held | a date serial (`Instant<SheetDateTime>`) on the 1899-12-30 epoch: integer part the day, fraction the time of day |
 | How a calendar day is named | its date parts (`DateParts`): a proleptic-Gregorian year, month and day, counted to and from its serial. The day may run past its month |
 | Where `TODAY` and `NOW` read | the recomputation clock, never the system clock (`TRAME-053`) |
+| What `SUBTOTAL` folds | the aggregate its first argument names, over its range arguments: 1 `AVERAGE`, 2 `COUNT`, 3 `COUNTA`, 4 `MAX`, 5 `MIN`, 6 `PRODUCT`, 7 `STDEV`, 8 the population deviation, 9 `SUM`, 10 `VAR`, 11 the population variance. 101 to 111 name the same eleven: Trame hides no row by hand, so only the filter hides one |
+| Which rows `SUBTOTAL` skips | the rows the shared filter hides, and each cell that holds a `SUBTOTAL` itself (`TRAME-061`, `TRAME-359`). The machine blanks them before the call, so the function still receives values alone (`TRAME-203`) |
+| Which filter `SUBTOTAL` reads | the shared filter alone, never the filter view a user has open. Its marks are in the document, so every peer reads one total (`TRAME-360`) |
 
 ---
 
@@ -167,6 +173,8 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 | The argument count is not a byte | keeping the compact encoding and capping the call | a `u8` count wrapped at 256, so the 256th argument turned `SUM` into a call with no arguments, which answered the last operand left on the stack instead of the total. A cap makes that a refusal instead of a wrong answer, and still refuses a call the sheet is entitled to make (`TRAME-052`). |
 | A result that is not finite reads `#NUM!` | showing the infinity, or guarding each function on its own | an infinity is no value a sheet can hold, and each operator already answers `#NUM!` for one. One guard at the dispatch holds every function, the one added next included. |
 | One clock per recomputation | reading the system clock in each call | two cells reading `NOW()` in the same pass must agree, or a sheet cannot subtract one from the other. |
+| `SUBTOTAL` reads the shared filter alone | skipping the rows an open filter view hides too | the open view is one user's, so two peers would read two values for one cell, and the document would have no single value (`TRAME-021`). The shared filter's marks are in the document, so the total they give is the same on every peer (`TRAME-360`). |
+| A range argument of `SUBTOTAL` compiles to its own operation | handing the function the hidden rows | a function receives values, never the document (`TRAME-203`). The machine blanks the hidden rows when it reads the range, so the body folds values as `SUM` does. |
 | The bodies live in three modules, the dispatch in one | one module per family | it multiplies the imports for no gain. What the split has to fix is 112 arms in one file, a merge conflict per function added, and the dispatch is the part that must stay readable as a list. |
 
 ---
@@ -179,12 +187,9 @@ pub fn call_builtin(name: &Validated<FunctionName>, args: &[CellValue], ctx: FnC
 * **The advanced set** (`TRAME-058`, `TRAME-059`, `TRAME-060`). No `XLOOKUP`, no `LAMBDA`, no spilling
   formula. A dynamic array needs a rule for the cells it fills and for the collision when they are not
   empty, which no document has written.
-* **A total that skips filtered rows** (`TRAME-061`). `SUBTOTAL` is absent, and it is the deliberate
-  exception to `TRAME-021`: every other result is independent of view state, and this one is not. What
-  a peer with a different personal filter reads is the open question.
 * **The catalogue has no accuracy oracle, and a fifth of it has no test at all.** The property
   tests cover the aggregates against a naive sum; the rest is covered by example, one assertion per
-  case. Twenty-one of the 113 names appear in no test in the workspace. Among them are
+  case. Twenty-one of the 114 names appear in no test in the workspace. Among them are
   `AND`'s partner `OR`, every `IS*` predicate but `ISTEXT`'s neighbours, `ROUNDUP`, `ROUNDDOWN`,
   `FLOOR`, and the whole trigonometric set. Nothing compares `PMT` or `WEEKDAY` against a reference
   implementation either, so a wrong formula stays wrong and green.

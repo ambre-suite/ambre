@@ -14,7 +14,9 @@ impl ambre_bus::Mutation for TrameCommand {
     /// exhaustive, so a new command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
-            Self::ScrollViewport { .. } | Self::RequestSelectionStats => ambre_bus::Traffic::Lossy,
+            Self::ScrollViewport { .. }
+            | Self::RequestSelectionStats
+            | Self::RequestDataRules { .. } => ambre_bus::Traffic::Lossy,
             Self::SetActiveCell { .. }
             | Self::SetCellText { .. }
             | Self::BeginCellEdit { .. }
@@ -23,6 +25,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::SetCellsBatch { .. }
             | Self::CommitEdit
             | Self::SetCellStyle { .. }
+            | Self::SetCellLink { .. }
             | Self::InsertRow { .. }
             | Self::DeleteRow { .. }
             | Self::InsertColumn { .. }
@@ -41,6 +44,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::DeleteSelectedCols
             | Self::MergeSelection
             | Self::MergeSelectionLines { .. }
+            | Self::SizeSelection { .. }
             | Self::UnmergeActive
             | Self::SortSelectionAsc
             | Self::SortSelectionDesc
@@ -75,19 +79,31 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::MoveSheet { .. }
             | Self::SortRange { .. }
             | Self::DeleteSheet { .. }
+            | Self::SetSheetVisibility { .. }
             | Self::ApplyFilter { .. }
             | Self::ClearFilter { .. }
             | Self::Interop(_)
             | Self::SaveFilterView { .. }
             | Self::ActivateFilterView { .. }
+            | Self::OpenTemporaryView { .. }
+            | Self::LeaveFilterView { .. }
+            | Self::RenameFilterView { .. }
+            | Self::DeleteFilterView { .. }
+            | Self::RequestFilterViews { .. }
+            | Self::RequestCellList
             | Self::SortRangeMulti { .. }
             | Self::AddCondFormat { .. }
             | Self::UpdateCondFormat { .. }
             | Self::RemoveCondFormat { .. }
             | Self::AddValidation { .. }
+            | Self::WriteValidation { .. }
             | Self::RemoveValidation { .. }
             | Self::SetProtection { .. }
-            | Self::RemoveProtection { .. } => ambre_bus::Traffic::Lossless,
+            | Self::RemoveProtection { .. }
+            | Self::AddComment { .. }
+            | Self::ReplyComment { .. }
+            | Self::SetCommentState { .. }
+            | Self::DeleteComment { .. } => ambre_bus::Traffic::Lossless,
         }
     }
 }
@@ -134,13 +150,18 @@ impl TrameCommand {
         !matches!(
             self,
             // Local view state: selection and scrolling are never persisted
-            // (`trame-selection`), and switching sheet or personal filter view
-            // only rebuilds derived caches.
+            // (`trame-selection`), and switching sheet or opening a filter
+            // view only rebuilds derived caches. Saving, renaming and deleting
+            // a view write the workbook, so they are not listed.
             Self::ScrollViewport { .. }
                 | Self::SetActiveCell { .. }
                 | Self::ActivateSheet { .. }
-                | Self::SaveFilterView { .. }
                 | Self::ActivateFilterView { .. }
+                | Self::OpenTemporaryView { .. }
+                | Self::LeaveFilterView { .. }
+                | Self::RequestFilterViews { .. }
+                | Self::RequestDataRules { .. }
+                | Self::RequestCellList
                 // The reader's half lives on the device (`LOCALE-017`).
                 | Self::SetReaderLocale { .. }
                 // Read-only queries: they reply with data, emit no CRDT delta.

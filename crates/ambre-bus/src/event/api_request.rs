@@ -41,6 +41,10 @@ pub enum ApiRequest {
     DownloadMedia,
     /// Erasing a media blob.
     EraseMedia,
+    /// Setting or removing the avatar picture of the user.
+    SetAvatar,
+    /// Fetching the avatar picture of a user.
+    FetchAvatar,
     /// The socket, for a refusal it carried.
     Websocket,
     /// A request of the service plane.
@@ -68,6 +72,8 @@ impl ApiRequest {
             Self::UploadMedia => "UploadMedia",
             Self::DownloadMedia => "DownloadMedia",
             Self::EraseMedia => "EraseMedia",
+            Self::SetAvatar => "SetAvatar",
+            Self::FetchAvatar => "FetchAvatar",
             Self::Websocket => "websocket",
             Self::Rest => "rest",
         }

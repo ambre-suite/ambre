@@ -44,7 +44,7 @@ impl MurmureView {
                 Some(Uploaded::Failed { name, .. }) => {
                     (self.reads.warn)(&ambre_commands::trf!(
                         "{name} could not be attached",
-                        "{name} n'a pas pu \u{ea}tre joint"
+                        name = name
                     ));
                 }
                 Some(Uploaded::Ready(_)) => {}
@@ -63,7 +63,7 @@ impl MurmureView {
                 if let Some(Uploaded::Failed { name, .. }) = &upload {
                     (self.reads.warn)(&ambre_commands::trf!(
                         "{name} could not be attached",
-                        "{name} n'a pas pu \u{ea}tre joint"
+                        name = name
                     ));
                 }
                 if upload.is_none() && !fetch {
@@ -76,6 +76,14 @@ impl MurmureView {
             } => {
                 // Both regions repaint: either may show the picture.
                 if self.pictures.borrow_mut().land(media_ref, picture) {
+                    let mut lists = self.lists.borrow_mut();
+                    lists.revision = lists.revision.next();
+                }
+            }
+            // The face of a user's avatar, or its drop: both regions and the
+            // call repaint, since each may show the user (`PROFILE-003`).
+            UiEvent::Face { user_id, face } => {
+                if self.faces.borrow_mut().land(user_id, face) {
                     let mut lists = self.lists.borrow_mut();
                     lists.revision = lists.revision.next();
                 }

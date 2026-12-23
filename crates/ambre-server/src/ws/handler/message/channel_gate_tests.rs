@@ -24,6 +24,7 @@ fn conn_of(user_id: Id<User>, session_key: FixedBytes<PublicKey>) -> WsConnectio
         clock_fences: ClockFences::default(),
         doc_channels: HashMap::new(),
         stored_counts: crate::storage_cap::StoredCounts::default(),
+        push_device: None,
     }
 }
 

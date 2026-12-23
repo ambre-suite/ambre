@@ -6,12 +6,14 @@ use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
 use super::block::{BlockId, BlockInit, ListStyle, StyleId};
 use super::find::FindOptions;
-use super::interop::{ExportFormat, ImportFormat};
+use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
-use super::table::{CellBorder, VAlign};
+use super::table::{
+    CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TablePlace, VAlign,
+};
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::{CodeLang, HeadingLevel, MarkKey};
@@ -19,6 +21,7 @@ use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{self, Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
+use ambre_core::{BorderPen, BorderPreset};
 
 // =============================================================================
 // Commands -- the content plane, UI thread -> Logic thread
@@ -195,10 +198,13 @@ pub enum ProseCommand {
     },
     /// Two grid positions in either order. The handler resolves them to two
     /// block ids before it writes (`PROSE-FEAT-241`).
+    /// `mode` picks one region over the rectangle, one per row or one per
+    /// column (`PROSE-FEAT-408`, `PROSE-FEAT-409`).
     MergeTableCells {
         table_id: BlockId,
         start: CellPos,
         end: CellPos,
+        mode: MergeMode,
     },
     UnmergeTableCell {
         cell_id: BlockId,
@@ -210,6 +216,93 @@ pub enum ProseCommand {
         valign: Option<VAlign>,
         border: Option<CellBorder>,
         padding: Option<PrintLength<Pt>>,
+    },
+    /// A border preset over the rectangle between two cells, drawn with
+    /// `pen` on each edge the shared resolver names (`PROSE-FEAT-399`).
+    DrawTableBorders {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        preset: BorderPreset,
+        pen: BorderPen,
+    },
+    /// One format of the cell section over the rectangle between two cells
+    /// (`PROSE-FEAT-395`, `PROSE-FEAT-396`).
+    FormatTableCells {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        format: CellFormat,
+    },
+    /// One row for each row the rectangle spans, above or below it, or one
+    /// column for each column, left or right (`PROSE-FEAT-412`,
+    /// `PROSE-FEAT-413`).
+    InsertTableLines {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        side: LineSide,
+    },
+    /// Every row or every column the rectangle spans, in one commit
+    /// (`PROSE-FEAT-414`, `PROSE-FEAT-415`).
+    DeleteTableLines {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+        axis: LineAxis,
+    },
+    /// A table of the size the picker hands, after a block: it fills the text
+    /// column and takes the caret (`PROSE-FEAT-437` to `PROSE-FEAT-440`).
+    PickTable {
+        after_id: BlockId,
+        rows: Len<Row>,
+        cols: Len<Col>,
+    },
+    /// The table and every block under it (`PROSE-FEAT-424`).
+    DeleteTable {
+        table_id: BlockId,
+    },
+    /// One empty paragraph in each cell of the rectangle
+    /// (`PROSE-FEAT-427`).
+    ClearTableCells {
+        table_id: BlockId,
+        start: CellPos,
+        end: CellPos,
+    },
+    /// The width of each column from `first` to `last` (`PROSE-FEAT-402`,
+    /// `PROSE-FEAT-405`).
+    SizeTableCols {
+        table_id: BlockId,
+        first: Pos<Col>,
+        last: Pos<Col>,
+        size: ColSize,
+    },
+    /// The height each row from `first` to `last` keeps at least
+    /// (`PROSE-FEAT-403`, `PROSE-FEAT-404`).
+    ResizeTableRows {
+        table_id: BlockId,
+        first: Pos<Row>,
+        last: Pos<Row>,
+        height: PrintLength<Pt>,
+    },
+    /// Scale every column so the table is `width` wide, each keeping its
+    /// share. `None` fills the text column (`PROSE-FEAT-419`,
+    /// `PROSE-FEAT-420`).
+    SetTableWidth {
+        table_id: BlockId,
+        width: Option<PrintLength<Pt>>,
+    },
+    /// Where the table sits in the text column (`PROSE-FEAT-421`).
+    SetTablePlace {
+        table_id: BlockId,
+        place: TablePlace,
+    },
+    /// Repeat header rows over a selection whose last row is `through`. It
+    /// marks the rows from the first to it (`PROSE-FEAT-416`). Over a header
+    /// row it marks none (`PROSE-FEAT-417`).
+    RepeatHeaderRows {
+        table_id: BlockId,
+        through: Pos<Row>,
     },
     /// Tab and Shift-Tab: the next or the previous stop in reading order.
     /// Past the last cell, a row is appended (`PROSE-FEAT-251`).
@@ -425,6 +518,13 @@ pub enum ProseCommand {
         focus: (BlockId, Pos<DocChar>),
         style: ParagraphStyle,
     },
+    /// Write the drop cap fields `edit` names on every block a selection
+    /// covers, in one commit (`PROSE-FEAT-382`).
+    SetSelectionDropCap {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        edit: crate::message::DropCapEdit,
+    },
     /// Make every block a selection covers a body paragraph, a heading, a
     /// quote or a list item, in one commit (`PROSE-UI-189`).
     SetSelectionKind {
@@ -445,6 +545,60 @@ pub enum ProseCommand {
     SetSelectionStyle {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
+        style: StyleId,
+    },
+    /// Make a style of what the first block of a selection sets over its own
+    /// style. The selection then names it, in the same commit
+    /// (`features/ambre-spec-prose-style-management.md section 1.3`).
+    CreateStyleFromSelection {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+        kind: crate::logic::document::sheet::StyleKind,
+    },
+    /// Write one field of a style, or take one back. A built-in name edits
+    /// the style that takes its place (`PROSE-STYLE-053`).
+    EditStyle {
+        style: StyleId,
+        edit: super::StyleEdit,
+    },
+    /// Move what the first block of a selection sets over its style into
+    /// that style. The blocks of the selection then lose it
+    /// (`features/ambre-spec-prose-style-management.md section 1.5`).
+    UpdateStyleToMatch {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+    },
+    /// Write the name of a stored style, and nothing else (`PROSE-STYLE-061`).
+    RenameStyle {
+        style: StyleId,
+        name: ambre_core::Opaque<crate::logic::document::sheet::StyleNames>,
+    },
+    /// Mark a stored style deleted, and write no block (`PROSE-STYLE-065`).
+    DeleteStyle {
+        style: StyleId,
+    },
+    /// The edit view closed: a remote change no longer reads its style
+    /// again. It writes nothing and answers nothing.
+    StopReadingStyle,
+    /// Take the deletion marker off stored entry `style`, as the Undo of the
+    /// notice of a deletion does (`PROSE-STYLE-066`, `PROSE-STYLE-067`).
+    RestoreStyle {
+        style: StyleId,
+    },
+    /// Remove one property that the text or the paragraphs of a selection
+    /// set themselves. The clear of a direct row of the format source sends
+    /// it (`PROSE-STYLE-075`).
+    ClearSourceProperty {
+        anchor: (BlockId, Pos<DocChar>),
+        focus: (BlockId, Pos<DocChar>),
+        property: super::SourceProperty,
+    },
+    /// Read the values a style resolves to, as the edit view shows them. It
+    /// writes nothing; the answer is [`ProseEvent::StyleValues`].
+    ///
+    /// [`ProseEvent::StyleValues`]: super::ProseEvent::StyleValues
+    ReadStyle {
         style: StyleId,
     },
     /// Move every block a selection covers one step in or out, in one
@@ -507,6 +661,14 @@ pub enum ProseCommand {
     /// Stop underlining the word at `range` for this reader, for the session.
     /// It writes nothing (`PROSE-FEAT-108`).
     IgnoreSpelling {
+        block_id: BlockId,
+        range: Span<DocChar>,
+    },
+    /// Add the misspelled word at `range` to the reader's personal
+    /// dictionary. The Logic thread writes it into the reader's settings,
+    /// and the document receives nothing (`PROSE-FEAT-043`,
+    /// `PROSE-FEAT-108`).
+    AddToDictionary {
         block_id: BlockId,
         range: Span<DocChar>,
     },
@@ -624,21 +786,4 @@ pub enum ProseCommand {
     /// batch (`PROSE-IO-027`, `PROSE-IO-051`). Each answers one
     /// [`ProseEvent::Interop`](super::ProseEvent::Interop).
     Interop(ProseInterop),
-}
-
-/// The shared import and export command, over the formats Prose reads and
-/// writes (`INTEROP-001`).
-pub type ProseInterop = ambre_bus::interop::InteropRequest<ProseImport, ExportFormat>;
-
-/// A file to bring into the document, and the format to read it as.
-#[derive(Clone, Debug, PartialEq)]
-pub struct ProseImport {
-    pub format: ImportFormat,
-    pub data: ambre_core::Payload<ambre_client_core::FileBytes>,
-    /// When the user chose the file: the date a reply the file leaves
-    /// undated lands at.
-    pub now: Instant<Authored>,
-    /// The session's zone, which a date the file wrote as a wall time
-    /// alone is read in (`PROSE-IO-084`).
-    pub zone: ambre_prose_form::TimeZone,
 }

@@ -150,10 +150,10 @@ fn a_typed_text_prints_its_length_alone() {
         format!("{:?}", ToileEvent::Clipboard(payload)),
         format!(
             "{:?}",
-            ToileEvent::SlideChanged(SlideChange {
+            ToileEvent::SlideChanged(Box::new(SlideChange {
                 notes: secret.clone(),
                 ..SlideChange::default()
-            })
+            }))
         ),
         format!(
             "{:?}",

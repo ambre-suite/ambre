@@ -23,6 +23,7 @@ impl TrameView {
             perf_pub,
             busy_pub,
             filter_open,
+            list_open,
             theme_ctl,
             clock,
             #[cfg(target_arch = "wasm32")]
@@ -45,6 +46,7 @@ impl TrameView {
             find_result,
             view_cmd,
             cover,
+            followed,
         } = signals;
         let (canvas_width, canvas_height) = (canvas.width, canvas.height);
         let theme = theme_ctl.get();
@@ -68,6 +70,7 @@ impl TrameView {
             last_anchor: None,
             perf_pub,
             filter_open,
+            list_open,
             #[cfg(target_arch = "wasm32")]
             sel_stats,
             #[cfg(target_arch = "wasm32")]
@@ -103,6 +106,8 @@ impl TrameView {
             filter_active,
             #[cfg(target_arch = "wasm32")]
             find_result,
+            #[cfg(target_arch = "wasm32")]
+            followed,
             editor: None,
             next_edit_session: ambre_bus::Token::FIRST,
             pending_commit: None,
@@ -230,10 +235,7 @@ impl TrameView {
             return;
         }
         if self.outbox.flush() == SendOutcome::Disconnected {
-            self.signal_fatal(ambre_commands::tr!(
-                "UI->Logic channel disconnected",
-                "Canal vers le fil logique d\u{e9}connect\u{e9}"
-            ));
+            self.signal_fatal(ambre_commands::tr!("UI->Logic channel disconnected"));
             return;
         }
         if self
@@ -326,7 +328,32 @@ impl TrameView {
                 corner(bounds.bottom_right)
             )
         });
-        crate::ui::panel::PanelSelection { reference, cells }
+        // The sizes the Size group reads, over every rectangle of the
+        // selection (`CHROME-650`).
+        let rects: Vec<_> = self.state.selection.rects().collect();
+        let cols: Vec<_> = rects
+            .iter()
+            .map(|r| (r.top_left.col, r.bottom_right.col))
+            .collect();
+        let rows: Vec<_> = rects
+            .iter()
+            .map(|r| (r.top_left.row, r.bottom_right.row))
+            .collect();
+        crate::ui::panel::PanelSelection {
+            reference,
+            cells,
+            width: crate::ui::panel::size_reading(
+                &self.state.col_widths,
+                &cols,
+                crate::ui::grid::COL_WIDTH,
+            ),
+            height: crate::ui::panel::size_reading(
+                &self.state.row_heights,
+                &rows,
+                crate::ui::grid::ROW_HEIGHT,
+            ),
+            active: self.state.selection.active(),
+        }
     }
 
     /// Where the range bar sits: the centre of the top edge of the selection
@@ -473,8 +500,9 @@ impl TrameView {
         self.edit_dirty = true;
         self.needs_full = true;
         self.text_input.clear();
-        self.text_input
-            .announce(ambre_commands::tr!("A collaborator deleted the cell you were editing. Nothing was written.", "Un collaborateur a supprim\u{e9} la cellule que vous modifiiez. Rien n'a \u{e9}t\u{e9} \u{e9}crit."));
+        self.text_input.announce(ambre_commands::tr!(
+            "A collaborator deleted the cell you were editing. Nothing was written."
+        ));
         self.show_formula_text(self.cell_seed(self.state.active_cell()));
     }
 

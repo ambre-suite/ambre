@@ -422,6 +422,13 @@ pub(crate) enum JobOwner {
     /// The PNG export of a Toile board, answered as its file
     /// (`toile-import-export`).
     ToilePng(Id<Document>),
+    /// A picture of one slide of a Toile board (`toile-presentation`).
+    ToileSlide {
+        document_id: Id<Document>,
+        frame: Id<ambre_core::id::Frame>,
+        size: ambre_toile::message::SlidePictureSize,
+        theme: ambre_toile::message::PageTheme,
+    },
     /// The write of a Toile deck's PDF export, by the ticket this thread
     /// minted, and the report the file answers with (`ARCH-124`).
     DeckPdf {
@@ -435,6 +442,12 @@ pub(crate) enum JobOwner {
     Murmure {
         channel_id: Id<Channel>,
         media_ref: ambre_core::Validated<ambre_bus::ContentHash>,
+    },
+    /// The face of a user's avatar, for the canvas of the page
+    /// (`PROFILE-003`).
+    Face {
+        user_id: Id<ambre_core::id::User>,
+        avatar: Id<ambre_core::id::Avatar>,
     },
 }
 

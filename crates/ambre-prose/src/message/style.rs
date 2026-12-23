@@ -1,0 +1,128 @@
+//! The values of the style commands: one edit of a named style, and why a
+//! style command is refused (`features/ambre-spec-prose-style-management.md`).
+
+use super::MarkKey;
+use super::block::{ListStyle, StyleId};
+use super::mark::MarkValue;
+use super::paragraph::ParagraphStyle;
+
+/// One paragraph field of a style, which a reset takes back to the parent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ParagraphField {
+    Align,
+    IndentFirst,
+    IndentLeft,
+    IndentRight,
+    SpaceBefore,
+    SpaceAfter,
+    LineHeight,
+    KeepTogether,
+    KeepWithNext,
+    LoneLines,
+}
+
+impl ParagraphField {
+    /// Every field, in the order of the edit view.
+    pub const ALL: [Self; 10] = [
+        Self::Align,
+        Self::IndentFirst,
+        Self::IndentLeft,
+        Self::IndentRight,
+        Self::SpaceBefore,
+        Self::SpaceAfter,
+        Self::LineHeight,
+        Self::KeepTogether,
+        Self::KeepWithNext,
+        Self::LoneLines,
+    ];
+}
+
+/// One edit of a named style: each one writes one field, or takes one back
+/// (`PROSE-STYLE-051`, `PROSE-STYLE-052`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum StyleEdit {
+    /// Set each paragraph field the value names, and no other.
+    SetParagraph(ParagraphStyle),
+    /// Take one paragraph field back to the parent.
+    ResetParagraph(ParagraphField),
+    /// Set one character default, in the grammar of its mark. A key whose
+    /// presence is the format carries `None`.
+    SetMark {
+        key: MarkKey,
+        value: Option<MarkValue>,
+    },
+    /// Take one character default back to the parent.
+    ResetMark(MarkKey),
+    /// Base the style on another one of its kind (`PROSE-STYLE-054`).
+    SetParent(StyleId),
+    /// Name the style of the paragraph a split at the end opens, or none
+    /// (`PROSE-STYLE-072`).
+    SetNext(Option<StyleId>),
+    /// Give the paragraphs of the style a list kind, or none
+    /// (`PROSE-STYLE-008`).
+    SetNumbering(Option<ListStyle>),
+}
+
+/// Why a style command wrote nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum StyleRefusal {
+    /// A create or a rename with no name.
+    #[error("a style needs a name")]
+    EmptyName,
+    /// A create or a rename to the name of another live style.
+    #[error("this document already holds a style of that name")]
+    NameTaken,
+    /// The command names a style the document does not hold, or a deleted
+    /// one.
+    #[error("that style is not in the document")]
+    NoSuchStyle,
+    /// A rename, or a deletion with no override, of a built-in style.
+    #[error("a built-in style keeps its name and stays in the document")]
+    BuiltIn,
+    /// A parent that would make the style its own ancestor.
+    #[error("a style cannot be based on itself")]
+    Cycle,
+    /// A parent, or a next style, of the other kind.
+    #[error("that style is of another kind")]
+    OtherKind,
+    /// A character default outside the formatting a style carries.
+    #[error("a style carries formatting alone")]
+    NotAFormat,
+    /// An update to match whose first paragraph sets nothing over its style.
+    #[error("the selection sets nothing over its style")]
+    NothingToMatch,
+}
+
+/// The values of a style the edit view shows: its links, and its fields
+/// folded as the panel reads a selection.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StyleShown {
+    pub style: StyleId,
+    pub kind: crate::logic::document::sheet::StyleKind,
+    /// The style it is based on, as stored.
+    pub parent: Option<StyleId>,
+    /// The style of the paragraph a split at the end opens, as stored.
+    pub next: Option<StyleId>,
+    /// The stored entry the style reads: itself, or the entry that takes
+    /// the place of a built-in. `None` for a built-in no one edited.
+    pub stored: Option<StyleId>,
+    pub marks: super::ActiveMarks,
+    /// For each property, the level that gives it. A row the style sets
+    /// itself names no parent (`PROSE-STYLE-017`).
+    pub sources: Vec<super::SourceRow>,
+}
+
+/// What a local deletion of a style changed, for the notice that offers its
+/// Undo (`PROSE-STYLE-066`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct StyleGone {
+    /// The style as the command named it: a built-in name, or a stored id.
+    pub style: StyleId,
+    /// The stored entry the deletion marked. Undo restores this one.
+    pub stored: StyleId,
+    /// The name the entry holds. `None` for an entry with no name of its
+    /// own, such as the one in the place of a built-in.
+    pub name: Option<ambre_core::Opaque<crate::logic::document::sheet::StyleNames>>,
+    /// The paragraphs that named the style, which now read as its parent.
+    pub restyled: ambre_core::Count<super::count::Paragraphs>,
+}

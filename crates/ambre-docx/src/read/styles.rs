@@ -45,6 +45,10 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .child(Ns::W, "basedOn")
                     .and_then(|b| b.w_attr("val"))
                     .map(str::to_owned),
+                next: style
+                    .child(Ns::W, "next")
+                    .and_then(|n| n.w_attr("val"))
+                    .map(str::to_owned),
                 outline: paragraph
                     .and_then(|p| p.child(Ns::W, "outlineLvl"))
                     .and_then(|o| o.w_attr("val"))
@@ -77,6 +81,7 @@ pub(super) fn read_styles(root: &Element) -> BTreeMap<String, StyleDef> {
                     .map(RunProps::read)
                     .unwrap_or_default(),
                 structural,
+                table: crate::read::table_look::TableLook::read(style),
                 name,
             };
             Some((id, def))
@@ -171,7 +176,10 @@ pub(super) fn read_defaults(root: &Element) -> (RunFormat, ParagraphFormat) {
 /// The paragraph and character styles of the model: each style of a kind it
 /// holds, by `w:styleId`. A style that draws a structure, such as a link, is
 /// left out: the structure carries it.
-pub(super) fn word_styles(styles: &BTreeMap<String, StyleDef>) -> Vec<WordStyle> {
+pub(super) fn word_styles(
+    styles: &BTreeMap<String, StyleDef>,
+    numbering: &BTreeMap<String, [Option<ListLevel>; 9]>,
+) -> Vec<WordStyle> {
     styles
         .iter()
         .filter(|(_, def)| !def.structural)
@@ -182,6 +190,21 @@ pub(super) fn word_styles(styles: &BTreeMap<String, StyleDef>) -> Vec<WordStyle>
                 kind: def.kind?,
                 based_on: def.based_on.clone(),
                 linked: def.linked.clone(),
+                next: def.next.clone(),
+                // The kind of the level the style names, its own numbering
+                // alone. `numId` 0 numbers nothing.
+                numbering: def.numbering.as_ref().and_then(|(id, level)| {
+                    let level = level
+                        .as_deref()
+                        .and_then(|l| l.parse::<usize>().ok())
+                        .unwrap_or(0);
+                    numbering
+                        .get(id.as_deref()?)?
+                        .get(level)
+                        .copied()
+                        .flatten()?
+                        .kind
+                }),
                 paragraph: ParagraphFormat {
                     align: def.paragraph.align.or(def.align),
                     ..def.paragraph

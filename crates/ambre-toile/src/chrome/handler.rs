@@ -23,7 +23,7 @@ use wasm_bindgen::prelude::Closure;
 use super::find::FindPanelState;
 use crate::ui::Tool;
 use crate::ui::interop::{DroppedFile, IMPORT_ACCEPT, accepts};
-use crate::ui::menu_bar::PRESENT;
+use crate::ui::menu_bar::{PRESENT, PRESENT_FROM, PRESENT_VIEW};
 use crate::ui::palette::tool_for_command;
 
 use super::{
@@ -182,7 +182,7 @@ impl CommandHandler for ToileHandler {
             ZOOM_FIT | ZOOM_TO_SELECTION => return KeyRoute::Run(self.on_command(id)),
             // F5 starts the presentation, as the entry of the Ambre menu does,
             // and keeps the browser from reloading the page (`TOILE-UI-437`).
-            PRESENT => return KeyRoute::Run(self.on_command(id)),
+            PRESENT | PRESENT_FROM | PRESENT_VIEW => return KeyRoute::Run(self.on_command(id)),
             FIND => self.find.set(FindPanelState::Open),
             // `ToileView::handle_key` decodes every other chord on the canvas.
             _ => {}
@@ -278,7 +278,6 @@ fn read_file_into(
     if !accepts(&mime) {
         toasts.warning(ambre_commands::trf!(
             "Ambre cannot bring a {} file onto a board",
-            "Ambre ne peut pas placer un fichier {} sur un tableau",
             label(&mime)
         ));
         return;
@@ -291,10 +290,7 @@ fn read_file_into(
                 );
                 dropped.set(Some(DroppedFile { bytes, mime, at }));
             }
-            Err(_) => toasts.warning(ambre_commands::tr!(
-                "Could not read the file",
-                "Impossible de lire le fichier"
-            )),
+            Err(_) => toasts.warning(ambre_commands::tr!("Could not read the file")),
         }
     });
 }

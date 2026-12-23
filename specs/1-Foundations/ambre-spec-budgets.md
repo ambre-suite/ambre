@@ -210,6 +210,7 @@
 | Antialiasing band, share of a tessellated path | < 15 % of its vertices, < 5 % of the batch build | UI | The silhouette band of `ambre-spec-drawing-surface.md section 2` (`CANVAS-061`). It adds vertices to a buffer and a draw call that already exist, so it is charged against the two rows above and against nothing else: no pass, no dispatch, no attachment (`CANVAS-062`) -- **none exists** |
 | Toile board paint, 2 000 visible elements | < 16 ms | UI | The whole frame for a busy board, and the reason the cull is the engine's job (`features/ambre-spec-toile-board-rendering.md`). The CI `instructions` job holds its content walk through `board_paint` in `crates/ambre-toile/benches/instructions.rs`, at most 5 ms of the 16: about 3 million instructions against a ceiling of 4 million (`CANVAS-072`). The tessellation, the upload and the GPU fall outside the count (`CANVAS-005`) On 2026-11-10, read by `python3 scripts/instructions.py` under the `fixed-hash-key` feature and a pinned peer, native release build in a cloud container, the same count in each of three runs: 3 061 069. |
 | Toile pan and zoom, input to paint | < 15 ms | UI | The camera is applied locally, so the gesture never waits on the Logic thread (`features/ambre-spec-toile-viewport.md`) |
+| Toile creation, release to the frame that shows it | the next frame; the input waits 250 ms at most | UI <-> Logic | The draft of the release stays on screen until the frame that holds the element lands, so the shape never leaves the screen (`TOILE-UI-464`). The input that comes before that frame waits, and replays on it (`TOILE-UI-465`). The ceiling bounds that wait: past it, the input goes to a board that does not hold the shape. Measured on 2026-12-22 in the browser tier, debug build, headless Chrome in a cloud container, by a readback of the canvas at each animation frame: the shape showed on the first frame after the release on a small board, and on the second on a fresh board or at 400 elements |
 | Toile presence overlay, 20 cursors and their trails | < 1 ms | UI | Instanced quads and small ring buffers (`features/ambre-spec-toile-presence.md`) |
 | Prose display list, 3 visible pages | < 4 ms | UI | Walking the placed blocks and assembling already shaped runs, with the highlights costing what is visible (`features/ambre-spec-prose-page-rendering.md`) |
 | Prose page paint, 3 visible pages | < 14 ms | UI | The display list above, the vertex batch and upload (< 4 ms) and the submit (< 6 ms). A full page repaint is the busy case, as the board paint is for Toile |
@@ -565,6 +566,53 @@
   commit adds 124 533: the Word layout of Prose, the colour picker of the text and the marker
   menus of the lists. No cut was tried first. The row is the Main ceiling has room for the Word
   layout of Prose (`ambre-roadmap-journal.md`, shipped under MVP).
+* **The ceiling of Sync is 1 575 000 by a ruling of the owner of 2026-12-22.** It makes room for
+  two MVP features of the network worker: the avatars, and the push notifications of about
+  8 000 bytes. Sync is the one worker that runs browser promises, so the picture encoder of the
+  avatars lives there too. The Logic thread parks between its passes, and the UI thread draws on
+  no canvas but its surface (`UI-THREAD-058`).
+
+  Each figure is `cargo build --profile
+  wasm-release -p ambre-sync`, then `wasm-bindgen` 0.2.122 with `--target no-modules`, on the
+  session container. That build reads the bytes of `just size`. The row is Sync's ceiling has
+  room for the avatars and the push notifications (`ambre-roadmap-journal.md`, shipped under
+  MVP).
+
+| Build | Sync raw | Change | Verdict |
+|---|---|---|---|
+| `origin/main` at `fb91774` | 1 542 519 | -- | before the avatars |
+| the avatars, by `just size` | 1 559 776 | +17 257 | the encoder 4 152, the set 5 497, the fetch 3 248, the removal 471 |
+| cut: the put and the read share the helpers of a sealed object, the confirmation reads no body, and one task serves the three requests | 1 558 445 | -1 331 | kept |
+| the encoder in the Logic thread | -- | -- | refused: the thread parks between its passes and runs no promise |
+| `wasm-opt` | -- | -- | refused before, see below: the brotli download grows |
+
+* **The ceiling of Main is 12 750 000 by a ruling of the owner of 2026-12-23.** The MVP batch of
+  22 December took Main over 11 960 000, then over the 12 450 000 of the ruling of 2026-12-22. It
+  holds the drop caps, the ruler, the spelling and the formatting marks of Prose, the table
+  configuration and the style management. It also holds the catalogue of words, the avatars, the
+  push notifications, the data tools of Trame and the presentation of Toile.
+
+  No cut was tried first. A lazy
+  module stays rejected, as the alternatives of this section state. The first download stays
+  under its budget of 4 000 000 brotli bytes, with 54 000 bytes to spare. The row Main back under
+  its first ceiling owes the return to 11 960 000, and a first download well under its budget
+  (`ambre-roadmap.md`).
+
+  Each figure is `just size` on the session container, over the integration branch. With the
+  lanes of the batch merged, Main reads 12 628 006 raw bytes on 2026-12-22. The end of the
+  presentation of Toile takes it to 12 703 253 on 2026-12-23, 46 747 under this ceiling.
+
+| Build | Main raw | Change | First download brotli |
+|---|---|---|---|
+| after the first data tools of Trame | 11 951 833 | -- | -- |
+| the Prose lanes and the catalogue of words | 12 048 375 | +96 542 | -- |
+| the avatars and the push notifications | 12 090 650 | +42 275 | -- |
+| the table configuration of Prose | 12 225 543 | +134 893 | -- |
+| the style management of Prose | 12 382 806 | +157 263 | 3 872 161 |
+| the data tools panel of Trame, the presentation of Toile and the call keys | 12 589 302 | +206 496 | 3 920 173 |
+| the style of a list item | 12 589 705 | +403 | 3 920 792 |
+| the end of the data tools of Trame | 12 628 006 | +38 301 | 3 927 484 |
+| the end of the presentation of Toile | 12 703 253 | +75 247 | 3 946 001 |
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
@@ -1471,7 +1519,9 @@
 | Local store, per client | < 500 MB, to measure | Inside the browser quota. Held by eviction (`RESID-002`) |
 | Murmure segment, at its close | 5000 messages or 2 MB of snapshot, whichever comes first | Bounds the first display of a channel and every final snapshot. Measured with chat-length bodies: 5000 messages make a snapshot of 879 KB, 581 KB shallow, so the message count binds first |
 | Murmure members before an `@channel` asks for confirmation | 10 | Past it, one `@channel` notifies enough people to warrant a second thought. A first estimate, to measure against use (`MURMURE-231`) |
-| Murmure members past which a channel defaults to the mentions level | 30 | A busy room would otherwise wake every member for every line. A first estimate (`MURMURE-267`) |
+| Murmure members past which a channel defaults to the mentions level | 30 | A busy room would otherwise wake every member for every line. `MENTIONS_DEFAULT_MEMBERS` in `ambre_core::push`. A first estimate (`PUSH-001`) |
+| Push subscriptions of one account | 16 | `SUBSCRIPTIONS_PER_ACCOUNT` in `ambre_server::db::push`: one per browser of the user. A new one past it replaces the oldest, so a lost device ages out. A first estimate (`PUSH-004`) |
+| Pushes the relay holds before it sends them | 1 024 | `QUEUE_CAPACITY` in `ambre_server::push::send`. A message past it wakes no device, and the store of the message never waits for room. A first estimate (`PUSH-016`) |
 | Murmure members of a direct message, its creator included | 50 | Each member costs the relay one lookup and one signature check, so the cap bounds one request. `DIRECT_MESSAGE_MAX_MEMBERS` in `ambre_protocol::membership` (`SYNC-180`, `SRV-240`) |
 | Erasures of thread names in one request to the relay | 256 | Each costs the relay one signature check and one row in one transaction, so the cap bounds one request. A removal past it posts in several, a few requests of the rate budget instead of one per name. `ERASURES_MAX_PER_REQUEST` in `ambre_protocol::thread_erasure` (`SRV-424`, `SYNC-367`) |
 | Erasures of thread names one channel keeps | 4 096 | Every census of every member reads them all, so the cap bounds that answer and the table. A delta names one thread at most (`MURMURE-894`), so a writer reaches it only over thousands of deltas, each under the rate of the relay. `ERASURES_MAX_PER_CHANNEL` in `ambre_protocol::thread_erasure` (`SRV-433`) |

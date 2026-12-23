@@ -109,11 +109,7 @@ impl TrameState {
                 );
                 let at = CellPos::new(row, col);
                 let typed = self.typed_source(CellText::<SourceForm>::new(text));
-                if typed.kind == TypedKind::Date {
-                    self.format_typed_date(at);
-                }
-                self.write_cell(at, &typed.text);
-                self.finish_cell_writes()
+                self.write_typed(at, &typed)
             }
             TrameCommand::BeginCellEdit { session, row, col } => {
                 self.begin_cell_edit(session, CellPos::new(row, col))
@@ -149,6 +145,7 @@ impl TrameState {
                 self.finish_cell_writes()
             }
             TrameCommand::SetCellStyle { patch } => self.set_cell_style(patch),
+            TrameCommand::SetCellLink { link } => self.set_cell_link(link),
             TrameCommand::ScrollViewport {
                 version,
                 row_start,
@@ -206,6 +203,9 @@ impl TrameState {
                     self.sheet_list_sent = true;
                     display.push(self.sheet_list_event());
                 }
+                // A sort, a move, a sheet switch or a peer's change moves
+                // the threads with the window it refreshes (`TRAME-UI-223`).
+                display.extend(self.sheet_comments_if_moved());
                 TrameOutcome::display_only(display)
             }
             TrameCommand::InsertRow { at } => self.insert_axis(at),
@@ -240,6 +240,7 @@ impl TrameState {
             TrameCommand::MergeSelectionLines { lines } => {
                 self.merge_lines(self.live_selection_rect(), lines)
             }
+            TrameCommand::SizeSelection { size } => self.size_selection(size),
             TrameCommand::UnmergeActive => self.unmerge_selection(),
             // Single-column shared sort over the tracked selection
             // (`trame-sort`). Reference column = the range's first column
@@ -272,9 +273,21 @@ impl TrameState {
             TrameCommand::SetDocumentLocale { locale } => self.set_document_locale(&locale),
             TrameCommand::SetPageSetup { sheet_id, patch } => self.set_page_setup(sheet_id, patch),
             TrameCommand::Freeze(intent) => self.freeze(intent),
+            TrameCommand::AddComment { text, now } => self.add_comment(&text, now),
+            TrameCommand::ReplyComment { thread, text, now } => {
+                self.reply_comment(&thread, &text, now)
+            }
+            TrameCommand::SetCommentState { thread, state } => {
+                self.set_comment_state(&thread, state)
+            }
+            TrameCommand::DeleteComment { thread } => self.delete_comment(&thread),
             TrameCommand::SetReaderLocale { reader } => self.set_reader_locale(reader),
             TrameCommand::MoveSheet { sheet_id, to_index } => self.move_sheet(&sheet_id, to_index),
             TrameCommand::DeleteSheet { sheet_id } => self.delete_sheet(&sheet_id),
+            TrameCommand::SetSheetVisibility {
+                sheet_id,
+                visibility,
+            } => self.set_sheet_visibility(&sheet_id, visibility),
             TrameCommand::SortRange {
                 sheet_id,
                 rect,
@@ -382,15 +395,58 @@ impl TrameState {
             // validation -> Phase 2/3, protection -> Post-MVP). Until then each
             // is an explicit no-op: no CRDT delta, no display event, so an early
             // UI build can issue them harmlessly.
-            TrameCommand::SaveFilterView { .. }
-            | TrameCommand::ActivateFilterView { .. }
-            | TrameCommand::AddCondFormat { .. }
-            | TrameCommand::UpdateCondFormat { .. }
-            | TrameCommand::RemoveCondFormat { .. }
-            | TrameCommand::AddValidation { .. }
-            | TrameCommand::RemoveValidation { .. }
-            | TrameCommand::SetProtection { .. }
-            | TrameCommand::RemoveProtection { .. } => TrameOutcome::display_only(vec![]),
+            TrameCommand::AddValidation {
+                sheet_id,
+                range,
+                kind,
+                on_invalid,
+                message,
+            } => self.add_validation(&sheet_id, range, kind, on_invalid, message),
+            TrameCommand::WriteValidation { form } => self.write_validation(form),
+            TrameCommand::RemoveValidation { sheet_id, range } => {
+                self.remove_validation(&sheet_id, range)
+            }
+            TrameCommand::AddCondFormat {
+                sheet_id,
+                range,
+                rule,
+                style,
+                priority,
+            } => self.add_cond_format(&sheet_id, range, &rule, style, priority),
+            TrameCommand::UpdateCondFormat {
+                sheet_id,
+                id,
+                range,
+                rule,
+                style,
+                priority,
+            } => self.update_cond_format(&sheet_id, &id, range, &rule, style, priority),
+            TrameCommand::RemoveCondFormat { sheet_id, id } => {
+                self.remove_cond_format(&sheet_id, &id)
+            }
+            TrameCommand::SaveFilterView {
+                name,
+                sheet_id,
+                criterion,
+            } => self.save_filter_view(name, &sheet_id, criterion),
+            TrameCommand::ActivateFilterView { view_id } => self.activate_filter_view(&view_id),
+            TrameCommand::OpenTemporaryView {
+                sheet_id,
+                criterion,
+            } => self.open_temporary_view(&sheet_id, criterion),
+            TrameCommand::LeaveFilterView { sheet_id } => self.leave_filter_view(&sheet_id),
+            TrameCommand::RenameFilterView { view_id, name } => {
+                self.rename_filter_view(&view_id, name)
+            }
+            TrameCommand::DeleteFilterView { view_id } => self.delete_filter_view(&view_id),
+            TrameCommand::RequestDataRules { scope } => self.data_rules(scope),
+            TrameCommand::RequestCellList => self.cell_list(),
+            TrameCommand::RequestFilterViews { sheet_id } => {
+                TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
+            }
+            TrameCommand::SetProtection { .. } | TrameCommand::RemoveProtection { .. } => {
+                TrameOutcome::display_only(vec![])
+            }
         }
     }
 
@@ -471,7 +527,7 @@ impl TrameState {
         written: &super::remote::Imported,
         order: &[Id<Sheet>],
     ) -> TrameOutcome {
-        self.leave_a_deleted_sheet(order);
+        self.leave_an_unshown_sheet(order);
         let carries = self.history_carries(written);
         tracing::debug!("[Logic] {step:?} applied, carried: {carries}");
         let mut outcome = if carries {
@@ -480,6 +536,8 @@ impl TrameState {
                 super::remote::Readers::Always,
                 crate::logic::formula::engine::Removal::Park,
             );
+            // The step may move a value the active view tests (`TRAME-FEAT-088`).
+            self.overlay_filter_view();
             display.push(TrameEvent::DataReset);
             TrameOutcome {
                 display,
@@ -489,6 +547,14 @@ impl TrameState {
         } else {
             self.after_structural(None)
         };
+        // An undone rule or view reaches the panel (`TRAME-FEAT-093`,
+        // `TRAME-FEAT-099`).
+        if written.rules_of(&self.active_sheet) {
+            outcome.display.push(self.data_rules_event());
+        }
+        if written.views_of(&self.active_sheet) {
+            outcome.display.extend(self.filter_views_moved());
+        }
         outcome.display.push(self.sheet_list_event());
         outcome.display.push(self.style_state_event());
         outcome.display.push(self.undo_state_event());
@@ -573,6 +639,10 @@ impl TrameState {
         let lines = self.sheet_lines();
         // The forms this reader sees, read once for the window.
         let forms = self.shown_forms();
+        // The link map, reached once for the window (`trame-cell-links`).
+        let links = self.links_map(&self.active_sheet);
+        // The conditional formats that meet the window, each parsed once.
+        let conditions = self.cond_tests(window);
 
         for at in window.cells() {
             let CellPos { row, col } = at;
@@ -595,6 +665,12 @@ impl TrameState {
                 // (`trame-number-formats`): a `General` cell is verbatim.
                 self.format_display(at, self.cell_text(at), &style, &forms)
             };
+            // A matching rule overrides the stored style at display time
+            // alone (`TRAME-FEAT-018`, `TRAME-FEAT-028`).
+            let condition = (!is_covered)
+                .then(|| conditions.style_at(at, &text))
+                .flatten();
+            let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
             cells.push(DisplayCell {
                 row,
                 col,
@@ -612,7 +688,7 @@ impl TrameState {
                     ))
                     .into_string()
                 },
-                bold: Weight::from_bool(self.bold.contains(&at)),
+                bold: Weight::from_bool(bold),
                 italic: Slant::from_bool(self.italic.contains(&at)),
                 underline: style.underline,
                 strikethrough: style.strikethrough,
@@ -620,14 +696,19 @@ impl TrameState {
                 numeric: CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at)),
                 v_align: style.v_align,
                 wrap: style.wrap,
-                fg: style.fg,
-                bg: style.bg,
+                fg: condition.and_then(|c| c.fg).or(style.fg),
+                bg: condition.and_then(|c| c.bg).or(style.bg),
                 font: style.font.clone(),
                 size: style.size,
                 borders: style.borders,
                 is_merged: Merge::from_bool(merge_span.is_some() || is_covered),
                 merge_span,
                 is_filtered: RowFilter::from_bool(self.hidden_rows.contains(&row)),
+                link: if is_covered {
+                    None
+                } else {
+                    Self::link_in(&links, &self.index, at)
+                },
             });
         }
         cells

@@ -222,6 +222,29 @@ impl PeerCursors {
     }
 }
 
+impl PeerCursors {
+    /// Paint the laser of each peer alone, with a dot on its newest point.
+    /// The show draws no cursor and no ghost, yet a follower sees the
+    /// presenter's laser (`TOILE-UI-485`).
+    pub fn paint_lasers<S: DrawSurface>(
+        &self,
+        surface: &mut S,
+        cam: &ViewportTransform,
+        now: Instant<PageLoad>,
+    ) {
+        let w2s = cam.world_to_screen();
+        for (user_id, state) in &self.peers {
+            paint_laser(surface, &state.laser_trail, &peer_color(user_id), &w2s, now);
+            if let Some((at, sampled)) = state.laser_trail.back()
+                && laser_alpha(*sampled, now)
+                    > ambre_core::Bounded::<ambre_core::Opacity>::TRANSPARENT
+            {
+                super::stage::paint_laser_dot(surface, w2s * *at);
+            }
+        }
+    }
+}
+
 /// One peer as its overlay paints it: who it is, what it shares, and the
 /// colour it paints in.
 struct Peer<'p> {

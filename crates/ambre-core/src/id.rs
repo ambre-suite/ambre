@@ -351,6 +351,14 @@ impl UuidEntity for Channel {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ChannelId");
 }
 
+/// The push subscription of one device, as the relay stores it
+/// (`PUSH-003`).
+pub enum PushSubscription {}
+impl sealed::Sealed for PushSubscription {}
+impl UuidEntity for PushSubscription {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("PushSubscriptionId");
+}
+
 /// A Murmure space. A space is a document, so its identifier is the identifier
 /// of that document (the Murmure spaces spec).
 pub enum Space {}
@@ -446,6 +454,15 @@ impl UuidEntity for Snapshot {
     const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("SnapshotId");
 }
 
+/// One picture a user set as their avatar. The relay mints a fresh id with
+/// each upload link. A client caches a picture by its id, so no cache serves
+/// an old picture (`ambre-spec-profile.md section 3`).
+pub enum Avatar {}
+impl sealed::Sealed for Avatar {}
+impl UuidEntity for Avatar {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("AvatarId");
+}
+
 /// An organization, minted by the relay when one is created.
 pub enum Org {}
 impl sealed::Sealed for Org {}
@@ -498,8 +515,8 @@ impl Entity for Frame {
     type Repr = String;
 }
 
-/// A Toile comment thread. Minted as an element is, and a distinct kind: a
-/// thread is its own entry, never a node of the board.
+/// A comment thread of Toile or Trame, minted as an element is. A distinct
+/// kind: a thread is its own entry, never a board node or a sheet cell.
 pub enum Thread {}
 impl sealed::Sealed for Thread {}
 impl Entity for Thread {

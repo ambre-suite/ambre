@@ -19,13 +19,14 @@ use crate::ui::state::ProseUiState;
 /// One key or stop of the ruler.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum RulerHandle {
-    /// Where the first line starts, from the left indent.
+    /// Where the first line starts, from the left indent: right of it, or
+    /// left of it for a first line that hangs (`PROSE-UI-414`).
     IndentFirst,
     /// The block under the hanging key: the whole paragraph, the first line
     /// with it.
     IndentLeft,
     /// Where the lines after the first start, the first line left where it
-    /// is (`PROSE-UI-384`).
+    /// is, on either side of them (`PROSE-UI-384`).
     Hanging,
     /// Where every line of the paragraph ends.
     IndentRight,
@@ -33,6 +34,41 @@ pub enum RulerHandle {
     Stop(TabStop),
     /// A press on the scale, away from every key: a new stop.
     NewStop,
+    /// The edge of a margin, where the shade meets the paper: the four
+    /// margins of the page (`PROSE-UI-460`).
+    MarginLeft,
+    MarginRight,
+    MarginTop,
+    MarginBottom,
+}
+
+/// The direction a band of the ruler measures.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RulerAxis {
+    /// The band above the page, across its width.
+    Across,
+    /// The band at the left of the page, down its height.
+    Down,
+}
+
+impl RulerHandle {
+    /// Whether the handle is the edge of a margin.
+    #[must_use]
+    pub fn is_margin(self) -> bool {
+        matches!(
+            self,
+            Self::MarginLeft | Self::MarginRight | Self::MarginTop | Self::MarginBottom
+        )
+    }
+
+    /// The band the handle lies on, and so the axis its position reads on.
+    #[must_use]
+    pub fn axis(self) -> RulerAxis {
+        match self {
+            Self::MarginTop | Self::MarginBottom => RulerAxis::Down,
+            _ => RulerAxis::Across,
+        }
+    }
 }
 
 ambre_core::define_flag! {
@@ -43,6 +79,16 @@ ambre_core::define_flag! {
         /// The handles show the caret block's indents.
         Visible,
     }
+}
+
+/// Whether the canvas shows pages, or one flow with no page break. A flow
+/// shows no vertical ruler, and its margin edges take no press
+/// (`PROSE-UI-459`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RulerSheets {
+    #[default]
+    Pages,
+    Flow,
 }
 
 /// Whether a dragged stop is still over the ruler, or pulled off it, which
@@ -109,10 +155,26 @@ pub struct RulerState {
     pub indent_right: PrintLength<Pt>,
     /// The caret block's stops, by position (`PROSE-UI-378`).
     pub tab_stops: Vec<TabStop>,
+    /// Pages, or a flow, which shows no vertical ruler (`PROSE-UI-459`).
+    pub sheets: RulerSheets,
+    /// How tall the canvas is: the vertical band spans it (`PROSE-UI-457`).
+    pub canvas_height: Px<View>,
+    /// Where the sheet in view starts on the canvas, and how tall it is
+    /// (`PROSE-UI-458`).
+    pub sheet_top: Px<View>,
+    pub sheet_height: Px<View>,
+    /// Where the text body of that sheet starts, and how tall it is: the top
+    /// and bottom margins lie around it.
+    pub body_top: Px<View>,
+    pub body_height: Px<View>,
 }
 
 /// The narrowest text a drag may leave between the two side indents.
 const MIN_TEXT: PrintLength<Pt> = PrintLength::<Pt>::new(36.0);
+
+/// The narrowest text column, and the shortest text body, a margin drag may
+/// leave (`PROSE-UI-462`).
+const MIN_BODY: PrintLength<Pt> = PrintLength::<Pt>::new(72.0);
 
 /// The points in one unit of a measure system: a centimetre, or an inch.
 #[must_use]
@@ -141,12 +203,9 @@ pub fn length_text(length: PrintLength<Pt>, measure: MeasureSystem) -> String {
     let trimmed = hundredths.trim_end_matches('0').trim_end_matches('.');
     let unit = match measure {
         MeasureSystem::Metric => "cm",
-        MeasureSystem::UsCustomary => ambre_commands::tr!("in", "po"),
+        MeasureSystem::UsCustomary => ambre_commands::tr!("in"),
     };
-    format!(
-        "{} {unit}",
-        trimmed.replace('.', ambre_commands::tr!(".", ","))
-    )
+    format!("{} {unit}", trimmed.replace('.', ambre_commands::tr!(".")))
 }
 
 /// The alignment a press on the selector picks next: left, centred, right,
@@ -172,9 +231,9 @@ impl RulerState {
         PrintLength::<Pt>::new(length / self.point_width)
     }
 
-    /// Where a handle sits on the canvas.
+    /// Where a handle sits on the canvas, along the axis of its band.
     #[must_use]
-    pub fn handle_x(&self, handle: RulerHandle) -> Px<View> {
+    pub fn handle_at(&self, handle: RulerHandle) -> Px<View> {
         match handle {
             RulerHandle::IndentFirst => {
                 self.page_left + self.on_canvas(self.indent_left + self.indent_first)
@@ -186,6 +245,95 @@ impl RulerState {
                 self.page_left + self.content_width - self.on_canvas(self.indent_right)
             }
             RulerHandle::Stop(stop) => self.page_left + self.on_canvas(stop.position),
+            RulerHandle::MarginLeft => self.page_left,
+            RulerHandle::MarginRight => self.page_left + self.content_width,
+            RulerHandle::MarginTop => self.body_top,
+            RulerHandle::MarginBottom => self.body_top + self.body_height,
+        }
+    }
+
+    /// The margin of the sheet a margin edge stands for, in points, as the
+    /// layout draws it.
+    fn margin(&self, handle: RulerHandle) -> PrintLength<Pt> {
+        let width = match handle {
+            RulerHandle::MarginLeft => self.page_left - self.sheet_left,
+            RulerHandle::MarginRight => {
+                self.sheet_left + self.sheet_width - self.page_left - self.content_width
+            }
+            RulerHandle::MarginTop => self.body_top - self.sheet_top,
+            RulerHandle::MarginBottom => {
+                self.sheet_top + self.sheet_height - self.body_top - self.body_height
+            }
+            _ => Px::<View>::ZERO,
+        };
+        self.in_points(width)
+    }
+
+    /// The margin an edge dropped at `at` stands for: the nearest quarter
+    /// unit from the edge of the sheet (`PROSE-UI-463`). It stays on the
+    /// sheet, and leaves a text column of [`MIN_BODY`] at least
+    /// (`PROSE-UI-462`).
+    fn margin_at(&self, handle: RulerHandle, at: Px<View>) -> PrintLength<Pt> {
+        let (from_edge, across, other) = match handle {
+            RulerHandle::MarginLeft => (
+                at - self.sheet_left,
+                self.sheet_width,
+                RulerHandle::MarginRight,
+            ),
+            RulerHandle::MarginRight => (
+                self.sheet_left + self.sheet_width - at,
+                self.sheet_width,
+                RulerHandle::MarginLeft,
+            ),
+            RulerHandle::MarginTop => (
+                at - self.sheet_top,
+                self.sheet_height,
+                RulerHandle::MarginBottom,
+            ),
+            _ => (
+                self.sheet_top + self.sheet_height - at,
+                self.sheet_height,
+                RulerHandle::MarginTop,
+            ),
+        };
+        let raw = snapped(self.in_points(from_edge), self.measure);
+        let ceiling = self.in_points(across) - self.margin(other) - MIN_BODY;
+        // A pointer that is not a number, or a point of no width, leaves the
+        // margin where it is.
+        if !raw.is_finite() || !ceiling.is_finite() {
+            return self.margin(handle);
+        }
+        raw.min(ceiling).max(PrintLength::<Pt>::ZERO)
+    }
+
+    /// What the band above the page draws: the fields of the vertical ruler
+    /// left out, so a scroll down the column redraws nothing of it.
+    #[must_use]
+    pub fn across(&self) -> Self {
+        Self {
+            canvas_height: Px::<View>::ZERO,
+            sheet_top: Px::<View>::ZERO,
+            sheet_height: Px::<View>::ZERO,
+            body_top: Px::<View>::ZERO,
+            body_height: Px::<View>::ZERO,
+            ..self.clone()
+        }
+    }
+
+    /// What the vertical band draws, its sheet moved to the top of the
+    /// band. A scroll then moves the band by [`Self::sheet_top`] alone, and
+    /// redraws no mark (`PROSE-UI-458`).
+    #[must_use]
+    pub fn down(&self) -> Self {
+        Self {
+            sheets: self.sheets,
+            canvas_height: self.canvas_height,
+            sheet_height: self.sheet_height,
+            body_top: self.body_top - self.sheet_top,
+            body_height: self.body_height,
+            point_width: self.point_width,
+            measure: self.measure,
+            ..Self::default()
         }
     }
 
@@ -194,12 +342,26 @@ impl RulerState {
     /// (`PROSE-UI-376`).
     #[must_use]
     pub fn ticks(&self) -> Vec<Tick> {
+        self.marks(self.page_left, self.sheet_left, self.sheet_width)
+    }
+
+    /// The marks of the vertical scale down the sheet in view: zero on the
+    /// top margin, the figures counting outward (`PROSE-UI-457`). Each mark's
+    /// `x` is its place down the canvas.
+    #[must_use]
+    pub fn ticks_down(&self) -> Vec<Tick> {
+        self.marks(self.body_top, self.sheet_top, self.sheet_height)
+    }
+
+    /// The marks of a scale whose zero is at `zero`, across a sheet that
+    /// starts at `start` and runs `length`.
+    fn marks(&self, zero: Px<View>, start: Px<View>, length: Px<View>) -> Vec<Tick> {
         let half = self.on_canvas(unit_points(self.measure) * 0.5);
         if half <= Px::<View>::ZERO || !half.get().is_finite() {
             return Vec::new();
         }
-        let from = ((self.sheet_left - self.page_left) / half).ceil();
-        let to = ((self.sheet_left + self.sheet_width - self.page_left) / half).floor();
+        let from = ((start - zero) / half).ceil();
+        let to = ((start + length - zero) / half).floor();
         if !from.is_finite() || !to.is_finite() || to - from > 400.0 {
             return Vec::new();
         }
@@ -217,7 +379,7 @@ impl RulerState {
                 ambre_core::Count::<RulerUnits>::new(units)
             });
             ticks.push(Tick {
-                x: self.page_left + half * step,
+                x: zero + half * step,
                 figure,
             });
             step += 1.0;
@@ -235,11 +397,14 @@ impl RulerState {
     /// The value a handle dropped at `x` stands for, to the nearest quarter
     /// unit (`PROSE-UI-381`). An indent stays inside the content column and
     /// short of the other side. No drag so leaves a paragraph without room
-    /// for its text (`PROSE-UI-228`, `PROSE-UI-229`). The hanging key
-    /// never passes the first line (`PROSE-UI-384`), and a stop stays on the
-    /// column.
+    /// for its text (`PROSE-UI-228`, `PROSE-UI-229`). The first line may
+    /// hang left of the rest, down to the left margin (`PROSE-UI-414`). The
+    /// left block stops where a hanging first line meets it (`PROSE-UI-415`). A stop stays on the column.
     #[must_use]
     pub fn points_at(&self, handle: RulerHandle, x: Px<View>) -> PrintLength<Pt> {
+        if handle.is_margin() {
+            return self.margin_at(handle, x);
+        }
         let held = match handle {
             RulerHandle::IndentFirst => self.indent_first,
             RulerHandle::IndentLeft | RulerHandle::Hanging | RulerHandle::NewStop => {
@@ -247,6 +412,7 @@ impl RulerState {
             }
             RulerHandle::IndentRight => self.indent_right,
             RulerHandle::Stop(stop) => stop.position,
+            _ => PrintLength::<Pt>::ZERO,
         };
         let column = self.in_points(self.content_width);
         // The scale counts from the left margin, so a value snaps there,
@@ -267,16 +433,21 @@ impl RulerState {
             |other: PrintLength<Pt>| (column - other - MIN_TEXT).max(PrintLength::<Pt>::ZERO);
         let ceiling = match handle {
             RulerHandle::IndentFirst => room(self.indent_left + self.indent_right),
-            RulerHandle::IndentLeft => room(self.indent_right),
-            // The hanging key stops at the first line: a hanging indent is
-            // laid out as none (`PROSE-FEAT-310`).
-            RulerHandle::Hanging => {
-                room(self.indent_right).min(self.indent_left + self.indent_first)
-            }
+            RulerHandle::IndentLeft | RulerHandle::Hanging => room(self.indent_right),
             RulerHandle::IndentRight => room(self.indent_left),
-            RulerHandle::Stop(_) | RulerHandle::NewStop => column,
+            _ => column,
         };
-        raw.clamp(PrintLength::<Pt>::ZERO, ceiling)
+        let floor = match handle {
+            // A first line hangs as far as the left margin, and no further.
+            RulerHandle::IndentFirst => -self.indent_left,
+            // The block carries a hanging first line, which stops on the
+            // margin first.
+            RulerHandle::IndentLeft => (-self.indent_first).max(PrintLength::<Pt>::ZERO),
+            _ => PrintLength::<Pt>::ZERO,
+        };
+        // A paragraph laid out past the column leaves a floor over the
+        // ceiling: the ceiling wins, as it did before a first line could hang.
+        raw.max(floor).min(ceiling)
     }
 }
 
@@ -361,7 +532,31 @@ impl ProseUiState {
             indent_left: PrintLength::<Pt>::ZERO,
             indent_right: PrintLength::<Pt>::ZERO,
             tab_stops: Vec::new(),
+            sheets: if layout.flow.is_some() {
+                RulerSheets::Flow
+            } else {
+                RulerSheets::Pages
+            },
+            canvas_height: self.viewport.height,
+            sheet_top: Px::<View>::ZERO,
+            sheet_height: layout.page_height.zoomed(zoom),
+            body_top: layout.margin_top.zoomed(zoom),
+            body_height: layout.content_height.zoomed(zoom),
         };
+        // The vertical ruler measures the sheet that fills most of the
+        // canvas, and follows it down the column (`PROSE-UI-458`). A flow
+        // shows none, so its scroll changes nothing here (`PROSE-UI-459`).
+        let page = (ruler.sheets == RulerSheets::Pages)
+            .then(|| self.column.page_in_view(&self.viewport))
+            .flatten();
+        if let Some(page) = page {
+            let top = self
+                .column
+                .doc_to_screen(&self.viewport, page, Px::<Doc>::ZERO, Px::<Doc>::ZERO)
+                .y;
+            ruler.sheet_top = top;
+            ruler.body_top = top + layout.margin_top.zoomed(zoom);
+        }
         let style = self
             .cursor
             .as_ref()
@@ -371,8 +566,9 @@ impl ProseUiState {
             .and_then(|run| run.data().style().cloned());
         if let Some(style) = style {
             ruler.visible = RulerHandles::Visible;
-            // A hanging indent is laid out as none (`PROSE-FEAT-310`).
-            ruler.indent_first = style.indent_first.max(Px::<Doc>::ZERO).to_pt();
+            // A first line left of the rest shows left of the block, as the
+            // page lays it out (`PROSE-UI-413`, `PROSE-FEAT-310`).
+            ruler.indent_first = style.indent_first.to_pt();
             ruler.indent_left = style.indent_left.to_pt();
             ruler.indent_right = style.indent_right.to_pt();
             ruler.tab_stops = style.tab_stops;
@@ -387,6 +583,9 @@ impl ProseUiState {
     /// release that moved nothing writes nothing (`PROSE-UI-063`).
     #[must_use]
     pub fn ruler_release(&self, release: RulerRelease) -> Option<ProseCommand> {
+        if release.handle.is_margin() {
+            return self.margin_release(release);
+        }
         let ruler = self.ruler();
         if ruler.visible == RulerHandles::Hidden || !release.points.is_finite() {
             return None;
@@ -401,11 +600,11 @@ impl ProseUiState {
             RulerHandle::IndentLeft if points != ruler.indent_left => {
                 style.indent_left = Some(points);
             }
-            // The first line keeps its place on the page (`PROSE-UI-384`).
+            // The first line keeps its place on the page, and hangs once the
+            // rest passes it (`PROSE-UI-384`).
             RulerHandle::Hanging if points != ruler.indent_left => {
                 style.indent_left = Some(points);
-                let first = ruler.indent_left + ruler.indent_first - points;
-                style.indent_first = Some(first.max(PrintLength::<Pt>::ZERO));
+                style.indent_first = Some(ruler.indent_left + ruler.indent_first - points);
             }
             RulerHandle::IndentRight if points != ruler.indent_right => {
                 style.indent_right = Some(points);
@@ -438,6 +637,33 @@ impl ProseUiState {
             _ => return None,
         }
         Some(ProseCommand::SetParagraphStyle { block_id, style })
+    }
+}
+
+impl ProseUiState {
+    /// The one page format a released margin edge stands for. It is the
+    /// format the page is laid out on, that margin alone changed. The margin
+    /// field of the context panel sends the same command (`PROSE-UI-460`). A release on
+    /// the snapped value the margin started from writes nothing, and a flow
+    /// takes no margin drag (`PROSE-UI-459`, `PROSE-UI-463`).
+    fn margin_release(&self, release: RulerRelease) -> Option<ProseCommand> {
+        let ruler = self.ruler();
+        if ruler.sheets == RulerSheets::Flow || !release.points.is_finite() {
+            return None;
+        }
+        let mut format = self.shaped.layout.format;
+        let margin = match release.handle {
+            RulerHandle::MarginLeft => &mut format.margin_left,
+            RulerHandle::MarginRight => &mut format.margin_right,
+            RulerHandle::MarginTop => &mut format.margin_top,
+            RulerHandle::MarginBottom => &mut format.margin_bottom,
+            _ => return None,
+        };
+        if snapped(margin.in_unit::<Pt>(), ruler.measure) == release.points {
+            return None;
+        }
+        *margin = release.points.in_unit::<Mm>();
+        Some(ProseCommand::SetPageFormat { format })
     }
 }
 

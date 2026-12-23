@@ -37,7 +37,9 @@ use leptos::prelude::*;
 mod download;
 /// The input of the view: keys, presses, typed text, the clipboard, a drop.
 mod input;
-/// The Prose view, its wiring and its page palette.
+/// The page palette of the view, read from the theme tokens.
+mod palette;
+/// The Prose view and its wiring.
 mod view;
 
 pub(crate) use view::canvas_origin;

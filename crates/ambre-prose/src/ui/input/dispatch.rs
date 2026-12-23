@@ -4,8 +4,7 @@ use crate::message::DocChar;
 use crate::message::{ProseCommand, TextEdit};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::state::{ProseUiState, SendResult, SyncHold};
-use crate::ui::zoom::ZoomStep;
-use ambre_commands::{ClipboardWrite, FunctionKey, Key, KeyChar, ModifierKeys, SelectionMode};
+use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
 use ambre_core::Flags;
 use ambre_core::StepDirection;
 use ambre_core::index::{Delta, Pos, Span};
@@ -13,83 +12,12 @@ use ambre_core::{Instant, PageLoad};
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
+pub use super::keys::ProseKey;
+
 /// How many inputs the view holds while it waits on a structural command. A
 /// wait lasts one round trip, so the bound is never reached by a hand. Text
 /// is held past it, joined to the text before it (`PROSE-UI-198`).
 const QUEUED_INPUTS: usize = 256;
-
-/// A key the view acts on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ProseKey {
-    Left,
-    Right,
-    Up,
-    Down,
-    Home,
-    End,
-    PageUp,
-    PageDown,
-    Backspace,
-    Delete,
-    Enter,
-    Escape,
-    /// Tab, or Shift with Tab: a tab in the text, or a nesting step in a
-    /// list (`PROSE-UI-367`, `PROSE-UI-368`).
-    Tab,
-    SelectAll,
-    /// `Ctrl+Z`; with `Shift` it redoes (`UNDO-010`, `UNDO-011`).
-    Undo,
-    /// `Ctrl+Y`, the second redo chord.
-    Redo,
-    /// The context-menu key, alone or with `Shift`, or `Shift+F10`: the page
-    /// menu opens at the caret (`PROSE-UI-237`).
-    Menu,
-    /// `Ctrl` with `=`, `-` or `0`: the zoom steps one preset, or returns to
-    /// a hundred per cent (`PROSE-UI-250`).
-    Zoom(ZoomStep),
-}
-
-impl ProseKey {
-    /// The key a pressed key stands for under the chord's modifiers.
-    /// `None` for a key the view leaves to the host.
-    #[must_use]
-    pub fn from_key(key: Key, mods: Flags<ModifierKeys>) -> Option<Self> {
-        let ctrl = mods.contains(ModifierKeys::PRIMARY);
-        // A plain `F10` and a chord with `Ctrl` stay the browser's, as on
-        // the board and in the message list.
-        if let (Key::ContextMenu, ModifierKeys::NONE | ModifierKeys::SHIFT)
-        | (Key::F(FunctionKey::F10), ModifierKeys::SHIFT) = (key, mods)
-        {
-            return Some(Self::Menu);
-        }
-        // The zoom chords are the suite's, decided once (`ZOOM-004`).
-        if let Some(step) = ambre_commands::shared::zoom_step(key, mods) {
-            return Some(Self::Zoom(step));
-        }
-        Some(match key {
-            Key::ArrowLeft => Self::Left,
-            Key::ArrowRight => Self::Right,
-            Key::ArrowUp => Self::Up,
-            Key::ArrowDown => Self::Down,
-            Key::Home => Self::Home,
-            Key::End => Self::End,
-            Key::PageUp => Self::PageUp,
-            Key::PageDown => Self::PageDown,
-            Key::Backspace => Self::Backspace,
-            Key::Delete => Self::Delete,
-            Key::Enter => Self::Enter,
-            Key::Escape => Self::Escape,
-            // `Ctrl+Tab` stays the browser's: it moves between its tabs.
-            Key::Tab if !ctrl => Self::Tab,
-            Key::Char(KeyChar::A) if ctrl => Self::SelectAll,
-            // `Ctrl+Alt+Shift+Z` is the chord of suggestion mode, never a
-            // history step (`PROSE-UI-332`).
-            Key::Char(KeyChar::Z) if ctrl && !mods.contains(ModifierKeys::ALT) => Self::Undo,
-            Key::Char(KeyChar::Y) if ctrl => Self::Redo,
-            _ => return None,
-        })
-    }
-}
 
 /// One input, as the host hands it over. Points are pixels of the view, from
 /// the canvas's corner.
@@ -267,6 +195,24 @@ impl ProseUiState {
         } = input
         {
             self.open_menu_from_keys();
+            // With the caret in a misspelled word, the menu opens on its
+            // spelling group (`PROSE-UI-467`).
+            if let Some(command) = self.spelling_at_caret() {
+                let _ = send(command);
+            }
+            return Consumed::Yes;
+        }
+        // `F7` reads the underlines the view holds and writes nothing, so it
+        // waits for no held input either (`PROSE-UI-468`).
+        if let ProseInput::Key {
+            key: ProseKey::Spelling(step),
+            ..
+        } = input
+        {
+            if let Some(command) = self.step_misspelling(*step) {
+                self.slash = None;
+                let _ = send(command);
+            }
             return Consumed::Yes;
         }
         // A zoom key reads no document and writes none either, so it waits
@@ -675,6 +621,7 @@ impl ProseUiState {
             ProseKey::Undo
             | ProseKey::Redo
             | ProseKey::Menu
+            | ProseKey::Spelling(_)
             | ProseKey::Zoom(_)
             | ProseKey::Tab => {
                 return Consumed::Yes;
@@ -692,6 +639,10 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let forward = direction == StepDirection::Forward;
+        if let Some(command) = self.delete_over_cells() {
+            let _ = send(command);
+            return Consumed::Yes;
+        }
         if self.selection().is_some() {
             self.take_selection(send);
             return Consumed::Yes;

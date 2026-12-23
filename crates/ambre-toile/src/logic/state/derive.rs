@@ -177,12 +177,43 @@ impl ToileState {
             grid_unit: Px::<Board>::new(
                 f64_of(&board(&self.doc), BoardKey::GridSize).unwrap_or(0.0),
             ),
-            snap: self.grid_snap(),
             ground: self.board_ground(),
             reactions: self.reaction_counts_by_target(&visible),
             pins: self.comment_pins(&visible, &vp),
+            slides: self.slide_numbers(&nodes),
             nodes,
         }
+    }
+
+    /// The slide number of each frame among `nodes` that the show plays
+    /// (`TOILE-UI-492`). A camera that shows no frame reads no deck, so the
+    /// common pan over content costs one scan of the nodes and nothing more.
+    fn slide_numbers(
+        &self,
+        nodes: &[DisplayNode],
+    ) -> std::collections::BTreeMap<Id<Element>, ambre_core::index::Pos<crate::message::Slide>>
+    {
+        let frames: Vec<&Id<Element>> = nodes
+            .iter()
+            .filter_map(|node| match node {
+                DisplayNode::Element(e) if e.kind == ElementKind::Frame => Some(&e.id),
+                _ => None,
+            })
+            .collect();
+        if frames.is_empty() {
+            return std::collections::BTreeMap::new();
+        }
+        self.show_order()
+            .into_iter()
+            .enumerate()
+            .map(|(rank, frame)| {
+                (
+                    Id::<Element>::from(frame),
+                    ambre_core::index::Pos::from_usize(rank),
+                )
+            })
+            .filter(|(id, _)| frames.contains(&id))
+            .collect()
     }
 
     /// The address of each picture the board draws at any of `cameras`, each

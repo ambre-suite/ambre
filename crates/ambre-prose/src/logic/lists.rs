@@ -36,8 +36,9 @@ impl ProseState {
     /// The marker a live list item carries, for a test and for the view.
     #[must_use]
     pub fn list_style_of(&self, id: &crate::message::BlockId) -> Option<ListStyle> {
-        document::list_style_of(
+        document::sheet::list_style_resolved(
             &document::blocks(&self.doc),
+            &document::sheet::read_sheet(&self.doc, &self.roots),
             &crate::logic::outcome::tree_id(*id),
         )
     }

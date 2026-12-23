@@ -299,9 +299,9 @@ proptest::proptest! {
 fn uncoloured_border_follows_the_theme() {
     let mut state = fixture(&[(0, 0, "x")]);
     if let Some(cell) = state.cell_cache.get_mut(&at(0, 0)) {
-        cell.borders.top = Some(crate::message::CellBorder {
-            style: crate::message::BorderStyle::Solid,
-            color: None,
+        cell.borders.top = Some(crate::message::BorderPen {
+            line: crate::message::BorderLine::Solid,
+            colour: None,
         });
     }
     let stroked = |theme: Theme| {
@@ -601,9 +601,9 @@ fn draw_cells_renders_merge_master_over_its_span() {
 /// merge repaint, so neither can paint over it (`TRAME-100`).
 #[test]
 fn a_border_is_drawn_after_the_grid_and_the_merges() {
-    let edge = Some(crate::message::CellBorder {
-        style: crate::message::BorderStyle::Solid,
-        color: None,
+    let edge = Some(crate::message::BorderPen {
+        line: crate::message::BorderLine::Solid,
+        colour: None,
     });
     let mut state = fixture(&[(0, 0, "m"), (0, 1, ""), (1, 0, ""), (1, 1, ""), (3, 3, "x")]);
     let master = state.cell_cache.get_mut(&at(0, 0)).unwrap();
@@ -717,6 +717,85 @@ fn draw_overlay_draws_headers_and_active_border() {
             1,
         );
     assert!(surface.clips_balanced());
+}
+
+/// `TRAME-UI-245`: an open filter view draws both header strips on the
+/// grey ground, and the headers of the active cell keep their accent tint.
+#[test]
+fn an_open_view_greys_the_headers_and_keeps_the_active_tint() {
+    let palette = Theme::Light.palette();
+    let fills = |view: crate::ui::data_tools::ViewOpen| {
+        let mut state = fixture(&[]);
+        state.view_open = view;
+        let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+        draw_overlay(
+            &mut surface,
+            &state,
+            palette,
+            TextPen {
+                font_cx: &mut font_cx,
+                cache: &mut cache,
+                pass: TextPass::WithText,
+            },
+            &clock,
+            &mut stats,
+        );
+        let count = |c: ambre_draw::Color| {
+            surface
+                .count(|op| matches!(op, DrawOp::FillRect { color, .. } if *color == c))
+                .get()
+        };
+        (
+            count(palette.header_bg),
+            count(palette.grid_line),
+            count(palette.header_active),
+        )
+    };
+    let (plain, grey, active) = fills(crate::ui::data_tools::ViewOpen::Closed);
+    assert!(plain >= 2 && grey == 0 && active >= 2);
+    let (plain, grey, active) = fills(crate::ui::data_tools::ViewOpen::Open);
+    assert!(plain == 0 && grey >= 2 && active >= 2);
+}
+
+/// `TRAME-UI-246`: a list rule over the active cell draws a chevron button at
+/// the right edge of the cell. A cell no list rule covers draws none.
+#[test]
+fn a_list_cell_draws_its_arrow() {
+    let palette = Theme::Light.palette();
+    let ops = |list: crate::message::ListArrow| {
+        let mut state = fixture(&[]);
+        state.select(CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(1)));
+        state.list_arrow = list;
+        let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+        draw_overlay(
+            &mut surface,
+            &state,
+            palette,
+            TextPen {
+                font_cx: &mut font_cx,
+                cache: &mut cache,
+                pass: TextPass::WithText,
+            },
+            &clock,
+            &mut stats,
+        );
+        (state.list_button_rect(), surface)
+    };
+    let (none, _) = ops(crate::message::ListArrow::Hidden);
+    assert!(none.is_none());
+    let (arrow, surface) = ops(crate::message::ListArrow::Shown);
+    let arrow = arrow.expect("the arrow of the active cell");
+    let button = surface.count(|op| {
+        matches!(op, DrawOp::FillRect { rect, color } if *rect == arrow && *color == palette.header_bg)
+    });
+    let strokes = surface.count(|op| {
+        matches!(op, DrawOp::StrokeLine { line, color, .. }
+            if *color == palette.header_text
+                && line.p0.x >= arrow.x0 && line.p0.x <= arrow.x1
+                && line.p0.y >= arrow.y0 && line.p0.y <= arrow.y1)
+    });
+    assert_eq!(button.get(), 1, "one button");
+    assert_eq!(strokes.get(), 2, "the two strokes of the chevron");
 }
 
 /// A lone selected cell shows its border and no range fill
@@ -1093,4 +1172,59 @@ fn renderer_uses_only_palette_colors_for_fills() {
     for color in surface.fill_colors() {
         assert!(allowed.contains(&color), "unexpected fill colour {color:?}");
     }
+}
+
+/// `TRAME-UI-221`: a cell that holds an open thread carries a mark in its
+/// top-right corner. A resolved thread and a thread without a cell mark
+/// nothing.
+#[test]
+fn an_open_thread_marks_the_corner_of_its_cell() {
+    use crate::message::CellThread;
+    use ambre_core::id::Thread;
+    let thread = |at: Option<CellPos>, state: ambre_core::ThreadState, n: u32| CellThread {
+        id: ambre_core::id::Id::<Thread>::mint_from(
+            ambre_core::PeerId::new(9),
+            ambre_core::IdCounter::new(n),
+        ),
+        at,
+        state,
+        replies: Vec::new(),
+    };
+    let open_at = CellPos::new(Pos::<Row>::new(2), Pos::<Col>::new(3));
+    let resolved_at = CellPos::new(Pos::<Row>::new(4), Pos::<Col>::new(4));
+    let mut state = fixture(&[]);
+    state.on_sheet_comments(&[
+        thread(Some(open_at), ambre_core::ThreadState::Open, 1),
+        thread(Some(resolved_at), ambre_core::ThreadState::Resolved, 2),
+        thread(None, ambre_core::ThreadState::Open, 3),
+    ]);
+    assert_eq!(state.comment_marks, [open_at]);
+    let palette = Theme::Light.palette();
+    let (mut surface, clock, mut font_cx, mut cache, mut stats) = harness();
+    draw_overlay(
+        &mut surface,
+        &state,
+        palette,
+        TextPen {
+            font_cx: &mut font_cx,
+            cache: &mut cache,
+            pass: TextPass::WithText,
+        },
+        &clock,
+        &mut stats,
+    );
+    let marked = |at: CellPos| {
+        let cell = state.cell_pixel_rect(at).expect("on screen");
+        surface
+            .count(|op| {
+                matches!(op, DrawOp::FillRect { rect, color }
+                    if *color == palette.selection
+                        && rect.x1 == cell.x1
+                        && rect.y0 >= cell.y0
+                        && rect.y1 <= cell.y0 + cell.height() / 2.0)
+            })
+            .get()
+    };
+    assert_eq!(marked(open_at), 6, "one span per pixel of the side");
+    assert_eq!(marked(resolved_at), 0);
 }

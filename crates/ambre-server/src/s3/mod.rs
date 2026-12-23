@@ -63,7 +63,7 @@ use std::marker::PhantomData;
 
 use std::time::Duration;
 
-use ambre_core::id::{Document, Id, Snapshot};
+use ambre_core::id::{Avatar, Document, Id, Snapshot, User};
 
 use crate::error::AppError;
 
@@ -88,7 +88,8 @@ mod flusher;
 mod store;
 pub(super) use store::DELTA_PUT_TIMEOUT;
 pub use store::{
-    BucketName, EnvPrefix, PublicEndpoint, SnapshotCustody, StoreText, delete_prefix, fetch_object,
+    BucketName, EnvPrefix, PublicEndpoint, SnapshotCustody, StoreText, delete_prefix,
+    delete_prefix_except, fetch_object, format_s3_avatar_key, format_s3_avatar_prefix,
     format_s3_delta_key, format_s3_document_prefix, format_s3_kept_snapshot_key,
     format_s3_media_key, format_s3_snapshot_key, generate_presigned_download_url,
     generate_presigned_upload_url, keep_snapshot, late_write_window, object_size, put_delta_object,

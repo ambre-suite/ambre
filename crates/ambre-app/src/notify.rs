@@ -66,6 +66,8 @@ pub(crate) fn deliver(
                 let _ = wasm_bindgen_futures::JsFuture::from(question).await;
                 if Notification::permission() == NotificationPermission::Granted {
                     raise(&notice, open);
+                    // The same answer allows the push of a closed tab.
+                    crate::push::permission_granted();
                 }
             });
         }
@@ -84,7 +86,7 @@ fn has_notifications() -> bool {
     web_sys::window().is_some_and(|window| {
         js_sys::Reflect::has(
             &window,
-            &JsValue::from_str(ambre_chrome::commands::tr!("Notification", "Notification")),
+            &JsValue::from_str(ambre_chrome::commands::tr!("Notification")),
         )
         .unwrap_or(false)
     })

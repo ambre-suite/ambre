@@ -412,6 +412,32 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
         Some("false")
     );
 
+    // `PROSE-UI-440`, `PROSE-UI-442`: the Formatting marks toggle follows
+    // Page breaks, shows the marks hidden by default, and a press shows them
+    // for this user alone.
+    let marks: web_sys::HtmlElement = toggles
+        .item(2)
+        .and_then(|n| n.dyn_into().ok())
+        .expect("a formatting marks toggle");
+    assert_eq!(
+        label(&marks),
+        (
+            Some("Formatting marks".to_owned()),
+            Some("Formatting marks".to_owned())
+        )
+    );
+    assert_eq!(
+        marks.get_attribute("aria-pressed").as_deref(),
+        Some("false")
+    );
+    marks.click();
+    leptos::task::tick().await;
+    assert_eq!(
+        signals.formatting_marks.get_untracked(),
+        ambre_client_core::FormattingMarks::Shown
+    );
+    assert_eq!(marks.get_attribute("aria-pressed").as_deref(), Some("true"));
+
     let (to_logic, _queue) = ambre_bus::conduit::local(ambre_core::Bounded::<
         ambre_bus::conduit::ChannelSlots,
     >::of::<4>());

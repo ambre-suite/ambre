@@ -180,7 +180,7 @@ pub(super) struct ListLevel {
     pub(super) indent_first: Option<ambre_core::PrintLength<ambre_core::Pt>>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Exactness {
     Exact,
     Approximated,
@@ -317,6 +317,8 @@ pub(super) struct StyleDef {
     /// The paragraph properties the style itself sets.
     pub(super) paragraph: crate::model::ParagraphFormat,
     pub(super) based_on: Option<String>,
+    /// The `w:next` of the style: the style of the paragraph after it.
+    pub(super) next: Option<String>,
     /// The outline level, 0 for a first-level heading.
     pub(super) outline: Option<u8>,
     /// The `numId` and the `ilvl` the style gives its paragraphs.
@@ -331,4 +333,6 @@ pub(super) struct StyleDef {
     /// A character style that draws a structure the model already holds: a
     /// link, a note call, a comment mark. Its look stays off the run.
     pub(super) structural: bool,
+    /// What a table style draws, flattened to the cells it reaches.
+    pub(super) table: crate::read::table_look::TableLook,
 }

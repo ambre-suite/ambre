@@ -109,11 +109,11 @@ impl Recency {
     /// The heading the list shows above the band.
     pub fn heading(self) -> &'static str {
         match self {
-            Self::PastDay => ambre_chrome::commands::tr!("Past day", "Dernier jour"),
-            Self::PastWeek => ambre_chrome::commands::tr!("Past week", "Derni\u{e8}re semaine"),
-            Self::PastMonth => ambre_chrome::commands::tr!("Past month", "Dernier mois"),
-            Self::Older => ambre_chrome::commands::tr!("Older", "Plus ancien"),
-            Self::Unlisted => ambre_chrome::commands::tr!("On this device", "Sur cet appareil"),
+            Self::PastDay => ambre_chrome::commands::tr!("Past day"),
+            Self::PastWeek => ambre_chrome::commands::tr!("Past week"),
+            Self::PastMonth => ambre_chrome::commands::tr!("Past month"),
+            Self::Older => ambre_chrome::commands::tr!("Older"),
+            Self::Unlisted => ambre_chrome::commands::tr!("On this device"),
         }
     }
 }

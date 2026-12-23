@@ -2379,6 +2379,21 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         },
         RestCommand::ResumeSession,
         RestCommand::OfferPassphrase,
+        RestCommand::SetAvatar {
+            file: ambre_core::Payload::new(vec![1]),
+        },
+        RestCommand::RemoveAvatar,
+        RestCommand::FetchAvatar {
+            user_id: Id::<User>::mint(),
+        },
+        RestCommand::PushKey,
+        RestCommand::SubscribePush {
+            endpoint: ambre_core::Opaque::new("https://fcm.googleapis.com/fcm/send/x"),
+        },
+        RestCommand::SetPushLevel {
+            channel_id: Id::<ambre_core::id::Channel>::mint(),
+            level: ambre_core::NotifyLevel::Mentions,
+        },
     ];
     for cmd in &all {
         let removes = match cmd {
@@ -2398,6 +2413,9 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::LeaveDocument { .. }
             | RestCommand::ListDocumentMembers { .. }
             | RestCommand::UpdateDocumentMemberRole { .. }
+            | RestCommand::SetAvatar { .. }
+            | RestCommand::RemoveAvatar
+            | RestCommand::FetchAvatar { .. }
             | RestCommand::SearchUsers { .. }
             | RestCommand::UploadMedia { .. }
             | RestCommand::DownloadMedia { .. }
@@ -2416,7 +2434,10 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::ProviderSignIn { .. }
             | RestCommand::ProviderReturn { .. }
             | RestCommand::ResumeSession
-            | RestCommand::OfferPassphrase => false,
+            | RestCommand::OfferPassphrase
+            | RestCommand::PushKey
+            | RestCommand::SubscribePush { .. }
+            | RestCommand::SetPushLevel { .. } => false,
         };
         assert!(
             !removes,
@@ -3741,6 +3762,88 @@ fn a_png_export_of_an_empty_board_answers_with_a_reason_and_no_job() {
     assert!(state.offload.release().is_empty());
 }
 
+/// A picture of each slide of a board is recorded here and rasterized
+/// on the converter thread, one job a frame. Each answers the UI thread as a
+/// `SlidePicture` of its frame, and no delta leaves for a peer.
+#[cfg(all(feature = "toile-pdf", not(target_arch = "wasm32")))]
+#[test]
+fn the_pictures_of_the_slides_rasterize_on_the_converter_thread() {
+    use ambre_toile::message::{SlidePictureSize, ToileEvent};
+    let (mut state, ui_rx, sync_rx) = harness();
+    let mut thread = converter_thread(&mut state);
+    state.handle_logic_command(LogicCommand::LoadFonts { faces: Vec::new() });
+    let doc_id = live_toile(&mut state, Role::Owner);
+    let toile = |state: &mut LogicState, command: ToileCommand| {
+        state.handle_logic_command(LogicCommand::App {
+            document_id: doc_id,
+            command: AppCommand::Toile(command),
+        });
+    };
+    toile(
+        &mut state,
+        ToileCommand::CreateElement {
+            kind: ambre_toile::logic::document::values::ElementKind::Frame,
+            at: kurbo::Point::new(0.0, 0.0),
+            size: kurbo::Size::new(160.0, 90.0),
+            content: ambre_toile::message::InitContent::None,
+            fill: None,
+            correlate: None,
+        },
+    );
+    load_converter(&mut state, ambre_core::ConverterFamily::Pdf);
+    ui_rx.try_iter().for_each(drop);
+    toile(&mut state, ToileCommand::ReadDeck);
+    let frames: Vec<_> = toile_answers(&ui_rx)
+        .into_iter()
+        .find_map(|e| match e {
+            ToileEvent::DeckData(deck) => Some(deck.show.into_iter().map(|row| row.id)),
+            _ => None,
+        })
+        .expect("the deck answers")
+        .collect();
+    assert_eq!(frames.len(), 1, "the board holds one frame");
+    sync_rx.try_iter().for_each(drop);
+    toile(
+        &mut state,
+        ToileCommand::PictureSlides {
+            frames: frames.clone(),
+            size: SlidePictureSize::Thumb,
+            theme: ambre_toile::message::PageTheme::Dark,
+        },
+    );
+    state.take_converted();
+    assert!(
+        toile_answers(&ui_rx).is_empty(),
+        "nothing answers before the converter thread runs the job"
+    );
+    thread.serve();
+    state.take_converted();
+    match toile_answers(&ui_rx).as_slice() {
+        [
+            ToileEvent::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            },
+        ] => {
+            assert_eq!(frame, &frames[0]);
+            assert_eq!(*size, SlidePictureSize::Thumb);
+            assert_eq!(
+                *theme,
+                ambre_toile::message::PageTheme::Dark,
+                "the theme asked"
+            );
+            assert!(png.as_bytes().starts_with(b"\x89PNG"), "a PNG header");
+        }
+        other => panic!("expected the picture alone, got {other:?}"),
+    }
+    assert!(
+        sync_rx.try_recv().is_err(),
+        "a picture sent something to Sync"
+    );
+}
+
 /// The Prose events the UI received, in order, draining the queue.
 #[cfg(not(target_arch = "wasm32"))]
 fn prose_answers(ui: &Receiver<UiEvent>) -> Vec<ambre_prose::message::ProseEvent> {
@@ -4303,4 +4406,152 @@ fn a_failed_open_reaches_the_ui_naming_its_document() {
         ),
         "the failed open was told as {told:?}"
     );
+}
+
+/// `SETTINGS-071`: Add to dictionary writes the word into
+/// the reader's settings, and clears it in every open document, an English
+/// and a French one alike. No command to Sync names the word in the clear.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn add_to_dictionary_writes_the_word_into_the_settings_and_clears_every_document() {
+    use ambre_prose::message::{DocChar, ProseCommand, ProseEvent};
+    let (mut state, ui, sync) = harness();
+    let mut thread = converter_thread(&mut state);
+    let mut opened = Vec::new();
+    for (locale, family) in [
+        ("en", ambre_core::ConverterFamily::SpellEn),
+        ("fr", ambre_core::ConverterFamily::SpellFr),
+    ] {
+        let document_id = Id::<Document>::mint();
+        state.open_with_identity(document_id, DocType::Prose);
+        state.answer_pass();
+        let block = match &state.docs.get(&document_id).expect("a live document").state {
+            DocState::Prose(prose) => prose.root_blocks()[0],
+            other => panic!("the registry opened {other:?}"),
+        };
+        for command in [
+            ProseCommand::SetDocumentLocale {
+                locale: ambre_client_core::DocumentLocale::parse(locale).expect("a tag"),
+            },
+            ProseCommand::InsertText {
+                block_id: block,
+                pos: ambre_core::index::Pos::<DocChar>::ZERO,
+                text: "zorglub".to_owned(),
+            },
+        ] {
+            state.handle_logic_command(LogicCommand::App {
+                document_id,
+                command: AppCommand::Prose(command),
+            });
+        }
+        state.answer_pass();
+        state.handle_logic_event(LogicEvent::ConverterFetched {
+            family,
+            module: ambre_core::Payload::new(Vec::new()),
+        });
+        thread.serve();
+        state.take_converted();
+        state.answer_pass();
+        opened.push((document_id, block));
+    }
+    let underlined: Vec<_> = ui
+        .try_iter()
+        .filter_map(|event| match event {
+            UiEvent::Viewport {
+                event: AppEvent::Prose(ProseEvent::Misspelled { block_id, ranges }),
+                ..
+            } => Some((block_id, ranges.len())),
+            _ => None,
+        })
+        .collect();
+    for (_, block) in &opened {
+        assert!(
+            underlined.contains(&(*block, 1)),
+            "each document underlines it"
+        );
+    }
+    let _: Vec<SyncCommand> = sync.try_iter().collect();
+
+    let (document_id, block) = opened[0];
+    state.handle_logic_command(LogicCommand::App {
+        document_id,
+        command: AppCommand::Prose(ProseCommand::AddToDictionary {
+            block_id: block,
+            range: ambre_core::index::Span::<DocChar>::from_usize_range(0..7),
+        }),
+    });
+    thread.serve();
+    state.take_converted();
+    state.answer_pass();
+    let cleared: Vec<_> = ui
+        .try_iter()
+        .filter_map(|event| match event {
+            UiEvent::Viewport {
+                event: AppEvent::Prose(ProseEvent::Misspelled { block_id, ranges }),
+                ..
+            } if ranges.is_empty() => Some(block_id),
+            _ => None,
+        })
+        .collect();
+    for (_, block) in &opened {
+        assert!(cleared.contains(block), "each document clears it");
+    }
+    let word =
+        ambre_core::Validated::<ambre_client_core::SpellWord>::parse("zorglub").expect("a word");
+    assert!(
+        state
+            .held_settings
+            .iter()
+            .any(|change| *change == ambre_client_core::SettingChange::DictionaryAdd(word.clone())),
+        "the word waits for the settings document"
+    );
+    for cmd in sync.try_iter() {
+        assert!(
+            !format!("{cmd:?}").contains("zorglub"),
+            "no command to Sync names the word"
+        );
+    }
+}
+
+/// `PROFILE-003`: the picture of an avatar the page hands over decodes on the
+/// converter thread, and the view gets its face masked to a circle. A file
+/// that is no square avatar answers no face at once, and fetches nothing.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn an_avatar_picture_answers_the_view_with_its_face() {
+    let (mut state, ui_rx, sync_rx) = harness();
+    let mut thread = converter_thread(&mut state);
+    let (user_id, avatar) = (Id::<ambre_core::id::User>::mint(), Id::mint());
+    let decode = |bytes: Vec<u8>| LogicCommand::DecodeFace {
+        user_id,
+        avatar,
+        picture: ambre_core::Payload::new(bytes),
+    };
+    state.handle_logic_command(decode(jpeg_bytes(256, 128)));
+    assert!(matches!(
+        ui_rx.try_recv(),
+        Ok(UiEvent::Face { user_id: u, face: None }) if u == user_id
+    ));
+    assert!(sync_rx.try_recv().is_err(), "no module is fetched for it");
+    state.handle_logic_command(decode(jpeg_bytes(256, 256)));
+    assert!(matches!(
+        sync_rx.try_recv(),
+        Ok(SyncCommand::FetchConverter {
+            family: ambre_core::ConverterFamily::Images
+        })
+    ));
+    load_converter(&mut state, ambre_core::ConverterFamily::Images);
+    thread.serve();
+    state.take_converted();
+    let face = ui_rx.try_iter().find_map(|ev| match ev {
+        UiEvent::Face { user_id: u, face } if u == user_id => face,
+        _ => None,
+    });
+    let face = face.unwrap_or_else(|| panic!("the view gets the face"));
+    assert_eq!(face.avatar, avatar);
+    assert_eq!(
+        face.size,
+        ambre_core::Size::new(crate::faces::FACE_EDGE, crate::faces::FACE_EDGE)
+    );
+    assert_eq!(face.pixels.as_bytes().get(3), Some(&0), "a corner is clear");
 }

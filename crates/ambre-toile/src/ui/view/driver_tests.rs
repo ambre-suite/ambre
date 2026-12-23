@@ -168,9 +168,9 @@ impl Rig {
         self.answer(ToileEvent::ViewportData(DisplayViewport {
             version: ambre_core::Seq::ZERO,
             grid_unit: Px::<Board>::new(20.0),
-            snap: crate::message::GridSnap::Free,
             ground: crate::message::BoardGround::Theme,
             pins: Vec::new(),
+            slides: Default::default(),
             reactions: Default::default(),
             viewport: Viewport::default(),
             nodes,
@@ -615,9 +615,9 @@ fn a_board_change_refetches_the_selection_data_and_a_camera_move_does_not() {
     rig.answer(ToileEvent::ViewportData(DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Viewport::default(),
         nodes: vec![DisplayNode::Element(sticky("a", A))],
@@ -633,6 +633,37 @@ fn a_board_change_refetches_the_selection_data_and_a_camera_move_does_not() {
     assert!(asks(&rig.sent()), "a board change asks again");
     rig.frame();
     assert!(!asks(&rig.sent()), "once");
+}
+
+/// `TOILE-UI-491`: selecting one element asks for its notes, which the board
+/// answers for a frame alone, and leaving it stops the watch. The same
+/// selection asks once.
+#[test]
+fn a_lone_selection_watches_its_notes() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.frame();
+    let watches = |sent: &[ToileCommand]| {
+        sent.iter()
+            .filter_map(|c| match c {
+                ToileCommand::WatchNotes(id) => Some(id.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(watches(&rig.sent()), vec![Some(eid("a"))]);
+    rig.frame();
+    assert!(
+        watches(&rig.sent()).is_empty(),
+        "the same selection asks once"
+    );
+    rig.view.selection.clear();
+    rig.frame();
+    assert_eq!(
+        watches(&rig.sent()),
+        vec![None],
+        "leaving it stops the watch"
+    );
 }
 
 #[test]
@@ -1211,9 +1242,9 @@ fn frame_at(version: u64, nodes: Vec<DisplayNode>) -> ToileEvent {
     ToileEvent::ViewportData(DisplayViewport {
         version: ambre_core::Seq::nth(version),
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Viewport::default(),
         nodes,
@@ -1553,6 +1584,8 @@ fn writes(sent: Vec<ToileCommand>) -> Vec<ToileCommand> {
                     | ToileCommand::SetViewport { .. }
                     | ToileCommand::Presence { .. }
                     | ToileCommand::ReadComments { .. }
+                    | ToileCommand::WatchNotes(_)
+                    | ToileCommand::PictureSlides { .. }
                     | ToileCommand::ReadDeck
             )
         })
@@ -3120,8 +3153,8 @@ fn a_shared_board(peer: Id<User>) -> Rig {
     rig.answer(ToileEvent::ViewportData(DisplayViewport {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
-        snap: crate::message::GridSnap::Free,
         ground: crate::message::BoardGround::Theme,
+        slides: Default::default(),
         pins: vec![crate::message::CommentPin {
             thread: Id::<Thread>::from_text("t".to_owned()),
             at: kurbo::Point::new(50.0, 50.0),
@@ -3715,27 +3748,23 @@ fn a_panel_restyle_keeps_the_selection_and_the_zoom() {
     );
 }
 
-/// `TOILE-UI-426`, `TOILE-UI-428`: on a snapping board an arrow moves the
-/// selection to the next grid line. `Shift` moves it ten lines, and `Ctrl`
-/// the fine step of one unit. A user who hides the grid nudges free: one unit, or ten
-/// with `Shift`.
+/// `TOILE-UI-426`, `TOILE-UI-428`: with the snap of this user on, an arrow
+/// moves the selection to the next grid line. `Shift` moves it ten lines,
+/// and `Ctrl` the fine step of one unit. A user who hides the grid nudges
+/// free: one unit, or ten with `Shift`.
 #[test]
-fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
-    use crate::message::{BoardEdit, GridSnap};
+fn a_nudge_with_the_snap_on_reaches_the_next_grid_line() {
     let mut wired = Wired::selecting(1);
-    let out = wired
-        .state
-        .handle_command(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)));
-    assert!(out.update.is_some(), "the snap is a write of the board");
+    wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
+    assert!(!wired.pump(), "the snap of a user writes nothing");
     let corner = |w: &mut Wired| {
         w.rig.view.queue_viewport();
         w.pump();
-        assert_eq!(w.rig.view.display.snap, GridSnap::Snapped);
         crate::ui::tool::selection_bounds(&w.rig.view.selection, &w.rig.view.display)
             .map(|b| b.origin())
     };
     let start = corner(&mut wired).expect("the selection is on the board");
-    let step = wired.rig.view.snap_step().expect("the board snaps").get();
+    let step = wired.rig.view.snap_step().expect("the user snaps").get();
     let on_line = |x: f64| ((x / step) - (x / step).round()).abs() < 1e-9;
     assert!(wired.rig.key(Key::ArrowRight, ModifierKeys::NONE));
     let snapped = corner(&mut wired).expect("the selection is on the board");
@@ -3767,29 +3796,61 @@ fn a_nudge_on_a_snapping_board_reaches_the_next_grid_line() {
     assert_eq!(free_large.x, free.x + 10.0);
 }
 
-/// `TOILE-UI-434`, `CHROME-277`: the Snap toggle of the status bar turns
-/// the snap off for this user and writes nothing; the board still snaps.
-/// A second press turns it back on.
+/// `TOILE-UI-463`: a write of the board section reaches the view with no
+/// re-cull. The panel sets the ground, and the next frame carries it.
+/// Before the fix the write answered no frame, so the view kept the old
+/// value until a pan or a zoom.
 #[test]
-fn the_snap_toggle_holds_back_the_snap_for_this_user_alone() {
-    use crate::message::{BoardEdit, GridSnap};
-    use crate::ui::grid::UserSnap;
+fn a_board_write_reaches_the_view_without_a_recull() {
+    use crate::message::BoardEdit;
     let mut wired = Wired::selecting(1);
-    let out = wired
-        .state
-        .handle_command(ToileCommand::EditBoard(BoardEdit::Snap(GridSnap::Snapped)));
-    assert!(out.update.is_some(), "the snap is a write of the board");
-    wired.rig.view.queue_viewport();
     wired.pump();
-    let step = wired.rig.view.snap_step().expect("the board snaps");
+    let tint = crate::message::BoardGround::Tint(ambre_core::Rgba::from_bits(0xFFFF_FFFF));
+    assert!(
+        wired
+            .rig
+            .view
+            .send_edit(ToileCommand::EditBoard(BoardEdit::Ground(tint)))
+    );
+    assert!(wired.pump(), "the ground is a write of the board");
+    assert_eq!(wired.rig.view.board_look().ground, tint);
+}
+
+/// `TOILE-UI-434`, `CHROME-502`: the snap starts off. The Snap toggle of
+/// the status bar turns it on for this user alone and writes nothing to the
+/// board. A second press turns it off.
+#[test]
+fn the_snap_toggle_turns_the_snap_on_for_this_user_alone() {
+    use ambre_client_core::SnapToGrid;
+    let mut wired = Wired::selecting(1);
+    wired.pump();
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::Off);
+    assert_eq!(wired.rig.view.snap_step(), None, "the snap starts off");
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
     assert!(!wired.pump(), "the snap of a user writes nothing");
-    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::Off);
-    assert_eq!(wired.rig.view.display.snap, GridSnap::Snapped);
-    assert_eq!(wired.rig.view.snap_step(), None, "this user lands free");
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::On);
+    assert!(wired.rig.view.snap_step().is_some(), "this user snaps");
     wired.rig.view.apply_menu_command(crate::ui::menu_bar::SNAP);
-    assert_eq!(wired.rig.view.board_look().user_snap, UserSnap::On);
-    assert_eq!(wired.rig.view.snap_step(), Some(step));
+    assert!(!wired.pump(), "the snap of a user writes nothing");
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::Off);
+    assert_eq!(wired.rig.view.snap_step(), None);
+}
+
+/// `TOILE-UI-434`, `SETTINGS-069`: the snap the account keeps reaches the
+/// view through the look of the board. The view adopts it, and the look it
+/// publishes next carries no snap still to adopt.
+#[test]
+fn the_view_adopts_the_snap_the_account_keeps() {
+    use ambre_client_core::SnapToGrid;
+    let mut wired = Wired::selecting(1);
+    wired.pump();
+    let mut look = wired.rig.view.board_look();
+    look.kept = Some(SnapToGrid::On);
+    wired.rig.view.adopt_board(look);
+    assert!(!wired.pump(), "the snap of a user writes nothing");
+    assert_eq!(wired.rig.view.board_look().snap, SnapToGrid::On);
+    assert_eq!(wired.rig.view.board_look().kept, None);
+    assert!(wired.rig.view.snap_step().is_some(), "this user snaps");
 }
 
 /// The document with each empty map and empty list left out. A command may
@@ -4140,4 +4201,573 @@ fn a_note_under_edit_shrinks_its_body_as_it_is_typed() {
         A,
     );
     assert_eq!(shrunk, committed, "the size the board draws");
+}
+
+/// A rig on a show of `count` slides, standing on slide `index`.
+fn showing(index: u32, count: usize) -> Rig {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(
+                ambre_core::index::Pos::new(index),
+                Len::of(count),
+            ),
+            ..Default::default()
+        },
+    )));
+    let _ = rig.sent();
+    rig
+}
+
+/// `TOILE-UI-475`, `TOILE-UI-476`, `TOILE-UI-477`, `TOILE-UI-480`: the keys
+/// of the show leave as the slide commands they name, and none as an edit.
+#[test]
+fn the_keys_of_the_show_move_the_slide() {
+    use ambre_core::index::Pos;
+    let mut rig = showing(1, 5);
+    rig.key(Key::ArrowRight, ModifierKeys::NONE);
+    rig.key(Key::Backspace, ModifierKeys::NONE);
+    rig.key(Key::Home, ModifierKeys::NONE);
+    rig.key(Key::End, ModifierKeys::NONE);
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [
+            ToileCommand::NextSlide,
+            ToileCommand::PrevSlide,
+            ToileCommand::GotoSlide(first),
+            ToileCommand::GotoSlide(last),
+        ] if *first == Pos::new(0) && *last == Pos::new(4)
+    ));
+    rig.key(Key::Char(KeyChar::new('3')), ModifierKeys::NONE);
+    assert!(rig.sent().is_empty(), "a digit waits for Enter");
+    rig.key(Key::Enter, ModifierKeys::NONE);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::GotoSlide(third), ToileCommand::ExitPresent] if *third == Pos::new(2)
+    ));
+}
+
+/// `TOILE-UI-479`: a blank screen eats the key that lifts it, so the slide
+/// stays where it was.
+#[test]
+fn the_key_that_lifts_a_blank_moves_nothing() {
+    let mut rig = showing(2, 5);
+    rig.key(Key::Char(KeyChar::B), ModifierKeys::NONE);
+    rig.key(Key::ArrowRight, ModifierKeys::NONE);
+    assert!(rig.sent().is_empty());
+    assert_eq!(rig.view.show.blank(), None);
+}
+
+/// A chord is the keymap's: the show leaves `Ctrl+K` and its like alone.
+#[test]
+fn the_show_leaves_a_chord_to_the_keymap() {
+    let mut rig = showing(0, 3);
+    assert!(!rig.key(Key::Char(KeyChar::K), ModifierKeys::PRIMARY));
+    assert!(rig.sent().is_empty());
+}
+
+/// `TOILE-UI-481`: the wheel, with or without the primary key, and a finger
+/// dragged across the show move no camera.
+#[test]
+fn the_show_moves_no_camera_on_the_wheel_or_a_drag() {
+    let mut rig = showing(0, 3);
+    let (centre, zoom) = (rig.view.cam.center, rig.view.cam.zoom);
+    wheel(&mut rig, (0.0, 240.0), 0, ModifierKeys::NONE);
+    wheel(&mut rig, (0.0, -240.0), 0, ModifierKeys::PRIMARY);
+    let at = rig.screen(900.0, 600.0);
+    let _ = rig
+        .view
+        .touch_down(pointer(at.0, at.1), Instant::<PageLoad>::new(0.0));
+    let _ = rig
+        .view
+        .touch_move(pointer(at.0, at.1 - 150.0), Instant::<PageLoad>::new(16.0));
+    let _ = rig
+        .view
+        .touch_up(pointer(at.0, at.1 - 150.0), Instant::<PageLoad>::new(32.0));
+    assert_eq!((rig.view.cam.center, rig.view.cam.zoom), (centre, zoom));
+    assert!(rig.sent().is_empty(), "a vertical drag is no swipe");
+}
+
+/// `TOILE-UI-483`: a swipe to the left moves on, a swipe to the right back.
+#[test]
+fn a_swipe_on_the_show_steps_one_slide() {
+    let mut rig = showing(1, 3);
+    let at = rig.screen(400.0, 300.0);
+    let _ = rig
+        .view
+        .touch_down(pointer(at.0, at.1), Instant::<PageLoad>::new(0.0));
+    let _ = rig
+        .view
+        .touch_up(pointer(at.0 - 120.0, at.1), Instant::<PageLoad>::new(90.0));
+    let _ = rig
+        .view
+        .touch_down(pointer(at.0, at.1), Instant::<PageLoad>::new(200.0));
+    let _ = rig.view.touch_up(
+        pointer(at.0 + 120.0, at.1 + 10.0),
+        Instant::<PageLoad>::new(290.0),
+    );
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::NextSlide, ToileCommand::PrevSlide]
+    ));
+}
+
+/// `TOILE-FEAT-118`: a refused show tells the user why.
+#[test]
+fn a_refused_show_tells_the_user_a_frame_is_missing() {
+    let mut rig = Rig::new();
+    rig.answer(ToileEvent::Error(crate::ToileError::NoFrameToPresent));
+    assert!(!rig.view.present.is_presenting());
+    assert_eq!(rig.notices.take().len(), 1, "the user is told once");
+}
+
+/// `TOILE-UI-470`: on the show the content pass paints the letterbox, then
+/// the slide clipped to the frame on screen, fitted edge to edge.
+#[test]
+fn the_show_paints_the_slide_clipped_to_its_frame() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(1)),
+            to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+            transition: std::time::Duration::ZERO,
+            ..Default::default()
+        },
+    )));
+    rig.frame();
+    let surface = rig.paint();
+    assert!(matches!(
+        surface.ops().first(),
+        Some(ambre_draw::testing::DrawOp::FillRect { color, .. }) if *color == crate::ui::stage::LETTERBOX
+    ));
+    let clip = surface
+        .clip_rects()
+        .first()
+        .copied()
+        .expect("the slide is clipped");
+    let screen = rig.view.cam.size;
+    let fills_one_side =
+        (clip.width() - screen.width).abs() < 1e-6 || (clip.height() - screen.height).abs() < 1e-6;
+    assert!(
+        fills_one_side,
+        "the frame meets two edges of the screen: {clip:?}"
+    );
+}
+
+/// The token of the creation the view sent since the last call.
+fn created_token(rig: &mut Rig) -> Option<ambre_bus::Token<crate::message::ElementCreation>> {
+    rig.sent().iter().find_map(|c| match c {
+        ToileCommand::CreateElement { correlate, .. } => *correlate,
+        _ => None,
+    })
+}
+
+/// `TOILE-UI-464`: a shape drawn with the tool stays on screen from its
+/// release until the frame that holds it lands. The release used to clear
+/// the draft at once, and the board showed nothing for the Logic round trip.
+#[test]
+fn a_drawn_shape_stays_on_screen_until_its_frame_lands() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    let from = rig.screen(100.0, 100.0);
+    let to = rig.screen(220.0, 180.0);
+    rig.press(from);
+    rig.input(InputEvent::PointerMove {
+        at: pointer(to.0, to.1),
+    });
+    let drawing = rig.paint();
+    rig.release(to);
+    let released = rig.paint();
+    assert_eq!(
+        released.ops(),
+        drawing.ops(),
+        "the release still shows the drawn shape"
+    );
+    let token = created_token(&mut rig).expect("the drag creates a shape");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("s"),
+        correlate: Some(token),
+    });
+    assert_eq!(rig.paint().ops(), drawing.ops(), "named, not yet framed");
+    let landed = DisplayNode::Element(shape("s", Rect::new(100.0, 100.0, 220.0, 180.0)));
+    rig.show(vec![landed.clone()]);
+    let mut alone = Rig::new();
+    alone.show(vec![landed]);
+    assert_eq!(
+        rig.paint().ops(),
+        alone.paint().ops(),
+        "the landed shape replaces its draft"
+    );
+}
+
+/// `TOILE-UI-465`: a press that comes before the frame of a creation waits
+/// for it, so it selects the shape the user just drew. The belt flake of
+/// `a_tool_key_arms_the_press_that_follows_it` was this press, read
+/// against a board that did not hold the shape yet.
+#[test]
+fn a_press_after_a_creation_waits_for_its_frame() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut rig, (100.0, 100.0), (220.0, 180.0));
+    let token = created_token(&mut rig).expect("the drag creates a shape");
+    rig.view.set_tool(Tool::Select);
+    rig.click(160.0, 140.0);
+    assert!(rig.view.selection.is_empty(), "nothing to select yet");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("s"),
+        correlate: Some(token),
+    });
+    rig.show(vec![DisplayNode::Element(shape(
+        "s",
+        Rect::new(100.0, 100.0, 220.0, 180.0),
+    ))]);
+    assert_eq!(rig.view.selection, vec![eid("s")]);
+}
+
+/// `TOILE-UI-465`: a creation the Logic thread refuses, or leaves
+/// unanswered past the wait, gives the deferred input back to the board.
+#[test]
+fn an_unanswered_creation_gives_the_input_back() {
+    let mut refused = Rig::with_stickies(&[("a", A)]);
+    refused.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut refused, (400.0, 300.0), (500.0, 380.0));
+    refused.view.set_tool(Tool::Select);
+    refused.click(50.0, 50.0);
+    assert!(refused.view.selection.is_empty());
+    refused.answer(ToileEvent::Error(crate::message::ToileError::UnusableSize));
+    assert_eq!(refused.view.selection, vec![eid("a")], "a refusal");
+
+    let mut silent = Rig::with_stickies(&[("a", A)]);
+    silent.view.set_tool(Tool::Shape(ShapeKind::Rect));
+    drag(&mut silent, (400.0, 300.0), (500.0, 380.0));
+    silent.view.set_tool(Tool::Select);
+    silent.click(50.0, 50.0);
+    let plan = |rig: &mut Rig, ms: f64| {
+        rig.view
+            .plan_repaint(Instant::<PageLoad>::new(ms), ambre_canvas::HudTick::Idle);
+    };
+    plan(&mut silent, 1_000.0);
+    plan(
+        &mut silent,
+        1_000.0 + super::super::landing::LANDING_WAIT.get(),
+    );
+    assert!(silent.view.selection.is_empty(), "within the wait");
+    plan(
+        &mut silent,
+        1_001.0 + super::super::landing::LANDING_WAIT.get(),
+    );
+    assert_eq!(silent.view.selection, vec![eid("a")], "past the wait");
+}
+
+/// A show of three slides side by side, standing on the first.
+fn showing_a_deck() -> Rig {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.answer(ToileEvent::PresentModeChanged(PresentMode::Presenting));
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(ambre_core::index::Pos::ZERO, Len::of(3)),
+            to_rect: Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+            deck: vec![
+                Some(Rect::new(0.0, 0.0, 400.0, 300.0)),
+                Some(Rect::new(500.0, 0.0, 900.0, 300.0)),
+                Some(Rect::new(1000.0, 0.0, 1400.0, 300.0)),
+            ],
+            ..Default::default()
+        },
+    )));
+    rig.frame();
+    let _ = rig.sent();
+    rig
+}
+
+/// `TOILE-UI-478`: `G` opens the grid, which asks for every slide and paints
+/// one cell each. A press on a cell goes to that slide and closes the grid.
+#[test]
+fn the_grid_opens_on_g_and_a_press_picks_a_slide() {
+    use ambre_core::index::Pos;
+    let mut rig = showing_a_deck();
+    rig.key(Key::Char(KeyChar::G), ModifierKeys::NONE);
+    assert!(rig.view.show.grid().is_some());
+    rig.view.update();
+    let all = rig.sent();
+    let asked = all.into_iter().find_map(|c| match c {
+        ToileCommand::SetViewport(v) => Some(v),
+        _ => None,
+    });
+    let asked = asked.expect("the grid asks for the whole deck");
+    let cover = ViewportTransform {
+        center: asked.center,
+        zoom: asked.zoom,
+        size: asked.size,
+    };
+    assert!(cover.visible_world().contains(Point::new(1399.0, 299.0)));
+
+    let surface = rig.paint();
+    let cells = crate::ui::stage::grid_cells(rig.view.cam.size, Len::of(3), Pos::ZERO);
+    assert_eq!(cells.len(), 3);
+    let rings = surface.count(|o| matches!(o, ambre_draw::testing::DrawOp::StrokeRect { .. }));
+    assert!(rings.get() >= 1, "the cursor's ring");
+
+    let at = cells[2].center();
+    rig.input(InputEvent::PointerDown {
+        at: pointer(at.x, at.y),
+        button: PointerButton::Primary,
+        mods: ModifierKeys::NONE,
+    });
+    let sent = rig.sent();
+    assert!(
+        sent.iter()
+            .any(|c| matches!(c, ToileCommand::GotoSlide(s) if s.get() == 2)),
+        "the picked slide"
+    );
+    assert!(rig.view.show.grid().is_none(), "the pick closes the grid");
+}
+
+/// `TOILE-UI-482`: `L` turns the laser on, and the presence sample carries
+/// the board point under the pointer; `L` again turns it off.
+#[test]
+fn the_laser_follows_the_pointer_and_rides_the_presence_sample() {
+    let mut rig = showing_a_deck();
+    rig.key(Key::Char(KeyChar::L), ModifierKeys::NONE);
+    rig.input(InputEvent::PointerMove {
+        at: pointer(120.0, 80.0),
+    });
+    rig.frame();
+    let want = rig.view.cam.screen_to_world() * Point::new(120.0, 80.0);
+    let lasers: Vec<_> = rig
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::Presence { payload, .. } => Some(payload.laser),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lasers.last().copied().flatten(), Some(want));
+    let surface = rig.paint();
+    assert!(
+        surface
+            .count(|o| matches!(o, ambre_draw::testing::DrawOp::FillPath { .. }))
+            .get()
+            >= 2,
+        "the dot and its glow"
+    );
+
+    rig.key(Key::Char(KeyChar::L), ModifierKeys::NONE);
+    assert_eq!(rig.view.show_laser(), None);
+}
+
+/// `TOILE-UI-485`: on the show a follower sees the presenter's laser.
+#[test]
+fn a_follower_sees_the_presenters_laser_over_the_slide() {
+    let mut rig = showing_a_deck();
+    let alice = Id::<User>::mint();
+    for x in [10.0, 20.0, 30.0] {
+        rig.answer(ToileEvent::PeerPresence(vec![PresenceUpdate {
+            user_id: alice,
+            presence: PresencePayload {
+                cursor: Some(kurbo::Point::new(x, 50.0)),
+                laser: Some(kurbo::Point::new(x, 50.0)),
+                ..Default::default()
+            },
+        }]));
+    }
+    rig.frame();
+    let surface = rig.paint();
+    use ambre_draw::testing::DrawOp;
+    assert!(
+        surface
+            .count(|o| matches!(o, DrawOp::StrokeLine { .. }))
+            .get()
+            >= 2,
+        "the trail"
+    );
+    assert!(
+        surface
+            .count(|o| matches!(o, DrawOp::FillPath { .. }))
+            .get()
+            >= 2,
+        "the dot"
+    );
+}
+
+/// `TOILE-UI-468`: the start from the selected frame names the selection to
+/// the Logic thread, and starts on the first slide with nothing selected.
+#[test]
+fn the_start_from_the_selected_frame_names_the_selection() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_FROM);
+    assert!(
+        rig.sent()
+            .iter()
+            .any(|c| matches!(c, ToileCommand::EnterPresent { .. }))
+    );
+    rig.view.selection = vec![eid("a")];
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_FROM);
+    assert!(rig.sent().iter().any(|c| matches!(
+        c,
+        ToileCommand::EnterPresentAt(id) if *id == eid("a")
+    )));
+}
+
+/// `TOILE-UI-474`: under reduced motion a slide change lands at once. The
+/// same change glides under full motion.
+#[test]
+fn reduced_motion_cuts_to_the_next_slide() {
+    use crate::ui::show::Motion;
+    for (motion, glides) in [(Motion::Full, true), (Motion::Reduced, false)] {
+        let mut rig = showing(0, 2);
+        rig.view.motion = motion;
+        rig.answer(ToileEvent::SlideChanged(Box::new(
+            crate::message::SlideChange {
+                position: crate::message::SlidePosition::new(
+                    ambre_core::index::Pos::new(1),
+                    Len::of(2),
+                ),
+                to_rect: Some(kurbo::Rect::new(500.0, 0.0, 660.0, 90.0)),
+                transition: std::time::Duration::from_millis(600),
+                ..Default::default()
+            },
+        )));
+        rig.frame();
+        assert_eq!(rig.view.transition.is_some(), glides, "{motion:?}");
+    }
+}
+
+/// `TOILE-UI-487`: `S` during the show asks for the presenter view, and the
+/// start with the presenter view asks for it and starts the show.
+#[test]
+fn the_presenter_view_answers_s_and_its_start() {
+    let mut rig = showing(0, 2);
+    rig.key(Key::Char(KeyChar::S), ModifierKeys::NONE);
+    assert!(rig.view.presenter_view_asked.is_open());
+    assert!(rig.sent().is_empty(), "the window is the chrome's");
+
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view
+        .apply_menu_command(crate::ui::menu_bar::PRESENT_VIEW);
+    assert!(rig.view.presenter_view_asked.is_open());
+    assert!(matches!(
+        rig.sent().as_slice(),
+        [ToileCommand::EnterPresent { .. }]
+    ));
+}
+
+// -- The pictures of the slides (`TOILE-UI-495`) ------------------------------
+
+fn deck_row(id: &str) -> crate::message::DeckFrame {
+    crate::message::DeckFrame {
+        id: Id::<ambre_core::id::Frame>::from_text(id.to_owned()),
+        name: String::new(),
+        items: ambre_core::Count::<crate::message::Elements>::new(0),
+    }
+}
+
+fn fid(id: &str) -> Id<ambre_core::id::Frame> {
+    Id::<ambre_core::id::Frame>::from_text(id.to_owned())
+}
+
+/// The pictures each command of `sent` asks for, with their size.
+fn pictures_asked(
+    sent: Vec<ToileCommand>,
+) -> Vec<(
+    Vec<Id<ambre_core::id::Frame>>,
+    crate::message::SlidePictureSize,
+)> {
+    sent.into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::PictureSlides { frames, size, .. } => Some((frames, size)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `TOILE-UI-342`: the slides are drawn once the board has been quiet for
+/// the wait, once, and again after the next change of the board.
+#[test]
+fn the_slides_are_pictured_once_the_board_settles() {
+    use crate::message::SlidePictureSize::Thumb;
+    use crate::ui::deck::PICTURE_QUIET;
+    let mut rig = Rig::new();
+    let at = |rig: &mut Rig, ms: f64| {
+        rig.view
+            .plan_repaint(Instant::<PageLoad>::new(ms), ambre_canvas::HudTick::Idle);
+    };
+    let _ = rig.sent();
+    rig.answer(ToileEvent::DeckData(Box::new(crate::message::DeckView {
+        show: vec![deck_row("a"), deck_row("b")],
+        ..Default::default()
+    })));
+    at(&mut rig, PICTURE_QUIET.get() - 1.0);
+    assert!(pictures_asked(rig.sent()).is_empty(), "within the wait");
+    at(&mut rig, PICTURE_QUIET.get());
+    assert_eq!(
+        pictures_asked(rig.sent()),
+        vec![(vec![fid("a"), fid("b")], Thumb)]
+    );
+    at(&mut rig, 5_000.0);
+    assert!(pictures_asked(rig.sent()).is_empty(), "drawn once");
+    rig.answer(ToileEvent::BoardChanged);
+    at(&mut rig, 5_000.0 + PICTURE_QUIET.get());
+    assert_eq!(pictures_asked(rig.sent()).len(), 1, "a change draws again");
+}
+
+/// `TOILE-UI-495`: during the show, the presenter view's current and next
+/// slides are drawn large at each slide change.
+#[test]
+fn the_show_pictures_its_current_and_next_slide() {
+    use crate::message::SlidePictureSize::Stage;
+    let mut rig = showing_a_deck();
+    rig.answer(ToileEvent::DeckData(Box::new(crate::message::DeckView {
+        show: vec![deck_row("a"), deck_row("b"), deck_row("c")],
+        ..Default::default()
+    })));
+    assert_eq!(
+        pictures_asked(rig.sent()),
+        vec![(vec![fid("a"), fid("b")], Stage)]
+    );
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(
+                ambre_core::index::Pos::new(2),
+                Len::of(3),
+            ),
+            ..Default::default()
+        },
+    )));
+    assert_eq!(pictures_asked(rig.sent()), vec![(vec![fid("c")], Stage)]);
+}
+
+/// `TOILE-UI-495`: a switch of the theme draws every slide again in that
+/// theme at once, with no wait for the board to settle.
+#[test]
+fn a_switch_of_the_theme_pictures_the_slides_in_it() {
+    use crate::message::PageTheme;
+    let mut rig = Rig::new();
+    rig.answer(ToileEvent::DeckData(Box::new(crate::message::DeckView {
+        show: vec![deck_row("a")],
+        ..Default::default()
+    })));
+    let _ = rig.sent();
+    let (other, page) = match rig.view.theme {
+        ambre_canvas::Theme::Dark => (ambre_canvas::Theme::Light, PageTheme::Light),
+        ambre_canvas::Theme::Light => (ambre_canvas::Theme::Dark, PageTheme::Dark),
+    };
+    rig.view.theme_ctl.set(other);
+    rig.view.update();
+    let asked: Vec<_> = rig
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::PictureSlides { frames, theme, .. } => Some((frames, theme)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(asked, vec![(vec![fid("a")], page)]);
 }

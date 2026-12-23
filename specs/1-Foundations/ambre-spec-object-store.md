@@ -49,6 +49,7 @@ refusals are the same set whichever way the bytes will travel, so the two share 
 | `SRV-271` | `FAIL` | An upload link MUST be refused for an address the document already holds. | audit `N26`; this spec section 3; `SRV-138` | `ambre_server::routes::tests::handler_tests::an_upload_link_is_refused_for_an_address_the_document_holds` -- once an address is confirmed, an editor and the uploader are each refused a link to it, database tier. A fresh address and the same address in another document still get one, and a second claim still confirms | none | verified |
 | `SRV-292` | `FAIL` | A media confirmation MUST be refused for an address the document does not hold and no object fills. | this spec section 3; `SRV-271` | `ambre_server::routes::tests::handler_tests::a_confirmation_names_only_an_address_an_upload_filled` -- database tier: a confirmation with no object is refused and leaves the address open for an upload link, and the same confirmation lands once the object is there | none | verified |
 | `SRV-058` | `FAIL` | A download link MUST be refused for an object the document does not hold. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_download_link_names_an_object_the_document_holds` -- the link is signed only after the media index shows the document holds that address | none | verified |
+| `SRV-451` | `FAIL` | An avatar link, and the confirmation of an avatar, MUST name an object inside the branch of the caller's own account. | this spec section 3; `ambre-spec-profile.md section 3` | `ambre_server::s3::tests::an_avatar_key_lies_under_the_branch_of_its_owner` -- a key lies under the prefix of its owner and of no other account or document; `ambre_server::routes::tests::handler_tests::a_confirmation_reaches_only_the_branch_of_its_caller` -- database tier: a peer who confirms the owner's id draws a not-found, and neither account changes | none | verified |
 
 ### 1.3 Delete a document
 
@@ -75,9 +76,10 @@ A member takes back a file they uploaded, such as the attachment of a message th
   document cold start of the same table, under 500 ms. The cold start's download half is here and
   its replay half is `ambre-spec-sequencer.md`; both read **none exists**.
 * **Boundary.** every object here is sealed by the client and opaque to the relay (`ZK-001`), which
-  reads only a name and a size. A picture's name is keyed by the document key (`SRV-059`); the
+  reads only a name and a size. An avatar picture is the one object in the clear (`ZK-018`). A
+  picture's name is keyed by the document key (`SRV-059`); the
   bytes never enter this process.
-* **Verification.** 26 `verified`, 1 `unimplemented`. What holds is the name: the scoping, the
+* **Verification.** 27 `verified`, 1 `unimplemented`. What holds is the name: the scoping, the
   shapes refused, the size bound into an upload link, and who may hold a link. What is loose is a
   link that touches no object, and the cap per blob kind.
 ---
@@ -112,6 +114,9 @@ Two peers over one document, sharing the address of a blob and never the bytes.
       * `batches`, then one object per batch of deltas, named by its first and last numbers
       * `media`, then one object per address
       * `index`, one object, for a final Murmure segment only
+  * `avatars`
+    * one directory per account
+      * one object per picture, named by the id the relay minted with its link
 
 The padding is what makes a listing of a document's deltas come back in order. A small delta has
 no object: it lives in its index row (`ambre-spec-sequencer.md`, `SRV-148`). A Murmure channel
@@ -125,6 +130,7 @@ final segment adds one object, its sealed search index.
 | a delta | the relay's own flush (`ambre-spec-sequencer.md`) | 4 MiB, on the wire message (`SRV-010`) | its sequence number |
 | a snapshot | the client, on a presigned link | 50 MiB | an identifier the relay mints with the link, which the blob seals (`SRV-247`) |
 | a picture or a file | the client, on a presigned link | 100 MiB | a hash of its plaintext, keyed by the document key (`SRV-059`) |
+| an avatar picture | the client, on a presigned link | the avatar row of `ambre-spec-budgets.md section 6` | an id the relay mints with the link (`ambre-spec-profile.md section 3`) |
 
 **A link, in steps.** The same four for an upload and a download, and the check is always first.
 
@@ -179,6 +185,9 @@ name. A name carrying a traversal or another document's prefix would let a membe
 obtain a link into another. A snapshot name must match this document's own prefix and end in one
 element with no separator. An address must be sixty-four lowercase hexadecimal characters
 (`SRV-054`).
+
+An avatar takes no name from a client but its id. The relay puts that id under the branch of the
+caller's own account, so a confirmation reaches no other account (`SRV-451`).
 
 **Two ways an object dies, and the gap between them.**
 

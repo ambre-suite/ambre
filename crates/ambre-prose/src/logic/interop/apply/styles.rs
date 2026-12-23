@@ -9,22 +9,20 @@ use std::collections::BTreeMap;
 use ambre_core::Flag as _;
 use ambre_core::{Alpha, FontFamily, Opaque};
 use ambre_prose_form::style_model::{
-    Alignment, KeepLines, KeepNext, ParagraphFormat, RunFormat, VerticalPosition, WidowControl,
-    WordStyle, WordStyleKind,
+    Alignment, KeepLines, KeepNext, ListKind, NumberFormat, ParagraphFormat, RunFormat,
+    VerticalPosition, WidowControl, WordStyle, WordStyleKind,
 };
 use loro::LoroValue;
 
 use super::build::marked_of;
-use super::walk::{WalkMaps, ir_run};
 use crate::logic::document::sheet::{
     MAX_STYLE_DEPTH, NamedStyle, StyleKind, StyleMarks, StyleSheet,
 };
 use crate::logic::document::{BuiltInStyle, WriteError};
 use crate::logic::interop::{IrLook, IrRun, Warnings};
-use crate::logic::text::MarkedRun;
 use crate::message::{
-    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineSpacingMultiple, LoneLines,
-    MarkKey, ParagraphStyle, StyleId, UnsupportedFeature,
+    Align, HeadingLevel, KeepTogether, KeepWithNext, LineHeight, LineSpacingMultiple, ListStyle,
+    LoneLines, MarkKey, OrderedStyle, ParagraphStyle, StyleId, UnsupportedFeature,
 };
 use ambre_prose_form::style_model::LineSpacing;
 use ambre_prose_form::{IrStyles, Subscript, Superscript};
@@ -95,15 +93,20 @@ impl ImportStyles {
                 written.push((id, entry));
             }
         }
-        // The parent a style names must be one the document will hold.
-        for (_, entry) in &mut written {
-            if entry
-                .based_on
-                .as_ref()
-                .is_some_and(|parent| !file.contains_key(parent) && sheet.get(parent).is_none())
+        // The parent and the next style a style names must be ones the
+        // document will hold (`PROSE-STYLE-038`). The style of a role the
+        // file does not hold reads as the built-in of that role.
+        let held = |id: StyleId| {
+            if BuiltInStyle::of(&id).is_some() || file.contains_key(&id) || sheet.get(&id).is_some()
             {
-                entry.based_on = None;
+                Some(id)
+            } else {
+                built_in_of(id.as_str()).map(|b| StyleId::new(b.name().to_owned()))
             }
+        };
+        for (_, entry) in &mut written {
+            entry.based_on = entry.based_on.take().and_then(held);
+            entry.next = entry.next.take().and_then(held);
         }
         let named = file
             .keys()
@@ -260,16 +263,24 @@ fn entry_of(style: &WordStyle) -> NamedStyle {
         name: (!style.name.is_empty()).then(|| Opaque::new(style.name.clone())),
         kind,
         based_on: style.based_on.clone().map(StyleId::new),
+        next: style.next.clone().map(StyleId::new),
         overrides: (kind == StyleKind::Paragraph)
             .then(|| built_in_of(&style.id))
             .flatten(),
         paragraph: paragraph_of(&style.paragraph),
         marks: marks_of(&style.run),
+        // A paragraph style of the file that numbers its paragraphs lands
+        // with that numbering (`PROSE-STYLE-039`).
+        numbering: (kind == StyleKind::Paragraph)
+            .then_some(style.numbering)
+            .flatten()
+            .map(list_style_of),
+        ..NamedStyle::default()
     }
 }
 
-/// The built-in a Word style takes the place of, by the id Word gives it
-/// (`PROSE-FEAT-361`).
+/// The built-in a style of a file takes the place of, by the id Word or
+/// OpenDocument gives its role (`PROSE-FEAT-361`, `PROSE-STYLE-037`).
 fn built_in_of(id: &str) -> Option<BuiltInStyle> {
     let level = |n: &str| match n {
         "1" => Some(HeadingLevel::H1),
@@ -281,11 +292,12 @@ fn built_in_of(id: &str) -> Option<BuiltInStyle> {
         _ => None,
     };
     match id {
-        "Normal" => Some(BuiltInStyle::Body),
-        "Quote" => Some(BuiltInStyle::Quote),
-        "SourceCode" => Some(BuiltInStyle::Code),
+        "Normal" | "Standard" => Some(BuiltInStyle::Body),
+        "Quote" | "Quotations" => Some(BuiltInStyle::Quote),
+        "SourceCode" | "Preformatted_20_Text" => Some(BuiltInStyle::Code),
         _ => id
-            .strip_prefix("Heading")
+            .strip_prefix("Heading_20_")
+            .or_else(|| id.strip_prefix("Heading"))
             .and_then(level)
             .map(BuiltInStyle::Heading),
     }
@@ -361,30 +373,18 @@ fn marks_of(format: &RunFormat) -> StyleMarks {
         .collect()
 }
 
-/// The Word model of each style `sheet` holds, sorted by id. An export
-/// writes them, so a file keeps its styles (`PROSE-IO-134`).
-pub(super) fn word_styles(sheet: &StyleSheet) -> Vec<WordStyle> {
-    sheet
-        .iter()
-        .map(|(id, style)| WordStyle {
-            id: id.as_str().to_owned(),
-            name: style
-                .name
-                .as_ref()
-                .map_or_else(|| id.as_str().to_owned(), |name| name.as_str().to_owned()),
-            kind: match style.kind {
-                StyleKind::Paragraph => WordStyleKind::Paragraph,
-                StyleKind::Character => WordStyleKind::Character,
-            },
-            based_on: style
-                .based_on
-                .as_ref()
-                .map(|parent| parent.as_str().to_owned()),
-            linked: None,
-            paragraph: format_of(&style.paragraph),
-            run: run_format_of(&style.marks),
-        })
-        .collect()
+/// The list kind of the numbering a file gives a style.
+fn list_style_of(kind: ListKind) -> ListStyle {
+    match kind {
+        ListKind::Bullet => ListStyle::Bullet,
+        ListKind::Numbered(format) => ListStyle::Ordered(match format {
+            NumberFormat::Decimal => OrderedStyle::Decimal,
+            NumberFormat::LowerLetter => OrderedStyle::LowerAlpha,
+            NumberFormat::UpperLetter => OrderedStyle::UpperAlpha,
+            NumberFormat::LowerRoman => OrderedStyle::LowerRoman,
+            NumberFormat::UpperRoman => OrderedStyle::UpperRoman,
+        }),
+    }
 }
 
 /// The Word paragraph format of the paragraph fields of a style or of a
@@ -425,40 +425,6 @@ pub(super) fn line_spacing_of(line: LineHeight) -> LineSpacing {
         >::new(multiple.get() * 12.0)),
         LineHeight::Exact(height) => LineSpacing::Exact(height),
         LineHeight::AtLeast(height) => LineSpacing::AtLeast(height),
-    }
-}
-
-/// The Word run format of the character defaults of a style, read as the
-/// marks of a run are.
-fn run_format_of(marks: &StyleMarks) -> RunFormat {
-    let marks = marks
-        .iter()
-        .map(|(key, value)| (key.clone(), LoroValue::from(value.as_str())))
-        .collect();
-    let run = ir_run(
-        MarkedRun {
-            text: String::new(),
-            marks,
-        },
-        &WalkMaps::default(),
-    );
-    RunFormat {
-        bold: run.bold,
-        italic: run.italic,
-        underline: run.underline,
-        strike: run.strikethrough,
-        casing: run.casing,
-        position: if run.superscript.as_bool() {
-            VerticalPosition::Superscript
-        } else if run.subscript.as_bool() {
-            VerticalPosition::Subscript
-        } else {
-            VerticalPosition::Baseline
-        },
-        size: run.look.font_size,
-        color: run.look.color.map(ambre_core::Rgba::rgb),
-        fill: run.look.background.map(ambre_core::Rgba::rgb),
-        font: run.look.font_family.map(|family| family.label().to_owned()),
     }
 }
 

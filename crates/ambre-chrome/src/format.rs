@@ -74,7 +74,7 @@ pub fn FontSizeSelect(
     // A size the list does not hold names itself, never `Custom`.
     let unlisted = Signal::derive(move || {
         current.get().map_or_else(
-            || ambre_commands::tr!("Custom", "Personnalis\u{e9}").to_owned(),
+            || ambre_commands::tr!("Custom").to_owned(),
             |size| size_label(size, unit),
         )
     });
@@ -97,7 +97,7 @@ pub fn FontSizeSelect(
     view! {
         <span class="ambre-font-size">
             <crate::Select
-                label=ambre_commands::tr!("Font size", "Taille de police")
+                label=ambre_commands::tr!("Font size")
                 choices=choices
                 selected=selected
                 on_pick=pick
@@ -300,7 +300,7 @@ pub fn FormatBar(
             style:transform="translateX(-50%)"
             style:z-index="62"
             role="toolbar"
-            aria-label=ambre_commands::tr!("Format", "Format")
+            aria-label=ambre_commands::tr!("Format")
         >
             {controls.collect_view()}
             {children.map(|c| c())}

@@ -356,6 +356,18 @@ impl ProseState {
                     style,
                 }
             }
+            ProseCommand::SetSelectionDropCap {
+                anchor,
+                focus,
+                edit,
+            } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::SetSelectionDropCap {
+                    anchor,
+                    focus,
+                    edit,
+                }
+            }
             ProseCommand::SetSelectionKind {
                 anchor,
                 focus,
@@ -393,6 +405,24 @@ impl ProseState {
                     focus,
                     style,
                 }
+            }
+            ProseCommand::CreateStyleFromSelection {
+                anchor,
+                focus,
+                name,
+                kind,
+            } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::CreateStyleFromSelection {
+                    anchor,
+                    focus,
+                    name,
+                    kind,
+                }
+            }
+            ProseCommand::UpdateStyleToMatch { anchor, focus } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::UpdateStyleToMatch { anchor, focus }
             }
             ProseCommand::IndentSelection {
                 anchor,

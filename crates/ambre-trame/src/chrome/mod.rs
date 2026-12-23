@@ -28,10 +28,16 @@
 //   - `color`       : shared hex/theme colour helpers (module-private).
 // ============================================================================
 
+/// The dropdown of a list cell, under the cell or as a phone sheet.
+mod cell_list;
 /// The themed colour defaults of the formatting controls.
 mod color;
 /// The chrome half of the command surface: ids, keymap, dispatch, event mirror.
 mod commands;
+/// The comments section of the context panel.
+mod comments;
+/// The data sections of the panel: validation, conditional formats, the "+" row and the filter views.
+mod data_panel;
 /// The find and replace panel.
 mod find_replace;
 /// The formula bar: the name box, the `fx` mark and the editable input.
@@ -44,6 +50,10 @@ mod icons;
 mod panel;
 /// The groups of the rows and columns section of the panel, each a caption over its buttons.
 mod panel_axis;
+/// The link field of the format section of the panel.
+mod panel_link;
+/// The number format and the fill the panel and the range bar share.
+mod panel_style;
 /// The borders, colour and filter popovers.
 mod popovers;
 /// The format bar over a range.
@@ -58,17 +68,21 @@ mod sort_dialog;
 mod status;
 /// The reactive style state the toolbars read.
 mod style;
+/// The bar of an open filter view, above the grid.
+mod view_bar;
 
+pub use cell_list::CellListPopover;
 pub use commands::{
     ADD_SHEET, BOLD, CLEAR_FILTER, COMMANDS, COPY, CUT, CtxScope, DELETE_COLS, DELETE_ROWS,
     DOC_TYPE, EXPORT_CSV, FILE_MENU, FILTER_COLUMN, FIND, FIT_WINDOW, GROUPING, IMPORT, IMPORT_CSV,
     INSERT_COL_LEFT, INSERT_COL_RIGHT, INSERT_FUNCTION, INSERT_ROW_ABOVE, INSERT_ROW_BELOW, ITALIC,
-    MERGE, MERGE_ACROSS, MERGE_DOWN, MenuScope, PALETTE, PASTE, PASTE_PLAIN, REDO, REPLACE,
-    SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC, SORT_RANGE_MULTI, SORT_SHEET_ASC,
-    SORT_SHEET_DESC, UNDO, UNMERGE, ZOOM_TO_SELECTION, bind_keys, command_to_app, context_entries,
-    context_entries_for, init_command_states, mirror_event, new_doc_label, notify_event,
-    status_label,
+    MERGE, MERGE_ACROSS, MERGE_DOWN, MenuLink, MenuScope, OPEN_LINK, PALETTE, PASTE, PASTE_PLAIN,
+    REDO, REMOVE_LINK, REPLACE, SAVE_FILE, SAVE_SEALED_FILE, SORT_RANGE_ASC, SORT_RANGE_DESC,
+    SORT_RANGE_MULTI, SORT_SHEET_ASC, SORT_SHEET_DESC, UNDO, UNMERGE, ZOOM_TO_SELECTION, bind_keys,
+    command_to_app, context_entries, context_entries_for, init_command_states, mirror_event,
+    new_doc_label, notify_event, status_label,
 };
+pub use data_panel::DataSignals;
 pub use find_replace::{FindMode, FindPosition, FindReplace, FindReplaceState, ReplaceRequest};
 pub use formula_bar::FormulaBar;
 pub use handler::TrameHandler;
@@ -81,3 +95,4 @@ pub use sheet_tabs::{ReorderSheet, SheetTabs};
 pub use sort_dialog::{SortApply, SortDialog, SortDialogState};
 pub use status::{SelStats, StatusBar};
 pub use style::{StyleState, Toggles, apply_style_event};
+pub use view_bar::FilterViewBar;

@@ -888,3 +888,38 @@ fn an_identity_before_the_content_claims_no_document_the_relay_named() {
     rig.state.release_windows();
     assert!(updates(&rig.sync).is_empty(), "nothing was sent into it");
 }
+
+/// `PUSH-025`, `PUSH-026`: a channel's level is written to the settings,
+/// then copied to the relay for that channel alone. The level of another
+/// channel moves neither in the settings nor on the relay.
+#[test]
+fn a_channel_level_is_written_then_copied_to_the_relay_for_that_channel_alone() {
+    use ambre_client_core::NotifyLevel;
+    use ambre_core::id::Channel;
+    let mut rig = rig(0.0);
+    restore(&mut rig, None, Vec::new());
+    rig.sync.try_iter().for_each(drop);
+    rig.ui.try_iter().for_each(drop);
+    let (busy, calm) = (Id::<Channel>::mint(), Id::<Channel>::mint());
+    rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+        change: SettingChange::ChannelLevel(busy, NotifyLevel::Nothing),
+    });
+    let settings = last_settings(&rig.ui).expect("the settings moved");
+    assert_eq!(
+        settings.murmure_channels.level(busy),
+        Some(NotifyLevel::Nothing)
+    );
+    assert_eq!(settings.murmure_channels.level(calm), None);
+    let copies: Vec<_> = rig
+        .sync
+        .try_iter()
+        .filter_map(|command| match command {
+            SyncCommand::Rest {
+                cmd: ambre_bus::RestCommand::SetPushLevel { channel_id, level },
+                ..
+            } => Some((channel_id, level)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(copies, [(busy, NotifyLevel::Nothing)]);
+}

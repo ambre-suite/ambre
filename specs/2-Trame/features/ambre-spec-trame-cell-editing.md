@@ -28,6 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-055` | `INV` | The formula bar and the in-cell editor MUST show one buffer, never two. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_bar_and_the_cell_show_one_buffer` -- without the focus the bar reads the buffer, and with it the buffer reads the bar | none | verified |
 | `TRAME-UI-155` | `INV` | An edit session MUST open on a user gesture alone. | this spec section 4 | `ambre_trame::ui::view::tests::only_a_typed_text_opens_an_edit_from_the_formula_bar` -- the decision; `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- the frame sync feeding it: the focus alone opens nothing | none | verified |
 | `TRAME-FEAT-024` | `INV` | Protection MUST identify its owner by `Id<User>`, never by `pub_key`. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `TRAME-FEAT-085` | `INV` | A `ListRange` validation MUST name its range by the lines and the sheet id it covers, so an insert, a delete and a rename keep it on the same cells. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_follows_its_lines_and_its_sheet` -- a row inserted inside the range, then the source sheet renamed | none | verified |
 | `TRAME-UI-010` | `OBS` | An optimistic commit MUST NOT display the formula source as its own result. | this spec section 3 | `ambre_trame::ui::grid::tests::group2::optimistic_commit_does_not_echo_formula_as_result` | none | verified |
 | `TRAME-UI-091` | `OBS` | The name box MUST name the selected range, and the formula bar MUST show the content of its anchor, the cell the edit will reach. | this spec section 4; `audits/mockup-comparison-2026-12-02.md section 9` | `ambre_trame::ui::view::view_tests::the_name_box_names_the_range_and_the_bar_shows_the_anchor` -- one cell, then a range swept with `Shift` and the arrows; `ambre_belt::trame_grid::tests::the_arrows_and_tab_move_the_active_cell` -- in the browser, the name box follows each move | none | verified |
 | `TRAME-UI-200` | `OBS` | The formula bar MUST take 32 CSS pixels, its border included. | this spec section 4, the look of the bar | `ambre_trame::tests::chrome_ui::the_formula_bar_takes_the_row_of_the_mockup` -- wasm tier under the shell and token sheets, the box of the row | none | verified |
@@ -91,18 +92,23 @@ status values are normative in `ambre-spec-template.md`.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `TRAME-FEAT-023` | `PRE` | The write MUST be judged against the user the session carries, never an identity read out of the payload. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-047` | `FRAME` | A blocked write MUST emit no CRDT delta. | this spec section 3 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-020` | `FAIL` | A `Reject` validation MUST block the local mutation and name the rule it broke. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-FEAT-021` | `POST` | A `Warn` validation MUST allow the mutation and surface a warning alongside it. | this spec section 3 | `ambre_trame::logic::tests::group18::a_warn_rule_writes_and_warns` -- the value lands with a warning, and an `Info` rule writes it and says nothing | none | verified |
+| `TRAME-FEAT-047` | `FRAME` | A blocked write MUST emit no CRDT delta. | this spec section 3 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- no delta, through the cell write and the edit commit | none | verified |
+| `TRAME-FEAT-020` | `FAIL` | A `Reject` validation MUST block the local mutation and name the rule it broke. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_reject_rule_blocks_the_write_and_names_the_rule` -- the cell keeps its value and the error names the rule, the author's message or the rule itself; `ambre_trame::logic::tests::group18::each_validation_kind_admits_what_it_names` -- a list, a decimal and a whole range, a text length; `ambre_trame::logic::tests::group18::a_rule_is_stored_whole_and_replaced_by_an_overlap` -- a whole-column rule after a reload, and one rule replacing another | none | verified |
 | `TRAME-FEAT-048` | `FAIL` | A write by a user a protection does not allow MUST be blocked, and MUST answer with the protection's description. | this spec section 3 | not built | unbuilt -- lands with the `Range protection` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 
 ### 1.8 Take in a write from a collaborator
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
-| `TRAME-FEAT-049` | `FRAME` | Taking in a remote delta MUST NOT refuse it, whatever local rule it breaks. | this spec section 3; section 5 | not built | unbuilt -- lands with the `Data tools` Story (`ambre-roadmap.md` E6) | unimplemented |
+| `TRAME-FEAT-081` | `FAIL` | A paste, a fill and a replace-all MUST leave as it was each cell whose value a `Reject` validation refuses, write every other cell, and name the first rule broken. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the refused cells keep their value, the others land, and one error names the rule | none | verified |
+| `TRAME-FEAT-082` | `POST` | A paste, a fill and a replace-all MUST write each value a `Warn` validation refuses, and warn once. | this spec section 3 | `ambre_trame::logic::tests::group19::a_paste_a_fill_and_a_replace_pass_the_gate` -- the paste over a `Warn` rule lands whole, with one warning | none | verified |
+| `TRAME-FEAT-083` | `POST` | A `DateRange` validation MUST admit a value whose date serial lies between its bounds, each end admitted, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_date_rule_admits_the_dates_between_its_bounds` -- a typed date in range, one past each end, an open end, and a text | none | verified |
+| `TRAME-FEAT-084` | `POST` | A `ListRange` validation MUST admit a value equal, the case folded, to the value a cell of its range shows, and refuse every other value. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_from_a_range_admits_what_the_range_shows` -- a text, a number, a formula result, and a value the range lacks | none | verified |
+| `TRAME-FEAT-086` | `FAIL` | A `ListRange` validation over more than `LIST_RANGE_MAX_CELLS` cells, or over a sheet no tab carries, MUST be refused as not supported. | this spec section 3 | `ambre_trame::logic::tests::group19::a_list_range_too_large_or_off_the_workbook_is_refused` -- a whole column, and an unknown sheet id | none | verified |
+| `TRAME-FEAT-022` | `POST` | A remote delta violating a local validation or protection MUST be applied. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the peer's value stays applied | none | verified |
+| `TRAME-FEAT-050` | `POST` | A remote delta applied against a local validation or protection MUST surface a warning. | this spec section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the receiving peer is warned | none | verified |
+| `TRAME-FEAT-049` | `FRAME` | Taking in a remote delta MUST NOT refuse it, whatever local rule it breaks. | this spec section 3; section 5 | `ambre_trame::logic::tests::group18::a_peer_write_against_a_rule_lands_and_warns` -- the delta merges whole, whatever rule it breaks | none | verified |
 
 ### 1.9 Complete a name being typed
 
@@ -112,17 +118,50 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-058` | `POST` | A cell reference being typed in a formula MUST offer its completions. | this spec section 5 | not built | unbuilt -- lands with the `Post-V1 surface` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `TRAME-UI-170` | `FRAME` | Offering a completion MUST NOT ask the Logic thread. | this spec section 5 | not built | unbuilt -- lands with the `Grid surface` Story (`ambre-roadmap.md` E6) | unimplemented |
 
+### 1.10 List the data rules of the selection
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-FEAT-094` | `POST` | The data rules of the selection MUST name the validation whose range meets it, and the conditional formats of the scope asked: those meeting it, or every one of the sheet. | this spec section 3; `ambre-spec-trame-cell-styles.md` | `ambre_trame::logic::tests::group22::the_rules_of_the_selection_and_of_the_sheet` | none | verified |
+| `TRAME-FEAT-093` | `POST` | A validation or a conditional format written here or by a collaborator MUST send the data rules again, in the scope last asked. | this spec section 3 | `ambre_trame::logic::tests::group22::a_rule_change_sends_the_rules_again` | none | verified |
+| `TRAME-FEAT-095` | `POST` | A cell a list rule covers MUST offer the values of the list, those of a source range in its order with its blanks left out. | this spec section 3 | `ambre_trame::logic::tests::group22::a_list_cell_offers_its_values` | none | verified |
+| `TRAME-FEAT-100` | `POST` | The validation form of the panel MUST read its numbers and its dates as cell entry reads them for this reader, a date also in the ISO form, and a source range as a formula reads one. A field that reads as nothing of its kind MUST write nothing and say why. | this spec section 3; `ambre-spec-locale.md` | `ambre_trame::logic::tests::group24::the_form_sets_the_rule_of_the_selection`; `ambre_trame::logic::tests::group24::the_form_reads_the_forms_of_the_reader`; `ambre_trame::logic::tests::group24::the_form_reads_a_source_range`; `ambre_trame::logic::tests::group24::an_unreadable_field_writes_nothing` | none | verified |
+| `TRAME-FEAT-096` | `FRAME` | Listing the data rules or the values of a list MUST reach no collaborator. | this spec section 3 | type-level -- both handlers return `TrameOutcome::display_only`, which builds `update: None` | none | verified |
+
+### 1.11 Show the data rules in the panel
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-233` | `OBS` | The context panel MUST show the validation section and the conditional formatting section only over a selection that holds such a rule, or once the "+" row opened it, between Sort and filter and Sheet. | this spec section 3; `CHROME-436` | `ambre_trame::ui::data_tools::tests::a_data_section_shows_over_a_rule_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-234` | `OBS` | The "+" row MUST offer each data section and the comments the panel hides. The context menu of a cell MUST reach the two data sections after the merge, and Comment last. | this spec section 3; `CHROME-209`; `CHROME-436` | `ambre_trame::ui::data_tools::tests::the_plus_row_offers_the_hidden_data_sections`; `ambre_trame::ui::data_tools::tests::the_comments_show_over_a_thread_or_once_opened`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+| `TRAME-UI-235` | `OBS` | The list of kinds of validation MUST offer each kind the store keeps, and show the kind of the stored rule. | this spec section 3 | `ambre_trame::ui::data_tools::tests::the_list_of_kinds_covers_every_stored_rule` | none | verified |
+| `TRAME-UI-239` | `OBS` | Each control of a data section MUST send one command over the selection the Logic thread last answered, and none before its first answer. A stored rule MUST fill the form with texts that read back as the same rule. | this spec section 3 | `ambre_trame::ui::data_forms::tests::each_control_becomes_one_command_over_the_selection`; `ambre_trame::ui::data_forms::tests::a_stored_rule_fills_the_form`; `ambre_trame::tests::chrome_ui::the_data_sections_show_a_rule_and_the_plus_row_opens_the_rest` -- wasm tier, a rule, its form, then the "+" row | none | verified |
+
+### 1.12 Show the values of a list cell
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-246` | `OBS` | While a list rule covers the active cell, the grid MUST draw an arrow at the right edge of that cell, and no arrow on a cell no list rule covers. | this spec section 4 | `ambre_trame::ui::renderer::tests::a_list_cell_draws_its_arrow`; `ambre_trame::ui::view::view_tests::the_arrow_of_a_list_cell_opens_its_values` -- the arrow follows the answer of the Logic thread | none | verified |
+| `TRAME-UI-249` | `OBS` | On a phone, the values MUST show as a sheet along the foot of the window, with a grab bar, the name of the cell, and rows of at least 44 px. | this spec section 4; `CHROME-476` | `ambre_app::shell::phone_sheets::the_list_of_a_cell_is_a_sheet_on_a_phone` -- wasm tier, a phone and a desktop width | none | verified |
+
+### 1.13 Pick a value from a list
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `TRAME-UI-247` | `POST` | A press of the arrow, or `Alt+Down` on a list cell, MUST open its values under the cell and keep the selection. On any other cell, `Alt+Down` MUST move down as `Down` does. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_arrow_of_a_list_cell_opens_its_values` | none | verified |
+| `TRAME-UI-248` | `POST` | The values MUST open with the focus on the value the cell holds. The arrows move it, and `Enter` or a press writes the value to the cell as one write and closes the list. `Escape` and a press outside MUST close it with no write, and an empty answer MUST open nothing. The list is a menu of radio items, as the other menus of the chrome are. | this spec section 4; `CHROME-026` | `ambre_trame::ui::cell_list::tests::a_pick_writes_the_value_to_its_cell`; `ambre_trame::ui::cell_list::tests::an_empty_or_unasked_answer_opens_nothing`; `ambre_trame::tests::chrome_ui::the_dropdown_of_a_list_cell_picks_with_the_keyboard` -- wasm tier, the keys, the pick and a press outside | none | verified |
+| `TRAME-UI-250` | `FRAME` | Opening the values, moving in them, and closing them with no pick MUST write no cell and move no selection. | this spec section 4 | `ambre_trame::ui::view::view_tests::the_arrow_of_a_list_cell_opens_its_values` -- the view sends no write as it opens; `ambre_trame::ui::cell_list::tests::an_empty_or_unasked_answer_opens_nothing`; `ambre_trame::tests::chrome_ui::the_dropdown_of_a_list_cell_picks_with_the_keyboard` -- wasm tier, `Escape` and a press outside send nothing | none | verified |
+
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
   keystroke to CRDT confirmation, `SetCellText` to the viewport, the autocompletion. Every one of
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 34 `verified`, 14 `unimplemented`. What holds is the commit path into the
-  document, and where it lands once a peer moves or deletes the lines under it. The session holds
-  too: a native test drives `TrameView` key by key, through the commit, the cancel and the fill. The
-  formula bar sync runs on plain state, which the browser copies its signals into and out of, so the
-  same test drives the bar. Nine unbuilt rows are the gate of section 3, whose events ship and whose
-  handlers do nothing.
+* **Verification.** 60 `verified`, 8 `unimplemented`. What holds is the commit path into the
+  document, and where it lands once a peer moves or deletes the lines under it. A native test drives
+  `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
+  validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
+  protection gate of section 3, whose handlers do nothing.
 
 ---
 
@@ -200,20 +239,24 @@ on the view, so an event about a closed session matches no editor.
 * `ui/grid/cell.rs` -- `CellEditor` and its delegation to the shared core;
 * `ui/view/frame.rs` -- the formula-bar mirror and the deferred commit drain.
 
-**The gate**, not built. Two containers declared in `ambre-spec-trame-schema.md section 3`, each
-keyed by the two corners of the range it covers:
+**The gate.** Two containers declared in `ambre-spec-trame-schema.md section 3`. The validations
+are built; the protections are not:
 
-| Container | Holds |
-|---|---|
-| `protections_{sheet}` | the owner, the users it also allows, and a description |
-| `validations_{sheet}` | the predicate, what a failure does, and the message to show |
+| Container | Keyed by | Holds |
+|---|---|---|
+| `protections_{sheet}` | the two corners of the range | the owner, the users it also allows, and a description |
+| `validations_{sheet}` | the cell key of the top-left cell | the extent from it, the predicate, what a failure does, and the message to show |
+
+A rule over a whole column materializes its top-left cell alone, never the column. A new rule
+deletes every rule it overlaps, in one commit, so two rules never cover a cell from one author. Of
+two that peers wrote at once, the first in key order rules the cell, on every peer.
 
 ```rust
 pub enum ValidationKind {
     List(Vec<String>),                                   // a fixed value set
     ListRange { sheet: Id<Sheet>, range: CellRect },      // the values of a range, resolved at input
     NumberRange { limits: NumberBounds, bounds: RangeBounds }, // two `Bounded<CellFloat>`, `min` at most `max`
-    NumberInteger,
+    NumberInteger { limits: NumberBounds, bounds: RangeBounds }, // the same range, whole numbers only
     DateRange { min: Option<Instant<SheetDateTime>>, max: Option<Instant<SheetDateTime>> },
     TextLength { min: Option<Len<Char>>, max: Option<Len<Char>> },
     Regex(String),
@@ -229,15 +272,34 @@ pub enum ValidationOnInvalid {
 }
 ```
 
+The store keeps `List`, `ListRange`, `NumberRange`, `NumberInteger`, `DateRange` and `TextLength`.
+`Regex` and `Formula` wait for the second pass of the data tools, and a command that names one is
+refused as not supported.
+
+A `DateRange` reads the value as a date serial, which is how a typed date is stored. A missing
+bound leaves that end open (`TRAME-FEAT-083`). A `ListRange` stores its range as the canonical text
+of a reference. That text names the sheet id and the lines of both corners, as a formula does
+(`TRAME-FEAT-085`).
+
+A `ListRange` admits a value that a cell of the range shows, as the engine computes it
+(`TRAME-FEAT-084`). The range holds at most `LIST_RANGE_MAX_CELLS` cells, so a test costs a bounded
+read. A deleted corner line leaves a reference that reads `#REF!`, and the rule then reads as no
+rule.
+
 **Steps, when a local write reaches the Logic thread:**
 
-1. find the protection covering the cell; a cell no protection covers passes;
+1. find the protection covering the cell; a cell no protection covers passes (not built);
 2. refuse the write when this user is neither the owner nor allowed, and reply with the description
    (`TRAME-FEAT-023`);
 3. find the validation covering the cell, and test the value against it;
 4. refuse the write on a failing `Reject` rule, and emit no delta (`TRAME-FEAT-020`);
-5. write, and add a warning to the reply, on a failing `Warn` rule (`TRAME-FEAT-021`);
-6. continue into the ordinary path: mutate, recompute, broadcast.
+5. write, and add a warning to the reply, on a failing `Warn` rule (`TRAME-FEAT-021`). An empty
+   text and a formula pass: the rule reads what the user types;
+6. on a paste, a fill or a replace-all, take each cell through steps 3 to 5 against the rules read
+   once for the batch. A refused cell keeps its value and the rest land, in one undo item. One error
+   names the first rule broken, and one warning the first rule warned (`TRAME-FEAT-081`,
+   `TRAME-FEAT-082`);
+7. continue into the ordinary path: mutate, recompute, broadcast.
 
 **Steps, when a remote delta arrives:** the delta is applied first and tested afterwards. The
 test uses the author the Sync thread resolved and handed down, never an identity read out of the
@@ -245,8 +307,26 @@ payload. A
 violation raises a warning and changes nothing else (`TRAME-FEAT-022`, `TRAME-FEAT-023`). Identity
 is the `Id<User>` the session carries, never a public key, which rotates (`TRAME-FEAT-024`).
 
-**Code.** `chrome/commands.rs` turns each refusal event into a toast, and is the only part built.
-The command variants exist in `ambre-bus`; `logic/commands.rs` answers them with an empty outcome.
+**Code.** `logic/validations.rs` holds the store and the warning a merged delta raises.
+
+`logic/data_rules.rs` answers what the panel lists. `RequestDataRules { scope }` answers with
+`DataRules`. It holds the first validation, in the order of the gate, whose range meets the
+selection. It holds the conditional formats of the scope, and whether a list rule covers the active
+cell. The scope is the selection or the sheet, as Excel's rule manager offers, and the state keeps
+the last one asked. A local or a peer's write of a rule sends the answer again in that scope
+(`TRAME-FEAT-093`).
+
+`RequestCellList` answers with the values of the list over the active cell (`TRAME-FEAT-095`), and
+with what the cell shows now. `StyleApplied` and `DataRules` both say whether a list rule covers the
+active cell, so the grid knows when to draw its arrow (`TRAME-UI-246`).
+
+`ui/cell_list.rs` holds the dropdown of a list cell: closed, asked, or shown with the values. The
+view raises the intent with the bottom-left corner of the cell, and the launcher asks the values.
+A pick sends one `SetCellsBatch` of one cell, so one undo takes it back (`TRAME-UI-248`).
+
+`logic/validation_gate.rs` holds the gate every local write path takes, and the values of a list
+from a range. `chrome/commands.rs` turns each event into a toast. The
+protection commands still answer with an empty outcome.
 
 ---
 
@@ -288,6 +368,12 @@ session is open. The two undo chords are read before that split and reach the do
 The four committing chords take effect just after the paint flush, because the buffer is only final
 there (`TRAME-UI-051`). A text or an editing key typed before that flush waits behind the commit, and
 reaches the next cell (`TRAME-UI-183`).
+
+**A list cell.** A cell a list rule covers draws an arrow at its right edge while it is active
+(`TRAME-UI-246`). A press of the arrow, or `Alt+Down`, opens the values under the cell
+(`TRAME-UI-247`). The values are a menu of the shared keyboard: the arrows move, `Enter` picks, and
+`Escape` closes. The menu holds the focus, so the grid under it stays put until it closes
+(`TRAME-UI-248`). On a phone the values are a sheet at the foot of the window (`TRAME-UI-249`).
 
 **Pointer.** A press inside the edited cell starts a text selection; a press anywhere else commits
 and selects the cell under it. A right-click commits too, so the menu opens on the cell it points
@@ -358,9 +444,10 @@ mockup (`TRAME-UI-203`). The owner ruled the four on 2026-12-10.
 * **The pointer maps to one line.** `editor_local_point` returns a local `y` of zero, so a click in
   a multi-line cell resolves against the first line. `Alt+Enter` and the up and down caret moves are
   built, which is what makes the gap visible.
-* **The gate is decided and unbuilt** (`TRAME-FEAT-020..024`). The commands, the events and the
-  toasts exist. The handlers return an empty outcome, so a validation never blocks a value and a
-  protection never blocks a user. No container is written and no surface offers to create either.
-* **The gate covers one path, and the document has four.** The design above tests a cell write.
-  Paste, autofill, replace-all and a structural delete reach the same cells and pass no gate, and no
-  rule states whether they must.
+* **The protection gate is decided and unbuilt** (`TRAME-FEAT-023`, `TRAME-FEAT-024`,
+  `TRAME-FEAT-048`). Its handlers return an empty outcome, so a protection never blocks a user. The
+  validation gate is built, and no surface yet offers to create a rule: an Excel import writes one,
+  and the command does.
+* **A structural delete passes no gate.** A cell write, an edit commit, a paste, a fill and a
+  replace-all take it. A delete of a row moves values under a rule, and no rule states whether it
+  must.

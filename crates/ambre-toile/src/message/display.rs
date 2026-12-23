@@ -10,22 +10,11 @@ use kurbo::{Affine, BezPath, Point, Rect};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// Whether a board asks a drag, a resize and a nudge to land on its grid
-/// (`TOILE-UI-025`). Document state: every peer of the board snaps alike.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum GridSnap {
-    /// A gesture commits where the pointer ends.
-    #[default]
-    Free,
-    /// A gesture commits on the grid step the board draws.
-    Snapped,
-}
-
-/// One setting of the board the context panel writes (`TOILE-UI-025`).
+/// One setting of the board the context panel writes (`TOILE-UI-430`). The
+/// snap is no setting of the board: each user keeps their own
+/// (`TOILE-UI-434`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BoardEdit {
-    /// Whether a gesture lands on the grid.
-    Snap(GridSnap),
     /// What the board lies on.
     Ground(BoardGround),
 }
@@ -55,9 +44,6 @@ pub struct DisplayViewport {
     /// value rides each frame as written: the view replaces a unit that is
     /// not finite and positive.
     pub grid_unit: Px<Board>,
-    /// Whether the board asks its gestures to land on the grid, as its
-    /// `board` register holds it (`TOILE-UI-025`).
-    pub snap: GridSnap,
     /// What the board lies on, as its `board` register holds it.
     pub ground: BoardGround,
     /// Back-to-front sequence mirroring the `layers` walk
@@ -79,6 +65,11 @@ pub struct DisplayViewport {
     /// thread whose anchor element is gone carries no pin (`TOILE-025`).
     /// Ordered by thread id, so the derived viewport equals a full rebuild.
     pub pins: Vec<CommentPin>,
+    /// The slide number of each visible frame the show plays
+    /// (`TOILE-UI-492`). The board paints it before the frame's title, so a
+    /// user reads the deck order on the board itself. Keyed by frame and ordered
+    /// by id, so the derived viewport equals a full rebuild.
+    pub slides: BTreeMap<Id<Element>, ambre_core::index::Pos<super::Slide>>,
 }
 
 #[derive(Clone, Debug)]

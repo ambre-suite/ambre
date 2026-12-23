@@ -538,7 +538,9 @@ mod tests {
         assert_eq!(
             got,
             [
-                // What the rule allows in the clear.
+                // What the rule allows in the clear: the id of the avatar
+                // picture names the one object held in the clear.
+                "avatar",
                 "display_name",
                 "email",
                 "email_verified",

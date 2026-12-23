@@ -334,7 +334,7 @@ async fn the_ruler_element_sits_on_the_column_it_was_given() {
             let el: web_sys::Element = handles.item(i as u32).unwrap().dyn_into().unwrap();
             let r = el.get_bounding_client_rect();
             let centre = (r.left() + r.width() / 2.0) as f32;
-            let expected = ruler.handle_x(handle).on_page(origin.x).get();
+            let expected = ruler.handle_at(handle).on_page(origin.x).get();
             assert!(
                 (centre - expected).abs() < 0.5,
                 "zoom {zoom}: {handle:?} at {centre}"
@@ -431,7 +431,7 @@ async fn the_history_follows_the_reported_state() {
     assert_eq!(signals.history.get_untracked(), before);
     // The page's context menu holds no history entry.
     assert!(
-        chrome::context_entries(chrome::MenuSelection::Text)
+        chrome::context_entries(chrome::MenuSelection::Text, None)
             .iter()
             .all(|e| !matches!(e, ambre_chrome::MenuEntry::Item(i) if i.label() == "Undo" || i.label() == "Redo"))
     );
@@ -664,7 +664,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Paragraph style", "Text", "Paragraph", "Actions"].map(str::to_owned),
+        ["Style", "Text", "Paragraph", "Actions", "Format source"].map(str::to_owned),
         "a selection shows no page section"
     );
     assert_eq!(
@@ -971,7 +971,15 @@ async fn a_caret_shows_the_text_sections_then_a_folded_page() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Paragraph style", "Text", "Paragraph", "Actions", "Page"].map(str::to_owned)
+        [
+            "Style",
+            "Text",
+            "Paragraph",
+            "Actions",
+            "Format source",
+            "Page"
+        ]
+        .map(str::to_owned)
     );
     assert_eq!(folded(&root, panel::PAGE_AT_CARET), Some(true));
     assert_eq!(folded(&root, panel::ACTIONS), Some(true));
@@ -1048,7 +1056,7 @@ async fn with_nothing_in_focus_the_panel_shows_the_page_then_the_default_styles(
     assert_eq!(head_text(&root, ".ambre-ctx-subtitle"), "nothing in focus");
     assert_eq!(
         section_heads(&root),
-        ["Page", "Default styles"].map(str::to_owned)
+        ["Page", "Default styles", "Styles"].map(str::to_owned)
     );
     assert!(
         root.query_selector("[aria-label=\"Paper\"] .ambre-select-value")
@@ -1098,6 +1106,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1109,7 +1118,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root),
-        ["Page", "Default styles"].map(str::to_owned)
+        ["Page", "Default styles", "Styles"].map(str::to_owned)
     );
     assert_eq!(folded(&root, panel::PAGE), Some(false));
     assert_eq!(folded(&root, panel::DEFAULT_STYLES), Some(false));
@@ -1140,7 +1149,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
     leptos::task::tick().await;
     assert_eq!(
         section_heads(&root).first().map(String::as_str),
-        Some("Paragraph style")
+        Some("Style")
     );
     root.remove();
 }
@@ -1201,7 +1210,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
             .map(|svg| paths(&svg.inner_html()))
     };
     let mut shared = 0;
-    for entry in context_entries(MenuSelection::Text) {
+    for entry in context_entries(MenuSelection::Text, None) {
         let ambre_chrome::MenuEntry::Item(item) = entry else {
             continue;
         };
@@ -1291,6 +1300,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1324,6 +1334,7 @@ fn the_alignment_chords_take_the_key_from_the_browser() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1472,7 +1483,7 @@ async fn with_a_selection_the_panel_shows_each_text_and_paragraph_control() {
     );
     // The paragraph style is one list in text (`PROSE-UI-331`).
     assert_eq!(
-        root.query_selector("[aria-label=\"Paragraph style\"] .ambre-select-value")
+        root.query_selector("[aria-label=\"Style\"] .ambre-select-value")
             .unwrap()
             .unwrap()
             .text_content()
@@ -1886,6 +1897,7 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1907,6 +1919,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
         at_caret: signals.at_caret,
         intent: signals.intent,
         page_setup: signals.page_setup,
+        style_ask: signals.style_ask,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1952,7 +1965,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
 fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
     use ambre_chrome::{MenuEntry, MenuNote};
     use ambre_prose::ui::commands as c;
-    let entries = chrome::context_entries(chrome::MenuSelection::Text);
+    let entries = chrome::context_entries(chrome::MenuSelection::Text, None);
     let rows: Vec<Option<ambre_core::StaticKey<ambre_core::Commands>>> = entries
         .iter()
         .filter_map(|e| match e {
@@ -1989,7 +2002,7 @@ fn the_page_menu_lists_the_rows_of_the_mockup_and_ends_on_its_note() {
         Some(MenuEntry::Note(MenuNote::AfterClipboard))
     ));
 
-    let caret = chrome::context_entries(chrome::MenuSelection::Caret);
+    let caret = chrome::context_entries(chrome::MenuSelection::Caret, None);
     let ids: Vec<_> = caret
         .iter()
         .filter_map(|e| match e {

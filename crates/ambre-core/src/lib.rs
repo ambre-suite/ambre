@@ -38,6 +38,8 @@ pub mod bounded;
 pub mod calendar;
 /// The names of a call's media keys and chunks.
 pub mod call;
+/// The cell values Prose and Trame share: presets, pens, alignments.
+pub mod cell;
 /// The kind of a Murmure channel document and the state of a segment.
 pub mod channel_kind;
 /// Colours typed by their packing: [`Rgba`], [`Rgb`].
@@ -113,6 +115,8 @@ pub mod payload;
 pub mod provider;
 /// The roles of a public key, signing, exchange and post-quantum.
 pub mod public_key;
+/// The notification level of a channel and the routing header of a push.
+pub mod push;
 /// A rank in an order a person or a rule sets: [`Rank`].
 pub mod rank;
 /// Text a log never prints: [`Redacted`].
@@ -175,6 +179,7 @@ pub use call::{
     SenderKeyWraps, SignedJoins, SlotSender, SlotSenderBytes, Track, TransformSide,
     VIDEOS_PER_RECEIVER, VP8_DELTA_PREFIX, VP8_KEYFRAME_PREFIX, VideoSlots,
 };
+pub use cell::{BorderLine, BorderPen, BorderPreset, CellEdges, CellHAlign, CellVAlign};
 pub use channel_kind::{ChannelDocumentKind, SegmentState};
 pub use color::{Alpha, Opacity, Rgb, Rgba};
 pub use container::{Container, FileDigest, FileSalt, SALT_LEN, SEALED_BIT};
@@ -232,15 +237,19 @@ pub use object_key::ObjectKey;
 pub use opaque::{Opaque, OpaqueKind, OpaqueLength, SealedAtRest, WireOpaque};
 pub use ordinal::{Ordinal, OrdinalKind};
 pub use payload::{
-    Becomes, ClipboardBytes, ConverterFamily, ConverterModule, DeltaBytes, EphemeralBytes,
-    FontBytes, FormatMagic, LoroPayload, LoroPayloadRef, MediaBytes, ModuleDigest, Payload,
-    PayloadKind, PickedContainer, PickedFile, PlaintextContainer, RgbaPixels, SealedContainer,
-    SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
+    AvatarJpeg, Becomes, ClipboardBytes, ConverterFamily, ConverterModule, DeltaBytes,
+    EphemeralBytes, FontBytes, FormatMagic, LoroPayload, LoroPayloadRef, MediaBytes, ModuleDigest,
+    Payload, PayloadKind, PickedContainer, PickedFile, PictureFile, PlaintextContainer, RgbaPixels,
+    SealedContainer, SealedPreviousKey, SealedRowBytes, SnapshotBytes, ThumbnailPng,
 };
 pub use provider::OidcProvider;
 pub use public_key::{
     ExchangePublicKey, MemberKeysDigest, MlDsaPublicKey, MlDsaSignature, PublicKey,
     XWingCiphertext, XWingPublicKey,
+};
+pub use push::{
+    ChannelMention, MENTIONS_DEFAULT_MEMBERS, NotifyLevel, PushEndpoints, PushKeys, PushRoute,
+    ROUTE_NAMED_MAX,
 };
 pub use rank::{Rank, RankKind, RankRepr};
 pub use redacted::Redacted;

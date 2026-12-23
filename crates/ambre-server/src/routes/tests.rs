@@ -111,6 +111,15 @@ pub(super) mod handler_tests {
                 "/documents/{id}/snapshots/{snapshot_id}/report",
                 axum::routing::post(routes::report_snapshot),
             )
+            .route("/push/key", axum::routing::get(routes::get_push_key))
+            .route(
+                "/push/subscriptions",
+                axum::routing::post(routes::subscribe),
+            )
+            .route(
+                "/push/subscriptions/{id}",
+                axum::routing::delete(routes::unsubscribe),
+            )
             .route("/ws", axum::routing::get(ws::ws_upgrade));
         Router::new().nest("/api", api_router).with_state(state)
     }
@@ -2579,6 +2588,7 @@ pub(super) mod handler_tests {
                 &crate::jwt::JwtSeed::from_array([7u8; 32]),
             )),
             oidc_clients,
+            push: crate::push::PushState::Off,
         })
     }
 
@@ -2605,6 +2615,7 @@ pub(super) mod handler_tests {
                 &crate::jwt::JwtSeed::from_array([7u8; 32]),
             )),
             oidc_clients: empty_oidc_clients(),
+            push: crate::push::PushState::Off,
         })
     }
 
@@ -7262,5 +7273,400 @@ pub(super) mod handler_tests {
         .await;
         assert_eq!(gone.0, StatusCode::NOT_FOUND);
         assert_eq!(gone, never);
+    }
+
+    // -- The avatar of an account (`ambre-spec-profile.md section 3`) ------
+
+    /// The email of the second account each test makes.
+    const AVATAR_PEER: &str = "peer@ambre.app";
+
+    /// A JPEG-shaped body of `len` bytes. The relay never decodes it.
+    fn avatar_bytes(len: usize, seed: u8) -> Vec<u8> {
+        (0..len).map(|i| seed ^ (i % 251) as u8).collect()
+    }
+
+    /// The world each test starts from: the owner, a peer, and the two routers.
+    struct AvatarWorld {
+        state: Arc<AppState>,
+        /// The router with no rate limiter, for the reads a test repeats.
+        setup: Router,
+        app: Router,
+        owner: String,
+        peer: String,
+        http: reqwest::Client,
+    }
+
+    async fn avatar_world(pool: sqlx::PgPool) -> AvatarWorld {
+        let (s3, bucket) = crate::test_helpers::storage_service().await;
+        let state = crate::test_helpers::with_storage(&*test_app_state(pool).await, s3, bucket);
+        let setup = build_test_router(state.clone());
+        let owner = setup_and_get_auth(&setup).await;
+        let peer = setup_named(&setup, AVATAR_PEER, 7).await;
+        AvatarWorld {
+            setup,
+            app: shipped_router(state.clone()),
+            state,
+            owner,
+            peer,
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
+        }
+    }
+
+    impl AvatarWorld {
+        /// The owner shares a fresh document with the peer.
+        async fn share(&self) {
+            let doc = create_test_doc(&self.setup, &self.owner).await;
+            invite(&self.setup, &self.owner, &doc, AVATAR_PEER, "viewer").await;
+        }
+
+        /// Asks a link for `bytes`, puts them through it, and answers the id.
+        async fn put(&self, auth: &str, bytes: &[u8]) -> String {
+            let link = post_for_json(
+                &self.app,
+                auth,
+                "/api/profile/avatar/upload-url".to_owned(),
+                serde_json::json!({ "size_bytes": bytes.len() }),
+            )
+            .await;
+            let put = self
+                .http
+                .put(link["upload_url"].as_str().unwrap())
+                .header("content-type", crate::s3::SEALED_CONTENT_TYPE)
+                .body(bytes.to_vec())
+                .send()
+                .await
+                .unwrap();
+            assert!(put.status().is_success(), "upload: {}", put.status());
+            link["avatar"].as_str().unwrap().to_owned()
+        }
+
+        /// Confirms the picture `avatar` as the avatar of `auth`.
+        async fn confirm(&self, auth: &str, avatar: &str) -> StatusCode {
+            post_json(
+                &self.app,
+                auth,
+                "/api/profile/avatar".to_owned(),
+                serde_json::json!({ "avatar": avatar }),
+            )
+            .await
+        }
+
+        /// Sets `bytes` as the avatar of `auth`, and answers its id.
+        async fn set(&self, auth: &str, bytes: &[u8]) -> String {
+            let avatar = self.put(auth, bytes).await;
+            assert_eq!(self.confirm(auth, &avatar).await, StatusCode::OK);
+            avatar
+        }
+
+        /// The account of `auth`, as `/auth/me` answers it.
+        async fn me(&self, auth: &str) -> serde_json::Value {
+            let (status, me) = get_json(&self.setup, auth, "/api/auth/me").await;
+            assert_eq!(status, StatusCode::OK);
+            me
+        }
+
+        /// The read of the avatar of `owner` by `auth`.
+        async fn read(&self, auth: &str, owner: &str) -> (StatusCode, serde_json::Value) {
+            get_json(&self.app, auth, &format!("/api/users/{owner}/avatar")).await
+        }
+
+        /// The bytes a download link fetches.
+        async fn fetch(&self, url: &str) -> Vec<u8> {
+            let got = self.http.get(url).send().await.unwrap();
+            assert!(got.status().is_success(), "download: {}", got.status());
+            got.bytes().await.unwrap().to_vec()
+        }
+
+        /// Every object key under the avatar branch of `owner`.
+        async fn branch(&self, owner: &str) -> Vec<String> {
+            let prefix = crate::s3::format_s3_avatar_prefix(
+                &self.state.config.s3_env_prefix,
+                &Id::<User>::parse_str(owner).unwrap(),
+            );
+            let page = self
+                .state
+                .s3
+                .list_objects_v2()
+                .bucket(self.state.s3_bucket.as_str())
+                .prefix(prefix.as_str())
+                .send()
+                .await
+                .unwrap();
+            page.contents()
+                .iter()
+                .filter_map(|o| o.key().map(str::to_owned))
+                .collect()
+        }
+
+        /// The display name and the document rows of `auth`, which an avatar
+        /// change must leave as they were.
+        async fn name_and_documents(&self, auth: &str) -> (serde_json::Value, serde_json::Value) {
+            let (status, docs) = get_json(&self.setup, auth, "/api/documents").await;
+            assert_eq!(status, StatusCode::OK);
+            (self.me(auth).await["display_name"].clone(), docs)
+        }
+
+        /// The DELETE of the avatar of `auth`.
+        async fn remove(&self, auth: &str) -> StatusCode {
+            self.app
+                .clone()
+                .oneshot(
+                    Request::delete("/api/profile/avatar")
+                        .header("authorization", auth)
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap()
+                .status()
+        }
+    }
+
+    // `PROFILE-001`, `PROFILE-003`, `PROFILE-004`, `PROFILE-011`: a peer reads
+    // the picture the owner set. The member list, the read route and the
+    // download link agree. A second picture replaces the first, and the branch
+    // keeps one object. The name and the documents stay as they were.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_peer_reads_the_one_picture_the_owner_set(pool: sqlx::PgPool) {
+        let w = avatar_world(pool).await;
+        w.share().await;
+        let owner_id = w.me(&w.owner).await["user_id"].as_str().unwrap().to_owned();
+        let before = w.name_and_documents(&w.owner).await;
+
+        let first = avatar_bytes(2048, 1);
+        let first_id = w.set(&w.owner, &first).await;
+        assert_eq!(w.me(&w.owner).await["avatar"], first_id.as_str());
+        let (status, read) = w.read(&w.peer, &owner_id).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(read["avatar"], first_id.as_str());
+        assert_eq!(w.fetch(read["download_url"].as_str().unwrap()).await, first);
+
+        let second = avatar_bytes(4096, 2);
+        let second_id = w.set(&w.owner, &second).await;
+        assert_ne!(first_id, second_id, "each upload names a fresh id");
+        let (_, read) = w.read(&w.peer, &owner_id).await;
+        assert_eq!(read["avatar"], second_id.as_str());
+        assert_eq!(
+            w.fetch(read["download_url"].as_str().unwrap()).await,
+            second
+        );
+        let branch = w.branch(&owner_id).await;
+        assert_eq!(branch.len(), 1, "one object per account: {branch:?}");
+        assert!(branch[0].ends_with(&second_id));
+
+        // Every document of the peer lists the owner with the same id.
+        let (_, docs) = get_json(&w.setup, &w.peer, "/api/documents").await;
+        let docs = docs["documents"].as_array().unwrap();
+        assert!(!docs.is_empty());
+        for doc in docs {
+            let doc_id = doc["id"].as_str().unwrap();
+            let members = list_members(&w.setup, &w.peer, doc_id).await;
+            let row = members.iter().find(|m| m["user_id"] == owner_id.as_str());
+            assert_eq!(row.unwrap()["avatar"], second_id.as_str());
+        }
+        assert_eq!(w.name_and_documents(&w.owner).await, before);
+    }
+
+    // `PROFILE-005`: a size at the cap draws no link. An object past the cap that
+    // a store took anyway is deleted on its confirmation, and the previous
+    // picture stays.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_picture_past_the_cap_is_refused_and_the_previous_stays(pool: sqlx::PgPool) {
+        let w = avatar_world(pool).await;
+        let owner_id = w.me(&w.owner).await["user_id"].as_str().unwrap().to_owned();
+        let kept = w.set(&w.owner, &avatar_bytes(1024, 3)).await;
+        let cap = usize::try_from(ambre_protocol::AVATAR_CAP.get()).unwrap();
+        for size in [0, cap, cap + 1] {
+            assert_eq!(
+                post_json(
+                    &w.app,
+                    &w.owner,
+                    "/api/profile/avatar/upload-url".to_owned(),
+                    serde_json::json!({ "size_bytes": size }),
+                )
+                .await,
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "size {size}"
+            );
+        }
+        // A store that ignored the signed length holds a body past the cap.
+        let forced = Id::<ambre_core::id::Avatar>::mint();
+        let key = crate::s3::format_s3_avatar_key(
+            &w.state.config.s3_env_prefix,
+            &Id::<User>::parse_str(&owner_id).unwrap(),
+            &forced,
+        );
+        w.state
+            .s3
+            .put_object()
+            .bucket(w.state.s3_bucket.as_str())
+            .key(key.as_str())
+            .body(avatar_bytes(cap, 4).into())
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            w.confirm(&w.owner, &forced.to_string()).await,
+            StatusCode::PAYLOAD_TOO_LARGE
+        );
+        assert_eq!(w.me(&w.owner).await["avatar"], kept.as_str());
+        let branch = w.branch(&owner_id).await;
+        assert_eq!(branch.len(), 1, "the refused object is gone: {branch:?}");
+        assert!(branch[0].ends_with(&kept));
+    }
+
+    // `PROFILE-006`, `PROFILE-007`, `PROFILE-008`: a removal clears the picture
+    // the account and its peers read, empties the branch, and keeps the name.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn removing_the_picture_deletes_its_object_and_keeps_the_name(pool: sqlx::PgPool) {
+        let w = avatar_world(pool).await;
+        w.share().await;
+        let owner_id = w.me(&w.owner).await["user_id"].as_str().unwrap().to_owned();
+        w.set(&w.owner, &avatar_bytes(1024, 5)).await;
+        let before = w.name_and_documents(&w.owner).await;
+
+        assert_eq!(w.remove(&w.owner).await, StatusCode::OK);
+        assert!(w.me(&w.owner).await.get("avatar").is_none());
+        assert_eq!(w.read(&w.peer, &owner_id).await.0, StatusCode::NOT_FOUND);
+        assert!(w.branch(&owner_id).await.is_empty());
+        assert_eq!(w.name_and_documents(&w.owner).await, before);
+        // A second removal finds nothing to remove, and still answers.
+        assert_eq!(w.remove(&w.owner).await, StatusCode::OK);
+    }
+
+    // `PROFILE-009`: a caller who shares no document with the owner draws the
+    // answer of an unknown user, byte for byte.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_stranger_reads_no_picture_as_if_the_user_did_not_exist(pool: sqlx::PgPool) {
+        let w = avatar_world(pool).await;
+        let owner_id = w.me(&w.owner).await["user_id"].as_str().unwrap().to_owned();
+        w.set(&w.owner, &avatar_bytes(1024, 6)).await;
+        let stranger = w.read(&w.peer, &owner_id).await;
+        let unknown = w.read(&w.peer, &Id::<User>::mint().to_string()).await;
+        assert_eq!(stranger.0, StatusCode::NOT_FOUND);
+        assert_eq!(stranger, unknown);
+        // The owner reads their own, and the peer reads it once they share.
+        assert_eq!(w.read(&w.owner, &owner_id).await.0, StatusCode::OK);
+        w.share().await;
+        assert_eq!(w.read(&w.peer, &owner_id).await.0, StatusCode::OK);
+    }
+
+    // `SRV-451`: a confirmation names an id alone, which the relay puts under the
+    // branch of the caller. The peer cannot adopt the owner's object.
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_confirmation_reaches_only_the_branch_of_its_caller(pool: sqlx::PgPool) {
+        let w = avatar_world(pool).await;
+        w.share().await;
+        let owner_id = w.me(&w.owner).await["user_id"].as_str().unwrap().to_owned();
+        let owned = w.set(&w.owner, &avatar_bytes(1024, 7)).await;
+        assert_eq!(w.confirm(&w.peer, &owned).await, StatusCode::NOT_FOUND);
+        assert!(w.me(&w.peer).await.get("avatar").is_none());
+        assert_eq!(w.read(&w.peer, &owner_id).await.1["avatar"], owned.as_str());
+    }
+
+    /// A state whose push is on, with a key drawn for the test.
+    fn with_push(base: &AppState) -> Arc<AppState> {
+        let key = crate::push::vapid::VapidKey::generate().expect("randomness");
+        let subject =
+            crate::push::vapid::VapidSubject::parse("mailto:ops@example.org").expect("subject");
+        let (pusher, _queue) = crate::push::Pusher::start(
+            key,
+            subject,
+            crate::push::endpoint::PushServices::standard(),
+        )
+        .expect("a client");
+        Arc::new(AppState {
+            push: crate::push::PushState::On(Arc::new(pusher)),
+            ..base.clone()
+        })
+    }
+
+    /// The status of `req` once it carries `auth` and a JSON body.
+    async fn push_status(
+        app: &Router,
+        req: axum::http::request::Builder,
+        auth: &str,
+        body: &str,
+    ) -> (StatusCode, serde_json::Value) {
+        let resp = app
+            .clone()
+            .oneshot(
+                req.header("authorization", auth)
+                    .header("content-type", "application/json")
+                    .body(Body::from(body.to_owned()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), 4096).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+
+    // --- PUSH-006 ---
+
+    /// A relay with no VAPID key answers that push is off, and stores no
+    /// subscription (`PUSH-006`).
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_relay_without_a_push_key_answers_that_push_is_off(pool: sqlx::PgPool) {
+        let app = build_test_router(test_app_state(pool).await);
+        let auth = setup_and_get_auth(&app).await;
+        let (key, _) = push_status(&app, Request::get("/api/push/key"), &auth, "").await;
+        assert_eq!(key, StatusCode::NOT_FOUND);
+        let body = r#"{"endpoint":"https://fcm.googleapis.com/fcm/send/a"}"#;
+        let (stored, _) =
+            push_status(&app, Request::post("/api/push/subscriptions"), &auth, body).await;
+        assert_eq!(stored, StatusCode::NOT_FOUND);
+    }
+
+    // --- PUSH-003, PUSH-005 ---
+
+    /// A relay with a key answers it and stores a listed endpoint. It refuses
+    /// one off the list, and removes the subscription its owner names
+    /// (`PUSH-003`, `PUSH-005`).
+    #[sqlx::test]
+    #[cfg_attr(not(feature = "db"), ignore = "needs postgres; run with --features db")]
+    async fn a_listed_endpoint_is_stored_and_one_off_the_list_refused(pool: sqlx::PgPool) {
+        let state = with_push(&*test_app_state(pool).await);
+        let public = state.push.public_key().expect("push on").to_owned();
+        let app = build_test_router(state);
+        let auth = setup_and_get_auth(&app).await;
+
+        let (status, key) = push_status(&app, Request::get("/api/push/key"), &auth, "").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(key["public_key"], public.as_str());
+
+        let refused = r#"{"endpoint":"https://169.254.169.254/latest/meta-data"}"#;
+        let (status, _) = push_status(
+            &app,
+            Request::post("/api/push/subscriptions"),
+            &auth,
+            refused,
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+
+        let listed = r#"{"endpoint":"https://fcm.googleapis.com/fcm/send/a"}"#;
+        let (status, stored) = push_status(
+            &app,
+            Request::post("/api/push/subscriptions"),
+            &auth,
+            listed,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let id = stored["id"].as_str().expect("an id").to_owned();
+
+        let path = format!("/api/push/subscriptions/{id}");
+        let (status, _) = push_status(&app, Request::delete(path.as_str()), &auth, "").await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        let (status, _) = push_status(&app, Request::delete(path.as_str()), &auth, "").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
     }
 }

@@ -383,6 +383,12 @@ pub(super) enum SyncEvent {
         asked: ambre_core::Seq<generation::Listing>,
         result: Result<Vec<ambre_bus::DirectRequest>, http::HttpError>,
     },
+    /// What a push request of the page came back with
+    /// (`RestCommand::PushKey`, `SubscribePush`, `SetPushLevel`).
+    PushAnswered {
+        id: Seq<Request>,
+        answer: crate::push::PushAnswer,
+    },
     /// The relay's verdict on an answer to a direct message request
     /// (`RestCommand::AnswerDirectRequest`).
     DirectRequestAnswered {

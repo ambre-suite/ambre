@@ -174,11 +174,12 @@ impl MurmureView {
     }
 
     /// Bring the list to the message the unread line sits above, a quarter
-    /// down (`MURMURE-175`). With no line, the list stays.
+    /// down, in a channel or a thread (`MURMURE-175`). With no line, the list
+    /// stays.
     pub(super) fn rest_at_first_unread(&mut self) {
         let Some(message) = self
-            .composer_channel()
-            .and_then(|channel| self.unread_line.held(channel))
+            .list_of((self.reads.pane)())
+            .and_then(|list| self.unread_line.held(list))
         else {
             return;
         };

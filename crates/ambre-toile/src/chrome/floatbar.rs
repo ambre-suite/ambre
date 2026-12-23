@@ -115,7 +115,9 @@ pub fn SelectionToolbar(
     // A "Mixed" hint beside a colour that differs across the selection
     // (`TOILE-UI-164`).
     let mixed_hint = move |differs: bool| {
-        differs.then(|| view! { <span class="ambre-inspector-mixed">"Mixed"</span> })
+        differs.then(
+            || view! { <span class="ambre-inspector-mixed">{ambre_commands::tr!("Mixed")}</span> },
+        )
     };
 
     view! {
@@ -129,7 +131,7 @@ pub fn SelectionToolbar(
                         <div
                             class="ambre-selbar ambre-commandbar"
                             role="toolbar"
-                            aria-label=ambre_commands::tr!("Selection actions", "Actions sur la s\u{e9}lection")
+                            aria-label=ambre_commands::tr!("Selection actions")
                             node_ref=node
                             style:left=left
                             style:top=top
@@ -140,7 +142,7 @@ pub fn SelectionToolbar(
                                     icon=icondata::LuPaintBucket
                                     current=fill
                                     default=Signal::derive(|| Rgba::from_bits(0xffff_ffff))
-                                    reset_label=ambre_commands::tr!("No fill", "Aucun remplissage")
+                                    reset_label=ambre_commands::tr!("No fill")
                                     on_pick=on_fill
                                 />
                             </span>
@@ -151,7 +153,7 @@ pub fn SelectionToolbar(
                                     icon=icondata::LuPenLine
                                     current=stroke
                                     default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
-                                    reset_label=ambre_commands::tr!("No stroke", "Aucun contour")
+                                    reset_label=ambre_commands::tr!("No stroke")
                                     on_pick=on_stroke
                                 />
                             </span>

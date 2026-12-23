@@ -3,6 +3,7 @@
 
 use ambre_core::Payload;
 use ambre_docx::model::WordDocument;
+use ambre_docx::report::WordReport;
 use ambre_opc::PartBytes;
 
 use crate::write::state::Writer;
@@ -58,6 +59,9 @@ pub struct WrittenParts {
     pub styles: Payload<PartBytes>,
     pub meta: Payload<PartBytes>,
     pub pictures: Vec<(String, &'static str, Payload<PartBytes>)>,
+    /// What the format holds no place for, written as the nearest thing it
+    /// holds.
+    pub report: WordReport,
 }
 
 /// The parts of `document`. Its ids are numbered again first, so two models
@@ -70,6 +74,7 @@ pub fn write_parts(document: &WordDocument) -> WrittenParts {
     body.close_insertion();
     let mut bands = Writer::new(&document, "MP", "MT");
     bands.pictures = std::mem::take(&mut body.pictures);
+    bands.report = std::mem::take(&mut body.report);
     bands.next_note = body.next_note;
     let header = document.header.as_ref().map(|blocks| {
         bands.blocks(blocks);
@@ -103,7 +108,11 @@ pub fn write_parts(document: &WordDocument) -> WrittenParts {
     styles.open("office:document-styles", &root_attrs());
     styles.open("office:styles", &[]);
     for (name, xml) in NAMED_STYLES {
-        if !document.styles.iter().any(|style| style.id == name) {
+        if !document
+            .styles
+            .iter()
+            .any(|style| super::styles::odf_name(&style.id) == name)
+        {
             styles.raw(xml);
         }
     }
@@ -147,6 +156,7 @@ pub fn write_parts(document: &WordDocument) -> WrittenParts {
         styles: styles.finish(),
         meta: meta.finish(),
         pictures: bands.pictures,
+        report: bands.report,
     }
 }
 

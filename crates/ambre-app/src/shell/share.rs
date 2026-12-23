@@ -40,18 +40,14 @@ fn standing_badge(standing: MemberStanding) -> Option<impl IntoView> {
     let (label, title) = match standing {
         MemberStanding::Verified => return None,
         MemberStanding::Unverified => (
-            ambre_chrome::commands::tr!("Unverified", "Non v\u{e9}rifi\u{e9}"),
+            ambre_chrome::commands::tr!("Unverified"),
             ambre_chrome::commands::tr!(
-                "No signed entry links this member to the document's creator",
-                "Aucune entr\u{e9}e sign\u{e9}e ne relie ce membre au cr\u{e9}ateur du document"
+                "No signed entry links this member to the document's creator"
             ),
         ),
         MemberStanding::Revoked => (
-            ambre_chrome::commands::tr!("Revoked", "R\u{e9}voqu\u{e9}"),
-            ambre_chrome::commands::tr!(
-                "A signed entry removed this member",
-                "Une entr\u{e9}e sign\u{e9}e a retir\u{e9} ce membre"
-            ),
+            ambre_chrome::commands::tr!("Revoked"),
+            ambre_chrome::commands::tr!("A signed entry removed this member"),
         ),
     };
     Some(view! { <span class="ambre-share-member-standing" title=title>{label}</span> })
@@ -96,16 +92,16 @@ pub(crate) fn ShareMembers(
                             </span>
                             <span class="ambre-share-member-email">{member.email.as_str().to_owned()}</span>
                             <select prop:value=cur_role.as_str() on:change=on_role>
-                                <option value="owner" selected=cur_role == Role::Owner>"Owner"</option>
-                                <option value="editor" selected=cur_role == Role::Editor>"Editor"</option>
-                                <option value="viewer" selected=cur_role == Role::Viewer>"Viewer"</option>
+                                <option value="owner" selected=cur_role == Role::Owner>{ambre_chrome::commands::tr!("Owner")}</option>
+                                <option value="editor" selected=cur_role == Role::Editor>{ambre_chrome::commands::tr!("Editor")}</option>
+                                <option value="viewer" selected=cur_role == Role::Viewer>{ambre_chrome::commands::tr!("Viewer")}</option>
                             </select>
                             {move || match action() {
                                 RowAction::Revoke => view! {
                                     <button
                                         class="ambre-share-revoke"
-                                        title=ambre_chrome::commands::tr!("Revoke access", "R\u{e9}voquer l'acc\u{e8}s")
-                                        aria-label=ambre_chrome::commands::tr!("Revoke access", "R\u{e9}voquer l'acc\u{e8}s")
+                                        title=ambre_chrome::commands::tr!("Revoke access")
+                                        aria-label=ambre_chrome::commands::tr!("Revoke access")
                                         on:click=move |_| {
                                             if let Some(document_id) = current_doc.get_untracked() {
                                                 send.run(RestCommand::RevokeFromDocument {
@@ -115,7 +111,7 @@ pub(crate) fn ShareMembers(
                                             }
                                         }
                                     >
-                                        {ambre_chrome::commands::tr!("Revoke", "R\u{e9}voquer")}
+                                        {ambre_chrome::commands::tr!("Revoke")}
                                     </button>
                                 }
                                 .into_any(),
@@ -125,15 +121,15 @@ pub(crate) fn ShareMembers(
                                         fallback=move || view! {
                                             <button
                                                 class="ambre-share-leave"
-                                                title=ambre_chrome::commands::tr!("Leave this document", "Quitter ce document")
+                                                title=ambre_chrome::commands::tr!("Leave this document")
                                                 on:click=move |_| confirm_leave.set(true)
                                             >
-                                                {ambre_chrome::commands::tr!("Leave", "Quitter")}
+                                                {ambre_chrome::commands::tr!("Leave")}
                                             </button>
                                         }
                                     >
                                         <span class="ambre-share-leave-ask">
-                                            {ambre_chrome::commands::tr!("Only an owner can invite you back.", "Seul un propri\u{e9}taire peut vous inviter \u{e0} nouveau.")}
+                                            {ambre_chrome::commands::tr!("Only an owner can invite you back.")}
                                         </span>
                                         <button
                                             class="ambre-share-leave-confirm"
@@ -144,10 +140,10 @@ pub(crate) fn ShareMembers(
                                                 }
                                             }
                                         >
-                                            {ambre_chrome::commands::tr!("Leave document", "Quitter le document")}
+                                            {ambre_chrome::commands::tr!("Leave document")}
                                         </button>
                                         <button on:click=move |_| confirm_leave.set(false)>
-                                            {ambre_chrome::commands::tr!("Cancel", "Annuler")}
+                                            {ambre_chrome::commands::tr!("Cancel")}
                                         </button>
                                     </Show>
                                 }
@@ -209,7 +205,7 @@ pub(crate) fn MurmureInviteLink(link: RwSignal<Option<InviteLink>>) -> impl Into
                     class="murmure-invite-link-close"
                     on:click=move |_| link.set(None)
                 >
-                    {ambre_chrome::commands::tr!("Close", "Fermer")}
+                    {ambre_chrome::commands::tr!("Close")}
                 </button>
             </div>
         </Show>
@@ -258,7 +254,7 @@ fn InviteLinkField(shown: Signal<Option<InviteLink>>) -> impl IntoView {
         <Show when=move || shown().is_some()>
             <div class="ambre-share-link">
                 <label class="ambre-share-link-label">
-                    {ambre_chrome::commands::tr!("Send this invite link to the person you invited", "Envoyez ce lien d'invitation \u{e0} la personne invit\u{e9}e")}
+                    {ambre_chrome::commands::tr!("Send this invite link to the person you invited")}
                     <input
                         r#type="text"
                         readonly=true
@@ -273,13 +269,13 @@ fn InviteLinkField(shown: Signal<Option<InviteLink>>) -> impl IntoView {
                     />
                 </label>
                 <button r#type="button" class="ambre-share-link-copy" on:click=on_copy>
-                    {ambre_chrome::commands::tr!("Copy link", "Copier le lien")}
+                    {ambre_chrome::commands::tr!("Copy link")}
                 </button>
                 <span class="ambre-share-link-outcome" role="status">
                     {move || match outcome.get() {
-                        Some((l, CopyOutcome::Copied)) if shown() == Some(l) => "Copied",
+                        Some((l, CopyOutcome::Copied)) if shown() == Some(l) => ambre_chrome::commands::tr!("Copied"),
                         Some((l, CopyOutcome::Refused)) if shown() == Some(l) => {
-                            ambre_chrome::commands::tr!("The browser refused the copy: select the link and copy it.", "Le navigateur a refus\u{e9} la copie\u{a0}: s\u{e9}lectionnez le lien et copiez-le.")
+                            ambre_chrome::commands::tr!("The browser refused the copy: select the link and copy it.")
                         }
                         _ => "",
                     }}

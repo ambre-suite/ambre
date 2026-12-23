@@ -88,9 +88,15 @@ pub struct SelectionValues {
     /// The named style of the document the selected blocks carry, `None`
     /// for a block under a built-in one (`PROSE-UI-397`).
     pub named: ambre_commands::Reading<Option<super::block::StyleId>>,
-    /// The paragraph styles the document holds, which the paragraph style
-    /// list offers after the built-in ones (`PROSE-UI-397`).
+    /// The live styles the document holds, which the style list offers
+    /// after the built-in ones (`PROSE-UI-397`, `PROSE-STYLE-013`).
     pub styles: Vec<StyleChoice>,
+    /// How each row of the style list draws its name: the built-ins, then
+    /// the styles of the document (`PROSE-STYLE-012`).
+    pub looks: Vec<StyleLook>,
+    /// Whether Update to match can run: the first block sets something
+    /// over its style (`PROSE-STYLE-059`).
+    pub matchable: ambre_core::Availability,
     /// The text colours the document already holds, in the order the text
     /// first shows them, which the colour picker offers first.
     pub used_inks: Vec<ambre_core::Rgba>,
@@ -104,6 +110,9 @@ pub struct SelectionValues {
     /// The numberings the document already draws: the style of the number
     /// and the text around it.
     pub used_numberings: Vec<(super::OrderedStyle, super::ListMarker)>,
+    /// The drop cap of the selected paragraphs, `None` for none
+    /// (`PROSE-UI-450`).
+    pub drop_cap: ambre_commands::Reading<Option<super::DropCap>>,
 }
 
 /// A paragraph style of the document, as the paragraph style list offers
@@ -112,6 +121,22 @@ pub struct SelectionValues {
 pub struct StyleChoice {
     pub id: super::block::StyleId,
     pub name: ambre_core::Redacted<String>,
+    /// Whether the style formats a paragraph or a run.
+    pub kind: crate::logic::document::sheet::StyleKind,
+}
+
+/// The face, the size, the weight, the slant and the ink of a style, as its
+/// row of the style list draws its name (`PROSE-STYLE-012`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct StyleLook {
+    pub style: super::block::StyleId,
+    /// `None` for the face of the document.
+    pub family: Option<ambre_core::FontFamily>,
+    pub size: ambre_core::FontSize,
+    pub weight: ambre_core::Weight,
+    pub slant: ambre_core::Slant,
+    /// `None` for the ink of the page.
+    pub ink: Option<ambre_core::Rgba>,
 }
 
 impl Default for SelectionValues {
@@ -131,11 +156,14 @@ impl Default for SelectionValues {
             kind: Uniform(Some(ParagraphKind::Body)),
             named: Uniform(None),
             styles: Vec::new(),
+            looks: Vec::new(),
+            matchable: ambre_core::Availability::Disabled,
             used_inks: Vec::new(),
             used_highlights: Vec::new(),
             list_marker: Uniform(None),
             used_bullets: Vec::new(),
             used_numberings: Vec::new(),
+            drop_cap: Uniform(None),
         }
     }
 }
@@ -156,4 +184,7 @@ pub struct ActiveMarks {
     pub link: Option<ambre_core::LinkUrl>,
     /// The value of each property the context panel edits.
     pub values: SelectionValues,
+    /// For each property of the first character, the level of the cascade
+    /// that gives it (`PROSE-STYLE-019`).
+    pub source: Vec<super::SourceRow>,
 }

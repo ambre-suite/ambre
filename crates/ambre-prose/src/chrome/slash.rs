@@ -48,7 +48,7 @@ pub fn ProseSlashMenu(signals: ProseSignals) -> impl IntoView {
                 style:top=top
                 style:z-index="62"
                 role="listbox"
-                aria-label=ambre_commands::tr!("Insert", "Ins\u{e9}rer")
+                aria-label=ambre_commands::tr!("Insert")
             >
                 {items.collect_view()}
             </ul>
