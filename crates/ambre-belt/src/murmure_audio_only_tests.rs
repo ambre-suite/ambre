@@ -3,8 +3,10 @@
 
 use super::*;
 
-/// The bytes of video the last peer connection of `page` received, and the bytes its camera
-/// sent, each summed over its streams. A page that joined again holds its new connection last.
+/// The bytes of video the last peer connection of `page` received, and the frames its camera
+/// encoded, each summed over its streams. A page that joined again holds its new connection last.
+/// Frames, not bytes, measure the camera. Chrome pads a video sender that lost its track for
+/// about 2 s to probe the link, and counts the padding in `bytesSent`.
 async fn video_bytes(page: &Page) -> (f64, f64) {
     let read = page
         .browser
@@ -16,7 +18,7 @@ async fn video_bytes(page: &Page) -> (f64, f64) {
                let received = 0, sent = 0; \
                stats.forEach((s) => { if (s.kind !== 'video') return; \
                  if (s.type === 'inbound-rtp') received += s.bytesReceived || 0; \
-                 if (s.type === 'outbound-rtp') sent += s.bytesSent || 0; }); \
+                 if (s.type === 'outbound-rtp') sent += s.framesEncoded || 0; }); \
                done([received, sent]); }, (e) => done({ error: String(e) }));",
             json!([]),
         )
@@ -45,8 +47,8 @@ async fn video_arrives(page: &Page, from: f64) {
     }
 }
 
-/// Reads the bytes of video `page` received, and those of `sender` sent, over 2 s. A wait of
-/// 1 s first lets the packets in flight land. Answers both growths.
+/// Reads the bytes of video `page` received, and the frames the camera of `sender` encoded, over
+/// 2 s. A wait of 1 s first lets the packets in flight land. Answers both growths.
 async fn video_growth(page: &Page, sender: &Page) -> (f64, f64) {
     tokio::time::sleep(std::time::Duration::from_secs(1)).await;
     let (received, _) = video_bytes(page).await;
@@ -103,8 +105,8 @@ async fn decoded(page: &Page) -> f64 {
 ///
 /// Ada and Bob call with both cameras on, and each receives the video of the other. Ada turns
 /// the audio-only switch of her device panel on. Her camera leaves its sender and her camera
-/// button reads disabled. Her page asks the SFU for no video, and no byte of video reaches
-/// her or leaves her camera. She still hears Bob. The local storage of her browser holds the
+/// button reads disabled. Her page asks the SFU for no video: no byte of video reaches her,
+/// and no frame leaves her camera. She still hears Bob. The local storage of her browser holds the
 /// switch.
 ///
 /// Ada turns the switch off: her camera goes back into the call, and both videos arrive again.
