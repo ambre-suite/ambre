@@ -486,3 +486,68 @@ fn the_document_holds_none_of_the_five_figures() {
     state.handle_command(ProseCommand::CountWords);
     assert_eq!(state.document().get_deep_value(), before);
 }
+
+/// `PROSE-FEAT-447`: a pause settles the tables of contents. The document is
+/// opened again, a heading moves to the next page, then it is deleted. Each
+/// reaches the entries, and the layout with the new pages is handed over.
+#[test]
+fn a_pause_lists_the_headings_as_they_stand() {
+    let mut state = fresh();
+    insert_toc(&mut state, 3, TocNumbering::Plain);
+    let title = heading(&mut state, 1, "Title");
+    let entries = |out: &crate::logic::outcome::ProseOutcome| {
+        out.display.iter().find_map(|event| match event {
+            ProseEvent::TocUpdated { toc, .. } => Some(
+                toc.entries
+                    .iter()
+                    .map(|entry| (entry.text.clone(), entry.page.map(ambre_core::Ordinal::get)))
+                    .collect::<Vec<_>>(),
+            ),
+            _ => None,
+        })
+    };
+    let mut opened = fresh();
+    opened
+        .import_snapshot(&state.export_snapshot())
+        .expect("the document opens");
+    let _ = opened.layout_event();
+    let out = opened.handle_view_command(ProseCommand::CountWords);
+    assert_eq!(entries(&out), Some(vec![("Title".to_owned(), Some(1))]));
+    assert!(
+        opened.layout_event().is_some(),
+        "the table prints its pages, so the view gets the layout"
+    );
+    assert!(
+        opened.layout_event().is_none(),
+        "a layout is handed over once"
+    );
+    opened.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id: Some(opened.root_blocks()[0]),
+        init: BlockInit::PageBreak,
+        style_id: None,
+    });
+    let _ = opened.layout_event();
+    let out = opened.handle_view_command(ProseCommand::CountWords);
+    assert_eq!(entries(&out), Some(vec![("Title".to_owned(), Some(2))]));
+    opened.handle_command(ProseCommand::DeleteBlock { block_id: title });
+    let out = opened.handle_view_command(ProseCommand::CountWords);
+    assert_eq!(entries(&out), Some(Vec::new()));
+}
+
+/// `PROSE-FEAT-447`: a document with no table of contents lays nothing out
+/// at a pause.
+#[test]
+fn a_pause_with_no_table_of_contents_settles_nothing() {
+    let mut state = fresh();
+    heading(&mut state, 1, "Title");
+    let _ = state.layout_event();
+    let shaped = state.shaped_count();
+    let out = state.handle_view_command(ProseCommand::CountWords);
+    assert_eq!(state.shaped_count(), shaped);
+    assert!(
+        !out.display
+            .iter()
+            .any(|event| matches!(event, ProseEvent::TocUpdated { .. }))
+    );
+}
