@@ -327,6 +327,7 @@ impl Paginator {
         // Same heights, and perhaps new text: the view draws the runs just
         // shaped.
         self.bands = bands;
+        self.notes.follow_calls(document, roots);
         let measured = self.remeasure(document, roots, page_box, dirty);
         let from = first_difference(&self.measured, &measured);
         let Some(from) = from else {
