@@ -4609,3 +4609,7 @@ fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
     assert!(step(&mut rig, shift));
     assert_eq!(selected(&rig), (first, 4, 11));
 }
+
+/// Every write of the document against a page opened afresh.
+#[path = "refresh_tests.rs"]
+mod refresh;
