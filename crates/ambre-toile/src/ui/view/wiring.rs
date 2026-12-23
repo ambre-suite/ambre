@@ -151,6 +151,7 @@ impl ToileView {
                 ground: crate::message::BoardGround::Theme,
                 reactions: Default::default(),
                 pins: Vec::new(),
+                slides: Default::default(),
                 viewport: Viewport::default(),
                 nodes: Vec::new(),
             },
@@ -233,7 +234,7 @@ impl ToileView {
             #[cfg(target_arch = "wasm32")]
             comments,
             #[cfg(target_arch = "wasm32")]
-            deck,
+            deck: Box::new(deck),
             #[cfg(target_arch = "wasm32")]
             dropped_file,
             #[cfg(target_arch = "wasm32")]
@@ -251,6 +252,9 @@ impl ToileView {
             pending_comment_focus: None,
             pending_fit: false,
             last_stats_sel: Vec::new(),
+            watched_notes: None,
+            pictured: Vec::new(),
+            picture_clock: crate::ui::deck::PictureClock::default(),
             selection_stale: false,
             board_count_stale: false,
             announce_next_data: false,
@@ -279,6 +283,8 @@ impl ToileView {
             frame_now: Instant::<PageLoad>::new(0.0),
         };
         view.request_opening_fit();
+        // The pictures of the slides follow the theme the page opens in.
+        view.show_picture_theme();
         view
     }
 

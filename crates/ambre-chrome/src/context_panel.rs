@@ -219,6 +219,9 @@ pub struct PanelSection {
     /// Whether the section shows a head. A bare row has none, and never
     /// folds (`CHROME-654`).
     pub head: SectionHead,
+    /// A count the head shows after the label and a middle dot. `None`
+    /// shows the label alone.
+    pub tally: Option<Signal<String>>,
 }
 
 /// Whether a section of the panel shows a head (`CHROME-654`).
@@ -246,6 +249,7 @@ impl PanelSection {
             body: ViewFn::from(body),
             opens: crate::Openness::Open,
             head: SectionHead::Labelled,
+            tally: None,
         }
     }
 
@@ -257,6 +261,16 @@ impl PanelSection {
         Self {
             head: SectionHead::Bare,
             ..Self::new(key, "", icondata::LuPlus, body)
+        }
+    }
+
+    /// The same section, its head counting what `tally` reads after the
+    /// label.
+    #[must_use]
+    pub fn with_tally(self, tally: Signal<String>) -> Self {
+        Self {
+            tally: Some(tally),
+            ..self
         }
     }
 
@@ -645,7 +659,14 @@ pub fn ContextPanel(
                                             }
                                         })
                                     >
-                                        <span>{section.label}</span>
+                                        <span>
+                                            {section.label}
+                                            {section.tally.map(|tally| view! {
+                                                <span class="ambre-ctx-section-tally">
+                                                    {move || format!(" \u{b7} {}", tally.get())}
+                                                </span>
+                                            })}
+                                        </span>
                                         // The fold chevron, turned while the
                                         // section is folded (`CHROME-260`).
                                         <leptos_icons::Icon icon=icondata::LuChevronDown />

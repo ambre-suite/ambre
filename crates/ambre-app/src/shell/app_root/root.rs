@@ -108,6 +108,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         presenter_slide,
         presenter_notes,
         broadcasting_toile,
+        live_start_toile,
         following_toile,
         presenter_peer_toile,
         perf_snap,
@@ -770,7 +771,11 @@ pub(crate) fn AppRoot() -> impl IntoView {
                     name=name
                     on_follow=on_follow
                 />
-                <toile_chrome::PresentSplit on_command=on_command />
+                <toile_chrome::PresentSplit
+                    on_command=on_command
+                    live_start=live_start_toile
+                    on_intent=on_present_intent
+                />
             }
         })
     });
@@ -1194,6 +1199,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 deck=toile_deck.view
+                pictures=toile_deck.pictures
                 on_intent=on_present_intent
                 open=Callback::new(|()| crate::host::open_presenter_window())
                 on_blocked=Callback::new(move |()| {
@@ -1208,6 +1214,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 slide=presenter_slide
                 notes=presenter_notes
                 deck=toile_deck.view
+                pictures=toile_deck.pictures
                 on_intent=on_present_intent
             />
             <toile_chrome::FollowAgain

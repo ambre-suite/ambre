@@ -217,6 +217,8 @@ impl ToileState {
     /// A board with no frame has nothing to show, and the entry is refused
     /// (`TOILE-FEAT-118`). The show is live from its first slide: entering
     /// starts the broadcast, which the Live switch stops (`TOILE-FEAT-119`).
+    /// A show the Present menu set private before it starts with none
+    /// (`TOILE-UI-494`).
     pub(super) fn enter_present(&mut self, focus: PresentFocus) -> ToileOutcome {
         self.enter_present_on(focus, Pos::<Slide>::ZERO)
     }
@@ -239,7 +241,7 @@ impl ToileState {
             )]);
         }
         let was = self.broadcasting;
-        self.broadcasting = Broadcast::Broadcasting;
+        self.broadcasting = self.live_start;
         self.present = PresentMode::Presenting;
         self.playback.focus = focus;
         let start = start.within(self.slide_len());
@@ -250,10 +252,27 @@ impl ToileState {
             ToileEvent::PresentModeChanged(PresentMode::Presenting),
             ToileEvent::SlideChanged(Box::new(change)),
         ];
-        if !was.is_on() {
-            display.push(ToileEvent::PresentBroadcastChanged(Broadcast::Broadcasting));
+        if was != self.broadcasting {
+            display.push(ToileEvent::PresentBroadcastChanged(self.broadcasting));
         }
-        ToileOutcome::display_and_ephemeral(display, self.slide_broadcast_sample())
+        // A broadcast the private start ends says so on the wire, as the
+        // switch does (`TOILE-UI-315`).
+        let ephemeral = if self.broadcasting.is_on() {
+            self.slide_broadcast_sample()
+        } else if was.is_on() {
+            silent_presence_frame()
+        } else {
+            None
+        };
+        ToileOutcome::display_and_ephemeral(display, ephemeral)
+    }
+
+    /// Choose whether the next show starts live (`TOILE-UI-494`). A choice
+    /// made before the show sends nothing. A show in progress keeps its own
+    /// broadcast, which the switch of the control bar drives.
+    pub(super) fn set_live_start(&mut self, live: Broadcast) -> ToileOutcome {
+        self.live_start = live;
+        ToileOutcome::display_only(vec![ToileEvent::LiveStartChanged(live)])
     }
 
     /// Postcard-encode a presence sample carrying the current active slide
@@ -536,6 +555,17 @@ impl ToileState {
         self.emit_with_update(Vec::new())
     }
 
+    /// Watch the notes of the frame `id` names, and answer with them
+    /// (`TOILE-UI-491`). An id that names no frame, or `None`, watches nothing.
+    pub(super) fn watch_notes(&mut self, id: Option<&Id<Element>>) -> ToileOutcome {
+        self.watched_notes = id.and_then(|id| self.frame(id));
+        let told = self.watched_notes.clone().map(|frame| {
+            let notes = self.notes(&frame).unwrap_or_default();
+            ToileEvent::NotesChanged { frame, notes }
+        });
+        ToileOutcome::display_only(told.into_iter().collect())
+    }
+
     /// The current speaker notes of `frame` as a plain string, `None` when the
     /// frame has no notes yet or does not exist.
     pub fn notes(&self, frame: &Id<Frame>) -> Option<String> {
@@ -669,49 +699,10 @@ impl ToileState {
         }
     }
 
-    /// The page a PNG export of `scope` rasterizes (`toile-import-export`).
-    /// It shows the whole board with a margin, unclipped. Or it shows one
-    /// frame clipped to its rect, as a page of the deck is (`TOILE-IO-030`).
-    /// Read-only, like
-    /// [`pdf_pages`](Self::pdf_pages).
-    ///
-    /// # Errors
-    ///
-    /// [`PngExportError::Empty`] for a board with no element, and
-    /// [`PngExportError::NoFrame`] for an id that names no frame.
-    ///
-    /// [`PngExportError::Empty`]: crate::logic::interop::PngExportError::Empty
-    /// [`PngExportError::NoFrame`]: crate::logic::interop::PngExportError::NoFrame
-    #[cfg(feature = "pdf")]
-    pub fn png_page(
-        &self,
-        scope: &crate::message::PngScope,
-    ) -> Result<crate::logic::interop::PngPage, crate::logic::interop::PngExportError> {
-        use crate::logic::interop::{PngExportError, board_region, png_page};
-        let (region, clip) = match scope {
-            crate::message::PngScope::Board => {
-                let content = self.content_bounds().ok_or(PngExportError::Empty)?;
-                (board_region(content), None)
-            }
-            crate::message::PngScope::Frame(id) => {
-                if !self.is_frame(id) {
-                    return Err(PngExportError::NoFrame);
-                }
-                let rect = self.element_rect(id).ok_or(PngExportError::NoFrame)?;
-                (rect, Some(rect))
-            }
-        };
-        let empty = match scope {
-            crate::message::PngScope::Board => PngExportError::Empty,
-            crate::message::PngScope::Frame(_) => PngExportError::NoFrame,
-        };
-        png_page(region, clip).ok_or(empty)
-    }
-
     /// The union AABB of every element's world bounds, or `None` if the board
     /// holds no element. Frames the empty-deck PDF fallback page.
     #[cfg(feature = "pdf")]
-    fn content_bounds(&self) -> Option<Rect> {
+    pub(super) fn content_bounds(&self) -> Option<Rect> {
         self.bounds.values().copied().reduce(|acc, r| acc.union(r))
     }
 

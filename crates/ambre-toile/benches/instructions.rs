@@ -246,6 +246,7 @@ fn board_paint() {
         ground: ambre_toile::message::BoardGround::Theme,
         reactions: Default::default(),
         pins: Vec::new(),
+        slides: Default::default(),
         viewport: Default::default(),
         nodes: (0..BOARD_ELEMENTS).map(busy_node).collect(),
     };

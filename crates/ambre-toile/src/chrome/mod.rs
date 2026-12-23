@@ -41,8 +41,11 @@ mod palette;
 mod presenter;
 /// The presenter view, in a window of its own.
 mod presenter_view;
+
 /// What the chrome learns from the events, and what its panels ask of the board.
 mod relay;
+/// The picture of one slide, in the presenter view and the slide panel.
+mod slide_picture;
 pub use relay::{ToileIntent, ToileRelay};
 /// The selection status bar along the bottom edge.
 mod status;

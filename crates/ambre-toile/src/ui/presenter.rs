@@ -25,8 +25,8 @@ use ambre_core::Redacted;
 /// `ToileCommand` sent to Logic. `Prev`/`Next` -> `PrevSlide`/`NextSlide`,
 /// `Exit` -> `ExitPresent`, and `EditNotes` -> `EditNotes { frame, base, delta }`, the
 /// launcher supplying the active `frame` from the last slide change. Then
-/// `ToggleBroadcast` -> `SetPresentBroadcast`, and `Follow` -> `FollowPresenter`
-/// ("Follow presenter").
+/// `ToggleBroadcast` -> `SetPresentBroadcast`, `LiveStart` -> `SetLiveStart`, and
+/// `Follow` -> `FollowPresenter` ("Follow presenter").
 #[derive(Clone, PartialEq, Eq)]
 pub enum PresenterIntent {
     Prev,
@@ -41,6 +41,9 @@ pub enum PresenterIntent {
     },
     /// Toggle whether this viewer broadcasts its playback position to peers.
     ToggleBroadcast(Broadcast),
+    /// Whether the next show starts live: the Live switch of the Present
+    /// menu (`TOILE-UI-494`).
+    LiveStart(Broadcast),
     /// Follow the given presenter (`Some`) or stop following (`None`).
     Follow(Option<Id<User>>),
 }
@@ -61,6 +64,7 @@ impl std::fmt::Debug for PresenterIntent {
                 .field("insert", &Redacted::new(&delta.insert))
                 .finish(),
             Self::ToggleBroadcast(b) => f.debug_tuple("ToggleBroadcast").field(b).finish(),
+            Self::LiveStart(b) => f.debug_tuple("LiveStart").field(b).finish(),
             Self::Follow(who) => f.debug_tuple("Follow").field(who).finish(),
         }
     }

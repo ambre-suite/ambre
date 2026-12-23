@@ -239,6 +239,9 @@ pub enum ToileCommand {
     /// CRDT delta. When on, the playback commands additionally emit a presence
     /// sample carrying `present_slide`.
     SetPresentBroadcast(Broadcast),
+    /// Whether the next show this viewer starts is live, the Live switch of
+    /// the Present menu (`TOILE-UI-494`). Local role: no delta, no sample.
+    SetLiveStart(Broadcast),
     /// Follow the given presenter's broadcast playback position, or stop following
     /// with `None` (`toile-presentation`, "Follow presenter"). Local role
     /// only -- no CRDT delta. While following, an inbound presence sample from that
@@ -334,6 +337,19 @@ pub enum ToileCommand {
     /// [`DeckData`](super::ToileEvent::DeckData). A pure read: no commit, no delta, no
     /// undo item.
     ReadDeck,
+    /// Watch the speaker notes of a frame the panel shows, or stop with `None`
+    /// (`TOILE-UI-491`): answers [`NotesChanged`](super::ToileEvent::NotesChanged)
+    /// now and on each remote write. Local view state: no commit, no delta.
+    WatchNotes(Option<Id<Element>>),
+    /// Draw each of `frames` as a PNG at `size`, as the show paints it, each
+    /// answered as one [`SlidePicture`](super::ToileEvent::SlidePicture); the
+    /// converter thread rasterizes (`TOILE-UI-495`). A pure read.
+    PictureSlides {
+        frames: Vec<Id<ambre_core::id::Frame>>,
+        size: super::SlidePictureSize,
+        /// The theme of the page: the picture paints with its palette.
+        theme: super::PageTheme,
+    },
 
     // -- Vector boolean ops (`toile-vector-paths`) --
     /// Combine the selected shape / path elements with a boolean rule
@@ -546,6 +562,7 @@ impl fmt::Debug for ToileCommand {
             Self::EnterPresentAt(frame) => tuple!("EnterPresentAt", frame),
             Self::ExitPresent => f.write_str("ExitPresent"),
             Self::SetPresentBroadcast(broadcast) => tuple!("SetPresentBroadcast", broadcast),
+            Self::SetLiveStart(broadcast) => tuple!("SetLiveStart", broadcast),
             Self::FollowPresenter(user) => tuple!("FollowPresenter", user),
             Self::EditNotes { frame, base, delta } => f
                 .debug_struct("EditNotes")
@@ -576,6 +593,12 @@ impl fmt::Debug for ToileCommand {
             Self::ResolveThread { thread, state } => fields!("ResolveThread", thread, state),
             Self::ReadComments { thread } => fields!("ReadComments", thread),
             Self::ReadDeck => f.write_str("ReadDeck"),
+            Self::WatchNotes(id) => tuple!("WatchNotes", id),
+            Self::PictureSlides {
+                frames,
+                size,
+                theme,
+            } => fields!("PictureSlides", frames, size, theme),
             Self::BooleanOp { op, ids, sources } => fields!("BooleanOp", op, ids, sources),
             Self::Undo => f.write_str("Undo"),
             Self::Redo => f.write_str("Redo"),
@@ -672,6 +695,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::EnterPresentAt(..)
             | Self::ExitPresent
             | Self::SetPresentBroadcast(..)
+            | Self::SetLiveStart(..)
             | Self::FollowPresenter(..)
             | Self::EditNotes { .. }
             | Self::SetAutoLayout { .. }
@@ -683,6 +707,8 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::ResolveThread { .. }
             | Self::ReadComments { .. }
             | Self::ReadDeck
+            | Self::WatchNotes(_)
+            | Self::PictureSlides { .. }
             | Self::BooleanOp { .. }
             | Self::Undo
             | Self::Redo
@@ -746,6 +772,7 @@ impl ToileCommand {
                 | Self::EnterPresentAt(_)
                 | Self::ExitPresent
                 | Self::SetPresentBroadcast(_)
+                | Self::SetLiveStart(_)
                 | Self::FollowPresenter(_)
                 // Local view state and read-only queries.
                 | Self::SetViewport(_)
@@ -756,6 +783,8 @@ impl ToileCommand {
                 | Self::CopyElements { .. }
                 | Self::ReadComments { .. }
                 | Self::ReadDeck
+                | Self::WatchNotes(_)
+                | Self::PictureSlides { .. }
                 | Self::RequestMedia { .. }
                 // Ephemeral only: a viewer still shows a cursor
                 // (`toile-presence`).

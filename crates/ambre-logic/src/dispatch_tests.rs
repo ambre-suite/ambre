@@ -3762,6 +3762,88 @@ fn a_png_export_of_an_empty_board_answers_with_a_reason_and_no_job() {
     assert!(state.offload.release().is_empty());
 }
 
+/// A picture of each slide of a board is recorded here and rasterized
+/// on the converter thread, one job a frame. Each answers the UI thread as a
+/// `SlidePicture` of its frame, and no delta leaves for a peer.
+#[cfg(all(feature = "toile-pdf", not(target_arch = "wasm32")))]
+#[test]
+fn the_pictures_of_the_slides_rasterize_on_the_converter_thread() {
+    use ambre_toile::message::{SlidePictureSize, ToileEvent};
+    let (mut state, ui_rx, sync_rx) = harness();
+    let mut thread = converter_thread(&mut state);
+    state.handle_logic_command(LogicCommand::LoadFonts { faces: Vec::new() });
+    let doc_id = live_toile(&mut state, Role::Owner);
+    let toile = |state: &mut LogicState, command: ToileCommand| {
+        state.handle_logic_command(LogicCommand::App {
+            document_id: doc_id,
+            command: AppCommand::Toile(command),
+        });
+    };
+    toile(
+        &mut state,
+        ToileCommand::CreateElement {
+            kind: ambre_toile::logic::document::values::ElementKind::Frame,
+            at: kurbo::Point::new(0.0, 0.0),
+            size: kurbo::Size::new(160.0, 90.0),
+            content: ambre_toile::message::InitContent::None,
+            fill: None,
+            correlate: None,
+        },
+    );
+    load_converter(&mut state, ambre_core::ConverterFamily::Pdf);
+    ui_rx.try_iter().for_each(drop);
+    toile(&mut state, ToileCommand::ReadDeck);
+    let frames: Vec<_> = toile_answers(&ui_rx)
+        .into_iter()
+        .find_map(|e| match e {
+            ToileEvent::DeckData(deck) => Some(deck.show.into_iter().map(|row| row.id)),
+            _ => None,
+        })
+        .expect("the deck answers")
+        .collect();
+    assert_eq!(frames.len(), 1, "the board holds one frame");
+    sync_rx.try_iter().for_each(drop);
+    toile(
+        &mut state,
+        ToileCommand::PictureSlides {
+            frames: frames.clone(),
+            size: SlidePictureSize::Thumb,
+            theme: ambre_toile::message::PageTheme::Dark,
+        },
+    );
+    state.take_converted();
+    assert!(
+        toile_answers(&ui_rx).is_empty(),
+        "nothing answers before the converter thread runs the job"
+    );
+    thread.serve();
+    state.take_converted();
+    match toile_answers(&ui_rx).as_slice() {
+        [
+            ToileEvent::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            },
+        ] => {
+            assert_eq!(frame, &frames[0]);
+            assert_eq!(*size, SlidePictureSize::Thumb);
+            assert_eq!(
+                *theme,
+                ambre_toile::message::PageTheme::Dark,
+                "the theme asked"
+            );
+            assert!(png.as_bytes().starts_with(b"\x89PNG"), "a PNG header");
+        }
+        other => panic!("expected the picture alone, got {other:?}"),
+    }
+    assert!(
+        sync_rx.try_recv().is_err(),
+        "a picture sent something to Sync"
+    );
+}
+
 /// The Prose events the UI received, in order, draining the queue.
 #[cfg(not(target_arch = "wasm32"))]
 fn prose_answers(ui: &Receiver<UiEvent>) -> Vec<ambre_prose::message::ProseEvent> {

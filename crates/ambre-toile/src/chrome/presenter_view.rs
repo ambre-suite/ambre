@@ -10,7 +10,8 @@
 // the relay.
 // ============================================================================
 
-use crate::message::{DeckView, PresentMode, SlidePosition};
+use crate::chrome::slide_picture::slide_picture;
+use crate::message::{DeckView, PresentMode, SlidePictureSize, SlidePosition};
 use ambre_chrome::Show;
 use ambre_core::index::Pos;
 use ambre_core::{Instant, PageLoad, Px, View};
@@ -19,7 +20,7 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
 use crate::ui::PanelState;
-use crate::ui::deck::deck_label;
+use crate::ui::deck::{SlidePictures, deck_label};
 use crate::ui::presenter::{
     Elapsed, NOTES_START, PresenterIntent, Sizing, clock_label, notes_size, slide_counter_label,
 };
@@ -86,6 +87,8 @@ pub fn PresenterView(
     slide: RwSignal<SlidePosition>,
     notes: RwSignal<String>,
     deck: RwSignal<DeckView>,
+    /// The pictures of the slides (`TOILE-UI-495`).
+    pictures: RwSignal<SlidePictures>,
     on_intent: Callback<PresenterIntent>,
     /// The host's opener of the empty window (`UI-THREAD-052`). `None`
     /// when the browser refused it.
@@ -101,7 +104,7 @@ pub fn PresenterView(
         if wanted && !is_open {
             let made = open
                 .run(())
-                .and_then(|win| fill_window(win, state, slide, notes, deck, on_intent));
+                .and_then(|win| fill_window(win, state, slide, notes, deck, pictures, on_intent));
             if made.is_none() {
                 // A blocked popup leaves the show on this screen.
                 state.set(PanelState::Closed);
@@ -125,6 +128,7 @@ fn fill_window(
     slide: RwSignal<SlidePosition>,
     notes: RwSignal<String>,
     deck: RwSignal<DeckView>,
+    pictures: RwSignal<SlidePictures>,
     on_intent: Callback<PresenterIntent>,
 ) -> Option<Opened> {
     let doc = win.document()?;
@@ -133,7 +137,7 @@ fn fill_window(
     let body = doc.body()?;
     body.set_inner_html("");
     let mount = leptos::mount::mount_to(body, move || {
-        view! { <PresenterScreen slide=slide notes=notes deck=deck on_intent=on_intent /> }
+        view! { <PresenterScreen slide=slide notes=notes deck=deck pictures=pictures on_intent=on_intent /> }
     });
     // The keys of the show reach the window too: the presenter looks at it.
     let keys = Closure::<dyn Fn(web_sys::KeyboardEvent)>::new(move |ev: web_sys::KeyboardEvent| {
@@ -163,6 +167,9 @@ pub fn PresenterScreen(
     slide: RwSignal<SlidePosition>,
     notes: RwSignal<String>,
     deck: RwSignal<DeckView>,
+    /// The pictures of the slides, which the current and next cards and
+    /// the strip draw over their titles (`TOILE-UI-495`).
+    pictures: RwSignal<SlidePictures>,
     on_intent: Callback<PresenterIntent>,
 ) -> impl IntoView {
     let now = RwSignal::new(page_now());
@@ -198,6 +205,19 @@ pub fn PresenterScreen(
             title_at(at).unwrap_or_default()
         }
     };
+    // The best picture of the slide at `at`: the stage one, else the thumbnail.
+    let picture_at = move |at: Pos<crate::logic::command::Slide>| {
+        let frame = deck.with(|d| d.show.get(at.to_usize()).map(|f| f.id.clone()));
+        frame.and_then(|frame| pictures.with(|held| held.best(&frame).cloned()))
+    };
+    let current_png = Memo::new(move |_| picture_at(slide.get().index()));
+    let next_png = Memo::new(move |_| {
+        let s = slide.get();
+        let at = s.index().next();
+        (at.within(s.count()) == at && !s.count().is_zero())
+            .then(|| picture_at(at))
+            .flatten()
+    });
     let step = move |way: Sizing| size.update(|s| *s = notes_size(*s, way));
     view! {
         <div class="ambre-pv">
@@ -232,7 +252,10 @@ pub fn PresenterScreen(
             </header>
             <div class="ambre-pv-main">
                 <section class="ambre-pv-current" aria-label=ambre_commands::tr!("Current slide")>
-                    <div class="ambre-pv-card">{current}</div>
+                    <div class="ambre-pv-card">
+                        {slide_picture(current_png.into())}
+                        <span class="ambre-pv-card-title">{current}</span>
+                    </div>
                     <div class="ambre-pv-nav">
                         <button
                             aria-label=ambre_commands::tr!("Previous slide")
@@ -254,7 +277,10 @@ pub fn PresenterScreen(
                 <aside class="ambre-pv-side">
                     <section class="ambre-pv-next" aria-label=ambre_commands::tr!("Next slide")>
                         <span class="ambre-pv-caption">{ambre_commands::tr!(ctxt = "presenter_view", "Next")}</span>
-                        <div class="ambre-pv-card small">{next}</div>
+                        <div class="ambre-pv-card small">
+                            {slide_picture(next_png.into())}
+                            <span class="ambre-pv-card-title">{next}</span>
+                        </div>
                     </section>
                     <section class="ambre-pv-notes-box" aria-label=ambre_commands::tr!("Speaker notes")>
                         <div class="ambre-pv-sizes">
@@ -298,12 +324,17 @@ pub fn PresenterScreen(
                             .map(|(i, frame)| {
                                 let rank = Pos::<crate::logic::command::Slide>::from_usize(i);
                                 let label = deck_label(frame, rank);
+                                let id = frame.id.clone();
+                                let png = Memo::new(move |_| {
+                                    pictures.with(|held| held.get(&id, SlidePictureSize::Thumb).cloned())
+                                });
                                 view! {
                                     <button
                                         class="ambre-pv-thumb"
                                         aria-current=(rank == at).then_some("true")
                                         on:click=move |_| on_intent.run(PresenterIntent::Goto(rank))
                                     >
+                                        {slide_picture(png.into())}
                                         <span class="ambre-pv-rank">{rank.number().to_string()}</span>
                                         <span class="ambre-pv-thumb-title">{label}</span>
                                     </button>
@@ -326,12 +357,13 @@ pub fn PresenterRemote(
     slide: RwSignal<SlidePosition>,
     notes: RwSignal<String>,
     deck: RwSignal<DeckView>,
+    pictures: RwSignal<SlidePictures>,
     on_intent: Callback<PresenterIntent>,
 ) -> impl IntoView {
     view! {
         <Show when=move || present.get().is_presenting()>
             <div class="ambre-pv-remote">
-                <PresenterScreen slide=slide notes=notes deck=deck on_intent=on_intent />
+                <PresenterScreen slide=slide notes=notes deck=deck pictures=pictures on_intent=on_intent />
             </div>
         </Show>
     }

@@ -209,6 +209,9 @@ impl ToileView {
             // The selection's data may now be stale: its lock, its box, its
             // frame. `update` asks again once (`TOILE-UI-384`).
             ToileEvent::BoardChanged => {
+                // The pictures of the slides may show what changed: draw
+                // them again once the board settles (`TOILE-UI-495`).
+                self.picture_clock.arm(self.frame_now);
                 self.selection_stale = !self.selection.is_empty();
                 self.board_count_stale = self.selection.is_empty();
                 // The frames section lists the frames and their items while
@@ -260,6 +263,7 @@ impl ToileView {
                 self.show_geo.from = self.show_geo.frame.take();
                 self.show_geo.frame = change.to_rect;
                 self.show_geo.deck.clone_from(&change.deck);
+                self.ask_stage_pictures();
                 let cam_from = self.cam;
                 // The length rides the event: the deck's own `transition_ms`,
                 // read off the document by the Logic thread (`TOILE-FEAT-028`).
@@ -323,7 +327,9 @@ impl ToileView {
             // chrome-panel state, not camera-pass state: the presenter panel
             // reflects them via its own signals. The WebGPU view has nothing to
             // repaint for these.
-            ToileEvent::PresentBroadcastChanged(_) | ToileEvent::FollowingChanged(_) => {}
+            ToileEvent::PresentBroadcastChanged(_)
+            | ToileEvent::LiveStartChanged(_)
+            | ToileEvent::FollowingChanged(_) => {}
             // An arrow lost an end (`TOILE-044`). It is not painted any more
             // (`TOILE-166`), so the board itself cannot show it. The shell
             // raises the notice from this same event.
@@ -360,7 +366,20 @@ impl ToileView {
             ToileEvent::CommentThreadData(thread) => self.publish_comment_thread(thread),
             // The board's frames: the answer to a `ReadDeck`. Straight to the
             // deck panel's signals, its only source (`TOILE-FEAT-026`).
-            ToileEvent::DeckData(view) => self.publish_deck(*view),
+            ToileEvent::DeckData(view) => {
+                self.picture_deck(&view);
+                self.publish_deck(*view);
+            }
+            // A picture of a slide, the answer to a `PictureSlides`
+            // (`TOILE-UI-495`). Straight to the signals the chrome draws.
+            ToileEvent::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            } => {
+                self.publish_slide_picture(&frame, (size, theme), png);
+            }
             // The deck moved under this viewer (`toile-presentation`): a write,
             // a history step, a remote delta or a deleted frame. Re-read what
             // the panel shows; it keeps no answer of its own.
@@ -368,7 +387,10 @@ impl ToileView {
             // The note on screen moved under this viewer (`TOILE-UI-316`). The
             // presenter panel is chrome, and the shell mirrors the body into
             // its signal; the board itself draws no note.
-            ToileEvent::NotesChanged { .. } => {}
+            // The notes of the frame the context panel shows, read when it was
+            // selected and again on a write this viewer did not make
+            // (`TOILE-UI-491`).
+            ToileEvent::NotesChanged { frame, notes } => self.publish_frame_notes(frame, notes),
             // An export produced a file (`toile-import-export`). The Logic
             // thread holds the board and serialized the bytes; the UI thread
             // owns the DOM, so this arm triggers the download (`TOILE-IO-085`).

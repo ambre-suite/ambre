@@ -136,7 +136,7 @@ impl ToileView {
             _ => "",
         };
         let shown = render::frame_title_label(title);
-        render::frame_title_box(world_rect_to_screen(e.bounds, &self.cam), shown)
+        crate::ui::slide_badge::frame_band(&self.display, e, &self.cam, shown)
     }
 
     /// Optimistically set a frame's title in the local display, so the band

@@ -170,6 +170,7 @@ impl Rig {
             grid_unit: Px::<Board>::new(20.0),
             ground: crate::message::BoardGround::Theme,
             pins: Vec::new(),
+            slides: Default::default(),
             reactions: Default::default(),
             viewport: Viewport::default(),
             nodes,
@@ -616,6 +617,7 @@ fn a_board_change_refetches_the_selection_data_and_a_camera_move_does_not() {
         grid_unit: Px::<Board>::new(20.0),
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Viewport::default(),
         nodes: vec![DisplayNode::Element(sticky("a", A))],
@@ -631,6 +633,37 @@ fn a_board_change_refetches_the_selection_data_and_a_camera_move_does_not() {
     assert!(asks(&rig.sent()), "a board change asks again");
     rig.frame();
     assert!(!asks(&rig.sent()), "once");
+}
+
+/// `TOILE-UI-491`: selecting one element asks for its notes, which the board
+/// answers for a frame alone, and leaving it stops the watch. The same
+/// selection asks once.
+#[test]
+fn a_lone_selection_watches_its_notes() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.click(50.0, 50.0);
+    rig.frame();
+    let watches = |sent: &[ToileCommand]| {
+        sent.iter()
+            .filter_map(|c| match c {
+                ToileCommand::WatchNotes(id) => Some(id.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(watches(&rig.sent()), vec![Some(eid("a"))]);
+    rig.frame();
+    assert!(
+        watches(&rig.sent()).is_empty(),
+        "the same selection asks once"
+    );
+    rig.view.selection.clear();
+    rig.frame();
+    assert_eq!(
+        watches(&rig.sent()),
+        vec![None],
+        "leaving it stops the watch"
+    );
 }
 
 #[test]
@@ -1211,6 +1244,7 @@ fn frame_at(version: u64, nodes: Vec<DisplayNode>) -> ToileEvent {
         grid_unit: Px::<Board>::new(20.0),
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Viewport::default(),
         nodes,
@@ -1550,6 +1584,8 @@ fn writes(sent: Vec<ToileCommand>) -> Vec<ToileCommand> {
                     | ToileCommand::SetViewport { .. }
                     | ToileCommand::Presence { .. }
                     | ToileCommand::ReadComments { .. }
+                    | ToileCommand::WatchNotes(_)
+                    | ToileCommand::PictureSlides { .. }
                     | ToileCommand::ReadDeck
             )
         })
@@ -3118,6 +3154,7 @@ fn a_shared_board(peer: Id<User>) -> Rig {
         version: ambre_core::Seq::ZERO,
         grid_unit: Px::<Board>::new(20.0),
         ground: crate::message::BoardGround::Theme,
+        slides: Default::default(),
         pins: vec![crate::message::CommentPin {
             thread: Id::<Thread>::from_text("t".to_owned()),
             at: kurbo::Point::new(50.0, 50.0),
@@ -4620,4 +4657,117 @@ fn the_presenter_view_answers_s_and_its_start() {
         rig.sent().as_slice(),
         [ToileCommand::EnterPresent { .. }]
     ));
+}
+
+// -- The pictures of the slides (`TOILE-UI-495`) ------------------------------
+
+fn deck_row(id: &str) -> crate::message::DeckFrame {
+    crate::message::DeckFrame {
+        id: Id::<ambre_core::id::Frame>::from_text(id.to_owned()),
+        name: String::new(),
+        items: ambre_core::Count::<crate::message::Elements>::new(0),
+    }
+}
+
+fn fid(id: &str) -> Id<ambre_core::id::Frame> {
+    Id::<ambre_core::id::Frame>::from_text(id.to_owned())
+}
+
+/// The pictures each command of `sent` asks for, with their size.
+fn pictures_asked(
+    sent: Vec<ToileCommand>,
+) -> Vec<(
+    Vec<Id<ambre_core::id::Frame>>,
+    crate::message::SlidePictureSize,
+)> {
+    sent.into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::PictureSlides { frames, size, .. } => Some((frames, size)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `TOILE-UI-342`: the slides are drawn once the board has been quiet for
+/// the wait, once, and again after the next change of the board.
+#[test]
+fn the_slides_are_pictured_once_the_board_settles() {
+    use crate::message::SlidePictureSize::Thumb;
+    use crate::ui::deck::PICTURE_QUIET;
+    let mut rig = Rig::new();
+    let at = |rig: &mut Rig, ms: f64| {
+        rig.view
+            .plan_repaint(Instant::<PageLoad>::new(ms), ambre_canvas::HudTick::Idle);
+    };
+    let _ = rig.sent();
+    rig.answer(ToileEvent::DeckData(Box::new(crate::message::DeckView {
+        show: vec![deck_row("a"), deck_row("b")],
+        ..Default::default()
+    })));
+    at(&mut rig, PICTURE_QUIET.get() - 1.0);
+    assert!(pictures_asked(rig.sent()).is_empty(), "within the wait");
+    at(&mut rig, PICTURE_QUIET.get());
+    assert_eq!(
+        pictures_asked(rig.sent()),
+        vec![(vec![fid("a"), fid("b")], Thumb)]
+    );
+    at(&mut rig, 5_000.0);
+    assert!(pictures_asked(rig.sent()).is_empty(), "drawn once");
+    rig.answer(ToileEvent::BoardChanged);
+    at(&mut rig, 5_000.0 + PICTURE_QUIET.get());
+    assert_eq!(pictures_asked(rig.sent()).len(), 1, "a change draws again");
+}
+
+/// `TOILE-UI-495`: during the show, the presenter view's current and next
+/// slides are drawn large at each slide change.
+#[test]
+fn the_show_pictures_its_current_and_next_slide() {
+    use crate::message::SlidePictureSize::Stage;
+    let mut rig = showing_a_deck();
+    rig.answer(ToileEvent::DeckData(Box::new(crate::message::DeckView {
+        show: vec![deck_row("a"), deck_row("b"), deck_row("c")],
+        ..Default::default()
+    })));
+    assert_eq!(
+        pictures_asked(rig.sent()),
+        vec![(vec![fid("a"), fid("b")], Stage)]
+    );
+    rig.answer(ToileEvent::SlideChanged(Box::new(
+        crate::message::SlideChange {
+            position: crate::message::SlidePosition::new(
+                ambre_core::index::Pos::new(2),
+                Len::of(3),
+            ),
+            ..Default::default()
+        },
+    )));
+    assert_eq!(pictures_asked(rig.sent()), vec![(vec![fid("c")], Stage)]);
+}
+
+/// `TOILE-UI-495`: a switch of the theme draws every slide again in that
+/// theme at once, with no wait for the board to settle.
+#[test]
+fn a_switch_of_the_theme_pictures_the_slides_in_it() {
+    use crate::message::PageTheme;
+    let mut rig = Rig::new();
+    rig.answer(ToileEvent::DeckData(Box::new(crate::message::DeckView {
+        show: vec![deck_row("a")],
+        ..Default::default()
+    })));
+    let _ = rig.sent();
+    let (other, page) = match rig.view.theme {
+        ambre_canvas::Theme::Dark => (ambre_canvas::Theme::Light, PageTheme::Light),
+        ambre_canvas::Theme::Light => (ambre_canvas::Theme::Dark, PageTheme::Dark),
+    };
+    rig.view.theme_ctl.set(other);
+    rig.view.update();
+    let asked: Vec<_> = rig
+        .sent()
+        .into_iter()
+        .filter_map(|c| match c {
+            ToileCommand::PictureSlides { frames, theme, .. } => Some((frames, theme)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(asked, vec![(vec![fid("a")], page)]);
 }

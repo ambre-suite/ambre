@@ -459,9 +459,16 @@ fn follow_offer(
 
 /// Present in the header of a board, a split button (`TOILE-UI-493`). Its
 /// face starts the show as Start presentation does. Its arrow opens a menu
-/// with the start from the selected frame and the slide order.
+/// with the start from the selected frame, the presenter view, the slide
+/// order and the Live switch (`TOILE-UI-494`).
 #[component]
-pub fn PresentSplit(on_command: Callback<StaticKey<Commands>>) -> impl IntoView {
+pub fn PresentSplit(
+    on_command: Callback<StaticKey<Commands>>,
+    /// Whether the next show starts live: the Live switch draws it.
+    live_start: RwSignal<Broadcast>,
+    /// Where the Live switch sends its choice.
+    on_intent: Callback<PresenterIntent>,
+) -> impl IntoView {
     use crate::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM, PRESENT_VIEW};
     view! {
         <div
@@ -504,6 +511,23 @@ pub fn PresentSplit(on_command: Callback<StaticKey<Commands>>) -> impl IntoView 
                     on:click=move |_| on_command.run(DECK)
                 >
                     {ambre_commands::tr!("Slide order")}
+                </button>
+                // A choice made before the show: whether co-editors may
+                // follow it. The show starts live until this is turned off.
+                <button
+                    class="ambre-menu-item ambre-present-live"
+                    role="menuitemcheckbox"
+                    aria-checked=move || if live_start.get().is_on() { "true" } else { "false" }
+                    on:click=move |_| {
+                        let next = if live_start.get_untracked().is_on() {
+                            Broadcast::Private
+                        } else {
+                            Broadcast::Broadcasting
+                        };
+                        on_intent.run(PresenterIntent::LiveStart(next));
+                    }
+                >
+                    {ambre_commands::tr!("Live: co-editors can follow")}
                 </button>
             </ambre_chrome::HeaderMenu>
         </div>

@@ -26,6 +26,7 @@ fn viewport(nodes: Vec<DisplayNode>) -> DisplayViewport {
         viewport: Viewport::default(),
         reactions: Default::default(),
         pins: Vec::new(),
+        slides: Default::default(),
         nodes,
     }
 }

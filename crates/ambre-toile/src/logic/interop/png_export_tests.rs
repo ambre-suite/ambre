@@ -5,7 +5,7 @@ use super::*;
 #[test]
 fn a_region_rasterizes_at_twice_its_size_corner_to_corner() {
     let region = Rect::new(-50.0, 10.0, 150.0, 110.0);
-    let page = png_page(region, None).expect("the region has an area");
+    let page = png_page(region, None, ambre_convert::RASTER_EDGE).expect("the region has an area");
     assert_eq!(page.size, Size::new(Px::new(400), Px::new(200)));
     let to_screen = page.plan.camera().world_to_screen();
     let origin = to_screen * kurbo::Point::new(region.x0, region.y0);
@@ -22,12 +22,28 @@ fn a_region_rasterizes_at_twice_its_size_corner_to_corner() {
 #[test]
 fn a_large_region_is_scaled_down_to_the_bound() {
     let region = Rect::new(0.0, 0.0, 10_000.0, 2_500.0);
-    let page = png_page(region, None).expect("the region has an area");
+    let page = png_page(region, None, ambre_convert::RASTER_EDGE).expect("the region has an area");
     assert_eq!(page.size.width, ambre_convert::RASTER_EDGE);
     assert_eq!(page.size.height, Px::new(1024));
 }
 
 #[test]
 fn a_region_with_no_area_yields_no_page() {
-    assert!(png_page(Rect::new(5.0, 5.0, 5.0, 9.0), None).is_none());
+    assert!(
+        png_page(
+            Rect::new(5.0, 5.0, 5.0, 9.0),
+            None,
+            ambre_convert::RASTER_EDGE
+        )
+        .is_none()
+    );
+}
+
+/// `TOILE-UI-495`: a picture of a slide asks for a smaller bound, and its
+/// region meets that bound instead, aspect kept.
+#[test]
+fn a_smaller_bound_draws_a_smaller_picture() {
+    let region = Rect::new(0.0, 0.0, 1_600.0, 900.0);
+    let page = png_page(region, None, Px::new(256)).expect("the region has an area");
+    assert_eq!(page.size, Size::new(Px::new(256), Px::new(144)));
 }

@@ -135,6 +135,10 @@ pub enum ToileEvent {
     /// (`toile-presentation`, "Follow presenter"): the presenter panel
     /// reflects it. Local view state.
     PresentBroadcastChanged(Broadcast),
+    /// Whether the next show this viewer starts is live, the answer to a
+    /// [`SetLiveStart`](super::ToileCommand::SetLiveStart) (`TOILE-UI-494`).
+    /// The Live switch of the Present menu draws it.
+    LiveStartChanged(Broadcast),
     /// This viewer's follow target changed (`toile-presentation`, "Follow
     /// presenter"). `Some(u)` = now following `u`, `None` = stopped following
     /// (for example after taking control with a manual navigation). Local view
@@ -177,6 +181,15 @@ pub enum ToileEvent {
     NotesChanged {
         frame: Id<Frame>,
         notes: String,
+    },
+    /// A picture of one slide, the answer to a
+    /// [`PictureSlides`](super::ToileCommand::PictureSlides) (`TOILE-UI-495`).
+    /// The bytes are a PNG file, drawn from the board as the show paints it.
+    SlidePicture {
+        frame: Id<Frame>,
+        size: super::SlidePictureSize,
+        theme: super::PageTheme,
+        png: ambre_core::Payload<ambre_client_core::FileBytes>,
     },
     /// The shared answer of an import or an export (`INTEROP-001`). A
     /// finished import carries what landed and what the converter left behind,
@@ -256,6 +269,7 @@ impl fmt::Debug for ToileEvent {
             Self::PresentBroadcastChanged(broadcast) => {
                 tuple!("PresentBroadcastChanged", broadcast)
             }
+            Self::LiveStartChanged(broadcast) => tuple!("LiveStartChanged", broadcast),
             Self::FollowingChanged(user) => tuple!("FollowingChanged", user),
             Self::ReactionsUpdated(target) => tuple!("ReactionsUpdated", target),
             Self::CommentsUpdated(thread) => tuple!("CommentsUpdated", thread),
@@ -268,6 +282,18 @@ impl fmt::Debug for ToileEvent {
                 .debug_struct("NotesChanged")
                 .field("frame", frame)
                 .field("notes", &RedactedChars::of(notes))
+                .finish(),
+            Self::SlidePicture {
+                frame,
+                size,
+                theme,
+                png,
+            } => f
+                .debug_struct("SlidePicture")
+                .field("frame", frame)
+                .field("size", size)
+                .field("theme", theme)
+                .field("png", png)
                 .finish(),
             Self::Interop(event) => tuple!("Interop", event),
             Self::DocumentRefused(refusal) => tuple!("DocumentRefused", refusal),

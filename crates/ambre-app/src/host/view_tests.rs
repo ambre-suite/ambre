@@ -90,6 +90,7 @@ fn body_runs(
         grid_unit: ambre_toile::ui::grid::BASE_GRID,
         ground: BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![node],

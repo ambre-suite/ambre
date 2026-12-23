@@ -305,12 +305,51 @@ impl ToileState {
         scope: &crate::message::PngScope,
         font_cx: &mut ambre_draw::FontContext,
     ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
-        let png = self.png_page(scope)?;
+        let light = crate::message::PageTheme::Light;
+        self.record_png_within(scope, ambre_convert::RASTER_EDGE, light, font_cx)
+    }
+
+    /// Record the picture of the slide `frame` at `size` (`TOILE-UI-495`):
+    /// the frame's PNG export, its longest edge at the edge of `size`. It
+    /// paints with the palette of `theme`, so a picture matches the page.
+    ///
+    /// # Errors
+    ///
+    /// [`PngExportError::NoFrame`] for an id that names no frame.
+    ///
+    /// [`PngExportError::NoFrame`]: crate::logic::interop::PngExportError::NoFrame
+    #[cfg(feature = "pdf")]
+    pub fn record_slide_png(
+        &self,
+        frame: &Id<ambre_core::id::Frame>,
+        size: crate::message::SlidePictureSize,
+        theme: crate::message::PageTheme,
+        font_cx: &mut ambre_draw::FontContext,
+    ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
+        let scope = crate::message::PngScope::Frame(frame.clone().into());
+        self.record_png_within(&scope, size.edge(), theme, font_cx)
+    }
+
+    /// The recording of [`record_png`](Self::record_png), its longest edge
+    /// at most `edge` pixels, painted with the palette of `theme`.
+    #[cfg(feature = "pdf")]
+    fn record_png_within(
+        &self,
+        scope: &crate::message::PngScope,
+        edge: ambre_core::Px<ambre_core::Image>,
+        theme: crate::message::PageTheme,
+        font_cx: &mut ambre_draw::FontContext,
+    ) -> Result<crate::logic::interop::PngRequest, crate::logic::interop::PngExportError> {
+        let png = self.png_page_within(scope, edge)?;
         let mut recording = crate::logic::interop::DeckRecording::new(
             crate::logic::interop::DeckPages::Planned(vec![png.plan]),
             self,
             png.points,
-            ambre_canvas::Theme::Light.palette(),
+            match theme {
+                crate::message::PageTheme::Dark => ambre_canvas::Theme::Dark,
+                crate::message::PageTheme::Light => ambre_canvas::Theme::Light,
+            }
+            .palette(),
             self.media_thumbnails(),
         )
         .map_err(|_| crate::logic::interop::PngExportError::Empty)?;
@@ -371,6 +410,58 @@ impl ToileState {
             );
         }
         out
+    }
+}
+
+impl ToileState {
+    /// The page a PNG export of `scope` rasterizes (`toile-import-export`).
+    /// It shows the whole board with a margin, unclipped. Or it shows one
+    /// frame clipped to its rect, as a page of the deck is (`TOILE-IO-030`).
+    /// Read-only, like
+    /// [`pdf_pages`](Self::pdf_pages).
+    ///
+    /// # Errors
+    ///
+    /// [`PngExportError::Empty`] for a board with no element, and
+    /// [`PngExportError::NoFrame`] for an id that names no frame.
+    ///
+    /// [`PngExportError::Empty`]: crate::logic::interop::PngExportError::Empty
+    /// [`PngExportError::NoFrame`]: crate::logic::interop::PngExportError::NoFrame
+    #[cfg(feature = "pdf")]
+    pub fn png_page(
+        &self,
+        scope: &crate::message::PngScope,
+    ) -> Result<crate::logic::interop::PngPage, crate::logic::interop::PngExportError> {
+        self.png_page_within(scope, ambre_convert::RASTER_EDGE)
+    }
+
+    /// The page of [`png_page`](Self::png_page), its longest edge at most
+    /// `edge` pixels: a picture of a slide asks for less than an export.
+    #[cfg(feature = "pdf")]
+    pub(super) fn png_page_within(
+        &self,
+        scope: &crate::message::PngScope,
+        edge: ambre_core::Px<ambre_core::Image>,
+    ) -> Result<crate::logic::interop::PngPage, crate::logic::interop::PngExportError> {
+        use crate::logic::interop::{PngExportError, board_region, png_page};
+        let (region, clip) = match scope {
+            crate::message::PngScope::Board => {
+                let content = self.content_bounds().ok_or(PngExportError::Empty)?;
+                (board_region(content), None)
+            }
+            crate::message::PngScope::Frame(id) => {
+                if !self.is_frame(id) {
+                    return Err(PngExportError::NoFrame);
+                }
+                let rect = self.element_rect(id).ok_or(PngExportError::NoFrame)?;
+                (rect, Some(rect))
+            }
+        };
+        let empty = match scope {
+            crate::message::PngScope::Board => PngExportError::Empty,
+            crate::message::PngScope::Frame(_) => PngExportError::NoFrame,
+        };
+        png_page(region, clip, edge).ok_or(empty)
     }
 }
 

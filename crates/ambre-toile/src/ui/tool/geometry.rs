@@ -387,20 +387,20 @@ pub enum DoubleClickEdit {
 /// board hit test cannot see it (`TOILE-261`). An arrow is edited only where no
 /// element is, so entering a group keeps working over a connector behind it.
 pub fn double_click_edit(
-    nodes: &[DisplayNode],
+    vp: &crate::message::DisplayViewport,
     screen: Point,
     cam: &ViewportTransform,
     editable: impl Fn(&Id<Element>) -> bool,
 ) -> Option<DoubleClickEdit> {
-    if let Some(frame) = super::hit::frame_title_at(nodes, screen, cam) {
+    if let Some(frame) = super::hit::frame_title_at(vp, screen, cam) {
         return Some(DoubleClickEdit::FrameTitle(frame));
     }
     let world = cam.screen_to_world() * screen;
     let pick = super::hit::pick_floor(cam);
-    match hit_topmost(nodes, world, pick) {
+    match hit_topmost(&vp.nodes, world, pick) {
         Some(hit) if editable(&hit) => Some(DoubleClickEdit::Body(hit)),
         Some(_) => None,
-        None => super::label::connector_at(nodes, world, pick).map(DoubleClickEdit::Caption),
+        None => super::label::connector_at(&vp.nodes, world, pick).map(DoubleClickEdit::Caption),
     }
 }
 

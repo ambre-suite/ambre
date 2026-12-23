@@ -265,9 +265,11 @@ pub struct ToileView {
     pub(super) comments: super::comments::CommentSignals,
     /// The deck panel's signals (`toile-presentation`): the view publishes the
     /// frames it read back from Logic and drains the panel's intents. The panel
-    /// holds nothing of its own. Wasm-only.
+    /// holds nothing of its own. Wasm-only. Boxed, as `show_geo` is: a
+    /// signal handle per panel control would widen every variant of the
+    /// app's view enum.
     #[cfg(target_arch = "wasm32")]
-    pub(super) deck: super::deck::DeckSignals,
+    pub(super) deck: Box<super::deck::DeckSignals>,
     /// A file the shell read for the board (`toile-import-export`): a drop on
     /// the canvas, or a pick from the File menu. Drained each frame in `update`
     /// and sent to the importer at the world point under the drop
@@ -322,6 +324,15 @@ pub struct ToileView {
     /// (marquee, click, nudge) without a request threaded through each
     /// mutation site.
     pub(super) last_stats_sel: Vec<Id<Element>>,
+    /// The lone selected element whose speaker notes the context panel asked
+    /// for (`TOILE-UI-491`). The board answers for a frame alone.
+    pub(super) watched_notes: Option<Id<Element>>,
+    /// The frames the show plays, read off the last deck, whose pictures the
+    /// Slides section and the presenter view draw (`TOILE-UI-495`).
+    pub(super) pictured: Vec<Id<ambre_core::id::Frame>>,
+    /// When the pictures of those frames are drawn again: once the board
+    /// settles after a change (`TOILE-UI-495`).
+    pub(super) picture_clock: crate::ui::deck::PictureClock,
     /// A board change landed while something is selected, so the selection's
     /// data may be stale: its lock, its box, its frame (`TOILE-UI-384`).
     /// `plan_repaint` asks again once, whatever number of changes landed.
