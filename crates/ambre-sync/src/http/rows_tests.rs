@@ -1094,3 +1094,22 @@ fn the_limits_the_relay_answers_reach_the_client() {
     let none: LimitsResponse = serde_json::from_value(serde_json::json!({})).expect("no limit");
     assert_eq!(none.limits(), ambre_bus::InstanceLimits::default());
 }
+
+/// An answer is one JSON value. White space may follow it, and anything else
+/// refuses the whole answer.
+#[tokio::test]
+async fn an_answer_with_text_after_its_value_is_refused() {
+    let auth = session("access-1", "refresh-1");
+    let url = auth.api_root().route("/documents/d");
+    for (body, read) in [("{} \n", true), ("{} {}", false), ("{}x", false)] {
+        let answer: Result<serde_json::Value, _> =
+            get_json_auth_via(&Scripted::body(body), &url, &auth).await;
+        match answer {
+            Ok(_) => assert!(read, "{body:?} holds more than one value"),
+            Err(e) => assert!(
+                !read && matches!(e, HttpError::Unreadable { .. }),
+                "{body:?}: {e}"
+            ),
+        }
+    }
+}
