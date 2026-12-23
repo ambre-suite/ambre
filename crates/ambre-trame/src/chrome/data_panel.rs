@@ -120,9 +120,13 @@ pub fn validation_section(data: DataSignals, on_data: Callback<TrameCommand>) ->
     let second = RwSignal::new(String::new());
     let on_invalid = RwSignal::new(ValidationOnInvalid::Reject);
     let message = RwSignal::new(String::new());
+    // The relay writes the rules at every event of the workbook. The memo lets
+    // through a new selection or a new rule alone. So a change elsewhere
+    // leaves a form the user is filling as it stands.
+    let listed = Memo::new(move |_| data.rules.with(|r| (r.selection, r.validation.clone())));
     // A rule the Logic thread lists fills the form; none clears it.
     Effect::new(move |_| {
-        let stored = data.rules.with(|r| r.validation.clone());
+        let (_, stored) = listed.get();
         let [a, b] = stored
             .as_ref()
             .map(|v| form_texts(&v.kind))
