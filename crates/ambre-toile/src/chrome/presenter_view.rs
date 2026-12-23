@@ -12,6 +12,7 @@
 
 use crate::chrome::slide_picture::slide_picture;
 use crate::message::{DeckView, PresentMode, SlidePictureSize, SlidePosition};
+use ambre_chrome::Show;
 use ambre_core::index::Pos;
 use ambre_core::{Instant, PageLoad, Px, View};
 use leptos::prelude::*;

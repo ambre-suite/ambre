@@ -2,6 +2,7 @@
 //! arrow beside a list button. It offers a library of bullets or numberings,
 //! the markers the document already draws, and the entry that ends the list.
 
+use ambre_chrome::Show;
 use ambre_chrome::commands::{Reach, Reading};
 use leptos::prelude::*;
 

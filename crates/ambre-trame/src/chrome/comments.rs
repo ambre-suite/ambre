@@ -9,6 +9,7 @@
 // author; the field never names one (`TRAME-FEAT-053`).
 // ============================================================================
 
+use ambre_chrome::For;
 use ambre_chrome::commands::Reach;
 use ambre_core::ThreadState;
 use leptos::prelude::*;

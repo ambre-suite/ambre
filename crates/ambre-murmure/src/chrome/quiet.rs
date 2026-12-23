@@ -5,6 +5,7 @@
 use super::MurmureRelay;
 use crate::message::{LogicCommand, SpaceCommand};
 use ambre_bus::ChannelPlace;
+use ambre_chrome::Show;
 use ambre_client_core::{ChannelVisibility, Muting, NotifyLevel, SettingChange};
 use ambre_core::Flag as _;
 use ambre_core::StaticKey;
