@@ -276,6 +276,7 @@ impl TrameState {
         let mut events = self.reseed_after_merge(origin, &order);
         // A load names the locale to the view (`LOCALE-021`).
         events.push(self.locale_state_event());
+        self.report_selection(&mut events);
         events
     }
 
@@ -364,6 +365,7 @@ impl TrameState {
         {
             events.push(TrameEvent::DataReset);
         }
+        self.report_selection(&mut events);
         events
     }
 
