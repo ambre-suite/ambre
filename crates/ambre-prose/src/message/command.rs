@@ -408,6 +408,9 @@ pub enum ProseCommand {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     },
+    /// Read the styles the document holds, for the Styles section a page
+    /// shows with nothing in focus. It writes nothing (`PROSE-STYLE-084`).
+    ListStyles,
 
     // -- Clipboard (`features/ambre-spec-prose-clipboard.md`) --
     /// Build the clipboard payload of a whole selection. The endpoints

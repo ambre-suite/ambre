@@ -111,6 +111,14 @@ pub enum ProseEvent {
         /// holds, and every other event would pay its size.
         marks: Box<ActiveMarks>,
     },
+    /// The live styles of the document and how each row draws its name. It
+    /// answers [`ProseCommand::ListStyles`] (`PROSE-STYLE-084`).
+    ///
+    /// [`ProseCommand::ListStyles`]: super::ProseCommand::ListStyles
+    StylesListed {
+        styles: Vec<super::StyleChoice>,
+        looks: Vec<super::StyleLook>,
+    },
     /// The values a style resolves to, as the controls of the panel read a
     /// selection. It answers [`ProseCommand::ReadStyle`] and each local edit
     /// of that style.
@@ -245,6 +253,7 @@ impl fmt::Debug for ProseEvent {
                 focus,
                 marks,
             } => fields!("SelectionMarks", anchor, focus, marks),
+            Self::StylesListed { styles, looks } => fields!("StylesListed", styles, looks),
             Self::StyleValues(shown) => f.debug_tuple("StyleValues").field(shown).finish(),
             Self::StyleLost(style) => f.debug_tuple("StyleLost").field(style).finish(),
             Self::StyleDeleted(gone) => f.debug_tuple("StyleDeleted").field(gone).finish(),

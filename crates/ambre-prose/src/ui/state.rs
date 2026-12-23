@@ -287,6 +287,9 @@ pub struct ProseUiState {
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
         ambre_core::Seq<LayoutVersion>,
     )>,
+    /// The layout version the style list was last asked for, with nothing in
+    /// focus (`PROSE-STYLE-084`).
+    pub(crate) styles_asked: Option<ambre_core::Seq<LayoutVersion>>,
     /// The slash menu, while it is open.
     pub(crate) slash: Option<crate::ui::slash::SlashMenu>,
     /// The input method's text still being composed. It is drawn at the
@@ -514,6 +517,7 @@ impl ProseUiState {
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
+            ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
                 match self.tocs.iter_mut().find(|(id, _)| id == block_id) {
                     Some(entry) => entry.1 = toc.clone(),

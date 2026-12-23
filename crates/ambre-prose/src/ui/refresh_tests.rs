@@ -1259,6 +1259,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::FlowWidth { .. }
         | C::CountWords
         | C::ReadMarks { .. }
+        | C::ListStyles
         | C::StopReadingStyle
         | C::ReadStyle { .. }
         | C::FindStart { .. }

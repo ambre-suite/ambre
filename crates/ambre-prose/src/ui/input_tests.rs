@@ -1988,6 +1988,64 @@ fn the_panel_keeps_its_values_until_the_next_read_arrives() {
     );
 }
 
+/// `PROSE-STYLE-084`: with nothing in focus, the Styles section lists the
+/// styles of the document. A page just opened lists them. A style a peer
+/// adds, a rename from the section, its undo and a deletion each reach it.
+#[test]
+fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
+    let mut rig = Rig::new(&["one"]);
+    let mut peer = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
+    peer.import_snapshot(&rig.logic.export_snapshot())
+        .expect("the seed imports");
+    let at = (peer.root_blocks()[0], Pos::<DocChar>::ZERO);
+    let style = |name: &str| ProseCommand::CreateStyleFromSelection {
+        anchor: at,
+        focus: at,
+        name: ambre_core::Opaque::new(name.to_owned()),
+        kind: crate::logic::document::sheet::StyleKind::Paragraph,
+    };
+    // One frame of the host, then the names the section lists.
+    let listed = |rig: &mut Rig| -> Vec<(crate::message::StyleId, String)> {
+        rig.lay();
+        rig.read_marks();
+        let values = rig.ui.panel_values().unwrap_or_default();
+        let rows = values.styles.iter();
+        rows.map(|row| (row.id.clone(), row.name.as_str().to_owned()))
+            .collect()
+    };
+    let names = |rows: Vec<(crate::message::StyleId, String)>| -> Vec<String> {
+        rows.into_iter().map(|(_, name)| name).collect()
+    };
+    let from_peer = |rig: &mut Rig, peer: &mut ProseState, name: &str| {
+        let made = peer.handle_command(style(name));
+        for event in rig
+            .logic
+            .apply_remote(made.update.as_ref().expect("a delta"))
+        {
+            rig.ui.apply_event(&event);
+        }
+    };
+    from_peer(&mut rig, &mut peer, "Lead");
+    assert!(rig.ui.cursor.is_none(), "nothing in focus");
+    let rows = listed(&mut rig);
+    let lead = rows.first().expect("the page lists its styles").0.clone();
+    assert_eq!(names(rows), ["Lead"]);
+    from_peer(&mut rig, &mut peer, "Note");
+    assert_eq!(names(listed(&mut rig)).len(), 2, "the style of the peer");
+    rig.outbox.push(ProseCommand::RenameStyle {
+        style: lead.clone(),
+        name: ambre_core::Opaque::new("Opening".to_owned()),
+    });
+    rig.deliver();
+    assert!(names(listed(&mut rig)).contains(&"Opening".to_owned()));
+    rig.outbox.push(ProseCommand::Undo);
+    rig.deliver();
+    assert!(names(listed(&mut rig)).contains(&"Lead".to_owned()));
+    rig.outbox.push(ProseCommand::DeleteStyle { style: lead });
+    rig.deliver();
+    assert_eq!(names(listed(&mut rig)), ["Note"]);
+}
+
 /// `PROSE-UI-102`, `PROSE-UI-103`, `PROSE-UI-098`: a mixed control applies
 /// its mark to the whole selection, and an on control removes it. One
 /// command the plane declares leaves, and one undo takes it back.

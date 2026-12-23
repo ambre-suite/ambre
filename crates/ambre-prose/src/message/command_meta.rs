@@ -210,6 +210,7 @@ impl fmt::Debug for ProseCommand {
             Self::ShowBlock { block_id } => fields!("ShowBlock", block_id),
             Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
+            Self::ListStyles => f.write_str("ListStyles"),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyRange { anchor, focus } => fields!("CopyRange", anchor, focus),
             Self::Paste {
@@ -389,14 +390,16 @@ impl ambre_bus::Mutation for ProseCommand {
         ProseCommand::is_mutating(self)
     }
 
-    /// The marks query and the word count are lossy. The page asks the first
-    /// again on a later frame, and the second on a later change. Every other
+    /// The marks query, the style list and the word count are lossy. The page
+    /// asks the first two again on a later frame, and the third on a later change. Every other
     /// command carries intent, or a request the page records as asked before
     /// it leaves, as the page window does. The match is exhaustive, so a new
     /// command does not build until it is classed.
     fn traffic(&self) -> ambre_bus::Traffic {
         match self {
-            Self::ReadMarks { .. } | Self::CountWords => ambre_bus::Traffic::Lossy,
+            Self::ReadMarks { .. } | Self::ListStyles | Self::CountWords => {
+                ambre_bus::Traffic::Lossy
+            }
             Self::Noop
             | Self::Sync { .. }
             | Self::InsertText { .. }
@@ -535,6 +538,7 @@ impl ProseCommand {
                 | Self::ShowBlock { .. }
                 | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
+                | Self::ListStyles
                 | Self::ReadStyle { .. }
                 | Self::StopReadingStyle
                 | Self::FindStart { .. }
@@ -624,6 +628,7 @@ impl ProseCommand {
             Self::SetImageCaption { .. } => "setting the picture's caption",
             Self::RetryImageLoad { .. } => "asking for the picture again",
             Self::CountWords => "counting the words",
+            Self::ListStyles => "listing the styles",
             Self::ReadStyle { .. } => "reading the style",
             Self::ClearSourceProperty { .. } => "clearing the property",
             Self::ShowPages { .. } => "showing the pages",
