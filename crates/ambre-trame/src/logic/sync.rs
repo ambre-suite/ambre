@@ -330,8 +330,8 @@ impl TrameState {
         let written = imported.cells_of(&self.active_sheet);
         // A line a peer inserts, deletes or moves takes the ranges of the
         // rules along, and the columns the filter views name.
-        let lines_moved = imported.lines_of(&self.active_sheet);
-        let rules_moved = lines_moved || imported.rules_of(&self.active_sheet);
+        let lines = imported.lines_of(&self.active_sheet);
+        let rules_moved = lines == remote::Lines::Moved || imported.rules_of(&self.active_sheet);
         let views_moved = imported.views_of(&self.active_sheet);
         let mut events = if self.carries(&imported) {
             tracing::info!("[Logic] {origin} merged, carried");
@@ -367,7 +367,7 @@ impl TrameState {
         // (`TRAME-FEAT-099`).
         if views_moved {
             events.extend(self.filter_views_moved());
-        } else if lines_moved {
+        } else if lines == remote::Lines::Moved {
             events.push(self.filter_view_list(&self.active_sheet));
         }
         if self.hidden_rows != hidden && !events.iter().any(|e| matches!(e, TrameEvent::DataReset))
