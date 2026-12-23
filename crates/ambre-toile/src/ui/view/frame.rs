@@ -212,10 +212,21 @@ impl ToileView {
         } else if std::mem::take(&mut self.selection_stale) && !self.selection.is_empty() {
             // The same selection after a board change: fetch its data again.
             // The menu and the panels then read the lock, the box and the
-            // frame it has now (`TOILE-UI-384`).
+            // frame it has now (`TOILE-UI-384`). The band shows the box too,
+            // off its own reply (`TOILE-UI-106`).
+            self.send_edit(ToileCommand::RequestSelectionStats {
+                ids: self.selection.clone(),
+                kind: StatsRequestKind::Band,
+            });
             self.send_edit(ToileCommand::RequestSelectionData {
                 ids: self.selection.clone(),
             });
+        }
+
+        // However many threads changed, the list is read once a frame
+        // (`TOILE-UI-310`).
+        if std::mem::take(&mut self.comment_list_stale) {
+            self.send_edit(ToileCommand::ReadComments { thread: None });
         }
 
         // Broadcast this peer's gesture (`TOILE-UI-073`). Once per frame, so a

@@ -341,6 +341,9 @@ pub struct ToileView {
     /// board the band shows may have moved, so `update` asks again once
     /// (`TOILE-UI-435`).
     pub(super) board_count_stale: bool,
+    /// Whether a thread changed since the open comments panel last asked for
+    /// its list. The next frame asks once (`TOILE-UI-310`).
+    pub(super) comment_list_stale: bool,
     /// The next `SelectionData` answers a new selection, so it is announced.
     /// A refresh of the same selection is not (`selection_stale`).
     pub(super) announce_next_data: bool,
@@ -383,6 +386,10 @@ pub struct ToileView {
     /// the wasm build asks the chrome through its signal.
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) presenter_view_asked: crate::ui::PanelState,
+    /// What the two panels show, which a host test reads in place of the
+    /// chrome's signals.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(super) host: super::panels::HostPanels,
     /// Smart Animate overrides to paint this frame, keyed by element id, rebuilt
     /// from the active `transition` each frame and cleared when it completes. The
     /// content pass looks each element up here before falling back to its static

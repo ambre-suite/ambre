@@ -3380,6 +3380,7 @@ fn a_thread_brings_the_camera_to_its_anchor() {
 #[test]
 fn a_changed_thread_is_read_again_while_the_panel_shows_it() {
     let reads = |rig: &mut Rig| -> Vec<Option<Id<Thread>>> {
+        rig.frame();
         rig.sent()
             .into_iter()
             .filter_map(|c| match c {
@@ -3394,11 +3395,15 @@ fn a_changed_thread_is_read_again_while_the_panel_shows_it() {
 
     rig.view
         .reread_comments_shown(PanelState::Open, Some(&t), &t);
-    assert_eq!(reads(&mut rig), [None, Some(t.clone())]);
+    assert_eq!(reads(&mut rig), [Some(t.clone()), None]);
     let other = Id::<Thread>::from_text("other".to_owned());
     rig.view
         .reread_comments_shown(PanelState::Open, Some(&other), &t);
     assert_eq!(reads(&mut rig), [None], "the list alone");
+    for _ in 0..500 {
+        rig.view.reread_comments_shown(PanelState::Open, None, &t);
+    }
+    assert_eq!(reads(&mut rig), [None], "a large catch-up reads it once");
     rig.view.reread_comments_shown(PanelState::Closed, None, &t);
     assert!(reads(&mut rig).is_empty(), "a closed panel reads nothing");
 }
@@ -3413,6 +3418,25 @@ fn a_changed_deck_is_read_again_while_the_panel_is_open() {
     assert!(matches!(rig.sent().as_slice(), [ToileCommand::ReadDeck]));
     rig.view.reread_deck_shown(PanelState::Closed);
     assert!(rig.sent().is_empty(), "a closed panel reads nothing");
+}
+
+/// `TOILE-FEAT-098`: a board that changed has its frames read again for the
+/// deck panel, whatever is selected. The frames section asks
+/// with nothing selected alone.
+#[test]
+fn a_changed_board_reads_the_frames_a_surface_lists() {
+    use PanelState::{Closed, Open};
+    let mut rig = Rig::new();
+    rig.sent();
+    let mut reads = |selection: Vec<Id<Element>>, deck, context| {
+        rig.view.selection = selection;
+        rig.view.reread_frames_shown(deck, context);
+        rig.sent().len()
+    };
+    assert_eq!(reads(vec![eid("a")], Open, Open), 1, "the deck panel shows");
+    assert_eq!(reads(vec![eid("a")], Closed, Open), 0, "no frame is listed");
+    assert_eq!(reads(Vec::new(), Closed, Open), 1, "the section shows");
+    assert_eq!(reads(Vec::new(), Closed, Closed), 0, "both are closed");
 }
 
 /// `TOILE-UI-083`: a presentation takes no edit. A delete key, an undo chord,
@@ -4771,3 +4795,7 @@ fn a_switch_of_the_theme_pictures_the_slides_in_it() {
         .collect();
     assert_eq!(asked, vec![(vec![fid("a")], page)]);
 }
+
+/// Every write of the board against a full refresh of the view.
+#[path = "driver_refresh_tests.rs"]
+mod refresh;

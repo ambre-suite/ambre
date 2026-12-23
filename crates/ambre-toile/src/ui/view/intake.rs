@@ -214,8 +214,8 @@ impl ToileView {
                 self.picture_clock.arm(self.frame_now);
                 self.selection_stale = !self.selection.is_empty();
                 self.board_count_stale = self.selection.is_empty();
-                // The frames section lists the frames and their items while
-                // nothing is selected (`CHROME-251`).
+                // The deck panel and the frames section list the frames, their
+                // names and their items (`TOILE-FEAT-098`, `CHROME-251`).
                 self.reread_frames();
                 // The frame under a title editor may have moved or gone: ask
                 // again, so a peer's delete closes the editor (`TOILE-UI-390`).
