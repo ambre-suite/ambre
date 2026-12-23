@@ -223,6 +223,12 @@ impl ToileView {
             });
         }
 
+        // However many threads changed, the list is read once a frame
+        // (`TOILE-UI-310`).
+        if std::mem::take(&mut self.comment_list_stale) {
+            self.send_edit(ToileCommand::ReadComments { thread: None });
+        }
+
         // Broadcast this peer's gesture (`TOILE-UI-073`). Once per frame, so a
         // pointer stream that outruns the display costs one sample. Also on a
         // heartbeat while nothing changes, which is what keeps this client in

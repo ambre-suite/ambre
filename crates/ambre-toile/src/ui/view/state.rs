@@ -341,6 +341,9 @@ pub struct ToileView {
     /// board the band shows may have moved, so `update` asks again once
     /// (`TOILE-UI-435`).
     pub(super) board_count_stale: bool,
+    /// Whether a thread changed since the open comments panel last asked for
+    /// its list. The next frame asks once (`TOILE-UI-310`).
+    pub(super) comment_list_stale: bool,
     /// The next `SelectionData` answers a new selection, so it is announced.
     /// A refresh of the same selection is not (`selection_stale`).
     pub(super) announce_next_data: bool,

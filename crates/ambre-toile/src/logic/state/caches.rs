@@ -14,10 +14,11 @@ use loro::event::{ContainerDiff, Diff, DiffEvent};
 use loro::{ContainerID, Index, LoroDoc, LoroValue, Subscription};
 
 use crate::logic::index::{ElementBounds, SpatialIndex};
-use ambre_core::id::{Connector, Element, Id};
+use ambre_core::id::{Connector, Element, Id, Thread};
 use ambre_core::{ContentHash, Validated};
 
 use crate::logic::document::values::NodeId;
+use crate::message::ToileEvent;
 
 use super::ToileState;
 use super::codec::{expanded_aabb, map_placement, rotation_of, stored_rect};
@@ -102,6 +103,28 @@ impl ToileState {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .board = BoardTouched::default();
+    }
+
+    /// One `CommentsUpdated` for each thread the changes noted so far wrote
+    /// to, in id order. A remote change calls it before the refresh, which
+    /// drops the notes: the panel re-reads a thread on this event alone
+    /// (`TOILE-UI-310`).
+    pub(super) fn threads_changed(&self) -> Vec<ToileEvent> {
+        let mut threads: Vec<Id<Thread>> = std::mem::take(
+            &mut self
+                .touched
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .board
+                .threads,
+        )
+        .into_iter()
+        .collect();
+        threads.sort_unstable();
+        threads
+            .into_iter()
+            .map(ToileEvent::CommentsUpdated)
+            .collect()
     }
 
     /// Bring every derived cache in step with what a remote change or a
@@ -374,6 +397,8 @@ pub(super) struct Touched {
 struct BoardTouched {
     /// Every element a change wrote to: its entry, or a container under it.
     elements: HashSet<Id<Element>>,
+    /// Every comment thread a change wrote to, which the panel reads again.
+    threads: HashSet<Id<Thread>>,
     /// Whether the paint order changed.
     layers: PaintOrder,
     /// `Whole` once a change under the element map the events do not place
@@ -438,6 +463,13 @@ fn note(change: &ContainerDiff<'_>, touched: &mut Touched) {
                 .extend(keys.into_iter().map(Id::<Element>::from_text)),
             None => board.reach = Reach::Whole,
         }
+        return;
+    }
+    // A thread is a map under its id, so an event always names the thread.
+    if let Some(keys) = keys_under(change, Root::Comments) {
+        board
+            .threads
+            .extend(keys.into_iter().flatten().map(Id::<Thread>::from_text));
         return;
     }
     let wires = &mut touched.wires;

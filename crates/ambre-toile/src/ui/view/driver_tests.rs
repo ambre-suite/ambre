@@ -3380,6 +3380,7 @@ fn a_thread_brings_the_camera_to_its_anchor() {
 #[test]
 fn a_changed_thread_is_read_again_while_the_panel_shows_it() {
     let reads = |rig: &mut Rig| -> Vec<Option<Id<Thread>>> {
+        rig.frame();
         rig.sent()
             .into_iter()
             .filter_map(|c| match c {
@@ -3394,11 +3395,15 @@ fn a_changed_thread_is_read_again_while_the_panel_shows_it() {
 
     rig.view
         .reread_comments_shown(PanelState::Open, Some(&t), &t);
-    assert_eq!(reads(&mut rig), [None, Some(t.clone())]);
+    assert_eq!(reads(&mut rig), [Some(t.clone()), None]);
     let other = Id::<Thread>::from_text("other".to_owned());
     rig.view
         .reread_comments_shown(PanelState::Open, Some(&other), &t);
     assert_eq!(reads(&mut rig), [None], "the list alone");
+    for _ in 0..500 {
+        rig.view.reread_comments_shown(PanelState::Open, None, &t);
+    }
+    assert_eq!(reads(&mut rig), [None], "a large catch-up reads it once");
     rig.view.reread_comments_shown(PanelState::Closed, None, &t);
     assert!(reads(&mut rig).is_empty(), "a closed panel reads nothing");
 }

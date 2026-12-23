@@ -27,7 +27,9 @@ impl ToileView {
     pub(super) fn reread_comments(&mut self, _thread: &Id<Thread>) {}
 
     /// The re-read itself, over what the panel shows: whether it is open, and
-    /// the thread it shows whole. A closed panel reads nothing.
+    /// the thread it shows whole. A closed panel reads nothing. The list waits
+    /// for the next frame, so a peer's delta that names many threads reads it
+    /// once and never fills the outbox.
     #[cfg(any(test, target_arch = "wasm32"))]
     pub(super) fn reread_comments_shown(
         &mut self,
@@ -38,7 +40,7 @@ impl ToileView {
         if !panel.is_open() {
             return;
         }
-        self.send_edit(ToileCommand::ReadComments { thread: None });
+        self.comment_list_stale = true;
         if showing == Some(thread) {
             self.send_edit(ToileCommand::ReadComments {
                 thread: Some(thread.clone()),
