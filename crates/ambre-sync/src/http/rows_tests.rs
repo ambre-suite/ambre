@@ -1071,3 +1071,26 @@ fn an_upload_names_only_the_address_and_the_size() {
         expected
     );
 }
+
+/// The limits of the relay reach the client each under its own name, and a
+/// relay that answers none leaves the client with none.
+#[test]
+fn the_limits_the_relay_answers_reach_the_client() {
+    let answered: LimitsResponse = serde_json::from_value(serde_json::json!({
+        "cap": { "cap_bytes": 1000, "stored_bytes": 40 },
+        "retention_secs": 3600,
+    }))
+    .expect("the limits");
+    assert_eq!(
+        answered.limits(),
+        ambre_bus::InstanceLimits {
+            cap: Some(ambre_bus::StorageUse {
+                cap: ambre_core::Count::new(1000),
+                stored: ambre_core::Count::new(40),
+            }),
+            retention: Some(ambre_core::TimeSpan::new(3600)),
+        }
+    );
+    let none: LimitsResponse = serde_json::from_value(serde_json::json!({})).expect("no limit");
+    assert_eq!(none.limits(), ambre_bus::InstanceLimits::default());
+}
