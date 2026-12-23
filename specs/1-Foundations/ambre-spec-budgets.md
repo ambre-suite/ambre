@@ -614,6 +614,30 @@
 | the end of the data tools of Trame | 12 628 006 | +38 301 | 3 927 484 |
 | the end of the presentation of Toile | 12 703 253 | +75 247 | 3 946 001 |
 
+* **The cuts of the Main back under its first ceiling Story (`ambre-roadmap.md`), 2026-12-23.**
+  `twiggy` read a build that keeps the name section. It found no dead code and no duplicated
+  table. The views of leptos weigh about 2.7 MB of code, and `.rodata` 1.28 MB. Loro and the
+  text stack weigh 0.93 MB each, and wgpu with naga 0.84 MB.
+
+  The profile already builds for size, with LTO and one codegen unit. Each figure below is
+  `just size` on the session container.
+
+| Build | Main raw | Main brotli | Sync raw | Verdict |
+|---|---|---|---|---|
+| `b128dec` | 12 628 396 | 3 462 859 | 1 574 499 | -- |
+| eleven last callers of the `For` and `Show` of leptos take the shared ones | 12 587 125 | 3 457 583 | 1 574 499 | kept, -41 271 raw |
+| the `log` facade compiled out by its static ceiling | 12 629 241 | 3 462 759 | 1 574 499 | reverted: LTO already drops each call, since no logger is set |
+| one hasher write for `Uuid` and `FixedBytes`, over `41fb2c2` | 12 662 919 | 3 474 890 | 1 575 235 | reverted: Main grows by 974, Sync by 736 |
+
+* **What stays out of this Story.** The owner refused `-Z location-detail=none` and the
+  immediate abort of a panic on 2026-12-23: `ARCH-033` holds, and the panic messages stay.
+  The `erase_components` cfg takes 776 798 raw bytes and 248 743 brotli off Main over
+  `41fb2c2`, which would put it under 11 960 000. It is a rejected alternative of this
+  section, by its cost at run time, and it waits on a ruling of the owner. The sorts of Main
+  weigh about 61 KB, one copy per element type, which the One copy of each sort in Main
+  Story owns. Without one of these, 11 960 000 stays out of reach by cuts that keep the
+  behaviour.
+
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
   home and the sign-in screens still have to fit. Each figure is `just size` on the session
