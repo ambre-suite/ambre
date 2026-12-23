@@ -591,7 +591,8 @@ pub enum ProseEvent {
     // -- Features --
     TocUpdated         { block_id: BlockId, toc: TableOfContents },
     WordCountUpdated   { count: WordCount },
-    FindResults        { matches: Vec<FindMatch>, current: Option<Pos<Match>> },
+    FindResults        { reveal: FindReveal, matches: Vec<FindMatch>,
+                         current: Option<Pos<Match>> },
     FindUpdated        { current: Option<Pos<Match>> },
     FootnotesUpdated   { notes: Vec<FootnoteEntry> },
     CommentsUpdated    { threads: Vec<CommentThread> },

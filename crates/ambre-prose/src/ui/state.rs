@@ -548,11 +548,19 @@ impl ProseUiState {
                 }
                 self.place_caret(*new_block, Pos::<DocChar>::ZERO);
             }
-            ProseEvent::FindResults { matches, current } => {
+            ProseEvent::FindResults {
+                reveal,
+                matches,
+                current,
+            } => {
                 self.find_matches = matches.clone();
                 self.find_current = *current;
                 self.index_highlights();
-                self.reveal_current_match();
+                // The author may type far from the current match: a list read
+                // again after an edit moves no page.
+                if *reveal == crate::message::FindReveal::Match {
+                    self.reveal_current_match();
+                }
             }
             ProseEvent::FindUpdated { current } => {
                 self.find_current = *current;

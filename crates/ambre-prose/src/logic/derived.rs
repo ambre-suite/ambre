@@ -180,6 +180,7 @@ impl ProseState {
         });
         display.push(self.cross_refs_event());
         display.push(self.suggestions_event());
+        display.extend(self.search_again());
         display.push(ProseEvent::LinksUpdated {
             links: crate::logic::document::link::links(&self.doc, &self.roots),
         });

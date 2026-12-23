@@ -19,6 +19,7 @@ is one undo item. Prose's own turn is what a document match is, and how a replac
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `PROSE-FEAT-148` | `OBS` | The matches of a search MUST be highlighted for the peer that started it and for no other peer. | this spec section 5 | `ambre_prose::logic::find::tests::opening_walking_and_closing_write_nothing`; `ambre_prose::ui::state::tests::a_closed_search_leaves_nothing_highlighted` | none | verified |
+| `PROSE-FEAT-448` | `OBS` | Once the author pauses, the matches highlighted MUST be those of the document as it stands, whether an edit, an undo or a peer changed it, and the view MUST NOT scroll. | this spec section 3 | `ambre_prose::logic::find::tests::a_pause_searches_again_and_keeps_the_walk_on_its_match` -- the list after an edit, the walk on its match, no list when nothing moved; `ambre_prose::ui::tests::a_list_read_again_scrolls_nothing` | none | verified |
 | `PROSE-FEAT-033` | `INV` | A search MUST match text in the body blocks and nothing else: comment and reply bodies, suggestion metadata, footnote bodies and the text of headers and footers MUST NOT be matched. | this spec section 3 | `ambre_prose::logic::find::tests::a_table_cell_is_body_text_and_is_searched`; `::every_match_is_reported_in_document_order` | none | verified |
 | `PROSE-FEAT-034` | `INV` | A match MUST lie inside one block; a query spanning a block boundary MUST NOT match. | this spec section 3 | `ambre_prose::logic::find::tests::a_query_across_a_block_boundary_never_matches` | none | verified |
 | `PROSE-FEAT-035` | `INV` | Matches MUST NOT overlap: after one match, the search MUST resume past its end. | this spec section 3 | `ambre_prose::logic::find::tests::matches_never_overlap_and_resume_past_the_end` | none | verified |
@@ -68,11 +69,11 @@ walk may not disturb is Prose's.
   `ambre-spec-budgets.md section 1`.
 * **Boundary.** none of its own. A search reads the document in the Logic thread and writes
   nothing. A replacement is an ordinary document write sealed by `ZK-001`.
-* **Verification.** 15 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
+* **Verification.** 16 `verified`: host tests in `crates/ambre-prose`. The shared rules and their
   coverage are `ambre-spec-find.md`. Counted here is what a Prose match is and what each gesture may
-  not disturb. Matching is a pure function of one string and one query, which gives
-  `PROSE-FEAT-035` and `PROSE-FEAT-156` an oracle. A replace-all is checked against every reported
-  range, and nothing outside them moves; no row claims it is idempotent.
+  not disturb. Matching is a pure function of one string and one query, which gives `PROSE-FEAT-035`
+  and `PROSE-FEAT-156` an oracle. A replace-all is checked against every reported range, and nothing
+  outside them moves; no row claims it is idempotent.
 
 ---
 
@@ -140,6 +141,10 @@ fn match_offsets(hay: &str, query: &FindQuery<FindOptions>) -> Vec<Span<DocChar>
 * **Why a match stays inside a block** -- blocks are not concatenated for the search. A match is
   one range inside one block and needs no second identifier to be addressed (`PROSE-FEAT-034`). A
   query that spans a paragraph break therefore finds nothing.
+* **When the search runs again** -- at the pause that recounts the words, never on a keystroke
+  (`PROSE-FEAT-448`). The engine answers a list only when a match moved. The walk stays on the match
+  of the same rank in the same block. When that block holds none, the index is kept as far as the
+  list goes.
 * **Why replacements run backwards** -- each replacement shifts every position after it in its block.
   Applying them from the end of the document towards the start leaves every position not yet applied
   still valid. The whole set is computed once and sent as one run (`PROSE-FEAT-036`), which is also
@@ -155,7 +160,7 @@ declared in `features/ambre-spec-prose-engine.md section 3`):
 | `FindClose` | view to engine | nothing: the session ends |
 | `ReplaceOne { replacement }` | view to engine | the text replacing the current match |
 | `ReplaceAll { replacement }` | view to engine | the text replacing every match |
-| `FindResults { matches, current }` | engine to view | the matches to highlight |
+| `FindResults { reveal, matches, current }` | engine to view | the matches to highlight, and whether the view scrolls to the current one |
 | `FindUpdated { current }` | engine to view | the new index alone |
 
 **Code:** `crates/ambre-prose/src/logic/find.rs` holds the session, `match_offsets` and both

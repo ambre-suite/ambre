@@ -170,6 +170,8 @@ pub enum ProseEvent {
     /// the current one. An empty list clears the highlight (`PROSE-FEAT-289`).
     /// It goes to the peer that searched and to no other (`PROSE-FEAT-148`).
     FindResults {
+        /// Whether the view scrolls to the current match.
+        reveal: super::FindReveal,
         matches: Vec<FindMatch>,
         current: Option<Pos<ambre_bus::app::find::Match>>,
     },
@@ -263,7 +265,11 @@ impl fmt::Debug for ProseEvent {
             Self::CrossRefsUpdated { refs } => fields!("CrossRefsUpdated", refs),
             Self::RevealBlock { block, page } => fields!("RevealBlock", block, page),
             Self::BandsUpdated { bands } => fields!("BandsUpdated", bands),
-            Self::FindResults { matches, current } => fields!("FindResults", matches, current),
+            Self::FindResults {
+                reveal,
+                matches,
+                current,
+            } => fields!("FindResults", reveal, matches, current),
             Self::FindUpdated { current } => fields!("FindUpdated", current),
             Self::Misspelled { block_id, ranges } => fields!("Misspelled", block_id, ranges),
             Self::SpellingSuggestions {
