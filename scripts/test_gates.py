@@ -50,6 +50,7 @@ import freeze_provenance  # noqa: E402
 import instructions  # noqa: E402
 import locale_table  # noqa: E402
 import module_layout  # noqa: E402
+import mutant_exclusions  # noqa: E402
 import po_catalogue  # noqa: E402
 import prose  # noqa: E402
 import schema_freeze  # noqa: E402
@@ -101,6 +102,7 @@ SCRIPTS = {
     "locale_table": GENERATOR,
     "merge_generated": TOOL,
     "module_layout": GATE,
+    "mutant_exclusions": GATE,
     "po_catalogue": GATE,
     "module_map": TOOL,
     "next_id": TOOL,
@@ -387,6 +389,13 @@ class GatesFailWithNoFlag(unittest.TestCase):
             mock.patch.object(vendor_naga, "PRISTINE_DIGEST", "00" * 32),
             mock.patch.object(vendor_naga, "cached_crate", lambda: None),
         ], run=lambda: vendor_naga.main(["vendor_naga.py"]))
+
+    def test_mutant_exclusions(self) -> None:
+        self.fails("mutant_exclusions", [
+            mock.patch.object(
+                mutant_exclusions, "listed",
+                lambda _: ["crates/demo/src/lib.rs:1:1: replace demo with ()"]),
+        ])
 
     def test_checkout_credentials(self) -> None:
         self.fails("checkout_credentials", [
