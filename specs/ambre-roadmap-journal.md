@@ -1129,6 +1129,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Hide and show a sheet | MVP | an Excel import keeps a hidden sheet hidden, and no gesture shows it again or hides another: a tab menu entry for each, over the `hidden_sheets` container the import writes. Found by the Excel import |
 | `[x]` Cell comments | MVP | a note anchored to a cell, surviving a sort and a reorder |
 | `[x]` Links in Trame | MVP | clickable per-cell links, on the link and open-URL model shared with Prose and Toile |
+| `[x]` A workbook shows each write as a full refresh does | MVP | the grid follows a write, and the surfaces around it do not. A general test finds six on an old value: the totals of the status bar, the filter funnel, the toolbar, the data rules, the filter views, and the locale after an undo. Done when `TRAME-UI-251` reads `verified` |
 
 ### Toile
 

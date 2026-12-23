@@ -3077,3 +3077,8 @@ fn the_arrow_of_a_list_cell_opens_its_values() {
         "the arrow goes"
     );
 }
+
+/// Every write of the workbook against a full refresh of the view.
+#[cfg(test)]
+#[path = "view_refresh_tests.rs"]
+mod refresh;
