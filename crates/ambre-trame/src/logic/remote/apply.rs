@@ -98,6 +98,11 @@ impl Imported {
         self.rules.contains(sheet)
     }
 
+    /// Whether the batch inserted, deleted or moved a line of `sheet`.
+    pub(in crate::logic) fn lines_of(&self, sheet: &Id<Sheet>) -> bool {
+        self.axes.contains(sheet)
+    }
+
     /// Whether the saved filter views of `sheet` moved.
     pub(in crate::logic) fn views_of(&self, sheet: &Id<Sheet>) -> bool {
         self.views.contains(sheet)

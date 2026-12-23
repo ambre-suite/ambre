@@ -64,17 +64,37 @@ impl TrameState {
     /// Describe the selection again when `display` says the content under it
     /// changed, for the surfaces that ask only when the selection moves.
     ///
-    /// A changed cell may be the active one, whose look the toolbar shows.
-    /// (`TRAME-UI-251`). A style `display` already carries is not sent twice.
+    /// A changed cell may be the active one, whose look the toolbar shows. A
+    /// whole repaint may also have moved the lines. So the data rules and the
+    /// columns the filter views name are read again (`TRAME-UI-251`). An event
+    /// `display` already carries is not sent twice.
     pub(super) fn report_selection(&self, display: &mut Vec<TrameEvent>) {
-        if display
-            .iter()
-            .any(|e| matches!(e, TrameEvent::DataReset | TrameEvent::CellsChanged { .. }))
+        let whole = display.iter().any(|e| matches!(e, TrameEvent::DataReset));
+        let cells = whole
+            || display
+                .iter()
+                .any(|e| matches!(e, TrameEvent::CellsChanged { .. }));
+        if cells
             && !display
                 .iter()
                 .any(|e| matches!(e, TrameEvent::StyleApplied { .. }))
         {
             display.push(self.style_state_event());
+        }
+        if !whole {
+            return;
+        }
+        if !display
+            .iter()
+            .any(|e| matches!(e, TrameEvent::DataRules { .. }))
+        {
+            display.push(self.data_rules_event());
+        }
+        if !display
+            .iter()
+            .any(|e| matches!(e, TrameEvent::FilterViews { .. }))
+        {
+            display.push(self.filter_view_list(&self.active_sheet));
         }
     }
 
