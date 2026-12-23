@@ -370,6 +370,7 @@ async fn the_presenter_view_shows_the_slide_the_next_and_the_notes() {
                 slide=slide
                 notes=RwSignal::new("Greet the room".to_owned())
                 deck=deck
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(move |i| fired.update(|f| f.push(i)))
             />
         }
@@ -433,6 +434,77 @@ async fn the_presenter_view_shows_the_slide_the_next_and_the_notes() {
     root.remove();
 }
 
+/// `TOILE-UI-495`: the current and next cards of the presenter view draw the
+/// pictures of their slides over their titles. The stage picture comes
+/// before the thumbnail, and the strip draws the thumbnails.
+#[wasm_bindgen_test]
+async fn the_presenter_view_draws_the_pictures_of_its_slides() {
+    use ambre_toile::message::SlidePictureSize;
+    use ambre_toile::ui::deck::{SlidePictures, SlidePng};
+    let frame = |id: &str| DeckFrame {
+        id: Id::<Frame>::from_text(id.to_owned()),
+        name: String::new(),
+        items: ambre_core::Count::new(0),
+    };
+    let deck = RwSignal::new(DeckView {
+        show: vec![frame("a"), frame("b")],
+        ..Default::default()
+    });
+    let pictures = RwSignal::new(SlidePictures::default());
+    let root = mount_in_container(move || {
+        view! {
+            <PresenterScreen
+                slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
+                notes=RwSignal::new(String::new())
+                deck=deck
+                pictures=pictures
+                on_intent=Callback::new(|_: PresenterIntent| {})
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let pictured = |sel: &str| root.query_selector(sel).unwrap().is_some();
+    assert!(
+        !pictured(".ambre-pv-current .ambre-pv-card img"),
+        "blank first"
+    );
+    let png = |b: u8| SlidePng::new(ambre_core::Payload::new(vec![b]));
+    let a = Id::<Frame>::from_text("a".to_owned());
+    let b = Id::<Frame>::from_text("b".to_owned());
+    pictures.update(|held| {
+        held.insert(
+            &a,
+            (
+                SlidePictureSize::Stage,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(1),
+        );
+        held.insert(
+            &b,
+            (
+                SlidePictureSize::Thumb,
+                ambre_toile::message::PageTheme::Dark,
+            ),
+            png(2),
+        );
+    });
+    leptos::task::tick().await;
+    assert!(pictured(".ambre-pv-current .ambre-pv-card img"));
+    assert!(
+        pictured(".ambre-pv-next .ambre-pv-card img"),
+        "the thumbnail stands in for the stage picture"
+    );
+    assert_eq!(
+        root.query_selector_all(".ambre-pv-thumb img")
+            .unwrap()
+            .length(),
+        1,
+        "the strip draws the thumbnails it holds"
+    );
+    root.remove();
+}
+
 /// `TOILE-UI-488`, `TOILE-UI-498`: the presenter view mounts in the window
 /// the host opens, on the signals of this page. A slide change shows in both
 /// windows. Closing the view keeps the show, and ending the show closes it.
@@ -474,6 +546,7 @@ async fn the_presenter_view_fills_a_window_on_the_same_show() {
                 slide=slide
                 notes=RwSignal::new(String::new())
                 deck=RwSignal::new(DeckView::default())
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
                 open=Callback::new(|()| GIVEN.with(|g| g.borrow().clone()))
                 on_blocked=Callback::new(|()| {})
@@ -532,6 +605,7 @@ async fn a_blocked_presenter_view_keeps_the_show_and_says_so() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
                 notes=RwSignal::new(String::new())
                 deck=RwSignal::new(DeckView::default())
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(|_: PresenterIntent| {})
                 open=Callback::new(|()| None)
                 on_blocked=Callback::new(move |()| told.update(|n| *n += 1))
@@ -563,6 +637,7 @@ async fn the_show_holds_the_presenters_remote_for_a_phone() {
                 slide=RwSignal::new(SlidePosition::new(Pos::<Slide>::new(0), Len::of(2)))
                 notes=RwSignal::new("Greet the room".to_owned())
                 deck=RwSignal::new(DeckView::default())
+                pictures=RwSignal::new(Default::default())
                 on_intent=Callback::new(move |i| fired.update(|f| f.push(i)))
             />
         }
@@ -596,15 +671,24 @@ async fn the_show_holds_the_presenters_remote_for_a_phone() {
     root.remove();
 }
 
-/// `TOILE-UI-493`: Present in the header starts the show as Start
-/// presentation does. Its menu starts from the selected frame
-/// (`TOILE-UI-468`) and opens the slide order.
+/// `TOILE-UI-493`, `TOILE-UI-494`: Present in the header starts the show
+/// as Start presentation does. Its menu starts from the selected frame
+/// (`TOILE-UI-468`), with the presenter view, and opens the slide order.
+/// Its Live switch, checked by default, sends the choice for the next show.
 #[wasm_bindgen_test]
 async fn present_in_the_header_starts_the_show() {
     use ambre_toile::ui::menu_bar::{DECK, PRESENT, PRESENT_FROM, PRESENT_VIEW};
     let fired = RwSignal::new(Vec::new());
+    let live_start = RwSignal::new(Broadcast::Broadcasting);
+    let chosen = RwSignal::new(Vec::<PresenterIntent>::new());
     let root = mount_in_container(move || {
-        view! { <PresentSplit on_command=Callback::new(move |id| fired.update(|f| f.push(id))) /> }
+        view! {
+            <PresentSplit
+                on_command=Callback::new(move |id| fired.update(|f| f.push(id)))
+                live_start=live_start
+                on_intent=Callback::new(move |i| chosen.update(|c| c.push(i)))
+            />
+        }
     });
     leptos::task::tick().await;
     let press = |selector: &str| {
@@ -622,6 +706,16 @@ async fn present_in_the_header_starts_the_show() {
     leptos::task::tick().await;
     let items = root.query_selector_all("[role=\"menuitem\"]").unwrap();
     assert_eq!(items.length(), 3);
+    let live = || {
+        root.query_selector("[role=\"menuitemcheckbox\"]")
+            .unwrap()
+            .expect("the Live switch")
+    };
+    assert_eq!(
+        live().get_attribute("aria-checked").as_deref(),
+        Some("true"),
+        "a show starts live"
+    );
     press("[role=\"menuitem\"]");
     assert_eq!(fired.get_untracked(), [PRESENT, PRESENT_FROM]);
     press(".ambre-present-menu .ambre-header-menu-button");
@@ -638,6 +732,22 @@ async fn present_in_the_header_starts_the_show() {
         fired.get_untracked(),
         [PRESENT, PRESENT_FROM, PRESENT_VIEW, DECK]
     );
+    press(".ambre-present-menu .ambre-header-menu-button");
+    leptos::task::tick().await;
+    press("[role=\"menuitemcheckbox\"]");
+    assert_eq!(
+        chosen.get_untracked(),
+        [PresenterIntent::LiveStart(Broadcast::Private)]
+    );
+    live_start.set(Broadcast::Private);
+    leptos::task::tick().await;
+    press(".ambre-present-menu .ambre-header-menu-button");
+    leptos::task::tick().await;
+    assert_eq!(
+        live().get_attribute("aria-checked").as_deref(),
+        Some("false"),
+        "the switch draws the board's answer"
+    );
     root.remove();
 }
 
@@ -649,10 +759,12 @@ async fn deck_panel_lists_the_slides_in_order() {
         name: name.to_owned(),
         items: ambre_core::Count::<ambre_core::Elements>::new(0),
     };
+    // The board answers with the show it plays: the written deck here.
+    let slides = vec![frame("a", "Agenda"), frame("b", "")];
     let view = RwSignal::new(DeckView {
-        slides: vec![frame("a", "Agenda"), frame("b", "")],
+        show: slides.clone(),
+        slides,
         off_deck: Vec::new(),
-        ..Default::default()
     });
     let root = mount_in_container(move || {
         view! {

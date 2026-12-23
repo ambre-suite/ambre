@@ -4152,6 +4152,61 @@ fn a_peers_note_edit_reaches_the_slide_on_screen() {
     );
 }
 
+/// `TOILE-UI-491`: watching a frame answers with its notes, and a peer's
+/// write to them reaches the panel outside the show. Watching an element that
+/// is no frame answers nothing.
+#[test]
+fn a_watched_frame_answers_its_notes_and_a_peers_write() {
+    let mut a = ToileState::new();
+    let frame = create_slide(&mut a, Point::ZERO, Size::new(200.0, 200.0));
+    a.handle_command(ToileCommand::EditNotes {
+        frame: frame.clone(),
+        base: String::new(),
+        delta: TextDelta {
+            at: Pos::<Char>::ZERO,
+            delete: Len::<Char>::ZERO,
+            insert: "say why".into(),
+        },
+    });
+    let mut b = ToileState::new();
+    b.apply_remote_snapshot(&a.export_snapshot());
+    let element = Id::<Element>::from(frame.clone());
+    let told = |events: &[ToileEvent]| {
+        events.iter().find_map(|e| match e {
+            ToileEvent::NotesChanged { frame, notes } => Some((frame.clone(), notes.clone())),
+            _ => None,
+        })
+    };
+    let out = b.handle_command(ToileCommand::WatchNotes(Some(element)));
+    assert!(out.update.is_none(), "watching writes nothing");
+    assert_eq!(
+        told(&out.display),
+        Some((frame.clone(), "say why".to_owned()))
+    );
+
+    let delta = a
+        .handle_command(ToileCommand::EditNotes {
+            frame: frame.clone(),
+            base: "say why".into(),
+            delta: TextDelta {
+                at: Pos::<Char>::new(7),
+                delete: Len::<Char>::ZERO,
+                insert: " twice".into(),
+            },
+        })
+        .update
+        .expect("the note broadcasts a delta");
+    assert_eq!(
+        told(&b.apply_remote(&delta)),
+        Some((frame, "say why twice".to_owned())),
+        "the watched note moved and the panel was not told"
+    );
+
+    let rect = create_rect(&mut b, Point::new(900.0, 0.0), Size::new(10.0, 10.0));
+    let out = b.handle_command(ToileCommand::WatchNotes(Some(rect)));
+    assert_eq!(told(&out.display), None, "a rectangle carries no notes");
+}
+
 /// `TOILE-UI-315`: a viewer that stops broadcasting says so on the wire. The
 /// peers read the whole live set. A sample naming no slide is what drops this
 /// viewer from the presenters the panel offers to follow.
@@ -7963,6 +8018,45 @@ fn entering_the_show_starts_the_broadcast() {
         Some(1),
         "resuming sends the slide on screen"
     );
+}
+
+/// `TOILE-UI-494`: the Live switch of the Present menu is a choice for the
+/// next show. It sends nothing, and a show set private starts with no
+/// broadcast and no sample. Turned on again, the next show is live.
+#[test]
+fn a_show_set_private_before_it_starts_with_no_broadcast() {
+    let mut st = ToileState::new();
+    deck_of_three(&mut st);
+    let out = st.handle_command(ToileCommand::SetLiveStart(Broadcast::Private));
+    assert!(matches!(
+        out.display.as_slice(),
+        [ToileEvent::LiveStartChanged(Broadcast::Private)]
+    ));
+    assert!(
+        out.ephemeral.is_none(),
+        "nothing is broadcast before the show"
+    );
+    assert!(!st.broadcast().is_on());
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(!st.broadcast().is_on(), "the show is private");
+    assert!(
+        !out.display
+            .iter()
+            .any(|e| matches!(e, ToileEvent::PresentBroadcastChanged(_))),
+        "the role did not change"
+    );
+    assert!(out.ephemeral.is_none(), "the peers hear no slide");
+    let out = st.handle_command(ToileCommand::NextSlide);
+    assert!(out.ephemeral.is_none(), "nor any next one");
+    st.handle_command(ToileCommand::ExitPresent);
+    st.handle_command(ToileCommand::SetLiveStart(Broadcast::Broadcasting));
+    let out = st.handle_command(ToileCommand::EnterPresent {
+        focus: PresentFocus::Focus,
+    });
+    assert!(st.broadcast().is_on(), "the next show is live again");
+    assert_eq!(broadcast_slide(&out), Some(0));
 }
 
 /// `TOILE-UI-484`: Follow from outside the show enters it on the presenter's

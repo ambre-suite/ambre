@@ -45,6 +45,7 @@ fn viewport(pins: Vec<CommentPin>) -> DisplayViewport {
         nodes: Vec::new(),
         reactions: Default::default(),
         pins,
+        slides: Default::default(),
     }
 }
 

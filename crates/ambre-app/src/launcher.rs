@@ -207,6 +207,8 @@ pub fn main() {
     // broadcasting presence. `presenter_peer_toile` is the latest peer seen
     // broadcasting a slide; it drives the panel's Follow affordance.
     let broadcasting_toile = RwSignal::new(Broadcast::Private);
+    // The Live switch of the Present menu: a show starts live (`toile-presentation`).
+    let live_start_toile = RwSignal::new(Broadcast::Broadcasting);
     let following_toile = RwSignal::new(None::<Id<User>>);
     let presenter_peer_toile = RwSignal::new(None::<Id<User>>);
     let perf_snap = RwSignal::new(ambre_canvas::PerfSnapshot::default());
@@ -283,6 +285,8 @@ pub fn main() {
         show_intent: RwSignal::new(None),
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     // Interop (`toile-import-export`): the shell reads the file, the view lands
     // it where the user dropped it.
@@ -570,6 +574,7 @@ pub fn main() {
         presenter_notes,
         presenter_frame,
         broadcasting_toile,
+        live_start_toile,
         following_toile,
         presenter_peer_toile,
         perf_snap,
@@ -1215,6 +1220,8 @@ pub fn main() {
         show_intent: RwSignal::new(None),
         motion: RwSignal::new(Default::default()),
         presenter_view: RwSignal::new(ambre_toile::ui::PanelState::Closed),
+        notes: RwSignal::new(None),
+        pictures: RwSignal::new(Default::default()),
     };
     let ch_toile_dropped_file = RwSignal::new(None::<toile_chrome::DroppedFile>);
     let ch_toile_placed_embed = RwSignal::new(None::<toile_chrome::PlacedEmbed>);

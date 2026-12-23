@@ -127,6 +127,7 @@ fn a_hidden_grid_paints_the_ground_and_no_dot() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: Vec::new(),
@@ -186,6 +187,7 @@ fn content_walk_balances_transform_and_paints_each_node() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
@@ -252,6 +254,7 @@ fn content_walk_applies_animation_override() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
@@ -373,6 +376,7 @@ fn a_caption_plate_is_painted_over_the_element_bodies() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
@@ -433,6 +437,7 @@ fn sticky_paints_a_colored_card() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![styled_elem(
@@ -575,6 +580,7 @@ fn text_element_paints_no_card() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![styled_elem(
@@ -651,6 +657,7 @@ fn image_paints_pixels_when_resolved_else_placeholder() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
@@ -712,6 +719,7 @@ fn overlay_draws_box_and_handles_for_single_selection() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![elem(
@@ -812,6 +820,7 @@ fn overlay_draws_no_corner_square_for_a_selected_group() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![elem("g", DisplayGeom::Group, bounds)],
@@ -992,6 +1001,7 @@ fn overlay_paints_no_editing_surface_while_presenting() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![elem(
@@ -1032,6 +1042,7 @@ fn overlay_box_follows_gesture_override_bounds() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![elem(
@@ -1105,6 +1116,7 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![DisplayNode::Connector(DisplayConnector {
@@ -1171,6 +1183,7 @@ fn a_linked_element_gets_a_badge() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![linked, elem("p", DisplayGeom::Rect(String::new()), bounds)],
@@ -1208,6 +1221,7 @@ fn a_vanished_arrow_paints_nothing() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: Vec::new(),
@@ -1239,6 +1253,7 @@ fn overlay_outlines_visible_find_hits() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
@@ -1292,6 +1307,7 @@ fn the_current_match_is_outlined_apart_from_the_rest() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![
@@ -1376,6 +1392,7 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![rotated_elem(
@@ -1461,6 +1478,7 @@ fn board(nodes: Vec<DisplayNode>) -> DisplayViewport {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes,
@@ -2136,6 +2154,7 @@ fn a_stroke_with_no_colour_reads_on_every_ground_in_both_themes() {
                 grid_unit: grid::BASE_GRID,
                 ground,
                 pins: Vec::new(),
+                slides: Default::default(),
                 reactions: Default::default(),
                 viewport: Default::default(),
                 nodes: vec![stroke, arrow],
@@ -2218,6 +2237,7 @@ fn a_note_casts_a_soft_shadow_to_the_right_and_below() {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![styled_elem(
@@ -2268,6 +2288,7 @@ fn note_body_bottom(text: &str, bounds: Rect) -> f64 {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![node],
@@ -2340,6 +2361,7 @@ fn painted_rect_body(corner: Px<ambre_core::StoredBoard>) -> BezPath {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![DisplayNode::Element(e)],
@@ -2384,6 +2406,7 @@ fn arrow_viewport(arrows: crate::message::EndCaps, w: f32) -> DisplayViewport {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![DisplayNode::Connector(DisplayConnector {
@@ -2475,4 +2498,60 @@ fn a_note_body_starts_at_the_inset_of_the_mockup() {
         3.0,
         "a text element keeps the narrow inset"
     );
+}
+
+/// `TOILE-UI-492`: a frame of the show carries its slide number in an accent
+/// disc, and its title moves right of it. A frame outside the show keeps its
+/// title at its corner and paints no disc.
+#[test]
+fn a_frame_of_the_show_paints_its_slide_number_before_its_title() {
+    let bounds = Rect::new(0.0, 0.0, 100.0, 100.0);
+    let mut vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        slides: Default::default(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![elem("f", DisplayGeom::Frame("Agenda".to_owned()), bounds)],
+    };
+    let paint = |vp: &DisplayViewport| {
+        let mut surface = RecordingSurface::new();
+        let mut font_cx = FontContext::new();
+        let mut tc = TextCache::new();
+        paint_content(
+            &mut surface,
+            &cam(),
+            Scene {
+                grid: grid::GridShown::Hidden,
+                viewport: vp,
+                palette: &LIGHT_PALETTE,
+                images: &HashMap::default(),
+                anim: &HashMap::default(),
+            },
+            BoardWalk {
+                font_cx: &mut font_cx,
+                text_cache: &mut tc,
+            },
+            None,
+            PresentMode::Editing,
+        );
+        surface.ops().iter().any(
+            |op| matches!(op, DrawOp::FillPath { color: Some(c) } if *c == LIGHT_PALETTE.selection),
+        )
+    };
+    let band = |vp: &DisplayViewport| frame_bands(vp, &cam()).next().expect("a band").1;
+    let plain = band(&vp);
+    assert!(!paint(&vp), "a frame outside the show paints no number");
+    vp.slides.insert(
+        Id::<Element>::from_text("f".to_owned()),
+        ambre_core::index::Pos::ZERO,
+    );
+    let numbered = band(&vp);
+    assert!(
+        numbered.x0 > plain.x0,
+        "the title moves right of the number: {numbered:?} after {plain:?}"
+    );
+    assert!(paint(&vp), "the number sits in an accent disc");
 }

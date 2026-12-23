@@ -427,6 +427,10 @@ msgstr "Ajouter au dictionnaire"
 msgid "Add to frame"
 msgstr "Ajouter au cadre"
 
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "Add to the show"
+msgstr "Ajouter au diaporama"
+
 #: crates/ambre-trame/src/chrome/data_panel.rs
 msgid "Advanced options"
 msgstr "Options avancées"
@@ -2125,6 +2129,10 @@ msgstr "Échap"
 msgid "Every document you create or someone shares with you shows here, the most recent first."
 msgstr "Chaque document que vous créez ou qu'on partage avec vous s'affiche ici, le plus récent d'abord."
 
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "Every frame is in the show"
+msgstr "Chaque cadre est dans le diaporama"
+
 #: crates/ambre-commands/src/interop.rs
 msgid "Excel workbook"
 msgstr "classeur Excel"
@@ -2564,7 +2572,7 @@ msgstr "Cadre"
 msgid "frame"
 msgstr "cadre"
 
-#: crates/ambre-toile/src/chrome/deck.rs
+#: crates/ambre-toile/src/chrome/deck.rs crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Frame title"
 msgstr "Titre du cadre"
 
@@ -2660,7 +2668,7 @@ msgstr "étoile brillante"
 msgid "Go"
 msgstr "Aller"
 
-#: crates/ambre-toile/src/chrome/deck.rs
+#: crates/ambre-toile/src/chrome/deck.rs crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Go to slide"
 msgstr "Aller à la diapositive"
 
@@ -3546,6 +3554,10 @@ msgstr "Listes"
 msgid "Live"
 msgstr "En direct"
 
+#: crates/ambre-toile/src/chrome/presenter.rs
+msgid "Live: co-editors can follow"
+msgstr "En direct : les coéditeurs peuvent suivre"
+
 #: crates/ambre-app/src/host/web_embed.rs
 msgid "Load once"
 msgstr "Charger une fois"
@@ -4048,6 +4060,10 @@ msgstr "Aucun cadre ne contient la sélection : rien n'a été ajouté."
 msgid "No frames"
 msgstr "Aucun cadre"
 
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "No frames to show yet"
+msgstr "Aucun cadre à montrer"
+
 #: crates/ambre-prose/src/chrome/panel.rs
 msgid "No highlight"
 msgstr "Aucun surlignage"
@@ -4425,6 +4441,10 @@ msgstr "cœur orange"
 #: crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Order"
 msgstr "Ordre"
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "Order by position"
+msgstr "Ordonner par position"
 
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Order the deck"
@@ -5082,6 +5102,10 @@ msgstr "Retirer de la présentation"
 #: crates/ambre-toile/src/ui/commands.rs
 msgid "Remove from frame"
 msgstr "Retirer du cadre"
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "Remove from the show"
+msgstr "Retirer du diaporama"
 
 #: crates/ambre-toile/src/ui/commands.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Remove link"
@@ -5828,7 +5852,7 @@ msgstr "Ordre des diapositives"
 msgid "slide transition"
 msgstr "transition de diapositive"
 
-#: crates/ambre-toile/src/chrome/presenter_view.rs
+#: crates/ambre-toile/src/chrome/presenter_view.rs crates/ambre-toile/src/chrome/style/sections.rs
 msgid "Slides"
 msgstr "Diapositives"
 
@@ -5994,7 +6018,7 @@ msgstr "Haut-parleur"
 msgid "Speaker gone: the call plays on the default speaker"
 msgstr "Haut-parleur disparu : l'appel passe par le haut-parleur par défaut"
 
-#: crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/chrome/presenter_view.rs
+#: crates/ambre-toile/src/chrome/presenter.rs crates/ambre-toile/src/chrome/presenter_view.rs crates/ambre-toile/src/chrome/style/sections.rs crates/ambre-toile/src/chrome/style/slides.rs
 msgid "Speaker notes"
 msgstr "Notes de l'orateur"
 
@@ -7291,6 +7315,10 @@ msgstr "Page web (.html)"
 #: crates/ambre-prose/src/ui/commands/table.rs
 msgid "Web page with comments and suggestions (.html)"
 msgstr "Page web avec commentaires et suggestions (.html)"
+
+#: crates/ambre-toile/src/chrome/style/slides.rs
+msgid "What to say on this slide"
+msgstr "Ce qu'il faut dire sur cette diapositive"
 
 #: crates/ambre-commands/src/failure.rs
 msgid "what was to be converted no longer exists"

@@ -59,6 +59,7 @@ fn one_page() -> PdfPage {
         viewport: DisplayViewport {
             reactions: Default::default(),
             pins: Vec::new(),
+            slides: Default::default(),
             viewport: Default::default(),
             nodes: vec![rect_node("a", Rect::new(10.0, 10.0, 90.0, 90.0))],
             version: ambre_core::Seq::ZERO,

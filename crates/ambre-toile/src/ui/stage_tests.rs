@@ -20,6 +20,7 @@ fn board() -> DisplayViewport {
         grid_unit: grid::BASE_GRID,
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes: vec![DisplayNode::Element(DisplayElement {

@@ -37,6 +37,7 @@ fn viewport(nodes: Vec<DisplayElement>) -> DisplayViewport {
         grid_unit: Px::<Board>::new(20.0),
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Viewport::default(),
         nodes: nodes.into_iter().map(DisplayNode::Element).collect(),

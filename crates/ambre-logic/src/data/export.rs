@@ -102,6 +102,85 @@ impl LogicState {
         );
     }
 
+    /// Draw each of `frames` as a picture at `size` (`toile-presentation`). Each
+    /// page is recorded now and rasterized on the converter thread, one job a
+    /// frame, so a long deck never holds this thread. A frame that cannot be
+    /// drawn answers nothing: the row keeps its placeholder.
+    pub(crate) fn picture_slides(
+        &mut self,
+        document_id: Id<Document>,
+        frames: &[Id<ambre_core::id::Frame>],
+        (size, theme): (
+            ambre_toile::message::SlidePictureSize,
+            ambre_toile::message::PageTheme,
+        ),
+    ) {
+        self.settle_import(document_id);
+        let Self {
+            docs, export_cx, ..
+        } = self;
+        let Some(DocState::Toile(state)) = docs.get(&document_id).map(|d| &d.state) else {
+            return;
+        };
+        let mut jobs = Vec::with_capacity(frames.len());
+        let mut fonts = export_cx.as_mut();
+        for frame in frames {
+            match record_slide_of(state, frame, (size, theme), fonts.as_deref_mut()) {
+                Ok(conversion) => jobs.push(crate::converter_thread::Job {
+                    ticket: ambre_bus::next_request(),
+                    owner: crate::converter_thread::JobOwner::ToileSlide {
+                        document_id,
+                        frame: frame.clone(),
+                        size,
+                        theme,
+                    },
+                    conversion,
+                }),
+                Err(cause) => tracing::debug!("Logic: no picture of a slide: {cause:?}"),
+            }
+        }
+        for job in jobs {
+            self.offload(job);
+        }
+    }
+
+    /// Hand a picture of a slide to its board's view. A failure only logs:
+    /// the row keeps its placeholder and the next change asks again.
+    pub(crate) fn answer_slide_picture(
+        &mut self,
+        document_id: Id<Document>,
+        frame: Id<ambre_core::id::Frame>,
+        (size, theme): (
+            ambre_toile::message::SlidePictureSize,
+            ambre_toile::message::PageTheme,
+        ),
+        answer: Result<ambre_convert::Converted, ambre_convert::ConvertError>,
+    ) {
+        if !self.docs.contains_key(&document_id) {
+            return;
+        }
+        let png = match answer {
+            Ok(ambre_convert::Converted::File(bytes)) => bytes,
+            other => {
+                tracing::debug!("Logic: a picture of a slide failed: {:?}", other.err());
+                return;
+            }
+        };
+        let event = ToileEvent::SlidePicture {
+            frame,
+            size,
+            theme,
+            png,
+        };
+        self.dispatch_outcome(
+            document_id,
+            vec![AppEvent::Toile(event)],
+            None,
+            None,
+            Vec::new(),
+        );
+    }
+
     /// Write a document to a native `.ambre` file and answer with the bytes
     /// (`ambre-spec-docfile.md`). The second app command this thread serves
     /// itself, and for a reason of its own. The container's header carries the
@@ -308,6 +387,40 @@ fn record_png_of(
 fn record_png_of(
     _state: &ToileState,
     _scope: &ambre_toile::message::PngScope,
+    _fonts: Option<&mut parley::FontContext>,
+) -> Result<ambre_convert::Conversion, ambre_core::StopCause> {
+    Err(ambre_core::StopCause::NotInBuild)
+}
+
+/// The PNG job of one slide's picture, or the reason there is none.
+#[cfg(feature = "toile-pdf")]
+fn record_slide_of(
+    state: &ToileState,
+    frame: &Id<ambre_core::id::Frame>,
+    (size, theme): (
+        ambre_toile::message::SlidePictureSize,
+        ambre_toile::message::PageTheme,
+    ),
+    fonts: Option<&mut parley::FontContext>,
+) -> Result<ambre_convert::Conversion, ambre_core::StopCause> {
+    let fonts = fonts.ok_or(ambre_core::StopCause::FontsLoading)?;
+    let request = state
+        .record_slide_png(frame, size, theme, fonts)
+        .map_err(|_| ambre_core::StopCause::SourceGone)?;
+    Ok(ambre_convert::Conversion::WritePng {
+        document: request.document,
+        size: request.size,
+    })
+}
+
+#[cfg(not(feature = "toile-pdf"))]
+fn record_slide_of(
+    _state: &ToileState,
+    _frame: &Id<ambre_core::id::Frame>,
+    _picture: (
+        ambre_toile::message::SlidePictureSize,
+        ambre_toile::message::PageTheme,
+    ),
     _fonts: Option<&mut parley::FontContext>,
 ) -> Result<ambre_convert::Conversion, ambre_core::StopCause> {
     Err(ambre_core::StopCause::NotInBuild)

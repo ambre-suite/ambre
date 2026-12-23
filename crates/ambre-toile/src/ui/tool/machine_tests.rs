@@ -88,6 +88,7 @@ fn viewport(nodes: Vec<DisplayNode>) -> DisplayViewport {
         grid_unit: Px::<Board>::new(20.0),
         ground: crate::message::BoardGround::Theme,
         pins: Vec::new(),
+        slides: Default::default(),
         reactions: Default::default(),
         viewport: Default::default(),
         nodes,
@@ -267,19 +268,19 @@ fn a_double_click_on_a_frames_title_edits_that_title() {
     let bounds = Rect::new(0.0, 0.0, 300.0, 300.0);
     let disp = viewport(vec![frame_elem("f", bounds, "Agenda")]);
     let cam = cam();
-    let band = super::super::super::render::frame_bands(&disp.nodes, &cam)
+    let band = super::super::super::render::frame_bands(&disp, &cam)
         .next()
         .expect("a named frame has a band")
         .1;
     assert_eq!(
-        double_click_edit(&disp.nodes, band.center(), &cam, |_| true),
+        double_click_edit(&disp, band.center(), &cam, |_| true),
         Some(DoubleClickEdit::FrameTitle(Id::<Element>::from_text(
             "f".into()
         )))
     );
     let inside = to_screen(&cam, Point::new(150.0, 150.0));
     assert_ne!(
-        double_click_edit(&disp.nodes, inside, &cam, |_| false),
+        double_click_edit(&disp, inside, &cam, |_| false),
         Some(DoubleClickEdit::FrameTitle(Id::<Element>::from_text(
             "f".into()
         )))
@@ -294,12 +295,12 @@ fn an_unnamed_frame_can_still_be_pressed_by_its_band() {
     let bounds = Rect::new(0.0, 0.0, 300.0, 300.0);
     let disp = viewport(vec![frame_elem("f", bounds, "")]);
     let cam = cam();
-    let band = super::super::super::render::frame_bands(&disp.nodes, &cam)
+    let band = super::super::super::render::frame_bands(&disp, &cam)
         .next()
         .expect("an unnamed frame still has a band")
         .1;
     assert_eq!(
-        super::super::super::hit::frame_title_at(&disp.nodes, band.center(), &cam),
+        super::super::super::hit::frame_title_at(&disp, band.center(), &cam),
         Some(Id::<Element>::from_text("f".into()))
     );
 }

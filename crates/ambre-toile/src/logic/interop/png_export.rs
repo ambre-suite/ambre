@@ -57,14 +57,15 @@ pub struct PngRequest {
     pub size: Size<Px<Image>>,
 }
 
-/// The page that shows `region` of the board, clipped to `clip`. `None` for
-/// a region with no area or a corner that is no number.
-pub(crate) fn png_page(region: Rect, clip: Option<Rect>) -> Option<PngPage> {
+/// The page that shows `region` of the board, clipped to `clip`, its longest
+/// edge at most `edge`. `None` for a region with no area or a corner that is
+/// no number.
+pub(crate) fn png_page(region: Rect, clip: Option<Rect>, edge: Px<Image>) -> Option<PngPage> {
     let (width, height) = (region.width(), region.height());
     if !(width.is_finite() && height.is_finite()) || width <= 0.0 || height <= 0.0 {
         return None;
     }
-    let edge = f64::from(ambre_convert::RASTER_EDGE.get());
+    let edge = f64::from(edge.get().min(ambre_convert::RASTER_EDGE.get()).max(1));
     let zoom = PNG_ZOOM.get().min(edge / width.max(height));
     let zoom = Scale::<Board, View>::new(zoom)?;
     // Each edge rounds up, so the page holds the whole region, and stays

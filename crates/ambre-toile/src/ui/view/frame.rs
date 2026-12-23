@@ -110,6 +110,7 @@ impl ToileView {
         if theme != self.theme {
             self.theme = theme;
             self.needs_full = true;
+            self.picture_theme();
         }
     }
 
@@ -127,6 +128,7 @@ impl ToileView {
         // `toile-text-editing`).
         self.frame_now = now;
         self.landing_deadline(now);
+        self.draw_pictures(now);
         self.replay_input();
         self.sync_pipe_typing();
         // Open / close the nested documents behind the visible `doc_embed`s
@@ -177,6 +179,7 @@ impl ToileView {
         // selection differs.
         if self.selection != self.last_stats_sel {
             self.last_stats_sel = self.selection.clone();
+            self.watch_notes();
             if self.selection.is_empty() {
                 // Empty selection: clear the band, then ask for the count of
                 // the board, which the band shows instead (`TOILE-UI-107`,

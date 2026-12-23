@@ -2560,6 +2560,11 @@ ambre-toile | src/ui/comments.rs | crate::ui::comments | ThreadFilter::keeps() |
 ambre-toile | src/ui/comments.rs | crate::ui::comments | pin_badge() | ret | String	free-text	label, message or user text
 ambre-toile | src/ui/deck.rs | crate::ui::deck | DeckIntent::Rename.1 | field | String	free-text	label, message or user text
 ambre-toile | src/ui/deck.rs | crate::ui::deck | deck_label() | ret | String	free-text	label, message or user text
+ambre-toile | src/ui/deck.rs | crate::ui::deck | DeckIntent::EditNotes.base | field | String	free-text	the speaker notes a splice is measured against, as the user typed them
+ambre-toile | src/ui/deck.rs | crate::ui::deck | FrameNotes.text | field | String	free-text	the speaker notes of a frame, as the user typed them
+ambre-toile | src/ui/deck.rs | crate::ui::deck | PictureClock::fire() | ret | bool	generic	predicate result: whether the pictures of the slides are due
+ambre-toile | src/ui/deck.rs | crate::ui::deck | SlidePng::bytes() | ret | &[u8]	newtype-inner	the bytes of a PNG file, borrowed for the blob the browser shows
+ambre-toile | src/ui/deck.rs | crate::ui::deck | <SlidePng as PartialEq>::eq() | ret | bool	trait	signature fixed by foreign trait
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::committed_text() | ret | Option<String>	free-text	label, message or user text
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::open(text) | param | &str	free-text	label, message or user text
 ambre-toile | src/ui/edit.rs | crate::ui::edit | InlineEditor::open_frame_title(title) | param | &str	free-text	label, message or user text
@@ -5472,6 +5477,8 @@ ambre-chrome | src/context_panel.rs | crate::context_panel | PanelContent.subtit
 ambre-chrome | src/context_panel.rs | crate::context_panel | SHOW_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the frame reads
 ambre-chrome | src/header.rs | crate::header | EXPORT_EVENT | const | &str	foreign-api	the DOM event name that window.dispatchEvent sends and the window listener of the Ambre menu reads
 ambre-chrome | src/context_panel.rs | crate::context_panel | ContextPanel(lead) | param | Signal<Option<String>>	free-text	the line a person reads at the head of a phone sheet, none without one
+ambre-chrome | src/context_panel.rs | crate::context_panel | PanelSection.tally | field | Option<Signal<String>>	free-text	the count a section head shows, already a localized label
+ambre-chrome | src/context_panel.rs | crate::context_panel | PanelSection::with_tally(tally) | param | Signal<String>	free-text	the count a section head shows, already a localized label
 ambre-chrome | src/header.rs | crate::header | HeaderMenu(label) | param | String	free-text	the accessible name of the button of a header menu
 ambre-chrome | src/header.rs | crate::header | PrimaryButton(label) | param | &'static str	free-text	the words a person reads on the primary button of the header
 ambre-chrome | src/status.rs | crate::status | Build::shows_diagnostics() | ret | bool	generic	predicate result
@@ -5706,6 +5713,7 @@ ambre-commands | src/interop.rs | crate::interop | imported() | ret | String	fre
 ambre-commands | src/interop.rs | crate::interop | imported(sentence) | param | Option<String>	free-text	the report sentence the import toast reads, already in the interface language
 ambre-commands | src/interop.rs | crate::interop | sentence_of() | ret | Option<String>	free-text	a conversion report as one sentence the user reads
 ambre-toile | src/chrome/style/board.rs | crate::chrome::style::board | css_of() | ret | String	foreign-api	the CSS colour a swatch hands to its style attribute
+ambre-toile | src/chrome/slide_picture.rs | crate::chrome::slide_picture | object_url() | ret | Option<String>	foreign-api	the blob URL the browser mints, as web_sys spells it
 ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_STYLE | const | usize	generic	the count of style entries of a constant bar list, before its separator
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone.text | field | String	free-text	the body of a note or a text, or the title of a frame, which a person typed
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::context() | ret | String	free-text	the line a person reads under the title of the panel
@@ -5824,6 +5832,8 @@ ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | SHADOW_LAYERS | cons
 ambre-toile | src/ui/walk/note.rs | crate::ui::walk::note | fitted_body_size(text) | param | &str	free-text	the body of a note, as typed
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | const | f64	math	a scalar multiplier: the share of an arrow head that runs past the end it marks
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
+ambre-toile | src/ui/view/panels.rs | crate::ui::view::panels | ToileView::publish_frame_notes(_text) | param | String	free-text	the speaker notes of a frame, as the user typed them
+ambre-toile | src/ui/view/panels.rs | crate::ui::view::panels | ToileView::publish_frame_notes(text) | param | String	free-text	the speaker notes of a frame, as the user typed them
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::character(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::of_kind(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it

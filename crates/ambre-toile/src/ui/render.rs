@@ -588,7 +588,7 @@ pub const FRAME_TITLE_HEIGHT: ambre_core::Px<ambre_core::View> =
     ambre_core::Px::<ambre_core::View>::new(14.0);
 
 /// Gap between the title's baseline band and the frame's own top edge.
-const FRAME_TITLE_GAP: ambre_core::Px<ambre_core::View> =
+pub(super) const FRAME_TITLE_GAP: ambre_core::Px<ambre_core::View> =
     ambre_core::Px::<ambre_core::View>::new(4.0);
 
 /// What a frame's band shows, and whether it is the frame's own title
@@ -645,10 +645,10 @@ impl std::fmt::Debug for FrameTitle<'_> {
 /// paint order (`TOILE-253`). One source for the painter, the hit test and the
 /// editor, so the three cannot disagree on where a title is.
 pub fn frame_bands<'a>(
-    nodes: &'a [DisplayNode],
+    vp: &'a DisplayViewport,
     cam: &'a ViewportTransform,
 ) -> impl Iterator<Item = (&'a DisplayElement, Rect, FrameTitle<'a>)> {
-    nodes.iter().filter_map(move |node| {
+    vp.nodes.iter().filter_map(move |node| {
         let DisplayNode::Element(e) = node else {
             return None;
         };
@@ -656,7 +656,7 @@ pub fn frame_bands<'a>(
             return None;
         };
         let shown = frame_title_label(title);
-        let band = frame_title_box(world_rect_to_screen(e.bounds, cam), shown)?;
+        let band = super::slide_badge::frame_band(vp, e, cam, shown)?;
         Some((e, band, shown))
     })
 }
@@ -697,7 +697,8 @@ fn paint_frame_titles<S: DrawSurface>(
     editing: Option<&super::edit::EditTarget>,
 ) {
     let editing = editing.and_then(|t| t.frame_title());
-    for (e, band, shown) in frame_bands(&vp.nodes, cam) {
+    super::slide_badge::paint_slide_badges(surface, vp, cam, palette, font_cx, text_cache);
+    for (e, band, shown) in frame_bands(vp, cam) {
         // The title under edit is painted by the editor overlay instead, as an
         // element's body is (`TOILE-261`).
         if editing == Some(&e.id) {
