@@ -143,6 +143,10 @@ exclude_re = [
     # which answers no refusal of a relay on the host. A test of the wasm
     # tier answers 507 there and sees the snapshot leave again (`SYNC-341`).
     'match guard crate::http::is_capped\(.*\) with (true|false) in SyncState::handle_send_snapshot',
+    # Host-unreachable: the footing goes into the task that leaves over
+    # `Fetch`. A test of the wasm tier serves a log cut before it and sees no
+    # removal leave (`SYNC-356`).
+    'replace == with != in SyncState::leave_now',
     # Equivalent: without a session key each update drained is buffered
     # again in its order, and with nothing buffered nothing drains.
     'replace \|\| with && in SyncState::flush_pre_session_updates',

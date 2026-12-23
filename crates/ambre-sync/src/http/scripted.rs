@@ -105,3 +105,34 @@ pub(crate) fn renewed(access: &str) -> serde_json::Value {
         "access_expires_in": 900,
     })
 }
+
+/// Stands a relay behind the `fetch` of the browser: it answers each request
+/// with `status` and `body`. Only a test of the wasm tier runs it, for code
+/// that reaches the relay through `Fetch` alone.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn answer_fetch(status: u16, body: &serde_json::Value) {
+    js_sys::Function::new_with_args(
+        "status, body",
+        "globalThis.asked = [];
+         globalThis.fetch = async (request) => {
+             globalThis.asked.push(request.method + ' ' + request.url);
+             return new Response(body, { status });
+         };",
+    )
+    .call2(
+        &wasm_bindgen::JsValue::NULL,
+        &status.into(),
+        &body.to_string().into(),
+    )
+    .expect("the relay stands");
+}
+
+/// The method and the URL of each request [`answer_fetch`] answered.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn fetched() -> Vec<String> {
+    let asked = js_sys::Reflect::get(&js_sys::global(), &"asked".into()).expect("a list");
+    js_sys::Array::from(&asked)
+        .iter()
+        .filter_map(|line| line.as_string())
+        .collect()
+}

@@ -7510,24 +7510,8 @@ wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen_test::wasm_bindgen_test]
 async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
-    let relay = js_sys::Function::new_no_args(
-        "globalThis.asked = [];
-         globalThis.fetch = async (request) => {
-             globalThis.asked.push(request.url);
-             return new Response('{\"error\":\"STORAGE_FULL\"}', { status: 507 });
-         };",
-    );
-    relay
-        .call0(&wasm_bindgen::JsValue::NULL)
-        .expect("the relay stands");
-    let asked = || -> Vec<String> {
-        let urls = js_sys::Reflect::get(&js_sys::global(), &"asked".into()).expect("a list");
-        js_sys::Array::from(&urls)
-            .iter()
-            .filter_map(|url| url.as_string())
-            .collect()
-    };
-
+    use crate::http::scripted::{answer_fetch, fetched};
+    answer_fetch(507, &serde_json::json!({ "error": "STORAGE_FULL" }));
     let (mut state, _rx, doc, _key, sk, _snap) = setup();
     state.signing_key = Some(sk);
     state.api_base = crate::http::Url::<crate::RelayHost>::new("relay.test".to_owned());
@@ -7545,7 +7529,7 @@ async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
             upload: crate::CappedUpload::Snapshot { payload, covered_seq: covered },
         } if *document_id == doc && payload.as_bytes() == b"snap" && *covered == covered_seq
     ));
-    assert_eq!(asked().len(), 1);
+    assert_eq!(fetched().len(), 1);
 
     state.handle_sync_event(refused);
     assert_eq!(state.documents[&doc].capped_uploads.len(), 1);
@@ -7563,10 +7547,37 @@ async fn a_snapshot_the_cap_refused_leaves_again_on_room() {
     assert!(state.documents[&doc].capped_uploads.is_empty());
     let again = events.recv().await.expect("the second upload answers");
     assert!(matches!(again, SyncEvent::UploadCapped { document_id, .. } if document_id == doc));
-    let urls = asked();
+    let urls = fetched();
     assert_eq!(urls.len(), 2, "the snapshot left again: {urls:?}");
     assert!(
         urls.iter()
             .all(|url| url.ends_with(&format!("/documents/{doc}/snapshot/upload-id")))
     );
+}
+
+/// `trigger_lazy_create` sends one creation however many updates ask for it.
+/// Each task it spawns holds the tokens of the session, so their count is the
+/// count of tasks. The set is never run: no request leaves.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_document_is_created_once_while_its_creation_is_in_flight() {
+    let local = tokio::task::LocalSet::new();
+    let _spawns = local.enter();
+    let (mut state, _rx, doc, _key, sk, _snap) = setup();
+    let exchange = x25519_dalek::StaticSecret::from([7; 32]);
+    state.member_keys = Some(crate::sharing::test_member_keys(
+        &crate::sharing::own_exchange_key(&exchange),
+    ));
+    state.exchange_key = Some(exchange);
+    state.signing_key = Some(sk);
+    state.user_id = Some(Id::<User>::mint());
+    let (event_tx, _events) = ambre_bus::conduit::unbounded();
+    state.event_tx = Some(event_tx);
+
+    let idle = Rc::strong_count(&state.tokens);
+    state.trigger_lazy_create(doc);
+    assert!(state.documents[&doc].creating == LazyCreate::InFlight);
+    assert_eq!(Rc::strong_count(&state.tokens), idle + 1);
+    state.trigger_lazy_create(doc);
+    assert_eq!(Rc::strong_count(&state.tokens), idle + 1, "one creation");
 }
