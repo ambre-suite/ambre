@@ -404,11 +404,14 @@ impl ProseUiState {
         ) {
             self.go_to = None;
         }
-        // A key or typed text leaves the picture: its handles go
-        // (`PROSE-UI-241`).
-        if matches!(input, ProseInput::Text(_) | ProseInput::Key { .. }) {
-            self.picture_selected = None;
+        // Delete, Backspace and Escape act on a selected picture first
+        // (`PROSE-UI-510`, `PROSE-UI-506`).
+        if let ProseInput::Key { key, .. } = input
+            && self.picture_key(*key, send).is_yes()
+        {
+            return Consumed::Yes;
         }
+        self.leave_picture(input);
         match input {
             ProseInput::Text(text) => self.type_into_menu(text, send),
             ProseInput::Key { key, mods } => {
@@ -523,6 +526,7 @@ impl ProseUiState {
             ProseInput::Release if self.release_handle(send).is_yes() => Consumed::Yes,
             ProseInput::Drag { at } => {
                 self.update_drag(*at);
+                self.leave_picture_behind(*at);
                 Consumed::yes_if(self.dragging.is_some())
             }
             ProseInput::Release => Consumed::yes_if(self.end_drag()),

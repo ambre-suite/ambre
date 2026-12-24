@@ -91,11 +91,13 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         // A press on a picture that failed for good asks for it again, and
-        // moves no caret (`PROSE-UI-145`). One on any other picture selects
-        // it, and places the caret as before (`PROSE-UI-241`).
+        // moves no caret (`PROSE-UI-145`). It selects that picture too, so a
+        // key can remove it. One on any other picture selects it, and places
+        // the caret as before (`PROSE-UI-241`).
         let picture = self.picture_at(at);
         if let Some((block_id, crate::ui::picture_handles::PictureFailed::Failed)) = picture {
             send(ProseCommand::RetryImageLoad { block_id });
+            self.picture_selected = Some(block_id);
             return Consumed::Yes;
         }
         self.picture_selected = picture.map(|(block, _)| block);
@@ -138,6 +140,8 @@ impl ProseUiState {
             Clicks::Single if mode == SelectionMode::Extend && self.joins(anchor, spot) => {
                 self.start_drag(anchor);
                 self.update_drag(at);
+                // The range is what the next key takes (`PROSE-UI-509`).
+                self.picture_selected = None;
             }
             Clicks::Single => {
                 // A plain press collapses the selection (`PROSE-UI-154`).

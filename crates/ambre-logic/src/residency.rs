@@ -93,7 +93,7 @@ impl LogicState {
         let Some(horizon) = self.evicted.remove(&document_id) else {
             return false;
         };
-        let Some(state) = self.fresh_state(doc_type) else {
+        let Some(state) = self.fresh_state(document_id, doc_type) else {
             self.evicted.insert(document_id, horizon);
             return false;
         };
@@ -135,9 +135,10 @@ impl LogicState {
             self.note_earlier_sessions(document_id, sessions);
         } else {
             tracing::warn!("Logic: doc {document_id} has no usable local copy, fetching it");
-            if let (Some(state), Some(doc)) =
-                (self.fresh_state(doc_type), self.docs.get_mut(&document_id))
-            {
+            if let (Some(state), Some(doc)) = (
+                self.fresh_state(document_id, doc_type),
+                self.docs.get_mut(&document_id),
+            ) {
                 doc.state = state;
                 doc.held_restores.clear();
             }

@@ -215,7 +215,7 @@ impl ProseView {
     /// hands it over (`PROSE-UI-040`, `PROSE-UI-041`). With nothing selected
     /// the browser keeps its default.
     pub fn clipboard_write(&mut self, write: ClipboardWrite) -> ambre_bus::CopyOutcome {
-        if self.state.selection().is_none() {
+        if !self.state.copies_something() {
             return ambre_bus::CopyOutcome::Nothing;
         }
         if self.feed(&ProseInput::Copy(write)).is_yes() {

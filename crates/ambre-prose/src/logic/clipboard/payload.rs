@@ -24,9 +24,14 @@ pub(super) struct Payload {
 pub(super) fn own_payload(
     bytes: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
 ) -> Option<Payload> {
-    bytes
-        .and_then(|bytes| postcard::from_bytes::<Payload>(bytes.as_bytes()).ok())
-        .filter(|payload| payload.magic == MAGIC)
+    own::<Payload>(bytes).filter(|payload| payload.magic == MAGIC)
+}
+
+/// The shape `bytes` decode as. The caller checks what opens it.
+pub(super) fn own<T: serde::de::DeserializeOwned>(
+    bytes: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
+) -> Option<T> {
+    postcard::from_bytes(bytes?.as_bytes()).ok()
 }
 
 /// Whether `bytes` hold a payload this application wrote: a paste of them
@@ -34,7 +39,7 @@ pub(super) fn own_payload(
 pub(in crate::logic) fn is_own(
     bytes: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
 ) -> bool {
-    own_payload(bytes).is_some()
+    own_payload(bytes).is_some() || super::picture::own_picture(bytes).is_some()
 }
 
 pub(super) fn clip_value(value: &LoroValue) -> Option<ClipValue> {

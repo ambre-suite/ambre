@@ -17,7 +17,9 @@ use ambre_core::{ContentHash, Doc, Image, Payload, Px, RgbaPixels, Size, Validat
 /// box (`PROSE-UI-492`). `Block` and `Left` share the left edge. The document
 /// keeps the one it was given (`PROSE-FEAT-209`).
 #[repr(u8)]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
 pub enum ImageAlign {
     /// A block of its own, at the left edge of the text. The default.
     #[default]

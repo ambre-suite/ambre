@@ -5,6 +5,7 @@
 use super::blocks::{clip_run, init, len_of, marked};
 use super::html_write;
 use super::payload::{MAGIC, Payload, own_payload};
+use super::picture::own_picture;
 use crate::logic::ProseState;
 use crate::logic::document::{self, StoredLevel};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
@@ -128,6 +129,9 @@ impl ProseState {
     ) -> ProseOutcome {
         if let Some(payload) = own_payload(bytes) {
             return self.paste_blocks(at, payload);
+        }
+        if let Some(payload) = own_picture(bytes) {
+            return self.paste_picture(at, payload);
         }
         // A table lands beside the caret's block when its parent takes one,
         // and the block sits in no band or note.

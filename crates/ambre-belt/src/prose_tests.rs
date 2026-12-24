@@ -9,6 +9,7 @@ use crate::relay::Relay;
 const ENTER: &str = "\u{E007}";
 const BACKSPACE: &str = "\u{E003}";
 const DELETE: &str = "\u{E017}";
+const ESCAPE: &str = "\u{E00C}";
 const SHIFT: &str = "\u{E008}";
 const CONTROL: &str = "\u{E009}";
 const HOME: &str = "\u{E011}";
@@ -1070,4 +1071,124 @@ async fn a_reopened_table_of_contents_prints_its_page_numbers() {
     wait_glyphs(&page, 4).await;
     page.reopen().await;
     wait_glyphs(&page, 4).await;
+}
+
+/// The box of the magenta picture on the canvas: its left, top, right and
+/// bottom edges. `None` while the page draws none.
+async fn picture_drawn(page: &Page) -> Option<[u32; 4]> {
+    let shot = page.canvas_shot().await;
+    shot.enumerate_pixels()
+        .filter(|(_, _, pixel)| pixel.0[0] > 0xE0 && pixel.0[1] < 0x20 && pixel.0[2] > 0xE0)
+        .fold(None, |held, (x, y, _)| {
+            let [x0, y0, x1, y1] = held.unwrap_or([x, y, x, y]);
+            Some([x0.min(x), y0.min(y), x1.max(x), y1.max(y)])
+        })
+}
+
+/// Waits until the picture stands at `wanted`, or until it is gone. The
+/// outline of a selected picture may cover its last pixels.
+async fn wait_picture(page: &Page, wanted: Option<[u32; 4]>) {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        let drawn = picture_drawn(page).await;
+        let same = match (drawn, wanted) {
+            (Some(drawn), Some(wanted)) => {
+                drawn.iter().zip(wanted).all(|(a, b)| a.abs_diff(b) <= 2)
+            }
+            (None, None) => true,
+            _ => false,
+        };
+        if same {
+            return;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the picture stands at {drawn:?}, not {wanted:?}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// Some steps of the mouse, which stays down between two calls.
+async fn mouse(page: &Page, actions: Value) {
+    page.browser
+        .perform(json!([{
+            "type": "pointer", "id": "mouse",
+            "parameters": { "pointerType": "mouse" }, "actions": actions,
+        }]))
+        .await;
+}
+
+/// `PROSE-UI-510`, `PROSE-UI-505`, `PROSE-UI-506`: the keyboard reaches a
+/// selected picture. Escape gives it its size back while the button still
+/// holds a handle, and the release changes nothing. Delete removes it, and
+/// one undo draws it again where it stood. A cut and a paste do too
+/// (`PROSE-UI-518`).
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_selected_picture_answers_escape_and_delete() {
+    let page = Page::new_document("prose").await;
+    write(&page, "above").await;
+    wait_counted(&page, "5 characters").await;
+    let square = image::RgbImage::from_pixel(120, 120, image::Rgb([255, 0, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    square
+        .write_to(&mut png, image::ImageFormat::Png)
+        .expect("a PNG");
+    page.arm_picker().await;
+    page.command("Insert a picture").await;
+    page.pick("one.png", "image/png", &png.into_inner()).await;
+    let deadline = std::time::Instant::now() + STEP;
+    let at = loop {
+        if let Some(at) = picture_drawn(&page).await {
+            break at;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no picture reached the page"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    };
+
+    let (ox, oy) = page.canvas_origin().await;
+    let [x0, y0, x1, y1] = at.map(f64::from);
+    let middle = (ox + (x0 + x1) / 2.0, oy + (y0 + y1) / 2.0);
+    page.browser.perform(json!([drag(middle, middle, 0)])).await;
+    let corner = ((ox + x1) as i64, (oy + y1) as i64);
+    mouse(
+        &page,
+        json!([
+            { "type": "pointerMove", "x": corner.0, "y": corner.1 },
+            { "type": "pointerDown", "button": 0 },
+            { "type": "pointerMove", "duration": 16, "x": corner.0 + 60, "y": corner.1 + 60 },
+        ]),
+    )
+    .await;
+    press(&page, &[ESCAPE]).await;
+    mouse(
+        &page,
+        json!([
+            { "type": "pointerMove", "duration": 16, "x": corner.0 + 80, "y": corner.1 + 80 },
+            { "type": "pointerUp", "button": 0 },
+        ]),
+    )
+    .await;
+    // Each command lands in order, so the undo of the removal proves that the
+    // drag wrote no size before it.
+    press(&page, &[DELETE]).await;
+    wait_picture(&page, None).await;
+    wait_counted(&page, "5 characters").await;
+    chord(&page, &[CONTROL], "z").await;
+    wait_picture(&page, Some(at)).await;
+
+    // The undo selected nothing, so a press selects the picture again.
+    page.browser.perform(json!([drag(middle, middle, 0)])).await;
+    chord(&page, &[CONTROL], "x").await;
+    wait_picture(&page, None).await;
+    wait_counted(&page, "5 characters").await;
+    chord(&page, &[CONTROL], "v").await;
+    wait_picture(&page, Some(at)).await;
 }

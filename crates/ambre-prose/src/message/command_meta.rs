@@ -213,6 +213,11 @@ impl fmt::Debug for ProseCommand {
             Self::ListStyles => f.write_str("ListStyles"),
             Self::ReadBlockKind { block_id } => fields!("ReadBlockKind", block_id),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
+            Self::CopyPicture(ticket, block) => f
+                .debug_tuple("CopyPicture")
+                .field(ticket)
+                .field(block)
+                .finish(),
             Self::CopyRange {
                 ticket,
                 anchor,
@@ -461,6 +466,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::ShowBlock { .. }
             | Self::FlowWidth { .. }
             | Self::CopyRange { .. }
+            | Self::CopyPicture(..)
             | Self::Paste { .. }
             | Self::FormatSelection { .. }
             | Self::SetHeaderEnabled { .. }
@@ -546,6 +552,8 @@ impl ProseCommand {
                 | Self::ReadMarks { .. }
                 | Self::ListStyles
                 | Self::ReadBlockKind { .. }
+                | Self::CopyRange { .. }
+                | Self::CopyPicture(..)
                 | Self::ReadStyle { .. }
                 | Self::StopReadingStyle
                 | Self::FindStart { .. }
@@ -583,7 +591,7 @@ impl ProseCommand {
             Self::Noop => "nothing",
             Self::Sync { .. } => "catching up",
             Self::InsertText { .. } => "typing",
-            Self::CopyRange { .. } => "copying",
+            Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
             Self::Paste { .. } => "pasting",
             Self::DeleteText { .. } => "deleting text",
             Self::DeleteRange { .. } => "deleting the selection",

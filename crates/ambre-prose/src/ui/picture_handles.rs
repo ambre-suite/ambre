@@ -18,8 +18,9 @@ use ambre_core::{ContentHash, Validated};
 
 use crate::logic::document::picture::laid_left;
 use crate::logic::outcome::{block_id, tree_id};
-use crate::message::{Align, AspectLock, DisplaySize, ImageAlign, PictureShown};
+use crate::message::{Align, AspectLock, DisplaySize, EditMode, ImageAlign, PictureShown};
 use crate::message::{BlockId, ProseCommand};
+use crate::ui::input::{ProseInput, ProseKey};
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::walk::PagePalette;
 
@@ -413,6 +414,87 @@ impl ProseUiState {
             });
         }
         Consumed::Yes
+    }
+
+    /// A key the selected picture answers before the text does.
+    ///
+    /// Delete and Backspace remove it. The caret stays beside it, with
+    /// nothing selected (`PROSE-UI-510`). Escape ends a drag of a handle, and
+    /// the picture stays selected (`PROSE-UI-506`).
+    pub(crate) fn picture_key(
+        &mut self,
+        key: ProseKey,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) -> Consumed {
+        match key {
+            ProseKey::Escape => Consumed::yes_if(self.picture_resize.take().is_some()),
+            ProseKey::Delete | ProseKey::Backspace => {
+                let Some(picture) = self.selected_picture() else {
+                    return Consumed::No;
+                };
+                self.remove_picture(picture, send);
+                Consumed::Yes
+            }
+            _ => Consumed::No,
+        }
+    }
+
+    /// Ask for the removal of the selected picture, and leave the caret beside
+    /// it with nothing selected.
+    pub(crate) fn remove_picture(
+        &mut self,
+        picture: SelectedPicture,
+        send: &mut dyn FnMut(ProseCommand) -> SendResult,
+    ) {
+        self.picture_resize = None;
+        let sent = send(ProseCommand::DeleteBlock {
+            block_id: picture.block,
+        });
+        // The engine refuses it while suggesting. The picture stays selected,
+        // so the next key takes no letter (`PROSE-UI-508`).
+        if sent.accepted() && self.edit_mode != EditMode::Suggesting {
+            self.picture_selected = None;
+            if let Some(cursor) = self.cursor.as_mut() {
+                cursor.anchor = None;
+            }
+        }
+    }
+
+    /// A key, or text that enters in any way, leaves the picture: its handles
+    /// go (`PROSE-UI-241`, `PROSE-UI-509`).
+    pub(crate) fn leave_picture(&mut self, input: &ProseInput) {
+        if matches!(
+            input,
+            ProseInput::Text(_)
+                | ProseInput::Key { .. }
+                | ProseInput::Compose(_)
+                | ProseInput::ComposeEnd(_)
+                | ProseInput::Paste { .. }
+                | ProseInput::Drop { .. }
+        ) {
+            self.picture_selected = None;
+        }
+    }
+
+    /// A drag that selects text past the picture it started on leaves the
+    /// picture (`PROSE-UI-509`). A pointer that shakes on it does not.
+    pub(crate) fn leave_picture_behind(&mut self, at: Point<Px<View>>) {
+        if self.dragging.is_some()
+            && self.picture_selected.is_some()
+            && self.selection().is_some()
+            && self.picture_at(at).map(|(block, _)| block) != self.picture_selected
+        {
+            self.picture_selected = None;
+        }
+    }
+
+    /// A layout was taken: a picture the document no longer holds ends its
+    /// selection and the drag of its handle (`PROSE-UI-507`).
+    pub(crate) fn settle_picture(&mut self) {
+        let shaped = &self.shaped;
+        let held = |block: BlockId| shaped.index_of(&tree_id(block)).is_some();
+        self.picture_selected = self.picture_selected.filter(|block| held(*block));
+        self.picture_resize = self.picture_resize.filter(|resize| held(resize.block));
     }
 
     /// Draw the outline and the handles of the selected picture, over the
