@@ -319,12 +319,11 @@ async fn a_typed_marker_starts_a_list_and_one_undo_gives_it_back() {
 
     let page = Page::new_document("prose").await;
     write(&page, "- ").await;
-    wait_counted(&page, "0 characters").await;
-    // The undo is held behind the list, as any input after it.
+    // The undo waits behind the list, as any input after it.
     chord(&page, &[CONTROL], "z").await;
+    wait_counted(&page, "2 characters").await;
     type_text(&page, "milk").await;
-    wait_counted(&page, "6 characters").await;
-    let text = export_markdown(&page).await;
+    let text = wait_markdown(&page, &["milk"]).await;
     assert_eq!(text.trim(), "\\- milk", "{text}");
 }
 
