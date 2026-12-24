@@ -134,7 +134,9 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Prose
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A picture stands where its alignment puts it | MVP | a Prose document stores the alignment of a picture, and an import fills it, but the page and the PDF draw every picture at the left edge. No control sets it. A reader sees a picture on the left, centred or on the right of the text, and an author sets it on the selected picture. No text wraps beside it. Done when the rows for the page, the PDF and the control read `verified` |
 
 ### Murmure
 
@@ -371,7 +373,7 @@ row reads `V1`.
 | `[ ]` A long paragraph typed into within the layout budget | V1 | the view shapes a window around a key, and a key whose breaks never fall back shapes the rest of its paragraph. Shaping is most of the cost and Parley shapes no text twice, so the budget holds 500 characters at worst, not the 2 000 of a long paragraph (`PROSE-UI-215`). Breaking lines over glyphs shaped once per word would shape the edited word alone |
 | `[ ]` The slash menu's other items | V1 | the menu reaches nine features through twelve items. A picture, a footnote, a cross reference, a comment, an equation and the heading levels past three have no item |
 | `[ ]` Rich paste: pictures | V1 | a pasted picture lands in the text, where the reader now drops the picture |
-| `[ ]` Picture menu | V1 | the alignment, alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the four alignments, the alternative text and the caption. Done when each gesture has a row that reads `verified` |
+| `[ ]` Picture menu | V1 | the alternative-text and caption commands reach the Prose engine, and nothing on the page sends them. A picture menu with the alternative text and the caption. Done when each gesture has a row that reads `verified` |
 | `[ ]` Text wrapped around a picture | V1 | a picture aligned left or right is stored and laid out as a block, because the shaper has no exclusion zones. Lines that break around the box of a picture, on screen and in the PDF, so an imported Word file with a wrapped picture keeps its layout |
 | `[ ]` The text tree of Loro holds less per character | V1 | the rest of the Prose memory ratio, 14.8 times its Markdown on 2026-11-15, sits in the B-tree of `generic-btree` under Loro, which the workspace does not own. Done when a change that shrinks its nodes is proposed upstream and either lands in a release the workspace takes, or, if upstream stalls, a `[patch]` fork carries it with its reason in `ambre-spec-budgets.md` |
 | `[ ]` A Prose document costs less than ten times its Markdown | V1 | a document holds 13.9 times its Markdown by a heap profile on 2026-11-17, and 14.8 times on 2026-11-14. The rest of the ratio sits in two places the MVP story leaves: the B-tree of `generic-btree` under Loro, through an upstream change first (`The text tree of Loro holds less per character`), and the mirror the undo history keeps, a copy of every text, every node map and the tree. Done when a CI test holds a document under 10 times its Markdown |
