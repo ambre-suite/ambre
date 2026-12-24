@@ -319,8 +319,8 @@ fn select(state: &mut TrameState, row: u32, col: u32, row_end: u32, col_end: u32
 }
 
 fn copied(state: &mut TrameState) -> crate::ClipboardPayload {
-    let out = state.handle_command(TrameCommand::CopyRange);
-    let Some(TrameEvent::Clipboard(payload)) = out.display.into_iter().next() else {
+    let out = state.handle_command(TrameCommand::CopyRange(ambre_bus::CopyTicket::FIRST));
+    let Some(TrameEvent::Clipboard(_, payload)) = out.display.into_iter().next() else {
         panic!("expected a Clipboard event");
     };
     payload

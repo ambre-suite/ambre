@@ -1101,12 +1101,17 @@ selfhost := 'docker compose -f deploy/compose/compose.yml --env-file target/self
 # the front must hand a TLS hello that names no server to the page (`SRV-416`).
 # Each run drops the stack left by an earlier one with its volumes, then writes
 # fresh secrets: CI restores `target/` from its cache, and an `.env` kept from an
-# older `setup.sh` lacks the secrets added since.
+# older `setup.sh` lacks the secrets added since. The front of the test listens on
+# 127.0.0.1 alone: some GitHub runners hold 127.0.0.2:443 for a proxy of their own,
+# and a socket there refuses the bind on every address (run 51459157996).
 selfhost-up:
     mkdir -p target/selfhost
     docker compose -p ambre-selfhost-test down -v --remove-orphans
     rm -f target/selfhost/.env
     { AMBRE_ENV_FILE="$PWD/target/selfhost/.env" sh deploy/compose/setup.sh localhost 127.0.0.1 internal && printf 'AMBRE_DEV_MODE=true\nAMBRE_DEV_LOGIN=1\nTURN_LOOPBACK_PEERS=--allow-loopback-peers\n' >> target/selfhost/.env; }
+    sed 's/^\( *\)listen 443;/\1listen 127.0.0.1:443;/' deploy/compose/nginx.conf > target/selfhost/nginx.conf
+    grep -q 'listen 127.0.0.1:443;' target/selfhost/nginx.conf
+    printf 'AMBRE_FRONT_CONF=%s\n' "$PWD/target/selfhost/nginx.conf" >> target/selfhost/.env
     {{selfhost}} up -d --build
     python3 scripts/selfhost_wait.py "{{selfhost}}"
     THREAD_LINK_KEY=$(sed -n 's/^THREAD_LINK_KEY=//p' target/selfhost/.env) python3 scripts/link_key.py served https://localhost --insecure

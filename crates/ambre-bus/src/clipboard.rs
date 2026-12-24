@@ -47,6 +47,17 @@ pub enum PasteSource {
     Own,
 }
 
+/// What a view inserts of a paste now.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum PasteIntake {
+    /// The richest format the clipboard holds.
+    #[default]
+    Richest,
+    /// The text mirror, whatever else the clipboard holds: a text editor or a
+    /// message composer is open.
+    TextAlone,
+}
+
 impl ClipboardBlob {
     /// The blob a paste inserts: the copy the view kept in memory, or what
     /// the browser read. A plain paste takes the read, whose richer halves the
@@ -81,6 +92,65 @@ impl ClipboardBlob {
         let start = html.find(HTML_TOKEN_OPEN)? + HTML_TOKEN_OPEN.len();
         let rest = html.get(start..)?;
         ClipToken::new(rest.get(..rest.find(HTML_TOKEN_CLOSE)?)?.to_owned())
+    }
+}
+
+/// The family of the token a copy command carries and its answer echoes.
+pub enum CopyRequest {}
+
+impl crate::token::TokenKind for CopyRequest {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("CopyRequest");
+}
+
+/// The token that names one copy a view asked the Logic thread for.
+pub type CopyTicket = crate::token::Token<CopyRequest>;
+
+/// The copies of one view: the last one it asked for, and the last one
+/// answered.
+///
+/// An answer settles the copy that asked for it and no other
+/// (`UI-THREAD-087`). An answer that never comes blocks nothing: the next
+/// copy has a ticket of its own.
+#[derive(Clone, Debug, Default)]
+pub struct KeptCopy {
+    asked: Option<CopyTicket>,
+    /// The last copy, for a full-fidelity paste into the same tab.
+    kept: Option<ClipboardBlob>,
+    /// The same copy, until the host mirrors it to the system clipboard.
+    unpublished: Option<ClipboardBlob>,
+}
+
+impl KeptCopy {
+    /// The ticket the next copy command carries.
+    #[must_use]
+    pub fn ticket(&self) -> CopyTicket {
+        self.asked.map_or(CopyTicket::FIRST, CopyTicket::next)
+    }
+
+    /// The copy command of `ticket` left. An answer to an earlier one is
+    /// stale from now on.
+    pub fn asked(&mut self, ticket: CopyTicket) {
+        self.asked = Some(ticket);
+    }
+
+    /// Keep the answer to the copy of `ticket`, when it is the last one asked.
+    pub fn answered(&mut self, ticket: CopyTicket, blob: ClipboardBlob) {
+        if self.asked == Some(ticket) {
+            self.kept = Some(blob.clone());
+            self.unpublished = Some(blob);
+        }
+    }
+
+    /// The last copy answered.
+    #[must_use]
+    pub const fn kept(&self) -> Option<&ClipboardBlob> {
+        self.kept.as_ref()
+    }
+
+    /// The last copy answered, once, for the host to publish.
+    pub const fn publish(&mut self) -> Option<ClipboardBlob> {
+        self.unpublished.take()
     }
 }
 

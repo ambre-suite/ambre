@@ -111,6 +111,14 @@ pub enum ProseEvent {
         /// holds, and every other event would pay its size.
         marks: Box<ActiveMarks>,
     },
+    /// The live styles of the document and how each row draws its name. It
+    /// answers [`ProseCommand::ListStyles`] (`PROSE-STYLE-084`).
+    ///
+    /// [`ProseCommand::ListStyles`]: super::ProseCommand::ListStyles
+    StylesListed {
+        styles: Vec<super::StyleChoice>,
+        looks: Vec<super::StyleLook>,
+    },
     /// The values a style resolves to, as the controls of the panel read a
     /// selection. It answers [`ProseCommand::ReadStyle`] and each local edit
     /// of that style.
@@ -132,6 +140,8 @@ pub enum ProseEvent {
     ///
     /// [`ProseCommand::CopyRange`]: super::ProseCommand::CopyRange
     Clipboard {
+        /// The ticket of the copy it answers (`UI-THREAD-087`).
+        ticket: ambre_bus::CopyTicket,
         text: String,
         html: String,
         payload: ambre_core::Payload<ambre_core::ClipboardBytes>,
@@ -245,15 +255,18 @@ impl fmt::Debug for ProseEvent {
                 focus,
                 marks,
             } => fields!("SelectionMarks", anchor, focus, marks),
+            Self::StylesListed { styles, looks } => fields!("StylesListed", styles, looks),
             Self::StyleValues(shown) => f.debug_tuple("StyleValues").field(shown).finish(),
             Self::StyleLost(style) => f.debug_tuple("StyleLost").field(style).finish(),
             Self::StyleDeleted(gone) => f.debug_tuple("StyleDeleted").field(gone).finish(),
             Self::Clipboard {
+                ticket,
                 text,
                 html,
                 payload,
             } => f
                 .debug_struct("Clipboard")
+                .field("ticket", ticket)
                 .field("text", &ambre_core::RedactedChars::of(text))
                 .field("html", &ambre_core::RedactedChars::of(html))
                 .field("payload", payload)

@@ -369,6 +369,131 @@ async fn a_copied_range_pastes_with_its_formula_shifted() {
     wait_totals(&page, 0, 2, "Sum 63").await;
 }
 
+/// Writes `21` and `=A1*2` in `A1:B1`, and copies the two cells.
+async fn copy_a_formula(page: &Page) {
+    page.browser.permit("clipboard-read").await;
+    go_to(page, 0, 0).await;
+    type_text(page, "21").await;
+    press(page, &[TAB]).await;
+    type_text(page, "=A1*2").await;
+    press(page, &[ENTER]).await;
+    wait_cell(page, 1, 0, "B1, =A1*2").await;
+    go_to(page, 0, 0).await;
+    chord(page, SHIFT, RIGHT).await;
+    chord(page, CONTROL, "c").await;
+    wait_copied(page).await;
+}
+
+/// Holds the answer of each clipboard read of the page for one second.
+async fn slow_the_reads(page: &Page) {
+    page.browser
+        .script(
+            "const read = navigator.clipboard.read.bind(navigator.clipboard); \
+             navigator.clipboard.read = async () => { \
+               const items = await read(); \
+               await new Promise(done => setTimeout(done, 1000)); \
+               return items; };",
+            json!([]),
+        )
+        .await;
+}
+
+/// Pastes at `A3`, and moves to `A1` at once. The keys of one driver call
+/// follow each other within a few milliseconds.
+async fn paste_and_leave(page: &Page) {
+    go_to(page, 0, 2).await;
+    page.wait_announced("A3, empty").await;
+    slow_the_reads(page).await;
+    page.browser
+        .perform(json!([{ "type": "key", "id": "keyboard", "actions": [
+            { "type": "keyDown", "value": CONTROL },
+            { "type": "keyDown", "value": "v" },
+            { "type": "keyUp", "value": "v" },
+            { "type": "keyDown", "value": HOME },
+            { "type": "keyUp", "value": HOME },
+            { "type": "keyUp", "value": CONTROL },
+        ]}]))
+        .await;
+    // Past the held read, so a paste it still decides has landed.
+    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+}
+
+/// `UI-THREAD-083`: a paste lands in the cell where the user pressed
+/// `Ctrl+V`. The cursor leaves that cell at once, and the browser is slow to
+/// read the clipboard.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_paste_lands_where_it_was_pressed() {
+    let page = Page::new_document("trame").await;
+    copy_a_formula(&page).await;
+    paste_and_leave(&page).await;
+    wait_cell(&page, 0, 2, "A3, 21").await;
+    wait_cell(&page, 1, 2, "B3, =A3*2").await;
+}
+
+/// `UI-THREAD-083`: the same for the copy of another Ambre tab, taken after a
+/// copy of this one. The page reads that copy back, so the move to `A1` comes
+/// before the answer. The copy stands on the clipboard as another tab writes
+/// it: the mirror, and the HTML behind the token of that tab.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_paste_of_another_tabs_copy_lands_where_it_was_pressed() {
+    let page = Page::new_document("trame").await;
+    copy_a_formula(&page).await;
+    page.browser.permit("clipboard-write").await;
+    let written = page
+        .browser
+        .script_async(
+            "const done = arguments[0]; \
+             const of = (type, text) => new Blob([text], { type }); \
+             navigator.clipboard.write([new ClipboardItem({ \
+                 'text/plain': of('text/plain', '77'), \
+                 'text/html': of('text/html', \
+                   '<!--ambre-token:another-tab--><table><tr><td>77</td></tr></table>'), \
+               })]).then(() => done('written'), e => done(e.name));",
+            json!([]),
+        )
+        .await;
+    assert_eq!(written, json!("written"));
+    paste_and_leave(&page).await;
+    wait_cell(&page, 0, 2, "A3, 77").await;
+    wait_cell(&page, 0, 0, "A1, 21").await;
+}
+
+/// `UI-THREAD-084`: with the Logic thread busy, a second copy has no payload
+/// yet. A paste then says so, and never inserts the copy before it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+#[cfg_attr(
+    feature = "firefox",
+    ignore = "pauses a worker through the DevTools Protocol, which Firefox does not speak"
+)]
+async fn a_paste_before_the_copy_is_ready_says_so() {
+    let page = Page::new_document("trame").await;
+    copy_a_formula(&page).await;
+    go_to(&page, 1, 0).await;
+    page.wait_announced("B1, =A1*2").await;
+    let paused = crate::busy::pause_logic(&page).await;
+    chord(&page, CONTROL, "c").await;
+    press(&page, &[DOWN, DOWN]).await;
+    chord(&page, CONTROL, "v").await;
+    page.wait_toast("The copy is not ready yet.").await;
+    page.resume_worker(paused).await;
+    wait_copied(&page).await;
+    wait_cell(&page, 1, 2, "B3, empty").await;
+    chord(&page, CONTROL, "v").await;
+    wait_cell(&page, 1, 2, "B3, =A3*2").await;
+}
+
 /// `TRAME-221`: two users in two browsers. A formula one types computes
 /// from a value the other types. Then both edit two cells at once, the
 /// second one's Sync worker paused so the two edits cross. Both screens
@@ -445,4 +570,60 @@ async fn two_peers_typing_at_once_converge_on_both_screens() {
         wait_cell(page, 0, 3, "A4, 7").await;
         wait_cell(page, 1, 3, "B4, 8").await;
     }
+}
+
+/// The corner of the header of column A where a filter draws its funnel.
+async fn funnel_corner(page: &Page) -> image::RgbImage {
+    let shot = page.canvas_shot().await;
+    image::imageops::crop_imm(&shot, 112, 4, 18, 18).to_image()
+}
+
+/// Waits until the funnel corner reads as `is` says, and answers it.
+async fn wait_corner(page: &Page, is: impl Fn(&image::RgbImage) -> bool) -> image::RgbImage {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        let corner = funnel_corner(page).await;
+        if is(&corner) {
+            return corner;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the header of column A never drew what was expected"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// `TRAME-UI-251`: a workbook opened with a filter on shows the funnel. Rows
+/// hidden with no sign of it would read as lost.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_workbook_opened_with_a_filter_on_shows_the_funnel() {
+    let page = Page::new_document("trame").await;
+    go_to(&page, 0, 0).await;
+    type_text(&page, "fruit\u{E007}pear\u{E007}fig\u{E007}").await;
+    wait_cell(&page, 0, 0, "A1, fruit").await;
+    let bare = funnel_corner(&page).await;
+    page.command("Filter the column").await;
+    page.browser
+        .wait_for(
+            "the values of the column",
+            "const l = [...document.querySelectorAll('.ambre-filter-value')] \
+               .find(l => l.textContent.trim() === 'fig'); \
+             if (!l) return false; l.querySelector('input').click(); return true;",
+            STEP,
+        )
+        .await;
+    page.browser
+        .script(
+            "document.querySelector('.ambre-filter-actions .primary').click();",
+            json!([]),
+        )
+        .await;
+    let funnel = wait_corner(&page, |corner| *corner != bare).await;
+    page.reopen().await;
+    wait_corner(&page, |corner| *corner == funnel).await;
 }

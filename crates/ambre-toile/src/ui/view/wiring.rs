@@ -203,8 +203,7 @@ impl ToileView {
             accepted_version: ambre_core::Seq::ZERO,
             initial_viewport_sent: false,
             fatal: false,
-            pending_clipboard: None,
-            last_clip: None,
+            copies: ambre_bus::KeptCopy::default(),
             #[cfg(target_arch = "wasm32")]
             ctx_scope,
             #[cfg(target_arch = "wasm32")]

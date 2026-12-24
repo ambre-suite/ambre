@@ -138,7 +138,7 @@ impl TrameState {
     /// register. Number format and decimals, which the viewport did not surface,
     /// therefore survive the round-trip. Non-mutating: emits a display-only
     /// outcome with the single clipboard event.
-    pub(super) fn copy_range(&self) -> TrameOutcome {
+    pub(super) fn copy_range(&self, ticket: ambre_bus::CopyTicket) -> TrameOutcome {
         // The whole selection: the bounding box is the payload shape, and every
         // deduplicated cell fills it (`TRAME-UI-129`). Gaps in a disjoint
         // selection stay blank, which paste leaves untouched.
@@ -171,7 +171,7 @@ impl TrameState {
             cols: bounds.col_count(),
             cells,
         };
-        TrameOutcome::display_only(vec![TrameEvent::Clipboard(payload)])
+        TrameOutcome::display_only(vec![TrameEvent::Clipboard(ticket, payload)])
     }
 
     /// Write a pasted cell's formatting into the single `cellstyle_{sheet}`

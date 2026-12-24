@@ -4,18 +4,34 @@
 
 use super::ProseInput;
 use crate::logic::layout::run::Affinity;
-use crate::message::{CursorPosition, ProseCommand};
+use crate::message::{CursorPosition, ProseCommand, ProseEvent};
 use crate::ui::state::{ProseUiState, SendResult};
 use ambre_bus::PasteSource;
 use ambre_commands::ClipboardWrite;
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
+/// Whether the view takes `event` after it left the document the event names.
+/// The answer to a copy is one: the user copied it from that document to paste
+/// it anywhere (`UI-THREAD-086`).
+#[must_use]
+pub fn outlives_its_document(event: &ProseEvent) -> bool {
+    matches!(event, ProseEvent::Clipboard { .. })
+}
+
 impl ProseUiState {
+    /// This state, holding the copies of `old`, the one under way too. A copy
+    /// outlives the document it was taken from.
+    #[must_use]
+    pub fn keeping_copy_of(mut self, old: &mut Self) -> Self {
+        self.copies = std::mem::take(&mut old.copies);
+        self
+    }
+
     /// The payload of the last copy, once, for the host to mirror to the
     /// system clipboard (`PROSE-UI-041`).
     pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
-        self.pending_clip.take()
+        self.copies.publish()
     }
 
     /// The paste that what the host read stands for. The payload kept from
@@ -24,7 +40,7 @@ impl ProseUiState {
     /// choice is the one every view makes (`UI-THREAD-053`).
     #[must_use]
     pub fn paste_input(&self, read: ambre_bus::ClipboardBlob, from: PasteSource) -> ProseInput {
-        let source = ambre_bus::ClipboardBlob::source(self.last_clip.as_ref(), &read, from);
+        let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &read, from);
         if source.form == ambre_core::PasteForm::Plain {
             // The menu path reads every half, so the view drops them itself.
             return ProseInput::Paste {
@@ -42,7 +58,8 @@ impl ProseUiState {
 
     /// Ask the Logic thread for the payload of the whole selection. A cut
     /// deletes it once the copy is sent, and not when the copy was refused
-    /// (`PROSE-UI-044`, `PROSE-UI-110`).
+    /// (`PROSE-UI-044`, `PROSE-UI-110`). A refused copy is not consumed: no
+    /// payload is under way (`UI-THREAD-084`).
     pub(super) fn copy(
         &mut self,
         write: ClipboardWrite,
@@ -51,9 +68,16 @@ impl ProseUiState {
         let Some((anchor, focus)) = self.selection() else {
             return Consumed::No;
         };
-        if !send(ProseCommand::CopyRange { anchor, focus }).accepted() {
-            return Consumed::Yes;
+        let ticket = self.copies.ticket();
+        let copy = ProseCommand::CopyRange {
+            ticket,
+            anchor,
+            focus,
+        };
+        if !send(copy).accepted() {
+            return Consumed::No;
         }
+        self.copies.asked(ticket);
         if write == ClipboardWrite::Cut {
             self.take_selection(send);
         }

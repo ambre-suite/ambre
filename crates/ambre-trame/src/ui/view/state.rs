@@ -312,13 +312,10 @@ pub struct TrameView {
     /// (`trame-clipboard`). UI-only view state.
     pub(super) cut_pending: bool,
 
-    /// A [`ClipboardBlob`] built from a `TrameEvent::Clipboard` reply, awaiting
-    /// the host's per-frame [`poll_clipboard`](TrameView::poll_clipboard) which
-    /// mirrors it to the OS clipboard inside the transient-activation window
-    /// (`trame-clipboard`). `None` between a drain and the next copy.
-    pub(super) pending_clipboard: Option<ambre_bus::ClipboardBlob>,
-    /// The last authoritative clipboard blob copied this session, kept in memory
-    /// for a full-fidelity same-tab paste. That paste never depends on the OS
-    /// custom MIME type surviving the round-trip (`trame-clipboard`).
-    pub(super) last_clip: Option<ambre_bus::ClipboardBlob>,
+    /// The copies of this grid. The host drains the last one through
+    /// [`poll_clipboard`](TrameView::poll_clipboard) and mirrors it to the OS
+    /// clipboard inside the transient-activation window. A same-tab paste reads
+    /// it at full fidelity, whatever became of the OS custom MIME type
+    /// (`trame-clipboard`).
+    pub(super) copies: ambre_bus::KeptCopy,
 }

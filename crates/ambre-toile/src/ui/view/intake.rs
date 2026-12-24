@@ -72,7 +72,7 @@ impl ToileView {
             // it to the OS clipboard next frame. Paste into a foreign app is out of
             // MVP, so the `text/plain` mirror is empty (the private Ambre bytes
             // carry it all).
-            ToileEvent::Clipboard(payload) => {
+            ToileEvent::Clipboard(ticket, payload) => {
                 let blob = ambre_bus::ClipboardBlob {
                     text: String::new(),
                     html: None,
@@ -81,8 +81,9 @@ impl ToileView {
                         .map(ambre_core::Payload::<ambre_core::ClipboardBytes>::new),
                     form: ambre_core::PasteForm::Rich,
                 };
-                self.last_clip = Some(blob.clone());
-                self.pending_clipboard = Some(blob);
+                if let Some(ticket) = ticket {
+                    self.copies.answered(ticket, blob);
+                }
             }
             // A Sticky / Text tool just created an element: capture its id so the
             // inline editor opens on it once its `DisplayViewport` lands

@@ -197,12 +197,10 @@ pub struct ProseUiState {
     /// The request for the suggestions of the word a long press named, until
     /// the host sends it with the menu (`PROSE-UI-470`).
     pub spelling_ask: Option<ProseCommand>,
-    /// The payload of the last copy, until the host mirrors it to the system
-    /// clipboard (`PROSE-UI-041`).
-    pub(crate) pending_clip: Option<ambre_bus::ClipboardBlob>,
-    /// The payload of the last copy, kept for a paste back into the same tab
-    /// while the system clipboard still holds its text (`PROSE-UI-043`).
-    pub(crate) last_clip: Option<ambre_bus::ClipboardBlob>,
+    /// The copies of this page. The host mirrors the last one to the system
+    /// clipboard (`PROSE-UI-041`). It serves a paste back into the same tab
+    /// while that clipboard still holds it (`PROSE-UI-043`).
+    pub(crate) copies: ambre_bus::KeptCopy,
     /// The suggestion under the pointer, for the accept or reject popover
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
@@ -287,6 +285,9 @@ pub struct ProseUiState {
         (crate::ui::caret::Spot, crate::ui::caret::Spot),
         ambre_core::Seq<LayoutVersion>,
     )>,
+    /// The layout version the style list was last asked for, with nothing in
+    /// focus (`PROSE-STYLE-084`).
+    pub(crate) styles_asked: Option<ambre_core::Seq<LayoutVersion>>,
     /// The slash menu, while it is open.
     pub(crate) slash: Option<crate::ui::slash::SlashMenu>,
     /// The input method's text still being composed. It is drawn at the
@@ -452,6 +453,7 @@ impl ProseUiState {
     pub fn apply_event(&mut self, event: &ProseEvent) {
         match event {
             ProseEvent::Clipboard {
+                ticket,
                 text,
                 html,
                 payload,
@@ -462,8 +464,7 @@ impl ProseUiState {
                     ambre: Some(payload.clone()),
                     form: ambre_core::PasteForm::Rich,
                 };
-                self.last_clip = Some(blob.clone());
-                self.pending_clip = Some(blob);
+                self.copies.answered(*ticket, blob);
             }
             // The view does not interpret the bytes; the host saves them.
             ProseEvent::Interop(InteropAnswer::ExportReady { file, .. }) => {
@@ -514,6 +515,7 @@ impl ProseUiState {
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
+            ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
                 match self.tocs.iter_mut().find(|(id, _)| id == block_id) {
                     Some(entry) => entry.1 = toc.clone(),

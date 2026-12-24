@@ -120,7 +120,11 @@ impl std::fmt::Debug for TrameEvent {
             Self::FindResult { matches, active } => fields!("FindResult", matches, active),
             Self::ReplaceDone { replaced } => fields!("ReplaceDone", replaced),
             Self::PasteRejected => f.write_str("PasteRejected"),
-            Self::Clipboard(payload) => f.debug_tuple("Clipboard").field(payload).finish(),
+            Self::Clipboard(ticket, payload) => f
+                .debug_tuple("Clipboard")
+                .field(ticket)
+                .field(payload)
+                .finish(),
             Self::FilterViewSaved { view_id } => fields!("FilterViewSaved", view_id),
             Self::DataRules {
                 sheet_id,

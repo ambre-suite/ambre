@@ -185,13 +185,16 @@ impl ProseUiState {
     /// did, since the last one asked. Raising the bar writes nothing and
     /// leaves the selection as it was (`PROSE-UI-099`).
     ///
-    /// With no selection, what was read for the last one is forgotten, so
-    /// the next one starts from nothing (`PROSE-UI-097`).
+    /// With nothing in focus, what was read for the last selection is
+    /// forgotten, so the next one starts from nothing (`PROSE-UI-097`). The
+    /// panel then shows the styles of the document, so they are asked once
+    /// for each layout (`PROSE-STYLE-084`).
     pub fn marks_query(&mut self) -> Option<ProseCommand> {
         let Some(selection) = self.marks_spots() else {
             self.marks = None;
             self.marks_asked = None;
-            return None;
+            return (self.styles_asked != Some(self.layout_version))
+                .then_some(ProseCommand::ListStyles);
         };
         if self.marks_asked == Some((selection, self.layout_version)) {
             return None;
@@ -222,6 +225,9 @@ impl ProseUiState {
     /// channel: it is not asked again for this selection and this layout.
     pub fn marks_sent(&mut self) {
         self.marks_asked = self.marks_spots().map(|s| (s, self.layout_version));
+        if self.marks_asked.is_none() {
+            self.styles_asked = Some(self.layout_version);
+        }
     }
 
     /// The span whose marks the panel shows: the selection, or the caret
@@ -256,6 +262,18 @@ impl ProseUiState {
     pub(crate) fn take_marks(&mut self, anchor: Spot, focus: Spot, marks: &ActiveMarks) {
         self.marks = Some(((anchor, focus), marks.clone()));
         self.shown_values = Some(marks.values.clone());
+    }
+
+    /// Take the styles of the document, beside the other values the panel
+    /// keeps (`PROSE-STYLE-084`).
+    pub(crate) fn take_styles(
+        &mut self,
+        styles: &[crate::message::StyleChoice],
+        looks: &[crate::message::StyleLook],
+    ) {
+        let values = self.shown_values.get_or_insert_default();
+        values.styles = styles.to_vec();
+        values.looks = looks.to_vec();
     }
 
     /// The field of the format bar a press of `id` opens: the link or the

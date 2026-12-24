@@ -1988,6 +1988,64 @@ fn the_panel_keeps_its_values_until_the_next_read_arrives() {
     );
 }
 
+/// `PROSE-STYLE-084`: with nothing in focus, the Styles section lists the
+/// styles of the document. A page just opened lists them. A style a peer
+/// adds, a rename from the section, its undo and a deletion each reach it.
+#[test]
+fn the_styles_listed_with_nothing_in_focus_follow_the_document() {
+    let mut rig = Rig::new(&["one"]);
+    let mut peer = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document is built");
+    peer.import_snapshot(&rig.logic.export_snapshot())
+        .expect("the seed imports");
+    let at = (peer.root_blocks()[0], Pos::<DocChar>::ZERO);
+    let style = |name: &str| ProseCommand::CreateStyleFromSelection {
+        anchor: at,
+        focus: at,
+        name: ambre_core::Opaque::new(name.to_owned()),
+        kind: crate::logic::document::sheet::StyleKind::Paragraph,
+    };
+    // One frame of the host, then the names the section lists.
+    let listed = |rig: &mut Rig| -> Vec<(crate::message::StyleId, String)> {
+        rig.lay();
+        rig.read_marks();
+        let values = rig.ui.panel_values().unwrap_or_default();
+        let rows = values.styles.iter();
+        rows.map(|row| (row.id.clone(), row.name.as_str().to_owned()))
+            .collect()
+    };
+    let names = |rows: Vec<(crate::message::StyleId, String)>| -> Vec<String> {
+        rows.into_iter().map(|(_, name)| name).collect()
+    };
+    let from_peer = |rig: &mut Rig, peer: &mut ProseState, name: &str| {
+        let made = peer.handle_command(style(name));
+        for event in rig
+            .logic
+            .apply_remote(made.update.as_ref().expect("a delta"))
+        {
+            rig.ui.apply_event(&event);
+        }
+    };
+    from_peer(&mut rig, &mut peer, "Lead");
+    assert!(rig.ui.cursor.is_none(), "nothing in focus");
+    let rows = listed(&mut rig);
+    let lead = rows.first().expect("the page lists its styles").0.clone();
+    assert_eq!(names(rows), ["Lead"]);
+    from_peer(&mut rig, &mut peer, "Note");
+    assert_eq!(names(listed(&mut rig)).len(), 2, "the style of the peer");
+    rig.outbox.push(ProseCommand::RenameStyle {
+        style: lead.clone(),
+        name: ambre_core::Opaque::new("Opening".to_owned()),
+    });
+    rig.deliver();
+    assert!(names(listed(&mut rig)).contains(&"Opening".to_owned()));
+    rig.outbox.push(ProseCommand::Undo);
+    rig.deliver();
+    assert!(names(listed(&mut rig)).contains(&"Lead".to_owned()));
+    rig.outbox.push(ProseCommand::DeleteStyle { style: lead });
+    rig.deliver();
+    assert_eq!(names(listed(&mut rig)), ["Note"]);
+}
+
 /// `PROSE-UI-102`, `PROSE-UI-103`, `PROSE-UI-098`: a mixed control applies
 /// its mark to the whole selection, and an on control removes it. One
 /// command the plane declares leaves, and one undo takes it back.
@@ -2626,6 +2684,20 @@ fn a_refused_copy_deletes_nothing() {
     assert!(matches!(sent[0], ProseCommand::CopyRange { .. }));
 }
 
+/// `UI-THREAD-084`: a copy that never left is no copy under way, so the host
+/// awaits no answer to it.
+#[test]
+fn a_refused_copy_is_not_taken() {
+    let mut rig = Rig::new(&["hello world"]);
+    rig.ui.select_all();
+    let taken = rig
+        .ui
+        .handle_input(&ProseInput::Copy(ClipboardWrite::Copy), &mut |_| {
+            SendResult::Dropped
+        });
+    assert_eq!(taken, ambre_draw::Consumed::No);
+}
+
 /// `UI-THREAD-044`: a copy sends the copy request alone and leaves the
 /// document as it was.
 #[test]
@@ -2703,6 +2775,14 @@ fn the_kept_payload_serves_only_its_own_copy() {
     };
     assert!(rich.is_none());
     assert_eq!(text, "other");
+
+    // The clipboard keeps the copy when another document opens, so the view
+    // keeps its payload as well.
+    let next = ProseUiState::default().keeping_copy_of(&mut rig.ui);
+    let ProseInput::Paste { rich, .. } = next.paste_input(own("hello"), PasteSource::Own) else {
+        panic!("a paste");
+    };
+    assert!(rich.is_some(), "the payload outlives its document");
 }
 
 /// `PROSE-UI-013`: a paste leaves as one command, and the view writes no
@@ -3905,6 +3985,7 @@ fn a_paste_over_a_selection_is_one_undo_item() {
             let mut source = Rig::new(&["copied"]);
             let block = source.blocks()[0];
             let copied = source.logic.handle_command(ProseCommand::CopyRange {
+                ticket: ambre_bus::CopyTicket::FIRST,
                 anchor: (block, Pos::<DocChar>::ZERO),
                 focus: (block, Pos::<DocChar>::new(6)),
             });

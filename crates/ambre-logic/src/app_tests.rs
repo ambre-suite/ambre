@@ -76,7 +76,7 @@ fn read_only_and_local_commands_are_not_mutating() {
         }),
         // Trame: read-only queries.
         AppCommand::Trame(TrameCommand::RequestSelectionStats),
-        AppCommand::Trame(TrameCommand::CopyRange),
+        AppCommand::Trame(TrameCommand::CopyRange(ambre_bus::CopyTicket::FIRST)),
         AppCommand::Trame(TrameCommand::export(
             ambre_trame::message::TrameExport::Csv {
                 sheet_id: None,

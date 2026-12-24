@@ -358,7 +358,7 @@ impl TrameState {
             TrameCommand::RequestSelectionStats => self.selection_stats(),
             // Authoritative copy: serialize the tracked selection from the
             // document (never viewport-culled), replied via `Clipboard`.
-            TrameCommand::CopyRange => self.copy_range(),
+            TrameCommand::CopyRange(ticket) => self.copy_range(ticket),
             TrameCommand::ApplyFilterToActiveColumn { kind } => {
                 let sheet = self.active_sheet.clone();
                 self.apply_filter(&sheet, self.active.col, kind)

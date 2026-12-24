@@ -689,11 +689,11 @@ fn copied() -> crate::ClipboardPayload {
         extra: vec![],
         kind: crate::SelectionKind::Cells,
     });
-    st.handle_command(TrameCommand::CopyRange)
+    st.handle_command(TrameCommand::CopyRange(ambre_bus::CopyTicket::FIRST))
         .display
         .into_iter()
         .find_map(|e| match e {
-            TrameEvent::Clipboard(payload) => Some(payload),
+            TrameEvent::Clipboard(_, payload) => Some(payload),
             _ => None,
         })
         .expect("a copy answers its payload")
@@ -1049,7 +1049,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::RequestSortRange
         | C::RequestUsedRange
         | C::RequestColumnContent { .. }
-        | C::CopyRange
+        | C::CopyRange(_)
         | C::FindNext { .. }
         | C::ActivateSheet { .. }
         | C::SetReaderLocale { .. }

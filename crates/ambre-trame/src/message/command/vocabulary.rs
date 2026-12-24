@@ -334,11 +334,11 @@ pub enum TrameCommand {
     /// read-only query: no CRDT delta.
     RequestColumnContent { col: Pos<Col> },
     /// Build the clipboard payload for the tracked selection (`trame-clipboard`). The
-    /// parameterless-geometry sibling of copy. The Logic thread is the only holder of
-    /// document data, so it serializes the selected cells (never culled to a viewport) into
-    /// a [`ClipboardPayload`]. It replies with
-    /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard). Non-mutating.
-    CopyRange,
+    /// Logic thread alone holds the document data, so it serializes the selected cells
+    /// (never culled to a viewport) into a [`ClipboardPayload`]. It replies with
+    /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard), which echoes the
+    /// ticket. Non-mutating.
+    CopyRange(ambre_bus::CopyTicket),
     /// Apply a shared filter to the active cell's column (`trame-shared-filter`).
     /// The parameterless-geometry sibling of [`ApplyFilter`]: the Logic thread
     /// resolves `sheet_id`/`col` from the tracked active cell, so the UI only

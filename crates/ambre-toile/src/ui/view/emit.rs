@@ -98,15 +98,23 @@ impl ToileView {
     /// (`BUS-011`), and the board refuses input until the queue drains
     /// (`BUS-016`). The return says whether the command is on its way, so
     /// a caller mirroring it into the view state can decline (`BUS-018`).
-    pub(super) fn send_edit(&mut self, cmd: ToileCommand) -> bool {
+    pub(super) fn send_edit(&mut self, mut cmd: ToileCommand) -> bool {
         if self.fatal {
             return false;
         }
+        // Every copy, from a chord or from a menu, carries a ticket of its own,
+        // so its answer settles no other (`UI-THREAD-087`).
+        let copy = if let ToileCommand::CopyElements { ticket, .. } = &mut cmd {
+            *ticket = Some(self.copies.ticket());
+            *ticket
+        } else {
+            None
+        };
         let msg = LogicCommand::App {
             document_id: self.document_id,
             command: cmd,
         };
-        match self.outbox.send(msg) {
+        let left = match self.outbox.send(msg) {
             SendOutcome::Sent => true,
             SendOutcome::Held => {
                 tracing::warn!("Toile: UI->Logic channel full, edit held for a later frame");
@@ -120,7 +128,11 @@ impl ToileView {
                 tracing::error!("Toile: UI->Logic channel disconnected");
                 false
             }
+        };
+        if let Some(ticket) = copy.filter(|_| left) {
+            self.copies.asked(ticket);
         }
+        left
     }
 
     /// Offer the held lossless commands to the queue, then publish the busy

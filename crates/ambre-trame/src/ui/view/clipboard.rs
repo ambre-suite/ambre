@@ -34,6 +34,14 @@ impl TrameView {
         self.editor.is_some()
     }
 
+    /// What a paste inserts now: an open in-cell edit takes its text alone.
+    pub fn paste_intake(&self) -> ambre_bus::PasteIntake {
+        match self.editor {
+            Some(_) => ambre_bus::PasteIntake::TextAlone,
+            None => ambre_bus::PasteIntake::Richest,
+        }
+    }
+
     /// Resolve a copy/cut synchronously inside the native clipboard event
     /// (`trame-clipboard`). An open in-cell text selection wins and returns
     /// its text directly ([`CopyOutcome::Text`](ambre_bus::CopyOutcome::Text)).
@@ -78,10 +86,15 @@ impl TrameView {
         // marching-ants anchor and the cut flag (both UI state), set now.
         // A copy that went nowhere arms no cut, so it clears nothing
         // (`UI-THREAD-045`).
-        if self.send_command_lossless(TrameCommand::CopyRange).is_err() {
+        let ticket = self.copies.ticket();
+        if self
+            .send_command_lossless(TrameCommand::CopyRange(ticket))
+            .is_err()
+        {
             tracing::error!("Trame: the copy went nowhere, so the cut is not armed");
             return CopyOutcome::Nothing;
         }
+        self.copies.asked(ticket);
         self.state.clipboard_anchor = Some(self.state.selection.bounds());
         self.cut_pending = write == ClipboardWrite::Cut;
         self.edit_dirty = true; // repaint the marching-ants overlay
@@ -92,13 +105,13 @@ impl TrameView {
     /// The host can then mirror it to the OS clipboard within the transient user
     /// activation window (`trame-clipboard`). Yields the blob at most once per copy.
     pub fn poll_clipboard(&mut self) -> Option<ambre_bus::ClipboardBlob> {
-        self.pending_clipboard.take()
+        self.copies.publish()
     }
 
     /// Service a paste from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
     /// transport (`trame-clipboard`). Fidelity order: an open in-cell edit takes
     /// the plain text to the caret. Else, when the source `Own` says the synchronous
-    /// ownership token was still on the clipboard, the in-memory `last_clip` at
+    /// ownership token was still on the clipboard, the copy kept in memory at
     /// full fidelity. That one is immune to the async OS write having failed. Else
     /// the blob's decoded Ambre payload (cross-tab/app internal round-trip), else
     /// the `text/plain` mirror as literal cells.
@@ -113,7 +126,7 @@ impl TrameView {
         }
         // The kept copy serves on this tab's token, whatever the asynchronous
         // OS write did; otherwise the OS blob does (`UI-THREAD-053`).
-        let source = ambre_bus::ClipboardBlob::source(self.last_clip.as_ref(), &blob, from);
+        let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &blob, from);
         let payload = source
             .ambre
             .as_ref()
