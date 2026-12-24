@@ -18,7 +18,7 @@ impl ProseView {
         if self.outbox.is_busy() {
             return Consumed::Yes;
         }
-        self.take_picks();
+        self.take_asked();
         if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
             self.pointer = Some(*at);
         }
@@ -182,16 +182,30 @@ impl ProseView {
         if self.fatal || self.outbox.is_busy() {
             return Consumed::No;
         }
-        self.take_picks();
+        self.take_asked();
+        let consumed = self.give(input);
+        self.publish_toolbar();
+        // A key or a tap that moves the caret into a suggestion raises its
+        // popover (`PROSE-UI-272`).
+        self.publish_hover();
+        consumed
+    }
+
+    /// Hand the state the command a control asked for. No event stands behind
+    /// it, so nobody reads whether it was consumed.
+    pub(super) fn ask(&mut self, input: &ProseInput) {
+        let _ = self.give(input);
+    }
+
+    /// Hand the state one input. Every command the page sends for a control
+    /// leaves here, so a structural one holds the inputs after it
+    /// (`PROSE-UI-502`).
+    fn give(&mut self, input: &ProseInput) -> Consumed {
         let (outbox, document_id) = (&mut self.outbox, self.document_id);
         let mut send = |command| send_edit(outbox, document_id, command);
         let consumed = self.state.handle_input(input, &mut send);
         self.busy_pub
             .publish(BusyLevel::from_busy(self.outbox.is_busy()));
-        self.publish_toolbar();
-        // A key or a tap that moves the caret into a suggestion raises its
-        // popover (`PROSE-UI-272`).
-        self.publish_hover();
         self.dirty |= consumed.is_yes();
         consumed
     }

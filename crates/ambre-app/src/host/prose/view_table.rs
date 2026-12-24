@@ -2,10 +2,8 @@
 //! writes its controls ask for (`features/ambre-spec-prose-table-configuration.md
 //! section 4`).
 
-use ambre_canvas::BusyLevel;
 use ambre_draw::Consumed;
 use ambre_prose::ui::input::ProseInput;
-use ambre_prose::ui::state::send_edit;
 use leptos::prelude::*;
 
 use super::ProseView;
@@ -65,9 +63,7 @@ impl ProseView {
         let Some(command) = self.annotations.take_table_write() else {
             return;
         };
-        send_edit(&mut self.outbox, self.document_id, command);
-        self.busy_pub
-            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+        self.ask(&ProseInput::Command(Box::new(command)));
     }
 
     /// Act on a press of the size picker: one table after the block of the
@@ -83,14 +79,7 @@ impl ProseView {
         self.annotations.table_pick.set(None);
         // A field of the picker may hold the focus, and it goes with it.
         self.text_input.focus();
-        let (outbox, document_id) = (&mut self.outbox, self.document_id);
-        let mut send = |command| send_edit(outbox, document_id, command);
-        self.dirty |= self
-            .state
-            .handle_input(&ProseInput::TablePick(pick), &mut send)
-            .is_yes();
-        self.busy_pub
-            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+        self.ask(&ProseInput::TablePick(pick));
     }
 
     /// Enter in the page with the size picker drawn: it hands the size the
@@ -115,13 +104,5 @@ impl ProseView {
                 rows, cols,
             )));
         Consumed::Yes
-    }
-
-    /// Act on a pick of the slash menu or of the size picker that waits for
-    /// the next frame. The host calls it before each input, so a letter typed
-    /// right after a press of Insert comes after the table (`PROSE-UI-500`).
-    pub(in crate::host::prose) fn take_picks(&mut self) {
-        self.take_table_pick();
-        self.take_slash_pick();
     }
 }

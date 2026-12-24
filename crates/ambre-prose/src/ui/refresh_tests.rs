@@ -1395,3 +1395,46 @@ fn every_write_shows_with_text_selected() {
 fn every_write_shows_with_a_caret_in_a_cell() {
     holds(Focus::Cell);
 }
+
+/// `PROSE-UI-502`: each command a surface sends runs on the shared document.
+/// One that adds or takes away a live block, or that answers a caret, holds
+/// the inputs after it. The import is left out: it lands once it is read.
+#[test]
+fn every_command_that_changes_the_blocks_holds_the_inputs_after_it() {
+    use crate::logic::document;
+    use crate::ui::input::sent::Sent;
+
+    let blocks = |st: &ProseState| {
+        let tree = document::blocks(st.crdt());
+        let mut live: Vec<_> = tree.nodes();
+        live.retain(|id| document::live(&tree, id).is_some());
+        live.sort();
+        live
+    };
+    let mut early = Vec::new();
+    for &write in Case::ALL {
+        let (mut logic, ids) = document();
+        let command = match Case::case(&ids, write) {
+            Act::Send(ProseCommand::Interop(_)) | Act::Input(_) => continue,
+            Act::Send(command) => command,
+        };
+        for before in ground(write, &ids) {
+            logic.handle_command(before);
+        }
+        let holds = matches!(Sent::of(&command), Some(Sent::Barrier));
+        let was = blocks(&logic);
+        let outcome = logic.handle_command(command);
+        let caret = outcome.display.iter().any(|event| {
+            matches!(
+                event,
+                ProseEvent::CaretPlaced { .. }
+                    | ProseEvent::CellEntered { .. }
+                    | ProseEvent::BlockSplit { .. }
+            )
+        });
+        if (caret || blocks(&logic) != was) && !holds {
+            early.push(write);
+        }
+    }
+    assert!(early.is_empty(), "they hold nothing: {early:?}");
+}

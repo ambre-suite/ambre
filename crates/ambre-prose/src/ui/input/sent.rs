@@ -1,0 +1,180 @@
+//! What the view remembers of a command it sent. It is the text it drew
+//! ahead, or a structural change that holds the input after it
+//! (`PROSE-UI-183`, `PROSE-UI-502`).
+
+use ambre_core::index::Delta;
+
+use crate::message::{DocChar, ProseCommand, TextEdit};
+
+/// A command sent, as the view keeps track of it.
+pub(in crate::ui) enum Sent {
+    /// An insertion or a deletion inside one block, in the text the view
+    /// shows, with the text an insertion carries.
+    Text(TextEdit, Option<String>),
+    /// A command that adds or removes a block, or puts the caret elsewhere.
+    Barrier,
+}
+
+impl Sent {
+    /// How the view keeps track of `command`, `None` when it holds nothing.
+    ///
+    /// No wildcard: a new command does not build until its author says
+    /// whether it holds the inputs after it (`PROSE-UI-502`).
+    pub(in crate::ui) fn of(command: &ProseCommand) -> Option<Self> {
+        Some(match command {
+            ProseCommand::InsertText {
+                block_id,
+                pos,
+                text,
+            } => Self::Text(
+                TextEdit {
+                    block_id: *block_id,
+                    at: *pos,
+                    delta: Delta::<DocChar>::from_len(
+                        ambre_core::char_len(text).as_axis::<DocChar>(),
+                    ),
+                },
+                Some(text.clone()),
+            ),
+            ProseCommand::DeleteText { block_id, range } => {
+                let (start, end) = (range.start.min(range.end), range.start.max(range.end));
+                Self::Text(
+                    TextEdit {
+                        block_id: *block_id,
+                        at: start,
+                        delta: Delta::<DocChar>::from_len(end.len_from(start)).reversed(),
+                    },
+                    None,
+                )
+            }
+            // They add, hide or remove a block, or put the caret elsewhere.
+            ProseCommand::SplitBlock { .. }
+            | ProseCommand::DeleteRange { .. }
+            | ProseCommand::InsertBlock { .. }
+            | ProseCommand::DeleteBlock { .. }
+            | ProseCommand::InsertTable { .. }
+            | ProseCommand::PickTable { .. }
+            | ProseCommand::DeleteTable { .. }
+            | ProseCommand::InsertTableRow { .. }
+            | ProseCommand::DeleteTableRow { .. }
+            | ProseCommand::InsertTableCol { .. }
+            | ProseCommand::DeleteTableCol { .. }
+            | ProseCommand::InsertTableLines { .. }
+            | ProseCommand::DeleteTableLines { .. }
+            | ProseCommand::MergeTableCells { .. }
+            | ProseCommand::UnmergeTableCell { .. }
+            | ProseCommand::ClearTableCells { .. }
+            | ProseCommand::StepTableCell { .. }
+            | ProseCommand::InsertToc { .. }
+            | ProseCommand::InsertImage { .. }
+            | ProseCommand::Paste { .. }
+            | ProseCommand::InsertFootnote { .. }
+            | ProseCommand::DeleteFootnote { .. }
+            | ProseCommand::SetHeaderEnabled { .. }
+            | ProseCommand::SetFooterEnabled { .. }
+            | ProseCommand::InsertHeaderField { .. }
+            | ProseCommand::InsertFooterField { .. }
+            | ProseCommand::Undo
+            | ProseCommand::Redo => Self::Barrier,
+            // They write marks, styles or attributes over blocks that stay.
+            ProseCommand::ApplyMark { .. }
+            | ProseCommand::RemoveMark { .. }
+            | ProseCommand::ClearInlineMarks { .. }
+            | ProseCommand::FormatSelection { .. }
+            | ProseCommand::ClearSelectionMarks { .. }
+            | ProseCommand::MarkSelection { .. }
+            | ProseCommand::ClearSourceProperty { .. }
+            | ProseCommand::SetBlockStyle { .. }
+            | ProseCommand::SetHeadingLevel { .. }
+            | ProseCommand::SetCodeLang { .. }
+            | ProseCommand::SetListStyle { .. }
+            | ProseCommand::SetParagraphStyle { .. }
+            | ProseCommand::SetTabStop { .. }
+            | ProseCommand::SetSelectionParagraph { .. }
+            | ProseCommand::SetSelectionDropCap { .. }
+            | ProseCommand::SetSelectionKind { .. }
+            | ProseCommand::SetSelectionList { .. }
+            | ProseCommand::SetSelectionStyle { .. }
+            | ProseCommand::SetBandAlign { .. }
+            | ProseCommand::UpdateTocConfig { .. }
+            | ProseCommand::ResizeImage { .. }
+            | ProseCommand::SetImageAlign { .. }
+            | ProseCommand::SetImageAlt { .. }
+            | ProseCommand::SetImageCaption { .. }
+            // They move a block, which keeps its id, its text and the caret.
+            | ProseCommand::MoveBlock { .. }
+            | ProseCommand::IndentList { .. }
+            | ProseCommand::UnindentList { .. }
+            | ProseCommand::IndentSelection { .. }
+            // They size or draw a table, and keep each cell.
+            | ProseCommand::ResizeTableCol { .. }
+            | ProseCommand::SetCellStyle { .. }
+            | ProseCommand::DrawTableBorders { .. }
+            | ProseCommand::FormatTableCells { .. }
+            | ProseCommand::SizeTableCols { .. }
+            | ProseCommand::ResizeTableRows { .. }
+            | ProseCommand::SetTableWidth { .. }
+            | ProseCommand::SetTablePlace { .. }
+            | ProseCommand::RepeatHeaderRows { .. }
+            // They write the style sheet or a setting of the document.
+            | ProseCommand::CreateStyleFromSelection { .. }
+            | ProseCommand::EditStyle { .. }
+            | ProseCommand::UpdateStyleToMatch { .. }
+            | ProseCommand::RenameStyle { .. }
+            | ProseCommand::DeleteStyle { .. }
+            | ProseCommand::RestoreStyle { .. }
+            | ProseCommand::SetDefaultFont { .. }
+            | ProseCommand::SeedNewDocument
+            | ProseCommand::SetDifferentFirstPage { .. }
+            | ProseCommand::SetPageFormat { .. }
+            | ProseCommand::SetDocumentLocale { .. }
+            | ProseCommand::StampModified { .. }
+            | ProseCommand::EnableTrackChanges { .. }
+            // They change text inside a block. The catch-up moves the typing
+            // sent meanwhile through that change (`PROSE-UI-182`).
+            | ProseCommand::ReplaceOne { .. }
+            | ProseCommand::ReplaceAll { .. }
+            | ProseCommand::CorrectSpelling { .. }
+            | ProseCommand::EditFootnote { .. }
+            | ProseCommand::InsertCrossRef { .. }
+            | ProseCommand::AcceptSuggestion { .. }
+            | ProseCommand::RejectSuggestion { .. }
+            | ProseCommand::AcceptAllSuggestions
+            | ProseCommand::RejectAllSuggestions
+            // They write a thread beside the text.
+            | ProseCommand::AddComment { .. }
+            | ProseCommand::ReplyToComment { .. }
+            | ProseCommand::ResolveComment { .. }
+            | ProseCommand::ReopenComment { .. }
+            | ProseCommand::DeleteComment { .. }
+            | ProseCommand::DeleteReply { .. }
+            | ProseCommand::EditCommentReply { .. }
+            // Their block lands once bytes are stored or read, long after
+            // the gesture, so an answer to wait for says nothing of it.
+            | ProseCommand::InsertImageFile { .. }
+            | ProseCommand::RetryImageLoad { .. }
+            | ProseCommand::Interop(_)
+            // They read, search or tell the view's state, and write nothing.
+            | ProseCommand::Noop
+            | ProseCommand::Sync { .. }
+            | ProseCommand::ShowPages { .. }
+            | ProseCommand::ShowBlock { .. }
+            | ProseCommand::FlowWidth { .. }
+            | ProseCommand::CountWords
+            | ProseCommand::ReadMarks { .. }
+            | ProseCommand::ListStyles
+            | ProseCommand::ReadStyle { .. }
+            | ProseCommand::StopReadingStyle
+            | ProseCommand::CopyRange { .. }
+            | ProseCommand::FindStart { .. }
+            | ProseCommand::FindNext
+            | ProseCommand::FindPrev
+            | ProseCommand::FindClose
+            | ProseCommand::SuggestSpelling { .. }
+            | ProseCommand::IgnoreSpelling { .. }
+            | ProseCommand::AddToDictionary { .. }
+            | ProseCommand::FollowCrossRef { .. }
+            | ProseCommand::UpdateCursor { .. } => return None,
+        })
+    }
+}

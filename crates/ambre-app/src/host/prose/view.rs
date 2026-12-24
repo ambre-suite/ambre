@@ -225,14 +225,8 @@ impl ProseView {
         // An accepted or rejected suggestion takes its popover along.
         self.publish_hover();
         self.drop_lost_drafts();
-        self.take_intent();
-        self.take_format();
-        self.take_page();
-        self.take_text_write();
-        self.take_table_write();
-        self.take_ruler();
+        self.take_asked();
         self.take_bar_jump();
-        self.take_picks();
         self.sync_page_breaks();
         self.sync_ruler_shown();
         self.sync_formatting_marks();
@@ -297,6 +291,20 @@ impl ProseView {
         self.zoom_shown = shown;
     }
 
+    /// Act on each thing a control, a menu or the palette left in a signal.
+    /// The host calls it before each input too, so a letter typed right
+    /// after a press comes after the command (`PROSE-UI-502`).
+    pub(super) fn take_asked(&mut self) {
+        self.take_intent();
+        self.take_format();
+        self.take_page();
+        self.take_text_write();
+        self.take_table_write();
+        self.take_ruler();
+        self.take_table_pick();
+        self.take_slash_pick();
+    }
+
     /// Act on what the panel or the popover asked for. An intent that waits
     /// behind a busy outbox stays in its signal for a later frame.
     fn take_intent(&mut self) {
@@ -309,9 +317,7 @@ impl ProseView {
         self.annotations.intent.set(None);
         let now = Instant::<Authored>::new(js_sys::Date::now() as u64);
         if let Some(command) = self.state.take_intent(intent, now) {
-            send_edit(&mut self.outbox, self.document_id, command);
-            self.busy_pub
-                .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+            self.ask(&ProseInput::Command(Box::new(command)));
         }
         self.publish_hover();
         self.dirty = true;
@@ -355,11 +361,7 @@ impl ProseView {
             self.annotations.prompt.set(self.state.prompt(id));
             return;
         }
-        if let Some(command) = self.state.format(id) {
-            send_edit(&mut self.outbox, self.document_id, command);
-        }
-        self.busy_pub
-            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+        self.ask(&ProseInput::Format(id));
     }
 
     /// Act on the page format a control of the context panel asked for: one
@@ -372,9 +374,7 @@ impl ProseView {
         let Some(command) = self.annotations.take_page_write() else {
             return;
         };
-        send_edit(&mut self.outbox, self.document_id, command);
-        self.busy_pub
-            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+        self.ask(&ProseInput::Command(Box::new(command)));
     }
 
     /// Act on the write a control of the text, paragraph or default styles
@@ -388,9 +388,7 @@ impl ProseView {
         let Some(command) = self.annotations.take_text_write(&self.state) else {
             return;
         };
-        send_edit(&mut self.outbox, self.document_id, command);
-        self.busy_pub
-            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+        self.ask(&ProseInput::Command(Box::new(command)));
     }
 
     /// Act on a released ruler handle: one command for the whole drag
@@ -405,10 +403,8 @@ impl ProseView {
         };
         self.annotations.ruler_release.set(None);
         if let Some(command) = self.state.ruler_release(release) {
-            send_edit(&mut self.outbox, self.document_id, command);
+            self.ask(&ProseInput::Command(Box::new(command)));
         }
-        self.busy_pub
-            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
     }
 
     /// Move the column where the scroll bar asked: view state alone,
@@ -476,7 +472,7 @@ impl ProseView {
 
     /// Act on the slash menu item picked with the pointer. It goes down the
     /// input path, as Enter on the item would.
-    pub(super) fn take_slash_pick(&mut self) {
+    fn take_slash_pick(&mut self) {
         if self.fatal || self.outbox.is_busy() {
             return;
         }
@@ -484,14 +480,7 @@ impl ProseView {
             return;
         };
         self.annotations.slash_pick.set(None);
-        let (outbox, document_id) = (&mut self.outbox, self.document_id);
-        let mut send = |command| send_edit(outbox, document_id, command);
-        self.dirty |= self
-            .state
-            .handle_input(&ProseInput::SlashPick(index), &mut send)
-            .is_yes();
-        self.busy_pub
-            .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+        self.ask(&ProseInput::SlashPick(index));
     }
 
     /// Publish the slash menu where the view placed it.

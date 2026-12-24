@@ -1848,7 +1848,6 @@ ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | ProseUiState::type
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::type_text(text) | param | &str	free-text	text the user typed at the caret, sent as one insertion
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
-ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | outlives_its_document() | ret | bool	generic	whether the view takes an event after it left the document the event names
 ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | query_after() | ret | Option<String>	free-text	what the user typed after the slash, once the typed text joined it; None closes the menu
 ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | query_after(query) | param | &str	free-text	what the user typed after the slash so far
@@ -2054,6 +2053,7 @@ ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_own
 ambre-prose | src/logic/document/mark.rs | crate::logic::document::mark | is_registered() | ret | bool	generic	whether a command may write a mark under this key
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | Counters.0 | field | [u32;LEVELS]	newtype-inner	newtype inner field
 ambre-prose | src/logic/document/numbering.rs | crate::logic::document::numbering | LEVELS | const | usize	local	the length of the constant array of heading levels, which sizes the private counters
+ambre-prose | src/ui/input/sent.rs | crate::ui::input::sent | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
 ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::spoken() | ret | String	free-text	a display label: the words a screen reader hears, the page in view out of the page count, in the interface language
 ambre-prose | src/ui/page_label.rs | crate::ui::page_label | PageLabel::text() | ret | String	free-text	a display label: the bare number of the page in view, as the label shows it
 ambre-prose | src/ui/probe.rs | crate::ui::probe | lays_out() | ret | bool	generic	whether an event lays the document out again, when a moved caret can first be drawn

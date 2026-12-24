@@ -90,6 +90,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-178` | `POST` | When that block is deleted, the caret MUST collapse to the nearest confirmed position. | this spec section 3 | `ambre_prose::ui::input_tests::the_caret_of_a_deleted_block_collapses_beside_it`; `::deleting_a_table_drops_the_draft_in_its_cell`; `::a_caret_in_a_cell_deletes_and_never_goes_missing` -- cells emptied put it in the first one, and a row deleted puts it beside the table | none | verified |
 | `PROSE-UI-182` | `POST` | An edit sent before the view took a concurrent change MUST land where it was typed, and the view and the document MUST end on one text. | this spec section 3 | `ambre_prose::ui::input_tests::typing_in_flight_and_a_remote_deletion_land_on_one_text`; `::a_remote_insertion_before_the_draft_shifts_it`; `ambre_prose::logic::document::rebase::tests::both_orders_land_on_one_text` | none | verified |
 | `PROSE-UI-183` | `FRAME` | Input that follows a split or a deletion across blocks MUST wait until the document has taken it, and MUST then land in the text it left. | this spec section 3 | `ambre_prose::ui::input_tests::typing_right_after_enter_lands_in_the_new_paragraph`; `ambre_belt::prose::tests::enter_splits_a_paragraph_and_backspace_joins_it_back` -- browser tier: `Enter` and three keys sent in one action, then the Markdown export reads the keys at the start of the new paragraph | none | verified |
+| `PROSE-UI-502` | `FRAME` | Input that follows a command which adds or removes a block, an undo or a redo MUST wait for its answer, whichever control sent it. | this spec section 3; `PROSE-UI-183` | `ambre_prose::ui::input_tests::a_letter_typed_right_after_an_undo_lands_where_it_puts_the_caret`; `::a_letter_typed_right_after_a_table_is_deleted_is_kept`; `::a_letter_typed_right_after_a_cell_is_emptied_is_kept`; `::a_control_pressed_during_a_wait_keeps_its_turn`; `::a_command_that_moves_no_block_leaves_during_a_wait`; `ambre_prose::ui::input_tests::refresh::every_command_that_changes_the_blocks_holds_the_inputs_after_it`; `ambre_app::host::prose::view::tests::a_letter_after_a_command_of_a_control_waits_for_it` -- wasm tier: each command, then a letter before the next frame | none | verified |
 | `PROSE-UI-198` | `FAIL` | Input held past its bound MAY lose a key or a pointer input, and MUST NOT lose text: a run typed or committed MUST join the text held before it. | this spec section 3 | `ambre_prose::ui::input_tests::held_text_is_never_dropped` | none | verified |
 | `PROSE-UI-184` | `FAIL` | An edit the document refuses or turns into something else MUST leave the view on the text the document holds, with no draft left for it. | this spec section 3 | `ambre_prose::ui::input_tests::a_refused_insertion_leaves_the_view_on_the_documents_text`; `ambre_prose::logic::catchup::tests::a_drawing_the_document_did_not_follow_is_taken_back` | none | verified |
 | `PROSE-UI-185` | `POST` | A command that carries a range the view does not draw, a mark applied from the toolbar among them, MUST be moved through the changes the view had not seen when it sent it. | this spec section 3 | `ambre_prose::ui::input_tests::a_mark_sent_before_a_remote_insertion_lands_on_its_text` | none | verified |
@@ -100,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** none: the draft is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. Every mutation leaves as a command (`PROSE-UI-002`,
   `features/ambre-spec-prose-engine.md section 1`).
-* **Verification.** 47 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
+* **Verification.** 48 `verified`. `PROSE-101` reads two tests, because the paragraph the caret
   started in is the one a deletion does not remove.
 
 ---
@@ -203,6 +204,12 @@ transformed. The view then holds its input until the Logic thread answers a sync
 in order (`PROSE-UI-183`). A preview held replaces the one before it, and text joins the text
 before it. A long wait may lose a key, never text (`PROSE-UI-198`). When the document does not do
 what the view drew, the Logic thread takes the drawing back and reports what it did.
+
+A command that adds or removes a block holds the input the same way. So do an undo and a redo,
+which place the caret (`PROSE-UI-502`). A control, a menu row and the palette leave their command in
+the input path, so each keeps its turn. A command that moves no block holds nothing. A picture from
+a file and an import hold nothing either: they land once their bytes are stored, long after the
+gesture.
 
 **A deletion reads a layout that may lag.** The view reads the cluster beside the caret on the run
 in force, which misses the deletions still in flight. The Logic thread widens every range it
