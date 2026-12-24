@@ -72,6 +72,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-523` | `POST` | A picture stored for a paste over a selection MUST replace that text where it stands by then, as one undo item. | this spec section 3; `CHROME-184` | `ambre_prose::logic::clipboard::picture::tests::a_stored_picture_replaces_the_selected_text_where_it_moved` | none | verified |
 | `PROSE-UI-524` | `FAIL` | A pasted picture that is not stored, or whose place a peer removed, MUST write nothing, and the refusal MUST be named. | this spec section 3; `PROSE-FEAT-318` | `ambre_prose::logic::clipboard::picture::tests::a_picture_not_stored_writes_nothing_and_is_named` | none | verified |
 | `PROSE-UI-525` | `FAIL` | The file of a pasted picture MUST be held to the checks of a file the author chose, before any byte leaves. | this spec section 3; `PROSE-FEAT-314`; `PROSE-FEAT-326` | `ambre_prose::logic::clipboard::picture::tests::a_crafted_file_leaves_stripped_or_not_at_all` | none | verified |
+| `PROSE-UI-526` | `FAIL` | A copy MUST leave out the file of a picture past the copied file bound, and another document MUST refuse the paste by name. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::clipboard::picture::tests::a_file_past_the_bound_stays_out_of_the_copy` -- its own document pastes it still | none | verified |
 | `PROSE-UI-513` | `FAIL` | A picture whose copy holds no file MUST be refused by name in another document, and the text the paste would replace MUST stay. | this spec section 3; `ambre-spec-zero-knowledge.md` | `ambre_prose::logic::clipboard::picture::tests::another_document_refuses_a_copied_picture` | none | verified |
 | `PROSE-UI-515` | `FAIL` | A pasted picture with no area, or aimed at a band or a note, MUST be refused, and a side past the display bound MUST be held to it. | this spec section 3 | `ambre_prose::logic::clipboard::picture::tests::a_crafted_picture_lands_within_the_bounds_or_not_at_all` | none | verified |
 | `PROSE-UI-112` | `FRAME` | A paste MUST NOT change a block outside the range it replaces, and MUST NOT reformat the text that surrounds it. | derived | `ambre_prose::logic::clipboard::tests::a_paste_mid_paragraph_leaves_the_neighbours_alone` | none | verified |
@@ -91,7 +92,7 @@ status values are normative in `ambre-spec-template.md`.
   It carries the user's own selection, already plaintext on their machine; nothing is encrypted,
   nothing is sent, and the host performs the write (`PROSE-UI-041`). The browser's own handling is
   outside Ambre's control, and gates the mirror (`ambre-spec-clipboard.md`).
-* **Verification.** 45 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
+* **Verification.** 46 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
   document, a round trip included; the view rows drive the input queue with a recording sender.
   `PROSE-UI-041`, `PROSE-UI-105` and `PROSE-UI-106` are held by where the types live.
 
@@ -227,6 +228,13 @@ Another document stores the file as it stores one the author chose. It writes th
 address comes back (`PROSE-UI-521`). Its place and the text it replaces are held as
 cursors, which follow the edits made until then (`PROSE-UI-523`). A copy with no file is refused
 there (`PROSE-UI-513`).
+
+A copy leaves out a file past 16 MiB (`PROSE-UI-526`). Another document then answers that the picture
+is too large, and to insert it from its file.
+
+**What the clipboard shows.** The file is in clear there, as copied text is, and another program of
+the device may read it. The relay learns nothing of a copy, so each `ZK` rule holds. The paste seals
+the file again under the key of the target document (`ambre-spec-zero-knowledge.md`).
 
 A picture sits at the root alone, so the paste splits no text and lands beside the block of the
 caret (`PROSE-UI-514`). One undo takes it back.

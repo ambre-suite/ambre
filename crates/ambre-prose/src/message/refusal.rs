@@ -255,6 +255,10 @@ pub enum ProseRefusal {
     /// (`PROSE-UI-513`).
     #[error("the copied picture is not loaded: copy it again in its document")]
     PictureOfAnotherDocument,
+    /// A picture of another document whose file is past what a copy carries
+    /// (`PROSE-UI-526`).
+    #[error("the copied picture is too large to paste here: insert it from its file")]
+    CopiedPictureTooLarge,
     /// A picture stored after a peer removed the text it was pasted in.
     #[error("the paragraph it was pasted in is gone")]
     PasteTargetGone,
@@ -312,6 +316,7 @@ impl fmt::Debug for ProseRefusal {
             Self::PictureUnreadable => f.write_str("PictureUnreadable"),
             Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::PictureOfAnotherDocument => f.write_str("PictureOfAnotherDocument"),
+            Self::CopiedPictureTooLarge => f.write_str("CopiedPictureTooLarge"),
             Self::PasteTargetGone => f.write_str("PasteTargetGone"),
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::Style(refusal) => tuple!("Style", refusal),

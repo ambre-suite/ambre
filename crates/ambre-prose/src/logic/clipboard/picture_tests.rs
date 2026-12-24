@@ -144,7 +144,7 @@ fn a_picture_lands_at_the_root_beside_the_caret() {
         caption: Validated::default(),
         size: size(10.0, 10.0),
         align: ImageAlign::Block,
-        file: Payload::default(),
+        file: CopiedFile::Missing,
     };
     let outcome = state.paste_picture((inside, Pos::<DocChar>::ZERO), None, payload);
     assert_eq!(refusal(&outcome), None);
@@ -190,7 +190,7 @@ fn a_crafted_picture_lands_within_the_bounds_or_not_at_all() {
             caption: Validated::default(),
             size,
             align: ImageAlign::Center,
-            file: Payload::default(),
+            file: CopiedFile::Missing,
         };
         Payload::<ClipboardBytes>::new(postcard::to_allocvec(&payload).expect("a payload"))
     };
@@ -360,4 +360,30 @@ fn a_crafted_file_leaves_stripped_or_not_at_all() {
     let outcome = paste(&mut state, (header, 0), None, &whole_copy(png(3, 3)));
     assert_eq!(refusal(&outcome), Some(ProseRefusal::NestingRefused));
     assert!(state.take_media_requests().is_empty());
+}
+
+/// `PROSE-UI-526`: a copy leaves out a file past the bound. The other document
+/// says so and writes nothing, and its own document pastes it still.
+#[test]
+fn a_file_past_the_bound_stays_out_of_the_copy() {
+    let bound = usize::try_from(COPIED_FILE_MAX.get()).expect("it fits");
+    let (mut state, text, picture) = document(1, Id::mint());
+    copy(&mut state, picture);
+    let waiting = state.take_copied_picture().expect("a copy owes its file");
+    let ProseEvent::Clipboard { payload, .. } = waiting.landed(Payload::new(vec![0; bound + 1]))
+    else {
+        panic!("a copy answers with the clipboard");
+    };
+    assert!(payload.as_bytes().len() < 1000, "the file is left out");
+    assert!(whole_copy(vec![0; bound]).as_bytes().len() > bound);
+    let (mut other, place, _) = document(2, Id::mint());
+    let outcome = paste(&mut other, (place, 0), Some((place, 5)), &payload);
+    assert_eq!(refusal(&outcome), Some(ProseRefusal::CopiedPictureTooLarge));
+    assert!(other.take_media_requests().is_empty());
+    assert_eq!(other.text_of(&place).as_deref(), Some("above"));
+    assert!(
+        paste(&mut state, (text, 5), None, &payload)
+            .update
+            .is_some()
+    );
 }

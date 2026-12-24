@@ -27,6 +27,22 @@ use serde::{Deserialize, Serialize};
 const MAGIC: ambre_core::FixedBytes<ambre_core::FormatMagic> =
     ambre_core::FixedBytes::from_array(*b"APP1");
 
+/// The most bytes of a stored file a copy carries
+/// (`ambre-spec-budgets.md section 6`). The page encodes the copy in base64 on
+/// its own thread, and another tab reads no private bytes past twice this.
+const COPIED_FILE_MAX: ambre_core::index::Len<ambre_core::Byte> =
+    ambre_core::index::Len::<ambre_core::Byte>::new(16 * 1024 * 1024);
+
+/// The stored file of a copied picture.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub(super) enum CopiedFile {
+    /// It is not fetched, or its fetch failed.
+    Missing,
+    /// It passes [`COPIED_FILE_MAX`], so the copy leaves it out.
+    TooLarge,
+    Whole(Payload<MediaBytes>),
+}
+
 /// What the copy of a picture carries in this application's own bytes.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct PicturePayload {
@@ -38,8 +54,7 @@ pub(super) struct PicturePayload {
     caption: Validated<Caption>,
     size: DisplaySize,
     align: ImageAlign,
-    /// The stored file, empty until it is fetched.
-    file: Payload<MediaBytes>,
+    file: CopiedFile,
 }
 
 /// A copy answered with no file yet. It lives outside the document, which may
@@ -59,7 +74,12 @@ impl PictureCopy {
     /// The answer of the copy, its file with it.
     #[must_use]
     pub fn landed(mut self, file: Payload<MediaBytes>) -> ProseEvent {
-        self.payload.file = file;
+        let size = ambre_core::index::Len::<ambre_core::Byte>::of(file.as_bytes().len());
+        self.payload.file = if size > COPIED_FILE_MAX {
+            CopiedFile::TooLarge
+        } else {
+            CopiedFile::Whole(file)
+        };
         self.payload.answer(self.ticket)
     }
 }
@@ -137,7 +157,7 @@ impl ProseState {
             caption: record.caption,
             size: record.size,
             align: record.align,
-            file: Payload::default(),
+            file: CopiedFile::Missing,
         };
         let answer = payload.answer(ticket);
         self.copied = Some(PictureCopy { ticket, payload });
@@ -161,9 +181,15 @@ impl ProseState {
         if payload.document == self.document {
             return self.land_picture(at, over, &payload);
         }
-        if payload.file.is_empty() {
-            return ProseOutcome::refused(ProseRefusal::PictureOfAnotherDocument);
-        }
+        let file = match &payload.file {
+            CopiedFile::Whole(file) => file,
+            CopiedFile::Missing => {
+                return ProseOutcome::refused(ProseRefusal::PictureOfAnotherDocument);
+            }
+            CopiedFile::TooLarge => {
+                return ProseOutcome::refused(ProseRefusal::CopiedPictureTooLarge);
+            }
+        };
         let tree = document::blocks(&self.doc);
         if document::is_aside(&tree, &at.0) {
             return Self::err_nesting();
@@ -183,7 +209,7 @@ impl ProseState {
         };
         // A page may write these bytes: they are held to what a file the
         // author chose is held to (`PROSE-FEAT-314`, `PROSE-FEAT-326`).
-        let Ok(file) = picture::stripped(&payload.file) else {
+        let Ok(file) = picture::stripped(file) else {
             return ProseOutcome::refused(ProseRefusal::PictureUnreadable);
         };
         let Ok(shown) = picture::decode(file.clone()) else {
@@ -217,6 +243,9 @@ impl ProseState {
             mut payload,
             shown,
         } = self.pasting.remove(&id)?;
+        // No command carries this write, so a running conversion lands here
+        // (`PROSE-IO-100`).
+        let landed = self.land_conversion();
         let mut outcome = match answer {
             Some(RestEvent::MediaUploaded { content_hash, .. }) => {
                 payload.address = content_hash.clone();
@@ -234,7 +263,8 @@ impl ProseState {
             outcome.display.push(self.picture_state(&payload.address));
             self.report_history(&mut outcome);
         }
-        Some(outcome.named(ProseCommand::PASTE_NAME))
+        let outcome = outcome.named(ProseCommand::PASTE_NAME);
+        Some(self.carry_landed(landed, outcome))
     }
 
     /// Write the picture, after the text up to `over` went, as one undo item.
