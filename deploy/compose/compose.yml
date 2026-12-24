@@ -286,7 +286,8 @@ services:
     restart: unless-stopped
     network_mode: host
     volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      # The stack under test names a copy that listens on the loopback alone.
+      - ${AMBRE_FRONT_CONF:-./nginx.conf}:/etc/nginx/nginx.conf:ro
     depends_on:
       - web
       - coturn
