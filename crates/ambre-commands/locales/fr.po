@@ -4757,10 +4757,6 @@ msgid "picture not available"
 msgstr "image indisponible"
 
 #: crates/ambre-prose/src/message/interop.rs
-msgid "picture with text wrapped beside it"
-msgstr "image avec du texte habillé à côté"
-
-#: crates/ambre-prose/src/message/interop.rs
 msgid "pictures"
 msgstr "images"
 

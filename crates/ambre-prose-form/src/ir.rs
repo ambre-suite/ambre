@@ -50,8 +50,8 @@ ambre_core::define_flag! {
 }
 
 /// Where a picture sits across its line, as the form carries it. The four
-/// alignments of the document, so a round trip keeps the two the layout
-/// does not honour (`PROSE-FEAT-209`).
+/// alignments of the document, so a round trip keeps the one it was given
+/// (`PROSE-FEAT-209`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum IrImageAlign {
     #[default]

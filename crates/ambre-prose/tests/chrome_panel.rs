@@ -357,6 +357,7 @@ async fn the_format_bar_announces_the_registry_labels() {
         active: None,
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
+        picture: None,
     });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -597,6 +598,7 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
         active: None,
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
+        picture: None,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -659,6 +661,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         active: None,
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
+        picture: None,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -1189,6 +1192,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         active: None,
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
+        picture: None,
     });
     let panel = mount_prose_panel(signals);
     let bar = mount_in_container(
@@ -1271,6 +1275,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         active: None,
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
+        picture: None,
     });
     leptos::task::tick().await;
     assert!(!in_panel(), "a selection");
@@ -1409,6 +1414,7 @@ fn selection_with(signals: ProseSignals, values: ambre_prose::message::Selection
             ..ambre_prose::message::ActiveMarks::default()
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
+        picture: None,
     });
 }
 
@@ -1644,6 +1650,68 @@ async fn a_list_button_takes_its_list_off_a_paragraph_that_is_one() {
         Some(TextValue::Kind(ParagraphKind::Body)),
         "a bulleted paragraph goes back to a body paragraph"
     );
+    root.remove();
+}
+
+/// `PROSE-UI-494`, `PROSE-UI-495`, `PROSE-UI-498`: with a picture selected the alignment
+/// control shows where the picture stands and offers no Justify. A pick
+/// writes on that picture, and no paragraph. It follows an alignment that
+/// changed elsewhere, and goes back to the paragraph with the selection.
+#[wasm_bindgen_test]
+async fn the_alignment_control_reads_and_writes_the_selected_picture() {
+    use ambre_chrome::commands::Reading;
+    use ambre_prose::message::{Align, ImageAlign, SelectionValues};
+    use ambre_prose::ui::panel::TextValue;
+    use ambre_prose::ui::picture_handles::SelectedPicture;
+    let signals = ProseSignals::new();
+    selection_with(
+        signals,
+        SelectionValues {
+            align: Reading::Uniform(Align::Justify),
+            ..SelectionValues::default()
+        },
+    );
+    let root = mount_prose_panel(signals);
+    let checked =
+        |label: &str| radio(&root, label).get_attribute("aria-checked").as_deref() == Some("true");
+    let picture = |align| SelectedPicture {
+        block: ambre_prose::message::BlockId::new(
+            ambre_core::PeerId::new(1),
+            ambre_core::OpCounter::new(4),
+        ),
+        align,
+    };
+    for (align, shown) in [
+        (ImageAlign::Block, "Align left"),
+        (ImageAlign::Left, "Align left"),
+        (ImageAlign::Center, "Centre"),
+        (ImageAlign::Right, "Align right"),
+    ] {
+        signals
+            .toolbar
+            .update(|bar| bar.picture = Some(picture(Some(align))));
+        leptos::task::tick().await;
+        for label in ["Align left", "Centre", "Align right"] {
+            assert_eq!(checked(label), label == shown, "{label} on {align:?}");
+        }
+        assert!(
+            root.query_selector("[role=\"radio\"][aria-label=\"Justify\"]")
+                .unwrap()
+                .is_none(),
+            "a box has no justified place"
+        );
+    }
+    radio(&root, "Centre").click();
+    assert_eq!(
+        signals.text_write.get_untracked().map(|w| w.value),
+        Some(TextValue::Picture(
+            picture(Some(ImageAlign::Right)),
+            Align::Center
+        ))
+    );
+    signals.toolbar.update(|bar| bar.picture = None);
+    leptos::task::tick().await;
+    assert!(checked("Justify"), "the paragraph is shown again");
     root.remove();
 }
 

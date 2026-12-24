@@ -619,6 +619,59 @@ fn a_printed_page_draws_a_fetched_picture() {
     assert!(images >= 1, "the file holds the picture");
 }
 
+/// `PROSE-IO-188`: a PDF draws each picture where the page draws it, for
+/// each alignment.
+#[test]
+fn a_printed_picture_stands_where_its_alignment_puts_it() {
+    use crate::message::ImageAlign;
+    use ambre_draw::list::DrawOp;
+    for align in [
+        ImageAlign::Block,
+        ImageAlign::Left,
+        ImageAlign::Center,
+        ImageAlign::Right,
+    ] {
+        let mut state = with_picture(&address());
+        let picture = *state
+            .root_blocks()
+            .iter()
+            .find(|id| state.block_type_of(id) == Some(crate::message::BlockType::Image))
+            .expect("a picture");
+        state.handle_command(ProseCommand::SetImageAlign {
+            block_id: picture,
+            align,
+        });
+        state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+        let shaped = state.shaped_layout();
+        let page = &shaped.layout;
+        let room = page.content_width.get() - 200.0;
+        let x = page.margin_left.get()
+            + match align {
+                ImageAlign::Block | ImageAlign::Left => 0.0,
+                ImageAlign::Center => room / 2.0,
+                ImageAlign::Right => room,
+            };
+        let bytes = crate::logic::tests::png(40, 20);
+        let fetched = [(address(), ambre_core::Payload::new(bytes))]
+            .into_iter()
+            .collect();
+        let (document, _) = printed(&mut state, fetched);
+        let ops: Vec<&DrawOp> = document.pages.iter().flatten().collect();
+        let at = ops
+            .iter()
+            .position(|op| matches!(op, DrawOp::EncodedImage { .. }))
+            .expect("the picture is drawn");
+        let Some(DrawOp::PushTransform(place)) = ops.get(at - 1) else {
+            panic!("a transform before the picture");
+        };
+        let left = place.translation().x;
+        assert!(
+            (left - f64::from(x)).abs() < 0.5,
+            "{align:?}: {left}, not {x}"
+        );
+    }
+}
+
 /// `PROSE-FEAT-328`, `PROSE-IO-107`: a JPEG stored on its side is drawn
 /// turned, through the transform its orientation states.
 #[test]

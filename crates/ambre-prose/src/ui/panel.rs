@@ -353,6 +353,12 @@ pub enum TextValue {
     Link(Option<ambre_core::LinkUrl>),
     /// The paragraph properties the style names, and no other.
     Paragraph(crate::message::ParagraphStyle),
+    /// The alignment of the picture selected at the pick. It needs no
+    /// selection of text (`PROSE-UI-494`).
+    Picture(
+        crate::ui::picture_handles::SelectedPicture,
+        crate::message::Align,
+    ),
     /// What every paragraph of the selection becomes.
     Kind(crate::message::ParagraphKind),
     /// A list item of one style, drawing one marker, for every paragraph of

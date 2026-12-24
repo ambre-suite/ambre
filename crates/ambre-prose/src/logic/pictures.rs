@@ -320,8 +320,8 @@ impl ProseState {
         )
     }
 
-    /// Store the alignment named, whether or not the layout honours it
-    /// (`PROSE-FEAT-217`, `PROSE-FEAT-218`).
+    /// Store the alignment named, and nothing else (`PROSE-FEAT-217`,
+    /// `PROSE-FEAT-218`).
     pub(super) fn set_image_align(&mut self, id: &TreeID, align: ImageAlign) -> ProseOutcome {
         if self.image_record(id).is_none() {
             return ProseOutcome::refused(ProseRefusal::NotAPicture(block_id(*id)));

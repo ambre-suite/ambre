@@ -346,11 +346,8 @@ impl Writer<'_> {
     fn image(&mut self, image: &IrImage) {
         match image.align {
             IrImageAlign::Center => self.out.push_str("<figure style=\"text-align:center\">"),
-            IrImageAlign::Left | IrImageAlign::Right => {
-                self.report.approximated(UnsupportedFeature::PictureWrap);
-                self.out.push_str("<figure>");
-            }
-            IrImageAlign::Block => self.out.push_str("<figure>"),
+            IrImageAlign::Right => self.out.push_str("<figure style=\"text-align:right\">"),
+            IrImageAlign::Block | IrImageAlign::Left => self.out.push_str("<figure>"),
         }
         match &image.bytes {
             Some(bytes) => {

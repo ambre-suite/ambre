@@ -32,6 +32,9 @@ pub struct ToolbarState {
     /// Whether text is selected, whether or not the bar can be placed or an
     /// Escape dismissed it: the context panel then shows the text.
     pub held: crate::ui::panel::TextSelected,
+    /// The picture the alignment controls act on, while one is selected
+    /// (`PROSE-UI-494`).
+    pub picture: Option<crate::ui::picture_handles::SelectedPicture>,
 }
 
 impl ToolbarState {
@@ -104,6 +107,7 @@ impl ProseUiState {
                 values,
                 active,
                 held: crate::ui::panel::TextSelected::Empty,
+                picture: self.selected_picture(),
             };
         };
         let active = self
@@ -121,6 +125,7 @@ impl ProseUiState {
             values: self.panel_of(active.as_ref()),
             active,
             held: crate::ui::panel::TextSelected::Held,
+            picture: self.selected_picture(),
         }
     }
 
@@ -305,6 +310,11 @@ impl ProseUiState {
             return Some(item.resolve(self.cursor.as_ref()?.block_id));
         }
         if let Some(align) = crate::ui::commands::paragraph_align(id) {
+            // The selected picture takes the alignment, and the paragraph of
+            // the caret beside it stays (`PROSE-UI-494`).
+            if let Some(picture) = self.selected_picture() {
+                return picture.align_as(align);
+            }
             // An alignment needs no range: the caret aligns its own
             // paragraph, as in Google Docs (`CHROME-455`).
             let (anchor, focus) = self.selection().or_else(|| {
@@ -453,6 +463,7 @@ impl ProseUiState {
             TextValue::DeleteStyle(style) => return Some(ProseCommand::DeleteStyle { style }),
             TextValue::RestoreStyle(style) => return Some(ProseCommand::RestoreStyle { style }),
             TextValue::StopReadingStyle => return Some(ProseCommand::StopReadingStyle),
+            TextValue::Picture(picture, align) => return picture.align_as(align),
             TextValue::ReadStyle(style) => return Some(ProseCommand::ReadStyle { style }),
             TextValue::InStyle(style, value) => {
                 let edit = crate::ui::style_list::style_edit_of(*value)?;
@@ -544,6 +555,7 @@ impl ProseUiState {
             | TextValue::DeleteStyle(..)
             | TextValue::RestoreStyle(..)
             | TextValue::StopReadingStyle
+            | TextValue::Picture(..)
             | TextValue::InStyle(..)
             | TextValue::ReadStyle(..) => None,
         }

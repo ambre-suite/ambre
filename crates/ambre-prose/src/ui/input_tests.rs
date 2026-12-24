@@ -4694,3 +4694,239 @@ fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
 /// Every write of the document against a page opened afresh.
 #[path = "refresh_tests.rs"]
 mod refresh;
+
+// -- The alignment of a picture -----------------------------------------------
+
+use crate::message::ImageAlign;
+
+/// Store `align` on the picture as a peer or an import does, and lay out.
+fn aligned(rig: &mut Rig, block_id: BlockId, align: ImageAlign) -> PictureBox {
+    rig.logic
+        .handle_command(ProseCommand::SetImageAlign { block_id, align });
+    rig.lay();
+    rig.ui.picture_box(block_id).expect("the picture is drawn")
+}
+
+/// The left and the right edge of the text, on the column of pages.
+fn text_edges(rig: &Rig) -> (Px<Doc>, Px<Doc>) {
+    let layout = &rig.ui.shaped.layout;
+    (
+        layout.margin_left,
+        layout.margin_left + layout.content_width,
+    )
+}
+
+/// `PROSE-UI-492`, `PROSE-UI-241`: the box stands at the left edge, in the
+/// middle or at the right edge of the text. A press selects it where it
+/// stands and nowhere else, and the outline and the handles sit on it, at a
+/// zoom too.
+#[test]
+fn a_picture_is_drawn_and_pressed_where_its_alignment_puts_it() {
+    for align in [
+        ImageAlign::Block,
+        ImageAlign::Left,
+        ImageAlign::Center,
+        ImageAlign::Right,
+    ] {
+        for zoom in [1.0, 1.5] {
+            let (mut rig, picture, was) = picture_rig();
+            let _ = rig.ui.zoom_to(ambre_core::Scale::positive(zoom));
+            let frame = aligned(&mut rig, picture, align);
+            let (left, right) = text_edges(&rig);
+            let x = match align {
+                ImageAlign::Block | ImageAlign::Left => left,
+                ImageAlign::Center => left + (right - left - was.size.width) / 2.0,
+                ImageAlign::Right => right - was.size.width,
+            };
+            assert_eq!(frame.origin.x, x, "{align:?}");
+            assert_eq!(frame.origin.y, was.origin.y, "{align:?} moves across alone");
+            assert_eq!(frame.size, was.size, "{align:?}");
+
+            let outside = if align == ImageAlign::Right {
+                left
+            } else {
+                right
+            };
+            let y = frame.origin.y + frame.size.height / 2.0;
+            let beside = on_canvas(&rig, (outside + (left + right) / 2.0) / 2.0, y);
+            rig.press(beside, false, Instant::<PageLoad>::new(5_000.0));
+            rig.input(ProseInput::Release);
+            assert_eq!(rig.ui.picture_selected, None, "{align:?} beside the box");
+            select_picture(&mut rig, frame, 10_000.0);
+            assert_eq!(rig.ui.picture_selected, Some(picture), "{align:?}");
+            let (_, outlines) = handles_drawn(&mut rig);
+            assert!(
+                outlines.iter().any(|rect| same_rect(*rect, frame)),
+                "{align:?}: {outlines:?}"
+            );
+        }
+    }
+}
+
+/// `PROSE-UI-494`, `PROSE-UI-495`: with a picture selected, each alignment
+/// command aligns that picture and no paragraph, and the controls show its
+/// alignment. The place it stands at already sends nothing, and neither does
+/// Justify. One undo takes one alignment back. Without a selected picture, a
+/// command aligns the paragraph.
+#[test]
+fn an_alignment_command_acts_on_the_selected_picture() {
+    use crate::message::Align;
+    use crate::ui::commands::{ALIGN_CENTRE, ALIGN_LEFT, ALIGN_RIGHT, JUSTIFY};
+    let (mut rig, picture, frame) = picture_rig();
+    let text = rig.blocks()[0];
+    select_picture(&mut rig, frame, 10_000.0);
+    let shown = |rig: &Rig| {
+        let picture = rig.ui.toolbar().picture.expect("a selected picture");
+        picture.align.map(ImageAlign::of_text)
+    };
+    assert_eq!(shown(&rig), Some(Align::Left));
+    for idle in [ALIGN_LEFT, JUSTIFY] {
+        assert_eq!(rig.format(idle), None, "{idle:?} changes nothing");
+    }
+    for (id, align, reads) in [
+        (ALIGN_RIGHT, ImageAlign::Right, Align::Right),
+        (ALIGN_CENTRE, ImageAlign::Center, Align::Center),
+        (ALIGN_LEFT, ImageAlign::Block, Align::Left),
+        (ALIGN_RIGHT, ImageAlign::Right, Align::Right),
+    ] {
+        assert_eq!(
+            rig.format(id),
+            Some(ProseCommand::SetImageAlign {
+                block_id: picture,
+                align,
+            })
+        );
+        rig.lay();
+        assert_eq!(shown(&rig), Some(reads), "{id:?}");
+        assert_eq!(rig.ui.picture_selected, Some(picture), "it stays selected");
+        assert_eq!(rig.logic.paragraph_style_of(&text).align, None);
+    }
+    rig.logic.handle_command(ProseCommand::Undo);
+    rig.lay();
+    assert_eq!(shown(&rig), Some(Align::Left), "one undo, one alignment");
+    rig.logic.handle_command(ProseCommand::Redo);
+    rig.lay();
+    assert_eq!(shown(&rig), Some(Align::Right), "and one redo");
+
+    rig.key(ProseKey::Left, false, false);
+    assert_eq!(rig.ui.toolbar().picture, None);
+    assert!(matches!(
+        rig.format(ALIGN_CENTRE),
+        Some(ProseCommand::SetSelectionParagraph { .. })
+    ));
+}
+
+/// `PROSE-UI-494`: a pick of the panel aligns the picture
+/// selected at the pick, even when the outbox holds it and the selection
+/// moves.
+#[test]
+fn a_panel_pick_aligns_the_picture_it_was_made_on() {
+    use crate::message::Align;
+    use crate::ui::panel::{TextValue, TextWrite};
+    let (mut rig, picture, frame) = picture_rig();
+    select_picture(&mut rig, frame, 10_000.0);
+    let selected = rig.ui.toolbar().picture.expect("a selected picture");
+    let write = TextWrite {
+        value: TextValue::Picture(selected, Align::Right),
+        selection: rig.ui.picked_selection(),
+    };
+    rig.key(ProseKey::Left, false, false);
+    assert_eq!(rig.ui.picture_selected, None);
+    assert_eq!(
+        rig.ui.text_write(write),
+        Some(ProseCommand::SetImageAlign {
+            block_id: picture,
+            align: ImageAlign::Right,
+        })
+    );
+}
+
+/// `PROSE-UI-492`, `PROSE-UI-495`: an alignment set by a peer, its undo and
+/// its redo each move the box at once, with nothing in focus.
+#[test]
+fn a_peer_alignment_moves_the_picture_with_nothing_in_focus() {
+    let (mut near, picture, was) = picture_rig();
+    near.ui.cursor = None;
+    let mut far = ProseState::with_peer(ambre_core::PeerId::new(2)).expect("a document");
+    far.import_snapshot(&near.logic.export_snapshot())
+        .expect("the document opens");
+    let mut step = |command: ProseCommand| {
+        let before = far.crdt().oplog_vv();
+        far.handle_command(command);
+        let delta = far
+            .crdt()
+            .export(loro::ExportMode::updates(&before))
+            .expect("the delta is exported");
+        for event in near.logic.apply_remote(&ambre_core::Payload::new(delta)) {
+            near.ui.apply_event(&event);
+        }
+        near.lay();
+        assert_eq!(near.ui.cursor, None);
+        near.ui.picture_box(picture).expect("drawn").origin.x
+    };
+    let moved = step(ProseCommand::SetImageAlign {
+        block_id: picture,
+        align: ImageAlign::Right,
+    });
+    assert!(moved > was.origin.x);
+    assert_eq!(step(ProseCommand::Undo), was.origin.x);
+    assert_eq!(step(ProseCommand::Redo), moved);
+}
+
+/// `PROSE-UI-497`: the box a drag draws is the box the release leaves, across
+/// the page, for a centred picture and for one at the right.
+#[test]
+fn the_box_a_drag_draws_is_the_box_the_release_leaves() {
+    for (align, by) in [(ImageAlign::Center, 40.0), (ImageAlign::Right, -40.0)] {
+        let (mut rig, picture, _) = picture_rig();
+        let frame = aligned(&mut rig, picture, align);
+        select_picture(&mut rig, frame, 10_000.0);
+        let edge = if align == ImageAlign::Right {
+            frame.origin.x
+        } else {
+            frame.origin.x + frame.size.width
+        };
+        let (x, y) = on_canvas(&rig, edge, frame.origin.y + frame.size.height / 2.0);
+        assert!(rig.press((x, y), false, Instant::<PageLoad>::new(20_000.0)));
+        assert!(drag(&mut rig, (x + by, y)));
+        let (_, drawn) = handles_drawn(&mut rig);
+        assert!(rig.input(ProseInput::Release));
+        rig.deliver();
+        rig.lay();
+        let left = rig.ui.picture_box(picture).expect("the picture is drawn");
+        assert_ne!(left.size, frame.size);
+        assert!(
+            drawn.iter().any(|rect| same_rect(*rect, left)),
+            "{align:?}: drawn {drawn:?}, left {left:?}"
+        );
+    }
+}
+
+/// `PROSE-UI-496`: a press on the left half of a picture sets the caret at
+/// the end of the text before it. A press on its right half sets it at the
+/// start of the text after it, wherever the box stands.
+#[test]
+fn a_press_on_a_picture_sets_the_caret_on_the_side_pressed() {
+    for align in [ImageAlign::Block, ImageAlign::Center, ImageAlign::Right] {
+        let (mut rig, picture, _) = picture_rig();
+        append(&mut rig.logic, BlockInit::Paragraph, "after the picture");
+        let frame = aligned(&mut rig, picture, align);
+        let (before, after) = (rig.blocks()[0], rig.blocks()[2]);
+        let y = frame.origin.y + frame.size.height / 2.0;
+        for (share, block, offset) in [(0.25, before, 18), (0.75, after, 0)] {
+            let at = on_canvas(&rig, frame.origin.x + frame.size.width * share, y);
+            rig.press(
+                at,
+                false,
+                Instant::<PageLoad>::new(10_000.0 + f64::from(share) * 10_000.0),
+            );
+            rig.input(ProseInput::Release);
+            let caret = rig.caret();
+            assert_eq!(
+                (caret.block_id, caret.offset),
+                (block, Pos::<DocChar>::new(offset)),
+                "{align:?} at {share}"
+            );
+        }
+    }
+}

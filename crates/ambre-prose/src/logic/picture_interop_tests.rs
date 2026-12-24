@@ -531,6 +531,115 @@ fn a_picture_comes_back_from_a_word_and_an_opendocument_export() {
     }
 }
 
+/// Import `bytes` as `format` into a new document, each picture stored.
+fn imported(format: ImportFormat, bytes: Vec<u8>) -> ProseState {
+    let mut state = ProseState::with_peer(ambre_core::PeerId::new(9)).expect("a document");
+    start_import(&mut state, format, bytes);
+    drain(&mut state);
+    for (id, _) in uploads(&mut state) {
+        state.handle_media_event(
+            id,
+            RestEvent::MediaUploaded {
+                document_id: document_id(),
+                content_hash: hash_of('b'),
+            },
+        );
+    }
+    drain(&mut state);
+    state
+}
+
+/// `PROSE-IO-187`, `PROSE-IO-108`, `PROSE-IO-189`: a picture comes back from a Word and
+/// an OpenDocument export with its alignment. The page draws it there. The caption under it takes the alignment too, and the report names
+/// nothing else lost. An HTML export writes the alignment on the figure.
+#[test]
+fn an_alignment_comes_back_from_each_office_export_and_is_drawn() {
+    use crate::message::{Align, ImageAlign};
+    let odt = ExportFormat::OpenDocument(crate::message::WordExport {
+        review: crate::message::ReviewExport::Omitted,
+        zone: crate::message::TimeZone::UTC,
+    });
+    for (align, back, text, css) in [
+        (ImageAlign::Block, ImageAlign::Block, None, "<figure>"),
+        (ImageAlign::Left, ImageAlign::Block, None, "<figure>"),
+        (
+            ImageAlign::Center,
+            ImageAlign::Center,
+            Some(Align::Center),
+            "<figure style=\"text-align:center\">",
+        ),
+        (
+            ImageAlign::Right,
+            ImageAlign::Right,
+            Some(Align::Right),
+            "<figure style=\"text-align:right\">",
+        ),
+    ] {
+        let document = || {
+            let mut state = with_picture("placed");
+            let block_id = state.root_blocks()[1];
+            state.handle_command(ProseCommand::SetImageAlign { block_id, align });
+            state.handle_command(ProseCommand::SetImageCaption {
+                block_id,
+                caption: Validated::new("under it"),
+            });
+            state
+        };
+        for (format, read) in [
+            (word_export(), ImportFormat::Word),
+            (odt.clone(), ImportFormat::OpenDocument),
+        ] {
+            let (file, report) = export(&mut document(), format, Some(png(4, 2)));
+            let changed: Vec<_> = report
+                .entries()
+                .iter()
+                .filter(|entry| entry.outcome == Outcome::Approximated)
+                .map(|entry| entry.construct)
+                .collect();
+            assert_eq!(
+                changed,
+                [ProseConstruct::Feature(
+                    crate::message::UnsupportedFeature::PictureCaption
+                )],
+                "{align:?} loses its caption alone"
+            );
+            let mut state = imported(read, file.data.into_bytes());
+            let [record] = &pictures_of(&state)[..] else {
+                panic!("one picture comes back");
+            };
+            assert_eq!(record.align, back, "{align:?} in {read:?}");
+            let caption = *state
+                .root_blocks()
+                .iter()
+                .find(|id| state.text_of(id).as_deref() == Some("under it"))
+                .expect("the caption");
+            assert_eq!(state.paragraph_style_of(&caption).align, text, "{read:?}");
+            state.load_faces(&crate::logic::layout::fonts::shipped_faces());
+            let shaped = state.shaped_layout();
+            let shape = shaped.pictures.values().next().expect("laid out");
+            let room = shape.column - shape.width;
+            let x = match back {
+                ImageAlign::Block | ImageAlign::Left => ambre_core::Px::ZERO,
+                ImageAlign::Center => room / 2.0,
+                ImageAlign::Right => room,
+            };
+            assert_eq!(shape.x, x, "{align:?} in {read:?}");
+        }
+        let html = ExportFormat::Html(crate::message::ReviewExport::Omitted);
+        let (file, report) = export(&mut document(), html, Some(png(4, 2)));
+        let html = String::from_utf8(file.data.into_bytes()).expect("the file is UTF-8");
+        assert!(html.contains(css), "{align:?}: {html}");
+        assert!(
+            report
+                .entries()
+                .iter()
+                .all(|entry| entry.outcome != Outcome::Approximated),
+            "{:?}",
+            report.entries()
+        );
+    }
+}
+
 /// `PROSE-IO-008`: a picture whose bytes did not come back is a
 /// placeholder in the file and a line in the report; the export finishes.
 #[test]

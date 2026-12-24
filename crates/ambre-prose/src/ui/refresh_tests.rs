@@ -1353,7 +1353,6 @@ fn unseen(write: Case) -> Option<&'static str> {
         Case::EnableTrackChanges => Some("the mode belongs to the session, so no peer sees it"),
         Case::SetImageAlt => Some("the text goes to a screen reader and to the exports"),
         Case::RepeatHeaderRows => Some("the table fits on one page, so no row repeats"),
-        Case::SetImageAlign => Some("the layout draws one alignment (`PROSE-FEAT-209`)"),
         Case::SetCodeLang => Some("no surface shows the language yet"),
         Case::StampModified => Some("no surface shows the stamp"),
         _ => None,

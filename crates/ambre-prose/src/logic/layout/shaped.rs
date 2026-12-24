@@ -384,6 +384,11 @@ pub struct PictureShape {
     /// The address the view looks its samples up by, or `None` when the
     /// block spells none.
     pub address: Option<ambre_core::Validated<ambre_core::ContentHash>>,
+    /// The alignment the document stores, which the alignment controls show
+    /// while the picture is selected (`PROSE-UI-495`).
+    pub align: crate::message::ImageAlign,
+    /// The width of the text column the alignment places the box in.
+    pub column: Px<Doc>,
     /// The left of the box from the left edge of the page's content, the
     /// block's indent included.
     pub x: Px<Doc>,

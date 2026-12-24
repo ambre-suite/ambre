@@ -1748,6 +1748,15 @@ fn picture_view(
     alt: &str,
     size: (f32, f32),
 ) -> (ProseUiState, ambre_core::Validated<ambre_core::ContentHash>) {
+    let (mut state, address) = picture_state(alt, size);
+    (view_of(&mut state), address)
+}
+
+/// The document of [`picture_view`], before its layout.
+fn picture_state(
+    alt: &str,
+    size: (f32, f32),
+) -> (ProseState, ambre_core::Validated<ambre_core::ContentHash>) {
     let mut state = ProseState::with_peer(ambre_core::PeerId::new(1)).expect("a document is built");
     state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let first = state.root_blocks()[0];
@@ -1760,7 +1769,7 @@ fn picture_view(
         alt: ambre_core::Validated::new(alt),
         size: ambre_core::Size::new(Px::<Doc>::new(size.0), Px::<Doc>::new(size.1)),
     });
-    (view_of(&mut state), address)
+    (state, address)
 }
 
 /// The red cross of the broken mark: the error colour's stroked lines.
@@ -1855,6 +1864,143 @@ fn a_picture_wider_than_the_text_is_drawn_at_its_width() {
         .expect("the placeholder");
     assert!((frame.width() - column).abs() < 0.5);
     assert!((frame.height() - column / 4.0).abs() < 0.5);
+}
+
+/// The rectangle of the placeholder of the one picture `ui` paints.
+fn placeholder(surface: &RecordingSurface) -> ambre_draw::Rect {
+    let fill = palette().text.multiply_alpha(0.06);
+    surface
+        .ops()
+        .iter()
+        .find_map(|op| match op {
+            DrawOp::FillRect { rect, color } if *color == fill => Some(*rect),
+            _ => None,
+        })
+        .expect("the placeholder")
+}
+
+/// The left of each glyph run painted inside `rows`, from top to bottom.
+fn glyphs_in(surface: &RecordingSurface, rows: std::ops::Range<f64>) -> Vec<f64> {
+    surface
+        .ops()
+        .iter()
+        .filter_map(|op| match op {
+            DrawOp::Glyphs { transform, .. } => Some(transform.translation()),
+            _ => None,
+        })
+        .filter(|at| rows.contains(&at.y))
+        .map(|at| at.x)
+        .collect()
+}
+
+/// `PROSE-UI-493`: the placeholder, its alternative text, the
+/// broken mark and the caption stand where the alignment puts the picture. A
+/// picture as wide as the text or wider fills it under every alignment.
+#[test]
+fn a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment() {
+    use crate::message::ImageAlign;
+    for width in [200.0, 4000.0] {
+        for align in [
+            ImageAlign::Block,
+            ImageAlign::Left,
+            ImageAlign::Center,
+            ImageAlign::Right,
+        ] {
+            let (mut state, address) = picture_state("alt", (width, width / 2.0));
+            let picture = state.root_blocks()[1];
+            state.handle_command(ProseCommand::SetImageAlign {
+                block_id: picture,
+                align,
+            });
+            state.handle_command(ProseCommand::SetImageCaption {
+                block_id: picture,
+                caption: ambre_core::Validated::new("caption"),
+            });
+            let mut ui = view_of(&mut state);
+            let layout = &ui.shaped.layout;
+            let left = f64::from(layout.margin_left.get());
+            let column = f64::from(layout.content_width.get());
+            let drawn = f64::from(width).min(column);
+            let x = match align {
+                ImageAlign::Block | ImageAlign::Left => left,
+                ImageAlign::Center => left + (column - drawn) / 2.0,
+                ImageAlign::Right => left + column - drawn,
+            };
+            let surface = paint(&mut ui);
+            let frame = placeholder(&surface);
+            assert!((frame.x0 - x).abs() < 0.5, "{align:?}: {frame:?}, not {x}");
+            assert!((frame.width() - drawn).abs() < 0.5);
+            assert!(
+                glyphs_in(&surface, frame.y0..frame.y1)
+                    .iter()
+                    .all(|at| (frame.x0..frame.x1).contains(at)),
+                "{align:?}: the alternative text sits in the box"
+            );
+            let run = ui.shaped.pictures.values().next().expect("one picture");
+            let caption = run.caption.as_ref().expect("a caption").data();
+            let ink = f64::from(caption.full_width().get());
+            let starts = match align {
+                ImageAlign::Block | ImageAlign::Left => left,
+                ImageAlign::Center => left + (column - ink) / 2.0,
+                ImageAlign::Right => left + column - ink,
+            };
+            let drawn_at = glyphs_in(&surface, frame.y1..frame.y1 + 40.0);
+            let first = drawn_at.first().expect("the caption is drawn");
+            assert!(
+                (first - starts).abs() < 1.5,
+                "{align:?}: {first}, not {starts}"
+            );
+
+            ui.pictures.insert(
+                address,
+                crate::message::PictureShown::Failed(crate::message::MediaFailure::Unavailable),
+            );
+            let error = palette().error;
+            let mark: Vec<f64> = paint(&mut ui)
+                .ops()
+                .iter()
+                .filter_map(|op| match op {
+                    DrawOp::StrokeLine { line, color, .. } if *color == error => {
+                        Some([line.p0.x, line.p1.x])
+                    }
+                    _ => None,
+                })
+                .flatten()
+                .collect();
+            assert_eq!(mark.len(), 4, "two lines cross the box");
+            assert!(mark.iter().all(|at| (frame.x0..=frame.x1).contains(at)));
+        }
+    }
+}
+
+/// `PROSE-UI-492`: a picture the end of a page has no room for goes whole to
+/// the next page. It stands there where its alignment puts it.
+#[test]
+fn a_picture_moved_to_the_next_page_keeps_its_place_across() {
+    let (mut state, _) = picture_state("", (300.0, 700.0));
+    let first = state.root_blocks()[0];
+    let picture = state.root_blocks()[1];
+    state.handle_command(ProseCommand::SetImageAlign {
+        block_id: picture,
+        align: crate::message::ImageAlign::Right,
+    });
+    state.handle_command(ProseCommand::InsertText {
+        block_id: first,
+        pos: Pos::<DocChar>::ZERO,
+        text: "word ".repeat(400),
+    });
+    let mut ui = view_of(&mut state);
+    let index = ui
+        .flow_index(&crate::logic::outcome::tree_id(picture))
+        .expect("the picture is laid out");
+    let block = ui.shaped.block(index).expect("in the window");
+    assert_eq!(block.page_start.get(), 1, "the first page has no room");
+    assert_eq!(block.y_in_page, Px::<Doc>::ZERO);
+    let layout = &ui.shaped.layout;
+    let right = f64::from((layout.margin_left + layout.content_width).get());
+    ui.resize(Px::<View>::new(1200.0), Px::<View>::new(4000.0));
+    let frame = placeholder(&paint(&mut ui));
+    assert!((frame.x1 - right).abs() < 0.5, "{frame:?}, not {right}");
 }
 
 /// `PROSE-FEAT-347`: a dotted leader paints a row of dots in the ink of the

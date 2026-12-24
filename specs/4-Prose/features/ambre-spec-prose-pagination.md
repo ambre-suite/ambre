@@ -246,7 +246,7 @@ effective style, deduct its indents from the content width, and measure against 
 |---|---|
 | paragraph, heading, list item, code block | the shaped lines, plus the leading and trailing margins |
 | image, placed as a block | the image box, plus its caption when it has one |
-| image, floating left or right | as a block image. Text wrapping is not built (section 5) |
+| image, aligned left, centred or right | as a block image: the alignment moves the box across the page alone. Text wrapping is not built (section 5) |
 | table | per row, the tallest cell including its padding and its two horizontal borders |
 | horizontal rule | one pixel, plus the margins |
 | page break | zero: it is a signal, not a sized block |
@@ -471,7 +471,7 @@ everywhere (`features/ambre-spec-prose-page-rendering.md`).
 | The constraint order is written and ranked | stating the constraints as absolutes, and discovering the resolution order by reading the implementation | an unranked list is resolved by whichever branch the code reaches first, and that is not reviewable. Every one of these rules is violable by a document that is geometrically impossible, so what matters is not the list but which rule yields first |
 | Footnote ordinals are global and assigned before placement | numbering per page, as a footnote band suggests | it renumbers a note that merely got pushed down. An ordinal is what the reader joins the mark to the note by, so it must be stable across the pages the note may move between |
 | A table-of-contents pass is deferred, bounded and never inline | iterating to a fixed point | a pathological document turns it into a hang on the keystroke path. The entries carry page numbers, so stabilizing them can change the page count that produced them; three iterations converge in practice and the cap makes the non-convergent document cheap rather than fatal |
-| Floating images are placed as block images | shipping an approximation of the wrap | it puts glyphs under the image. Text wrapping needs line breaking with exclusion zones, which the shaper does not offer; placing them as blocks is visibly wrong and never incorrect |
+| An aligned image takes the height of a block image | shipping an approximation of the wrap | it puts glyphs under the image. Text wrapping needs line breaking with exclusion zones, which the shaper does not offer; placing them as blocks is visibly wrong and never incorrect |
 
 ---
 

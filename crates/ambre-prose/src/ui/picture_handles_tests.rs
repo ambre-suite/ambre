@@ -71,3 +71,56 @@ fn a_side_moves_alone_and_stops_at_the_smallest_side() {
     assert_eq!(crossed.size, moved(8.0, 100.0));
     assert_eq!(PictureHandle::Bottom.lock(), AspectLock::Free);
 }
+
+/// A drag of `handle` by `moved` on a picture 200 wide, aligned `align` in a
+/// column of 600 that starts at 100.
+fn dragged(align: ImageAlign, handle: PictureHandle, moved: Size<Px<Doc>>) -> PictureBox {
+    let (left, width) = (Px::<Doc>::new(100.0), Px::<Doc>::new(600.0));
+    let from = PictureBox {
+        origin: Point::new(
+            left + laid_left(align, frame().size.width, width),
+            frame().origin.y,
+        ),
+        ..frame()
+    };
+    PictureResize {
+        block: BlockId::new(ambre_core::PeerId::new(1), ambre_core::OpCounter::new(0)),
+        handle,
+        from,
+        place: PicturePlace { align, left, width },
+        grab: handle.point(from),
+        to: Point::new(
+            handle.point(from).x + moved.width,
+            handle.point(from).y + moved.height,
+        ),
+    }
+    .preview()
+}
+
+/// `PROSE-UI-497`: a dragged box stays where its alignment puts it. A box at
+/// the left keeps its left edge, and one at the right keeps its right edge. A
+/// centred one keeps its middle, and the edge dragged follows the pointer.
+#[test]
+fn a_dragged_box_stays_where_its_alignment_puts_it() {
+    for align in [ImageAlign::Block, ImageAlign::Left] {
+        for (handle, by) in [(PictureHandle::Right, 50.0), (PictureHandle::Left, -50.0)] {
+            let at_left = dragged(align, handle, moved(by, 0.0));
+            assert_eq!(at_left.origin.x, Px::<Doc>::new(100.0), "{align:?}");
+            assert_eq!(at_left.size, moved(250.0, 100.0));
+        }
+    }
+    let at_right = dragged(ImageAlign::Right, PictureHandle::Left, moved(-50.0, 0.0));
+    assert_eq!(at_right.origin.x, Px::<Doc>::new(450.0));
+    assert_eq!(at_right.right(), Px::<Doc>::new(700.0));
+    let centred = dragged(ImageAlign::Center, PictureHandle::Right, moved(50.0, 0.0));
+    assert_eq!(centred.size, moved(300.0, 100.0));
+    assert_eq!(centred.origin.x, Px::<Doc>::new(250.0));
+    assert_eq!(centred.right(), Px::<Doc>::new(550.0), "the edge follows");
+    let corner = dragged(
+        ImageAlign::Center,
+        PictureHandle::BottomRight,
+        moved(50.0, 0.0),
+    );
+    assert_eq!(corner.size, moved(300.0, 150.0), "the ratio is kept");
+    assert_eq!(corner.origin.x, Px::<Doc>::new(250.0));
+}

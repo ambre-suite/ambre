@@ -405,8 +405,18 @@ impl Reader<'_> {
             if !(bare && !images.is_empty()) {
                 out.push(block);
             }
-            // A picture alone in a centred paragraph is a centred picture.
-            // Any other starts where the paragraph's first line starts.
+            // A picture takes the alignment of its paragraph, which the
+            // paragraph or its style names (`PROSE-IO-187`). At the left, it
+            // starts where the paragraph's first line starts.
+            let named = paragraph
+                .style
+                .as_ref()
+                .and_then(|style| self.style_formats.get(style.as_str()));
+            let align = match paragraph.align.or_else(|| named?.align) {
+                Some(Alignment::Center) => IrImageAlign::Center,
+                Some(Alignment::End) => IrImageAlign::Right,
+                Some(Alignment::Start | Alignment::Justified) | None => IrImageAlign::Block,
+            };
             let start = paragraph.format.indent_left.map_or(0.0, |left| left.get())
                 + paragraph
                     .format
@@ -419,13 +429,7 @@ impl Reader<'_> {
             let line = paragraph
                 .format
                 .line
-                .or_else(|| {
-                    paragraph
-                        .style
-                        .as_ref()
-                        .and_then(|style| self.style_formats.get(style.as_str()))
-                        .and_then(|format| format.line)
-                })
+                .or_else(|| named?.line)
                 .or(self.default_line);
             for image in &mut images {
                 if let IrBlock::Image(image) = image {
@@ -447,9 +451,8 @@ impl Reader<'_> {
                         .map_or(0.0, |space| space.get());
                     let room = ((room.max(0.0) + before.max(0.0)) * 20.0).round() / 20.0;
                     image.room = ambre_core::PrintLength::<ambre_core::Pt>::new(room);
-                    if paragraph.align == Some(Alignment::Center) {
-                        image.align = IrImageAlign::Center;
-                    } else {
+                    image.align = align;
+                    if align == IrImageAlign::Block {
                         image.indent =
                             ambre_core::PrintLength::<ambre_core::Pt>::new(start.max(0.0));
                     }

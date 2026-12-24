@@ -159,7 +159,10 @@ fn picture_paint(
     let caption = picture.caption.clone().map(|run| {
         let height = f64::from(run.data().height().get());
         let placed = Placed {
-            origin: Point::new(content.left.get(), frame.y1),
+            origin: Point::new(
+                content.left.get() + f64::from(run.data().indent().get()),
+                frame.y1,
+            ),
             clip: text_clip(frame.y1, frame.y1 + height),
         };
         (run, placed)

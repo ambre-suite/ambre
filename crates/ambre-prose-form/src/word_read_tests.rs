@@ -248,3 +248,45 @@ fn a_framed_drop_cap_lands_on_the_paragraph_after_it() {
     assert_eq!(last.first().map(|run| run.text.as_str()), Some("T"));
     assert_eq!(kept.as_ref(), Some(&cap));
 }
+
+/// `PROSE-IO-187`: a picture whose paragraph names an aligned style lands
+/// with that alignment, as an OpenDocument reading leaves it on the style.
+/// An alignment of the paragraph wins.
+#[test]
+fn a_picture_takes_the_alignment_of_the_style_of_its_paragraph() {
+    for (own, lands) in [
+        (None, IrImageAlign::Right),
+        (Some(Alignment::Center), IrImageAlign::Center),
+        (Some(Alignment::Start), IrImageAlign::Block),
+    ] {
+        let document = WordDocument {
+            body: vec![Block::Paragraph(Paragraph {
+                inlines: vec![Inline::Image(ambre_docx::model::Image {
+                    description: ambre_core::Validated::default(),
+                    width: ambre_core::PrintLength::new(30.0),
+                    height: ambre_core::PrintLength::new(15.0),
+                    format: ambre_docx::model::ImageFormat::Png,
+                    bytes: ambre_core::Payload::new(vec![0]),
+                })],
+                style: Some(ambre_core::Redacted::new("Figure".to_owned())),
+                align: own,
+                ..Paragraph::default()
+            })],
+            styles: vec![ambre_docx::model::WordStyle {
+                id: "Figure".into(),
+                name: "Figure".into(),
+                paragraph: ambre_docx::model::ParagraphFormat {
+                    align: Some(Alignment::End),
+                    ..ambre_docx::model::ParagraphFormat::default()
+                },
+                ..ambre_docx::model::WordStyle::default()
+            }],
+            ..WordDocument::default()
+        };
+        let (ir, _) = read_document(&document, &WordReport::default(), &Zone::utc());
+        let [IrBlock::Image(image)] = &ir.blocks[..] else {
+            panic!("one picture, got {:?}", ir.blocks);
+        };
+        assert_eq!(image.align, lands, "{own:?}");
+    }
+}
