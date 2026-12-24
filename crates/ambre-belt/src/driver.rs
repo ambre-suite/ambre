@@ -252,11 +252,13 @@ impl Browser {
                 .stderr(Stdio::null())
                 .spawn()
                 .expect("start chromedriver: set CHROMEDRIVER, or put it on the path"),
-            // Two pages in one test run two drivers at once. So each driver
-            // takes a BiDi port of its own instead of the default 9222.
+            // Two pages in one test run two drivers at once. So Firefox picks
+            // its own BiDi port instead of the default 9222, and the session
+            // answers it. A port picked here could be the one of the driver:
+            // Firefox then quits 5 s after its start (run 51550968416).
             Engine::Firefox => Command::new(geckodriver())
                 .arg(format!("--port={port}"))
-                .arg(format!("--websocket-port={}", free_port()))
+                .arg("--websocket-port=0")
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
