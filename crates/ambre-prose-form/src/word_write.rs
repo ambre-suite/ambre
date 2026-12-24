@@ -292,18 +292,15 @@ impl Writer<'_> {
         }
     }
 
-    /// A picture, as a paragraph of its own holding it, centred when the
-    /// picture is. A picture whose bytes the export could not get is a
+    /// A picture, as a paragraph of its own holding it, aligned as the
+    /// picture is (`PROSE-IO-108`). A picture whose bytes the export could not get is a
     /// paragraph holding its alternative text in brackets, and a line of the
     /// report (`PROSE-IO-008`). The caption is the paragraph under it.
     fn image(&mut self, image: &IrImage, out: &mut Vec<Block>) {
         let align = match image.align {
             IrImageAlign::Center => Some(Alignment::Center),
-            IrImageAlign::Left | IrImageAlign::Right => {
-                self.warnings.approximated(UnsupportedFeature::PictureWrap);
-                None
-            }
-            IrImageAlign::Block => None,
+            IrImageAlign::Right => Some(Alignment::End),
+            IrImageAlign::Block | IrImageAlign::Left => None,
         };
         let inline = match &image.bytes {
             Some(bytes) => Inline::Image(Image {
@@ -347,6 +344,7 @@ impl Writer<'_> {
             self.warnings
                 .approximated(UnsupportedFeature::PictureCaption);
             out.push(Block::Paragraph(Paragraph {
+                align,
                 inlines: vec![Inline::Run(Run::plain(image.caption.as_str()))],
                 ..Paragraph::default()
             }));

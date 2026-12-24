@@ -35,6 +35,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-058` | `POST` | The menu MUST open only where a block command is legal: at the start of a block, on an empty block or before its first character. | this spec section 3 | `ambre_prose::ui::input_tests::a_slash_opens_the_menu_only_at_the_start_of_a_block` | none | verified |
 | `PROSE-UI-091` | `POST` | Opening the menu MUST record the block the slash was typed in and the offset of the slash. | this spec section 3 | `ambre_prose::ui::input_tests::the_slash_and_the_query_reach_the_document_as_text` | none | verified |
 | `PROSE-UI-174` | `POST` | The chosen command MUST be addressed to the block the menu recorded. | this spec section 3 | `ambre_prose::ui::input_tests::enter_erases_the_query_then_sends_one_command` | none | verified |
+| `PROSE-UI-499` | `POST` | A command typed while the view holds its input MUST leave the menu as the same keys typed one by one do. | this spec section 3; `PROSE-UI-183` | `ambre_prose::ui::input_tests::a_command_typed_during_a_wait_opens_the_menu` -- after one Enter and after two, with an item that holds a space, a query a space closes, and the Enter that picks; `ambre_belt::prose::tests::commands_typed_without_a_pause_all_land` -- browser tier | none | verified |
 | `PROSE-UI-092` | `FRAME` | Opening the menu MUST NOT write to the document: the slash reaches it through the ordinary input path, and nothing else does. | derived | `ambre_prose::ui::input_tests::the_slash_and_the_query_reach_the_document_as_text` | none | verified |
 
 ### 1.3 Insert the chosen block
@@ -61,10 +62,10 @@ status values are normative in `ambre-spec-template.md`.
   (`features/ambre-spec-prose-text-editing.md`, `ambre-spec-budgets.md section 1`).
 * **Boundary.** none: the menu reads view state and emits commands. It holds no key and opens no
   socket, and every mutation it starts is a `ProseCommand` (`PROSE-UI-002`).
-* **Verification.** 18 `verified`, 2 `unimplemented`. The two open rows are items the menu does not
-  carry yet. Every built row runs on the host against the view state and the Logic thread, with no
-  browser. `PROSE-UI-059` and `PROSE-UI-060` share a test, since each alone is met by a design that
-  loses the other. The DOM element renders `SlashMenuState` and holds no rule of its own.
+* **Verification.** 19 `verified`, 2 `unimplemented`. The two open rows are items the menu does not
+  carry yet. Every built row runs on the host against the view state and the Logic thread.
+  `PROSE-UI-059` and `PROSE-UI-060` share a test, since each alone is met by a design that loses the
+  other. The DOM element renders `SlashMenuState` and holds no rule of its own.
 ---
 
 ## 2. WHAT EACH USER SEES
@@ -168,6 +169,10 @@ A space stays in the query while an item still holds the query with it, so `/hea
 Heading 1. A space right after the slash closes the menu: the writer typed a slash and a word
 (`PROSE-UI-061`). The owner ruled this on 2026-12-10, and a spike found the space after the slash
 to be the one case to close (`research/ambre-prose-choices-study.md` section 7).
+
+**What a wait changes.** Nothing. The keys held behind a split come back as one text, and the menu
+reads that text key by key. The new block takes the menu when the block it was split from does,
+since no layout holds it yet (`PROSE-UI-499`).
 
 **The twelve items, and the command each one resolves to** (`features/ambre-spec-prose-engine.md section 3`):
 

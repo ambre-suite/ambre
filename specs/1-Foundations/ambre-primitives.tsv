@@ -1850,6 +1850,9 @@ ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiSta
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | Sent::Text.1 | field | Option<String>	free-text	the text an insertion sent, held until it confirms; None for a deletion
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | outlives_its_document() | ret | bool	generic	whether the view takes an event after it left the document the event names
+ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | query_after() | ret | Option<String>	free-text	what the user typed after the slash, once the typed text joined it; None closes the menu
+ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | query_after(query) | param | &str	free-text	what the user typed after the slash so far
+ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | query_after(typed) | param | &str	free-text	text the user typed, which the slash menu watches on its way in
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Leaf::Code.text | field | String	free-text	the text of a fenced or indented code block in the imported Markdown
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.bold | field | u32	local	how many strong spans the private reader is inside, its name says which
 ambre-convert | src/engine/prose/md_read.rs | crate::engine::prose::md_read | Reader.image | field | u32	local	how many images the private reader is inside, its name says which
@@ -5048,7 +5051,6 @@ ambre-convert | src/engine/prose/html_write.rs | crate::engine::prose::html_writ
 ambre-prose | src/logic/pictures.rs | crate::logic::pictures | admits() | ret | bool	generic	predicate
 ambre-prose | src/message/picture.rs | crate::message::picture | ImageAlign::byte() | ret | u8	newtype-inner	the byte an image block stores its alignment as in the document (ambre-spec-prose-schema.md)
 ambre-prose | src/message/picture.rs | crate::message::picture | ImageAlign::from_byte(byte) | param | u8	newtype-inner	the byte an image block stores its alignment as in the document (ambre-spec-prose-schema.md)
-ambre-prose | src/message/picture.rs | crate::message::picture | ImageAlign::is_centred() | ret | bool	generic	predicate
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | APP1 | const | u8	foreign-api	a marker or signature of the JPEG or PNG file format
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | EXIF_ID | const | [u8;6]	foreign-api	a marker or signature of the JPEG or PNG file format
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | JPEG_SOI | const | [u8;2]	foreign-api	a marker or signature of the JPEG or PNG file format

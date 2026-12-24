@@ -230,10 +230,9 @@ impl ProseView {
         self.take_page();
         self.take_text_write();
         self.take_table_write();
-        self.take_table_pick();
         self.take_ruler();
         self.take_bar_jump();
-        self.take_slash_pick();
+        self.take_picks();
         self.sync_page_breaks();
         self.sync_ruler_shown();
         self.sync_formatting_marks();
@@ -477,7 +476,7 @@ impl ProseView {
 
     /// Act on the slash menu item picked with the pointer. It goes down the
     /// input path, as Enter on the item would.
-    fn take_slash_pick(&mut self) {
+    pub(super) fn take_slash_pick(&mut self) {
         if self.fatal || self.outbox.is_busy() {
             return;
         }

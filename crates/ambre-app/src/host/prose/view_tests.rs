@@ -694,3 +694,73 @@ fn the_answer_to_an_earlier_copy_does_not_end_the_wait() {
     });
     assert_eq!(pasted.as_deref(), Some("second"));
 }
+
+/// The writes that left, the syncs and the reads apart.
+fn edits_sent(
+    commands: &ambre_bus::conduit::Receiver<LogicCommand<ProseCommand>>,
+) -> Vec<ProseCommand> {
+    commands
+        .try_iter()
+        .filter_map(|sent| match sent {
+            LogicCommand::App {
+                command: ProseCommand::Sync { .. } | ProseCommand::ReadMarks { .. },
+                ..
+            } => None,
+            LogicCommand::App { command, .. } => Some(command),
+            _ => None,
+        })
+        .collect()
+}
+
+/// `PROSE-UI-500`: a press of Insert, then a letter before the next frame.
+/// The table leaves first and the letter waits for its first cell, so no
+/// letter lands in the paragraph above.
+#[wasm_bindgen_test]
+fn a_letter_after_a_table_pick_waits_for_the_table() {
+    use ambre_prose::ui::table_picker::TablePick;
+    let (mut view, commands, _answers) = page_with_a_selection(Id::<Document>::mint());
+    if let Some(cursor) = view.state.cursor.as_mut() {
+        cursor.anchor = None;
+    }
+    view.state.open_table_picker();
+    view.annotations
+        .table_pick
+        .set(Some(TablePick::Size(Len::new(2), Len::new(4))));
+    let consumed = view.handle_input(&InputEvent::Text {
+        text: "a".to_owned(),
+    });
+    assert!(consumed.is_yes());
+    let sent = edits_sent(&commands);
+    let [ProseCommand::PickTable { rows, cols, .. }] = &sent[..] else {
+        panic!("the table alone, got {sent:?}");
+    };
+    assert_eq!((rows.get(), cols.get()), (2, 4));
+    assert_eq!(view.annotations.table_pick.get_untracked(), None);
+}
+
+/// `PROSE-UI-501`: Enter in the page with the size picker drawn inserts the
+/// table of the size it shows, and splits no paragraph. The page then holds
+/// the focus.
+#[wasm_bindgen_test]
+fn enter_in_the_page_takes_the_size_the_picker_shows() {
+    let (mut view, commands, _answers) = page_with_a_selection(Id::<Document>::mint());
+    if let Some(cursor) = view.state.cursor.as_mut() {
+        cursor.anchor = None;
+    }
+    view.state.open_table_picker();
+    view.annotations
+        .picker_size
+        .set(Some((Len::new(5), Len::new(2))));
+    let consumed = view.handle_input(&InputEvent::Key {
+        key: ambre_chrome::commands::Key::Enter,
+        mods: ModifierKeys::NONE,
+    });
+    assert!(consumed.is_yes());
+    view.update();
+    let sent = edits_sent(&commands);
+    let [ProseCommand::PickTable { rows, cols, .. }] = &sent[..] else {
+        panic!("the table alone, got {sent:?}");
+    };
+    assert_eq!((rows.get(), cols.get()), (5, 2));
+    assert_eq!(view.state.table_picker, None, "the picker closes");
+}

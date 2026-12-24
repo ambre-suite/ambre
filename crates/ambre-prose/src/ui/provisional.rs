@@ -37,6 +37,9 @@ pub struct Splitting {
     pub block: BlockId,
     pub at: Pos<DocChar>,
     pub new_block: Option<BlockId>,
+    /// Whether the block parted takes the slash menu. The block it mints
+    /// takes it too, before a layout holds it (`PROSE-UI-499`).
+    pub room: crate::ui::slash::MenuRoom,
 }
 
 /// What the provisional runs were shaped from: the draft, the layout, the

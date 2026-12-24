@@ -284,8 +284,6 @@ pub enum UnsupportedFeature {
     PictureMissing,
     /// A picture's caption, written as the paragraph under it.
     PictureCaption,
-    /// A picture aligned left or right, written in the line.
-    PictureWrap,
     /// The date of a tracked change: a suggestion holds its author and no
     /// date.
     SuggestionDate,
@@ -336,7 +334,6 @@ impl UnsupportedFeature {
             Self::Endnote => "endnote",
             Self::PictureMissing => "picture not available",
             Self::PictureCaption => "picture caption",
-            Self::PictureWrap => "picture with text wrapped beside it",
             Self::SuggestionDate => "date of a suggestion",
             Self::StyleLink => "link between a paragraph style and a character style",
             Self::FontFamily => "font family not shipped",

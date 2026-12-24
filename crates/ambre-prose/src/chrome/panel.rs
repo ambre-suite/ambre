@@ -198,6 +198,13 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .with(|bar| bar.values.clone().unwrap_or_default()),
     });
     let from = move |field| super::panel_style_edit::inherited(signals, editing, field);
+    // The selected picture, which the alignment controls act on. The edit
+    // view of a style keeps them for the style.
+    let picture = Memo::new(move |_| match editing.get() {
+        Some(_) => None,
+        None => signals.toolbar.with(|bar| bar.picture),
+    });
+    let on_picture = Memo::new(move |_| picture.with(Option::is_some));
     let text_write = move |value: TextValue| match editing.get_untracked() {
         Some(style) => signals.pick_text_write(TextValue::InStyle(style, Box::new(value))),
         None => signals.pick_text_write(value),
@@ -457,6 +464,64 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 />
             }
         };
+        // One joined group, the chosen side on the soft accent
+        // (`CHROME-495`). With a picture selected it shows and writes the
+        // alignment of the picture (`PROSE-UI-494`, `PROSE-UI-495`). Justify
+        // names no place for a box, so it goes (`PROSE-UI-498`).
+        let alignment = move || {
+            let mut choices = vec![
+                Choice {
+                    value: Pick::Align(Align::Left),
+                    label: ambre_commands::tr!("Align left"),
+                    icon: Some(icondata::LuAlignLeft),
+                },
+                Choice {
+                    value: Pick::Align(Align::Center),
+                    label: ambre_commands::tr!("Centre"),
+                    icon: Some(icondata::LuAlignCenter),
+                },
+                Choice {
+                    value: Pick::Align(Align::Right),
+                    label: ambre_commands::tr!("Align right"),
+                    icon: Some(icondata::LuAlignRight),
+                },
+            ];
+            if !on_picture.get() {
+                choices.push(Choice {
+                    value: Pick::Align(Align::Justify),
+                    label: ambre_commands::tr!("Justify"),
+                    icon: Some(icondata::LuAlignJustify),
+                });
+            }
+            view! {
+                <Field label=ambre_commands::tr!("Alignment") from=from(Inheritable::Align)>
+                    <div class="ambre-prose-align">
+                        <Segmented
+                            property=prop(panel::ALIGN)
+                            choices=choices
+                            value=Signal::derive(move || match picture.get() {
+                                Some(picture) => picture.align.map_or(Reading::Mixed, |align| {
+                                    Reading::Uniform(Pick::Align(align.of_text()))
+                                }),
+                                None => picked(values.with(|v| v.align), Pick::Align),
+                            })
+                            on_write=Callback::new(move |a| {
+                                let Pick::Align(align) = a else { return };
+                                match picture.get_untracked() {
+                                    Some(picture) => {
+                                        text_write(TextValue::Picture(picture, align));
+                                    }
+                                    None => paragraph(ParagraphStyle {
+                                        align: Some(align),
+                                        ..ParagraphStyle::default()
+                                    }),
+                                }
+                            })
+                        />
+                    </div>
+                </Field>
+            }
+        };
         // The bulleted and the numbered list each carry the arrow of their
         // marker menu.
         let lists = panel::LISTS
@@ -475,27 +540,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             })
             .collect_view();
         view! {
-            // One joined group, the chosen side on the soft accent
-            // (`CHROME-495`).
-            <Field label=ambre_commands::tr!("Alignment") from=from(Inheritable::Align)>
-                <div class="ambre-prose-align">
-                    <Segmented
-                        property=prop(panel::ALIGN)
-                        choices=vec![
-                            Choice { value: Pick::Align(Align::Left), label: ambre_commands::tr!("Align left"), icon: Some(icondata::LuAlignLeft) },
-                            Choice { value: Pick::Align(Align::Center), label: ambre_commands::tr!("Centre"), icon: Some(icondata::LuAlignCenter) },
-                            Choice { value: Pick::Align(Align::Right), label: ambre_commands::tr!("Align right"), icon: Some(icondata::LuAlignRight) },
-                            Choice { value: Pick::Align(Align::Justify), label: ambre_commands::tr!("Justify"), icon: Some(icondata::LuAlignJustify) },
-                        ]
-                        value=Signal::derive(move || picked(values.with(|v| v.align), Pick::Align))
-                        on_write=Callback::new(move |a| {
-                            if let Pick::Align(a) = a {
-                                paragraph(ParagraphStyle { align: Some(a), ..ParagraphStyle::default() });
-                            }
-                        })
-                    />
-                </div>
-            </Field>
+            {alignment}
             // The lists, then the indent steps, as two joined groups on one
             // line (`PROSE-UI-349`).
             <Field label=ambre_commands::tr!("Lists")>

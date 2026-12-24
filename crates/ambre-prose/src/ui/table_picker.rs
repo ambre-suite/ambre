@@ -16,6 +16,9 @@ pub const GRID_COLS: Len<Col> = Len::new(10);
 /// The rows of the grid of the picker (`PROSE-UI-485`).
 pub const GRID_ROWS: Len<Row> = Len::new(8);
 
+/// The size the picker opens with: three rows by three columns.
+pub const START_SIZE: (Len<Row>, Len<Col>) = (Len::new(3), Len::new(3));
+
 /// The picker open under the caret, after the slash item or the palette
 /// (`PROSE-UI-486`). It holds the block the table lands after.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

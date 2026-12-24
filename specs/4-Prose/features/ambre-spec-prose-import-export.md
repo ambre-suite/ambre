@@ -851,7 +851,7 @@ values. So the mapping writes and reads the structures below, and the report nam
 | the page | approximated: an A4 page | the flag alone |
 | a to-do item, inline code, merged cells, a list past nine levels | approximated: a bullet, a monospace run, single cells, the ninth level (`PROSE-IO-006`) | -- |
 | a style, a colour, a size, a family, a cell format, a header and a footer | dropped | the flag alone |
-| a picture | carried, with its bytes, its size and its centring (`PROSE-IO-108`) | carried: stored through the media flow, then written as a picture block (`PROSE-FEAT-319`) |
+| a picture | carried, with its bytes, its size and its alignment (`PROSE-IO-108`) | carried: stored through the media flow, then written as a picture block (`PROSE-FEAT-319`) |
 | a code language, a rule, a table of contents, a cross reference | dropped | -- |
 
 An imported thread and an imported suggestion carry the name the file gives. They also carry the

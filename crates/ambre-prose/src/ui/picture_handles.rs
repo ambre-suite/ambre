@@ -16,8 +16,9 @@ use ambre_draw::{Consumed, DrawSurface, Rect};
 use ambre_core::Flag as _;
 use ambre_core::{ContentHash, Validated};
 
-use crate::logic::outcome::block_id;
-use crate::message::{AspectLock, DisplaySize, PictureShown};
+use crate::logic::document::picture::laid_left;
+use crate::logic::outcome::{block_id, tree_id};
+use crate::message::{Align, AspectLock, DisplaySize, ImageAlign, PictureShown};
 use crate::message::{BlockId, ProseCommand};
 use crate::ui::state::{ProseUiState, SendResult};
 use crate::ui::walk::PagePalette;
@@ -200,6 +201,31 @@ pub fn resized(from: PictureBox, handle: PictureHandle, moved: Size<Px<Doc>>) ->
     }
 }
 
+/// The picture a press selected, as the alignment controls read it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SelectedPicture {
+    pub block: BlockId,
+    /// The alignment the layout in force draws. `None` while the picture is
+    /// on no page the view holds, so no control shows as chosen.
+    pub align: Option<ImageAlign>,
+}
+
+impl SelectedPicture {
+    /// The command a paragraph alignment sends for this picture. `None` for
+    /// a justified one, which names no place for a box, and for the place
+    /// the picture stands at already (`PROSE-UI-494`).
+    #[must_use]
+    pub fn align_as(self, align: Align) -> Option<ProseCommand> {
+        let stands = self.align.map(ImageAlign::of_text);
+        ImageAlign::from_text(align)
+            .filter(|_| stands != Some(align))
+            .map(|align| ProseCommand::SetImageAlign {
+                block_id: self.block,
+                align,
+            })
+    }
+}
+
 /// A drag of a handle in flight. It writes nothing until the release
 /// (`PROSE-UI-244`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -208,18 +234,44 @@ pub struct PictureResize {
     pub(crate) handle: PictureHandle,
     /// The box when the press landed.
     pub(crate) from: PictureBox,
+    /// Where the alignment puts the box, whatever its width.
+    pub(crate) place: PicturePlace,
     /// Where the press landed, and where the pointer is now, on the column.
     pub(crate) grab: Point<Px<Doc>>,
     pub(crate) to: Point<Px<Doc>>,
 }
 
 impl PictureResize {
-    /// The box the release would ask for.
+    /// The box the release would ask for, across the page where the
+    /// alignment will put it (`PROSE-UI-497`).
+    ///
+    /// A centred box grows on both sides at once, so its width takes twice
+    /// the move and the edge under the pointer follows it.
     #[must_use]
     pub fn preview(&self) -> PictureBox {
-        let moved = Size::new(self.to.x - self.grab.x, self.to.y - self.grab.y);
-        resized(self.from, self.handle, moved)
+        let sides = match self.place.align {
+            ImageAlign::Center => 2.0,
+            ImageAlign::Block | ImageAlign::Left | ImageAlign::Right => 1.0,
+        };
+        let moved = Size::new((self.to.x - self.grab.x) * sides, self.to.y - self.grab.y);
+        let grown = resized(self.from, self.handle, moved);
+        let x = self.place.left + laid_left(self.place.align, grown.size.width, self.place.width);
+        PictureBox {
+            origin: Point::new(x, grown.origin.y),
+            size: grown.size,
+        }
     }
+}
+
+/// The text column a picture stands in, on the column of pages, and its
+/// alignment there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PicturePlace {
+    pub(crate) align: ImageAlign,
+    /// The left edge of the text column.
+    pub(crate) left: Px<Doc>,
+    /// The width of the text column.
+    pub(crate) width: Px<Doc>,
 }
 
 impl ProseUiState {
@@ -261,6 +313,15 @@ impl ProseUiState {
             .collect()
     }
 
+    /// The selected picture, while the document holds it (`PROSE-UI-494`).
+    pub(crate) fn selected_picture(&self) -> Option<SelectedPicture> {
+        let block = self.picture_selected?;
+        let id = tree_id(block);
+        self.shaped.index_of(&id)?;
+        let align = self.shaped.pictures.get(&id).map(|shape| shape.align);
+        Some(SelectedPicture { block, align })
+    }
+
     /// The box of `block` on the column, while a built page draws it.
     pub(crate) fn picture_box(&self, block: BlockId) -> Option<PictureBox> {
         self.drawn_pictures()
@@ -294,8 +355,16 @@ impl ProseUiState {
         let Some(block) = self.picture_selected else {
             return Consumed::No;
         };
-        let Some(from) = self.picture_box(block) else {
+        let (Some(from), Some(shape)) = (
+            self.picture_box(block),
+            self.shaped.pictures.get(&tree_id(block)),
+        ) else {
             return Consumed::No;
+        };
+        let place = PicturePlace {
+            align: shape.align,
+            left: from.origin.x - laid_left(shape.align, shape.width, shape.column),
+            width: shape.column,
         };
         let grab = self.column_point(at);
         let reach = Px::<Doc>::new(HANDLE_REACH.get() / self.viewport.scale());
@@ -306,6 +375,7 @@ impl ProseUiState {
             block,
             handle,
             from,
+            place,
             grab,
             to: grab,
         });

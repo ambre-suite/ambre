@@ -8,24 +8,25 @@
 use std::fmt;
 use std::sync::Arc;
 
+use super::paragraph::Align;
 use ambre_core::{ContentHash, Doc, Image, Payload, Px, RgbaPixels, Size, Validated};
 
 /// Where a picture sits across its line (`PROSE-FEAT-217`).
 ///
-/// `Left` and `Right` ask for text wrapped beside the picture. The shaper has
-/// no exclusion zones, so the layout lays both out as `Block`, and the
-/// document keeps what the author asked for (`PROSE-FEAT-209`).
+/// An alignment is a position in the text column, and no text runs beside the
+/// box (`PROSE-UI-492`). `Block` and `Left` share the left edge. The document
+/// keeps the one it was given (`PROSE-FEAT-209`).
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ImageAlign {
     /// A block of its own, at the left edge of the text. The default.
     #[default]
     Block = 0,
-    /// Left, text wrapped to the right. Laid out as `Block`.
+    /// The left edge of the text, where `Block` stands too.
     Left = 1,
-    /// Right, text wrapped to the left. Laid out as `Block`.
+    /// The right edge of the text.
     Right = 2,
-    /// Centred, no wrapping.
+    /// The middle of the text.
     Center = 3,
 }
 
@@ -48,11 +49,28 @@ impl ImageAlign {
         }
     }
 
-    /// Whether the layout centres the box: every other alignment draws it at
-    /// the left edge of the text.
+    /// The alignment of text that stands where the box does: the caption
+    /// takes it, and the alignment controls show it.
     #[must_use]
-    pub const fn is_centred(self) -> bool {
-        matches!(self, Self::Center)
+    pub const fn of_text(self) -> Align {
+        match self {
+            Self::Block | Self::Left => Align::Left,
+            Self::Right => Align::Right,
+            Self::Center => Align::Center,
+        }
+    }
+
+    /// The alignment a paragraph alignment gives a picture, or `None` for a
+    /// justified one, which names no place for a box. The left is `Block`,
+    /// the alignment every picture starts with.
+    #[must_use]
+    pub const fn from_text(align: Align) -> Option<Self> {
+        match align {
+            Align::Left => Some(Self::Block),
+            Align::Center => Some(Self::Center),
+            Align::Right => Some(Self::Right),
+            Align::Justify => None,
+        }
     }
 }
 

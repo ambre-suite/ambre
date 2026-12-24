@@ -28,14 +28,20 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-207` | `INV` | A picture's resolution state MUST NOT be written into the document: it is a fact of the session alone. | this spec section 3 | `ambre_prose::logic::tests::the_picture_cache_and_the_history_never_enter_the_document`; `ambre_prose::logic::pictures::tests::a_failed_download_writes_nothing_and_is_not_asked_again` -- a picture decoded and a picture failed leave the snapshot as it was | none | verified |
 | `PROSE-FEAT-057` | `INV` | A picture that is absent, undecryptable or undecodable MUST NOT be fetched again without a reader's gesture. | this spec section 3 | `ambre_prose::logic::document::picture::tests::a_failed_picture_is_not_asked_again_by_a_paint`; `ambre_prose::logic::pictures::tests::a_failed_download_writes_nothing_and_is_not_asked_again` -- a later layout asks nothing for the failed address | none | verified |
 | `PROSE-FEAT-208` | `CONC` | Two peers resizing one picture at the same moment MUST converge on one display size, and both MUST hold that one. | this spec section 3 | `ambre_prose::logic::pictures::tests::two_peers_resizing_one_picture_converge` -- the two clocks differ, and both peers hold one of the two sizes whole | none | verified |
-| `PROSE-FEAT-209` | `IO` | An alignment MUST come back from a round trip as it was written, including the two the layout does not honour. | this spec section 3 | `ambre_prose::logic::pictures::tests::every_alignment_survives_a_round_trip` -- each of the four through the document's bytes | none | verified |
+| `PROSE-FEAT-209` | `IO` | An alignment MUST come back from a round trip as it was written. | this spec section 3 | `ambre_prose::logic::pictures::tests::every_alignment_survives_a_round_trip` -- each of the four through the document's bytes | none | verified |
 | `PROSE-FEAT-317` | `OBS` | A picture wider than the text MUST be drawn at the text's width, its ratio kept. | this spec section 3 | `ambre_prose::logic::document::picture::tests::a_picture_wider_than_the_column_is_scaled_to_it`; `ambre_prose::ui::paint::tests::a_picture_wider_than_the_text_is_drawn_at_its_width` | none | verified |
-| `PROSE-IO-108` | `IO` | A picture MUST come back from a Word and an OpenDocument export with its bytes, its alternative text, its size and its centring. | this spec section 3; `features/ambre-spec-prose-import-export.md section 3` | `ambre_prose::logic::picture_interop_tests::a_picture_comes_back_from_a_word_and_an_opendocument_export` | none | verified |
+| `PROSE-IO-108` | `IO` | A picture MUST come back from a Word and an OpenDocument export with its bytes, its alternative text, its size and its alignment. | this spec section 3; `features/ambre-spec-prose-import-export.md section 3` | `ambre_prose::logic::picture_interop_tests::a_picture_comes_back_from_a_word_and_an_opendocument_export`; `::an_alignment_comes_back_from_each_office_export_and_is_drawn` -- each of the four, drawn in place once it is back | none | verified |
 | `PROSE-UI-046` | `OBS` | A picture that failed for good MUST paint a mark distinct from the loading placeholder. | this spec section 4 | `ambre_prose::ui::paint::tests::a_failed_picture_paints_a_mark_the_placeholder_does_not` | none | verified |
 | `PROSE-UI-145` | `OBS` | A picture that failed for good MUST offer the gesture that asks for it again. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_failed_picture_asks_for_it_again` -- a press on it sends the retry and moves no caret | none | verified |
 | `PROSE-UI-146` | `OBS` | A picture not yet resolved MUST paint a neutral placeholder carrying its alternative text. | this spec section 4 | `ambre_prose::ui::paint::tests::a_waiting_picture_paints_a_placeholder_with_its_alternative_text` | none | verified |
-| `PROSE-UI-241` | `OBS` | A press on a picture MUST select it, and a selected picture MUST wear an outline and eight handles: one on each corner and one in the middle of each side. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_picture_selects_it_and_draws_its_handles` -- the eight centres, and the handles go on a key; `ambre_prose::ui::picture_handles::tests::a_press_grabs_the_corner_first_then_the_side_then_nothing` | none | verified |
+| `PROSE-UI-241` | `OBS` | A press on a picture MUST select it, and a selected picture MUST wear an outline and eight handles: one on each corner and one in the middle of each side. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_picture_selects_it_and_draws_its_handles` -- the eight centres, and the handles go on a key; `ambre_prose::ui::picture_handles::tests::a_press_grabs_the_corner_first_then_the_side_then_nothing`; `ambre_prose::ui::input_tests::a_picture_is_drawn_and_pressed_where_its_alignment_puts_it` -- at a zoom too | none | verified |
 | `PROSE-UI-245` | `OBS` | While a handle is dragged, the page MUST draw the outline and the handles on the box the release would send. | this spec section 4 | `ambre_prose::ui::input_tests::a_corner_drag_sends_one_locked_resize_on_release_and_one_undo_takes_it_back` -- the outline of the preview before the release | none | verified |
+| `PROSE-UI-492` | `OBS` | A picture MUST stand at the left edge, in the middle or at the right edge of the text, as its alignment names. | this spec section 3 | `ambre_prose::logic::document::picture::tests::a_box_stands_where_its_alignment_puts_it_in_its_column` -- narrower than the column, as wide, and wider; `ambre_prose::ui::input_tests::a_picture_is_drawn_and_pressed_where_its_alignment_puts_it` -- the box drawn, the press and the handles; `ambre_prose::ui::paint::tests::a_picture_moved_to_the_next_page_keeps_its_place_across`; `ambre_prose::ui::input_tests::a_peer_alignment_moves_the_picture_with_nothing_in_focus` | none | verified |
+| `PROSE-UI-493` | `OBS` | The placeholder, the broken mark and the caption of a picture MUST follow its alignment. | this spec section 3 | `ambre_prose::ui::paint::tests::a_placeholder_a_broken_mark_and_a_caption_follow_the_alignment` | none | verified |
+| `PROSE-UI-496` | `OBS` | A press on the left half of a picture MUST set the caret before it, and a press on the right half after it. | this spec section 4 | `ambre_prose::ui::input_tests::a_press_on_a_picture_sets_the_caret_on_the_side_pressed` -- a picture at the left edge and one at the right | none | verified |
+| `PROSE-UI-495` | `OBS` | With a picture selected, the alignment control MUST show where the picture stands. | this spec section 4 | `ambre_prose::ui::input_tests::an_alignment_command_acts_on_the_selected_picture`; `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier; `ambre_prose::ui::input_tests::a_peer_alignment_moves_the_picture_with_nothing_in_focus` -- the state behind the control follows a peer and an undo | none | verified |
+| `PROSE-UI-498` | `OBS` | With a picture selected, the alignment control MUST NOT offer Justify. | this spec section 4 | `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier | none | verified |
+| `PROSE-UI-497` | `OBS` | The box a drag draws MUST stand, across the page, where the release leaves the picture. | this spec section 4; `PROSE-UI-492` | `ambre_prose::ui::picture_handles::tests::a_dragged_box_stays_where_its_alignment_puts_it`; `ambre_prose::ui::input_tests::the_box_a_drag_draws_is_the_box_the_release_leaves` | none | verified |
 | `PROSE-155` | `INV` | A stored display side MUST be read inside the display bound, whatever number a peer stored. | this spec section 3; `PROSE-FEAT-059`; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::document::picture::tests::a_stored_picture_side_reads_inside_the_display_bound` -- a width of 1e300 reads at the bound, and a height below zero reads as zero | none | verified |
 
 ### 1.2 Insert a picture
@@ -64,8 +70,10 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-217` | `POST` | Aligning MUST store the alignment the command named, whether or not the layout honours it. | this spec section 3 | `ambre_prose::logic::pictures::tests::aligning_stores_the_alignment_and_nothing_else` | none | verified |
+| `PROSE-FEAT-217` | `POST` | Aligning MUST store the alignment the command named. | this spec section 3 | `ambre_prose::logic::pictures::tests::aligning_stores_the_alignment_and_nothing_else` | none | verified |
 | `PROSE-FEAT-218` | `FRAME` | Aligning MUST NOT change the picture's display size, its address, or the text around it. | this spec section 3 | `ambre_prose::logic::pictures::tests::aligning_stores_the_alignment_and_nothing_else` | none | verified |
+| `PROSE-UI-494` | `POST` | With a picture selected, an alignment control MUST align that picture and no paragraph. | this spec section 4; `CHROME-455` | `ambre_prose::ui::input_tests::an_alignment_command_acts_on_the_selected_picture` -- each command, one undo for one gesture, and nothing sent for Justify or for the place it stands at; `ambre_prose::ui::input_tests::a_panel_pick_aligns_the_picture_it_was_made_on`; `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier | none | verified |
+| `PROSE-FEAT-449` | `FAIL` | An alignment a viewer asks for MUST be dropped before it reaches the document. | this spec section 3; `ambre-spec-message-bus.md section 2`, the role gate | `ambre_logic::dispatch::tests::a_viewer_aligns_no_picture` -- a viewer's sends no update, and an editor's sends one | none | verified |
 
 ### 1.5 Put text on a picture
 
@@ -103,6 +111,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-IO-105` | `POST` | An export MUST walk the document as it stands once its pictures answered, and a picture added during the wait MUST become a placeholder. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::a_picture_added_during_the_wait_is_a_placeholder` | none | verified |
 | `PROSE-IO-106` | `POST` | An export MUST hold its picture bytes under the export cap, and a picture past it MUST become a placeholder and a line in the report. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::pictures::tests::a_picture_past_the_export_cap_is_let_go` | none | verified |
 | `PROSE-IO-107` | `POST` | A PDF export MUST draw each picture whose bytes came back in the box the page gives it. | this spec section 3; `features/ambre-spec-prose-pdf-export.md section 3` | `ambre_prose::logic::print::tests::a_printed_page_draws_a_fetched_picture` -- one encoded picture drawn, its bytes the ones answered, and the written file holds an image; `ambre_prose::logic::print::tests::a_printed_picture_stands_as_it_was_taken` | none | verified |
+| `PROSE-IO-188` | `POST` | A PDF export MUST draw each picture where the page draws it, as its alignment names. | this spec section 3; `PROSE-UI-492` | `ambre_prose::logic::print::tests::a_printed_picture_stands_where_its_alignment_puts_it` | none | verified |
+| `PROSE-IO-189` | `POST` | An HTML export MUST write a centred or a right alignment on the figure of the picture. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::an_alignment_comes_back_from_each_office_export_and_is_drawn` -- the style of each figure | none | verified |
 | `PROSE-IO-109` | `POST` | An HTML export MUST hold each picture inline as a `data:` address, so the file names nothing outside itself. | this spec section 3; `PROSE-IO-064` | `ambre_prose::logic::picture_interop_tests::an_html_export_holds_each_picture_as_a_data_address` | none | verified |
 
 ### 1.9 Import a file carrying a picture
@@ -114,6 +124,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-226` | `FRAME` | Lifting a picture MUST NOT change its address, its display size, its alternative text or its caption. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::a_picture_in_a_cell_lands_beside_the_table_and_is_named` -- the lifted block holds the address, the size and the text the file gave | none | verified |
 | `PROSE-FEAT-319` | `POST` | An import MUST store each distinct picture once. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::an_import_lands_once_every_picture_is_stored` -- three pictures, two of them one file, ask two uploads | none | verified |
 | `PROSE-FEAT-325` | `FRAME` | An import MUST NOT write to the document until every upload of its pictures answered. | this spec section 3; `PROSE-IO-011` | `ambre_prose::logic::picture_interop_tests::an_import_lands_once_every_picture_is_stored` -- the snapshot is unchanged after one answer of two | none | verified |
+| `PROSE-IO-187` | `POST` | An import from Word or OpenDocument MUST give a picture the alignment of its paragraph, or of the style that paragraph names. | this spec section 3 | `ambre_prose_form::word_read::tests::a_picture_takes_the_alignment_of_the_style_of_its_paragraph` -- the paragraph's own alignment wins; `ambre_prose::logic::picture_interop_tests::an_alignment_comes_back_from_each_office_export_and_is_drawn` | none | verified |
 | `PROSE-FEAT-321` | `POST` | A picture whose upload failed MUST be left out and named in the report, and the rest of the file MUST land. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::a_picture_whose_upload_failed_is_left_out_and_named` | none | verified |
 
 ### 1.10 Decode a picture that arrived
@@ -159,8 +170,8 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 70 `verified`, all on the host: pure functions, `ProseState` with the Sync
-  worker's answers driven by hand, and the recording surface.
+* **Verification.** 81 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
+  answers driven by hand, and the recording surface. The alignment control is on the wasm tier.
 
 ---
 
@@ -173,6 +184,7 @@ the test each row rests on.
 |---|---|---|---|---|
 | inserts a picture from a file | watches | one address, one display size | Alice sees her picture at once; Bob sees a placeholder until his own fetch lands | `ambre_prose::logic::pictures::tests::a_picture_from_a_file_is_written_once_its_address_comes_back` |
 | resizes a picture | resizes the same picture at the same moment | one size, one of the two | the same size on both screens | `ambre_prose::logic::pictures::tests::two_peers_resizing_one_picture_converge` |
+| aligns a picture to the right | reads the same page | the alignment | the picture at the right edge of the text on both screens, with nothing in focus on Bob's | `ambre_prose::ui::input_tests::a_peer_alignment_moves_the_picture_with_nothing_in_focus` |
 | scrolls past many pictures and back | -- | every address, unchanged | the pictures again, refetched where the cache dropped them | `ambre_prose::logic::pictures::tests::an_eviction_writes_nothing_to_the_document` |
 | opens a document whose picture the server no longer has | watches | the address | a broken picture and an offer to try again, on both screens | `ambre_prose::ui::paint::tests::a_failed_picture_paints_a_mark_the_placeholder_does_not` |
 | exports to PDF while offline | -- | the address | a placeholder in the file, and a line in the report | `ambre_prose::logic::picture_interop_tests::a_picture_that_did_not_come_back_is_a_placeholder_and_a_report_line` |
@@ -201,20 +213,26 @@ no second table joins the two (`ambre-spec-prose-schema.md section 6`).
 ```rust
 #[repr(u8)]
 pub enum ImageAlign {
-    /// A block of its own, at the left edge of the text. The default.
+    /// At the left edge of the text. The default.
     Block  = 0,
-    /// Left, text wrapped to the right. Not built: laid out as `Block`.
+    /// At the left edge, as `Block`. Read, and written by no control.
     Left   = 1,
-    /// Right, text wrapped to the left. Not built: laid out as `Block`.
+    /// At the right edge of the text.
     Right  = 2,
-    /// Centred, no wrapping.
+    /// In the middle of the text.
     Center = 3,
 }
 ```
 
-`Left` and `Right` are accepted, kept through a round trip and laid out as `Block`. Text
-wrapping needs line breaking with exclusion zones, which the shaper does not offer
-(`features/ambre-spec-prose-pagination.md section 5`).
+An alignment is a position and nothing else: no text runs beside a picture. One function,
+`laid_left`, places the box in its column, so the page, the PDF and the handles agree. A picture as
+wide as the text, or scaled down to it, fills the text under every alignment. The caption takes the
+alignment of its picture.
+
+`Left` draws as `Block` and stays its own value, so a document that holds it comes back as it was
+written. Word and OpenDocument write no difference between the two, so an import reads `Block`. An
+import reads the alignment of the paragraph a picture stands in. It does not read the position of a
+floating picture, which goes with a wrap.
 
 **How an address becomes pixels.** The Logic thread asks, the Sync worker fetches and opens, and
 the answer comes back as the plaintext (`ambre-spec-media.md`). The Logic thread makes no network
@@ -390,13 +408,17 @@ it names cites the reason the table gives.
 | a press on a picture | selects it: the picture wears an outline and eight handles, and the caret goes beside it as before. A key or typed text leaves it |
 | a drag of a corner handle of the selected picture | previews the box with the ratio kept, and the release sends one `ResizeImage`, aspect locked |
 | a drag of a side handle of the selected picture | previews the box with that side moved, and the release sends one `ResizeImage`, aspect free |
-| `SetImageAlign`, `SetImageAlt`, `SetImageCaption` | each reaches the engine as a command; the picture menu that sends them is not built |
+| an alignment command with a picture selected: a chord, the palette, or the Alignment control of the panel | sends one `SetImageAlign` for that picture. Justify names no place for a box: the panel does not offer it, and its chord does nothing |
+| `SetImageAlt`, `SetImageCaption` | each reaches the engine as a command; the picture menu that sends them is not built |
 
 **The handles.** A handle grabs a press within 8 screen pixels at every zoom, and the whole of a
-side grabs its handle. A corner wins where it meets two sides. The box a drag draws keeps the edges
-the handle does not move. A corner keeps the ratio of the box drawn, and the side that moved most
-drives, as the engine's rule does (`PROSE-FEAT-214`). No side goes under 8 document pixels, so the
-box stays grabbable.
+side grabs its handle. A corner wins where it meets two sides.
+
+The box a drag draws stands where the alignment will put it (`PROSE-UI-497`). At the left it keeps
+its left edge, at the right its right edge, and in the middle it grows on both sides at once. The
+width of a centred picture takes twice the move, so the edge follows the pointer. A corner keeps
+the ratio of the box drawn, and the side that moved most drives, as the engine's rule does
+(`PROSE-FEAT-214`). No side goes under 8 document pixels, so the box stays grabbable.
 
 The drag writes nothing, and its release sends one command, so the resize is
 one step of the history (`PROSE-UI-246`). The command carries the box drawn, which is the stored
@@ -423,7 +445,9 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
 | A zero dimension is refused and a large one is clamped | clamping the zero too | it invents a size the author never asked for. Zero has no correct interpretation, so refusing is the honest answer |
 | A zero dimension is refused and a large one is clamped | refusing the large one | it fails a drag rather than stopping it. A number too large has one interpretation, the largest the layout can carry, so clamping keeps the gesture working |
 | The clamped value is what is stored | storing the requested size and clamping when painting | it leaves the document holding a size nothing renders, and makes two builds with different maxima disagree about one document. Storing the clamped value makes the document say what the reader sees, so every later reader agrees with it |
-| Wrapped text is laid out as a block | shipping an approximation of the wrap | it is wrong in a way the author has to fix by hand on every page. The shaper offers no exclusion zones, so a wrap would be an approximation that puts glyphs under the picture; a block is visibly not the wrap the author asked for, and it is never wrong |
+| The position is honoured and the wrap is not | shipping an approximation of the wrap | it is wrong in a way the author has to fix by hand on every page. The shaper offers no exclusion zones, so a wrap would be an approximation that puts glyphs under the picture |
+| The position is honoured and the wrap is not | drawing a right picture at the left until a wrap exists | it shows a place nobody chose. The place needs no exclusion zone, so nothing holds it back |
+| The paragraph alignment controls act on the selected picture | a bar of its own over the picture | it teaches a second control for one gesture. The chords, the palette entries and the panel control already name the three places |
 | A picture sits at the root alone | allowing it everywhere | it makes the pagination cases and the merge cases grow together. A picture inside a cell or a list item multiplies the layout cases -- a cell that must grow, an ordinal beside a box -- for a document shape the MVP does not need, and refusing it once keeps every measurement rule about text |
 | An illegal import is lifted, never dropped | dropping the node with a warning | it loses content the author still has in the source file and cannot see is gone. A file the reader opens is not a command they typed, so refusing part of it in silence loses their content; lifting keeps the picture and the report says where it went (`PROSE-FEAT-053`) |
 | A missing picture never blocks the export | waiting for every blob before answering anything, the export held until the network returns | it makes an offline export hang instead of finishing. An export is a gesture with an end: a download that fails is a placeholder and a line in the report, and the export finishes (`PROSE-IO-008`) |
@@ -437,8 +461,8 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing aligns a picture or sets its texts by hand.** The commands reach the engine, and the
-  picture menu that would send them is not built. The `Picture menu` Story (`ambre-roadmap.md`
+* **Nothing sets the texts of a picture by hand.** The commands reach the engine, and the picture
+  menu that would send them is not built. The `Picture menu` Story (`ambre-roadmap.md`
   E5) builds it.
 * **A selected picture answers no key.** Delete does not remove it, and no arrow resizes it. A key
   leaves the picture, and the caret beside it takes the key.
@@ -452,9 +476,11 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
   failed until a reader asks again.
 * **An export waits on the Sync worker's answer.** A download the worker never answers holds the
   export, and a later export replaces it.
-* **Text wrapping has no design**, and the two alignments that need it are accepted and stored. A
-  document imported with wrapped pictures keeps an intent nothing honours. The
+* **Text wrapping has no design.** An alignment places the box and says nothing of a wrap, and an
+  import of a floating picture reads neither its wrap nor its position. The
   `Text wrapped around a picture` Story (`ambre-roadmap.md` E5) designs it.
+* **An alignment over a selection of text aligns its paragraphs alone.** A picture inside the
+  selection keeps its place: only the picture a press selected takes the command.
 * **A Markdown export drops each picture.** The file could name no address, and the report says so.
   The `Pictures in a Markdown export` Story (`ambre-roadmap.md` E5) rules on a way out.
 * **A caption leaves a Word or an OpenDocument file as the paragraph under the picture.** The

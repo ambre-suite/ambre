@@ -123,6 +123,49 @@ async fn two_steppers_and_insert_follow_the_grid() {
     root.remove();
 }
 
+/// `PROSE-UI-501`: the picker publishes the size it shows, which Enter in
+/// the page takes: the steppers' one, or the one the pointer shades. It
+/// takes it back when it closes. Enter in a stepper's field inserts too.
+#[wasm_bindgen_test]
+async fn the_picker_hands_enter_the_size_it_shows() {
+    let signals = ProseSignals::new();
+    let at = ambre_core::Point::new(
+        ambre_core::Px::<ambre_core::View>::new(20.0),
+        ambre_core::Px::<ambre_core::View>::new(20.0),
+    );
+    let root = mount(move || view! { <chrome::ProseTablePicker signals=signals /> }.into_any());
+    let shown = move || signals.picker_size.get_untracked();
+    let size = |r: u32, c: u32| (Len::<Row>::new(r), Len::<Col>::new(c));
+    assert_eq!(shown(), None, "no picker is drawn");
+    signals.table_picker.set(Some(at));
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(shown(), Some(size(3, 3)));
+    one(&root, "[aria-label=\"Rows: more\"]").click();
+    leptos::task::tick().await;
+    assert_eq!(shown(), Some(size(4, 3)));
+    let cell = one(&root, "[aria-label=\"2 x 5\"]");
+    cell.dispatch_event(&web_sys::Event::new("pointerenter").unwrap())
+        .unwrap();
+    leptos::task::tick().await;
+    assert_eq!(shown(), Some(size(2, 5)));
+    let field = one(&root, "input[aria-label=\"Columns\"]");
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Enter");
+    init.set_bubbles(true);
+    let enter =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    field.dispatch_event(&enter).unwrap();
+    assert_eq!(
+        signals.table_pick.get_untracked(),
+        Some(TablePick::Size(Len::<Row>::new(4), Len::<Col>::new(3)))
+    );
+    signals.table_picker.set(None);
+    leptos::task::tick().await;
+    assert_eq!(shown(), None, "a closed picker shows no size");
+    root.remove();
+}
+
 /// `PROSE-UI-489`: with the caret in a cell, the table entry shows
 /// disabled, and its name says that a cell holds no table.
 #[wasm_bindgen_test]

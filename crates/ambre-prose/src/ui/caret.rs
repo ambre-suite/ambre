@@ -641,7 +641,16 @@ impl ProseUiState {
         }
         let x_in_page =
             Px::<Doc>::new((at.x - self.column.left(&self.viewport)).get() / self.viewport.scale());
-        let middle = self.shaped.layout.margin_left + self.shaped.layout.content_width / 2.0;
+        // Beside a picture, the side is that of its box, which the alignment
+        // moves across the page (`PROSE-UI-496`).
+        let content = self
+            .shaped
+            .pictures
+            .get(&tree_id(block))
+            .map_or(self.shaped.layout.content_width / 2.0, |picture| {
+                picture.x + picture.width / 2.0
+            });
+        let middle = self.shaped.layout.margin_left + content;
         let (side, other) = if x_in_page >= middle {
             (StepDirection::Forward, StepDirection::Backward)
         } else {

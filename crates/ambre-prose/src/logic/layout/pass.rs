@@ -650,9 +650,10 @@ fn measure_one(
 /// The stored size is a display size in pixels, never the native one
 /// (`ambre-spec-prose-schema.md section 3`). A box wider than the text is
 /// scaled down to it, its ratio kept, and the document keeps the stored size
-/// (`PROSE-FEAT-317`). A centred picture sits in the middle of the text;
-/// every other alignment draws it at the left edge (`PROSE-FEAT-209`). A
-/// picture that declares no size is measured on its caption alone.
+/// (`PROSE-FEAT-317`). The alignment puts the box at the left edge of the
+/// text, in its middle or at its right edge (`PROSE-UI-492`). The caption
+/// follows it (`PROSE-UI-493`). A picture that declares no size is
+/// measured on its caption alone.
 fn picture_shape(
     measurer: &mut Measurer,
     tree: &LoroTree,
@@ -678,22 +679,26 @@ fn picture_shape(
         ),
     };
     let laid = crate::logic::document::picture::laid_size(stored, text_width);
+    // Indents wider than the page leave no column, and the box then stands at
+    // the left edge.
     let x = style.indent_left
-        + if align.is_centred() {
-            ((text_width - laid.width) / 2.0).max(Px::ZERO)
-        } else {
-            Px::ZERO
-        };
-    let shaped = |measurer: &mut Measurer, text: &str, width: Px<Doc>| {
+        + crate::logic::document::picture::laid_left(align, laid.width, text_width).max(Px::ZERO);
+    let shaped = |measurer: &mut Measurer, text: &str, style: &EffectiveStyle, width: Px<Doc>| {
         (!text.is_empty() && width > Px::ZERO).then(|| measurer.measure_run(text, style, width).1)
+    };
+    let caption_style = EffectiveStyle {
+        align: align.of_text(),
+        ..style.clone()
     };
     crate::logic::layout::run::PictureShape {
         address,
+        align,
+        column: text_width,
         x,
         width: laid.width,
         height: laid.height,
-        alt: shaped(measurer, alt.as_str(), laid.width),
-        caption: shaped(measurer, caption.as_str(), text_width),
+        alt: shaped(measurer, alt.as_str(), style, laid.width),
+        caption: shaped(measurer, caption.as_str(), &caption_style, text_width),
     }
 }
 

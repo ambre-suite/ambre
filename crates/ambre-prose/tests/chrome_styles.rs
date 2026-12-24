@@ -69,6 +69,7 @@ fn signals_over(held: TextSelected) -> ProseSignals {
             ..SelectionValues::default()
         }),
         held,
+        picture: None,
     });
     signals
 }
@@ -706,6 +707,7 @@ async fn the_style_list_draws_each_name_in_its_style() {
             ..SelectionValues::default()
         }),
         held: TextSelected::Held,
+        picture: None,
     });
     let root = mount_panel(signals);
     leptos::task::tick().await;

@@ -145,6 +145,14 @@ pub struct ProseSignals {
     pub table_picker: RwSignal<Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>>,
     /// A press of the size picker, until the view drains it.
     pub table_pick: RwSignal<Option<crate::ui::table_picker::TablePick>>,
+    /// The size the open picker shows, which Enter takes. `None` while no
+    /// picker is drawn (`PROSE-UI-501`).
+    pub picker_size: RwSignal<
+        Option<(
+            ambre_core::index::Len<ambre_bus::app::grid::Row>,
+            ambre_core::index::Len<ambre_bus::app::grid::Col>,
+        )>,
+    >,
     /// Whether a table may land at the caret (`PROSE-UI-489`).
     pub table_room: RwSignal<crate::ui::table_picker::TableRoom>,
     /// Where the bar over a selection of cells sits on the canvas. `None`
@@ -230,6 +238,7 @@ impl ProseSignals {
             cell_bar: RwSignal::new(None),
             table_picker: RwSignal::new(None),
             table_pick: RwSignal::new(None),
+            picker_size: RwSignal::new(None),
             table_room: RwSignal::new(crate::ui::table_picker::TableRoom::Open),
             cell_reading: RwSignal::new(None),
             table_write: RwSignal::new(None),

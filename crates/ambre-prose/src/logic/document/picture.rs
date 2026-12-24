@@ -464,6 +464,24 @@ pub fn laid_size(stored: DisplaySize, column: Px<Doc>) -> DisplaySize {
     Size::new(column, stored.height * scale)
 }
 
+/// Where the left edge of a box `width` wide stands in a text column
+/// `column` wide, from the left edge of that column (`PROSE-UI-492`).
+///
+/// The one computation of the position of a picture. The page, the PDF, the
+/// hit test, the handles and the preview of a resize read what it answers. A
+/// box wider than the column answers a negative offset for the centre and for
+/// the right, which a preview reads. The layout never lays such a box out
+/// ([`laid_size`]).
+#[must_use]
+pub fn laid_left(align: crate::message::ImageAlign, width: Px<Doc>, column: Px<Doc>) -> Px<Doc> {
+    use crate::message::ImageAlign;
+    match align {
+        ImageAlign::Block | ImageAlign::Left => Px::ZERO,
+        ImageAlign::Center => (column - width) / 2.0,
+        ImageAlign::Right => column - width,
+    }
+}
+
 /// What an image block stores (`ambre-spec-prose-schema.md section 3`).
 /// A peer wrote it, so each field reads as its default when it holds no value
 /// of its type.

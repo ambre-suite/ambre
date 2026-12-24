@@ -356,3 +356,27 @@ fn a_stored_picture_side_reads_inside_the_display_bound() {
     assert_eq!(record.size.width, MAX_DISPLAY_EDGE);
     assert_eq!(record.size.height, Px::ZERO);
 }
+
+/// `PROSE-UI-492`: a box stands at the left edge of its column, in the middle
+/// or at the right edge. A box as wide as the column, or scaled down to it,
+/// fills it under every alignment.
+#[test]
+fn a_box_stands_where_its_alignment_puts_it_in_its_column() {
+    use crate::message::ImageAlign;
+    let column = Px::<Doc>::new(600.0);
+    for (align, share) in [
+        (ImageAlign::Block, 0.0),
+        (ImageAlign::Left, 0.0),
+        (ImageAlign::Center, 0.5),
+        (ImageAlign::Right, 1.0),
+    ] {
+        for width in [200.0, 600.0, 900.0] {
+            let laid = laid_size(Size::new(Px::new(width), Px::new(100.0)), column);
+            assert_eq!(
+                laid_left(align, laid.width, column),
+                (column - laid.width) * share,
+                "{align:?} at {width}"
+            );
+        }
+    }
+}

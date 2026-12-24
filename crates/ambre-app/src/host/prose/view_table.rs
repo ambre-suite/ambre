@@ -3,6 +3,8 @@
 //! section 4`).
 
 use ambre_canvas::BusyLevel;
+use ambre_draw::Consumed;
+use ambre_prose::ui::input::ProseInput;
 use ambre_prose::ui::state::send_edit;
 use leptos::prelude::*;
 
@@ -79,12 +81,47 @@ impl ProseView {
             return;
         };
         self.annotations.table_pick.set(None);
-        self.dirty = true;
-        let Some(command) = self.state.pick_table(pick) else {
-            return;
-        };
-        send_edit(&mut self.outbox, self.document_id, command);
+        // A field of the picker may hold the focus, and it goes with it.
+        self.text_input.focus();
+        let (outbox, document_id) = (&mut self.outbox, self.document_id);
+        let mut send = |command| send_edit(outbox, document_id, command);
+        self.dirty |= self
+            .state
+            .handle_input(&ProseInput::TablePick(pick), &mut send)
+            .is_yes();
         self.busy_pub
             .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+    }
+
+    /// Enter in the page with the size picker drawn: it hands the size the
+    /// picker shows, as a press of Insert does (`PROSE-UI-501`).
+    pub(in crate::host::prose) fn enter_picks(&self, input: &ProseInput) -> Consumed {
+        let ProseInput::Key {
+            key: ambre_prose::ui::input::ProseKey::Enter,
+            mods,
+        } = input
+        else {
+            return Consumed::No;
+        };
+        let Some((rows, cols)) = self.annotations.picker_size.get_untracked() else {
+            return Consumed::No;
+        };
+        if !mods.is_empty() {
+            return Consumed::No;
+        }
+        self.annotations
+            .table_pick
+            .set(Some(ambre_prose::ui::table_picker::TablePick::Size(
+                rows, cols,
+            )));
+        Consumed::Yes
+    }
+
+    /// Act on a pick of the slash menu or of the size picker that waits for
+    /// the next frame. The host calls it before each input, so a letter typed
+    /// right after a press of Insert comes after the table (`PROSE-UI-500`).
+    pub(in crate::host::prose) fn take_picks(&mut self) {
+        self.take_table_pick();
+        self.take_slash_pick();
     }
 }

@@ -18,6 +18,7 @@ impl ProseView {
         if self.outbox.is_busy() {
             return Consumed::Yes;
         }
+        self.take_picks();
         if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
             self.pointer = Some(*at);
         }
@@ -89,6 +90,9 @@ impl ProseView {
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;
                 };
+                if self.enter_picks(&input).is_yes() {
+                    return Consumed::Yes;
+                }
                 // A typed character, Escape or a press on the page brings
                 // back the sections of the caret after Page setup...
                 // (`PROSE-UI-325`).
@@ -178,6 +182,7 @@ impl ProseView {
         if self.fatal || self.outbox.is_busy() {
             return Consumed::No;
         }
+        self.take_picks();
         let (outbox, document_id) = (&mut self.outbox, self.document_id);
         let mut send = |command| send_edit(outbox, document_id, command);
         let consumed = self.state.handle_input(input, &mut send);

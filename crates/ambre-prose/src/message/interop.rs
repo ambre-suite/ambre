@@ -202,9 +202,6 @@ const fn feature_words(c: UnsupportedFeature) -> ambre_commands::TitleWords {
         UnsupportedFeature::PictureCaption => {
             ambre_commands::words!("picture caption")
         }
-        UnsupportedFeature::PictureWrap => {
-            ambre_commands::words!("picture with text wrapped beside it")
-        }
         UnsupportedFeature::SuggestionDate => {
             ambre_commands::words!("date of a suggestion")
         }

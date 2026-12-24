@@ -23,7 +23,7 @@
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 27 |  |
 | `prose-headings` | Six levels of section title. | implemented | 8 |  |
-| `prose-images` | A picture in the document. | implemented | 70 |  |
+| `prose-images` | A picture in the document. | implemented | 81 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 145 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 43 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 25 |  |
@@ -33,7 +33,7 @@
 | `prose-selection` | Where the caret is, where it goes, and what a drag selects. | implemented | 47 |  |
 | `prose-spell-check` | Misspelled words underlined as the document is written, with suggestions, checked on the reader's own machine. | implemented | 30 |  |
 | `prose-style-management` | A user makes a style from the text in front of them, edits it, renames it and deletes it. | implemented | 84 |  |
-| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 79 |  |
+| `prose-table-configuration` | How a writer sets up a table: its size, its cells and borders, its rows and columns, its header and its place. | implemented | 81 |  |
 | `prose-table-of-contents` | A list of the document's headings, with the page each one starts on. | implemented | 16 |  |
 | `prose-tables` | A grid of cells inside the document. | implemented | 51 |  |
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 26 |  |
@@ -44,9 +44,9 @@
 | `prose-clipboard` | Copy, cut and paste. | partial | 32 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 46 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
-| `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
+| `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**33 features: 26 implemented, 6 partial, 1 design-only. 1318 contract rows, 0 loose.**
+**33 features: 26 implemented, 6 partial, 1 design-only. 1332 contract rows, 0 loose.**

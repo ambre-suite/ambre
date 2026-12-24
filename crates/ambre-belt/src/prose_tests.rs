@@ -937,11 +937,10 @@ async fn the_self_hosted_stack_serves_two_members_one_document() {
     assert_eq!(ours.trim(), "Hosted here", "{ours}");
 }
 
-/// Picks `item` from the slash menu at the caret. Its name is typed once the
-/// menu is open. Keys typed while a command is unanswered reach the page as
-/// one run of text, and a run that holds a space opens no menu.
+/// Picks `item` from the slash menu at the caret. Its name is typed with the
+/// slash, in one run of keys.
 async fn pick_from_menu(page: &Page, item: &str) {
-    type_text(page, "/").await;
+    type_text(page, &format!("/{item}")).await;
     page.browser
         .wait_for(
             "the slash menu",
@@ -949,7 +948,6 @@ async fn pick_from_menu(page: &Page, item: &str) {
             STEP,
         )
         .await;
-    type_text(page, item).await;
     press(page, &[ENTER]).await;
 }
 
@@ -982,6 +980,46 @@ async fn backspace_and_delete_take_a_letter_in_a_table_cell() {
     wait_counted(&page, "2 characters").await;
     let text = export_markdown(&page).await;
     assert!(text.contains("| ad"), "{text}");
+}
+
+/// `PROSE-UI-499`, `PROSE-UI-500`, `PROSE-UI-501`: keys that wait for nothing
+/// on the page. A heading then a table, each picked right after an Enter.
+/// Enter takes the size the picker shows, and the letters typed at once land
+/// in the first cell.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn commands_typed_without_a_pause_all_land() {
+    let page = Page::new_document("prose").await;
+    click_page(&page).await;
+    // One batch of keys, so the driver leaves no pause between two of them.
+    let runs = [
+        ("above", 1),
+        ("/Heading 1", 1),
+        ("Title", 1),
+        ("/Table", 2),
+        ("abcd", 0),
+    ];
+    let keys: Vec<String> = runs
+        .iter()
+        .flat_map(|(text, enters)| {
+            text.chars()
+                .map(String::from)
+                .chain(std::iter::repeat_n(ENTER.to_owned(), *enters))
+        })
+        .collect();
+    press(&page, &keys.iter().map(String::as_str).collect::<Vec<_>>()).await;
+    let text = wait_markdown(&page, &["above\n", "# Title\n", "| abcd"]).await;
+    assert!(!text.contains('/'), "a command stayed as text: {text}");
+    page.browser
+        .wait_for(
+            "the picker closed",
+            "return !document.querySelector('.ambre-prose-table-picker');",
+            STEP,
+        )
+        .await;
 }
 
 /// How many glyphs the line under the heading of the page draws: the runs of

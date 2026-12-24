@@ -9,10 +9,13 @@
 use crate::logic::layout::run::Affinity;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
-use crate::message::{BlockInit, BlockType, HeadingLevel, ListStyle, OrderedStyle, ProseCommand};
+use crate::message::{
+    BlockId, BlockInit, BlockType, HeadingLevel, ListStyle, OrderedStyle, ProseCommand,
+};
 use crate::ui::caret::Spot;
 use crate::ui::state::ProseUiState;
 use ambre_bus::app::grid::{Col, Row};
+use ambre_core::Flag as _;
 use ambre_core::index::{Axis, IdxVec, Len, Pos, Span};
 use ambre_core::{Doc, Point, Px, View};
 
@@ -235,6 +238,16 @@ impl SlashMenuState {
     }
 }
 
+ambre_core::define_flag! {
+    /// Whether a block takes the slash menu at its start (`PROSE-UI-058`).
+    pub enum MenuRoom {
+        /// A band, a note, a cell, a list item, or a block of another kind.
+        Closed,
+        /// A paragraph or a heading of the flow.
+        Open,
+    }
+}
+
 impl ProseUiState {
     /// The menu as it stands. Only the author who opened it sees it: it is
     /// view state and never reaches the document (`PROSE-UI-090`).
@@ -258,14 +271,28 @@ impl ProseUiState {
     /// start of a paragraph or a heading of the flow, where a block command
     /// is legal (`PROSE-UI-058`).
     pub(crate) fn opens_menu(&self, spot: Spot) -> bool {
-        if spot.1 != Pos::<DocChar>::ZERO || self.is_band(spot.0) {
-            return false;
+        spot.1 == Pos::<DocChar>::ZERO && self.menu_room(spot.0) == MenuRoom::Open
+    }
+
+    /// Whether a block takes the menu at its start: a paragraph or a heading
+    /// of the flow. A block a split minted, and no layout holds yet, answers
+    /// as the block it was split from (`PROSE-UI-499`).
+    pub(crate) fn menu_room(&self, block: BlockId) -> MenuRoom {
+        if let Some(split) = self
+            .splitting
+            .filter(|split| split.new_block == Some(block))
+        {
+            return split.room;
         }
-        self.flow_index(&tree_id(spot.0))
-            .and_then(|index| self.shaped.block(index))
-            .is_some_and(|block| {
-                matches!(block.block_type, BlockType::Paragraph | BlockType::Heading)
-            })
+        MenuRoom::from_bool(
+            !self.is_band(block)
+                && self
+                    .flow_index(&tree_id(block))
+                    .and_then(|index| self.shaped.block(index))
+                    .is_some_and(|block| {
+                        matches!(block.block_type, BlockType::Paragraph | BlockType::Heading)
+                    }),
+        )
     }
 
     /// Move the menu's selection by one, wrapping. Nothing is sent

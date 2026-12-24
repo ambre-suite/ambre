@@ -1786,6 +1786,45 @@ fn viewer_edit_is_dropped_and_emits_no_update() {
     );
 }
 
+/// A viewer sets no alignment of a picture. The command is dropped
+/// before the engine, and an editor's goes out.
+#[test]
+fn a_viewer_aligns_no_picture() {
+    use ambre_prose::message::{ImageAlign, ProseCommand};
+    for (role, writes) in [(Role::Viewer, false), (Role::Editor, true)] {
+        let (mut state, _ui, sync) = harness();
+        let mut prose =
+            ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
+        let block = prose.root_blocks()[0];
+        prose.handle_command(ProseCommand::InsertImage {
+            parent_id: None,
+            after_id: Some(block),
+            content_hash: ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64))
+                .expect("a hash"),
+            alt: ambre_core::Validated::default(),
+            size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+        });
+        let block_id = prose.root_blocks()[1];
+        let document_id = Id::<Document>::mint();
+        let mut doc = LiveDoc::new(DocState::Prose(Box::new(prose)));
+        doc.role = role;
+        state.docs.insert(document_id, doc);
+        state.grant_identity(document_id);
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(ProseCommand::SetImageAlign {
+                block_id,
+                align: ImageAlign::Right,
+            }),
+        });
+        state.answer_pass();
+        let sent = sync
+            .try_iter()
+            .any(|command| matches!(command, SyncCommand::SendUpdate { .. }));
+        assert_eq!(sent, writes, "{role:?}");
+    }
+}
+
 #[test]
 fn viewer_read_only_command_still_passes() {
     let (mut state, ui_rx, _sync) = harness();
