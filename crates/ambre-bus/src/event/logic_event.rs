@@ -480,7 +480,7 @@ pub enum LogicEvent {
     /// The channels the relay holds as public in the space, answering
     /// [`SyncCommand::ListSpaceChannels`](crate::SyncCommand::ListSpaceChannels).
     /// `removed` lists each channel whose signed removal from the catalogue
-    /// the Sync worker verified. An owner or an admin of the space signed it,
+    /// the Sync worker verified. An owner of the space signed it,
     /// as the log of the space holds them (`SYNC-373`).
     SpaceChannels {
         space_id: Id<Space>,

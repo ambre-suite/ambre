@@ -147,6 +147,21 @@ exclude_re = [
     # `Fetch`. A test of the wasm tier serves a log cut before it and sees no
     # removal leave (`SYNC-356`).
     'replace == with != in SyncState::leave_now',
+    # Host-unreachable: the keys of each member arrive over `Fetch`, in the
+    # task that creates the direct message. The browser tier opens one
+    # between two accounts (`MURMURE-589`).
+    'delete match arm \(Some\(xwing\), Some\(mldsa\)\) in SyncState::handle_create_direct_message',
+    # Host-unreachable: `Fetch` alone asks for the host of the page, and a
+    # host build has no worker scope. The store of the browser tier sits on
+    # the loopback, which another host refuses (`SYNC-360`).
+    'replace page_host -> String with ',
+    # Equivalent: the walk stops at a cap on any act but a revoke, so the
+    # mutant adds only a set with no cap. Every reader drops an empty set.
+    'replace && with \|\| in Log::apply$',
+    # Caught, by a climb that never ends: the creator binds their own key, so
+    # each test of a confirmer loops. A timeout fails the run as a survivor
+    # does, so the two are left out of it.
+    '(replace \|\| with &&|delete !) in ConfirmerKeys::climbs',
     # Equivalent: without a session key each update drained is buffered
     # again in its order, and with nothing buffered nothing drains.
     'replace \|\| with && in SyncState::flush_pre_session_updates',
@@ -172,6 +187,9 @@ exclude_re = [
     'delete ! in (settle_task|rotate_channel)',
     'replace == with != in SyncState::fetch_activity',
     'delete match arm .* in SyncState::handle_list_documents',
+    # Log only: it decides whether the console names the entries a listing
+    # dropped. `SYNC-342` reads the entries themselves.
+    'delete ! in SyncState::handle_list_documents',
     # The browser transport: host tests drive a scripted transport in its
     # place, and the browser tier drives this one.
     '<impl MediaHttp for GlooHttp>',

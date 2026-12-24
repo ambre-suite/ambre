@@ -544,8 +544,8 @@ pub struct DeleteChannelRequest {
 /// of its space stands in for one on a private channel that holds no owner
 /// (`SRV-174`, `SRV-429`).
 ///
-/// A public channel of a space leaves its catalogue with it. An owner or an
-/// admin of the space deletes it, and signs that removal under the key its
+/// A public channel of a space leaves its catalogue with it. An owner of
+/// the space deletes it, and signs that removal under the key its
 /// account holds. The relay checks the signature and keeps it beside the
 /// space, so each client removes the entry under a proof it verifies
 /// (`SRV-431`).
@@ -578,7 +578,7 @@ pub async fn delete_channel(
     let removal = match channel.space_id {
         Some(space_id) if channel.visibility == ambre_core::Visibility::Public => {
             let role = db::member_role(&state.db, &space_id.document_id(), &auth.user_id).await?;
-            if !matches!(role, Some(Role::Owner | Role::Admin)) {
+            if role != Some(Role::Owner) {
                 return Err(AppError::Forbidden);
             }
             let signature = body.ok_or(AppError::Forbidden)?.removal;

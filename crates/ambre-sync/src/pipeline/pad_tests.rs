@@ -59,3 +59,16 @@ fn an_exact_body_keeps_its_size_and_a_lying_length_is_refused() {
     lying[1..5].copy_from_slice(&u32::MAX.to_le_bytes());
     assert!(matches!(body_of(&lying), Err(PipelineError::Decompress)));
 }
+
+/// `ZK-067`: a body whose header fills the bucket to its last byte opens back
+/// whole, and one byte more takes the next bucket.
+#[test]
+fn a_body_at_the_edge_of_its_bucket_opens_back_whole() {
+    for (len, size) in [(250_usize, 256_usize), (251, 256), (252, 512), (1019, 1024)] {
+        let body = vec![1_u8; len];
+        let padded = plaintext(CompressionVersion::Raw, &body, Padding::Buckets).expect("a pad");
+        assert_eq!(padded.len(), size, "{len}");
+        let (_, opened) = body_of(&padded).expect("an open");
+        assert_eq!(opened, body.as_slice(), "{len}");
+    }
+}

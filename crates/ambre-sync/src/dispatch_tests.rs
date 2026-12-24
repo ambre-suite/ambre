@@ -57,6 +57,37 @@ fn a_check_vouches_for_a_thread_only_under_a_receipt_that_counts() {
     );
 }
 
+/// `SYNC-334`, from the command: a thread under no receipt that counts sends
+/// one ask, and a thread under one sends none. The task holds the tokens of
+/// the session, so their count tells whether one left. No task ever runs.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_thread_asks_a_receipt_only_when_none_counts() {
+    let local = tokio::task::LocalSet::new();
+    let _spawns = local.enter();
+    let (sink, _rx) = crate::LogicSink::channel();
+    let mut state = SyncState::new(
+        sink,
+        crate::http::Url::<crate::RelayHost>::new(String::new()),
+    );
+    let (event_tx, _events) = ambre_bus::conduit::unbounded();
+    state.event_tx = Some(event_tx);
+    let (channel_id, thread) = (Id::<Channel>::mint(), Id::<Document>::mint());
+    let mut ask = |receipts: Vec<LinkReceipt>| {
+        let before = std::rc::Rc::strong_count(&state.tokens);
+        state.handle_command(SyncCommand::FreshenReceipt {
+            channel_id,
+            segment: Id::<ambre_core::id::Segment>::mint(),
+            root: Id::<Message>::mint(),
+            thread,
+            receipts,
+        });
+        std::rc::Rc::strong_count(&state.tokens) - before
+    };
+    assert_eq!(ask(vec![dev_receipt(channel_id, thread)]), 0);
+    assert_eq!(ask(vec![dev_receipt(Id::<Channel>::mint(), thread)]), 1);
+}
+
 /// `AUTHOR-043`: a check vouches for a registry entry only when one key the
 /// directory binds to the user it names signed it. An entry Mallory signs
 /// naming Alice, one naming a stranger, and any entry of a document that is

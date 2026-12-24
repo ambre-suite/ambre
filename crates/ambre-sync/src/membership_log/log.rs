@@ -466,12 +466,12 @@ impl Log {
     }
 
     /// The signing keys whose removal of a catalogue entry a client takes
-    /// (`SYNC-373`): the present owners and admins of the space. The walk
-    /// reads the roles from signed entries, so the relay cannot add a key.
+    /// (`SYNC-373`): the present owners of the space. The walk reads
+    /// the roles from signed entries, so the relay cannot add a key.
     pub(crate) fn removal_keys(&self) -> HashSet<FixedBytes<PublicKey>> {
         self.held
             .values()
-            .filter(|held| held.present && matches!(held.role, Role::Owner | Role::Admin))
+            .filter(|held| held.present && held.role == Role::Owner)
             .map(|held| held.key)
             .collect()
     }
