@@ -56,6 +56,24 @@ fn an_undone_deletion_puts_the_caret_after_the_restored_text() {
     );
 }
 
+/// The undo shows the row again, and a row holds no text of its own.
+#[test]
+fn an_undone_row_deletion_puts_the_caret_in_the_text_of_the_row() {
+    use crate::logic::outcome::block_id;
+    use crate::logic::tables::tests::{cell_at, document_with_table, first_block_of};
+    let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 2, 2);
+    let inside = first_block_of(&state, cell_at(&state, table, 1, 0));
+    let row = state.grid_of(&table).expect("a table").rows[1];
+    state.handle_command(ProseCommand::DeleteTableRow {
+        row_id: block_id(row),
+    });
+    let undone = state.handle_command(ProseCommand::Undo);
+    assert_eq!(
+        placed(&undone.display),
+        Some((block_id(inside), Pos::<DocChar>::ZERO))
+    );
+}
+
 #[test]
 fn an_open_selection_collapses_to_the_placed_caret() {
     let (mut state, block) = typed();

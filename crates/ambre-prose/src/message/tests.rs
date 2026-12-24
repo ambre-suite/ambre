@@ -112,7 +112,7 @@ fn a_command_name_prints_the_words_it_was_given() {
         (ProseCommand::Redo, "redoing"),
         (ProseCommand::CountWords, "counting the words"),
         (
-            ProseCommand::AcceptAllSuggestions,
+            ProseCommand::Suggestion(SuggestionVerdict::AcceptAll),
             "accepting every suggestion",
         ),
     ] {

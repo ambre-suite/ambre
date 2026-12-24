@@ -10,7 +10,7 @@ use loro::{TreeID, TreeParentId};
 
 use crate::logic::document;
 use crate::logic::outcome::ProseOutcome;
-use crate::message::{BlockType, ListStyle};
+use crate::message::{BlockType, ListMarker, ListStyle, ParagraphStyle, TypedMarker};
 
 use super::ProseState;
 
@@ -30,6 +30,26 @@ pub(super) fn previous_sibling(tree: &loro::LoroTree, id: &TreeID) -> Option<Tre
     let siblings = document::children_of(tree, parent_of(tree, id));
     let here = siblings.iter().position(|sibling| sibling == id)?;
     siblings.get(here.checked_sub(1)?).copied()
+}
+
+/// The fields of block `id` when it is a plain paragraph, of the page or of a
+/// table cell. A marker typed at its start starts a list (`PROSE-FEAT-454`).
+///
+/// A heading, a quote and an item are other kinds already. A header, a footer
+/// and a note are one paragraph each, which no list can hold.
+fn plain_paragraph(
+    tree: &loro::LoroTree,
+    id: &TreeID,
+) -> Option<document::Fields<document::NodeKey>> {
+    let plain = document::style_of(tree, id)
+        .and_then(|style| document::BuiltInStyle::of(&style))
+        .is_none_or(|style| style == document::BuiltInStyle::Body);
+    (plain
+        && document::block_type_of(tree, id) == Some(BlockType::Paragraph)
+        && !document::is_aside(tree, id)
+        && document::nesting_allows(tree, parent_of(tree, id), BlockType::ListItem))
+    .then(|| document::node_of(tree, id))
+    .flatten()
 }
 
 impl ProseState {
@@ -95,6 +115,54 @@ impl ProseState {
             return Self::err_write(e);
         }
         self.commit_with(Vec::new())
+    }
+
+    /// Make a list item of the plain paragraph that starts with `marker`, and
+    /// take the marker out of its text (`PROSE-FEAT-450`, `PROSE-FEAT-451`).
+    ///
+    /// Both writes ride one commit, so one undo gives the typed characters
+    /// back in a plain paragraph (`PROSE-FEAT-453`). The view asks on the text
+    /// it shows. The document may hold another kind of block, or a
+    /// collaborator's text before the marker. The characters then stay text,
+    /// and nothing is refused (`PROSE-FEAT-454`).
+    pub(super) fn start_typed_list(&mut self, id: &TreeID, marker: TypedMarker) -> ProseOutcome {
+        let tree = document::blocks(&self.doc);
+        let (Some(node), Some(body)) = (plain_paragraph(&tree, id), self.body_of(id)) else {
+            return ProseOutcome::nothing();
+        };
+        if !body.to_string().starts_with(marker.text()) {
+            return ProseOutcome::nothing();
+        }
+        let written = Self::write_typed_item(&node, marker.style())
+            .and_then(|()| Ok(body.delete(0, ambre_core::char_len(marker.text()).to_usize())?));
+        if let Err(e) = written {
+            return Self::err_write(e);
+        }
+        self.commit_with(Vec::new())
+    }
+
+    /// Write the type and the marker of a paragraph that becomes an item. Its
+    /// named style and its paragraph settings stay (`PROSE-FEAT-452`). The
+    /// marker is the plain one, as the list control writes it.
+    fn write_typed_item(
+        node: &document::Fields<document::NodeKey>,
+        style: ListStyle,
+    ) -> Result<(), document::WriteError> {
+        let attrs = document::attrs_at(node).ok_or(document::WriteError::Refused(
+            document::RefusalCause::AttrMapRefused,
+        ))?;
+        node.insert(
+            document::NodeKey::Type,
+            i64::from(BlockType::ListItem.code()),
+        )?;
+        Self::write_list_style(&attrs, style)?;
+        document::write_paragraph_style(
+            node,
+            &ParagraphStyle {
+                list_marker: Some(ListMarker::default()),
+                ..ParagraphStyle::default()
+            },
+        )
     }
 
     /// Nest an item under the item before it (`PROSE-FEAT-142`).

@@ -454,6 +454,37 @@ fn a_letter_typed_right_after_an_undo_lands_where_it_puts_the_caret() {
     assert_eq!(rig.logic.text_of(&second).as_deref(), Some("two"));
 }
 
+/// `PROSE-UI-182`: a deletion undone, then a word, each key answered before the
+/// next. The undo tells the view what it put back, so the caret stays after
+/// the last letter typed.
+#[test]
+fn a_word_typed_after_an_undone_deletion_stays_whole() {
+    let mut rig = Rig::new(&["abhello"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(2)));
+    for _ in 0..2 {
+        rig.key(ProseKey::Backspace, false, false);
+        rig.deliver();
+        rig.lay();
+    }
+    for _ in 0..2 {
+        rig.key(ProseKey::Undo, false, true);
+        rig.deliver();
+        rig.lay();
+    }
+    let at = rig.caret().offset;
+    for key in ["m", "i", "l", "k"] {
+        rig.type_text(key);
+        rig.deliver();
+        rig.lay();
+    }
+    let mut expected = String::from("abhello");
+    expected.insert_str(at.to_usize(), "milk");
+    assert_eq!(rig.logic.text_of(&block), Some(expected.clone()));
+    assert_eq!(rig.ui.shown_text(block), Some(expected));
+    assert_eq!(rig.caret().offset.to_usize(), at.to_usize() + 4);
+}
+
 /// `PROSE-UI-502`: a table deleted by a control, then a letter at once. The
 /// letter lands where the deletion puts the caret, and is not lost with the
 /// cell.
@@ -5280,3 +5311,7 @@ fn a_press_on_a_picture_sets_the_caret_on_the_side_pressed() {
         }
     }
 }
+
+/// The marker typed at the start of a paragraph.
+#[path = "typed_list_tests.rs"]
+mod typed_list;

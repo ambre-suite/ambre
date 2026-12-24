@@ -68,6 +68,9 @@ impl fmt::Debug for ProseCommand {
             }
             Self::SetCodeLang { block_id, lang } => fields!("SetCodeLang", block_id, lang),
             Self::SetListStyle { block_id, style } => fields!("SetListStyle", block_id, style),
+            Self::StartTypedList { block_id, marker } => {
+                fields!("StartTypedList", block_id, marker)
+            }
             Self::IndentList { block_id } => fields!("IndentList", block_id),
             Self::UnindentList { block_id } => fields!("UnindentList", block_id),
             Self::SetTabStop { block_id, from, to } => {
@@ -372,14 +375,7 @@ impl fmt::Debug for ProseCommand {
                 new_text,
             } => texts!("EditCommentReply", comment_id, reply_id; new_text),
             Self::EnableTrackChanges { mode } => fields!("EnableTrackChanges", mode),
-            Self::AcceptSuggestion { suggestion_id } => {
-                fields!("AcceptSuggestion", suggestion_id)
-            }
-            Self::RejectSuggestion { suggestion_id } => {
-                fields!("RejectSuggestion", suggestion_id)
-            }
-            Self::AcceptAllSuggestions => f.write_str("AcceptAllSuggestions"),
-            Self::RejectAllSuggestions => f.write_str("RejectAllSuggestions"),
+            Self::Suggestion(verdict) => f.debug_tuple("Suggestion").field(verdict).finish(),
             Self::InsertCrossRef {
                 block_id,
                 pos,
@@ -427,6 +423,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetHeadingLevel { .. }
             | Self::SetCodeLang { .. }
             | Self::SetListStyle { .. }
+            | Self::StartTypedList { .. }
             | Self::IndentList { .. }
             | Self::UnindentList { .. }
             | Self::SetParagraphStyle { .. }
@@ -518,10 +515,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::DeleteReply { .. }
             | Self::EditCommentReply { .. }
             | Self::EnableTrackChanges { .. }
-            | Self::AcceptSuggestion { .. }
-            | Self::RejectSuggestion { .. }
-            | Self::AcceptAllSuggestions
-            | Self::RejectAllSuggestions
+            | Self::Suggestion(_)
             | Self::InsertCrossRef { .. }
             | Self::FollowCrossRef { .. }
             | Self::UpdateCursor { .. }
@@ -608,6 +602,7 @@ impl ProseCommand {
             Self::SetBlockStyle { .. } => "setting the block style",
             Self::SetHeadingLevel { .. } => "setting the heading level",
             Self::SetListStyle { .. } => "setting the list style",
+            Self::StartTypedList { .. } => "starting a list",
             Self::IndentList { .. } => "indenting a list item",
             Self::UnindentList { .. } => "outdenting a list item",
             Self::SetCodeLang { .. } => "setting the code language",
@@ -702,10 +697,7 @@ impl ProseCommand {
             Self::DeleteReply { .. } => "deleting the reply",
             Self::EditCommentReply { .. } => "editing the reply",
             Self::EnableTrackChanges { .. } => "switching suggestion mode",
-            Self::AcceptSuggestion { .. } => "accepting the suggestion",
-            Self::RejectSuggestion { .. } => "rejecting the suggestion",
-            Self::AcceptAllSuggestions => "accepting every suggestion",
-            Self::RejectAllSuggestions => "rejecting every suggestion",
+            Self::Suggestion(verdict) => verdict.doing(),
             Self::InsertCrossRef { .. } => "inserting a cross reference",
             Self::FollowCrossRef { .. } => "following the cross reference",
             Self::UpdateCursor { .. } => "moving the cursor",

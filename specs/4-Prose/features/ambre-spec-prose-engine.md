@@ -382,6 +382,8 @@ pub enum ProseCommand {
     // -- Lists (`features/ambre-spec-prose-lists.md`). An item is created by `InsertBlock`
     // carrying `BlockInit::ListItem`, like every other block type. --
     SetListStyle   { block_id: BlockId, style: ListStyle },
+    /// Sent after the marker was typed (`PROSE-FEAT-450`).
+    StartTypedList { block_id: BlockId, marker: TypedMarker },
     IndentList     { block_id: BlockId },
     UnindentList   { block_id: BlockId },
 
@@ -472,10 +474,8 @@ pub enum ProseCommand {
 
     // -- Track changes (`features/ambre-spec-prose-track-changes.md`) --
     EnableTrackChanges   { mode: EditMode },
-    AcceptSuggestion     { suggestion_id: Id<Suggestion> },
-    RejectSuggestion     { suggestion_id: Id<Suggestion> },
-    AcceptAllSuggestions,
-    RejectAllSuggestions,
+    /// Accept or reject one suggestion, or every one.
+    Suggestion(SuggestionVerdict),
 
     // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
     /// The reference stores the target's `TreeID` inside the mark's record

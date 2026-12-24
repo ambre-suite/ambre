@@ -6356,3 +6356,8 @@ ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | ListValues.current | 
 ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | ListValues.values | field | Vec<String>	free-text	the values a list rule offers, as a person typed them
 ambre-trame | src/ui/cell_list.rs | crate::ui::cell_list | ListValues::cell_name() | ret | String	free-text	a cell as a person reads it
 ambre-trame | src/ui/grid/geometry.rs | crate::ui::grid::geometry | TrameUiState::list_button_at() | ret | bool	generic	whether a point falls on the arrow
+ambre-prose | src/message/block.rs | crate::message::block | TypedMarker::text() | ret | &'static str	newtype-inner	the enum's own spelling, the characters a person types to start a list
+ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker() | ret | Option<(TypedMarker,&'t str,&'t str)>	free-text	the text the user typed, cut where the marker ends
+ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker(text) | param | &'t str	free-text	text the user typed, which the list marker is read from
+ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::type_run(text) | param | &str	free-text	text the user typed at the caret, which may complete a list marker
+ambre-prose | src/message/suggestion.rs | crate::message::suggestion | SuggestionVerdict::doing() | ret | &'static str	generic	what a decision on a suggestion does, as a refusal names it

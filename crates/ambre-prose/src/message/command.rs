@@ -4,13 +4,14 @@
 use super::annotation::CrossRefKind;
 use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
-use super::block::{BlockId, BlockInit, ListStyle, StyleId};
+use super::block::{BlockId, BlockInit, ListStyle, StyleId, TypedMarker};
 use super::find::FindOptions;
 use super::interop::ProseInterop;
 use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
+use super::suggestion::SuggestionVerdict;
 use super::table::{
     CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TablePlace, VAlign,
 };
@@ -18,7 +19,7 @@ use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
-use ambre_core::id::{self, Comment, Footnote, Id, Reply};
+use ambre_core::id::{Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
 use ambre_core::{BorderPen, BorderPreset};
@@ -32,10 +33,6 @@ use ambre_core::{BorderPen, BorderPreset};
 /// Values move on a `conduit` channel between the two threads, which share one linear
 /// memory, so no shape here derives `serde`. Every offset is a count of Unicode
 /// code points into the body of the block the command names (`PROSE-045`).
-///
-/// The variants are the ones the engine answers today. The pictures and the
-/// spell checker reach this enum with the Story that builds each of them
-/// (`ambre-roadmap.md`).
 #[derive(Clone, PartialEq)]
 pub enum ProseCommand {
     /// Changes nothing, and is the one command a test drives the empty outcome
@@ -135,6 +132,12 @@ pub enum ProseCommand {
     SetListStyle {
         block_id: BlockId,
         style: ListStyle,
+    },
+    /// Make a list item of a plain paragraph that starts with `marker`, and
+    /// take the marker out of its text, as one step (`PROSE-FEAT-450`).
+    StartTypedList {
+        block_id: BlockId,
+        marker: TypedMarker,
     },
     /// Reparent the item under its previous neighbour. The first item of a run
     /// has none, and the command is refused rather than ignored
@@ -747,18 +750,8 @@ pub enum ProseCommand {
     EnableTrackChanges {
         mode: EditMode,
     },
-    /// Apply every span of one suggestion (`PROSE-FEAT-083`).
-    AcceptSuggestion {
-        suggestion_id: Id<id::Suggestion>,
-    },
-    /// Cancel every span of one suggestion (`PROSE-FEAT-273`).
-    RejectSuggestion {
-        suggestion_id: Id<id::Suggestion>,
-    },
-    /// Apply every pending suggestion.
-    AcceptAllSuggestions,
-    /// Cancel every pending suggestion.
-    RejectAllSuggestions,
+    /// Accept or reject the suggestions of the document.
+    Suggestion(SuggestionVerdict),
 
     // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
     /// A reference at `pos` in `block_id`, naming `target_block_id`

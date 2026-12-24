@@ -40,6 +40,8 @@ mod refusal;
 mod source;
 /// The values of the style commands.
 mod style;
+/// What a person decides on the suggestions of a document.
+mod suggestion;
 /// The vertical alignment and the border of a table cell.
 mod table;
 /// The heading numbers and the entries of a table of contents.
@@ -53,7 +55,7 @@ pub use annotation::{
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
-pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, stored_code_lang};
+pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
 pub use command::ProseCommand;
 pub use count::{Graphemes, Paragraphs, WordCount, Words};
 pub use event::{ChangeOrigin, ProseEvent, SharedLayout, TextEdit};
@@ -77,6 +79,7 @@ pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor}
 pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
+pub use suggestion::SuggestionVerdict;
 pub use table::{
     CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,
     MOST_TABLE_ROWS, MergeMode, TablePlace, VAlign,

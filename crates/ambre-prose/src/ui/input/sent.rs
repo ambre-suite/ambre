@@ -52,6 +52,9 @@ impl Sent {
                     None,
                 )
             }
+            // It takes characters out before the caret, and the catch-up
+            // moves no position of a paste through that (`PROSE-UI-504`).
+            ProseCommand::StartTypedList { .. } => Self::Barrier,
             // They add, hide or remove a block, or put the caret elsewhere.
             ProseCommand::SplitBlock { .. }
             | ProseCommand::DeleteRange { .. }
@@ -145,10 +148,7 @@ impl Sent {
             | ProseCommand::CorrectSpelling { .. }
             | ProseCommand::EditFootnote { .. }
             | ProseCommand::InsertCrossRef { .. }
-            | ProseCommand::AcceptSuggestion { .. }
-            | ProseCommand::RejectSuggestion { .. }
-            | ProseCommand::AcceptAllSuggestions
-            | ProseCommand::RejectAllSuggestions
+            | ProseCommand::Suggestion(_)
             // They write a thread beside the text.
             | ProseCommand::AddComment { .. }
             | ProseCommand::ReplyToComment { .. }

@@ -193,10 +193,10 @@ accept racing a reject of one suggestion therefore converges on the removal (`PR
 | Shape | Behaviour |
 |---|---|
 | `EnableTrackChanges { enabled }` | intercepts new edits, or stops intercepting them |
-| `AcceptSuggestion { suggestion_id }` | applies every span of that identity |
-| `RejectSuggestion { suggestion_id }` | cancels every span of that identity |
-| `AcceptAllSuggestions` | applies every pending suggestion |
-| `RejectAllSuggestions` | cancels every pending suggestion |
+| `Suggestion(Accept { suggestion_id })` | applies every span of that identity |
+| `Suggestion(Reject { suggestion_id })` | cancels every span of that identity |
+| `Suggestion(AcceptAll)` | applies every pending suggestion |
+| `Suggestion(RejectAll)` | cancels every pending suggestion |
 
 **What the view is given.** `SuggestionsUpdated` carries the mode flag and every pending
 suggestion, derived each time (`PROSE-FEAT-261`). The suggestion commands and the word-count pause

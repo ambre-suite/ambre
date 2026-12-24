@@ -48,6 +48,12 @@ impl ProseState {
                 },
             );
         }
+        // The view drew none of it, and shifts its caret and its draft by it.
+        // Left for the next edit, it would shift the caret away from the text
+        // typed there (`PROSE-UI-182`).
+        if let Some(moved) = self.text_changed(catchup::ChangeSource::Command) {
+            events.insert(usize::from(update.is_some()), moved);
+        }
         ProseOutcome {
             display: events,
             update,

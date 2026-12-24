@@ -21,6 +21,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-026` | `OBS` | The ordinal drawn on an ordered item MUST count only the unbroken run of neighbouring items that share one parent and one numbering style. | this spec section 3 | `ambre_prose::logic::document::numbering::tests::an_ordinal_counts_the_unbroken_run_of_one_style`; `::a_nested_run_is_numbered_and_measured_on_its_own_level` | none | verified |
 | `PROSE-FEAT-136` | `OBS` | A run that resumes after an interruption MUST be drawn starting at one. | this spec section 5 | `ambre_prose::logic::document::numbering::tests::a_run_that_resumes_after_an_interruption_starts_at_one` | none | verified |
 | `PROSE-FEAT-137` | `CONC` | Two peers whose block trees have converged MUST draw the same ordinal on every item of a list. | this spec section 5 | `ambre_prose::logic::convergence_tests::two_peers_appending_to_one_list_draw_the_same_ordinals` | none | verified |
+| `PROSE-FEAT-458` | `CONC` | A typed marker that starts a list and a concurrent insertion in the paragraph MUST converge on one block that holds the inserted text. | this spec section 3, the typed marker | `ambre_prose::logic::convergence_tests::a_typed_list_and_a_concurrent_edit_converge` -- text before, inside and after the marker; `ambre_prose::ui::input_tests::typed_list::a_remote_insertion_before_a_marker_in_flight_keeps_it_as_text` | none | verified |
 | `PROSE-UI-407` | `OBS` | The marker of a list item MUST be shaped again whenever its item is, so a face that arrives after the first paint reaches the number or the bullet as it reaches the text. | this spec section 3; `CANVAS-102` | `ambre_prose::ui::paint::tests::a_marker_is_shaped_again_with_its_item` -- a layout that leaves the item alone keeps its marker, one that shapes the item again shapes the marker again | none | verified |
 
 ### 1.2 Add an item
@@ -67,12 +68,26 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-377` | `OBS` | A PDF export MUST print the marker of each list item, as the screen draws it. | this spec section 3; `PROSE-IO-037` | `ambre_prose::logic::print::tests::a_list_item_prints_its_marker` | none | verified |
 | `PROSE-FEAT-378` | `IO` | A Word list level whose text spells one number between one character at most on each side MUST land with that marker. A level of any other text MUST land with the plain marker, and the import report MUST name the list format approximated. | this spec section 3; `PROSE-IO-006`; `INTEROP-003` | `ambre_docx::fixtures::a_word_marker_is_carried_or_named_approximated` -- `%1-` and `(%1)` are carried, `%1.%2.` and `Step %1` are named | none | verified |
 
+### 1.7 Start a list by typing
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-FEAT-450` | `POST` | `- ` typed at the start of a plain paragraph, of the page or of a table cell, MUST make it a bulleted item, and `1. ` a decimal one. | this spec section 3, the typed marker | `ambre_prose::ui::input_tests::typed_list::a_marker_typed_at_the_start_of_a_paragraph_starts_a_list`; `::a_marker_typed_in_a_table_cell_starts_a_list`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier | none | verified |
+| `PROSE-FEAT-451` | `POST` | The typed marker MUST leave the text, and the caret MUST stand where the marker began. | this spec section 3, the typed marker | `ambre_prose::ui::input_tests::typed_list::a_marker_typed_at_the_start_of_a_paragraph_starts_a_list` -- an empty paragraph and one that holds text | none | verified |
+| `PROSE-FEAT-452` | `FRAME` | Starting a list by typing MUST NOT change the text after the marker, its marks, the alignment or the named style of the paragraph, or any other block. | derived | `ambre_prose::logic::lists::tests::a_typed_list_keeps_the_text_the_settings_and_the_other_blocks` | none | verified |
+| `PROSE-FEAT-453` | `POST` | One undo right after a typed marker started a list MUST give the typed characters back in a plain paragraph, with the caret after them. | this spec section 3, the typed marker; `PROSE-UI-045` | `ambre_prose::ui::input_tests::typed_list::one_undo_gives_the_typed_marker_back` -- the next key starts no list again; `::an_undo_pressed_before_the_list_answers_gives_the_marker_back`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier | none | verified |
+| `PROSE-FEAT-454` | `FRAME` | A marker MUST stay text when it is typed after other text, or in a list item, a heading, a quote, a code block, a header, a footer or a footnote. | this spec section 3, the typed marker | `ambre_prose::ui::input_tests::typed_list::a_marker_typed_after_other_text_stays_text`; `::a_marker_typed_in_a_block_that_is_no_plain_paragraph_stays_text`; `ambre_prose::logic::lists::tests::a_typed_marker_stays_text_in_a_quote_a_header_and_a_note` | none | verified |
+| `PROSE-FEAT-455` | `FRAME` | A marker that a paste or a drop writes MUST stay text. | this spec section 3, the typed marker | `ambre_prose::ui::input_tests::typed_list::a_pasted_or_a_dropped_marker_stays_text` | none | verified |
+| `PROSE-FEAT-456` | `FRAME` | A marker typed in suggestion mode MUST stay suggested text, and the person MUST NOT be told of a refusal. | this spec section 3, the typed marker; `PROSE-FEAT-301` | `ambre_prose::logic::suggestions::tests::a_typed_marker_stays_text_while_suggesting` | none | verified |
+| `PROSE-FEAT-457` | `POST` | A marker an input method composes MUST start a list once the composition commits it, and never before. | `PROSE-UI-142`; `PROSE-UI-029` | `ambre_prose::ui::input_tests::typed_list::a_composed_marker_starts_a_list_once_it_is_committed` | none | verified |
+| `PROSE-UI-504` | `POST` | Text typed or pasted right after a marker MUST land in the item, in the order it came. | `PROSE-UI-502` | `ambre_prose::ui::input_tests::typed_list::text_typed_right_after_a_marker_lands_in_the_item`; `::a_paste_right_after_a_marker_lands_in_the_item`; `::a_marker_typed_before_the_layout_of_its_paragraph_starts_a_list`; `ambre_belt::prose::tests::a_typed_marker_starts_a_list_and_one_undo_gives_it_back` -- browser tier: the marker and the text in one batch of keys | none | verified |
+
 * **Budget.** the ordinal and the heading numbering, one row of
   `ambre-spec-budgets.md section 1`. Both are read-time walks over the block tree, and
   pagination pays for them once per layout.
 * **Boundary.** none of its own: a list item is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 25 `verified`, nothing else. A test reads the depth and the ordinal of the
+* **Verification.** 35 `verified`, nothing else. A test reads the depth and the ordinal of the
   two `INV` rows of the state from the tree, and the schema freeze names neither. Every other row
   is one gesture, one drawing or one import of one document. `PROSE-FEAT-137` is the row the four
   commands were designed to earn. Two peers appending at once hold it, and it fails the moment any
@@ -141,11 +156,12 @@ fn ordered_style_of(tree: &LoroTree, id: &TreeID) -> Option<OrderedStyle>;
 
 **The commands** (`ambre_prose::message`, declared in `features/ambre-spec-prose-engine.md section 3`). An
 item is created by the one insertion command every block type goes through, carrying the
-initializer its type needs. Three commands of its own follow:
+initializer its type needs. Four commands of its own follow:
 
 | Shape | Behaviour |
 |---|---|
 | `InsertBlock { parent_id, after_id, init: ListItem { style } }` | a new item, at a place in the tree |
+| `StartTypedList { block_id, marker }` | makes an item of a plain paragraph that starts with the typed marker, and takes the marker out of its text |
 | `SetListStyle { block_id, style }` | changes the style, which may break a run in two |
 | `IndentList { block_id }` | reparents the item under its previous neighbour |
 | `UnindentList { block_id }` | reparents the item under its grandparent, after its former parent's subtree |
@@ -155,6 +171,22 @@ become its parent. The command is refused and reported rather than silently igno
 (`PROSE-FEAT-028`). Outdenting a top-level item has no grandparent to rise to, so it becomes an
 ordinary paragraph and loses its style (`PROSE-FEAT-027`). That is the gesture by which a user
 leaves a list from the keyboard.
+
+**The typed marker.** `- ` and `1. ` start a list at the start of a paragraph (`PROSE-FEAT-450`).
+Word and Google Docs do the same; `research/ambre-prose-choices-study.md` section 8 cites them.
+
+The view sends the marker as ordinary text, then `StartTypedList`. The Logic thread changes the
+type and deletes the marker in one commit. The history holds two steps, so one undo gives the
+typed characters back (`PROSE-FEAT-453`). A person who wants a hyphen gets it with one chord.
+
+The Logic thread decides, because the view may show an older text. It converts a plain paragraph
+that starts with the marker, and it leaves any other block as it is (`PROSE-FEAT-454`). A quote
+stays a quote: many languages open a line of dialogue with a dash. A refusal would answer a command
+nobody gave, so the characters stay text in silence, in suggestion mode too (`PROSE-FEAT-456`).
+A paste and a drop bring a text written elsewhere, which keeps its characters (`PROSE-FEAT-455`).
+
+The command holds the input after it, as a split does (`PROSE-UI-504`). A reader who may not write
+sends no text the document takes, and the role gate drops this command with the text.
 
 **The marker and the indent.** The layout draws each item's marker in the step before its text,
 on its first line alone (`PROSE-FEAT-373`, `PROSE-FEAT-379`). An item of no indent of its own
@@ -170,8 +202,9 @@ export shapes and prints it the same way (`PROSE-FEAT-377`).
 other text, as `%1.%2.`, lands with the plain marker of its level, and the report names it
 (`PROSE-FEAT-378`).
 
-**Code:** `crates/ambre-prose/src/logic/lists.rs` for the three gestures, and
-`crates/ambre-prose/src/logic/document/numbering.rs` for the ordinal and the depth, beside the
+**Code:** `crates/ambre-prose/src/ui/input/list_marker.rs` reads the marker as it is typed.
+`crates/ambre-prose/src/logic/lists.rs` holds the four gestures, and
+`crates/ambre-prose/src/logic/document/numbering.rs` the ordinal and the depth, beside the
 heading numbering that reads the same tree. `crates/ambre-prose/src/logic/layout/markers.rs`
 holds the marker text, the count the layout draws and the indent of each level.
 
@@ -183,6 +216,7 @@ holds the marker text, the count the layout draws and the indent of each level.
 |---|---|
 | the list controls of the format bar | starts a list, or changes the style of the items in the selection |
 | the slash command | inserts an item of the chosen style |
+| `- ` or `1. ` typed at the start of a plain paragraph | makes it a bulleted or a numbered item; one undo gives the characters back |
 | Tab in an item | indents it, refused on the first item of a run (`PROSE-UI-368`) |
 | Shift with Tab in an item | outdents it, leaving the list at the top level (`PROSE-UI-369`) |
 | Enter on an item | a new sibling item of the same style, through the ordinary paragraph split |
@@ -204,6 +238,8 @@ see section 6.
 | A resumed run restarts at one | inferring a continuation from the surrounding blocks | it guesses, and guesses differently on either side of an edit. Continuing needs to know it is a continuation, which is an explicit per-item override; restarting is what the popular editors do, and it explains itself in one sentence |
 | Outdenting at the top level leaves the list | ignoring the command at the top level | it leaves a user pressing Shift and Tab with no way out of the list, at the one place they press it most: the end of a list they want to stop writing |
 | Indenting the first item is refused, not ignored | reparenting to the item above the list | it moves the item out of the list it was in. The first item has no previous neighbour, so there is no correct target, and reporting the refusal lets the chrome answer instead of leaving a silent no-op that reads as a lost keystroke |
+| One command converts after the marker is typed | converting inside the text insertion | a paste of one line takes the same insertion, so its hyphen would start a list. One step would also undo the marker with the list, and the person could never keep the characters |
+| The Logic thread checks the paragraph again | the view decides alone | the view may show a text a collaborator has changed. A deletion of two characters it guessed would then take the text of somebody else |
 
 ---
 
@@ -220,6 +256,7 @@ see section 6.
   nothing carries it, so a document imported with a continued list loses that intent.
 * **The checkbox state is a style, not a property.** Ticking an item rewrites its style value,
   so two peers ticking and restyling one item race over one key rather than over two.
+* **No other typed marker starts a list.** `* `, another number, a letter and a checkbox stay text.
 * **Nothing rules on how deep a list may nest**, nor on what the marker is past the styles the
   numbering offers.
 * **Nothing states that two concurrent moves settle on one shape.** Two rows of section 2 rest on

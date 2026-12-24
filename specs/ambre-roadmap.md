@@ -136,9 +136,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A selected picture answers its keys | MVP | a press selects a picture and draws its handles, and no key acts on it: Delete leaves it, and no arrow resizes it. Done when Delete removes a selected picture, Escape cancels a handle drag, and a row binding each reads `verified` |
 | `[ ]` A copied picture pastes into another document | MVP | a person copies a picture in one document and pastes it in another, and the paste is refused: the address and the seal of a picture rest on the key of its document. Done when the pasted picture is stored under the key of the second document with its size, its alignment and its texts, the first document may be closed, and a row binding each reads `verified` |
-| `[ ]` A typed marker starts a list | MVP | a person types `- ` or `1. ` at the start of a paragraph and expects a list, as in Word and Google Docs, and the characters stay plain text. Done when `- ` starts a bulleted item and `1. ` a numbered one, one undo gives the typed characters back, and a row binding each reads `verified` |
 
 ### Murmure
 
