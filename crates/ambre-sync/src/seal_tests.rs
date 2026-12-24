@@ -160,3 +160,31 @@ fn a_payload_frame_built_outside_the_seal_never_reaches_the_socket() {
     assert_eq!(body.session, FixedBytes::from_array([1; 16]));
     assert_eq!(body.sample, typed);
 }
+
+/// `ZK-067`, on the wire: a short reply and a paragraph of a Murmure document
+/// leave at one size. The same two edits of a Prose document keep their own.
+#[test]
+fn an_update_leaves_at_the_size_of_its_bucket_for_murmure_alone() {
+    let (mut state, id, wire) = with_socket();
+    let mut sizes = |doc_type: DocType| {
+        if let Some(doc) = state.documents.get_mut(&id) {
+            doc.doc_type = doc_type;
+        }
+        for payload in [b"ok".to_vec(), (0..=99_u8).collect()] {
+            state.handle_command(SyncCommand::SendUpdate {
+                document_id: id,
+                payload: payload.into(),
+                summary: None,
+            });
+        }
+        let frames = sent(&wire);
+        let [WsClientMsg::Update(reply), WsClientMsg::Update(paragraph)] = frames.as_slice() else {
+            panic!("expected two updates, got {frames:?}");
+        };
+        [reply, paragraph].map(|update| update.ciphertext.as_bytes().len())
+    };
+    let [reply, paragraph] = sizes(DocType::Murmure);
+    assert_eq!(reply, paragraph, "the relay reads one length");
+    let [reply, paragraph] = sizes(DocType::Prose);
+    assert!(reply < paragraph);
+}
