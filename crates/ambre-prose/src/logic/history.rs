@@ -74,8 +74,8 @@ pub(super) fn edit_point(
             _ => {}
         }
     }
-    // A row, a cell or a table holds no text of its own: the caret goes to the
-    // first text inside it, since a caret on the row itself types nothing.
+    // A row, a cell or a table holds no text of its own, and a caret on it
+    // types nothing. The caret goes to the first text inside.
     created.map(|id| {
         let text = tables::first_text_block(&tree, &id).unwrap_or(id);
         (block_id(text), Pos::<DocChar>::ZERO)

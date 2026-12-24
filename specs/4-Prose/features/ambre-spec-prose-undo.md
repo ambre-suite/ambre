@@ -49,7 +49,6 @@ step.
 **Where the caret lands.** The engine reads the edit point from the step's diff and sends it
 beside the delta. The view holds no document to read it from. A text edit wins over
 a structural one: the caret goes after restored text, or where text was taken out.
-A table, a row or a cell that comes back takes the caret in its first text.
 The caret moves there (`PROSE-UI-045`), and an open selection collapses to it
 (`PROSE-UI-073`). Both are view state, and neither is written back (`PROSE-UI-074`).
 
@@ -71,6 +70,7 @@ node (`PROSE-134`): Loro raises no deleted node.
 |---|---|
 | the undo chord, or the menu entry | takes back this author's last recorded change |
 | the redo chord, or the menu entry | puts it back |
+| an undo that brings back a table, a row or a cell | puts the caret in its first text (`PROSE-UI-045`) |
 | an undo with nothing left to take back | does nothing (`UNDO-003`) |
 | any local edit after an undo | not ruled on: whether the redo history is dropped is undecided |
 | a remote change | never enters this author's history (`UNDO-001`) |

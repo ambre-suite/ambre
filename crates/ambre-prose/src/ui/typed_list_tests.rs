@@ -133,7 +133,7 @@ fn text_typed_right_after_a_marker_lands_in_the_item() {
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(2));
 }
 
-/// `PROSE-FEAT-453`, `PROSE-UI-504`: the marker, the undo and the text after
+/// `PROSE-FEAT-453`: the marker, the undo and the text after
 /// it, with no answer between them.
 #[test]
 fn an_undo_pressed_before_the_list_answers_gives_the_marker_back() {
