@@ -54,6 +54,14 @@ impl Sent {
             | ProseCommand::MergeTableCells { .. }
             | ProseCommand::UnmergeTableCell { .. }
             | ProseCommand::DeleteTable { .. }
+            | ProseCommand::ClearTableCells { .. }
+            | ProseCommand::DeleteBlock { .. }
+            | ProseCommand::InsertTableRow { .. }
+            | ProseCommand::DeleteTableRow { .. }
+            | ProseCommand::InsertTableCol { .. }
+            | ProseCommand::DeleteTableCol { .. }
+            | ProseCommand::StepTableCell { .. }
+            | ProseCommand::InsertImage { .. }
             | ProseCommand::Undo
             | ProseCommand::Redo
             | ProseCommand::Paste { .. } => Self::Barrier,

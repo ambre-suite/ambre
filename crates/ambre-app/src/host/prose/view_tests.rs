@@ -798,7 +798,7 @@ fn a_letter_after_a_command_of_a_control_waits_for_it() {
     };
     let format = |id| move |view: &ProseView| view.annotations.format.set(Some(id));
     type Ask = Box<dyn Fn(&ProseView)>;
-    let holds: [(&str, Ask); 9] = [
+    let holds: [(&str, Ask); 10] = [
         ("Undo", Box::new(format(ids::UNDO))),
         ("Redo", Box::new(format(ids::REDO))),
         ("InsertBlock", Box::new(format(ids::INSERT_TEXT))),
@@ -819,6 +819,7 @@ fn a_letter_after_a_command_of_a_control_waits_for_it() {
             ))),
         ),
         ("UnmergeTableCell", Box::new(table(TableEdit::Unmerge))),
+        ("ClearTableCells", Box::new(table(TableEdit::Clear))),
     ];
     let sent_after = |ask: &Ask| {
         let (mut view, commands, _answers) = page_with_a_selection(Id::<Document>::mint());
@@ -842,13 +843,13 @@ fn a_letter_after_a_command_of_a_control_waits_for_it() {
         }
     }
     assert!(early.is_empty(), "{}", early.join("\n"));
-    let clear: Ask = Box::new(table(TableEdit::Clear));
-    let sent = sent_after(&clear);
+    let width: Ask = Box::new(table(TableEdit::Width(None)));
+    let sent = sent_after(&width);
     assert!(
         matches!(
             &sent[..],
             [
-                ProseCommand::ClearTableCells { .. },
+                ProseCommand::SetTableWidth { .. },
                 ProseCommand::InsertText { .. }
             ]
         ),

@@ -500,6 +500,45 @@ fn a_command_that_moves_no_block_leaves_during_a_wait() {
     ));
 }
 
+/// `PROSE-UI-502`: a cell emptied, then a letter at once. The emptying hides
+/// the paragraph the caret stood in, and the letter lands in the new one.
+#[test]
+fn a_letter_typed_right_after_a_cell_is_emptied_is_kept() {
+    use crate::logic::tables::tests::{cell_at, first_block_of, the_table};
+    use ambre_bus::app::grid::CellPos;
+    let mut rig = Rig::new(&["one"]);
+    let block = rig.blocks()[0];
+    rig.logic.handle_command(ProseCommand::InsertTable {
+        parent_id: None,
+        after_id: Some(block),
+        rows: Len::<ambre_bus::app::grid::Row>::new(1),
+        cols: Len::<ambre_bus::app::grid::Col>::new(1),
+    });
+    rig.lay();
+    let table = the_table(&rig.logic);
+    let first = |rig: &Rig| {
+        crate::logic::outcome::block_id(first_block_of(
+            &rig.logic,
+            cell_at(&rig.logic, table, 0, 0),
+        ))
+    };
+    let old = first(&rig);
+    rig.ui.set_caret((old, Pos::<DocChar>::ZERO));
+    rig.input(ProseInput::Command(Box::new(
+        ProseCommand::ClearTableCells {
+            table_id: crate::logic::outcome::block_id(table),
+            start: CellPos::ORIGIN,
+            end: CellPos::ORIGIN,
+        },
+    )));
+    rig.type_text("y");
+    rig.deliver();
+    rig.lay();
+    let new = first(&rig);
+    assert_ne!(new, old);
+    assert_eq!(rig.logic.text_of(&new).as_deref(), Some("y"));
+}
+
 /// `PROSE-UI-502`: a control pressed while a split is unanswered keeps its
 /// turn. The letter typed before it goes first, and the separator lands
 /// after the paragraph the split opened.
