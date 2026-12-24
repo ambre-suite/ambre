@@ -32,7 +32,7 @@ fn prefs(kind: DocType) -> PanelPrefs {
     )
 }
 
-/// `SETTINGS-041`: the side and the fold follow the account once it
+/// `SETTINGS-041`, `SETTINGS-080`: the side and the fold follow the account once it
 /// answers. A change of the person reaches the account, and a value of
 /// the account is never written back.
 #[wasm_bindgen_test]
@@ -52,9 +52,26 @@ async fn the_side_and_the_fold_follow_the_account() {
             })
             .collect()
     };
+    assert!(changes().is_empty(), "the boot writes nothing");
     trame.side.set(DockSide::Left);
     leptos::task::tick().await;
-    assert!(changes().is_empty(), "no account answered yet");
+    assert_eq!(
+        changes(),
+        vec![SettingChange::PanelSide(PanelSide::Left)],
+        "a change before the account answers leaves too"
+    );
+    trame.fold.set(Fold::Rail);
+    leptos::task::tick().await;
+    assert_eq!(
+        changes(),
+        vec![SettingChange::PanelFold(
+            PanelApplication::Trame,
+            PanelFold::Folded
+        )]
+    );
+    trame.fold.set(Fold::Open);
+    leptos::task::tick().await;
+    assert_eq!(changes().len(), 1);
     account.set(Some(UserSettings {
         panel_fold_trame: PanelFold::Folded,
         ..UserSettings::default()
@@ -95,9 +112,14 @@ async fn the_sidebar_fold_follows_the_account() {
             .collect()
     };
     assert_eq!(open.get_untracked(), ambre_chrome::Openness::Open);
+    assert!(changes().is_empty(), "the boot writes nothing");
     open.set(ambre_chrome::Openness::Closed);
     leptos::task::tick().await;
-    assert!(changes().is_empty(), "no account answered yet");
+    assert_eq!(
+        changes(),
+        vec![SettingChange::SidebarFold(SidebarFold::Folded)],
+        "a press before the account answers leaves too"
+    );
     account.set(Some(UserSettings {
         sidebar_fold: SidebarFold::Folded,
         ..UserSettings::default()

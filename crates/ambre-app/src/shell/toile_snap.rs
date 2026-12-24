@@ -32,12 +32,14 @@ pub(crate) fn bind_snap(
         .unwrap_or_default();
     board.update(|look| look.kept = Some(kept));
     // What the account holds, as the snap last applied it.
-    let applied = StoredValue::new(None::<SnapToGrid>);
+    // Before the account answers, the word of the device counts as held, so a
+    // change made meanwhile leaves too (`SETTINGS-080`).
+    let applied = StoredValue::new(kept);
     Effect::new(move |_| {
         let Some(settings) = account.get() else {
             return;
         };
-        applied.set_value(Some(settings.toile_snap));
+        applied.set_value(settings.toile_snap);
         board.update(|look| look.kept = Some(settings.toile_snap));
     });
     // The snap the view uses, `None` while a kept value waits for it. Until
@@ -50,13 +52,10 @@ pub(crate) fn bind_snap(
             return;
         };
         crate::platform::keep_setting_word(SNAP_KEY, &now.to_word());
-        let Some(held) = applied.get_value() else {
-            return;
-        };
-        if now == held {
+        if now == applied.get_value() {
             return;
         }
-        applied.set_value(Some(now));
+        applied.set_value(now);
         outbox.with_value(|outbox| {
             outbox.send(ambre_logic::app::LogicCommand::ChangeSetting {
                 change: SettingChange::ToileSnap(now),

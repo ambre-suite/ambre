@@ -88,7 +88,7 @@ async fn a_board_boots_with_the_snap_the_device_kept() {
     assert!(changes(&rx).is_empty(), "the boot writes nothing");
 }
 
-/// `TOILE-UI-434`, `SETTINGS-069`: the snap follows the account once it
+/// `TOILE-UI-434`, `SETTINGS-069`, `SETTINGS-080`: the snap follows the account once it
 /// answers. A press reaches the account and the device, and a value of the
 /// account is never written back.
 #[wasm_bindgen_test]
@@ -98,7 +98,11 @@ async fn the_snap_follows_the_account() {
     frame(board).await;
     board.update(|look| look.snap = SnapToGrid::On);
     leptos::task::tick().await;
-    assert!(changes(&rx).is_empty(), "no account answered yet");
+    assert_eq!(
+        changes(&rx),
+        vec![SettingChange::ToileSnap(SnapToGrid::On)],
+        "a press before the account answers leaves too"
+    );
     account.set(Some(UserSettings {
         toile_snap: SnapToGrid::On,
         ..UserSettings::default()

@@ -50,8 +50,8 @@ fn keep(key: StaticKey<StorageKeys>, word: &str) {
 ///
 /// The side and the fold follow the account once its settings answer
 /// (`SETTINGS-041`). Until then the device's own words hold them, so the panel
-/// does not move at boot. A change the person makes is written to the account
-/// through `outbox`. A value that came from the account is never written back.
+/// does not move at boot. A change the person makes, before or after that
+/// answer, is written to the account through `outbox` (`SETTINGS-080`). A value that came from the account is never written back.
 pub(crate) fn panel_prefs(
     kind: DocType,
     account: RwSignal<Option<UserSettings>>,
@@ -65,7 +65,9 @@ pub(crate) fn panel_prefs(
     let PanelPrefs { side, width, fold } = prefs;
     let application = application_of(kind);
     // What the account holds, as the panel last applied it.
-    let applied = StoredValue::new(None::<(DockSide, Fold)>);
+    // Before the account answers, the word of the device counts as held, so a
+    // change made meanwhile leaves too (`SETTINGS-080`).
+    let applied = StoredValue::new((side.get_untracked(), fold.get_untracked()));
     Effect::new(move |_| {
         let Some(settings) = account.get() else {
             return;
@@ -76,7 +78,7 @@ pub(crate) fn panel_prefs(
                 panel_fold(settings.panel_fold(app))
             }),
         );
-        applied.set_value(Some(held));
+        applied.set_value(held);
         side.set(held.0);
         fold.set(held.1);
     });
@@ -85,9 +87,7 @@ pub(crate) fn panel_prefs(
         let now = (side.get(), fold.get());
         keep(SIDE_KEY, now.0.as_str());
         keep(fold_key(kind), now.1.as_str());
-        let Some(held) = applied.get_value() else {
-            return;
-        };
+        let held = applied.get_value();
         let mut changes = Vec::new();
         if now.0 != held.0 {
             changes.push(SettingChange::PanelSide(panel_side(now.0)));
@@ -97,7 +97,7 @@ pub(crate) fn panel_prefs(
         {
             changes.push(SettingChange::PanelFold(app, panel_fold_of(now.1)));
         }
-        applied.set_value(Some(now));
+        applied.set_value(now);
         outbox.with_value(|outbox| {
             for change in changes {
                 outbox.send(ambre_logic::app::LogicCommand::ChangeSetting { change });
@@ -118,25 +118,24 @@ pub(crate) fn sidebar_fold(
 ) -> RwSignal<ambre_chrome::Openness> {
     let open = RwSignal::new(ambre_chrome::Openness::Open);
     // What the account holds, as the sidebar last applied it.
-    let applied = StoredValue::new(None::<ambre_chrome::Openness>);
+    // Before the account answers, the open sidebar counts as held, so a
+    // change made meanwhile leaves too (`SETTINGS-080`).
+    let applied = StoredValue::new(open.get_untracked());
     Effect::new(move |_| {
         let Some(settings) = account.get() else {
             return;
         };
         let held = sidebar_openness(settings.sidebar_fold);
-        applied.set_value(Some(held));
+        applied.set_value(held);
         open.set(held);
     });
     let outbox = StoredValue::new_local(outbox);
     Effect::new(move |_| {
         let now = open.get();
-        let Some(held) = applied.get_value() else {
-            return;
-        };
-        if now == held {
+        if now == applied.get_value() {
             return;
         }
-        applied.set_value(Some(now));
+        applied.set_value(now);
         let change = SettingChange::SidebarFold(sidebar_fold_of(now));
         outbox.with_value(|outbox| {
             outbox.send(ambre_logic::app::LogicCommand::ChangeSetting { change });

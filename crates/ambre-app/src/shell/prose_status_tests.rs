@@ -70,7 +70,7 @@ async fn a_page_boots_with_the_ruler_the_device_kept() {
     assert!(changes(&rx).is_empty(), "the boot writes nothing");
 }
 
-/// `PROSE-UI-307`: the ruler follows the account once it answers. A
+/// `PROSE-UI-307`, `SETTINGS-080`: the ruler follows the account once it answers. A
 /// press of the person reaches the account and the device, and a value of
 /// the account is never written back.
 #[wasm_bindgen_test]
@@ -79,7 +79,11 @@ async fn the_ruler_follows_the_account() {
     let (shown, rx) = bound(Some("hidden"), account).await;
     shown.set(RulerShown::Shown);
     leptos::task::tick().await;
-    assert!(changes(&rx).is_empty(), "no account answered yet");
+    assert_eq!(
+        changes(&rx),
+        vec![SettingChange::ProseRuler(RulerShown::Shown)],
+        "a press before the account answers leaves too"
+    );
     account.set(Some(UserSettings {
         prose_ruler: RulerShown::Shown,
         ..UserSettings::default()
@@ -136,7 +140,7 @@ async fn a_page_boots_with_the_marks_the_device_kept() {
     assert!(changes(&rx).is_empty(), "the boot writes nothing");
 }
 
-/// `PROSE-UI-443`: the marks follow the account once it answers. A press
+/// `PROSE-UI-443`, `SETTINGS-080`: the marks follow the account once it answers. A press
 /// of the person reaches the account and the device, and a value of the
 /// account is never written back.
 #[wasm_bindgen_test]
@@ -145,7 +149,11 @@ async fn the_formatting_marks_follow_the_account() {
     let (shown, rx) = bound_marks(Some("hidden"), account).await;
     shown.set(FormattingMarks::Shown);
     leptos::task::tick().await;
-    assert!(changes(&rx).is_empty(), "no account answered yet");
+    assert_eq!(
+        changes(&rx),
+        vec![SettingChange::ProseMarks(FormattingMarks::Shown)],
+        "a press before the account answers leaves too"
+    );
     account.set(Some(UserSettings {
         prose_marks: FormattingMarks::Shown,
         ..UserSettings::default()

@@ -99,6 +99,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 |---|---|---|---|---|---|---|
 | `SETTINGS-012` | `POST` | A change MUST reach every other signed-in device of the user as a delta of the settings document. | this spec section 3, the merge | `ambre_logic::settings::tests::a_change_reaches_the_other_device_as_one_delta`; `ambre_logic::settings_flow::tests::a_burst_of_changes_leaves_as_one_delta_after_the_delay` -- a second device takes the delta | none | verified |
 | `SETTINGS-041` | `POST` | Once the settings document answers, the side and the fold of the context panel MUST follow the account on every device. | this spec section 3, the catalogue; `SETTINGS-025`; `SETTINGS-026` | `ambre_app::shell::panel::tests::the_side_and_the_fold_follow_the_account` -- wasm tier, the account moves the panel, a change of the person reaches it, and no value of the account is written back; `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, the fold across two devices of one account | none | verified |
+| `SETTINGS-080` | `POST` | A change of a setting the page binds to the account MUST reach the account when the person makes it before the account answers. The bound settings are the side and the fold of the context panel, the fold of the Murmure sidebar, the ruler and the formatting marks of Prose, and the snap of Toile. | this spec section 3, a change before the name; `SETTINGS-058`; `SETTINGS-063` | `ambre_app::shell::panel::tests::the_side_and_the_fold_follow_the_account`; `ambre_app::shell::panel::tests::the_sidebar_fold_follows_the_account`; `ambre_app::shell::prose_status::tests::the_ruler_follows_the_account`; `ambre_app::shell::prose_status::tests::the_formatting_marks_follow_the_account`; `ambre_app::shell::toile_snap::tests::the_snap_follows_the_account` -- wasm tier, each change leaves with no answer of the account yet, and the boot writes nothing | none | verified |
 | `SETTINGS-057` | `POST` | On a page with a context panel, a pick in the side control of the settings dialog MUST dock the panel to that side and write the side to the account. | this spec section 3, the catalogue; `SETTINGS-041`; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_sets_the_side_of_the_panel` -- wasm tier, a press on the left segment docks the panel left, checks the segment and sends one change of the side; `ambre_app::shell::settings_dialog::tests::a_page_with_no_panel_shows_no_side_control` -- wasm tier | none | verified |
 | `SETTINGS-073` | `POST` | The Personal dictionary section of the settings dialog MUST list the words of the account in alphabetical order, and a press on the remove of a word MUST send the removal of that word alone. | this spec section 3, the catalogue; `CHROME-313` | `ambre_app::shell::settings_dialog::tests::the_settings_dialog_lists_the_personal_dictionary_and_removes_a_word` -- wasm tier | none | verified |
 | `SETTINGS-046` | `POST` | A change of the interface language MUST reach the boot hint of every other signed-in device of the user. | this spec section 3, the boot; `SETTINGS-024`; `SETTINGS-037` | `ambre_belt::settings::tests::the_settings_follow_the_account_across_two_devices` -- browser tier, two devices of one account, one way and back, the language picked in the avatar menu | none | verified |
@@ -126,7 +127,7 @@ prefix is `SETTINGS`, and it belongs to this document alone.
 * **Boundary.** the settings document is sealed like any document (`ZK-001`), and no setting leaves
   in another field (`ZK-054`). The relay learns which document holds the settings, and the size and
   time of each delta (`ZK-055`).
-* **Verification.** 79 `verified`.
+* **Verification.** 80 `verified`.
 
 ---
 
@@ -391,7 +392,8 @@ pub struct BootHint { pub theme: ThemeChoice, pub interface_language: DocumentLo
 The view receives `UiEvent::SettingsChanged` after every change, here or on another device. The
 shell reads the side and the fold from it once the panel lands, and writes them through
 `LogicCommand::ChangeSetting` (`SETTINGS-041`). Until the settings answer, the panel boots from the
-words the device kept, so it does not move at boot.
+words the device kept, so it does not move at boot. A change made in that time leaves at once, and
+the Logic thread holds it (`SETTINGS-080`). The answer of the account then carries it.
 
 **The budget.** The catalogue above weighs under 1 KB, against the row of
 `ambre-spec-budgets.md section 6`. A burst of changes leaves as one delta per coalescing delay of
