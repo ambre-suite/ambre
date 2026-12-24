@@ -100,8 +100,9 @@ fn one_undo_gives_the_typed_marker_back() {
         settle(&mut rig);
         assert_eq!(state_of(&rig, block), paragraph(&format!("{marker}hello")));
         assert_eq!(rig.caret().offset.to_usize(), marker.len());
-        type_slowly(&mut rig, "x");
-        assert_eq!(state_of(&rig, block), paragraph(&format!("{marker}xhello")));
+        type_slowly(&mut rig, "milk ");
+        let whole = format!("{marker}milk hello");
+        assert_eq!(state_of(&rig, block), paragraph(&whole));
     }
 }
 
@@ -130,6 +131,21 @@ fn text_typed_right_after_a_marker_lands_in_the_item() {
     assert_eq!(state_of(&rig, block), paragraph("hello"));
     assert_eq!(state_of(&rig, opened), item("ab", ListStyle::Bullet));
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(2));
+}
+
+/// `PROSE-FEAT-453`, `PROSE-UI-504`: the marker, the undo and the text after
+/// it, with no answer between them.
+#[test]
+fn an_undo_pressed_before_the_list_answers_gives_the_marker_back() {
+    let (mut rig, block) = at_the_start_of("");
+    rig.type_text("-");
+    rig.type_text(" ");
+    rig.key(ProseKey::Undo, false, true);
+    for key in ["m", "i", "l", "k"] {
+        rig.type_text(key);
+    }
+    settle(&mut rig);
+    assert_eq!(state_of(&rig, block), paragraph("- milk"));
 }
 
 /// `PROSE-UI-504`: a paste right after a marker waits for the list, and lands

@@ -20,7 +20,7 @@ shared steps once for both.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-045` | `POST` | After an undo or a redo, the caret MUST be placed at the edit that was taken back or put back. | this spec section 2 | `ambre_prose::logic::history::tests::an_undo_puts_the_caret_where_the_text_was_taken_out`; `::an_undone_deletion_puts_the_caret_after_the_restored_text` | none | verified |
+| `PROSE-UI-045` | `POST` | After an undo or a redo, the caret MUST be placed at the edit that was taken back or put back. | this spec section 2 | `ambre_prose::logic::history::tests::an_undo_puts_the_caret_where_the_text_was_taken_out`; `::an_undone_deletion_puts_the_caret_after_the_restored_text`; `::an_undone_row_deletion_puts_the_caret_in_the_text_of_the_row` | none | verified |
 | `PROSE-UI-073` | `POST` | A selection open when the undo or the redo runs MUST collapse to that caret. | this spec section 2 | `ambre_prose::logic::history::tests::an_open_selection_collapses_to_the_placed_caret` | none | verified |
 | `PROSE-UI-074` | `FRAME` | Moving the caret after an undo or a redo MUST NOT write to the document: where this author looks is not a change a peer receives. | derived | `ambre_prose::logic::history::tests::placing_the_caret_writes_nothing_beyond_the_inverse` | none | verified |
 | `PROSE-133` | `POST` | After an undo puts a deleted block back, every later undo and redo MUST act on that block. | this spec section 2; `1-Foundations/ambre-spec-undo.md section 2` (`UNDO-001`) | `ambre_prose::logic::undo_identity_tests::an_undone_delete_then_an_undone_insert_leaves_no_block`; `::an_undone_delete_after_a_move_restores_the_place_and_the_text`; `::undo_and_redo_follow_a_loaded_page_rebuilt_by_hand` -- a proptest, 256 cases of deletes, moves, typing, undos and redos on a loaded page of four blocks, against a page kept by hand | none | verified |
@@ -49,6 +49,7 @@ step.
 **Where the caret lands.** The engine reads the edit point from the step's diff and sends it
 beside the delta. The view holds no document to read it from. A text edit wins over
 a structural one: the caret goes after restored text, or where text was taken out.
+A table, a row or a cell that comes back takes the caret in its first text.
 The caret moves there (`PROSE-UI-045`), and an open selection collapses to it
 (`PROSE-UI-073`). Both are view state, and neither is written back (`PROSE-UI-074`).
 

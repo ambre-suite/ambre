@@ -12,6 +12,7 @@ use loro::{ContainerID, Frontiers, LoroDoc, TextDelta, TreeExternalDiff, TreeID}
 
 use crate::logic::document;
 use crate::logic::outcome::block_id;
+use crate::logic::tables;
 use crate::message::BlockId;
 use ambre_core::crdt::CrdtName as _;
 
@@ -20,8 +21,8 @@ use ambre_core::crdt::CrdtName as _;
 ///
 /// A text edit wins over a structural one. The caret goes to the end of what
 /// was put back, or to where text was taken out. A step that only created a
-/// block, or showed again a block it had hidden, puts the caret at that
-/// block's start. `None` when the step touched no
+/// block, or showed again a block it had hidden, puts the caret at the start
+/// of its first text. `None` when the step touched no
 /// live block, which leaves the caret where it was.
 pub(super) fn edit_point(
     document: &LoroDoc,
@@ -73,7 +74,12 @@ pub(super) fn edit_point(
             _ => {}
         }
     }
-    created.map(|id| (block_id(id), Pos::<DocChar>::ZERO))
+    // A row, a cell or a table holds no text of its own: the caret goes to the
+    // first text inside it, since a caret on the row itself types nothing.
+    created.map(|id| {
+        let text = tables::first_text_block(&tree, &id).unwrap_or(id);
+        (block_id(text), Pos::<DocChar>::ZERO)
+    })
 }
 
 /// The offset one text diff leaves the caret at. That is after the first
