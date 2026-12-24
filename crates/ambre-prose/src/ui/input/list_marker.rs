@@ -71,7 +71,7 @@ impl ProseUiState {
         TypedMarker::ALL.into_iter().find_map(|marker| {
             let missing = marker.text().strip_prefix(before.as_str())?;
             let rest = text.strip_prefix(missing)?;
-            (!missing.is_empty()).then(|| (marker, missing, rest))
+            (!missing.is_empty()).then_some((marker, missing, rest))
         })
     }
 }
