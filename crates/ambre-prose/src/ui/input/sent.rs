@@ -82,7 +82,12 @@ impl Sent {
             | ProseCommand::Undo
             | ProseCommand::Redo => Self::Barrier,
             // They may turn a block into a paragraph, a heading or an item.
-            ProseCommand::SetHeadingLevel { .. } | ProseCommand::SetSelectionKind { .. } | ProseCommand::SetSelectionList { .. } | ProseCommand::SetSelectionStyle { .. } | ProseCommand::UnindentList { .. } | ProseCommand::IndentSelection { .. } => Self::Kind,
+            ProseCommand::SetHeadingLevel { .. }
+            | ProseCommand::SetSelectionKind { .. }
+            | ProseCommand::SetSelectionList { .. }
+            | ProseCommand::SetSelectionStyle { .. }
+            | ProseCommand::UnindentList { .. }
+            | ProseCommand::IndentSelection { .. } => Self::Kind,
             // The key that asks acts on the answer.
             ProseCommand::ReadBlockKind { .. } => Self::Question,
             // They write marks, styles or attributes over blocks that stay.

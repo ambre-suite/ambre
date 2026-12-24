@@ -150,26 +150,25 @@ fn bind_choice<V>(
         .unwrap_or_default();
     shown.set(kept);
     // What the account holds, as the choice last applied it.
-    let applied = StoredValue::new(None::<V>);
+    // Before the account answers, the word of the device counts as held, so a
+    // change made meanwhile leaves too (`SETTINGS-080`).
+    let applied = StoredValue::new(kept);
     Effect::new(move |_| {
         let Some(settings) = account.get() else {
             return;
         };
         let held = read(&settings);
-        applied.set_value(Some(held));
+        applied.set_value(held);
         shown.set(held);
     });
     let outbox = StoredValue::new_local(outbox);
     Effect::new(move |_| {
         let now = shown.get();
         crate::platform::keep_setting_word(key, &now.to_word());
-        let Some(held) = applied.get_value() else {
-            return;
-        };
-        if now == held {
+        if now == applied.get_value() {
             return;
         }
-        applied.set_value(Some(now));
+        applied.set_value(now);
         outbox.with_value(|outbox| {
             outbox.send(ambre_logic::app::LogicCommand::ChangeSetting {
                 change: change(now),

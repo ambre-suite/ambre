@@ -134,7 +134,10 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Prose
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A selected picture answers its keys | MVP | a press selects a picture and draws its handles, and no key acts on it: Delete leaves it, and no arrow resizes it. Done when Delete removes a selected picture, Escape cancels a handle drag, and a row binding each reads `verified` |
+| `[ ]` A typed marker starts a list | MVP | a person types `- ` or `1. ` at the start of a paragraph and expects a list, as in Word and Google Docs, and the characters stay plain text. Done when `- ` starts a bulleted item and `1. ` a numbered one, one undo gives the typed characters back, and a row binding each reads `verified` |
 
 ### Murmure
 
@@ -379,7 +382,6 @@ row reads `V1`.
 | `[ ]` More spelling languages | V1 | the spell checker carries English and French. German, Spanish, Italian and Portuguese each need a dictionary under a licence the workspace admits, and a module and a budget row of their own. Done when each has a row of `features/ambre-spec-prose-spell-check.md` that reads `verified` |
 | `[ ]` A Prose view that lost an event catches up | V1 | a Trame or Toile view that lost an event is resent its document, and a Prose view is resent nothing: it reconciles its text change by change, so a lost change stays out of its count until a reload (`BUS-043`). Done when `BUS-043` reads `verified` |
 | `[ ]` A paste names what it approximated | V1 | a paste has no report, so a table past 64 columns flattened to paragraphs, or overlapping spans clipped, change silently. Done when the view names the approximation after such a paste, and a row reads `verified` |
-| `[ ]` A selected picture answers its keys | V1 | a press selects a picture and draws its handles, and no key acts on it: Delete leaves it, and no arrow resizes it. Done when Delete removes a selected picture, Escape cancels a handle drag, and a row binding each reads `verified` |
 | `[ ]` A picture handle shows its cursor | V1 | a pointer over a picture handle keeps the text cursor, so nothing shows that a drag resizes. Done when the hover of each handle asks the host for its directional cursor, and a row reads `verified` |
 | `[ ]` The string arena of Loro keeps no doubled chunks | V1 | the string arena of the oplog holds 8.4 MB in 9 chunks for 3.7 MB of text on 2026-11-17: each chunk doubles the one before, and a slice keeps its chunk. Done when `PROSE-IO-119` reads the arena at most 1.2 times the text it holds |
 | `[ ]` A paste stays where it was aimed under remote edits | V1 | a paste at a caret passes through the catch-up with the position it came with, and an HTML paste lands later through the converter. A remote edit in between moves the text under it, so the paste lands at a stale position. Done when both pastes are caught up like a paste over a selection, and a row binding it reads `verified` |
