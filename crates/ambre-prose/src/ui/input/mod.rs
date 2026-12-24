@@ -21,7 +21,7 @@ mod menu;
 /// A press on the canvas, counted in a run of presses in one place.
 mod press;
 /// What the view remembers of each command it sent.
-mod sent;
+pub(in crate::ui) mod sent;
 /// The Tab key: a tab in the text, a nesting step in a list, and the way out.
 mod tab;
 
