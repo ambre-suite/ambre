@@ -4106,6 +4106,8 @@ impl ambre_draw::Clock for StillClock {
 struct Grid {
     view: ambre_trame::ui::TrameView,
     view_cmd: RwSignal<Option<ambre_core::StaticKey<ambre_core::Commands>>>,
+    formula_text: RwSignal<String>,
+    formula_action: RwSignal<Option<ambre_trame::render::FormulaAction>>,
     to_logic: ambre_bus::conduit::Receiver<ambre_bus::LogicCommand<TrameCommand>>,
     /// Held open: a closed channel turns the view inert.
     _from_logic: ambre_bus::conduit::Sender<UiEvent<TrameEvent>>,
@@ -4117,6 +4119,8 @@ impl Grid {
         let (tx, to_logic) = ambre_bus::conduit::local(slots());
         let (from_logic, rx) = ambre_bus::conduit::local(slots());
         let view_cmd = RwSignal::new(None);
+        let formula_text = RwSignal::new(String::new());
+        let formula_action = RwSignal::new(None);
         let view = ambre_trame::ui::TrameView::new(
             Id::<Document>::mint(),
             ambre_core::Size::new(
@@ -4140,8 +4144,8 @@ impl Grid {
                     selection_ref: RwSignal::new(ambre_trame::ui::panel::PanelSelection::default()),
                     range_bar: RwSignal::new(None),
                     sheet_setup: RwSignal::new(None),
-                    formula_text: RwSignal::new(String::new()),
-                    formula_action: RwSignal::new(None),
+                    formula_text,
+                    formula_action,
                     sel_stats: RwSignal::new(None),
                     ctx_scope: RwSignal::new(ambre_trame::ui::grid::MenuScope::default()),
                     zoom: RwSignal::new(ambre_core::Scale::ONE),
@@ -4158,6 +4162,8 @@ impl Grid {
         Self {
             view,
             view_cmd,
+            formula_text,
+            formula_action,
             to_logic,
             _from_logic: from_logic,
         }
@@ -4240,4 +4246,59 @@ fn insert_function_lets_a_waiting_commit_land_first() {
         grid.frame();
     }
     assert_eq!(grid.commits(), ["42", "=1+1"]);
+}
+
+/// `TRAME-UI-254`: the formula bar holds the focus and a text. The function
+/// puts the sign in front of it, or leaves a formula alone. The focus and the
+/// caret stay, and a commit the bar asked for lands before the function.
+#[wasm_bindgen_test]
+async fn insert_function_in_the_bar_keeps_its_caret() {
+    for (typed, wanted, caret) in [("abc", "=abc", 2), ("=1+", "=1+", 1)] {
+        let mut grid = Grid::new();
+        let (content, action) = (grid.formula_text, grid.formula_action);
+        let container = mount_in_container(move || {
+            view! {
+                <chrome::FormulaBar
+                    cell_ref=RwSignal::new(String::new())
+                    content=content
+                    on_action=Callback::new(move |a| action.set(Some(a)))
+                    locale=RwSignal::new(None)
+                />
+            }
+        });
+        leptos::task::tick().await;
+        grid.frame();
+        let input: web_sys::HtmlInputElement = container
+            .query_selector("input")
+            .unwrap()
+            .expect("the content field")
+            .dyn_into()
+            .unwrap();
+        input.focus().unwrap();
+        input.set_value(typed);
+        input
+            .dispatch_event(&web_sys::Event::new("input").unwrap())
+            .unwrap();
+        input.set_selection_range(1, 1).unwrap();
+        grid.view_cmd.set(Some(registry::INSERT_FUNCTION));
+        grid.frame();
+        leptos::task::tick().await;
+        assert_eq!(input.value(), wanted);
+        assert_eq!(input.selection_start().unwrap(), Some(caret));
+        assert_eq!(input.selection_end().unwrap(), Some(caret));
+        let active = web_sys::window().unwrap().document().unwrap();
+        assert_eq!(
+            active.active_element().as_ref(),
+            Some(input.as_ref()),
+            "the bar lost the focus"
+        );
+        grid.formula_action
+            .set(Some(ambre_trame::render::FormulaAction::Commit(
+                ambre_trame::render::CommitDirection::Down,
+            )));
+        grid.view_cmd.set(Some(registry::INSERT_FUNCTION));
+        grid.frame();
+        assert_eq!(grid.commits(), [wanted]);
+        container.remove();
+    }
 }
