@@ -56,6 +56,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
 | `PROSE-FEAT-437` | `POST` | A pick MUST insert a table of that many rows and columns after the block of the caret. | this spec section 3; `CHROME-254` | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
 | `PROSE-FEAT-438` | `POST` | A new table MUST fill the width of the text column, every column one share of it. | this spec section 3, the width | `ambre_prose::logic::table_pick::tests::a_new_table_fills_the_text_column_in_equal_shares` | none | verified |
 | `PROSE-FEAT-439` | `POST` | The caret MUST land in the first cell of the new table. | this spec section 4, the size picker | `ambre_prose::logic::table_pick::tests::the_caret_lands_in_the_first_cell` | none | verified |
+| `PROSE-UI-500` | `POST` | Text typed right after a pick MUST land in the first cell of the new table. | this spec section 4, the size picker; `PROSE-FEAT-439`; `PROSE-UI-183` | `ambre_prose::ui::input_tests::letters_typed_after_a_table_pick_land_in_its_first_cell`; `ambre_app::host::prose::view::tests::a_letter_after_a_table_pick_waits_for_the_table` -- wasm tier, a letter before the next frame | none | verified |
 | `PROSE-FEAT-440` | `FAIL` | Given more than 64 columns or more than 1 000 rows, the picker MUST refuse the size, name the bound and write nothing. | this spec section 3, the bounds; `PROSE-UI-240` | `ambre_prose::logic::table_pick::tests::a_size_past_the_bounds_writes_nothing`; `ambre_prose::ui::table_picker::tests::a_size_past_the_bounds_is_named_and_writes_nothing` | none | verified |
 | `PROSE-FEAT-441` | `FRAME` | An insert MUST NOT change a block outside the new table. | this spec section 3 | `ambre_prose::logic::table_pick::tests::a_pick_inserts_a_table_of_that_size_after_the_block_of_the_caret` | none | verified |
 
@@ -170,7 +171,7 @@ status values are normative in `ambre-spec-template.md`. The shared controls are
   `ambre-spec-budgets.md section 1`. The bounds of section 3 keep a picked table inside it.
 * **Boundary.** none of its own: each change is a block attribute, sealed by `ZK-001` before it
   leaves the client.
-* **Verification.** 79 `verified`. Every gesture of section 3 is built as a command, and the view
+* **Verification.** 80 `verified`. Every gesture of section 3 is built as a command, and the view
   tints the selection of cells. The panel, the bar, the menu and the size picker show the table,
   and Word and OpenDocument carry it. The keys of section 4 walk and type in a cell.
   The table model under it is held by `features/ambre-spec-prose-tables.md`.
@@ -315,7 +316,8 @@ same grid, of 10 by 8 (`PROSE-UI-485`). Two steppers under the grid take a large
 keyboard user takes them in place of the grid (`PROSE-UI-487`). The slash item `/table` and the
 palette open the same picker under the caret (`PROSE-UI-486`).
 
-The caret lands in the first cell, so typing starts there (`PROSE-FEAT-439`).
+The caret lands in the first cell, so typing starts there (`PROSE-FEAT-439`). Text typed before the
+table exists waits for that cell (`PROSE-UI-500`).
 
 **The panel.** Three states add sections to the states of
 `features/ambre-spec-prose-toolbar.md section 3`:

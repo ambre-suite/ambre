@@ -3,6 +3,7 @@
 //! section 4`).
 
 use ambre_canvas::BusyLevel;
+use ambre_prose::ui::input::ProseInput;
 use ambre_prose::ui::state::send_edit;
 use leptos::prelude::*;
 
@@ -79,12 +80,21 @@ impl ProseView {
             return;
         };
         self.annotations.table_pick.set(None);
-        self.dirty = true;
-        let Some(command) = self.state.pick_table(pick) else {
-            return;
-        };
-        send_edit(&mut self.outbox, self.document_id, command);
+        let (outbox, document_id) = (&mut self.outbox, self.document_id);
+        let mut send = |command| send_edit(outbox, document_id, command);
+        self.dirty |= self
+            .state
+            .handle_input(&ProseInput::TablePick(pick), &mut send)
+            .is_yes();
         self.busy_pub
             .publish(BusyLevel::from_busy(self.outbox.is_busy()));
+    }
+
+    /// Act on a pick of the slash menu or of the size picker that waits for
+    /// the next frame. The host calls it before each input, so a letter typed
+    /// right after a press of Insert comes after the table (`PROSE-UI-500`).
+    pub(in crate::host::prose) fn take_picks(&mut self) {
+        self.take_table_pick();
+        self.take_slash_pick();
     }
 }

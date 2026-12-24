@@ -2697,6 +2697,28 @@ fn a_command_typed_during_a_wait_opens_the_menu() {
     );
 }
 
+/// `PROSE-UI-500`: letters typed right after a pick of the size picker land
+/// in the first cell of the table, and none in the paragraph above.
+#[test]
+fn letters_typed_after_a_table_pick_land_in_its_first_cell() {
+    use crate::ui::table_picker::TablePick;
+    let mut rig = Rig::new(&["above"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(5)));
+    rig.ui.open_table_picker();
+    rig.input(ProseInput::TablePick(TablePick::Size(
+        Len::<ambre_bus::app::grid::Row>::new(2),
+        Len::<ambre_bus::app::grid::Col>::new(2),
+    )));
+    rig.type_text("ab");
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("above"));
+    let caret = rig.ui.cursor.expect("a caret").block_id;
+    assert_ne!(caret, block, "the caret is in the table");
+    assert_eq!(rig.logic.text_of(&caret).as_deref(), Some("ab"));
+}
+
 /// `PROSE-UI-044`, `PROSE-UI-111`: a cut asks for the copy before it deletes,
 /// and deletes the selection and nothing else.
 #[test]

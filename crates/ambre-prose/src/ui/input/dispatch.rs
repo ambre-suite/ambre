@@ -59,6 +59,9 @@ pub enum ProseInput {
     /// An item of the slash menu picked with the pointer, by its place in
     /// the filtered list.
     SlashPick(Pos<crate::ui::slash::SlashChoice>),
+    /// A press of the size picker of a table. It takes the input path, so
+    /// the letters typed after it wait for the first cell (`PROSE-UI-500`).
+    TablePick(crate::ui::table_picker::TablePick),
     /// The input method's text in progress, replacing the previous one. It
     /// is drawn and never sent (`PROSE-UI-142`).
     Compose(String),
@@ -106,6 +109,7 @@ impl std::fmt::Debug for ProseInput {
                 .field("text", &Redacted::new(text))
                 .finish(),
             Self::SlashPick(choice) => f.debug_tuple("SlashPick").field(choice).finish(),
+            Self::TablePick(pick) => f.debug_tuple("TablePick").field(pick).finish(),
             Self::Compose(text) => f
                 .debug_tuple("Compose")
                 .field(&Redacted::new(text))
@@ -166,6 +170,7 @@ impl Sent {
             | ProseCommand::DeleteRange { .. }
             | ProseCommand::InsertBlock { .. }
             | ProseCommand::InsertTable { .. }
+            | ProseCommand::PickTable { .. }
             | ProseCommand::InsertToc { .. }
             | ProseCommand::Paste { .. } => Self::Barrier,
             _ => return None,
@@ -430,6 +435,12 @@ impl ProseUiState {
                 self.key(*key, *mods, send)
             }
             ProseInput::SlashPick(index) => self.pick(*index, send),
+            ProseInput::TablePick(pick) => {
+                if let Some(command) = self.pick_table(*pick) {
+                    send(command);
+                }
+                Consumed::Yes
+            }
             ProseInput::Compose(text) => {
                 // The preview replaces the selection, as typing does
                 // (`PROSE-UI-197`).

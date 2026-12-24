@@ -18,6 +18,7 @@ impl ProseView {
         if self.outbox.is_busy() {
             return Consumed::Yes;
         }
+        self.take_picks();
         if let InputEvent::PointerMove { at } | InputEvent::PointerDown { at, .. } = ev {
             self.pointer = Some(*at);
         }
@@ -178,6 +179,7 @@ impl ProseView {
         if self.fatal || self.outbox.is_busy() {
             return Consumed::No;
         }
+        self.take_picks();
         let (outbox, document_id) = (&mut self.outbox, self.document_id);
         let mut send = |command| send_edit(outbox, document_id, command);
         let consumed = self.state.handle_input(input, &mut send);
