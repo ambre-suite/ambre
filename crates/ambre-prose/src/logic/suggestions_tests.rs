@@ -207,7 +207,9 @@ fn plain_typing_inside_a_suggestion_joins_none() {
     assert_eq!(text(&state, ids[0]), "aXqYb");
     assert_eq!(spans(&only(&state)), vec![(1, 2), (3, 4)]);
     let id = only(&state).suggestion_id;
-    state.handle_command(ProseCommand::RejectSuggestion { suggestion_id: id });
+    state.handle_command(ProseCommand::Suggestion(SuggestionVerdict::Reject {
+        suggestion_id: id,
+    }));
     assert_eq!(text(&state, ids[0]), "aqb");
 }
 
@@ -292,9 +294,9 @@ fn a_deletion_across_a_break_is_one_suggestion_and_one_accept() {
     let s = only(&state);
     assert_eq!(s.spans.len(), 2);
     assert_eq!(text(&state, ids[0]), "Hello");
-    state.handle_command(ProseCommand::AcceptSuggestion {
+    state.handle_command(ProseCommand::Suggestion(SuggestionVerdict::Accept {
         suggestion_id: s.suggestion_id,
-    });
+    }));
     assert_eq!(text(&state, ids[0]), "Hel");
     assert_eq!(text(&state, ids[1]), "rld");
     assert!(state.suggestions().is_empty());
@@ -311,7 +313,9 @@ fn rejecting_a_deletion_across_a_break_keeps_every_span() {
         focus: (ids[0], Pos::<DocChar>::new(3)),
     });
     let id = only(&state).suggestion_id;
-    state.handle_command(ProseCommand::RejectSuggestion { suggestion_id: id });
+    state.handle_command(ProseCommand::Suggestion(SuggestionVerdict::Reject {
+        suggestion_id: id,
+    }));
     assert_eq!(text(&state, ids[0]), "Hello");
     assert_eq!(text(&state, ids[1]), "world");
     assert!(state.suggestions().is_empty());
@@ -340,9 +344,9 @@ fn each_outcome_is_the_recorded_change_and_idempotent() {
         let id = only(&state).suggestion_id;
         let command = || {
             if accept {
-                ProseCommand::AcceptSuggestion { suggestion_id: id }
+                ProseCommand::Suggestion(SuggestionVerdict::Accept { suggestion_id: id })
             } else {
-                ProseCommand::RejectSuggestion { suggestion_id: id }
+                ProseCommand::Suggestion(SuggestionVerdict::Reject { suggestion_id: id })
             }
         };
         state.handle_command(command());
@@ -375,13 +379,13 @@ fn resolving_one_suggestion_leaves_the_other_one_its_span() {
             .expect("Alice's")
             .suggestion_id;
         alice.handle_command(if accept {
-            ProseCommand::AcceptSuggestion {
+            ProseCommand::Suggestion(SuggestionVerdict::Accept {
                 suggestion_id: alices,
-            }
+            })
         } else {
-            ProseCommand::RejectSuggestion {
+            ProseCommand::Suggestion(SuggestionVerdict::Reject {
                 suggestion_id: alices,
-            }
+            })
         });
         let left = only(&alice);
         assert_eq!(left.user_id, BOB);
@@ -414,9 +418,9 @@ fn a_span_under_both_marks_goes_when_either_side_removes_it() {
             .expect("the suggestion")
             .suggestion_id;
         bob.handle_command(if accept {
-            ProseCommand::AcceptSuggestion { suggestion_id: id }
+            ProseCommand::Suggestion(SuggestionVerdict::Accept { suggestion_id: id })
         } else {
-            ProseCommand::RejectSuggestion { suggestion_id: id }
+            ProseCommand::Suggestion(SuggestionVerdict::Reject { suggestion_id: id })
         });
         assert_eq!(text(&bob, ids[0]), "ab");
     }
@@ -442,20 +446,20 @@ fn resolving_all_is_each_resolved_alone() {
         };
         let (mut all, ids) = build();
         all.handle_command(if accept {
-            ProseCommand::AcceptAllSuggestions
+            ProseCommand::Suggestion(SuggestionVerdict::AcceptAll)
         } else {
-            ProseCommand::RejectAllSuggestions
+            ProseCommand::Suggestion(SuggestionVerdict::RejectAll)
         });
         let (mut each, _) = build();
         for s in each.suggestions() {
             each.handle_command(if accept {
-                ProseCommand::AcceptSuggestion {
+                ProseCommand::Suggestion(SuggestionVerdict::Accept {
                     suggestion_id: s.suggestion_id,
-                }
+                })
             } else {
-                ProseCommand::RejectSuggestion {
+                ProseCommand::Suggestion(SuggestionVerdict::Reject {
                     suggestion_id: s.suggestion_id,
-                }
+                })
             });
         }
         for id in &ids {
@@ -502,8 +506,12 @@ fn a_concurrent_accept_and_reject_converge_on_one_outcome() {
         }
         let mut bob = join(&mut alice, ambre_core::PeerId::new(2), BOB);
         let id = only(&alice).suggestion_id;
-        let a = alice.handle_command(ProseCommand::AcceptSuggestion { suggestion_id: id });
-        let b = bob.handle_command(ProseCommand::RejectSuggestion { suggestion_id: id });
+        let a = alice.handle_command(ProseCommand::Suggestion(SuggestionVerdict::Accept {
+            suggestion_id: id,
+        }));
+        let b = bob.handle_command(ProseCommand::Suggestion(SuggestionVerdict::Reject {
+            suggestion_id: id,
+        }));
         exchange(&mut alice, &mut bob, &a, &b);
         assert_eq!(text(&alice, ids[0]), text(&bob, ids[0]));
         let expected = if insertion { "Hello" } else { "Ho" };
@@ -618,7 +626,7 @@ proptest! {
                 delete(&mut plain, plain_ids[0], (start, end));
             }
         }
-        tracked.handle_command(ProseCommand::AcceptAllSuggestions);
+        tracked.handle_command(ProseCommand::Suggestion(SuggestionVerdict::AcceptAll));
         prop_assert_eq!(text(&tracked, ids[0]), text(&plain, plain_ids[0]));
         let marks = format!("{:?}", tracked.marks_of(&ids[0]));
         prop_assert!(!marks.contains("si:") && !marks.contains("sd:"), "{}", marks);

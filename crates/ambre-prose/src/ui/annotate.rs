@@ -14,7 +14,9 @@ use ambre_core::{Commands, Doc, Point, Px, StaticKey, View};
 use crate::logic::layout::run::RunChar;
 use crate::logic::outcome::tree_id;
 use crate::message::DocChar;
-use crate::message::{BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionKind};
+use crate::message::{
+    BlockId, CommentThread, LinkSpan, Page, ProseCommand, SuggestionKind, SuggestionVerdict,
+};
 use crate::ui::answered_span;
 use crate::ui::column::DocPos;
 use crate::ui::hit::{Fragment, fragment};
@@ -624,11 +626,11 @@ impl ProseUiState {
             }
             AnnotationIntent::Accept { suggestion_id } => {
                 self.hovered = None;
-                ProseCommand::AcceptSuggestion { suggestion_id }
+                ProseCommand::Suggestion(SuggestionVerdict::Accept { suggestion_id })
             }
             AnnotationIntent::Reject { suggestion_id } => {
                 self.hovered = None;
-                ProseCommand::RejectSuggestion { suggestion_id }
+                ProseCommand::Suggestion(SuggestionVerdict::Reject { suggestion_id })
             }
             AnnotationIntent::Spelling(pick) => {
                 let SpellingMenu {

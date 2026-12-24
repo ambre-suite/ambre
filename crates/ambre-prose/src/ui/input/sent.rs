@@ -148,10 +148,7 @@ impl Sent {
             | ProseCommand::CorrectSpelling { .. }
             | ProseCommand::EditFootnote { .. }
             | ProseCommand::InsertCrossRef { .. }
-            | ProseCommand::AcceptSuggestion { .. }
-            | ProseCommand::RejectSuggestion { .. }
-            | ProseCommand::AcceptAllSuggestions
-            | ProseCommand::RejectAllSuggestions
+            | ProseCommand::Suggestion(_)
             // They write a thread beside the text.
             | ProseCommand::AddComment { .. }
             | ProseCommand::ReplyToComment { .. }

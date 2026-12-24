@@ -381,9 +381,11 @@ fn each_intent_becomes_its_command_and_a_focus_scrolls() {
             },
             Instant::<Authored>::new(5)
         ),
-        Some(ProseCommand::AcceptSuggestion {
-            suggestion_id: suggestion
-        })
+        Some(ProseCommand::Suggestion(
+            crate::message::SuggestionVerdict::Accept {
+                suggestion_id: suggestion
+            }
+        ))
     );
     assert_eq!(
         ui.take_intent(
@@ -392,9 +394,11 @@ fn each_intent_becomes_its_command_and_a_focus_scrolls() {
             },
             Instant::<Authored>::new(5)
         ),
-        Some(ProseCommand::RejectSuggestion {
-            suggestion_id: suggestion
-        })
+        Some(ProseCommand::Suggestion(
+            crate::message::SuggestionVerdict::Reject {
+                suggestion_id: suggestion
+            }
+        ))
     );
 }
 
@@ -537,7 +541,9 @@ fn the_review_commands_rule_on_the_suggestion_at_the_caret() {
     let now = Instant::<Authored>::new(0);
     assert_eq!(
         ui.take_intent(AnnotationIntent::Accept { suggestion_id: id }, now),
-        Some(ProseCommand::AcceptSuggestion { suggestion_id: id })
+        Some(ProseCommand::Suggestion(
+            crate::message::SuggestionVerdict::Accept { suggestion_id: id }
+        ))
     );
 }
 

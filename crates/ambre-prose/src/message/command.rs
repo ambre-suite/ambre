@@ -11,6 +11,7 @@ use super::mark::MarkValue;
 use super::paragraph::{Align, AspectLock, ParagraphStyle};
 use super::picture::{DisplaySize, ImageAlign};
 use super::presence::CursorPosition;
+use super::suggestion::SuggestionVerdict;
 use super::table::{
     CellBorder, CellFormat, ColSize, LineAxis, LineSide, MergeMode, TablePlace, VAlign,
 };
@@ -18,7 +19,7 @@ use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
 use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
-use ambre_core::id::{self, Comment, Footnote, Id, Reply};
+use ambre_core::id::{Comment, Footnote, Id, Reply};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_core::{Authored, Instant, PrintLength, Pt, Rgb, Validated};
 use ambre_core::{BorderPen, BorderPreset};
@@ -749,18 +750,8 @@ pub enum ProseCommand {
     EnableTrackChanges {
         mode: EditMode,
     },
-    /// Apply every span of one suggestion (`PROSE-FEAT-083`).
-    AcceptSuggestion {
-        suggestion_id: Id<id::Suggestion>,
-    },
-    /// Cancel every span of one suggestion (`PROSE-FEAT-273`).
-    RejectSuggestion {
-        suggestion_id: Id<id::Suggestion>,
-    },
-    /// Apply every pending suggestion.
-    AcceptAllSuggestions,
-    /// Cancel every pending suggestion.
-    RejectAllSuggestions,
+    /// Accept or reject the suggestions of the document.
+    Suggestion(SuggestionVerdict),
 
     // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
     /// A reference at `pos` in `block_id`, naming `target_block_id`

@@ -474,10 +474,8 @@ pub enum ProseCommand {
 
     // -- Track changes (`features/ambre-spec-prose-track-changes.md`) --
     EnableTrackChanges   { mode: EditMode },
-    AcceptSuggestion     { suggestion_id: Id<Suggestion> },
-    RejectSuggestion     { suggestion_id: Id<Suggestion> },
-    AcceptAllSuggestions,
-    RejectAllSuggestions,
+    /// Accept or reject one suggestion, or every one.
+    Suggestion(SuggestionVerdict),
 
     // -- Cross references (`features/ambre-spec-prose-cross-references.md`) --
     /// The reference stores the target's `TreeID` inside the mark's record

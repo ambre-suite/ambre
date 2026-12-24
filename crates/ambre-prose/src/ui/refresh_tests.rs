@@ -24,6 +24,7 @@ use super::*;
 use crate::logic::document::mark::{MarkRoot, validate_value};
 use crate::logic::document::sheet::StyleKind;
 use crate::logic::tables::tests::{cell_at, pos};
+use crate::message::SuggestionVerdict;
 use crate::message::{
     Align, AspectLock, BandState, CellFormat, ColSize, CrossRefKind, DefaultFont, DisplaySize,
     DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, HeaderField, HeadingLevel,
@@ -1087,10 +1088,10 @@ writes! { ids;
         comment_id: ids.thread, reply_id: ids.reply, new_text: "why not".to_owned(),
     },
     EnableTrackChanges => ProseCommand::EnableTrackChanges { mode: EditMode::Suggesting },
-    AcceptSuggestion => ProseCommand::AcceptSuggestion { suggestion_id: ids.suggested },
-    RejectSuggestion => ProseCommand::RejectSuggestion { suggestion_id: ids.suggested },
-    AcceptAllSuggestions => ProseCommand::AcceptAllSuggestions,
-    RejectAllSuggestions => ProseCommand::RejectAllSuggestions,
+    AcceptSuggestion => ProseCommand::Suggestion(SuggestionVerdict::Accept { suggestion_id: ids.suggested }),
+    RejectSuggestion => ProseCommand::Suggestion(SuggestionVerdict::Reject { suggestion_id: ids.suggested }),
+    AcceptAllSuggestions => ProseCommand::Suggestion(SuggestionVerdict::AcceptAll),
+    RejectAllSuggestions => ProseCommand::Suggestion(SuggestionVerdict::RejectAll),
     InsertCrossRef => ProseCommand::InsertCrossRef {
         block_id: ids.first,
         pos: at(0),
@@ -1244,10 +1245,10 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::DeleteReply { .. } => Case::DeleteReply,
         C::EditCommentReply { .. } => Case::EditCommentReply,
         C::EnableTrackChanges { .. } => Case::EnableTrackChanges,
-        C::AcceptSuggestion { .. } => Case::AcceptSuggestion,
-        C::RejectSuggestion { .. } => Case::RejectSuggestion,
-        C::AcceptAllSuggestions => Case::AcceptAllSuggestions,
-        C::RejectAllSuggestions => Case::RejectAllSuggestions,
+        C::Suggestion(SuggestionVerdict::Accept { .. }) => Case::AcceptSuggestion,
+        C::Suggestion(SuggestionVerdict::Reject { .. }) => Case::RejectSuggestion,
+        C::Suggestion(SuggestionVerdict::AcceptAll) => Case::AcceptAllSuggestions,
+        C::Suggestion(SuggestionVerdict::RejectAll) => Case::RejectAllSuggestions,
         C::InsertCrossRef { .. } => Case::InsertCrossRef,
         C::Undo => Case::Undo,
         C::Redo => Case::Redo,

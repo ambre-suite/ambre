@@ -13,7 +13,9 @@ use loro::{LoroMap, TreeID};
 use crate::logic::document;
 use crate::logic::document::suggest;
 use crate::logic::outcome::ProseOutcome;
-use crate::message::{EditMode, ProseCommand, ProseEvent, ProseRefusal, SuggestionKind};
+use crate::message::{
+    EditMode, ProseCommand, ProseEvent, ProseRefusal, SuggestionKind, SuggestionVerdict,
+};
 
 use super::ProseState;
 use ambre_core::crdt::CrdtName as _;
@@ -68,10 +70,7 @@ pub(super) fn passes_while_suggesting(command: &ProseCommand) -> bool {
                 | ProseCommand::DeleteReply { .. }
                 | ProseCommand::EditCommentReply { .. }
                 | ProseCommand::EnableTrackChanges { .. }
-                | ProseCommand::AcceptSuggestion { .. }
-                | ProseCommand::RejectSuggestion { .. }
-                | ProseCommand::AcceptAllSuggestions
-                | ProseCommand::RejectAllSuggestions
+                | ProseCommand::Suggestion(_)
                 | ProseCommand::Undo
                 | ProseCommand::Redo
         )
@@ -226,6 +225,20 @@ impl ProseState {
         }
         self.after_delete(&plan, id);
         self.commit_with(Vec::new())
+    }
+
+    /// Accept or reject one suggestion, or every one.
+    pub(super) fn decide_suggestions(&mut self, verdict: SuggestionVerdict) -> ProseOutcome {
+        match verdict {
+            SuggestionVerdict::Accept { suggestion_id } => {
+                self.resolve_suggestion(&suggestion_id, Verdict::Accept)
+            }
+            SuggestionVerdict::Reject { suggestion_id } => {
+                self.resolve_suggestion(&suggestion_id, Verdict::Reject)
+            }
+            SuggestionVerdict::AcceptAll => self.resolve_all(Verdict::Accept),
+            SuggestionVerdict::RejectAll => self.resolve_all(Verdict::Reject),
+        }
     }
 
     /// Apply every span of suggestion `id`, or cancel it (`PROSE-FEAT-083`,

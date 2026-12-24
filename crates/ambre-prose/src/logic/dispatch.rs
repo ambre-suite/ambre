@@ -570,14 +570,7 @@ impl ProseState {
                 self.follow_cross_ref(&tree_id(block_id), pos)
             }
             ProseCommand::EnableTrackChanges { mode } => self.enable_track_changes(mode),
-            ProseCommand::AcceptSuggestion { suggestion_id } => {
-                self.resolve_suggestion(&suggestion_id, suggestions::Verdict::Accept)
-            }
-            ProseCommand::RejectSuggestion { suggestion_id } => {
-                self.resolve_suggestion(&suggestion_id, suggestions::Verdict::Reject)
-            }
-            ProseCommand::AcceptAllSuggestions => self.resolve_all(suggestions::Verdict::Accept),
-            ProseCommand::RejectAllSuggestions => self.resolve_all(suggestions::Verdict::Reject),
+            ProseCommand::Suggestion(verdict) => self.decide_suggestions(verdict),
             ProseCommand::UpdateCursor { pos } => self.update_cursor(&pos),
             ProseCommand::Undo => self.apply_history(HistoryStep::Undo),
             ProseCommand::Redo => self.apply_history(HistoryStep::Redo),

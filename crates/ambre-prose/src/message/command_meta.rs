@@ -375,14 +375,7 @@ impl fmt::Debug for ProseCommand {
                 new_text,
             } => texts!("EditCommentReply", comment_id, reply_id; new_text),
             Self::EnableTrackChanges { mode } => fields!("EnableTrackChanges", mode),
-            Self::AcceptSuggestion { suggestion_id } => {
-                fields!("AcceptSuggestion", suggestion_id)
-            }
-            Self::RejectSuggestion { suggestion_id } => {
-                fields!("RejectSuggestion", suggestion_id)
-            }
-            Self::AcceptAllSuggestions => f.write_str("AcceptAllSuggestions"),
-            Self::RejectAllSuggestions => f.write_str("RejectAllSuggestions"),
+            Self::Suggestion(verdict) => f.debug_tuple("Suggestion").field(verdict).finish(),
             Self::InsertCrossRef {
                 block_id,
                 pos,
@@ -522,10 +515,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::DeleteReply { .. }
             | Self::EditCommentReply { .. }
             | Self::EnableTrackChanges { .. }
-            | Self::AcceptSuggestion { .. }
-            | Self::RejectSuggestion { .. }
-            | Self::AcceptAllSuggestions
-            | Self::RejectAllSuggestions
+            | Self::Suggestion(_)
             | Self::InsertCrossRef { .. }
             | Self::FollowCrossRef { .. }
             | Self::UpdateCursor { .. }
@@ -704,10 +694,7 @@ impl ProseCommand {
             Self::DeleteReply { .. } => "deleting the reply",
             Self::EditCommentReply { .. } => "editing the reply",
             Self::EnableTrackChanges { .. } => "switching suggestion mode",
-            Self::AcceptSuggestion { .. } => "accepting the suggestion",
-            Self::RejectSuggestion { .. } => "rejecting the suggestion",
-            Self::AcceptAllSuggestions => "accepting every suggestion",
-            Self::RejectAllSuggestions => "rejecting every suggestion",
+            Self::Suggestion(verdict) => verdict.doing(),
             Self::InsertCrossRef { .. } => "inserting a cross reference",
             Self::FollowCrossRef { .. } => "following the cross reference",
             Self::UpdateCursor { .. } => "moving the cursor",
