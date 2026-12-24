@@ -132,6 +132,27 @@ fn text_typed_right_after_a_marker_lands_in_the_item() {
     assert_eq!(rig.caret().offset, Pos::<DocChar>::new(2));
 }
 
+/// `PROSE-UI-504`: a paste right after a marker waits for the list, and lands
+/// at the start of the item.
+#[test]
+fn a_paste_right_after_a_marker_lands_in_the_item() {
+    let (mut rig, block) = at_the_start_of("");
+    rig.type_text("-");
+    rig.type_text(" ");
+    rig.input(ProseInput::Paste {
+        text: "one\ntwo".to_owned(),
+        html: None,
+        rich: None,
+    });
+    settle(&mut rig);
+    assert_eq!(state_of(&rig, block), item("one", ListStyle::Bullet));
+    assert_eq!(
+        rig.logic.text_of(&rig.blocks()[1]).as_deref(),
+        Some("two"),
+        "the second line is a block of its own"
+    );
+}
+
 /// `PROSE-UI-504`: a split answered, and no layout of the paragraph it opened
 /// yet. The marker is read off the draft.
 #[test]
@@ -149,14 +170,28 @@ fn a_marker_typed_before_the_layout_of_its_paragraph_starts_a_list() {
     assert_eq!(state_of(&rig, opened), item("", ListStyle::Bullet));
 }
 
-/// `PROSE-FEAT-454`: a marker after other text is text.
+/// `PROSE-FEAT-454`: a marker after other text is text, typed key by key or
+/// handed as one run, as a dictation does. The view asks for no list.
 #[test]
 fn a_marker_typed_after_other_text_stays_text() {
     for marker in ["- ", "1. "] {
-        let (mut rig, block) = at_the_start_of("a");
-        rig.ui.set_caret((block, Pos::<DocChar>::new(1)));
-        type_slowly(&mut rig, marker);
-        assert_eq!(state_of(&rig, block), paragraph(&format!("a{marker}")));
+        for one_run in [false, true] {
+            let (mut rig, block) = at_the_start_of("a");
+            rig.ui.set_caret((block, Pos::<DocChar>::new(1)));
+            if one_run {
+                rig.type_text(marker);
+                settle(&mut rig);
+            } else {
+                type_slowly(&mut rig, marker);
+            }
+            assert_eq!(state_of(&rig, block), paragraph(&format!("a{marker}")));
+            assert!(
+                !rig.sent
+                    .iter()
+                    .any(|sent| matches!(sent, ProseCommand::StartTypedList { .. })),
+                "{marker:?}, one run {one_run}"
+            );
+        }
     }
 }
 
