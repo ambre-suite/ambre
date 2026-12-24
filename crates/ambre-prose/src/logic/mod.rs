@@ -12,7 +12,7 @@ mod blocks;
 /// The commands of the view caught up with the changes it had not seen.
 mod catchup;
 /// Copy and paste, where the document lives.
-mod clipboard;
+pub mod clipboard;
 /// The comment commands.
 mod comments;
 /// The commands that wait on a converter module.

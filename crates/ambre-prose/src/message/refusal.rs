@@ -251,10 +251,13 @@ pub enum ProseRefusal {
     /// A picture the media flow did not store (`PROSE-FEAT-318`).
     #[error("the picture could not be stored")]
     PictureNotStored,
-    /// A copied picture pasted into another document, whose key cannot open
-    /// it (`PROSE-UI-513`).
-    #[error("a picture pastes only into the document it was copied from")]
+    /// A picture of another document whose copy holds no file yet
+    /// (`PROSE-UI-513`).
+    #[error("the copied picture is not loaded: copy it again in its document")]
     PictureOfAnotherDocument,
+    /// A picture stored after a peer removed the text it was pasted in.
+    #[error("the paragraph it was pasted in is gone")]
+    PasteTargetGone,
     /// A write the CRDT engine itself refused.
     #[error("the document engine could not write the change")]
     WriteFailed,
@@ -309,6 +312,7 @@ impl fmt::Debug for ProseRefusal {
             Self::PictureUnreadable => f.write_str("PictureUnreadable"),
             Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::PictureOfAnotherDocument => f.write_str("PictureOfAnotherDocument"),
+            Self::PasteTargetGone => f.write_str("PasteTargetGone"),
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::Style(refusal) => tuple!("Style", refusal),
         }

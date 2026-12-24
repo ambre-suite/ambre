@@ -30,6 +30,7 @@ impl LogicState {
         else {
             return;
         };
+        let copied = state.take_copied_picture();
         for request in state.take_media_requests() {
             let (id, cmd) = match request {
                 ambre_prose::message::MediaRequest::Upload { id, data } => {
@@ -45,6 +46,18 @@ impl LogicState {
             };
             self.rest_routes.insert(id, document_id);
             self.send_to_sync(SyncCommand::Rest { id, cmd });
+        }
+        if let Some(copy) = copied {
+            let id = ambre_bus::next_request();
+            let content_hash = copy.address().clone();
+            self.copying.insert(id, (document_id, copy));
+            self.send_to_sync(SyncCommand::Rest {
+                id,
+                cmd: RestCommand::DownloadMedia {
+                    document_id,
+                    content_hash,
+                },
+            });
         }
         // The picture decodes leave for the converter thread, and the Logic
         // thread never waits for them (`ARCH-098`).
@@ -74,6 +87,21 @@ impl LogicState {
             );
         }
         self.offload_prose_files(document_id);
+    }
+
+    /// The file of a copied picture came: the clipboard takes the copy again,
+    /// whole. Gives `evt` back when it answers no copy.
+    pub(crate) fn copy_fetched(&mut self, id: Seq<Request>, evt: RestEvent) -> Option<RestEvent> {
+        let Some((document_id, copy)) = self.copying.remove(&id) else {
+            return Some(evt);
+        };
+        if let RestEvent::MediaDownloaded { data, .. } = evt {
+            self.send_to_ui(UiEvent::Viewport {
+                document_id,
+                event: AppEvent::Prose(copy.landed(data)),
+            });
+        }
+        None
     }
 
     /// Hand the converter thread the file reads and writes a Trame workbook

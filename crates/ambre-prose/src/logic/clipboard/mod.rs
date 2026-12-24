@@ -22,6 +22,8 @@ mod html_write;
 mod payload;
 /// A copied picture, and its paste.
 mod picture;
+pub(in crate::logic) use picture::PendingPaste;
+pub use picture::PictureCopy;
 /// A paste of HTML that holds a table.
 mod table_paste;
 

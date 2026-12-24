@@ -1,6 +1,6 @@
 use super::*;
-use crate::logic::tests::hash_of;
-use crate::message::{BlockType, ProseCommand};
+use crate::logic::tests::{hash_of, png, serve_decodes};
+use crate::message::{BlockType, PictureShown};
 use ambre_core::{ClipboardBytes, Payload, Px, Size};
 
 fn size(w: f32, h: f32) -> DisplaySize {
@@ -144,8 +144,9 @@ fn a_picture_lands_at_the_root_beside_the_caret() {
         caption: Validated::default(),
         size: size(10.0, 10.0),
         align: ImageAlign::Block,
+        file: Payload::default(),
     };
-    let outcome = state.paste_picture((inside, Pos::<DocChar>::ZERO), payload);
+    let outcome = state.paste_picture((inside, Pos::<DocChar>::ZERO), None, payload);
     assert_eq!(refusal(&outcome), None);
     let blocks = state.root_blocks();
     let place = blocks.iter().position(|id| tree_id(*id) == table);
@@ -157,8 +158,8 @@ fn a_picture_lands_at_the_root_beside_the_caret() {
     );
 }
 
-/// `PROSE-UI-513`: another document cannot open the picture, so it refuses the
-/// paste by name. The text the paste would have replaced stays.
+/// `PROSE-UI-513`: a copy whose file never came names a picture another
+/// document cannot open, so that one refuses the paste by name. The text the paste would have replaced stays.
 #[test]
 fn another_document_refuses_a_copied_picture() {
     let (mut state, _, picture) = document(1, Id::mint());
@@ -189,6 +190,7 @@ fn a_crafted_picture_lands_within_the_bounds_or_not_at_all() {
             caption: Validated::default(),
             size,
             align: ImageAlign::Center,
+            file: Payload::default(),
         };
         Payload::<ClipboardBytes>::new(postcard::to_allocvec(&payload).expect("a payload"))
     };
@@ -223,4 +225,139 @@ fn the_copy_of_a_picture_that_left_is_refused_and_answered() {
     let (text, _, bytes, wrote, refused) = copy(&mut state, picture);
     assert!(refused && !wrote);
     assert!(text.is_empty() && bytes.as_bytes().is_empty());
+}
+
+/// The bytes of a copy whose file came, from a document that is gone since.
+fn whole_copy(file: Vec<u8>) -> Payload<ClipboardBytes> {
+    let (mut state, _, picture) = document(1, Id::mint());
+    copy(&mut state, picture);
+    let waiting = state.take_copied_picture().expect("a copy owes its file");
+    assert_eq!(waiting.address(), &hash_of('a'));
+    assert!(state.take_copied_picture().is_none(), "asked once");
+    let ProseEvent::Clipboard { payload, .. } = waiting.landed(Payload::new(file)) else {
+        panic!("a copy answers with the clipboard");
+    };
+    payload
+}
+
+/// The one upload `state` owes, answered with `address`, or refused.
+fn answer(state: &mut ProseState, address: Option<char>) -> ProseOutcome {
+    let [MediaRequest::Upload { id, .. }] = state.take_media_requests()[..] else {
+        panic!("one upload");
+    };
+    let outcome = match address {
+        Some(digit) => state.handle_media_event(
+            id,
+            RestEvent::MediaUploaded {
+                document_id: Id::from_bytes([1; 16]),
+                content_hash: hash_of(digit),
+            },
+        ),
+        None => state.handle_media_error(id),
+    };
+    outcome.expect("the answer is this document's")
+}
+
+/// `PROSE-UI-521`: another document stores the picture first, then writes it
+/// under its own address, with the size, the alignment and the texts. It then
+/// decodes, and one undo takes it back.
+#[test]
+fn another_document_stores_the_picture_then_writes_it() {
+    let bytes = whole_copy(png(30, 20));
+    let (mut state, text, _) = document(2, Id::mint());
+    let outcome = paste(&mut state, (text, 5), None, &bytes);
+    assert_eq!(refusal(&outcome), None);
+    assert_eq!(state.root_blocks().len(), 2, "nothing before the address");
+    let outcome = answer(&mut state, Some('f'));
+    assert!(outcome.update.is_some());
+    assert!(
+        outcome
+            .display
+            .iter()
+            .any(|event| matches!(event, ProseEvent::UndoState { .. }))
+    );
+    let record = state.image_record(&tree_id(state.root_blocks()[1]));
+    let record = record.expect("a picture");
+    assert_eq!(record.address, Some(hash_of('f')));
+    assert_eq!(record.size, size(120.0, 90.0));
+    assert_eq!(record.align, ImageAlign::Right);
+    assert_eq!(
+        (record.alt.as_str(), record.caption.as_str()),
+        ("a red square", "Figure 1")
+    );
+    serve_decodes(&mut state);
+    assert!(matches!(state.shown(&hash_of('f')), PictureShown::Ready(_)));
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(state.root_blocks().len(), 2);
+}
+
+/// `PROSE-UI-523`: the picture replaces the selected text once it is stored,
+/// though a letter came before that text since. One undo gives the text back.
+#[test]
+fn a_stored_picture_replaces_the_selected_text_where_it_moved() {
+    let bytes = whole_copy(png(30, 20));
+    let (mut state, text, _) = document(2, Id::mint());
+    paste(&mut state, (text, 1), Some((text, 4)), &bytes);
+    state.handle_command(ProseCommand::InsertText {
+        block_id: text,
+        pos: Pos::<DocChar>::ZERO,
+        text: ">>".into(),
+    });
+    assert_eq!(state.text_of(&text).as_deref(), Some(">>above"));
+    answer(&mut state, Some('f'));
+    assert_eq!(state.text_of(&text).as_deref(), Some(">>ae"));
+    assert_eq!(state.root_blocks().len(), 3);
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(state.text_of(&text).as_deref(), Some(">>above"));
+    assert_eq!(state.root_blocks().len(), 2);
+}
+
+/// `PROSE-UI-524`: an upload that failed, or a text a peer removed meanwhile,
+/// writes nothing and is told by name. The selected text stays.
+#[test]
+fn a_picture_not_stored_writes_nothing_and_is_named() {
+    let bytes = whole_copy(png(30, 20));
+    let (mut state, text, _) = document(2, Id::mint());
+    paste(&mut state, (text, 0), Some((text, 5)), &bytes);
+    let outcome = answer(&mut state, None);
+    assert!(outcome.update.is_none());
+    assert_eq!(refusal(&outcome), Some(ProseRefusal::PictureNotStored));
+    assert_eq!(state.text_of(&text).as_deref(), Some("above"));
+
+    paste(&mut state, (text, 5), None, &bytes);
+    state.handle_command(ProseCommand::DeleteBlock { block_id: text });
+    let outcome = answer(&mut state, Some('f'));
+    assert!(outcome.update.is_none());
+    assert_eq!(refusal(&outcome), Some(ProseRefusal::PasteTargetGone));
+}
+
+/// `PROSE-UI-525`: a page may write the file. One that is no picture never
+/// leaves, nor one for a header, and a photograph leaves with no metadata.
+#[test]
+fn a_crafted_file_leaves_stripped_or_not_at_all() {
+    use crate::logic::document::picture::tests::{contains, jpeg_with_metadata};
+    let (mut state, text, _) = document(2, Id::mint());
+    let outcome = paste(
+        &mut state,
+        (text, 5),
+        None,
+        &whole_copy(b"nothing".to_vec()),
+    );
+    assert_eq!(refusal(&outcome), Some(ProseRefusal::PictureUnreadable));
+    assert!(state.take_media_requests().is_empty());
+    paste(
+        &mut state,
+        (text, 5),
+        None,
+        &whole_copy(jpeg_with_metadata()),
+    );
+    let [MediaRequest::Upload { data, .. }] = &state.take_media_requests()[..] else {
+        panic!("one upload");
+    };
+    assert!(!contains(data.as_bytes(), b"secret place"));
+    let (mut state, header) = crate::logic::bands::tests::with_header();
+    state.set_document_id(Id::mint());
+    let outcome = paste(&mut state, (header, 0), None, &whole_copy(png(3, 3)));
+    assert_eq!(refusal(&outcome), Some(ProseRefusal::NestingRefused));
+    assert!(state.take_media_requests().is_empty());
 }

@@ -343,3 +343,40 @@ fn a_cut_whose_copy_was_refused_removes_no_picture() {
     assert!(matches!(sent[..], [ProseCommand::CopyPicture(..)]));
     assert_eq!(rig.ui.picture_selected, Some(picture));
 }
+
+/// `PROSE-UI-521`: while the picture is being stored, the keys still type.
+#[test]
+fn typing_goes_on_while_a_pasted_picture_is_stored() {
+    let (mut source, picture, _) = picture_rig();
+    source.logic.set_document_id(ambre_core::id::Id::mint());
+    source.logic.handle_command(ProseCommand::CopyPicture(
+        ambre_bus::CopyTicket::FIRST,
+        picture,
+    ));
+    let copy = source.logic.take_copied_picture().expect("a copy");
+    let mut file = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::new(3, 3)
+        .write_to(&mut file, image::ImageFormat::Png)
+        .expect("a PNG");
+    let crate::message::ProseEvent::Clipboard { payload, .. } =
+        copy.landed(ambre_core::Payload::new(file.into_inner()))
+    else {
+        panic!("a copy answers with the clipboard");
+    };
+    let mut rig = Rig::new(&["hello"]);
+    let block = rig.blocks()[0];
+    rig.ui.cursor = Some(CursorPosition {
+        block_id: block,
+        offset: Pos::<DocChar>::new(5),
+        anchor: None,
+    });
+    rig.input(ProseInput::Paste {
+        text: String::new(),
+        html: None,
+        rich: Some(payload),
+    });
+    rig.deliver();
+    rig.input(ProseInput::Text("!".to_owned()));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("hello!"));
+}
