@@ -32,8 +32,8 @@ pub(super) fn previous_sibling(tree: &loro::LoroTree, id: &TreeID) -> Option<Tre
     siblings.get(here.checked_sub(1)?).copied()
 }
 
-/// The fields of block `id` when a marker typed at its start starts a list: a
-/// plain paragraph of the page or of a table cell (`PROSE-FEAT-454`).
+/// The fields of block `id` when it is a plain paragraph, of the page or of a
+/// table cell. A marker typed at its start starts a list (`PROSE-FEAT-454`).
 ///
 /// A heading, a quote and an item are other kinds already. A header, a footer
 /// and a note are one paragraph each, which no list can hold.
