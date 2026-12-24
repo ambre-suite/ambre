@@ -866,3 +866,65 @@ fn a_letter_in_the_margin_leaves_as_a_dropped_one() {
         1
     );
 }
+
+/// `PROSE-IO-190`: a floating picture lands on the side its graphic style
+/// names, or the parent of that style. The report still names the picture,
+/// which lost its wrap. The paragraph is centred, which a picture in the line, or one
+/// placed by a distance, follows.
+#[test]
+fn a_floating_picture_lands_on_the_side_its_frame_names() {
+    use ambre_prose_form::IrImageAlign;
+    for (anchor, style, lands) in [
+        ("paragraph", "Right", IrImageAlign::Right),
+        ("paragraph", "Child", IrImageAlign::Right),
+        ("paragraph", "Left", IrImageAlign::Block),
+        ("paragraph", "Away", IrImageAlign::Center),
+        ("as-char", "Right", IrImageAlign::Center),
+    ] {
+        let graphic = |name: &str, parent: &str, place: &str| {
+            format!(
+                r#"<style:style style:name="{name}" style:family="graphic"{parent}><style:graphic-properties{place} style:wrap="parallel"/></style:style>"#
+            )
+        };
+        let at = |side: &str| format!(r#" style:horizontal-pos="{side}""#);
+        let child = r#" style:parent-style-name="Right""#;
+        let styles = [
+            graphic("Right", "", &at("right")),
+            graphic("Child", child, ""),
+            graphic("Left", child, &at("left")),
+            graphic("Away", child, &at("from-left")),
+        ]
+        .concat();
+        let content = TEXT
+            .replace(
+                r#"xmlns:text="#,
+                r#"xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:text="#,
+            )
+            .replace(
+                "<office:body>",
+                &format!(
+                    r#"<office:automatic-styles><style:style style:name="P" style:family="paragraph"><style:paragraph-properties fo:text-align="center"/></style:style>{styles}</office:automatic-styles><office:body>"#
+                ),
+            )
+            .replace(
+                "<text:p>hi</text:p>",
+                &format!(
+                    r#"<text:p text:style-name="P"><draw:frame draw:style-name="{style}" text:anchor-type="{anchor}"><draw:image xlink:href="Pictures/a.png"/></draw:frame></text:p>"#
+                ),
+            );
+        let bytes = package(&content, &[("Pictures/a.png", &[0])]);
+        let (ir, _) = odt_form(&bytes);
+        let [IrBlock::Image(image)] = &ir.blocks[..] else {
+            panic!("one picture, got {:?}", ir.blocks);
+        };
+        assert_eq!(image.align, lands, "{anchor} {style}");
+        let lost = ambre_odt::read(&bytes)
+            .expect("the text reads")
+            .report
+            .count(
+                ambre_docx::WordConstruct::FloatingPicture,
+                ambre_docx::Outcome::Approximated,
+            );
+        assert_eq!(lost.get(), u32::from(anchor == "paragraph"), "{anchor}");
+    }
+}

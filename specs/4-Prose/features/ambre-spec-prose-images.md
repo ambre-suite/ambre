@@ -125,6 +125,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-319` | `POST` | An import MUST store each distinct picture once. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::an_import_lands_once_every_picture_is_stored` -- three pictures, two of them one file, ask two uploads | none | verified |
 | `PROSE-FEAT-325` | `FRAME` | An import MUST NOT write to the document until every upload of its pictures answered. | this spec section 3; `PROSE-IO-011` | `ambre_prose::logic::picture_interop_tests::an_import_lands_once_every_picture_is_stored` -- the snapshot is unchanged after one answer of two | none | verified |
 | `PROSE-IO-187` | `POST` | An import from Word or OpenDocument MUST give a picture the alignment of its paragraph, or of the style that paragraph names. | this spec section 3 | `ambre_prose_form::word_read::tests::a_picture_takes_the_alignment_of_the_style_of_its_paragraph` -- the paragraph's own alignment wins; `ambre_prose::logic::picture_interop_tests::an_alignment_comes_back_from_each_office_export_and_is_drawn` | none | verified |
+| `PROSE-IO-190` | `POST` | A floating picture whose frame names a side MUST land on that side, and the report MUST name the picture. | this spec section 3 | `ambre_docx::fixtures::a_floating_picture_reads_with_the_side_its_frame_names`; `ambre_odt::fixtures::a_floating_picture_lands_on_the_side_its_frame_names` -- the side wins over the paragraph's, and a distance names none | none | verified |
 | `PROSE-FEAT-321` | `POST` | A picture whose upload failed MUST be left out and named in the report, and the rest of the file MUST land. | this spec section 3 | `ambre_prose::logic::picture_interop_tests::a_picture_whose_upload_failed_is_left_out_and_named` | none | verified |
 
 ### 1.10 Decode a picture that arrived
@@ -170,7 +171,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 81 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
+* **Verification.** 82 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
   answers driven by hand, and the recording surface. The alignment control is on the wasm tier.
 
 ---
@@ -231,8 +232,12 @@ alignment of its picture.
 
 `Left` draws as `Block` and stays its own value, so a document that holds it comes back as it was
 written. Word and OpenDocument write no difference between the two, so an import reads `Block`. An
-import reads the alignment of the paragraph a picture stands in. It does not read the position of a
-floating picture, which goes with a wrap.
+import reads the alignment of the paragraph a picture stands in. A floating picture that names its
+own side stands on that side instead (`PROSE-IO-190`). One placed by a distance takes the alignment
+of its paragraph. Its wrap is lost, and the report names the picture.
+
+A wrap, once built, MUST take an attribute of its own. `Left` and `Right` MUST NOT come to mean one,
+so a document aligned today never starts to wrap.
 
 **How an address becomes pixels.** The Logic thread asks, the Sync worker fetches and opens, and
 the answer comes back as the plaintext (`ambre-spec-media.md`). The Logic thread makes no network
@@ -476,8 +481,8 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
   failed until a reader asks again.
 * **An export waits on the Sync worker's answer.** A download the worker never answers holds the
   export, and a later export replaces it.
-* **Text wrapping has no design.** An alignment places the box and says nothing of a wrap, and an
-  import of a floating picture reads neither its wrap nor its position. The
+* **Text wrapping has no design.** An alignment places the box and says nothing of a wrap.
+  An import loses the wrap of a floating picture, and a position given as a distance. The
   `Text wrapped around a picture` Story (`ambre-roadmap.md` E5) designs it.
 * **An alignment over a selection of text aligns its paragraphs alone.** A picture inside the
   selection keeps its place: only the picture a press selected takes the command.

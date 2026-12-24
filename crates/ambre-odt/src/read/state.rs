@@ -26,6 +26,7 @@ pub(super) enum Family {
     TableColumn,
     TableCell,
     TableRow,
+    Graphic,
     Other,
 }
 
@@ -38,7 +39,31 @@ impl Family {
             Some("table-column") => Self::TableColumn,
             Some("table-cell") => Self::TableCell,
             Some("table-row") => Self::TableRow,
+            Some("graphic") => Self::Graphic,
             _ => Self::Other,
+        }
+    }
+}
+
+/// The `style:horizontal-pos` a graphic style declares.
+#[derive(Clone, Copy)]
+pub(super) enum FramePlace {
+    /// The frame stands on a side of its area, or in the middle.
+    Side(Alignment),
+    /// A distance, or the side of a facing page: no side, which hides the
+    /// parent's.
+    Elsewhere,
+}
+
+impl FramePlace {
+    pub(super) fn read(value: &str) -> Self {
+        crate::read::values::alignment(value).map_or(Self::Elsewhere, Self::Side)
+    }
+
+    pub(super) const fn side(self) -> Option<Alignment> {
+        match self {
+            Self::Side(side) => Some(side),
+            Self::Elsewhere => None,
         }
     }
 }
@@ -61,6 +86,8 @@ pub(super) enum DeclaredDropCap {
 /// One style, as the reader resolves it.
 #[derive(Default)]
 pub(super) struct StyleDef {
+    /// Where the frame of a graphic style stands across its area.
+    pub(super) place: Option<FramePlace>,
     /// The display name, decoded and in lower case: the role a named style
     /// gives.
     pub(super) name: String,

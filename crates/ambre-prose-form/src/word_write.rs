@@ -309,6 +309,7 @@ impl Writer<'_> {
                 height: image.height,
                 format: bytes.format,
                 bytes: bytes.data.clone(),
+                place: None,
             }),
             None => {
                 self.warnings

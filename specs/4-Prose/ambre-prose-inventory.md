@@ -23,7 +23,7 @@
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 27 |  |
 | `prose-headings` | Six levels of section title. | implemented | 8 |  |
-| `prose-images` | A picture in the document. | implemented | 81 |  |
+| `prose-images` | A picture in the document. | implemented | 82 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 145 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 43 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 25 |  |
@@ -49,4 +49,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**33 features: 26 implemented, 6 partial, 1 design-only. 1332 contract rows, 0 loose.**
+**33 features: 26 implemented, 6 partial, 1 design-only. 1333 contract rows, 0 loose.**

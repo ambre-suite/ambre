@@ -62,6 +62,10 @@ impl Reader {
                     );
                 }
                 let def = StyleDef {
+                    place: style
+                        .child(Ns::Style, "graphic-properties")
+                        .and_then(|p| p.attr(Ns::Style, "horizontal-pos"))
+                        .map(crate::read::state::FramePlace::read),
                     spelled: decode_name(display),
                     format: ambre_docx::model::ParagraphFormat {
                         align: pick("text-align").and_then(alignment),

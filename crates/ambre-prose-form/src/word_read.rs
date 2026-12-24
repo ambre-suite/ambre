@@ -412,11 +412,13 @@ impl Reader<'_> {
                 .style
                 .as_ref()
                 .and_then(|style| self.style_formats.get(style.as_str()));
-            let align = match paragraph.align.or_else(|| named?.align) {
-                Some(Alignment::Center) => IrImageAlign::Center,
-                Some(Alignment::End) => IrImageAlign::Right,
-                Some(Alignment::Start | Alignment::Justified) | None => IrImageAlign::Block,
-            };
+            let align = image_align(paragraph.align.or_else(|| named?.align));
+            // A floating picture that names its own side stands there
+            // instead (`PROSE-IO-190`). `runs` kept the order of the file.
+            let places = piece.iter().filter_map(|inline| match inline {
+                Inline::Image(image) => Some(image.place),
+                _ => None,
+            });
             let start = paragraph.format.indent_left.map_or(0.0, |left| left.get())
                 + paragraph
                     .format
@@ -431,7 +433,7 @@ impl Reader<'_> {
                 .line
                 .or_else(|| named?.line)
                 .or(self.default_line);
-            for image in &mut images {
+            for (image, place) in images.iter_mut().zip(places) {
                 if let IrBlock::Image(image) = image {
                     let height = image.height.get();
                     let room = match line {
@@ -451,8 +453,10 @@ impl Reader<'_> {
                         .map_or(0.0, |space| space.get());
                     let room = ((room.max(0.0) + before.max(0.0)) * 20.0).round() / 20.0;
                     image.room = ambre_core::PrintLength::<ambre_core::Pt>::new(room);
-                    image.align = align;
-                    if align == IrImageAlign::Block {
+                    if place.is_none() {
+                        image.align = align;
+                    }
+                    if place.is_none() && align == IrImageAlign::Block {
                         image.indent =
                             ambre_core::PrintLength::<ambre_core::Pt>::new(start.max(0.0));
                     }
@@ -534,6 +538,7 @@ impl Reader<'_> {
                         format: image.format,
                         data: image.bytes.clone(),
                     }),
+                    align: image_align(image.place),
                     ..IrImage::default()
                 }))),
             }
@@ -749,6 +754,15 @@ fn display_name(author: &str) -> Option<Validated<ambre_core::DisplayName>> {
 }
 
 /// The unit tests of this module.
+/// Where a picture stands whose paragraph, or whose own frame, names `side`.
+const fn image_align(side: Option<Alignment>) -> IrImageAlign {
+    match side {
+        Some(Alignment::Center) => IrImageAlign::Center,
+        Some(Alignment::End) => IrImageAlign::Right,
+        Some(Alignment::Start | Alignment::Justified) | None => IrImageAlign::Block,
+    }
+}
+
 #[cfg(test)]
 #[path = "word_read_tests.rs"]
 mod tests;
