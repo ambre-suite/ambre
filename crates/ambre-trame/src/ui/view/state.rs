@@ -34,6 +34,17 @@ pub(crate) enum ScrollOutcome {
     Edge,
 }
 
+/// The text an edit session started from (`TRAME-UI-252`).
+pub(crate) struct EditSeed {
+    /// The session that opened on it.
+    pub(super) session: ambre_bus::Token<crate::EditSession>,
+    /// The text the grid held for the cell, which may be old.
+    pub(super) seen: String,
+    /// The text the cell holds, once the Logic thread answers that `seen` is
+    /// an old one.
+    pub(super) held: Option<String>,
+}
+
 /// Trame's view: a virtual-scroll spreadsheet grid (an `AppView::Trame`).
 /// What a bare arrow does while a session is open (`TRAME-UI-214`), as the
 /// Enter and Edit modes of Excel and Calc.
@@ -191,6 +202,10 @@ pub struct TrameView {
     /// The token the next edit session opens under. Each session takes it and
     /// moves it on, so an event about a closed session matches no open editor.
     pub(super) next_edit_session: ambre_bus::Token<crate::EditSession>,
+    /// The text the open session started from, while the Logic thread may
+    /// answer that the cell holds another one (`TRAME-UI-252`). `None` for a
+    /// session that replaces its cell.
+    pub(super) seed: Option<EditSeed>,
     /// A commit requested from a grid key / click, deferred to the next paint. The
     /// shared editor applies edits only at paint-time flush, since a `FontContext`
     /// is live only then. The buffer is not final when the key is handled, so the

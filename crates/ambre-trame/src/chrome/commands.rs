@@ -74,6 +74,7 @@ pub fn mirror_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
             | TrameEvent::Error { .. }
             | TrameEvent::EditTargetMoved { .. }
             | TrameEvent::EditTargetGone { .. }
+            | TrameEvent::EditSeedStale { .. }
             | TrameEvent::DocumentRefused { .. }
             | TrameEvent::UndecodableRecords
             | TrameEvent::SortComplete
@@ -243,6 +244,7 @@ pub fn notify_event<S: Embed<TrameEvent>, P: ambre_bus::ChannelPlane>(
         | TrameEvent::SheetList { .. }
         | TrameEvent::LocaleState { .. }
         | TrameEvent::EditTargetMoved { .. }
+        | TrameEvent::EditSeedStale { .. }
         | TrameEvent::ColumnValues { .. }
         | TrameEvent::SortRange { .. }
         | TrameEvent::UsedRange { .. }

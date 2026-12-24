@@ -186,7 +186,7 @@ fn a_typed_value_reaches_the_logic_thread_through_the_view() {
         matches!(
             sent.as_slice(),
             [
-                TrameCommand::BeginCellEdit { session: s0, row: ROW_0, col: COL_0 },
+                TrameCommand::BeginCellEdit { session: s0, row: ROW_0, col: COL_0, seen: None },
                 TrameCommand::CommitCellEdit { session: s1, text },
                 TrameCommand::CommitEdit,
                 TrameCommand::SetActiveCell { row: ROW_1, col: COL_0, .. },
@@ -237,7 +237,9 @@ fn a_text_typed_before_the_commit_frame_reaches_the_next_cell() {
         let mut opened = crate::logic::hash::HashMap::default();
         sent.iter()
             .filter_map(|c| match c {
-                TrameCommand::BeginCellEdit { session, row, col } => {
+                TrameCommand::BeginCellEdit {
+                    session, row, col, ..
+                } => {
                     opened.insert(*session, (row.get() as i64, col.get() as i64));
                     None
                 }
@@ -3117,3 +3119,8 @@ fn the_arrow_of_a_list_cell_opens_its_values() {
 #[cfg(test)]
 #[path = "view_refresh_tests.rs"]
 mod refresh;
+
+/// An editor that opens on a text the cell no longer holds.
+#[cfg(test)]
+#[path = "stale_seed_tests.rs"]
+mod stale_seed;

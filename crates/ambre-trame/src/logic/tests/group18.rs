@@ -254,6 +254,7 @@ fn a_reject_rule_blocks_the_write_and_names_the_rule() {
         session: crate::logic::test_support::session(1),
         row: Pos::<Row>::new(3),
         col: Pos::<Col>::new(0),
+        seen: None,
     });
     let out = state.handle_command(TrameCommand::CommitCellEdit {
         session: crate::logic::test_support::session(1),

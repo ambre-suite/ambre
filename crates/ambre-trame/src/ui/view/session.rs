@@ -1,0 +1,398 @@
+//! TrameView: the life of an inline edit session, from its opening to its
+//! commit or its cancel (`trame-cell-editing`).
+
+use super::*;
+use ambre_core::index::Delta;
+
+impl TrameView {
+    /// Seed text for an editor opened on `at`: the cell's current text, or
+    /// empty if not cached.
+    pub(crate) fn cell_seed(&self, at: CellPos) -> String {
+        self.state
+            .cell_cache
+            .get(&at)
+            .map(|c| c.raw.as_str().to_owned())
+            .unwrap_or_default()
+    }
+
+    /// Slide the textarea pipe onto a cell (CSS px) so the IME popup anchors
+    /// there. The grid lays out in CSS px too (`CANVAS-032`).
+    pub(crate) fn park_input_on(&self, at: CellPos) {
+        if let Some(cell) = self.state.cell_pixel_rect(at) {
+            let height = ambre_core::Px::<ambre_core::View>::new(cell.height() as f32);
+            self.text_input
+                .set_caret(view_point(ambre_draw::Point::new(cell.x0, cell.y0)), height);
+        }
+    }
+
+    /// Open an edit session on the active cell, seeded with `seed`. Focuses the
+    /// pipe (clearing its buffer) and positions it on the cell.
+    ///
+    /// `seed` replaces the content of the cell.
+    pub(crate) fn begin_edit(&mut self, seed: String) {
+        self.begin_session(seed, None);
+    }
+
+    /// Open an edit session on the text the active cell holds, as `F2` and a
+    /// double-click do.
+    pub(crate) fn begin_edit_on_content(&mut self) {
+        let seed = self.cell_seed(self.state.active_cell());
+        self.begin_session(seed.clone(), Some(seed));
+    }
+
+    fn begin_session(&mut self, seed: String, seen: Option<String>) {
+        let at = self.state.active_cell();
+        if !self.open_session(at, seed.clone(), seen) {
+            return;
+        }
+        self.editor_text_drag = false;
+        self.edit_mode = EditMode::Edit;
+        self.text_input.clear();
+        self.text_input.focus();
+        self.park_input_on(at);
+        self.reset_blink();
+        self.show_formula_text(seed);
+    }
+
+    /// Open an edit session on the active cell WITHOUT touching focus or the
+    /// formula bar text. Used when an edit originates from the HTML formula bar
+    /// input, which keeps DOM focus and owns the buffer. The in-cell editor is
+    /// only the rendering/commit vehicle. Stealing focus to the textarea pipe
+    /// (as [`begin_edit`](Self::begin_edit) does) would abort the user's typing.
+    pub(crate) fn begin_edit_external(&mut self) {
+        let at = self.state.active_cell();
+        let seed = self.cell_seed(at);
+        // The user typed over the text the bar showed.
+        let seen = self.formula.shown.clone();
+        if !self.open_session(at, seed, Some(seen)) {
+            return;
+        }
+        self.editor_text_drag = false;
+        self.edit_mode = EditMode::Edit;
+        self.reset_blink();
+    }
+
+    /// Open the editor on `at` under a fresh session token, once the
+    /// Logic thread has been asked to pin that cell (`TRAME-UI-160`). A session
+    /// Logic never heard of could not commit, so a refused request opens none.
+    ///
+    /// `seen` is the text of the cell the buffer starts from. The Logic thread
+    /// checks it against the cell, and refuses the commit of a session that
+    /// opened on an old one (`TRAME-UI-252`).
+    fn open_session(&mut self, at: CellPos, seed: String, seen: Option<String>) -> bool {
+        let session = self.next_edit_session;
+        self.next_edit_session = session.next();
+        let begin = TrameCommand::BeginCellEdit {
+            session,
+            row: at.row,
+            col: at.col,
+            seen: seen.clone(),
+        };
+        if self.send_command_lossless(begin).is_err() {
+            tracing::error!("Trame: the outbox is full, the edit session did not open");
+            return false;
+        }
+        self.editor = Some(CellEditor::new(at, session, seed));
+        self.seed = seen.map(|seen| EditSeed {
+            session,
+            seen,
+            held: None,
+        });
+        true
+    }
+
+    /// Give the open editor the text its cell holds, when it opened on an old
+    /// one (`TRAME-UI-252`). It runs after the paint flush, so the buffer
+    /// holds each key typed so far. What was typed after the old text follows
+    /// the new one.
+    ///
+    /// A changed buffer whose commit waits is left alone. The user never saw
+    /// the new text, so the Logic thread refuses that commit and says so.
+    pub(crate) fn settle_stale_seed(&mut self) {
+        let Some(seed) = self.seed.take_if(|s| s.held.is_some()) else {
+            return;
+        };
+        let (Some(editor), Some(held)) = (self.editor.as_ref(), seed.held) else {
+            return;
+        };
+        if editor.session != seed.session {
+            return;
+        }
+        let in_bar = self.formula.focused == BarFocus::Focused;
+        let typed = if in_bar {
+            self.formula.text.clone()
+        } else {
+            editor.text()
+        };
+        if self.pending_commit.is_some() && typed != seed.seen {
+            return;
+        }
+        let at = editor.at;
+        let tail = typed.strip_prefix(seed.seen.as_str()).unwrap_or_default();
+        let text = format!("{held}{tail}");
+        if self.open_session(at, text.clone(), Some(held)) {
+            self.edit_dirty = true;
+            self.show_formula_text(text);
+        }
+    }
+
+    /// Close session `session` with no write, because a peer deleted its cell
+    /// (`TRAME-UI-176`). The chrome toasts the loss; this side drops the editor
+    /// and announces it. A no-op once the session closed.
+    pub(crate) fn drop_lost_edit(&mut self, session: ambre_bus::Token<crate::EditSession>) {
+        if self.editor.as_ref().is_none_or(|e| e.session != session) {
+            return;
+        }
+        self.editor = None;
+        self.pending_commit = None;
+        self.edit_dirty = true;
+        self.needs_full = true;
+        self.text_input.clear();
+        self.text_input.announce(ambre_commands::tr!(
+            "A collaborator deleted the cell you were editing. Nothing was written."
+        ));
+        self.show_formula_text(self.cell_seed(self.state.active_cell()));
+    }
+
+    /// Carry session `session` to `at`, where a peer moved its cell. The
+    /// editor and the active cell follow, so the cell on screen is the one the
+    /// commit reaches (`TRAME-UI-160`).
+    pub(crate) fn follow_moved_edit(
+        &mut self,
+        session: ambre_bus::Token<crate::EditSession>,
+        at: CellPos,
+    ) {
+        if !self.editor.as_mut().is_some_and(|e| e.follow(session, at)) {
+            return;
+        }
+        self.edit_dirty = true;
+        self.needs_full = true;
+        let mv = self.state.move_to(at, ambre_commands::SelectionMode::Move);
+        self.apply_cursor_move(mv);
+    }
+
+    /// Commit the current edit into the CRDT (via Logic) and update the local
+    /// cache optimistically, then leave edit mode. No-op if not editing.
+    pub(crate) fn commit_edit(&mut self) {
+        let Some(editor) = self.editor.take() else {
+            return;
+        };
+        let text = editor.text();
+        tracing::info!(
+            "[UI] commit_edit -> session {} at row={} col={} text='{:.80}'",
+            editor.session,
+            editor.at.row.get(),
+            editor.at.col.get(),
+            text,
+        );
+        let sent = self.send_command_lossless(editor.commit_command(text.clone()));
+        // Close the undo group on cell exit so the whole edit is one undo item
+        // (`trame-cell-editing`). It travels only behind an edit that left: a
+        // boundary around nothing would seal the previous group early.
+        if sent.is_ok()
+            && self
+                .send_command_lossless(TrameCommand::CommitEdit)
+                .is_err()
+        {
+            // A dropped boundary leaves the group open, so the next edit joins
+            // it and one undo takes both. It must not be dropped in silence
+            // (`TRAME-UI-142`).
+            tracing::error!("Trame: the undo group boundary was refused, the group stays open");
+        }
+        // The grid cache mirrors the document, so it takes the text only when
+        // the command is on its way (`BUS-018`). A refused edit leaves the cell
+        // as the document holds it. The user then reads the loss, rather than a
+        // value no peer will ever receive.
+        if sent.is_ok() {
+            self.state.set_cell_text(editor.at, text);
+        } else {
+            tracing::error!("[UI] the edit was refused, the cell keeps its stored value");
+        }
+        // Content layer must repaint to show the committed text; overlay too, to
+        // drop the edit field.
+        self.needs_full = true;
+        self.edit_dirty = true;
+        self.text_input.clear();
+        // Announce the committed value to assistive tech.
+        self.announce_active();
+    }
+
+    /// Commit the current edit's value into *every* selected cell (Ctrl+Enter),
+    /// then leave edit mode keeping the selection and active cell put. Each cell
+    /// gets the same raw text; the whole fill is one undo group (a single
+    /// `CommitEdit` seals it). For a lone single-cell selection this is identical
+    /// to [`commit_edit`](Self::commit_edit) but without the cursor advance.
+    ///
+    /// Note: the raw text is copied verbatim, so a filled *formula* keeps its
+    /// references as typed. There is no per-cell relative reindexing; that lives
+    /// in the Logic thread's paste/fill path, not the UI.
+    pub(crate) fn commit_edit_filled(&mut self) {
+        let Some(editor) = self.editor.take() else {
+            return;
+        };
+        let text = editor.text();
+        let cells = self.state.selection.selected_cells();
+        tracing::info!(
+            "[UI] commit_edit_filled -> {} cells, text='{:.80}'",
+            cells.len(),
+            text
+        );
+        // One batch command so the whole fill is a single undo item (a stream of
+        // SetCellText would be one undo item per cell).
+        let batch = cells.iter().map(|&at| (at, text.clone())).collect();
+        let sent = self.send_command_lossless(TrameCommand::SetCellsBatch { cells: batch });
+        self.end_session(editor.session);
+        // The optimistic update mirrors the batch, so it runs only when the
+        // batch is on its way (`BUS-018`).
+        if sent.is_ok() {
+            for &at in &cells {
+                self.state.set_cell_text(at, text.clone());
+            }
+        } else {
+            tracing::error!("[UI] the fill was refused, the cells keep their stored values");
+        }
+        self.needs_full = true;
+        self.edit_dirty = true;
+        self.text_input.clear();
+        self.announce_active();
+    }
+
+    /// Release session `session` on the Logic side with no write. A lost
+    /// release leaves Logic pinning a cell no editor shows, so a later delete
+    /// of it would report a session already closed.
+    fn end_session(&mut self, session: ambre_bus::Token<crate::EditSession>) {
+        if self
+            .send_command_lossless(TrameCommand::EndCellEdit { session })
+            .is_err()
+        {
+            tracing::error!("Trame: the outbox is full, the edit session release was dropped");
+        }
+    }
+
+    /// Abandon the current edit without writing anything, then leave edit mode.
+    pub(crate) fn cancel_edit(&mut self) {
+        if let Some(editor) = self.editor.take() {
+            self.end_session(editor.session);
+            // Content is untouched; only the overlay field must be cleared. The
+            // formula bar reverts to the (unchanged) active cell's stored value,
+            // not blank. Blanking it would read as "user typed empty" next frame
+            // and could re-open an edit that clears the cell.
+            self.edit_dirty = true;
+            self.text_input.clear();
+            self.show_formula_text(self.cell_seed(self.state.active_cell()));
+        }
+    }
+
+    /// Sync the formula bar with the grid, once per frame (`trame-cell-editing`).
+    ///
+    /// While the bar has the focus, it owns the text, and the view must not
+    /// overwrite what the user typed. A text the view did not write means an
+    /// edit is in progress, which opens or drives a session (`TRAME-UI-155`).
+    /// Without the focus, the bar mirrors the editor buffer, or the stored
+    /// value when no session is open (`TRAME-UI-055`).
+    pub(crate) fn sync_formula_bar(&mut self) {
+        // The name box names the range, and the content below shows the
+        // anchor, which is the active cell (`TRAME-UI-091`).
+        self.formula.reference = self.selection_ref().reference.as_str().to_owned();
+        if self.formula.focused == BarFocus::Focused {
+            let text = self.formula.text.clone();
+            if let Some(ed) = self.editor.as_mut() {
+                if ed.text() != text {
+                    ed.set_text(&text);
+                    self.edit_dirty = true;
+                }
+            } else {
+                let seed = self.cell_seed(self.state.active_cell());
+                match self.formula.sync(&seed) {
+                    // The first character typed in the bar opens a session on
+                    // the active cell, seeded with what was typed. The focus
+                    // stays in the bar (`TRAME-UI-092`).
+                    super::FormulaBarSync::OpenSession => {
+                        self.begin_edit_external();
+                        if let Some(ed) = self.editor.as_mut() {
+                            ed.set_text(&text);
+                            self.edit_dirty = true;
+                        }
+                    }
+                    super::FormulaBarSync::Refresh => self.show_formula_text(seed),
+                    super::FormulaBarSync::Idle => {}
+                }
+            }
+        } else if let Some(ed) = self.editor.as_ref() {
+            let buffer = ed.text();
+            if self.formula.text != buffer {
+                self.show_formula_text(buffer);
+            }
+        } else {
+            let seed = self.cell_seed(self.state.active_cell());
+            if self.formula.text != seed {
+                self.show_formula_text(seed);
+            }
+        }
+        // Without the focus, the bar holds only what the view wrote. That text
+        // is the base a later keystroke is told apart from.
+        if self.formula.focused == BarFocus::Blurred {
+            self.formula.shown = self.formula.text.clone();
+        }
+        let Some(action) = self.formula.action.take() else {
+            return;
+        };
+        match action {
+            // A commit from the bar writes the bar's text (`TRAME-UI-169`).
+            FormulaAction::Commit(dir) => {
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.set_text(&self.formula.text);
+                }
+                self.commit_edit();
+                match dir {
+                    CommitDirection::Down => {
+                        self.nav_move(
+                            Delta::<Row>::new(1),
+                            Delta::<Col>::ZERO,
+                            ambre_commands::SelectionMode::Move,
+                        );
+                    }
+                    CommitDirection::Right => {
+                        self.nav_move(
+                            Delta::<Row>::ZERO,
+                            Delta::<Col>::new(1),
+                            ambre_commands::SelectionMode::Move,
+                        );
+                    }
+                    CommitDirection::Stay => {}
+                }
+                // Return the focus to the grid and reset the bar to the cell we
+                // landed on. Otherwise the bar still holds the committed value.
+                // Say the bar keeps the focus for one frame. The focused branch
+                // above then reads that value as typed on the new cell. It
+                // opens an edit there and writes the value into that cell too.
+                self.text_input.focus();
+                self.show_formula_text(self.cell_seed(self.state.active_cell()));
+            }
+            // Ctrl/Cmd+Enter: fill the value into every selected cell and keep
+            // the selection put (no cursor advance).
+            FormulaAction::CommitFill => {
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.set_text(&self.formula.text);
+                }
+                self.commit_edit_filled();
+                self.text_input.focus();
+                self.show_formula_text(self.cell_seed(self.state.active_cell()));
+            }
+            FormulaAction::Cancel => {
+                self.cancel_edit();
+                self.text_input.focus();
+            }
+        }
+    }
+
+    /// Write `text` into the formula bar, remembering it as the view's own
+    /// (`TRAME-UI-155`). The browser signal takes it at once, so the next
+    /// frame copies the same text back in.
+    pub(crate) fn show_formula_text(&mut self, text: String) {
+        self.formula.shown.clone_from(&text);
+        #[cfg(target_arch = "wasm32")]
+        self.formula_text.set(text.clone());
+        self.formula.text = text;
+    }
+}

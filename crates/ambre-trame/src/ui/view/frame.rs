@@ -18,6 +18,7 @@ impl TrameView {
         self.document_id = document_id;
         self.state = TrameUiState::new(self.state.canvas_width, self.state.canvas_height);
         self.editor = None;
+        self.seed = None;
         self.edit_dirty = false;
         self.initial_viewport_sent = false;
         self.stats_owed = false;
@@ -415,6 +416,8 @@ impl TrameView {
                 performance_measure(PerfMeasure::InputToCaret);
             }
         }
+
+        self.settle_stale_seed();
 
         // Resolve a deferred cell-edit commit now that the flush applied every
         // queued edit (grid Enter / Tab / Up / Down / click-outside / Ctrl+Enter).

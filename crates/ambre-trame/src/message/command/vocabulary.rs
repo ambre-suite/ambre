@@ -81,10 +81,17 @@ pub enum TrameCommand {
     /// resolves the position once, to the sheet and the two lines under it, and
     /// writes nothing. A later commit reaches that cell wherever a peer moved it.
     /// A new session replaces the previous one.
+    ///
+    /// `seen` is the text of the cell the editor starts from. When the cell
+    /// holds another one, the Logic thread answers
+    /// [`EditSeedStale`](super::super::TrameEvent::EditSeedStale) and refuses
+    /// the commit of this session (`TRAME-UI-252`). `None` for a session that
+    /// replaces the cell whatever it holds.
     BeginCellEdit {
         session: ambre_bus::token::Token<EditSession>,
         row: Pos<Row>,
         col: Pos<Col>,
+        seen: Option<String>,
     },
 
     /// Commit session `session` with `text`, written to the cell it opened on.

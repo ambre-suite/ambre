@@ -55,6 +55,9 @@ pub enum TrameRefusal {
     NoPrintableArea,
     /// A typed size lies outside the range of its axis (`TRAME-UI-231`).
     Size(crate::message::SizeRefusal),
+    /// The cell changed before the edit opened on it, so the edit was not
+    /// written (`TRAME-UI-252`).
+    CellChanged,
 }
 
 impl std::fmt::Display for TrameRefusal {
@@ -70,6 +73,9 @@ impl std::fmt::Display for TrameRefusal {
             Self::SheetNameTaken(name) => f.write_str(&ambre_commands::trf!(
                 "a sheet named \"{name}\" already exists",
                 name = name
+            )),
+            Self::CellChanged => f.write_str(ambre_commands::tr!(
+                "the cell changed while its editor opened: your edit was not written"
             )),
             Self::LastSheet => f.write_str(ambre_commands::tr!(
                 "a workbook must keep at least one sheet"

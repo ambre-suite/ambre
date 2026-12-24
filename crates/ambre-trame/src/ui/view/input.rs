@@ -346,8 +346,7 @@ impl TrameView {
                 self.text_input.focus();
                 if let Some(at) = self.state.cell_at(*at) {
                     self.select_cell(at);
-                    let seed = self.cell_seed(at);
-                    self.begin_edit(seed);
+                    self.begin_edit_on_content();
                 }
                 Consumed::Yes
             }
@@ -494,8 +493,7 @@ impl TrameView {
                     }
                     // F2 opens an editor on the cell's current text.
                     Key::F(FunctionKey::F2) => {
-                        let seed = self.cell_seed(self.state.active_cell());
-                        self.begin_edit(seed);
+                        self.begin_edit_on_content();
                         Consumed::Yes
                     }
                     // The context-menu key, alone or with Shift, and `Shift+F10`

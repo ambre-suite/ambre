@@ -52,7 +52,7 @@ mod geometry;
 mod input;
 /// The resize, the fill and reorder drags, and the axis selection.
 mod interact;
-/// The construction of the view, and the life of an inline edit.
+/// The construction of the view, and its sends to the Logic thread.
 mod lifecycle;
 /// The link a cell makes, and its follow through the host.
 mod link;
@@ -64,6 +64,8 @@ mod perf;
 mod queue;
 /// The scroll motion, folded into whole-cell pans of the viewport.
 mod scroll;
+/// The life of an inline edit session.
+mod session;
 /// The view of a sheet, a variant of the launcher's `AppView`.
 mod state;
 /// The chrome signals and the wiring the view shares with the shell.
@@ -91,8 +93,8 @@ use perf::{PerfMark, PerfMeasure, performance_mark, performance_measure};
 pub(crate) use queue::SendError;
 use queue::ViewportQueue;
 use state::BLINK_PERIOD;
-use state::EditMode;
 pub(crate) use state::ScrollOutcome;
+use state::{EditMode, EditSeed};
 pub use state::{PendingCommit, TrameView};
 #[cfg(target_arch = "wasm32")]
 pub use wiring::TrameSignals;

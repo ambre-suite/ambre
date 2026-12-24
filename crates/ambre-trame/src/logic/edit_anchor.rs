@@ -5,6 +5,7 @@
 // fields/helpers of the parent module through the `use super::*` glob.
 
 use super::*;
+use crate::message::TrameRefusal;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 
@@ -67,6 +68,9 @@ pub(super) struct EditAnchor {
     col: Pin<Col>,
     /// The position the UI last heard of, so a move is reported once.
     at: CellPos,
+    /// The text the editor opened on, when the cell held another one. The
+    /// session then commits nothing (`TRAME-UI-252`).
+    stale: Option<String>,
 }
 
 impl TrameState {
@@ -76,15 +80,49 @@ impl TrameState {
         &mut self,
         session: ambre_bus::Token<crate::EditSession>,
         at: CellPos,
+        seen: Option<String>,
     ) -> TrameOutcome {
+        let held = seen
+            .as_ref()
+            .map(|_| self.edit_text(at, &self.sheet_lines()));
+        let stale = seen.filter(|seen| held.as_ref() != Some(seen));
+        let told = held
+            .filter(|_| stale.is_some())
+            .map(|text| TrameEvent::EditSeedStale { session, text });
         self.edit_anchor = Some(EditAnchor {
             session,
             sheet: self.active_sheet.clone(),
             row: Pin::new(&self.index, at.row),
             col: Pin::new(&self.index, at.col),
             at,
+            stale,
         });
-        TrameOutcome::display_only(vec![])
+        TrameOutcome::display_only(told.into_iter().collect())
+    }
+
+    /// Refuse the commit of a session that opened on a text its cell no longer
+    /// held (`TRAME-UI-252`). The buffer comes from that text, so to write it
+    /// would put an old content back. `None` for any other session.
+    ///
+    /// A fill names no session: it leaves while its own is still open.
+    ///
+    /// The grid drew the commit ahead, so it reads its window again. A buffer
+    /// left as it opened loses nothing, and the user reads no notice.
+    pub(super) fn refuse_stale_edit(
+        &mut self,
+        session: Option<ambre_bus::Token<crate::EditSession>>,
+        text: &str,
+    ) -> Option<TrameOutcome> {
+        let anchor = self
+            .edit_anchor
+            .take_if(|a| a.stale.is_some() && session.is_none_or(|s| s == a.session))?;
+        let mut display = vec![TrameEvent::DataReset];
+        if anchor.stale.as_deref() != Some(text) {
+            display.push(TrameEvent::Error {
+                refusal: TrameRefusal::CellChanged,
+            });
+        }
+        Some(TrameOutcome::display_only(display))
     }
 
     /// Close edit session `session` with no write. A no-op for another session.

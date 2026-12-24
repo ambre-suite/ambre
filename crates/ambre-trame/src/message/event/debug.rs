@@ -94,6 +94,11 @@ impl std::fmt::Debug for TrameEvent {
                 fields!("EditTargetMoved", session, row, col)
             }
             Self::EditTargetGone { session } => fields!("EditTargetGone", session),
+            Self::EditSeedStale { session, text } => f
+                .debug_struct("EditSeedStale")
+                .field("session", session)
+                .field("text", &RedactedChars::of(text))
+                .finish(),
             Self::DocumentRefused { refusal } => fields!("DocumentRefused", refusal),
             Self::UndecodableRecords => f.write_str("UndecodableRecords"),
             Self::SortComplete => f.write_str("SortComplete"),
