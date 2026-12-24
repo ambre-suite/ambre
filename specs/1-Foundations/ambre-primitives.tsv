@@ -6360,3 +6360,4 @@ ambre-prose | src/message/block.rs | crate::message::block | TypedMarker::text()
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker() | ret | Option<(TypedMarker,&'t str,&'t str)>	free-text	the text the user typed, cut where the marker ends
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker(text) | param | &'t str	free-text	text the user typed, which the list marker is read from
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::type_run(text) | param | &str	free-text	text the user typed at the caret, which may complete a list marker
+ambre-prose | src/message/suggestion.rs | crate::message::suggestion | SuggestionVerdict::doing() | ret | &'static str	generic	what a decision on a suggestion does, as a refusal names it
