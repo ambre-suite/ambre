@@ -742,12 +742,14 @@ impl ProseUiState {
             block_id: cursor.block_id,
             pos: cursor.offset,
         };
+        let room = self.menu_room(cursor.block_id);
         if send(command).accepted() {
             // Drawn parted until the document answers (`PROSE-UI-203`).
             self.splitting = Some(crate::ui::provisional::Splitting {
                 block: cursor.block_id,
                 at: cursor.offset,
                 new_block: None,
+                room,
             });
         }
         Consumed::Yes

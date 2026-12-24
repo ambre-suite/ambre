@@ -44,9 +44,9 @@
 | `prose-clipboard` | Copy, cut and paste. | partial | 32 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 46 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
-| `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 20 |  |
+| `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
 | `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**33 features: 26 implemented, 6 partial, 1 design-only. 1329 contract rows, 0 loose.**
+**33 features: 26 implemented, 6 partial, 1 design-only. 1330 contract rows, 0 loose.**

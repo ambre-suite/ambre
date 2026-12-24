@@ -2639,6 +2639,64 @@ fn held_text_is_never_dropped() {
     );
 }
 
+/// `PROSE-UI-499`: a command typed while the view waits on the Logic thread
+/// leaves the menu as the same keys typed one by one do. A space no item
+/// holds closes it there too.
+#[test]
+fn a_command_typed_during_a_wait_opens_the_menu() {
+    for (typed, query) in [
+        ("/Heading 1", Some("Heading 1")),
+        ("/tab", Some("tab")),
+        ("/", Some("")),
+        ("/text ", None),
+        ("/ tab", None),
+        ("a/tab", None),
+    ] {
+        let mut rig = Rig::new(&["hello"]);
+        let block = rig.blocks()[0];
+        rig.ui.set_caret((block, Pos::<DocChar>::new(5)));
+        rig.key(ProseKey::Enter, false, false);
+        for key in typed.chars() {
+            rig.type_text(&key.to_string());
+        }
+        rig.deliver();
+        rig.lay();
+        let added = rig.blocks()[1];
+        assert_eq!(rig.logic.text_of(&added).as_deref(), Some(typed));
+        let menu = rig.ui.slash_menu();
+        assert_eq!(menu.visible(), query.is_some(), "{typed}");
+        assert_eq!(
+            rig.ui.slash.as_ref().map(|menu| menu.query.as_str()),
+            query,
+            "{typed}"
+        );
+    }
+    // Two paragraphs added in a row, neither laid out yet.
+    let mut rig = Rig::new(&["hello"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(5)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.key(ProseKey::Enter, false, false);
+    rig.type_text("/Heading 1");
+    rig.deliver();
+    rig.lay();
+    assert!(rig.ui.slash_menu().visible());
+    // Enter after it picks the item, held with the rest.
+    let mut rig = Rig::new(&["hello"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(5)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.type_text("/Heading 1");
+    rig.key(ProseKey::Enter, false, false);
+    rig.deliver();
+    let added = rig.blocks()[1];
+    assert_eq!(rig.logic.text_of(&added).as_deref(), Some(""));
+    assert_eq!(
+        rig.logic.block_type_of(&added),
+        Some(crate::message::BlockType::Heading)
+    );
+}
+
 /// `PROSE-UI-044`, `PROSE-UI-111`: a cut asks for the copy before it deletes,
 /// and deletes the selection and nothing else.
 #[test]

@@ -1306,6 +1306,7 @@ fn the_paragraph_a_split_opens_is_drawn_before_the_answer() {
         block: first,
         at: Pos::<DocChar>::new(10),
         new_block: None,
+        room: crate::ui::slash::MenuRoom::Open,
     });
     // Typed while the split is unanswered: held, and drawn.
     ui.queued
@@ -1354,6 +1355,7 @@ fn a_press_in_the_paragraph_a_split_opens_lands_in_it() {
         block: first,
         at: Pos::<DocChar>::new(10),
         new_block: None,
+        room: crate::ui::slash::MenuRoom::Open,
     });
     let minted = BlockId::new(ambre_core::PeerId::new(9), ambre_core::OpCounter::new(9));
     ui.apply_event(&crate::message::ProseEvent::BlockSplit {

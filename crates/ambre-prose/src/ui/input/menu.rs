@@ -10,6 +10,24 @@ use ambre_core::index::Pos;
 use ambre_core::{Flags, Point, Px, StepDirection, View};
 use ambre_draw::Consumed;
 
+/// The query of an open menu once `typed` follows `query`, key by key.
+/// `None` when a key closes the menu.
+///
+/// A space stays in a query while an item still holds it, so `/heading 1`
+/// reaches its item. A space right after the slash closes the menu: the
+/// writer typed a slash, not a command (`PROSE-UI-061`).
+fn query_after(query: &str, typed: &str) -> Option<String> {
+    let mut query = query.to_owned();
+    for key in typed.chars() {
+        let after_slash = query.is_empty();
+        query.push(key);
+        if key.is_whitespace() && (after_slash || crate::ui::slash::filter(&query).is_empty()) {
+            return None;
+        }
+    }
+    Some(query)
+}
+
 impl ProseUiState {
     /// Type a run of text, and open, narrow or close the slash menu with it.
     ///
@@ -24,42 +42,45 @@ impl ProseUiState {
             .chars()
             .filter(|&c| crate::logic::document::body_keeps(c))
             .collect();
-        // A space stays in a query while an item still holds it, so
-        // `/heading 1` reaches its item. A space right after the slash
-        // closes the menu: the writer typed a slash, not a command
-        // (`PROSE-UI-061`).
-        let keeps = |menu: &crate::ui::slash::SlashMenu| {
-            !menu.query.is_empty()
-                && !crate::ui::slash::filter(&format!("{}{text}", menu.query)).is_empty()
-        };
-        if self
-            .slash
-            .as_ref()
-            .is_some_and(|menu| text.chars().any(char::is_whitespace) && !keeps(menu))
-        {
-            self.slash = None;
-        }
         let at = self.cursor.map(|c| (c.block_id, c.offset));
         let opens = self.slash.is_none()
             && self.selection().is_none()
-            && text
-                .strip_prefix('/')
-                .is_some_and(|rest| !rest.chars().any(char::is_whitespace))
+            && text.starts_with('/')
             && at.is_some_and(|spot| self.opens_menu(spot));
+        // The query the keys leave, or `None` once one of them closes the
+        // menu. The keys held during a wait come as one text (`PROSE-UI-499`).
+        let query = if opens {
+            query_after("", text.strip_prefix('/').unwrap_or_default())
+        } else {
+            self.slash
+                .as_ref()
+                .and_then(|menu| query_after(&menu.query, &text))
+        };
+        if query.is_none() {
+            self.slash = None;
+        }
         let consumed = self.type_text(&text, send);
         let typed = self.cursor.map(|c| (c.block_id, c.offset)) != at;
         if !typed {
             return consumed;
         }
-        if opens && let Some(origin) = at {
-            self.slash = Some(crate::ui::slash::SlashMenu {
-                origin,
-                query: text.chars().skip(1).collect(),
-                selected: Pos::<crate::ui::slash::SlashChoice>::ZERO,
-            });
-        } else if let Some(menu) = &mut self.slash {
-            menu.query.push_str(&text);
-            menu.selected = Pos::<crate::ui::slash::SlashChoice>::ZERO;
+        let Some(query) = query else {
+            return consumed;
+        };
+        let selected = Pos::<crate::ui::slash::SlashChoice>::ZERO;
+        match (&mut self.slash, at) {
+            (Some(menu), _) => {
+                menu.query = query;
+                menu.selected = selected;
+            }
+            (None, Some(origin)) => {
+                self.slash = Some(crate::ui::slash::SlashMenu {
+                    origin,
+                    query,
+                    selected,
+                });
+            }
+            (None, None) => {}
         }
         consumed
     }
