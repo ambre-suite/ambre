@@ -32,19 +32,24 @@ pub(super) fn previous_sibling(tree: &loro::LoroTree, id: &TreeID) -> Option<Tre
     siblings.get(here.checked_sub(1)?).copied()
 }
 
-/// Whether a marker typed at the start of block `id` starts a list: a plain
-/// paragraph of the page or of a table cell (`PROSE-FEAT-454`).
+/// The fields of block `id` when a marker typed at its start starts a list: a
+/// plain paragraph of the page or of a table cell (`PROSE-FEAT-454`).
 ///
 /// A heading, a quote and an item are other kinds already. A header, a footer
 /// and a note are one paragraph each, which no list can hold.
-fn takes_typed_marker(tree: &loro::LoroTree, id: &TreeID) -> bool {
+fn plain_paragraph(
+    tree: &loro::LoroTree,
+    id: &TreeID,
+) -> Option<document::Fields<document::NodeKey>> {
     let plain = document::style_of(tree, id)
         .and_then(|style| document::BuiltInStyle::of(&style))
         .is_none_or(|style| style == document::BuiltInStyle::Body);
-    plain
+    (plain
         && document::block_type_of(tree, id) == Some(BlockType::Paragraph)
         && !document::is_aside(tree, id)
-        && document::nesting_allows(tree, parent_of(tree, id), BlockType::ListItem)
+        && document::nesting_allows(tree, parent_of(tree, id), BlockType::ListItem))
+    .then(|| document::node_of(tree, id))
+    .flatten()
 }
 
 impl ProseState {
@@ -122,10 +127,7 @@ impl ProseState {
     /// and nothing is refused (`PROSE-FEAT-454`).
     pub(super) fn start_typed_list(&mut self, id: &TreeID, marker: TypedMarker) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
-        if !takes_typed_marker(&tree, id) {
-            return ProseOutcome::nothing();
-        }
-        let (Some(node), Some(body)) = (document::node_of(&tree, id), self.body_of(id)) else {
+        let (Some(node), Some(body)) = (plain_paragraph(&tree, id), self.body_of(id)) else {
             return ProseOutcome::nothing();
         };
         if !body.to_string().starts_with(marker.text()) {
