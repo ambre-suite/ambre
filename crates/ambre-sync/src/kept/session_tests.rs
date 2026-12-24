@@ -85,11 +85,13 @@ fn sent_token(request: &Outgoing) -> String {
 /// The delays a pause was asked for, in milliseconds, oldest first.
 type Waited = Rc<RefCell<Vec<u64>>>;
 
-/// A pause that records each delay it was asked for, and waits none.
+/// A pause that records each delay it was asked for, and waits none. A retry
+/// with no limit would never end over it, so it stops the test at sixteen.
 fn recorder() -> (Waited, impl Fn(TimeSpan<Ms>) -> std::future::Ready<()>) {
     let waited = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&waited);
     (waited, move |span: TimeSpan<Ms>| {
+        assert!(log.borrow().len() < 16, "the retries have no limit");
         log.borrow_mut().push(span.get());
         std::future::ready(())
     })

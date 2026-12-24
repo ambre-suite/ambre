@@ -458,6 +458,35 @@ async fn an_unlock_registers_the_post_quantum_keys_of_an_older_account() {
     }
 }
 
+/// An account that holds one post-quantum key of the two registers both at the
+/// unlock, whichever is missing. A member needs the two to be invited.
+#[tokio::test]
+async fn an_unlock_registers_the_keys_of_an_account_that_misses_one() {
+    let seed = MasterSeed::generate();
+    for missing in ["xwing_pubkey", "mldsa_pubkey"] {
+        let mut stored = sealed_under_current(&seed);
+        stored[missing] = serde_json::Value::Null;
+        let transport = Scripted::new([
+            Ok((200, stored)),
+            Ok((
+                200,
+                serde_json::json!({
+                    "user_id": "66666666-6666-6666-6666-666666666666",
+                    "display_name": "Ada",
+                    "email": "ada@example.org",
+                }),
+            )),
+            Ok((200, serde_json::json!({ "status": "stored" }))),
+        ]);
+        let auth = session("access-1", "refresh-1");
+        let opened = open_keys(&transport, &auth, &root(), &current_passphrase()).await;
+        assert!(opened.is_ok());
+        let calls = transport.calls();
+        let last = calls.last().map(|(method, _)| *method);
+        assert_eq!(last, Some(http::Method::Put), "{missing}");
+    }
+}
+
 /// `SYNC-252`: a current passphrase that does not open the stored seed,
 /// and an account that owes its setup, draw the refusal after the one
 /// read. Nothing is written.

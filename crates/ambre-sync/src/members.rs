@@ -1131,6 +1131,13 @@ mod tests {
             "a listed name of this session walks the same chain"
         );
 
+        // A walk of this session granted Alice alone. The kept log, which is
+        // older, leaves those writers in place.
+        let granted = crate::membership_log::Writers::granted([alice.public()].into());
+        state.walked_writers.insert(DOC, granted);
+        state.hold_kept_log(DOC, kept.clone());
+        assert_eq!(state.walked_writers[&DOC].kept_keys(), [alice.public()]);
+
         // The next session reads the row back and rebuilds the chain.
         let row = ambre_bus::KeptLog::from_row(&kept.to_row().unwrap()).expect("a row");
         let (mut next, _rx) = bare_state();
@@ -1158,6 +1165,9 @@ mod tests {
                 kept,
             });
             assert_eq!(next.kept_keys().get(&DOC), Some(&keys[2].id()));
+            // Its writers sign the names of this log, so a log under another
+            // anchor grants none (`SYNC-335`).
+            assert_eq!(next.walked_writers.contains_key(&DOC), !walked_elsewhere);
             next.kept_chains().get(&DOC).is_none()
         };
         let mut past_head = row.clone();

@@ -147,6 +147,14 @@ exclude_re = [
     # `Fetch`. A test of the wasm tier serves a log cut before it and sees no
     # removal leave (`SYNC-356`).
     'replace == with != in SyncState::leave_now',
+    # Host-unreachable: the keys of each member arrive over `Fetch`, in the
+    # task that creates the direct message. The browser tier opens one
+    # between two accounts (`MURMURE-589`).
+    'delete match arm \(Some\(xwing\), Some\(mldsa\)\) in SyncState::handle_create_direct_message',
+    # Host-unreachable: `Fetch` alone asks for the host of the page, and a
+    # host build has no worker scope. The store of the browser tier sits on
+    # the loopback, which another host refuses (`SYNC-360`).
+    'replace page_host -> String with ',
     # Equivalent: without a session key each update drained is buffered
     # again in its order, and with nothing buffered nothing drains.
     'replace \|\| with && in SyncState::flush_pre_session_updates',

@@ -80,3 +80,32 @@ async fn a_sign_out_removes_this_device_alone() {
         )]
     );
 }
+
+/// With no relay each push request of the page is answered at once: no key,
+/// no device and no level. The page waits on none of them.
+#[test]
+fn with_no_relay_each_push_request_is_answered_as_refused() {
+    let (state, _wire, logic) = state_with_socket();
+    let channel = Id::<Channel>::mint();
+    state.handle_push_key(Seq::<Request>::new(1));
+    state.handle_subscribe_push(Seq::<Request>::new(2), Opaque::new(String::new()));
+    state.handle_set_push_level(Seq::<Request>::new(3), channel, NotifyLevel::All);
+    let told: Vec<LogicEvent> = logic.try_iter().collect();
+    assert!(
+        matches!(
+            told.as_slice(),
+            [
+                LogicEvent::Rest { id: Some(key), evt: RestEvent::PushKey { key: None } },
+                LogicEvent::Rest {
+                    id: Some(device),
+                    evt: RestEvent::PushSubscribed { outcome: PushOutcome::Refused },
+                },
+                LogicEvent::Rest {
+                    id: Some(level),
+                    evt: RestEvent::PushLevelSet { channel_id, outcome: PushOutcome::Refused },
+                },
+            ] if [key.get(), device.get(), level.get()] == [1, 2, 3] && *channel_id == channel
+        ),
+        "{told:?}"
+    );
+}
