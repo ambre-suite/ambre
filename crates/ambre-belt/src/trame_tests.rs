@@ -208,23 +208,6 @@ async fn a_copy_held_past_the_activation_window_writes_outside_it() {
     assert!(!active, "the write was called inside the window");
 }
 
-/// The canvas as the screen shows it, cut out of a viewport screenshot.
-async fn canvas_shot(page: &Page) -> image::RgbImage {
-    let rect = page
-        .browser
-        .script(
-            "const r = document.querySelector('canvas').getBoundingClientRect(); \
-             return [r.left, r.top, r.width, r.height].map(Math.floor);",
-            json!([]),
-        )
-        .await;
-    let at = |i: usize| rect[i].as_u64().unwrap_or(0) as u32;
-    let shot = image::load_from_memory(&page.browser.screenshot().await)
-        .expect("a PNG screenshot")
-        .to_rgb8();
-    image::imageops::crop_imm(&shot, at(0), at(1), at(2), at(3)).to_image()
-}
-
 /// Scrolls the wheel over the grid by `steps` pixel deltas of `dy`, one
 /// every 16 ms, then lets go: no event follows the last one.
 async fn wheel(page: &Page, steps: u32, dy: i64) {
@@ -247,9 +230,9 @@ async fn wheel(page: &Page, steps: u32, dy: i64) {
 /// 80 px between the two shots.
 async fn moves_after_the_wheel(page: &Page) -> bool {
     tokio::time::sleep(std::time::Duration::from_millis(250)).await;
-    let first = canvas_shot(page).await;
+    let first = page.canvas_shot().await;
     tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-    canvas_shot(page).await != first
+    page.canvas_shot().await != first
 }
 
 /// `KINETIC-002`, `KINETIC-009`: Firefox on Linux sends no momentum after a
