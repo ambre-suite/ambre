@@ -571,3 +571,59 @@ async fn two_peers_typing_at_once_converge_on_both_screens() {
         wait_cell(page, 1, 3, "B4, 8").await;
     }
 }
+
+/// The corner of the header of column A where a filter draws its funnel.
+async fn funnel_corner(page: &Page) -> image::RgbImage {
+    let shot = page.canvas_shot().await;
+    image::imageops::crop_imm(&shot, 112, 4, 18, 18).to_image()
+}
+
+/// Waits until the funnel corner reads as `is` says, and answers it.
+async fn wait_corner(page: &Page, is: impl Fn(&image::RgbImage) -> bool) -> image::RgbImage {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        let corner = funnel_corner(page).await;
+        if is(&corner) {
+            return corner;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the header of column A never drew what was expected"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// `TRAME-UI-251`: a workbook opened with a filter on shows the funnel. Rows
+/// hidden with no sign of it would read as lost.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_workbook_opened_with_a_filter_on_shows_the_funnel() {
+    let page = Page::new_document("trame").await;
+    go_to(&page, 0, 0).await;
+    type_text(&page, "fruit\u{E007}pear\u{E007}fig\u{E007}").await;
+    wait_cell(&page, 0, 0, "A1, fruit").await;
+    let bare = funnel_corner(&page).await;
+    page.command("Filter the column").await;
+    page.browser
+        .wait_for(
+            "the values of the column",
+            "const l = [...document.querySelectorAll('.ambre-filter-value')] \
+               .find(l => l.textContent.trim() === 'fig'); \
+             if (!l) return false; l.querySelector('input').click(); return true;",
+            STEP,
+        )
+        .await;
+    page.browser
+        .script(
+            "document.querySelector('.ambre-filter-actions .primary').click();",
+            json!([]),
+        )
+        .await;
+    let funnel = wait_corner(&page, |corner| *corner != bare).await;
+    page.reopen().await;
+    wait_corner(&page, |corner| *corner == funnel).await;
+}

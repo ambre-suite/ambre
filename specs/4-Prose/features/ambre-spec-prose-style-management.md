@@ -50,6 +50,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
 | `PROSE-STYLE-030` | `CONC` | Two peers creating two styles of one name MUST both keep their style. | this spec section 2; this spec section 3, two styles of one name | `ambre_prose::logic::styles::peer_tests::two_peers_keep_two_styles_of_one_name_and_a_delete_writes_no_block` | none | verified |
 | `PROSE-STYLE-079` | `CONC` | While the edit view of a style is open, a peer's edit of that style MUST reach the view. | this spec section 4, the edit view | `ambre_prose::logic::styles::peer_tests::a_peer_edit_of_the_style_in_the_edit_view_reaches_it` -- host, two peers, then a closed view that reads nothing; `ambre_prose::tests::chrome_styles::a_closed_edit_view_stops_reading_its_style` -- wasm tier, the close sends the stop | none | verified |
 | `PROSE-STYLE-083` | `OBS` | While the edit view of a style is open, an undo or a redo MUST reach its values, and a style that a peer, an undo or a redo takes out of the document MUST close the view. | this spec section 4, the edit view | `ambre_prose::logic::styles::peer_tests::an_undo_and_a_peer_deletion_reach_the_edit_view` -- host, two peers; `ambre_prose::tests::chrome_styles::a_lost_style_closes_its_edit_view` -- wasm tier, the view closes for its own style alone | none | verified |
+| `PROSE-STYLE-084` | `OBS` | With nothing in focus, the Styles section MUST list the live styles of the document as it stands: on a page just opened, and after a peer, a write from the section or an undo changed one. | this spec section 4, the panel; `PROSE-STYLE-016` | `ambre_prose::ui::input_tests::the_styles_listed_with_nothing_in_focus_follow_the_document` -- host, a peer's style, a rename, its undo and a deletion | none | verified |
 | `PROSE-STYLE-080` | `INV` | A style that a version 7 build wrote MUST read as a live style with no next style and no numbering. | this spec section 3; `ambre-spec-prose-schema.md section 7` | `ambre_prose::logic::document::schema::tests::a_version_7_style_opens_live_with_no_next_style_and_no_numbering` -- host, a version 7 snapshot through the gate | none | verified |
 | `PROSE-STYLE-031` | `IO` | A Word export MUST write no deleted style. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent` -- host, both formats through the codec and back | none | verified |
 | `PROSE-STYLE-077` | `IO` | A Word export MUST write a paragraph that names a deleted style under the style it resolves to. | this spec section 3, the files | `ambre_prose::logic::interop::apply::style_files_tests::a_deleted_style_leaves_no_entry_and_its_paragraph_names_its_parent` -- host, both formats through the codec and back | none | verified |
@@ -146,7 +147,7 @@ status values are normative in `ambre-spec-template.md`. The cascade these rules
   (`PROSE-162`). A deleted style stays in the store, so it counts against that row.
 * **Boundary.** none of its own: a style is a document write, and `ZK-001` seals it before it
   leaves the client.
-* **Verification.** 83 `verified`. Every row is unbuilt and lands with its Story.
+* **Verification.** 84 `verified`. Every row is unbuilt and lands with its Story.
 
 ---
 
@@ -287,6 +288,8 @@ the style list, then three text actions: New style, Update to match and Edit sty
 (`PROSE-STYLE-015`). A folded Format source section closes the text sections, before the page
 of a caret. With nothing in focus, a Styles section follows Default styles. Each row holds a live
 style, its preview and a menu of Edit, Rename and Delete (`PROSE-STYLE-016`).
+
+The page asks for that list once for each layout, since no caret reads it (`PROSE-STYLE-084`).
 
 **The style list.** A dropdown with a preview, rule 2 of the mockup. Each name is drawn in its own
 format, as Word's gallery and LibreOffice's sidebar draw it (`PROSE-STYLE-012`). The size is held

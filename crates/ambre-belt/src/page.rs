@@ -334,6 +334,37 @@ impl Page {
         shot.get_pixel(x, y).0
     }
 
+    /// The canvas as the screen shows it, cut out of a viewport screenshot.
+    pub async fn canvas_shot(&self) -> image::RgbImage {
+        let rect = self
+            .browser
+            .script(
+                "const r = document.querySelector('canvas').getBoundingClientRect(); \
+                 return [r.left, r.top, r.width, r.height].map(Math.floor);",
+                json!([]),
+            )
+            .await;
+        let at = |i: usize| rect[i].as_u64().unwrap_or(0) as u32;
+        let shot = image::load_from_memory(&self.browser.screenshot().await)
+            .expect("a PNG screenshot")
+            .to_rgb8();
+        image::imageops::crop_imm(&shot, at(0), at(1), at(2), at(3)).to_image()
+    }
+
+    /// Loads the open document again, as a user who comes back to it. No
+    /// event on the page says that the store holds the last edit. Three
+    /// seconds is ample on a local relay.
+    pub async fn reopen(&self) {
+        tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+        self.browser
+            .script("window.__beltLeft = true; location.reload();", json!([]))
+            .await;
+        self.browser
+            .wait_for("a new page", "return !window.__beltLeft;", BOOT)
+            .await;
+        self.wait_canvas().await;
+    }
+
     /// The text of the live region a screen reader hears beside the canvas.
     pub async fn announced(&self) -> String {
         self.browser

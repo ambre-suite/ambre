@@ -698,6 +698,17 @@ pub(super) fn shown_in(outcome: &ProseOutcome) -> Option<crate::message::StyleSh
 }
 
 impl ProseState {
+    /// The live styles of the document, for a page with nothing in focus
+    /// (`PROSE-STYLE-084`).
+    pub(super) fn list_styles(&self) -> ProseOutcome {
+        let sheet = document::sheet::read_sheet(&self.doc, &self.roots);
+        let defaults = document::read_defaults(&self.doc, &self.roots);
+        ProseOutcome::display_only(vec![crate::message::ProseEvent::StylesListed {
+            styles: super::style_list::style_choices(&sheet),
+            looks: super::style_list::style_looks(&sheet, &defaults),
+        }])
+    }
+
     /// The values of the style the open edit view shows, read again after a
     /// change, when they moved. A peer's edit of that style then reaches the
     /// view, and so does an undo. A style the document lost closes the view

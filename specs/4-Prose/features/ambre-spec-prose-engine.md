@@ -416,6 +416,10 @@ pub enum ProseCommand {
     /// The view sends it once a run of changes stops; it writes nothing.
     CountWords,
 
+    // -- Styles (`features/ambre-spec-prose-style-management.md`) --
+    /// The view sends it with nothing in focus; it writes nothing (`PROSE-STYLE-084`).
+    ListStyles,
+
     // -- Clipboard (`features/ambre-spec-prose-clipboard.md`) --
     /// Build the full-fidelity payload from the selection; the answer is the clipboard event.
     CopyRange { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
@@ -595,6 +599,8 @@ pub enum ProseEvent {
     FindResults        { reveal: FindReveal, matches: Vec<FindMatch>,
                          current: Option<Pos<Match>> },
     FindUpdated        { current: Option<Pos<Match>> },
+    /// The live styles and the look of each row (`PROSE-STYLE-084`).
+    StylesListed { styles: Vec<StyleChoice>, looks: Vec<StyleLook> },
     /// The style of the open edit view left the document (`PROSE-STYLE-083`).
     StyleLost(StyleId),
     FootnotesUpdated   { notes: Vec<FootnoteEntry> },

@@ -8,6 +8,7 @@ use crate::relay::Relay;
 /// The WebDriver codes of the keys these tests press.
 const ENTER: &str = "\u{E007}";
 const BACKSPACE: &str = "\u{E003}";
+const DELETE: &str = "\u{E017}";
 const SHIFT: &str = "\u{E008}";
 const CONTROL: &str = "\u{E009}";
 const HOME: &str = "\u{E011}";
@@ -934,4 +935,101 @@ async fn the_self_hosted_stack_serves_two_members_one_document() {
     wait_counted(&alice, "11 characters").await;
     let ours = wait_markdown(&alice, &["Hosted here"]).await;
     assert_eq!(ours.trim(), "Hosted here", "{ours}");
+}
+
+/// Picks `item` from the slash menu at the caret. Its name is typed once the
+/// menu is open. Keys typed while a command is unanswered reach the page as
+/// one run of text, and a run that holds a space opens no menu.
+async fn pick_from_menu(page: &Page, item: &str) {
+    type_text(page, "/").await;
+    page.browser
+        .wait_for(
+            "the slash menu",
+            "return !!document.querySelector('.ambre-prose-slash-menu');",
+            STEP,
+        )
+        .await;
+    type_text(page, item).await;
+    press(page, &[ENTER]).await;
+}
+
+/// `PROSE-UI-491`: with the caret in a table cell, Backspace takes the letter
+/// before it and Delete the one after it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn backspace_and_delete_take_a_letter_in_a_table_cell() {
+    let page = Page::new_document("prose").await;
+    click_page(&page).await;
+    pick_from_menu(&page, "Table").await;
+    page.browser
+        .wait_for(
+            "the size picker",
+            "const b = document.querySelector('.ambre-prose-picker-insert'); \
+             if (!b) return false; b.click(); return true;",
+            STEP,
+        )
+        .await;
+    // The caret enters the first cell once the Logic thread made the table.
+    page.wait_announced("Table cell, empty").await;
+    type_text(&page, "abcd").await;
+    wait_counted(&page, "4 characters").await;
+    press(&page, &[LEFT, LEFT, BACKSPACE]).await;
+    wait_counted(&page, "3 characters").await;
+    press(&page, &[DELETE]).await;
+    wait_counted(&page, "2 characters").await;
+    let text = export_markdown(&page).await;
+    assert!(text.contains("| ad"), "{text}");
+}
+
+/// How many glyphs the line under the heading of the page draws: the runs of
+/// columns that hold dark ink, between the margins.
+async fn glyphs_under_the_heading(page: &Page) -> usize {
+    let shot = page.canvas_shot().await;
+    let inked = |x: u32| {
+        (155..215).any(|y| {
+            let pixel = shot.get_pixel(x, y);
+            pixel.0.iter().all(|channel| *channel < 0x80)
+        })
+    };
+    (150..600).filter(|x| inked(*x) && !inked(x - 1)).count()
+}
+
+/// Waits until the line under the heading draws `count` glyphs.
+async fn wait_glyphs(page: &Page, count: usize) {
+    let deadline = std::time::Instant::now() + STEP;
+    loop {
+        let drawn = glyphs_under_the_heading(page).await;
+        if drawn == count {
+            return;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the line draws {drawn} glyphs, not {count}"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    }
+}
+
+/// `PROSE-FEAT-447`: the table of contents takes a heading typed after it,
+/// and a document opened again prints its page numbers. The entry of the
+/// heading "One" draws three letters, then its number.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_reopened_table_of_contents_prints_its_page_numbers() {
+    let page = Page::new_document("prose").await;
+    // The table lands under the paragraph, which keeps the caret and then
+    // becomes the heading.
+    click_page(&page).await;
+    pick_from_menu(&page, "Table of contents").await;
+    pick_from_menu(&page, "Heading 1").await;
+    type_text(&page, "One").await;
+    wait_glyphs(&page, 4).await;
+    page.reopen().await;
+    wait_glyphs(&page, 4).await;
 }

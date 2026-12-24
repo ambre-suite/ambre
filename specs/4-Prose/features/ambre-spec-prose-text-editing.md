@@ -49,7 +49,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `PROSE-UI-030` | `POST` | An edit that inserts or splits MUST delete the active selection first. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
 | `PROSE-UI-177` | `POST` | After that deletion, the caret MUST collapse to the start of the range it deleted. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
-| `PROSE-UI-491` | `POST` | With no selection, Backspace and Delete MUST take the grapheme beside the caret, in a table cell as in a paragraph of the page. | this spec section 3 | `ambre_prose::ui::input_tests::a_caret_in_a_cell_deletes_and_never_goes_missing`; `::two_deletes_before_the_layout_never_split_a_grapheme` | none | verified |
+| `PROSE-UI-491` | `POST` | With no selection, Backspace and Delete MUST take the grapheme beside the caret, in a table cell as in a paragraph of the page. | this spec section 3 | `ambre_prose::ui::input_tests::a_caret_in_a_cell_deletes_and_never_goes_missing`; `::two_deletes_before_the_layout_never_split_a_grapheme`; `ambre_belt::prose::tests::backspace_and_delete_take_a_letter_in_a_table_cell` -- browser tier | none | verified |
 | `PROSE-UI-140` | `FRAME` | Taking the selection MUST emit the deletion alone: the insertion or the split that follows MUST be the caller's, and MUST reach the document after it. | this spec section 3 | `ambre_prose::ui::input_tests::typing_over_a_selection_deletes_it_first` | none | verified |
 
 ### 1.4 Delete across a paragraph boundary
