@@ -5,3 +5,6 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 9b7505df22fef0ca1736b433e45f478afde814b7909f3f17862b82c9443c6ef0 # shrinks to ops = [Join(2), Join(0), Join(4), Join(3), Join(1), Leave(2), Join(2), Leave(4), Leave(3), Remove(2), Speak(0)]
+cc 92447961b0a5208dfec229424e4998fa2faa6d71b017a2b04294e38716194c42 # shrinks to ops = [Join(0), Join(2), Join(3), Leave(0), Advance(117), Advance(2966), Advance(1917), Join(1), Join(0), Remove(0), Leave(1), Join(1), Leave(1), Speak(2)]
+cc 7e2c5626f3a37ff6c6bad61bf20bd8e1904feeaac24a4b6cb48542bc0ca9d931 # shrinks to ops = [Join(4), Join(2), Leave(2), Advance(1040), Join(1), Join(0), Advance(3960), Remove(0), Advance(1040), Speak(4)]
+cc 95583b90443bd9b774e91529bb060a2be266491d7354d1fa12440d9defea5441 # shrinks to ops = [Join(1), Join(4), Leave(1), Join(0), Join(1), Join(3), Advance(2429), Remove(1), Advance(2571), Remove(0), Advance(2429), Speak(4)]

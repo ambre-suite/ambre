@@ -1229,30 +1229,82 @@ fn an_older_epoch_closes_at_the_switch_delay_with_no_fresh_chunk() {
     assert!(roger.open_audio(seal(&mut alice, b"fresh"), due).is_ok());
 }
 
-/// `CALL-135`: a second fresh key inside the delay keeps the time of the first, as the sender
-/// does. The deadline then closes both older epochs at once.
+/// The first generation of the epoch `count` epochs past the first one.
+fn epoch(count: usize) -> u64 {
+    (0..count)
+        .fold(Seq::<KeyGeneration>::ZERO, |at, _| {
+            at.next_epoch().unwrap_or_else(|| panic!("no epoch left"))
+        })
+        .get()
+}
+
+/// Whether Roger opens a chunk Eve forges at `at` under the key of `sealer`.
+fn opens(roger: &mut ReceiveKeys, sealer: &mut ChunkSealer, at: f64) -> bool {
+    roger
+        .open_audio(seal(sealer, b"forged"), Instant::<PageLoad>::new(at))
+        .is_ok()
+}
+
+/// `CALL-135`, `CALL-188`: a second fresh key inside the delay moves no deadline. The old
+/// epoch closes one delay after the first fresh key, and the epoch between one delay after
+/// the second. Alice may seal under it until then.
 #[test]
 fn a_second_fresh_key_keeps_the_deadline_of_the_first() {
-    let old = SenderKey::generate();
-    let first = Seq::<KeyGeneration>::ZERO.next_epoch().map_or(0, Seq::get);
-    let second = Seq::<KeyGeneration>::new(first)
-        .next_epoch()
-        .map_or(0, Seq::get);
+    let (old, fresh) = (SenderKey::generate(), SenderKey::generate());
     let mut roger = receiver(1, 0, &old);
-    let arrival = Instant::<PageLoad>::new(1_000.0);
+    let at = Instant::<PageLoad>::new;
+    roger.insert(Seq::new(1), Seq::new(epoch(1)), fresh.clone(), at(1_000.0));
+    let newest = SenderKey::generate();
+    roger.insert(Seq::new(1), Seq::new(epoch(2)), newest, at(5_000.0));
+    let mut of_old = sealer(&old, 1, 0);
+    let mut between = sealer(&fresh, 1, epoch(1));
+    assert!(opens(&mut roger, &mut of_old, 5_999.0));
+    assert!(!opens(&mut roger, &mut of_old, 6_000.0));
+    assert!(opens(&mut roger, &mut between, 6_000.0));
+    assert!(opens(&mut roger, &mut between, 9_999.0));
+    assert!(!opens(&mut roger, &mut between, 10_000.0));
+}
+
+/// `CALL-135`: a fresh key closes each older epoch one delay after it arrived, one whose key
+/// arrives later included. The late key buys the older epoch no time.
+#[test]
+fn a_key_that_arrives_late_closes_at_the_deadline_already_set() {
+    let (late, later) = (SenderKey::generate(), SenderKey::generate());
+    let mut roger = ReceiveKeys::default();
+    let at = Instant::<PageLoad>::new;
     let fresh = SenderKey::generate();
-    roger.insert(Seq::new(1), Seq::new(first), fresh.clone(), arrival);
-    let later = arrival.after(TimeSpan::new(4_000.0));
-    roger.insert(Seq::new(1), Seq::new(second), SenderKey::generate(), later);
-    let due = arrival.after(SWITCH_DELAY.to_fractional());
-    let mut eve = sealer(&old, 1, 0);
-    let mut first_epoch = sealer(&fresh, 1, first);
-    for forged in [
-        roger.open_audio(seal(&mut eve, b"forged"), due),
-        roger.open_audio(seal(&mut first_epoch, b"forged"), due),
-    ] {
-        assert_eq!(forged.map(|(s, _)| s), Err(ChunkError::Retired));
+    roger.insert(Seq::new(1), Seq::new(epoch(2)), fresh, at(1_000.0));
+    roger.insert(Seq::new(1), Seq::ZERO, late.clone(), at(3_000.0));
+    roger.insert(Seq::new(1), Seq::new(epoch(1)), later.clone(), at(5_000.0));
+    let mut of_late = sealer(&late, 1, 0);
+    let mut of_later = sealer(&later, 1, epoch(1));
+    assert!(opens(&mut roger, &mut of_late, 5_999.0));
+    assert!(!opens(&mut roger, &mut of_late, 6_000.0));
+    assert!(!opens(&mut roger, &mut of_later, 6_000.0));
+}
+
+/// `CALL-135`: a hostile sender draws an epoch each millisecond. The receiver keeps at most
+/// one closure more than its held keys. Merged closures take the earlier time, so an
+/// epoch whose key it dropped closes sooner, and never later.
+#[test]
+fn a_burst_of_epochs_merges_its_deadlines_towards_the_earlier_time() {
+    let mut roger = receiver(1, 0, &SenderKey::generate());
+    for count in 1..=40_u32 {
+        let now = Instant::<PageLoad>::new(f64::from(count));
+        let at = epoch(usize::try_from(count).unwrap_or(0));
+        roger.insert(Seq::new(1), Seq::new(at), SenderKey::generate(), now);
+        let closures = roger.closures(Seq::new(1));
+        let held = roger.held(Seq::new(1)).0.len();
+        assert!(closures.len() <= held + 1, "{held} {closures:?}");
+        assert!(closures.is_sorted_by(|a, b| a.0 < b.0 && a.1 < b.1));
     }
+    let held = roger.held(Seq::new(1)).0;
+    assert_eq!(held, [0, epoch(38), epoch(39), epoch(40)]);
+    // Epoch 20 was superseded at 21 ms, and its key is dropped. Its closure is now the one
+    // the first fresh key set, at 5,001 ms and not at 5,021 ms.
+    let closures = roger.closures(Seq::new(1));
+    let covers = closures.iter().find(|(below, _)| *below > epoch(20));
+    assert_eq!(covers.map(|&(_, at)| at), Some(5_001.0), "{closures:?}");
 }
 
 /// `CALL-135`: the wraps of a join while a key waits may arrive in either order. A fresh key
@@ -1309,6 +1361,7 @@ fn a_fresh_key_after_a_spent_deadline_waits_a_whole_delay() {
     roger.insert(Seq::new(1), Seq::new(first), fresh.clone(), T0);
     let mut alice = sealer(&fresh, 1, first);
     assert!(roger.open_audio(seal(&mut alice, b"switched"), T0).is_ok());
+    assert!(roger.closures(Seq::new(1)).is_empty(), "the deadline stays");
 
     let delay = SWITCH_DELAY.to_fractional();
     let arrival = T0.after(delay).after(TimeSpan::new(1.0));
@@ -1332,9 +1385,9 @@ fn a_fresh_key_after_a_spent_deadline_waits_a_whole_delay() {
     );
 }
 
-/// `CALL-135`: an older key that arrives after the switch sets a deadline again. A chunk of
-/// the current epoch under a fresh step leaves that deadline set. A newer fresh key then
-/// keeps its time, as the sender does.
+/// `CALL-135`: an older key that arrives after the switch opens nothing. A chunk of
+/// the current epoch under a fresh step leaves the older one closed. A newer fresh key then
+/// gives the current epoch a whole delay of its own (`CALL-188`).
 #[test]
 fn a_step_of_the_current_epoch_keeps_the_deadline_a_late_key_set() {
     let old = SenderKey::generate();
@@ -1346,7 +1399,7 @@ fn a_step_of_the_current_epoch_keeps_the_deadline_a_late_key_set() {
     let mut roger = receiver(1, first, &fresh);
     let mut alice = sealer(&fresh, 1, first);
     assert!(roger.open_audio(seal(&mut alice, b"switched"), T0).is_ok());
-    roger.insert(Seq::new(1), Seq::ZERO, old, T0);
+    roger.insert(Seq::new(1), Seq::ZERO, old.clone(), T0);
     let mut alice_step = sealer(&fresh.ratcheted(), 1, first + 1);
     assert!(
         roger
@@ -1354,15 +1407,15 @@ fn a_step_of_the_current_epoch_keeps_the_deadline_a_late_key_set() {
             .is_ok()
     );
 
+    let mut eve = sealer(&old, 1, 0);
+    assert!(!opens(&mut roger, &mut eve, 0.0));
+
     let later = T0.after(TimeSpan::new(4_000.0));
     roger.insert(Seq::new(1), Seq::new(second), SenderKey::generate(), later);
-    let due = T0.after(SWITCH_DELAY.to_fractional());
-    assert_eq!(
-        roger
-            .open_audio(seal(&mut alice, b"late"), due)
-            .map(|(s, _)| s),
-        Err(ChunkError::Retired)
-    );
+    assert!(!opens(&mut roger, &mut eve, 5_000.0));
+    assert!(opens(&mut roger, &mut alice, 5_000.0));
+    assert!(opens(&mut roger, &mut alice, 8_999.0));
+    assert!(!opens(&mut roger, &mut alice, 9_000.0));
 }
 
 /// The Project Wycheproof vectors of ChaCha20-Poly1305 with a 96-bit nonce, vendored from
@@ -1501,33 +1554,50 @@ fn a_removal_closes_the_older_epochs_with_no_fresh_key() {
     assert!(roger.open_audio(seal(&mut alice, b"fresh"), due).is_ok());
 }
 
-/// `CALL-157`: a second removal inside the delay keeps the time of the first close, and moves
-/// it to the newer epoch. A key of Alice drawn between the two removals closes at that time
-/// too.
+/// `CALL-157`, `CALL-188`: a second removal inside the delay moves no closure. The key Eve
+/// held at her removal closes one delay after it, whatever comes next. The key Alice drew
+/// between the two removals closes one delay after the second, and opens until then.
 #[test]
 fn a_second_removal_keeps_the_time_of_the_first_close() {
-    let old = SenderKey::generate();
-    let middle = SenderKey::generate();
-    let middle_epoch = Seq::<KeyGeneration>::ZERO.next_epoch().map_or(0, Seq::get);
+    let (old, middle) = (SenderKey::generate(), SenderKey::generate());
     let mut roger = receiver(1, 0, &old);
-    let first = Instant::<PageLoad>::new(1_000.0);
-    roger.close(Seq::new(1), Seq::ZERO, SWITCH_DELAY, first);
-    let second = Instant::<PageLoad>::new(3_000.0);
-    roger.insert(Seq::new(1), Seq::new(middle_epoch), middle.clone(), second);
-    roger.close(Seq::new(1), Seq::new(middle_epoch), SWITCH_DELAY, second);
-    let due = first.after(SWITCH_DELAY.to_fractional());
-    let mut eve_old = sealer(&old, 1, 0);
-    let mut eve_middle = sealer(&middle, 1, middle_epoch);
-    assert!(
-        roger
-            .open_audio(seal(&mut eve_old, b"forged"), due)
-            .is_err()
-    );
-    assert!(
-        roger
-            .open_audio(seal(&mut eve_middle, b"forged"), due)
-            .is_err()
-    );
+    let at = Instant::<PageLoad>::new;
+    let alice = Seq::new(1);
+    roger.close(alice, Seq::ZERO, SWITCH_DELAY, at(1_000.0));
+    roger.insert(alice, Seq::new(epoch(1)), middle.clone(), at(1_000.0));
+    roger.close(alice, Seq::new(epoch(1)), SWITCH_DELAY, at(3_000.0));
+    let newest = SenderKey::generate();
+    roger.insert(alice, Seq::new(epoch(2)), newest, at(3_000.0));
+    // A close of the older key again, at a later time, buys Eve nothing.
+    roger.close(alice, Seq::ZERO, SWITCH_DELAY, at(4_000.0));
+    let mut eve = sealer(&old, 1, 0);
+    let mut between = sealer(&middle, 1, epoch(1));
+    assert!(opens(&mut roger, &mut eve, 5_999.0));
+    assert!(!opens(&mut roger, &mut eve, 6_000.0));
+    assert!(opens(&mut roger, &mut between, 6_000.0));
+    assert!(opens(&mut roger, &mut between, 7_999.0));
+    assert!(!opens(&mut roger, &mut between, 8_000.0));
+}
+
+/// `CALL-157`, `CALL-188`: a wrap drawn before a removal arrives late, so its close comes with
+/// the short rest of the delay. It closes its own epoch sooner, and leaves the closure of a
+/// newer epoch where it was.
+#[test]
+fn a_close_that_comes_late_leaves_the_closure_of_a_newer_epoch() {
+    let (old, middle) = (SenderKey::generate(), SenderKey::generate());
+    let mut roger = receiver(1, 0, &old);
+    let at = Instant::<PageLoad>::new;
+    let alice = Seq::new(1);
+    roger.insert(alice, Seq::new(epoch(1)), middle.clone(), at(2_000.0));
+    let newest = SenderKey::generate();
+    roger.insert(alice, Seq::new(epoch(2)), newest, at(3_000.0));
+    roger.close(alice, Seq::ZERO, TimeSpan::new(1_000), at(3_000.0));
+    let mut eve = sealer(&old, 1, 0);
+    let mut between = sealer(&middle, 1, epoch(1));
+    assert!(opens(&mut roger, &mut eve, 3_999.0));
+    assert!(!opens(&mut roger, &mut eve, 4_000.0));
+    assert!(opens(&mut roger, &mut between, 7_999.0));
+    assert!(!opens(&mut roger, &mut between, 8_000.0));
 }
 
 /// `CALL-157`: the departures of a wrap keep the newest indexes past the slots, and name an
@@ -1705,6 +1775,9 @@ fn a_burst_of_fresh_epochs_keeps_the_key_the_sender_seals_under() {
     let mut held = vec![0];
     held.extend(fresh.get(1..).unwrap_or_default());
     assert_eq!(keys.held(Seq::new(1)).0, held);
+    // One time closes every older epoch, so one closure covers them all.
+    let newest = (epoch.get(), SWITCH_DELAY.to_fractional().get());
+    assert_eq!(keys.closures(Seq::new(1)), [newest]);
     let mut bob = sealer(&sealing, 1, 0);
     let opened = keys.open_audio(seal(&mut bob, b"still"), T0);
     assert!(opened.is_ok(), "{opened:?}");
