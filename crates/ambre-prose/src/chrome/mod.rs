@@ -12,6 +12,8 @@ mod menu;
 mod notify;
 /// The sections of the context panel the page writes.
 mod panel;
+/// The alignment field of the context panel.
+mod panel_align;
 /// The choices of the drop cap field of the context panel.
 mod panel_drop_cap;
 /// The focus the context panel takes when it opens.

@@ -134,9 +134,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Prose
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` A picture stands where its alignment puts it | MVP | a Prose document stores the alignment of a picture, and an import fills it, but the page and the PDF draw a right picture at the left edge, and centre a centred one alone. No control sets it. A reader sees a picture on the left, centred or on the right of the text, and an author sets it on the selected picture. No text wraps beside it. Done when the rows for the page, the PDF and the control read `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Murmure
 
