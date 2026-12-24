@@ -9,6 +9,7 @@
 //! picks the engine. So a test that the other engine cannot drive is marked
 //! ignored at compile time, and the runner reports it as ignored.
 
+use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -124,7 +125,7 @@ fn firefox_capabilities(downloads: &Path) -> Value {
             "intl.accept_languages": "en-US",
             "intl.locale.requested": "en-US",
             // geckodriver serves no log endpoint: the console goes to the
-            // standard output instead, which `collect_console` reads.
+            // standard output instead, which `collect_lines` reads.
             "devtools.console.stdout.content": true,
             // A download lands in `downloads` with no dialog.
             "browser.download.folderList": 2,
@@ -172,15 +173,40 @@ fn firefox_capabilities(downloads: &Path) -> Value {
     })
 }
 
-/// Keeps each console line Firefox prints on `stream`, until the stream
-/// closes with the driver.
-fn collect_console(stream: impl Read + Send + 'static, printed: Arc<Mutex<Vec<String>>>) {
+/// The most lines [`Printed::rest`] keeps.
+const REST_LINES: usize = 40;
+
+/// What Firefox and its driver print on their two streams.
+#[derive(Default)]
+struct Printed {
+    /// The console lines of the page since the last read.
+    console: Vec<String>,
+    /// The last other lines. A browser that dies says why there, and its
+    /// driver answers no more than a lost connection.
+    rest: VecDeque<String>,
+}
+
+impl Printed {
+    /// Keeps `line` with the lines of its kind.
+    fn keep(&mut self, line: String) {
+        if line.starts_with("console.") || line.starts_with("JavaScript ") {
+            self.console.push(line);
+            return;
+        }
+        if self.rest.len() == REST_LINES {
+            self.rest.pop_front();
+        }
+        self.rest.push_back(line);
+    }
+}
+
+/// Keeps each line Firefox prints on `stream`, until the stream closes with
+/// the driver.
+fn collect_lines(stream: impl Read + Send + 'static, printed: Arc<Mutex<Printed>>) {
     std::thread::spawn(move || {
         for line in BufReader::new(stream).lines().map_while(Result::ok) {
-            if (line.starts_with("console.") || line.starts_with("JavaScript "))
-                && let Ok(mut lines) = printed.lock()
-            {
-                lines.push(line);
+            if let Ok(mut lines) = printed.lock() {
+                lines.keep(line);
             }
         }
     });
@@ -196,8 +222,8 @@ pub struct Browser {
     session: String,
     process: Child,
     engine: Engine,
-    /// The console lines Firefox printed since the last read.
-    printed: Arc<Mutex<Vec<String>>>,
+    /// What Firefox and its driver printed.
+    printed: Arc<Mutex<Printed>>,
     /// The address of the WebDriver BiDi socket the session answered: Firefox
     /// alone asks for one.
     bidi_url: Option<String>,
@@ -218,7 +244,7 @@ impl Browser {
     pub async fn start_with(downloads: &Path, adjust: impl FnOnce(&mut Value)) -> Self {
         let port = free_port();
         let engine = Engine::current();
-        let printed = Arc::new(Mutex::new(Vec::new()));
+        let printed = Arc::new(Mutex::new(Printed::default()));
         let mut process = match engine {
             Engine::Chrome => Command::new(chromedriver())
                 .arg(format!("--port={port}"))
@@ -237,10 +263,10 @@ impl Browser {
                 .expect("start geckodriver: set GECKODRIVER, or put it on the path"),
         };
         if let Some(out) = process.stdout.take() {
-            collect_console(out, Arc::clone(&printed));
+            collect_lines(out, Arc::clone(&printed));
         }
         if let Some(err) = process.stderr.take() {
-            collect_console(err, Arc::clone(&printed));
+            collect_lines(err, Arc::clone(&printed));
         }
         // The driver and the page are both local: no proxy stands between.
         let http = reqwest::Client::builder()
@@ -363,7 +389,7 @@ impl Browser {
             Engine::Firefox => self
                 .printed
                 .lock()
-                .map(|mut lines| std::mem::take(&mut *lines))
+                .map(|mut lines| std::mem::take(&mut lines.console))
                 .unwrap_or_default(),
         }
     }
@@ -504,6 +530,13 @@ impl Drop for Browser {
         }
         let _ = self.process.kill();
         let _ = self.process.wait();
+        if std::thread::panicking()
+            && let Ok(lines) = self.printed.lock()
+            && !lines.rest.is_empty()
+        {
+            let rest: Vec<&str> = lines.rest.iter().map(String::as_str).collect();
+            eprintln!("the last lines of the browser:\n{}", rest.join("\n"));
+        }
     }
 }
 
