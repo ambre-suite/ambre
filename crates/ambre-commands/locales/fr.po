@@ -319,6 +319,10 @@ msgstr "un classeur doit garder au moins une feuille"
 msgid "a workbook must keep at least one sheet shown"
 msgstr "un classeur doit garder au moins une feuille affichée"
 
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the cell changed while its editor opened: your edit was not written"
+msgstr "la cellule a changé pendant l'ouverture de son éditeur : votre saisie n'a pas été écrite"
+
 #: crates/ambre-trame/src/ui/commands.rs
 msgid "A3"
 msgstr "A3"

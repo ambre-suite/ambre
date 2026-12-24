@@ -5,6 +5,7 @@
 // Submodule of `logic`, so it reaches the private fields/helpers of the parent
 // module through the `use super::*` glob.
 
+use super::cells::SheetLines;
 use super::find::Replacement;
 use super::locale::TypedKind;
 use super::*;
@@ -152,20 +153,32 @@ impl TrameState {
                 let typed = self.typed_source(CellText::<SourceForm>::new(text));
                 self.write_typed(at, &typed)
             }
-            TrameCommand::BeginCellEdit { session, row, col } => {
-                self.begin_cell_edit(session, CellPos::new(row, col))
-            }
+            TrameCommand::BeginCellEdit {
+                session,
+                row,
+                col,
+                seen,
+            } => self.begin_cell_edit(session, CellPos::new(row, col), seen),
             TrameCommand::CommitCellEdit { session, text } => {
                 tracing::info!(
                     "[Logic] CommitCellEdit session={session} text of {} chars",
                     text.chars().count()
                 );
+                if let Some(refused) = self.refuse_stale_edit(Some(session), &text) {
+                    return refused;
+                }
                 let typed = self.typed_source(CellText::<SourceForm>::new(text));
                 self.commit_cell_edit(session, &typed)
             }
             TrameCommand::EndCellEdit { session } => self.end_cell_edit(session),
             TrameCommand::SetCellsBatch { cells } => {
                 tracing::info!("[Logic] SetCellsBatch {} cells", cells.len());
+                // A fill travels as a batch while its session is open.
+                if let Some((_, text)) = cells.first()
+                    && let Some(refused) = self.refuse_stale_edit(None, text)
+                {
+                    return refused;
+                }
                 // Pre-materialize every written cell so all the excluded-origin
                 // `materialize` commits happen up front. Interleaving them between
                 // the value commits would split the batch into one undo item per
@@ -719,19 +732,7 @@ impl TrameState {
                 row,
                 col,
                 text,
-                raw: if is_covered {
-                    String::new()
-                } else {
-                    // Reconstruct positions from the stored lines, and
-                    // cross-sheet qualifiers from the stable id to the
-                    // display name (`TRAME-228`, `trame-sheets`).
-                    self.edit_bar_text(self.formula_display(
-                        &self.cell_raw(at),
-                        &self.active_sheet,
-                        &lines,
-                    ))
-                    .into_string()
-                },
+                raw: self.edit_text(at, &lines),
                 bold: Weight::from_bool(bold),
                 italic: Slant::from_bool(self.italic.contains(&at)),
                 underline: style.underline,
@@ -756,6 +757,19 @@ impl TrameState {
             });
         }
         cells
+    }
+
+    /// The text an editor opens on at `at`. A cell a merge covers holds none.
+    ///
+    /// It takes the positions back from the stored lines, and the cross-sheet
+    /// qualifiers from the stable id to the display name (`TRAME-228`,
+    /// `trame-sheets`).
+    pub(super) fn edit_text(&self, at: CellPos, lines: &SheetLines<'_>) -> String {
+        if self.covered.contains(&at) {
+            return String::new();
+        }
+        self.edit_bar_text(self.formula_display(&self.cell_raw(at), &self.active_sheet, lines))
+            .into_string()
     }
 
     /// Every non-empty cell of grid column `col`, all rows, for an auto-fit

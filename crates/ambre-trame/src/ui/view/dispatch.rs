@@ -88,6 +88,14 @@ impl TrameView {
                 self.follow_moved_edit(session, CellPos::new(row, col));
             }
             TrameEvent::EditTargetGone { session } => self.drop_lost_edit(session),
+            // The editor opened on an old text (`TRAME-UI-252`). The paint
+            // flush settles it, once the buffer holds what was typed.
+            TrameEvent::EditSeedStale { session, text } => {
+                if let Some(seed) = self.seed.as_mut().filter(|s| s.session == session) {
+                    seed.held = Some(text);
+                    self.edit_dirty = true;
+                }
+            }
             // Both schema notices are the chrome's to toast. Announcing them here
             // too puts them on the a11y path, which is the only surface a
             // screen-reader user has for either (`SCHEMA-003`, `SCHEMA-008`).

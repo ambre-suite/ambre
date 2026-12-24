@@ -203,6 +203,15 @@ pub enum TrameEvent {
     /// closes and the user is told the cell is gone.
     EditTargetGone { session: Token<EditSession> },
 
+    /// Edit `session` opened on a text its cell no longer holds: the grid had
+    /// not heard of a change. The cell holds `text`. The Logic thread refuses
+    /// the commit of this session, so the view opens a new one on `text`
+    /// (`TRAME-UI-252`).
+    EditSeedStale {
+        session: Token<EditSession>,
+        text: String,
+    },
+
     /// The workbook was written by a newer client and was refused whole (`SCHEMA-008`).
     /// Nothing was applied, and the grid on screen is the one that was already open.
     /// Distinct from [`Error`](Self::Error), which reports a rejected *command*. This one

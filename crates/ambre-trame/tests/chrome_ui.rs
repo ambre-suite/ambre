@@ -4091,3 +4091,153 @@ async fn the_dropdown_of_a_list_cell_picks_with_the_keyboard() {
     );
     container.remove();
 }
+
+/// A clock that stands still.
+struct StillClock;
+
+impl ambre_draw::Clock for StillClock {
+    fn now(&self) -> ambre_core::Instant<ambre_core::PageLoad> {
+        ambre_core::Instant::<ambre_core::PageLoad>::new(0.0)
+    }
+}
+
+/// A grid view as the shell mounts it. The test holds the signal the chrome
+/// writes a view command to, and the Logic thread's two ends.
+struct Grid {
+    view: ambre_trame::ui::TrameView,
+    view_cmd: RwSignal<Option<ambre_core::StaticKey<ambre_core::Commands>>>,
+    to_logic: ambre_bus::conduit::Receiver<ambre_bus::LogicCommand<TrameCommand>>,
+    /// Held open: a closed channel turns the view inert.
+    _from_logic: ambre_bus::conduit::Sender<UiEvent<TrameEvent>>,
+}
+
+impl Grid {
+    fn new() -> Self {
+        let slots = ambre_core::Bounded::<ambre_bus::conduit::ChannelSlots>::of::<256>;
+        let (tx, to_logic) = ambre_bus::conduit::local(slots());
+        let (from_logic, rx) = ambre_bus::conduit::local(slots());
+        let view_cmd = RwSignal::new(None);
+        let view = ambre_trame::ui::TrameView::new(
+            Id::<Document>::mint(),
+            ambre_core::Size::new(
+                ambre_core::Px::<ambre_core::Surface>::new(1200.0),
+                ambre_core::Px::<ambre_core::Surface>::new(800.0),
+            ),
+            ambre_trame::ui::TrameWiring {
+                to_logic: ambre_bus::Port::direct(tx),
+                from_logic: ambre_bus::Feed::direct(rx),
+                text_input: ambre_canvas::TextInput::detached(),
+                embedding: ambre_canvas::Embedding::Standalone,
+                anchor: ambre_canvas::AnchorPublisher::new(),
+                perf_pub: ambre_canvas::PerfPublisher::new(),
+                busy_pub: ambre_canvas::BusyPublisher::new(),
+                filter_open: ambre_canvas::FilterOpenPublisher::new(),
+                list_open: ambre_canvas::ListOpenPublisher::new(),
+                theme_ctl: ambre_canvas::ThemeControl::default(),
+                clock: Box::new(StillClock),
+                signals: ambre_trame::ui::TrameSignals {
+                    formula_ref: RwSignal::new(String::new()),
+                    selection_ref: RwSignal::new(ambre_trame::ui::panel::PanelSelection::default()),
+                    range_bar: RwSignal::new(None),
+                    sheet_setup: RwSignal::new(None),
+                    formula_text: RwSignal::new(String::new()),
+                    formula_action: RwSignal::new(None),
+                    sel_stats: RwSignal::new(None),
+                    ctx_scope: RwSignal::new(ambre_trame::ui::grid::MenuScope::default()),
+                    zoom: RwSignal::new(ambre_core::Scale::ONE),
+                    look: RwSignal::new(ambre_trame::ui::grid::GridLook::default()),
+                    active_sheet: RwSignal::new(Id::<Sheet>::from_text(String::new())),
+                    filter_active: RwSignal::new(ambre_trame::chrome::SheetFilter::default()),
+                    find_result: RwSignal::new(None),
+                    view_cmd,
+                    cover: RwSignal::new(ambre_client_core::cover::Cover::default()),
+                    followed: RwSignal::new(None),
+                },
+            },
+        );
+        Self {
+            view,
+            view_cmd,
+            to_logic,
+            _from_logic: from_logic,
+        }
+    }
+
+    fn input(&mut self, ev: &ambre_canvas::InputEvent) {
+        let _ = self.view.handle_input(ev);
+    }
+
+    fn type_text(&mut self, text: &str) {
+        self.input(&ambre_canvas::InputEvent::Text {
+            text: text.to_owned(),
+        });
+    }
+
+    fn enter(&mut self) {
+        self.input(&ambre_canvas::InputEvent::Key {
+            key: ambre_commands::Key::Enter,
+            mods: ambre_commands::ModifierKeys::NONE,
+        });
+    }
+
+    /// One frame as the host runs it: drain, plan, then paint the overlay,
+    /// where a commit lands.
+    fn frame(&mut self) {
+        self.view.update();
+        self.view.plan_repaint(
+            ambre_core::Instant::<ambre_core::PageLoad>::new(0.0),
+            ambre_canvas::HudTick::Idle,
+        );
+        self.view.paint_overlay(
+            &mut ambre_draw::testing::RecordingSurface::new(),
+            &mut ambre_draw::FontContext::new(),
+            &mut ambre_canvas::TextCache::new(),
+            &ambre_canvas::FrameStats::default(),
+        );
+    }
+
+    /// The texts committed since the last call, in order.
+    fn commits(&mut self) -> Vec<String> {
+        self.to_logic
+            .try_iter()
+            .filter_map(|msg| match msg {
+                ambre_bus::LogicCommand::App {
+                    command: TrameCommand::CommitCellEdit { text, .. },
+                    ..
+                } => Some(text),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+/// `TRAME-UI-253`: a text typed right after the function of the palette, with
+/// no frame between the two, follows the sign of the formula.
+#[wasm_bindgen_test]
+fn a_text_typed_right_after_insert_function_follows_the_sign() {
+    let mut grid = Grid::new();
+    grid.frame();
+    grid.view_cmd.set(Some(registry::INSERT_FUNCTION));
+    grid.type_text("1+1");
+    grid.enter();
+    grid.frame();
+    grid.frame();
+    assert_eq!(grid.commits(), ["=1+1"]);
+}
+
+/// `TRAME-UI-253`: a commit that waits for its frame keeps its text. The
+/// function opens on the next cell, and the text typed after it follows.
+#[wasm_bindgen_test]
+fn insert_function_lets_a_waiting_commit_land_first() {
+    let mut grid = Grid::new();
+    grid.frame();
+    grid.type_text("42");
+    grid.enter();
+    grid.view_cmd.set(Some(registry::INSERT_FUNCTION));
+    grid.type_text("1+1");
+    grid.enter();
+    for _ in 0..3 {
+        grid.frame();
+    }
+    assert_eq!(grid.commits(), ["42", "=1+1"]);
+}

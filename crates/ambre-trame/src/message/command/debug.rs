@@ -50,9 +50,18 @@ impl std::fmt::Debug for TrameCommand {
                 .field("col", col)
                 .field("text", &RedactedChars::of(text))
                 .finish(),
-            Self::BeginCellEdit { session, row, col } => {
-                fields!("BeginCellEdit", session, row, col)
-            }
+            Self::BeginCellEdit {
+                session,
+                row,
+                col,
+                seen,
+            } => f
+                .debug_struct("BeginCellEdit")
+                .field("session", session)
+                .field("row", row)
+                .field("col", col)
+                .field("seen", &seen.as_deref().map(RedactedChars::of))
+                .finish(),
             Self::CommitCellEdit { session, text } => f
                 .debug_struct("CommitCellEdit")
                 .field("session", session)

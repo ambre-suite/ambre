@@ -18,6 +18,7 @@ impl TrameView {
         self.document_id = document_id;
         self.state = TrameUiState::new(self.state.canvas_width, self.state.canvas_height);
         self.editor = None;
+        self.seed = None;
         self.edit_dirty = false;
         self.initial_viewport_sent = false;
         self.stats_owed = false;
@@ -76,12 +77,7 @@ impl TrameView {
         // queues the viewport re-request flushed just below. The signal is
         // shared with Toile, whose range is wider. The grid writes its own
         // clamp back, so the chip reads the zoom the grid shows.
-        // A zoom to the selection the context menu asked for (`ZOOM-007`).
-        #[cfg(target_arch = "wasm32")]
-        if let Some(id) = self.view_cmd.get_untracked() {
-            self.view_cmd.set(None);
-            self.run_view_command(id);
-        }
+        self.drain_view_command();
         // The look the two toggles of the status bar ask for (`CHROME-276`).
         #[cfg(target_arch = "wasm32")]
         {
@@ -416,6 +412,8 @@ impl TrameView {
             }
         }
 
+        self.settle_stale_seed();
+
         // Resolve a deferred cell-edit commit now that the flush applied every
         // queued edit (grid Enter / Tab / Up / Down / click-outside / Ctrl+Enter).
         if let Some(pc) = self.pending_commit.take() {
@@ -521,6 +519,25 @@ impl TrameView {
         }
     }
 
+    /// Run the view command the chrome asked for, once (`TRAME-UI-253`).
+    ///
+    /// A commit that waits for its frame goes first: a command that opens an
+    /// editor would take the place of the one being committed.
+    #[cfg(target_arch = "wasm32")]
+    fn drain_view_command(&mut self) {
+        if self.pending_commit.is_some() {
+            return;
+        }
+        if let Some(id) = self.view_cmd.get_untracked() {
+            self.view_cmd.set(None);
+            self.run_view_command(id);
+        }
+    }
+
+    /// The host build mounts no chrome, so nothing asks.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn drain_view_command(&mut self) {}
+
     /// Zoom so the selection shows whole (`ZOOM-007`), clear of the floating
     /// surfaces of the shell as the chrome last measured them (`ZOOM-011`).
     /// The selection stays (`ZOOM-010`), and the chip's signal takes the new
@@ -580,6 +597,10 @@ impl TrameView {
         if self.is_busy() {
             return ambre_draw::Consumed::Yes;
         }
+        // The chrome asks for a view command at once, and the grid reads it at
+        // its next frame. An input that comes first must still follow it, so
+        // the grid reads it now (`TRAME-UI-253`).
+        self.drain_view_command();
         // A zoom chord steps the zoom in any mode, an open editor included
         // (`ZOOM-004`, `ZOOM-005`). It writes no command but the cull of the
         // new view (`ZOOM-001`, `ZOOM-008`).

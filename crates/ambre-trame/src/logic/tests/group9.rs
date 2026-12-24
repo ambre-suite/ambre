@@ -82,6 +82,7 @@ fn a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above() {
         session: session(1),
         row: Pos::<Row>::new(3),
         col: Pos::<Col>::new(1),
+        seen: None,
     });
 
     let events = relay(
@@ -123,6 +124,7 @@ fn a_commit_past_the_used_range_follows_an_insert_above() {
         session: session(2),
         row: Pos::<Row>::new(6),
         col: Pos::<Col>::new(3),
+        seen: None,
     });
 
     relay(
@@ -162,6 +164,7 @@ fn a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write() {
             session: session(3),
             row: Pos::<Row>::new(2),
             col: Pos::<Col>::new(1),
+            seen: None,
         });
 
         let events = relay(&mut b, &mut a, delete);
@@ -189,6 +192,7 @@ fn a_commit_after_a_tab_switch_lands_on_the_session_sheet() {
         session: session(6),
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(1),
+        seen: None,
     });
     a.handle_command(TrameCommand::ActivateSheet {
         sheet_id: two.clone(),
@@ -218,6 +222,7 @@ fn an_ended_session_writes_nothing() {
         session: session(4),
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
+        seen: None,
     });
     a.handle_command(TrameCommand::EndCellEdit {
         session: session(4),
@@ -245,6 +250,7 @@ fn a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another() {
         session: session(5),
         row: Pos::<Row>::new(0),
         col: Pos::<Col>::new(0),
+        seen: None,
     });
 
     let events = relay(
