@@ -266,21 +266,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::RemoveValidation { sheet_id, range } => {
                 fields!("RemoveValidation", sheet_id, range)
             }
-            Self::SetProtection {
-                sheet_id,
-                range,
-                allowed_user_ids,
-                description,
-            } => f
-                .debug_struct("SetProtection")
-                .field("sheet_id", sheet_id)
-                .field("range", range)
-                .field("allowed_user_ids", allowed_user_ids)
-                .field("description", &RedactedChars::of(description))
-                .finish(),
-            Self::RemoveProtection { sheet_id, range } => {
-                fields!("RemoveProtection", sheet_id, range)
-            }
+            Self::Protection(write) => f.debug_tuple("Protection").field(write).finish(),
             Self::AddComment { text, now } => f
                 .debug_struct("AddComment")
                 .field("text", &RedactedChars::of(text))

@@ -1039,8 +1039,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::EndCellEdit { .. }
         | C::CommitEdit
         // No build stores a protection yet.
-        | C::SetProtection { .. }
-        | C::RemoveProtection { .. } => return Kind::Idle,
+        | C::Protection(_) => return Kind::Idle,
         C::Interop(Export(_))
         | C::ScrollViewport { .. }
         | C::SetActiveCell { .. }

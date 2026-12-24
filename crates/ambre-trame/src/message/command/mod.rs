@@ -22,6 +22,8 @@ mod debug;
 mod interop;
 /// The defined name and the sheet name a command carries.
 mod names;
+/// The writes of a range protection.
+mod protection;
 /// The session token of a cell edit and the band kind of a selection.
 mod selection;
 /// The size a user types for the lines of the selection.
@@ -29,6 +31,7 @@ mod size;
 /// The command vocabulary of Trame and its parameter types.
 mod vocabulary;
 
+pub use protection::ProtectionWrite;
 pub use selection::{EditSession, SelectionKind};
 pub use size::{LineSize, SizeRefusal};
 pub use vocabulary::TrameCommand;

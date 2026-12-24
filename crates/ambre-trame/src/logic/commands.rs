@@ -499,9 +499,7 @@ impl TrameState {
             TrameCommand::RequestFilterViews { sheet_id } => {
                 TrameOutcome::display_only(vec![self.filter_view_list(&sheet_id)])
             }
-            TrameCommand::SetProtection { .. } | TrameCommand::RemoveProtection { .. } => {
-                TrameOutcome::display_only(vec![])
-            }
+            TrameCommand::Protection(_) => TrameOutcome::display_only(vec![]),
         }
     }
 

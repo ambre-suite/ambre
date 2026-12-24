@@ -725,7 +725,7 @@ ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocab
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SaveFilterView.name | field | String	free-text	user label of a filter view
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellText.text | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetCellsBatch.cells | field | Vec<(CellPos,String)>	free-text	cell text / query / user message
-ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::SetProtection.description | field | String	free-text	cell text / query / user message
+ambre-trame | src/message/command/protection.rs | crate::message::command::protection | ProtectionWrite::Set.description | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::is_mutating() | ret | bool	generic	predicate
 ambre-trame | src/logic/print.rs | crate::logic::print | TrameState::is_printing() | ret | bool	generic	predicate
 ambre-trame | src/message/command/classify.rs | crate::message::command::classify | TrameCommand::lets_print_run() | ret | bool	generic	predicate
