@@ -429,6 +429,17 @@ impl ProseUiState {
                 if let Some(consumed) = self.menu_key(*key, *mods, send) {
                     return consumed;
                 }
+                // Enter takes the table of the open picker (`PROSE-UI-501`).
+                // The host hands the size the picker shows. This one comes
+                // before the picker is drawn, so it takes the first size.
+                if *key == ProseKey::Enter && mods.is_empty() && self.table_picker.is_some() {
+                    let (rows, cols) = crate::ui::table_picker::START_SIZE;
+                    let pick = crate::ui::table_picker::TablePick::Size(rows, cols);
+                    if let Some(command) = self.pick_table(pick) {
+                        send(command);
+                    }
+                    return Consumed::Yes;
+                }
                 if *key == ProseKey::Tab {
                     return self.tab(*mods, send);
                 }

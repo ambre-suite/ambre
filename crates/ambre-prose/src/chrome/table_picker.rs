@@ -13,11 +13,12 @@ use ambre_core::index::Len;
 use ambre_core::{CssClasses, StaticKey};
 use leptos::html;
 use leptos::prelude::*;
+use leptos::wasm_bindgen::JsCast;
 
 use super::ProseSignals;
 use crate::ui::commands::INSERT_TABLE;
 use crate::ui::table_picker::{
-    GRID_COLS, GRID_ROWS, NO_TABLE_IN_A_CELL, TableBound, TablePick, TableRoom,
+    GRID_COLS, GRID_ROWS, NO_TABLE_IN_A_CELL, START_SIZE, TableBound, TablePick, TableRoom,
 };
 
 /// The classes of the table entry, as the creation bar draws an entry.
@@ -57,8 +58,18 @@ fn stepper<A: ambre_core::index::Axis + Send + Sync + 'static>(
 /// past the bounds is named, and Insert writes nothing (`PROSE-FEAT-440`).
 fn picker_body(signals: ProseSignals) -> impl IntoView {
     let shaded = RwSignal::new((0_u32, 0_u32));
-    let rows = RwSignal::new(Len::<Row>::new(3));
-    let cols = RwSignal::new(Len::<Col>::new(3));
+    let rows = RwSignal::new(START_SIZE.0);
+    let cols = RwSignal::new(START_SIZE.1);
+    // The size Enter takes: the one the grid names, or the steppers'
+    // (`PROSE-UI-501`).
+    Effect::new(move |_| {
+        let size = match shaded.get() {
+            (0, _) => (rows.get(), cols.get()),
+            (r, c) => (Len::new(r), Len::new(c)),
+        };
+        signals.picker_size.set(Some(size));
+    });
+    on_cleanup(move || signals.picker_size.set(None));
     let hand = move |r: u32, c: u32| {
         signals.table_pick.set(Some(TablePick::Size(
             Len::<Row>::new(r),
@@ -99,11 +110,25 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
         TableBound::of(rows.get(), cols.get())
             .map(|bound| ambre_commands::shown(&bound.words()).to_owned())
     };
-    let insert = move |_| {
+    let insert = move || {
         signals.table_pick.set(Some(TablePick::Size(
             rows.get_untracked(),
             cols.get_untracked(),
         )));
+    };
+    // Enter in the field of a stepper takes the count typed, then the table.
+    // Losing the focus is what makes a field hand its count.
+    let enter = move |ev: leptos::ev::KeyboardEvent| {
+        let field = ev
+            .target()
+            .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok());
+        if ev.key() == "Enter"
+            && let Some(field) = field
+        {
+            ev.prevent_default();
+            let _ = field.blur();
+            insert();
+        }
     };
     view! {
         <div class="ambre-prose-table-picker" role="group" aria-label=ambre_commands::tr!("Table size")>
@@ -115,13 +140,13 @@ fn picker_body(signals: ProseSignals) -> impl IntoView {
                 {cells}
             </div>
             <div class="ambre-prose-picker-size" aria-live="polite">{named}</div>
-            <div class="ambre-prose-picker-steppers">
+            <div class="ambre-prose-picker-steppers" on:keydown=enter>
                 {stepper(ambre_commands::tr!("Rows"), rows)}
                 {stepper(ambre_commands::tr!("Columns"), cols)}
                 <button
                     class="ambre-action ambre-action-text ambre-prose-picker-insert"
                     on:mousedown=move |ev| ev.prevent_default()
-                    on:click=insert
+                    on:click=move |_| insert()
                 >
                     {ambre_commands::tr!("Insert")}
                 </button>

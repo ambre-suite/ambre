@@ -2719,6 +2719,26 @@ fn letters_typed_after_a_table_pick_land_in_its_first_cell() {
     assert_eq!(rig.logic.text_of(&caret).as_deref(), Some("ab"));
 }
 
+/// `PROSE-UI-501`: Enter with the size picker open inserts the table of the
+/// size it opens with, and closes it. No paragraph is added.
+#[test]
+fn enter_inserts_the_table_of_the_open_picker() {
+    let mut rig = Rig::new(&["above"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(5)));
+    rig.ui.open_table_picker();
+    rig.key(ProseKey::Enter, false, false);
+    assert_eq!(rig.ui.table_picker, None, "the picker closes");
+    assert_eq!(
+        rig.sent,
+        [ProseCommand::PickTable {
+            after_id: block,
+            rows: Len::<ambre_bus::app::grid::Row>::new(3),
+            cols: Len::<ambre_bus::app::grid::Col>::new(3),
+        }]
+    );
+}
+
 /// `PROSE-UI-044`, `PROSE-UI-111`: a cut asks for the copy before it deletes,
 /// and deletes the selection and nothing else.
 #[test]

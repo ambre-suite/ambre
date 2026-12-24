@@ -90,6 +90,9 @@ impl ProseView {
                 let Some(input) = self.translate(ev) else {
                     return Consumed::No;
                 };
+                if self.enter_picks(&input).is_yes() {
+                    return Consumed::Yes;
+                }
                 // A typed character, Escape or a press on the page brings
                 // back the sections of the caret after Page setup...
                 // (`PROSE-UI-325`).
