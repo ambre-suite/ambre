@@ -11,7 +11,7 @@ use crate::model::{
 use crate::opc::{Package, RelTarget};
 use crate::read::package::PartContext;
 use crate::read::state::{InlineState, Reader, RunProps};
-use crate::read::values::{alternate, decimal_id, emu};
+use crate::read::values::{alignment, alternate, decimal_id, emu};
 use crate::report::Outcome;
 use crate::xml::{Element, Ns};
 use crate::{DocxError, rel, time};
@@ -414,6 +414,11 @@ impl Reader {
             height: length("cy"),
             format,
             bytes: bytes.into_role(),
+            // An inline frame holds no `positionH`.
+            place: frame
+                .child(Ns::Wp, "positionH")
+                .and_then(|p| p.child(Ns::Wp, "align"))
+                .and_then(|side| alignment(side.text().trim())),
         }))
     }
 

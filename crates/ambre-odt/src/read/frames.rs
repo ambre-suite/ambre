@@ -84,10 +84,17 @@ impl Reader {
             self.report.record(WordConstruct::Drawing, Outcome::Dropped);
             return Ok(());
         };
-        if element.attr(Ns::Text, "anchor-type") != Some("as-char") {
+        let floats = element.attr(Ns::Text, "anchor-type") != Some("as-char");
+        if floats {
             self.report
                 .record(WordConstruct::FloatingPicture, Outcome::Approximated);
         }
+        let place = self
+            .chain(Family::Graphic, element.attr(Ns::Draw, "style-name"))
+            .iter()
+            .filter(|_| floats)
+            .find_map(|def| def.place)
+            .and_then(crate::read::state::FramePlace::side);
         let length = |name: &str| {
             element
                 .attr(Ns::Svg, name)
@@ -106,6 +113,7 @@ impl Reader {
             height: length("height"),
             format,
             bytes,
+            place,
         }));
         Ok(())
     }

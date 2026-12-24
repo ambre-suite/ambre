@@ -1445,3 +1445,50 @@ fn a_line_prose_cannot_draw_lands_as_a_solid_line_of_its_width() {
         "a table of no odd line reports none"
     );
 }
+
+/// `PROSE-IO-190`: a floating picture reads with the side its frame names,
+/// and the report still names the picture, which lost its wrap. One placed by
+/// a distance names no side.
+#[test]
+fn a_floating_picture_reads_with_the_side_its_frame_names() {
+    use ambre_docx::model::Alignment;
+    for (position, side) in [
+        ("<wp:align>right</wp:align>", Some(Alignment::End)),
+        ("<wp:align>center</wp:align>", Some(Alignment::Center)),
+        ("<wp:align>left</wp:align>", Some(Alignment::Start)),
+        ("<wp:posOffset>914400</wp:posOffset>", None),
+    ] {
+        let body = format!(
+            "<w:p><w:r><w:drawing><wp:anchor>\
+             <wp:positionH relativeFrom=\"column\">{position}</wp:positionH>\
+             <wp:extent cx=\"12700\" cy=\"12700\"/><wp:wrapSquare wrapText=\"bothSides\"/>\
+             <a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed=\"rId1\"/>\
+             </pic:blipFill></pic:pic></a:graphicData></a:graphic>\
+             </wp:anchor></w:drawing></w:r></w:p>"
+        );
+        let bytes = package_with(&body, |writer| {
+            writer.relate(
+                &part("word/document.xml"),
+                rel::IMAGE,
+                RelTarget::Part(part("word/media/a.png")),
+            );
+            writer.part(part("word/media/a.png"), None, Payload::new(vec![0]));
+        });
+        let decoded = read(&bytes).expect("reads");
+        let paragraphs = paragraphs(&decoded.document.body);
+        let [Inline::Image(image)] = paragraphs[0].inlines.as_slice() else {
+            panic!("one picture, got {:?}", paragraphs[0].inlines);
+        };
+        assert_eq!(image.place, side, "{position}");
+        assert_eq!(
+            decoded
+                .report
+                .count(
+                    ambre_docx::WordConstruct::FloatingPicture,
+                    ambre_docx::Outcome::Approximated
+                )
+                .get(),
+            1
+        );
+    }
+}

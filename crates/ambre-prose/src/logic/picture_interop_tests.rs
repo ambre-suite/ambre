@@ -32,6 +32,7 @@ fn picture(alt: &str, bytes: Vec<u8>) -> Inline {
         height: ambre_core::PrintLength::new(75.0),
         format: ImageFormat::Png,
         bytes: Payload::new(bytes),
+        place: None,
     })
 }
 
@@ -790,6 +791,7 @@ fn an_imported_picture_is_stored_without_its_metadata() {
         height: ambre_core::PrintLength::new(30.0),
         format: ImageFormat::Jpeg,
         bytes: Payload::new(jpeg_with_metadata()),
+        place: None,
     })])]);
     start_import(&mut state, ImportFormat::Word, file);
     let asked = uploads(&mut state);

@@ -660,6 +660,10 @@ pub struct Image {
     pub height: PrintLength<Pt>,
     pub format: ImageFormat,
     pub bytes: Payload<ImageBytes>,
+    /// The side a floating picture names for itself. `None` for a picture
+    /// in the line, and for a floating one placed by a distance. A writer
+    /// writes every picture in the line, so it leaves this out.
+    pub place: Option<Alignment>,
 }
 
 impl fmt::Debug for Image {
@@ -670,6 +674,7 @@ impl fmt::Debug for Image {
             .field("height", &self.height)
             .field("format", &self.format)
             .field("bytes", &self.bytes)
+            .field("place", &self.place)
             .finish()
     }
 }

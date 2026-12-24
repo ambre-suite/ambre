@@ -137,6 +137,7 @@ fn image() -> impl Strategy<Value = Image> {
             height: PrintLength::new(f32::from(h)),
             format,
             bytes: Payload::new(bytes),
+            place: None,
         })
 }
 

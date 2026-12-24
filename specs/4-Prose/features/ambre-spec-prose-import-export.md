@@ -791,7 +791,7 @@ What the reader does with a construct the model has no form for:
 
 | Construct | Outcome |
 |---|---|
-| a computed field, a content control, a tracked move, a floating picture, a section past the first | approximated: the last result, the content, a deletion and an insertion, a picture in the line, the first section |
+| a computed field, a content control, a tracked move, a floating picture, a section past the first | approximated: the last result, the content, a deletion and an insertion, a picture on its side with no wrap (`PROSE-IO-190`), the first section |
 | a tracked format change | dropped: the format now in force is kept |
 | a shape, a chart, a text box, an embedded object, an equation, a bookmark | dropped |
 | a header or a footer for a first or an even page | dropped: the default band is kept |
