@@ -795,6 +795,26 @@ fn the_exchange_key_is_the_one_the_adding_entry_signs() {
     assert_eq!(walk(&swapped).present_keys_digest(bob.id), None);
 }
 
+/// `SYNC-373` at the walk: a present owner removes a catalogue entry. An
+/// owner the log revoked, an editor and a viewer do not.
+#[test]
+fn only_a_present_owner_holds_a_removal_key() {
+    let (alice, bob, carol, dave) = (
+        Person::new(1),
+        Person::new(2),
+        Person::new(3),
+        Person::new(4),
+    );
+    let mut log = created(&alice, &bob);
+    append(&mut log, &alice, &carol, MembershipAct::Invite, Role::Owner);
+    append(&mut log, &alice, &dave, MembershipAct::Invite, Role::Viewer);
+    let both = HashSet::from([alice.public(), carol.public()]);
+    assert_eq!(walk(&log).removal_keys(), both, "two owners");
+    revoke_capped(&mut log, &alice, &carol, 0);
+    let one = HashSet::from([alice.public()]);
+    assert_eq!(walk(&log).removal_keys(), one, "a revoked owner");
+}
+
 /// The entry `by` signs revoking `member`, capped at `cap`.
 pub(crate) fn revoke_capped(
     log: &mut Vec<MembershipEntry>,

@@ -155,6 +155,13 @@ exclude_re = [
     # host build has no worker scope. The store of the browser tier sits on
     # the loopback, which another host refuses (`SYNC-360`).
     'replace page_host -> String with ',
+    # Equivalent: the walk stops at a cap on any act but a revoke, so the
+    # mutant adds only a set with no cap. Every reader drops an empty set.
+    'replace && with \|\| in Log::apply$',
+    # Caught, by a climb that never ends: the creator binds their own key, so
+    # each test of a confirmer loops. A timeout fails the run as a survivor
+    # does, so the two are left out of it.
+    '(replace \|\| with &&|delete !) in ConfirmerKeys::climbs',
     # Equivalent: without a session key each update drained is buffered
     # again in its order, and with nothing buffered nothing drains.
     'replace \|\| with && in SyncState::flush_pre_session_updates',
