@@ -4698,6 +4698,123 @@ fn shift_tab_in_a_paragraph_writes_nothing() {
     assert!(rig.sent.is_empty());
 }
 
+/// `PROSE-UI-503`: Tab at once after Enter in a list, before the layout holds
+/// the new item, nests that item and types no tab.
+#[test]
+fn tab_right_after_enter_nests_the_new_item() {
+    let (mut rig, item) = list_rig();
+    rig.ui.set_caret((item, Pos::<DocChar>::new(3)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.key(ProseKey::Tab, false, false);
+    rig.type_text("x");
+    rig.deliver();
+    rig.lay();
+    let added = rig.caret().block_id;
+    assert_ne!(added, item);
+    assert_eq!(rig.logic.text_of(&added).as_deref(), Some("x"));
+    assert_eq!(parent_in(&rig, added), Some(item));
+}
+
+/// `PROSE-UI-503`: a control turns the paragraph into a list item, and the key
+/// at once reads the item, not the paragraph the layout still holds.
+#[test]
+fn tab_right_after_a_paragraph_becomes_an_item_nests_it() {
+    for outdent in [false, true] {
+        let (mut rig, item) = list_rig();
+        append(&mut rig.logic, BlockInit::Paragraph, "three");
+        rig.lay();
+        let block = *rig.blocks().last().expect("the paragraph");
+        rig.ui.set_caret((block, Pos::<DocChar>::ZERO));
+        rig.input(ProseInput::Command(Box::new(listed(block))));
+        rig.key(ProseKey::Tab, outdent, false);
+        rig.type_text("x");
+        rig.deliver();
+        rig.lay();
+        assert_eq!(rig.logic.text_of(&block).as_deref(), Some("xthree"));
+        let kind = rig.logic.block_type_of(&block);
+        if outdent {
+            assert_eq!(kind, Some(crate::message::BlockType::Paragraph));
+        } else {
+            assert_eq!(kind, Some(crate::message::BlockType::ListItem));
+            assert_eq!(parent_in(&rig, block), Some(item));
+        }
+    }
+}
+
+/// `PROSE-UI-503`: the way back. An item that just left its list, by the key, a
+/// button or an undo, takes a tab, and Shift with Tab writes nothing.
+#[test]
+fn tab_right_after_an_item_leaves_its_list_types_a_tab() {
+    for way in ["the key", "the button", "an undo"] {
+        for (shift, wanted) in [(false, "\tab"), (true, "ab")] {
+            let mut rig = Rig::new(&["ab"]);
+            let block = rig.blocks()[0];
+            rig.ui.set_caret((block, Pos::<DocChar>::ZERO));
+            rig.input(ProseInput::Command(Box::new(listed(block))));
+            rig.deliver();
+            rig.lay();
+            let spot = (block, Pos::<DocChar>::ZERO);
+            match way {
+                "the key" => rig.key(ProseKey::Tab, true, false),
+                "the button" => rig.input(ProseInput::Command(Box::new(
+                    ProseCommand::IndentSelection {
+                        anchor: spot,
+                        focus: spot,
+                        step: crate::message::IndentStep::Out,
+                    },
+                ))),
+                _ => rig.key(ProseKey::Undo, false, true),
+            };
+            rig.key(ProseKey::Tab, shift, false);
+            rig.deliver();
+            rig.lay();
+            assert_eq!(
+                rig.logic.text_of(&block).as_deref(),
+                Some(wanted),
+                "{way}, shift {shift}"
+            );
+        }
+    }
+}
+
+/// `PROSE-UI-503`: once the layout holds the block, Tab asks nothing and a tab
+/// shows at once.
+#[test]
+fn tab_asks_nothing_once_the_layout_holds_the_block() {
+    let mut rig = Rig::new(&["ab"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(2)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.deliver();
+    rig.lay();
+    let sent = rig.sent.len();
+    rig.key(ProseKey::Tab, false, false);
+    assert!(matches!(
+        rig.sent.get(sent..),
+        Some([ProseCommand::InsertText { text, .. }]) if text == "\t"
+    ));
+}
+
+/// The command of the list button over the whole of `block`.
+fn listed(block: BlockId) -> ProseCommand {
+    let spot = (block, Pos::<DocChar>::ZERO);
+    ProseCommand::SetSelectionList {
+        anchor: spot,
+        focus: spot,
+        style: crate::message::ListStyle::Bullet,
+        marker: Default::default(),
+    }
+}
+
+/// The block `block` is nested in.
+fn parent_in(rig: &Rig, block: BlockId) -> Option<BlockId> {
+    let tree = crate::logic::document::blocks(rig.logic.crdt());
+    match tree.parent(crate::logic::outcome::tree_id(block)) {
+        Some(loro::TreeParentId::Node(parent)) => Some(crate::logic::outcome::block_id(parent)),
+        _ => None,
+    }
+}
+
 /// `PROSE-UI-370`: Tab right after Escape is left to the browser, which
 /// moves the focus out, and writes nothing. Any other key takes that back.
 #[test]

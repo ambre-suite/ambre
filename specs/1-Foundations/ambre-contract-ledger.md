@@ -21,11 +21,11 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6927 rows: 6546 shipped, of which 18 loose. 381 unbuilt.**
+**6928 rows: 6547 shipped, of which 18 loose. 381 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2541 | 767 | 1099 | 1355 | 766 | 6528 |
+| `verified` | 2541 | 767 | 1099 | 1356 | 766 | 6529 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
 | `unimplemented` | 134 | 47 | 34 | 17 | 149 | 381 |
@@ -173,7 +173,7 @@
 | `ambre-spec-prose-table-configuration.md` | 81 | 81 | 81 |  |  |
 | `ambre-spec-prose-table-of-contents.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-prose-tables.md` | 51 | 51 | 51 |  |  |
-| `ambre-spec-prose-tabs.md` | 26 | 26 | 26 |  |  |
+| `ambre-spec-prose-tabs.md` | 27 | 27 | 27 |  |  |
 | `ambre-spec-prose-text-editing.md` | 48 | 48 | 48 |  |  |
 | `ambre-spec-prose-toolbar.md` | 98 | 97 | 97 |  | 1 |
 | `ambre-spec-prose-track-changes.md` | 48 | 46 | 46 |  | 2 |
@@ -305,7 +305,7 @@
 | `ambre-spec-prose-table-configuration.md` | PROSE-FEAT-394..446; PROSE-IO-179..186; PROSE-UI-472..489,500..501 |
 | `ambre-spec-prose-table-of-contents.md` | PROSE-FEAT-003,060..062,113..118,291..292,447; PROSE-UI-082..083,365 |
 | `ambre-spec-prose-tables.md` | PROSE-009,040,156,159; PROSE-FEAT-017,044..051,227..256,293..294,369; PROSE-UI-147,179..181,411 |
-| `ambre-spec-prose-tabs.md` | PROSE-FEAT-340..357; PROSE-UI-367..374 |
+| `ambre-spec-prose-tabs.md` | PROSE-FEAT-340..357; PROSE-UI-367..374,503 |
 | `ambre-spec-prose-text-editing.md` | PROSE-037..039,041..042,101,116,124,148; PROSE-UI-004..005,027..030,134..143,176..178,182..185,197..204,206,208,213..216,491,502 |
 | `ambre-spec-prose-toolbar.md` | PROSE-UI-053..057,096..104,188..192,252..254,258..267,271,277..279,281..282,290..295,300..301,309..328,330..331,333..345,347..351,366,391..393,395..398,406,408..410 |
 | `ambre-spec-prose-track-changes.md` | PROSE-FEAT-004,010..011,082..089,257..277,300..304,359; PROSE-UI-051..052,148,272..276,329,332 |

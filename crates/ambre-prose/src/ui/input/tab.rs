@@ -2,7 +2,8 @@
 //! out of the page (`features/ambre-spec-prose-tabs.md section 4`).
 
 use crate::message::{BlockType, ProseCommand};
-use crate::ui::state::{ProseUiState, SendResult};
+use crate::ui::input::{ProseInput, ProseKey};
+use crate::ui::state::{KindsShown, ProseUiState, SendResult};
 use ambre_commands::ModifierKeys;
 use ambre_core::Flags;
 use ambre_draw::Consumed;
@@ -42,7 +43,22 @@ impl ProseUiState {
             let _ = self.type_into_menu("\t", send);
             return Consumed::Yes;
         }
-        if self.block_layout(block_id).map(|b| b.block_type) == Some(BlockType::ListItem) {
+        let kind = match self.kind_told.take() {
+            Some((told, kind)) if told == block_id => kind,
+            // The layout may show what the block was: ask, and act on the
+            // answer (`PROSE-UI-503`).
+            _ if self.kinds == KindsShown::Late => {
+                if send(ProseCommand::ReadBlockKind { block_id }).accepted() {
+                    self.queued.push_front(ProseInput::Key {
+                        key: ProseKey::Tab,
+                        mods,
+                    });
+                }
+                return Consumed::Yes;
+            }
+            _ => self.block_layout(block_id).map(|b| b.block_type),
+        };
+        if kind == Some(BlockType::ListItem) {
             let _ = send(if outdent {
                 ProseCommand::UnindentList { block_id }
             } else {

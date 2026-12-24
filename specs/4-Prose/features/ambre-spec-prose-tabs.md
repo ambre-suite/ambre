@@ -44,6 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-368` | `POST` | Tab in a list item MUST indent the item, wherever the caret sits in it. | this spec section 4; `features/ambre-spec-prose-lists.md` section 4 | `ambre_prose::ui::input_tests::tab_in_a_list_item_indents_it` | none | verified |
 | `PROSE-UI-369` | `POST` | Shift with Tab in a list item MUST outdent the item. | this spec section 4; `features/ambre-spec-prose-lists.md` section 4 | `ambre_prose::ui::input_tests::shift_tab_in_a_list_item_outdents_it` | none | verified |
 | `PROSE-UI-371` | `FRAME` | Shift with Tab outside a list item MUST NOT write into the document. | this spec section 4 | `ambre_prose::ui::input_tests::shift_tab_in_a_paragraph_writes_nothing` | none | verified |
+| `PROSE-UI-503` | `FRAME` | Tab and Shift with Tab MUST act on the kind the block has once every command sent before them landed, never on the kind an older layout shows. | this spec section 4; `PROSE-UI-502` | `ambre_prose::ui::input_tests::tab_right_after_enter_nests_the_new_item`; `ambre_prose::ui::input_tests::tab_right_after_a_paragraph_becomes_an_item_nests_it`; `ambre_prose::ui::input_tests::tab_right_after_an_item_leaves_its_list_types_a_tab`; `ambre_prose::ui::input_tests::tab_asks_nothing_once_the_layout_holds_the_block`; `ambre_prose::ui::input_tests::refresh::every_command_that_changes_a_kind_makes_the_layout_late` -- each command of the shared fixture | none | verified |
 
 ### 1.3 Leave the page by the keyboard
 
@@ -72,7 +73,7 @@ status values are normative in `ambre-spec-template.md`.
   pass that shapes it is the row of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none: a tab is a character of the body, and the body reaches the relay sealed
   (`ZK-001`).
-* **Verification.** 26 `verified`. Host tests hold the layout on shaped text, the keys on the view,
+* **Verification.** 27 `verified`. Host tests hold the layout on shaped text, the keys on the view,
   and each file format by a write and a read.
 
 ---
@@ -160,6 +161,12 @@ Word reader.
 | Shift with Tab elsewhere | nothing (`PROSE-UI-371`) |
 | Escape, then Tab or Shift with Tab | the focus leaves the page, forward or back (`PROSE-UI-370`) |
 | `Ctrl+Tab` | the browser's own key, but a tab in a cell (`ambre-spec-prose-table-configuration.md`, `PROSE-FEAT-430`) |
+
+**The kind Tab reads.** The layout names the kind of each block. It arrives after the answer to the
+command that changed it, so a Tab typed at once could read the old one. From a command that may
+change a kind until a layout made after it, Tab asks the Logic thread with `ReadBlockKind`. The
+input waits for `BlockKind`, then Tab acts on it (`PROSE-UI-503`). At any other time Tab reads the
+layout and asks nothing.
 
 **No keyboard trap.** Escape releases Tab for the next key alone, so a keyboard user always has a
 way out (WCAG 2.1, success criterion 2.1.2).

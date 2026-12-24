@@ -345,6 +345,12 @@ impl ProseState {
             ProseCommand::CountWords => self.count_words(),
             ProseCommand::ReadMarks { anchor, focus } => self.read_marks(anchor, focus),
             ProseCommand::ListStyles => self.list_styles(),
+            ProseCommand::ReadBlockKind { block_id } => {
+                ProseOutcome::display_only(vec![ProseEvent::BlockKind {
+                    block_id,
+                    kind: self.block_type_of(&block_id),
+                }])
+            }
             ProseCommand::CopyRange {
                 ticket,
                 anchor,

@@ -49,6 +49,11 @@ impl ProseUiState {
         }
         // What the draft confirmed is in these runs now.
         self.draft.laid();
+        // The Logic thread lays out the document it holds as it answers. With
+        // no answer owed, this layout holds each command sent.
+        if self.syncs.is_empty() {
+            self.kinds = crate::ui::state::KindsShown::Current;
+        }
         if self
             .splitting
             .and_then(|split| split.new_block)

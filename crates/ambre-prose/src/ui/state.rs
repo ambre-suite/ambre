@@ -81,6 +81,14 @@ ambre_core::define_flag! {
         Holds,
     }
 
+    /// Whether the layout in force shows the kind each block has now.
+    pub(crate) enum KindsShown {
+        /// It holds every command of this view that writes a kind.
+        Current,
+        /// Such a command left, and no layout made after it arrived yet.
+        Late,
+    }
+
     /// Whether the document changed since the view last ticked.
     enum Changed {
         /// No change arrived.
@@ -308,6 +316,10 @@ pub struct ProseUiState {
     /// The syncs sent and not yet answered, oldest first. One sent after a
     /// structural command holds the input until it is answered.
     pub(crate) syncs: VecDeque<SyncHold>,
+    /// Whether the layout in force may show an old kind of a block.
+    pub(crate) kinds: KindsShown,
+    /// The kind the Logic thread told of a block, for the key that asked.
+    pub(crate) kind_told: Option<(BlockId, Option<crate::message::BlockType>)>,
     /// The input held meanwhile, replayed in order once it is answered.
     pub(crate) queued: VecDeque<crate::ui::input::ProseInput>,
 }
@@ -515,6 +527,7 @@ impl ProseUiState {
                 focus,
                 marks,
             } => self.take_marks(*anchor, *focus, marks),
+            ProseEvent::BlockKind { block_id, kind } => self.kind_told = Some((*block_id, *kind)),
             ProseEvent::StylesListed { styles, looks } => self.take_styles(styles, looks),
             ProseEvent::TocUpdated { block_id, toc } => {
                 match self.tocs.iter_mut().find(|(id, _)| id == block_id) {
