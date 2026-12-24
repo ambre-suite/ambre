@@ -59,6 +59,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-161` | `POST` | A commit by `Enter` MUST move the selection down. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell below | none | verified |
 | `TRAME-UI-171` | `POST` | A commit by `Tab` MUST move the selection right. | this spec section 4 | `ambre_trame::ui::view::view_tests::enter_moves_down_and_tab_moves_right`; `ambre_belt::trame_grid::tests::a_typed_value_commits_with_enter_and_with_tab` -- in the browser, the live region names the cell to the right | none | verified |
 | `TRAME-UI-183` | `FRAME` | A text or a key typed after a committing chord MUST NOT reach the buffer that chord commits. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_text_typed_before_the_commit_frame_reaches_the_next_cell`; `ambre_belt::trame_grid::tests::a_copied_range_pastes_with_its_formula_shifted` -- its setup types `21`, `Tab` and a formula in one burst | none | verified |
+| `TRAME-UI-253` | `FRAME` | A text typed right after a view command of the chrome MUST follow it, and the command MUST follow a waiting commit. | this spec section 4, a command of the chrome; `CHROME-255`; `TOILE-UI-395` | `ambre_trame::tests::chrome_ui::a_text_typed_right_after_insert_function_follows_the_sign` -- wasm tier, the function and the text with no frame between them; `ambre_trame::tests::chrome_ui::insert_function_lets_a_waiting_commit_land_first` -- wasm tier, the committed text lands, then the formula | none | verified |
 | `TRAME-UI-162` | `FRAME` | A commit MUST NOT write to any cell other than the one the session opened on. | this spec section 2; section 3 | `ambre_trame::logic::tests::group9::a_commit_lands_on_its_cell_after_a_peer_inserts_a_row_above`; `::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write` | none | verified |
 | `TRAME-UI-176` | `FAIL` | Given a sheet, row or column a peer deletes while a session is open on it, the session MUST close with no write and tell the user the cell is gone. | this spec section 2; `features/ambre-spec-trame-sheets.md` (`TRAME-075`) | `ambre_trame::logic::tests::group9::a_peer_delete_of_the_row_or_column_closes_the_session_with_no_write`; `::a_peer_delete_of_the_sheet_being_read_leaves_the_reader_on_another`; `::an_ended_session_writes_nothing`; `::a_commit_after_a_tab_switch_lands_on_the_session_sheet`; `ambre_trame::tests::chrome_ui::a_lost_edit_reaches_the_user` | none | verified |
 | `TRAME-UI-252` | `FAIL` | A session that opened on a text its cell no longer held MUST write nothing. A refused commit of a typed text MUST say so. | this spec section 3, the text an editor opens on | `ambre_trame::ui::view::view_tests::stale_seed::a_commit_from_an_editor_opened_on_an_old_text_writes_nothing` -- an undo, a row deletion, a sort, a sheet switch and a peer's insert, each with `F2`, a double-click and the bar; `::a_fill_from_an_old_text_writes_nothing`; `::a_refused_edit_says_so_when_it_loses_a_text`; `::an_editor_opened_on_an_old_text_takes_the_text_the_cell_holds`; `::a_waiting_commit_never_joins_a_text_the_user_did_not_see`; `::a_typed_text_replaces_a_cell_the_view_shows_late` | none | verified |
@@ -158,7 +159,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 61 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 62 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -387,6 +388,11 @@ session is open. The two undo chords are read before that split and reach the do
 The four committing chords take effect just after the paint flush, because the buffer is only final
 there (`TRAME-UI-051`). A text or an editing key typed before that flush waits behind the commit, and
 reaches the next cell (`TRAME-UI-183`).
+
+**A command of the chrome.** The palette and the creation bar hand a view command to the grid, such
+as the function that opens the editor on `=`. The grid runs it at its next frame or before its next
+input, whichever comes first, so what is typed at once follows it. A commit that waits for its
+flush lands before the command (`TRAME-UI-253`).
 
 **A list cell.** A cell a list rule covers draws an arrow at its right edge while it is active
 (`TRAME-UI-246`). A press of the arrow, or `Alt+Down`, opens the values under the cell
