@@ -32,21 +32,10 @@ struct Received {
     /// No chunk below this generation opens: its opener was dropped with its window, or a
     /// newer epoch retired its key.
     floor: Seq<KeyGeneration>,
-    /// The retirement a fresh key set: the epochs below `epoch` close at `at`, whether a chunk
-    /// of the fresh epoch arrives or not (`CALL-135`).
-    deadline: Option<Retirement>,
-    /// The retirement a removal set: the epochs below `epoch` close at `at`, whether a fresh
-    /// key of the sender arrives or not (`CALL-157`).
-    removal: Option<Retirement>,
-}
-
-/// The epochs of one sender that close at one time on the receiver's monotonic clock.
-#[derive(Clone, Copy)]
-struct Retirement {
-    /// Every epoch below this generation closes.
-    epoch: Seq<KeyGeneration>,
-    /// The time the epochs close: the arrival of the first fresh key, plus [`SWITCH_DELAY`].
-    at: Instant<PageLoad>,
+    /// The closures ahead: every epoch below the key closes at the time. A fresh key sets one
+    /// (`CALL-135`), and a removal sets one (`CALL-157`). Both the epochs and the times rise
+    /// along the map, so an epoch closes at the earliest time that covers it.
+    deadlines: BTreeMap<Seq<KeyGeneration>, Instant<PageLoad>>,
 }
 
 impl ReceiveKeys {
@@ -57,10 +46,11 @@ impl ReceiveKeys {
     /// sender, one key drops (audit `W732`). The newest key of the oldest epoch stays: the
     /// sender may still seal under it (`CALL-186`).
     ///
-    /// A key of an epoch above another held key of `sender` sets a deadline. Once
-    /// [`SWITCH_DELAY`] passed after `now`, every older epoch of `sender` closes, whether a
-    /// chunk of the fresh epoch opened or not (`CALL-135`). A second fresh key inside the delay
-    /// keeps the time of the first, as the sender does (`CALL-027`).
+    /// A key of a fresh epoch sets the deadline of every older epoch of `sender`. They close
+    /// once [`SWITCH_DELAY`] passed after `now`, whether a chunk of the fresh epoch opened or
+    /// not (`CALL-135`). A key that arrives after the fresh one closes with them. Each
+    /// fresh key sets its own deadline and moves no other. The sender may already seal under
+    /// an epoch between the two (`CALL-188`).
     pub fn insert(
         &mut self,
         sender: Seq<SenderIndex>,
@@ -94,13 +84,13 @@ impl ReceiveKeys {
                 .next_back()
                 .is_some_and(|(&held, _)| held.epoch_start() == derived.epoch_start())
         });
-        received.schedule(now);
+        received.close_below(epoch, now.after(SWITCH_DELAY.to_fractional()));
     }
 
     /// Closes every epoch of `sender` up to the epoch of `generation` once `within` passed
     /// after `now` (`CALL-157`). The sender drew those keys before it departed a removed
     /// session, so the closure holds whether its fresh key arrives or not. A second close
-    /// inside the delay keeps the earlier time, and moves to the newer epoch.
+    /// moves no earlier one: each epoch keeps its own time (`CALL-188`).
     pub fn close(
         &mut self,
         sender: Seq<SenderIndex>,
@@ -113,16 +103,8 @@ impl ReceiveKeys {
         let at = now.after(within.to_fractional());
         // Past the last epoch, no epoch above it exists: the closure drops every key.
         let epoch = generation.next_epoch();
-        let closure = match (received.removal, epoch) {
-            (Some(held), Some(epoch)) => Some(Retirement {
-                epoch: held.epoch.max(epoch),
-                at: if held.at < at { held.at } else { at },
-            }),
-            (None, Some(epoch)) => Some(Retirement { epoch, at }),
-            (_, None) => None,
-        };
-        match closure {
-            Some(closure) => received.removal = Some(closure),
+        match epoch {
+            Some(epoch) => received.close_below(epoch, at),
             // A key identifier carries no epoch past the last one, so nothing the sender
             // seals later opens either. The receiver forgets it now, ahead of the delay.
             None => self.forget(sender),
@@ -148,6 +130,15 @@ impl ReceiveKeys {
         self.senders
             .get(&sender)
             .map_or_else(Vec::new, |r| r.chain.keys().map(|g| g.get()).collect())
+    }
+
+    /// The closures ahead of `sender`, which a test reads.
+    #[cfg(test)]
+    pub(super) fn closures(&self, sender: Seq<SenderIndex>) -> Vec<(u64, f64)> {
+        self.senders.get(&sender).map_or_else(Vec::new, |r| {
+            let closures = r.deadlines.iter();
+            closures.map(|(e, at)| (e.get(), at.get())).collect()
+        })
     }
 
     /// Whether the receiver holds no key of any sender.
@@ -246,13 +237,10 @@ impl ReceiveKeys {
         };
         let clear = opener.open(header, chunk, layout)?;
         received.openers.insert(slot, opener);
-        let epoch = kid.generation.epoch_start();
-        if epoch > received.floor {
-            // A chunk opened under a fresh key: the sender sealed its last chunk under the
-            // older ones. A removed participant still holds those, and a malicious SFU could
-            // forward a chunk of hers under them (`CALL-125`).
-            received.retire_below(epoch);
-        }
+        // A chunk opened under a fresh key: the sender sealed its last chunk under the older
+        // ones. A removed participant still holds those, and a malicious SFU could forward a
+        // chunk of hers under them (`CALL-125`).
+        received.retire_below(kid.generation.epoch_start());
         if ambre_core::Count::<Openers>::of(received.openers.len()) > OPENERS_PER_SENDER
             && let Some(((oldest, _), _)) = received.openers.pop_first()
         {
@@ -297,39 +285,49 @@ impl Received {
         self.chain.retain(|&generation, _| generation >= epoch);
         self.openers
             .retain(|&(generation, _), _| generation >= epoch);
-        if self.deadline.is_some_and(|d| d.epoch <= epoch) {
-            self.deadline = None;
-        }
-        if self.removal.is_some_and(|d| d.epoch <= epoch) {
-            self.removal = None;
-        }
+        self.deadlines.retain(|&above, _| above > epoch);
     }
 
     /// Closes the epochs a deadline names once `now` reached it (`CALL-135`, `CALL-157`).
     fn retire_due(&mut self, now: Instant<PageLoad>) {
-        for due in [self.deadline, self.removal].into_iter().flatten() {
-            if now >= due.at {
-                self.retire_below(due.epoch);
-            }
+        let due = self
+            .deadlines
+            .iter()
+            .take_while(|&(_, &at)| at <= now)
+            .last()
+            .map(|(&epoch, _)| epoch);
+        if let Some(epoch) = due {
+            self.retire_below(epoch);
         }
     }
 
-    /// Sets the deadline of the older epochs once a held key opens an epoch above another held
-    /// key. A deadline already set keeps its time and moves to the newest epoch.
-    fn schedule(&mut self, now: Instant<PageLoad>) {
-        let (Some((&oldest, _)), Some((&newest, _))) =
-            (self.keys.first_key_value(), self.keys.last_key_value())
-        else {
-            return;
-        };
-        let epoch = newest.epoch_start();
-        if oldest >= epoch {
+    /// Closes every epoch below `epoch` at `at`, beside the closures already set.
+    ///
+    /// A closure that another one covers goes: one of a newer epoch at an earlier time. Two
+    /// closures with no held key between them become one, at the earlier time. So a sender has
+    /// at most one closure more than its held keys. A merge only closes an epoch sooner.
+    fn close_below(&mut self, epoch: Seq<KeyGeneration>, at: Instant<PageLoad>) {
+        let covered = self.deadlines.range(epoch..).any(|(_, &held)| held <= at);
+        if epoch <= self.floor || covered {
             return;
         }
-        let at = self
-            .deadline
-            .map_or_else(|| now.after(SWITCH_DELAY.to_fractional()), |d| d.at);
-        self.deadline = Some(Retirement { epoch, at });
+        self.deadlines
+            .retain(|&below, &mut held| below > epoch || held < at);
+        self.deadlines.insert(epoch, at);
+        let mut kept = BTreeMap::new();
+        for (epoch, at) in std::mem::take(&mut self.deadlines) {
+            let empty = kept
+                .last_key_value()
+                .filter(|&(&below, _)| self.keys.range(below..epoch).next().is_none())
+                .map(|(&below, &earlier)| (below, earlier));
+            if let Some((below, earlier)) = empty {
+                kept.remove(&below);
+                kept.insert(epoch, earlier);
+            } else {
+                kept.insert(epoch, at);
+            }
+        }
+        self.deadlines = kept;
     }
 
     /// The key at `generation`: held, or ratcheted up from the closest held key below it

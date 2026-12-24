@@ -76,9 +76,8 @@ exclude_re = [
     # Equivalent: at a counter equal to the highest the shift is 0, so the
     # mutant leaves the map and the highest as they were.
     "replace > with >= in ReplayWindow::mark",
-    # Equivalent: at an equal time both arms keep the same instant, so a
-    # second close keeps the earlier time either way.
-    "replace < with <= in ReceiveKeys::close",
+    # Equivalent: the insert that follows replaces the closure at that epoch.
+    "replace > with >= in Received::close_below",
     # Equivalent: `V1` is the one variant, and it spells the byte 1.
     'replace (WrapVersion|SeedVersion)::byte -> u8 with 1',
     # Equivalent: `Writers::of_in` keeps the heads of the walk only when a

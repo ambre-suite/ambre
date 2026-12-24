@@ -22,7 +22,7 @@ use ambre_crypto::call::{ChunkSealer, ReceiveKeys, SenderKey};
 use ambre_protocol::MembershipAct;
 use ambre_protocol::signaling::{CallClientMsg, CallServerMsg, Seated, SfuMsg};
 
-use super::{CallClient, CallEnd, CallTarget, HELD_WRAPS, Steps};
+use super::{CallClient, CallEnd, CallTarget, HELD_PER_SENDER, HELD_WRAPS, Steps};
 use crate::membership_log::tests::{DOC, Person, append_account as append};
 
 /// The identity of `person` that its client signs a join with (`CALL-169`).
@@ -288,6 +288,11 @@ impl World {
 
     /// Hands `count` wraps to `session` from senders it never admits. Each one waits.
     fn hold_strangers(&mut self, session: usize, count: u64) {
+        self.hold_from(session, (0..count).map(|stranger| 10_000 + stranger));
+    }
+
+    /// Hands one wrap that never opens to `session` from each sender index of `from`.
+    fn hold_from(&mut self, session: usize, from: impl Iterator<Item = u64>) {
         let to = self
             .sessions
             .get(session)
@@ -303,9 +308,9 @@ impl World {
             ambre_crypto::call::WrappedSenderKey::from_bytes(&stranger_wrap).is_ok(),
             "a stranger's wrap has the length of a wrap"
         );
-        for stranger in 0..count {
+        for sender in from {
             let wrap = CallServerMsg::Wrap {
-                from: Seq::new(10_000 + stranger),
+                from: Seq::new(sender),
                 to,
                 wrap: stranger_wrap.clone(),
             };
@@ -716,6 +721,28 @@ fn the_client_holds_a_bounded_number_of_wraps_ahead_of_their_joins() {
             world.worker(alice).opens(&from_bob),
             opens,
             "{strangers} wraps held before the one of bob"
+        );
+    }
+}
+
+/// `CALL-181`: one sender fills at most `HELD_PER_SENDER` places ahead of its join. Its next
+/// frame drops, so the key it carried never opens.
+#[test]
+fn one_sender_holds_a_bounded_number_of_frames_ahead_of_its_join() {
+    let bound = usize::try_from(HELD_PER_SENDER.get()).expect("a small bound");
+    for (waiting, opens) in [(bound - 1, true), (bound, false)] {
+        let mut world = World::new(2);
+        let alice = world.join(0);
+        let index = world.next_index;
+        world.hold_from(alice, std::iter::repeat_n(index, waiting));
+        world.defer_joins = true;
+        let bob = world.join(1);
+        world.release();
+        let from_bob = world.worker(bob).seal();
+        assert_eq!(
+            world.worker(alice).opens(&from_bob),
+            opens,
+            "{waiting} frames of bob held before his key"
         );
     }
 }

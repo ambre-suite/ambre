@@ -17,8 +17,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use ambre_core::Role;
 use ambre_core::id::{Call, Channel, Id};
 use ambre_core::{
-    Authored, ClearChunk, FixedBytes, Instant, KeyGeneration, KeyIdentifier, PageLoad, Payload,
-    SealedChunk, SenderIndex, SenderKeyWraps, Seq, Track, UnixMs, XWingPublicKey,
+    Authored, ClearChunk, FixedBytes, Instant, KeyGeneration, KeyIdentifier, Ms, PageLoad, Payload,
+    SealedChunk, SenderIndex, SenderKeyWraps, Seq, TimeSpan, Track, UnixMs, XWingPublicKey,
 };
 use ambre_crypto::call::{ChunkHeader, ChunkSealer, ReceiveKeys, SenderKey, SignedJoin};
 use ambre_protocol::MembershipAct;
@@ -44,6 +44,26 @@ struct Session {
     held: Vec<SenderKey>,
     /// The generation of the last `Seal` handed to the session.
     top: Option<Seq<KeyGeneration>>,
+    /// Every key another participant wrapped to it, with its sender and its generation.
+    wrapped: Vec<(Seq<SenderIndex>, Seq<KeyGeneration>, SenderKey)>,
+}
+
+/// One fresh key a sender drew: its epoch, its place among the events of the world, and its
+/// time.
+#[derive(Clone, Copy, Debug)]
+struct Draw {
+    epoch: Seq<KeyGeneration>,
+    order: u64,
+    at: u64,
+}
+
+/// What the model reads of one session, by its sender index, to say when a key closes.
+#[derive(Debug)]
+struct Timeline {
+    joined: u64,
+    draws: Vec<Draw>,
+    /// The place and the time of each removal that took a session of this call from it.
+    removals: Vec<(u64, u64)>,
 }
 
 /// Whether any key of `held`, or a ratchet of one, opens `chunk` under its own identifier.
@@ -75,7 +95,8 @@ fn curious_open(held: &[SenderKey], chunk: &Payload<SealedChunk>) -> bool {
 }
 
 impl Session {
-    fn hand(&mut self, handoff: KeyHandoff) {
+    /// Takes `handoff` at `now` on the clock of the receiver.
+    fn hand(&mut self, handoff: KeyHandoff, now: Instant<PageLoad>) {
         match handoff {
             KeyHandoff::Seal {
                 generation, key, ..
@@ -102,18 +123,15 @@ impl Session {
                 key,
             } => {
                 self.held.push(key.clone());
-                self.receive
-                    .insert(sender, generation, key, Instant::<PageLoad>::default());
+                self.wrapped.push((sender, generation, key.clone()));
+                self.receive.insert(sender, generation, key, now);
             }
             KeyHandoff::Forget { sender } => self.receive.forget(sender),
-            // The receiver clock of this model stays at zero, as for each `Open`.
             KeyHandoff::Close {
                 sender,
                 generation,
                 within,
-            } => self
-                .receive
-                .close(sender, generation, within, Instant::<PageLoad>::default()),
+            } => self.receive.close(sender, generation, within, now),
             // A curious member keeps every key it held past the end of the call.
             KeyHandoff::End => {}
         }
@@ -158,6 +176,10 @@ struct World {
     switches: BTreeMap<usize, Vec<u64>>,
     /// When each actor in the call joined, and which actors were in the call with it.
     met: BTreeMap<usize, BTreeSet<usize>>,
+    /// The fresh keys and the removals each session saw, by its sender index.
+    timelines: BTreeMap<Seq<SenderIndex>, Timeline>,
+    /// The count of the draws and the removals so far: their order inside one millisecond.
+    order: u64,
     /// The chunks sealed so far, with their sender and their time, newest last.
     archive: Vec<(usize, u64, Payload<SealedChunk>)>,
     /// The frames the test relay carries, in the order they left: sender index, recipient
@@ -272,6 +294,8 @@ impl World {
             first_leave: BTreeMap::new(),
             switches: BTreeMap::new(),
             met: BTreeMap::new(),
+            timelines: BTreeMap::new(),
+            order: 0,
             archive: Vec::new(),
             relay: VecDeque::new(),
         }
@@ -279,6 +303,12 @@ impl World {
 
     fn instant(&self) -> Instant<UnixMs> {
         Instant::new(self.now)
+    }
+
+    /// The monotonic clock of every receiver. It moves with the world, since a receiver
+    /// retires an older epoch on it (`CALL-135`).
+    fn receiver_clock(&self) -> Instant<PageLoad> {
+        Instant::<PageLoad>::default().after(TimeSpan::<Ms>::new(self.now).to_fractional())
     }
 
     fn in_call(&self) -> Vec<usize> {
@@ -298,9 +328,10 @@ impl World {
         let Some(from_index) = self.index_of(from) else {
             return;
         };
+        let now = self.receiver_clock();
         if let Some((session, _)) = self.sessions.get_mut(&from) {
             for handoff in moves.handoffs {
-                session.hand(handoff);
+                session.hand(handoff, now);
             }
         }
         for wrap in moves.wraps {
@@ -367,8 +398,9 @@ impl World {
             receive: ReceiveKeys::default(),
             held: Vec::new(),
             top: None,
+            wrapped: Vec::new(),
         };
-        session.hand(handoff);
+        session.hand(handoff, self.receiver_clock());
         let present = self.in_call();
         let member = actor < MEMBERS && !self.removed.contains(&actor);
         // The joiner admits each participant it finds in the roster.
@@ -384,6 +416,18 @@ impl World {
             let moves = session.keys.admit(&other_join, &self.log, Arrival::Present);
             own_moves.push(moves.unwrap_or_else(|e| panic!("a member refused: {e:?}")));
         }
+        self.order += 1;
+        let first = Draw {
+            epoch: Seq::ZERO,
+            order: self.order,
+            at: self.now,
+        };
+        let timeline = Timeline {
+            joined: self.now,
+            draws: vec![first],
+            removals: Vec::new(),
+        };
+        self.timelines.insert(session.keys.own(), timeline);
         let standing = if member {
             Standing::In
         } else {
@@ -431,6 +475,7 @@ impl World {
         self.switches.remove(&actor);
         for other in self.in_call() {
             self.first_leave.entry(other).or_insert(self.now);
+            self.drew(other);
             let now = self.instant();
             let moves = self
                 .sessions
@@ -438,6 +483,115 @@ impl World {
                 .map(|(s, _)| s.keys.depart(index, now));
             if let Some(moves) = moves {
                 self.deliver(other, moves.unwrap_or_else(|e| panic!("{e:?}")));
+            }
+        }
+    }
+
+    /// Notes that `actor` draws a fresh key now: each departure it learns of makes it.
+    fn drew(&mut self, actor: usize) {
+        self.order += 1;
+        let (order, at) = (self.order, self.now);
+        let timeline = self
+            .index_of(actor)
+            .and_then(|index| self.timelines.get_mut(&index));
+        if let Some(timeline) = timeline
+            && let Some(epoch) = timeline.draws.last().and_then(|d| d.epoch.next_epoch())
+        {
+            timeline.draws.push(Draw { epoch, order, at });
+        }
+    }
+
+    /// The time the two rules close the key `sender` drew for `epoch`, at the session
+    /// `reader`: one switch delay after the first of two events. A newer key of the sender
+    /// reached the reader (`CALL-135`), or a removal the reader heeded followed the draw
+    /// (`CALL-157`). It reads the draws and the removals alone, no key and no deadline.
+    fn closes_at(
+        &self,
+        reader: Seq<SenderIndex>,
+        sender: Seq<SenderIndex>,
+        epoch: Seq<KeyGeneration>,
+    ) -> Option<u64> {
+        let (reader, sender) = (self.timelines.get(&reader)?, self.timelines.get(&sender)?);
+        let met = reader.joined.max(sender.joined);
+        let newer = sender.draws.iter().filter(|draw| draw.epoch > epoch);
+        let superseded = newer.map(|draw| draw.at.max(met));
+        let drawn = sender.draws.iter().find(|draw| draw.epoch == epoch)?.order;
+        let removals = reader.removals.iter();
+        let removed = removals.filter_map(|&(order, at)| (order > drawn).then_some(at));
+        let first = superseded.chain(removed).min()?;
+        Some(first + SWITCH_DELAY.get())
+    }
+
+    /// Whether `reader` may have dropped the key `sender` seals under (`CALL-187`, not built).
+    /// The reader met the sender before its last switch. Then three fresh keys followed that
+    /// switch while an older epoch was still open. The reader holds four keys, and keeps the
+    /// oldest one.
+    fn crowded(&self, reader: usize, sender: usize) -> bool {
+        let sealing = self.sessions.get(&sender).and_then(|(s, _)| s.top);
+        let switched = self.switches.get(&sender).and_then(|times| times.last());
+        let (Some(reader), Some(sender), Some(sealing), Some(&switched)) = (
+            self.index_of(reader),
+            self.index_of(sender),
+            sealing.map(Seq::epoch_start),
+            switched,
+        ) else {
+            return false;
+        };
+        let (Some(met), Some(timeline)) = (
+            self.timelines.get(&reader).map(|t| t.joined),
+            self.timelines.get(&sender),
+        ) else {
+            return false;
+        };
+        let third = timeline.draws.iter().filter(|d| d.epoch > sealing).nth(2);
+        third.is_some_and(|third| {
+            let older = timeline.draws.iter().filter(|d| d.epoch < sealing);
+            met < switched
+                && older
+                    .filter_map(|d| self.closes_at(reader, sender, d.epoch))
+                    .any(|closes| closes > third.at)
+        })
+    }
+
+    /// Forges a chunk under each key a participant holds past its time, and under the
+    /// ratchet of that key. A removed member holds both. No participant opens one.
+    fn probe_closed(&mut self) {
+        if self.check == Check::KeystreamAlone {
+            return;
+        }
+        let clock = self.receiver_clock();
+        for reader in self.in_call() {
+            let Some((session, _)) = self.sessions.get(&reader) else {
+                continue;
+            };
+            let own = session.keys.own();
+            let past = session.wrapped.iter().filter(|(sender, generation, _)| {
+                self.closes_at(own, *sender, generation.epoch_start())
+                    .is_some_and(|at| at <= self.now)
+            });
+            let past: Vec<_> = past.cloned().collect();
+            for (sender, generation, key) in past {
+                let up = (generation.next(), key.ratcheted());
+                for (generation, key) in [(generation, key), up] {
+                    let kid = KeyIdentifier {
+                        track: Track::Audio,
+                        sender,
+                        generation,
+                    };
+                    let forged = ChunkSealer::new(&key, kid)
+                        .and_then(|mut eve| eve.seal(&Payload::<ClearChunk>::new(vec![1; 40])))
+                        .unwrap_or_else(|e| panic!("{e}"));
+                    let opened = self
+                        .sessions
+                        .get_mut(&reader)
+                        .map(|(s, _)| s.receive.open_audio(forged, clock).is_ok());
+                    assert_eq!(
+                        opened,
+                        Some(false),
+                        "actor {reader} opens {generation:?} of {sender:?} past its time, at {}",
+                        self.now
+                    );
+                }
             }
         }
     }
@@ -472,9 +626,18 @@ impl World {
         }
         self.first_leave.remove(&actor);
         self.switches.remove(&actor);
+        self.order += 1;
+        let present = self.in_call();
+        let heeding: Vec<_> = present.iter().filter_map(|&a| self.index_of(a)).collect();
+        for index in heeding {
+            if let Some(timeline) = self.timelines.get_mut(&index) {
+                timeline.removals.push((self.order, self.now));
+            }
+        }
         // Each participant reads the removal from the log alone (`CALL-028`).
         for other in self.in_call() {
             self.first_leave.entry(other).or_insert(self.now);
+            self.drew(other);
             let now = self.instant();
             let moves = self
                 .sessions
@@ -489,6 +652,7 @@ impl World {
     fn advance(&mut self, by: u64) {
         self.now += by;
         let now = self.instant();
+        let clock = self.receiver_clock();
         for actor in self.in_call() {
             let handoff = self
                 .sessions
@@ -504,7 +668,7 @@ impl World {
                 self.switches.entry(actor).or_default().push(self.now);
             }
             if let (Some(handoff), Some((session, _))) = (handoff, self.sessions.get_mut(&actor)) {
-                session.hand(handoff);
+                session.hand(handoff, clock);
             }
         }
     }
@@ -552,21 +716,24 @@ impl World {
             return;
         }
         let readers: Vec<usize> = self.sessions.keys().copied().collect();
+        let clock = self.receiver_clock();
         for reader in readers {
             let expected = self.may_open(reader, actor, self.now);
+            let crowded = self.crowded(reader, actor);
+            let present = matches!(self.sessions.get(&reader), Some((_, Standing::In)));
             // A participant in the call opens through its receive keys alone. Any other
             // reader tries every key it ever held.
             let opened = match self.sessions.get_mut(&reader) {
                 Some((session, Standing::In)) => session
                     .receive
-                    .open_audio(
-                        Payload::new(chunk.as_bytes().to_vec()),
-                        Instant::<PageLoad>::default(),
-                    )
+                    .open_audio(Payload::new(chunk.as_bytes().to_vec()), clock)
                     .is_ok(),
                 Some((session, _)) => curious_open(&session.held, &chunk),
                 None => false,
             };
+            if present && crowded {
+                continue;
+            }
             assert_eq!(
                 opened, expected,
                 "actor {reader} opening a chunk of actor {actor} at {}",
@@ -632,6 +799,7 @@ impl World {
             Op::Speak(actor) => self.speak(actor),
             Op::Replay(pick) => self.replay(pick),
         }
+        self.probe_closed();
     }
 }
 
@@ -641,11 +809,69 @@ proptest! {
     /// Over any sequence of joins, leaves, removals and delays, each actor opens exactly
     /// what the model allows. A participant opens every chunk of the others. A joiner opens
     /// nothing sealed before its join. A member who left or was removed opens nothing after
-    /// the switch of each sender. An outsider opens nothing.
+    /// the switch of each sender. An outsider opens nothing. No participant opens a chunk under
+    /// a key past the time the two rules give it (`CALL-135`, `CALL-157`).
     #[test]
     fn each_member_opens_exactly_what_it_should(ops in prop::collection::vec(op(), 1..60)) {
         let mut world = World::new();
         for op in ops {
+            world.apply(op);
+        }
+    }
+}
+
+/// `CALL-188`: a sender that switched stays heard after another departure. In the first call
+/// Alice joins while a key waits, and a member is removed after the switch. In the second,
+/// two removals fall on each side of the switch. The third is a burst long after a switch: the
+/// older epoch is retired by then, and takes no slot of the four.
+#[test]
+fn a_departure_after_a_switch_keeps_the_sender_heard() {
+    use Op::{Advance, Join, Leave, Remove, Speak};
+    let calls: [&[Op]; 3] = [
+        &[
+            Join(4),
+            Join(2),
+            Leave(2),
+            Advance(1_040),
+            Join(1),
+            Join(0),
+            Advance(3_960),
+            Remove(0),
+            Advance(1_040),
+            Speak(4),
+        ],
+        &[
+            Join(1),
+            Join(4),
+            Leave(1),
+            Join(0),
+            Join(1),
+            Join(3),
+            Advance(2_429),
+            Remove(1),
+            Advance(2_571),
+            Remove(0),
+            Advance(2_429),
+            Speak(4),
+        ],
+        &[
+            Join(0),
+            Join(2),
+            Join(3),
+            Leave(0),
+            Advance(5_000),
+            Join(1),
+            Join(0),
+            Remove(0),
+            Leave(1),
+            Join(1),
+            Leave(1),
+            Speak(2),
+        ],
+    ];
+    for ops in calls {
+        let mut world = World::new();
+        for &op in ops {
             world.apply(op);
         }
     }
