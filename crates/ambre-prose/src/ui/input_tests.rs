@@ -5041,6 +5041,10 @@ fn f7_selects_the_next_misspelled_word_and_opens_its_menu() {
 #[path = "refresh_tests.rs"]
 mod refresh;
 
+/// The keys of a selected picture.
+#[path = "picture_keys_tests.rs"]
+mod picture_keys;
+
 // -- The alignment of a picture -----------------------------------------------
 
 use crate::message::ImageAlign;

@@ -131,6 +131,8 @@ pub struct ProseState {
     /// The canonical per-user identifier, seeded from `SessionReady` by the
     /// dispatcher. A stable `Id<User>`, never the per-session peer id.
     pub(super) my_user_id: Option<Id<User>>,
+    /// The document this state holds, which a copied picture names.
+    pub(super) document: Option<Id<ambre_core::id::Document>>,
     /// The signer of each PeerID whose delta the Logic thread accepted
     /// (`AUTHOR-040`). A reply
     /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
@@ -365,6 +367,7 @@ impl ProseState {
             last_exported_vv: VersionVector::default(),
             peer: ambre_core::PeerId::new(peer),
             my_user_id: None,
+            document: None,
             signers: ambre_crdt::authored::Signers::default(),
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,
@@ -466,6 +469,11 @@ impl ProseState {
     /// Seed the canonical `Id<User>`, from `LogicEvent::SessionReady`.
     pub fn set_user_id(&mut self, user_id: Id<User>) {
         self.my_user_id = Some(user_id);
+    }
+
+    /// Name the document this state holds.
+    pub fn set_document_id(&mut self, document: Id<ambre_core::id::Document>) {
+        self.document = Some(document);
     }
 
     /// The canonical `Id<User>` for this session, when a user has signed in.

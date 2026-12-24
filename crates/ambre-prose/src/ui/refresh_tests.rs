@@ -1259,7 +1259,8 @@ fn kind_of(command: &ProseCommand) -> Kind {
         // The create path runs it before any page opens the document.
         | C::SeedNewDocument
         // A copy reads the document. The gate leaves it out of its reads.
-        | C::CopyRange { .. } => return Kind::Idle,
+        | C::CopyRange { .. }
+        | C::CopyPicture(..) => return Kind::Idle,
         C::Noop
         | C::Sync { .. }
         | C::RetryImageLoad { .. }

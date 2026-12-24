@@ -58,6 +58,17 @@ pub(super) fn marked(block: &ClipBlock) -> Vec<MarkedRun> {
         .collect()
 }
 
+/// A paragraph of plain text.
+pub(super) fn clip_text(text: &str) -> ClipBlock {
+    ClipBlock {
+        kind: ClipKind::Paragraph,
+        runs: vec![ClipRun {
+            text: text.to_owned(),
+            marks: Vec::new(),
+        }],
+    }
+}
+
 pub(super) fn len_of(block: &ClipBlock) -> Len<DocChar> {
     block.runs.iter().fold(Len::<DocChar>::ZERO, |sum, run| {
         sum + ambre_core::char_len(&run.text).as_axis::<DocChar>()

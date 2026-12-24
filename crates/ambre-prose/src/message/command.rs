@@ -428,6 +428,8 @@ pub enum ProseCommand {
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     },
+    /// Build the payload of one picture, under the same rules.
+    CopyPicture(ambre_bus::CopyTicket, BlockId),
     /// Insert what the clipboard held at one place, in one commit. The
     /// Logic thread takes the richest half it can read (`PROSE-UI-042`).
     /// This application's own bytes come first, marks and block structure

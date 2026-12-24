@@ -262,7 +262,7 @@ impl LogicState {
                 // never dropped. A later `OpenDocument` finds the slot occupied
                 // and reuses it.
                 if !self.docs.contains_key(&document_id)
-                    && let Some(state) = self.fresh_state(doc_type)
+                    && let Some(state) = self.fresh_state(document_id, doc_type)
                 {
                     self.docs.insert(document_id, LiveDoc::new(state));
                 }
@@ -379,7 +379,7 @@ impl LogicState {
                 // before any snapshot/delta arrives (same rationale as the smoke
                 // doc). A later RemoteSnapshot reuses the existing state.
                 if !self.docs.contains_key(&document_id)
-                    && let Some(state) = self.fresh_state(doc_type)
+                    && let Some(state) = self.fresh_state(document_id, doc_type)
                 {
                     self.docs.insert(document_id, LiveDoc::new(state));
                 }

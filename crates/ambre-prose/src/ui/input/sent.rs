@@ -177,6 +177,7 @@ impl Sent {
             | ProseCommand::ReadStyle { .. }
             | ProseCommand::StopReadingStyle
             | ProseCommand::CopyRange { .. }
+            | ProseCommand::CopyPicture(..)
             | ProseCommand::FindStart { .. }
             | ProseCommand::FindNext
             | ProseCommand::FindPrev

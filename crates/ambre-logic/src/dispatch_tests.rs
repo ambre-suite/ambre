@@ -1786,12 +1786,17 @@ fn viewer_edit_is_dropped_and_emits_no_update() {
     );
 }
 
-/// A viewer sets no alignment of a picture. The command is dropped
-/// before the engine, and an editor's goes out.
+/// A viewer sets no alignment of a picture and removes none. Each command is
+/// dropped before the engine, and an editor's goes out.
 #[test]
-fn a_viewer_aligns_no_picture() {
+fn a_viewer_neither_aligns_nor_removes_a_picture() {
     use ambre_prose::message::{ImageAlign, ProseCommand};
-    for (role, writes) in [(Role::Viewer, false), (Role::Editor, true)] {
+    for (role, writes, removes) in [
+        (Role::Viewer, false, false),
+        (Role::Editor, true, false),
+        (Role::Viewer, false, true),
+        (Role::Editor, true, true),
+    ] {
         let (mut state, _ui, sync) = harness();
         let mut prose =
             ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
@@ -1810,18 +1815,80 @@ fn a_viewer_aligns_no_picture() {
         doc.role = role;
         state.docs.insert(document_id, doc);
         state.grant_identity(document_id);
-        state.handle_logic_command(LogicCommand::App {
-            document_id,
-            command: AppCommand::Prose(ProseCommand::SetImageAlign {
+        let command = if removes {
+            ProseCommand::DeleteBlock { block_id }
+        } else {
+            ProseCommand::SetImageAlign {
                 block_id,
                 align: ImageAlign::Right,
-            }),
+            }
+        };
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(command),
         });
         state.answer_pass();
         let sent = sync
             .try_iter()
             .any(|command| matches!(command, SyncCommand::SendUpdate { .. }));
-        assert_eq!(sent, writes, "{role:?}");
+        assert_eq!(sent, writes, "{role:?}, removes {removes}");
+    }
+}
+
+/// A viewer copies the text and a picture: the clipboard answers each, and
+/// nothing leaves for the server.
+#[test]
+fn a_viewer_copies_text_and_a_picture() {
+    use ambre_prose::message::{DocChar, ProseCommand, ProseEvent};
+    let (mut state, ui, sync) = harness();
+    let mut prose =
+        ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
+    let text = prose.root_blocks()[0];
+    prose.handle_command(ProseCommand::InsertImage {
+        parent_id: None,
+        after_id: Some(text),
+        content_hash: ambre_core::Validated::<ambre_core::ContentHash>::parse("c".repeat(64))
+            .expect("a hash"),
+        alt: ambre_core::Validated::default(),
+        size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+    });
+    let picture = prose.root_blocks()[1];
+    let document_id = Id::<Document>::mint();
+    let mut doc = LiveDoc::new(DocState::Prose(Box::new(prose)));
+    doc.role = Role::Viewer;
+    state.docs.insert(document_id, doc);
+    state.grant_identity(document_id);
+    let ticket = ambre_bus::CopyTicket::FIRST;
+    let end = (text, ambre_core::index::Pos::<DocChar>::ZERO);
+    for command in [
+        ProseCommand::CopyRange {
+            ticket,
+            anchor: end,
+            focus: end,
+        },
+        ProseCommand::CopyPicture(ticket, picture),
+    ] {
+        let name = format!("{command:?}");
+        state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(command),
+        });
+        state.answer_pass();
+        assert!(
+            ui.try_iter().any(|event| matches!(
+                event,
+                UiEvent::Viewport {
+                    event: AppEvent::Prose(ProseEvent::Clipboard { .. }),
+                    ..
+                }
+            )),
+            "{name}"
+        );
+        assert!(
+            !sync
+                .try_iter()
+                .any(|command| matches!(command, SyncCommand::SendUpdate { .. }))
+        );
     }
 }
 

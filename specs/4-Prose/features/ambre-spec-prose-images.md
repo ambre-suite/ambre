@@ -73,7 +73,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-217` | `POST` | Aligning MUST store the alignment the command named. | this spec section 3 | `ambre_prose::logic::pictures::tests::aligning_stores_the_alignment_and_nothing_else` | none | verified |
 | `PROSE-FEAT-218` | `FRAME` | Aligning MUST NOT change the picture's display size, its address, or the text around it. | this spec section 3 | `ambre_prose::logic::pictures::tests::aligning_stores_the_alignment_and_nothing_else` | none | verified |
 | `PROSE-UI-494` | `POST` | With a picture selected, an alignment control MUST align that picture and no paragraph. | this spec section 4; `CHROME-455` | `ambre_prose::ui::input_tests::an_alignment_command_acts_on_the_selected_picture` -- each command, one undo for one gesture, and nothing sent for Justify or for the place it stands at; `ambre_prose::ui::input_tests::a_panel_pick_aligns_the_picture_it_was_made_on`; `ambre_prose::tests::chrome_panel::the_alignment_control_reads_and_writes_the_selected_picture` -- wasm tier | none | verified |
-| `PROSE-FEAT-449` | `FAIL` | An alignment a viewer asks for MUST be dropped before it reaches the document. | this spec section 3; `ambre-spec-message-bus.md section 2`, the role gate | `ambre_logic::dispatch::tests::a_viewer_aligns_no_picture` -- a viewer's sends no update, and an editor's sends one | none | verified |
+| `PROSE-FEAT-449` | `FAIL` | An alignment a viewer asks for MUST be dropped before it reaches the document. | this spec section 3; `ambre-spec-message-bus.md section 2`, the role gate | `ambre_logic::dispatch::tests::a_viewer_neither_aligns_nor_removes_a_picture` -- a viewer's sends no update, and an editor's sends one | none | verified |
 
 ### 1.5 Put text on a picture
 
@@ -164,6 +164,20 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-244` | `FRAME` | A drag of a handle MUST NOT send anything before its release, nor move the caret. | this spec section 4 | `ambre_prose::ui::input_tests::a_corner_drag_sends_one_locked_resize_on_release_and_one_undo_takes_it_back` -- two moves send nothing, and a press and a release in place send nothing | none | verified |
 | `PROSE-UI-246` | `POST` | A resize from the handles MUST be one step of the history: one undo MUST give the picture its size back. | this spec section 4; `PROSE-FEAT-213` | `ambre_prose::ui::input_tests::a_corner_drag_sends_one_locked_resize_on_release_and_one_undo_takes_it_back` -- one undo, then the stored size of the insert | none | verified |
 
+### 1.14 Answer the keys of a selected picture
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-510` | `POST` | Delete or Backspace MUST remove the selected picture, and leave no text selected. | this spec section 4; `PROSE-118` | `ambre_prose::ui::input_tests::picture_keys::delete_and_backspace_remove_the_picture_and_one_undo_gives_it_back` -- each key, after one press and after two; `ambre_prose::ui::input_tests::picture_keys::delete_during_a_handle_drag_removes_the_picture`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
+| `PROSE-UI-520` | `FRAME` | The removal of a selected picture MUST NOT change any text, nor move the caret from the text beside it. | derived | `ambre_prose::ui::input_tests::picture_keys::delete_and_backspace_remove_the_picture_and_one_undo_gives_it_back` | none | verified |
+| `PROSE-UI-505` | `POST` | One undo MUST bring a removed picture back with its size, its alignment, its alternative text and its caption. | this spec section 4; `PROSE-UI-510` | `ambre_prose::ui::input_tests::picture_keys::delete_and_backspace_remove_the_picture_and_one_undo_gives_it_back`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
+| `PROSE-UI-506` | `POST` | Escape during a drag of a handle MUST end the drag: nothing is sent, and the picture keeps its size and its selection. | this spec section 4; `PROSE-UI-244` | `ambre_prose::ui::input_tests::picture_keys::escape_cancels_a_handle_drag_and_nothing_is_sent` -- the moves and the release after it send nothing; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
+| `PROSE-UI-507` | `FAIL` | A picture that leaves the document MUST lose its selection and the drag of its handle, and the release MUST send nothing. | this spec section 4 | `ambre_prose::ui::input_tests::picture_keys::a_picture_a_peer_removes_ends_its_selection_and_its_drag` | none | verified |
+| `PROSE-UI-508` | `FAIL` | While suggesting, Delete or Backspace on a selected picture MUST leave the picture in the document and selected. | this spec section 4; `PROSE-FEAT-300` | `ambre_prose::ui::input_tests::picture_keys::delete_leaves_the_picture_while_suggesting` | none | verified |
+| `PROSE-UI-509` | `POST` | Text that enters the document, or a range of text a press or a drag selects, MUST leave the selected picture. | this spec section 4; `PROSE-UI-241` | `ambre_prose::ui::input_tests::picture_keys::text_that_enters_any_way_leaves_the_picture` -- typing, an input method, a paste and a drop; `ambre_prose::ui::input_tests::picture_keys::a_range_of_text_leaves_the_picture` | none | verified |
+| `PROSE-UI-517` | `POST` | A press on a picture that failed for good MUST also select it. | this spec section 4; `PROSE-UI-145` | `ambre_prose::ui::input_tests::picture_keys::a_failed_picture_is_selected_and_delete_removes_it` -- the press sends the retry, then Delete removes the picture | none | verified |
+| `PROSE-FEAT-459` | `FAIL` | The removal of a picture a viewer asks for MUST be dropped before it reaches the document. | this spec section 4; `ambre-spec-message-bus.md section 2`, the role gate | `ambre_logic::dispatch::tests::a_viewer_neither_aligns_nor_removes_a_picture` | none | verified |
+
 * **Budget.** the PDF export with pictures and one decode are rows of
   `ambre-spec-budgets.md section 1`. The cache, the export bytes and the edges are of section 6.
 * **Boundary.** the picture blobs are Prose's only outbound flow of user content that is not the
@@ -171,7 +185,7 @@ status values are normative in `ambre-spec-template.md`.
   seals every blob, and the document holds an address, not pixels. Before a blob leaves, the Logic
   thread strips its location, device and dates (`PROSE-FEAT-326`). The seal hides them from the
   relay, and the stripping keeps them from every member and every exported file.
-* **Verification.** 82 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
+* **Verification.** 91 `verified`: on the host, pure functions, `ProseState` with the Sync worker's
   answers driven by hand, and the recording surface. The alignment control is on the wasm tier.
 
 ---
@@ -409,8 +423,10 @@ it names cites the reason the table gives.
 | Trigger | Behaviour |
 |---|---|
 | the "Insert a picture" command, from the palette or the file menu | a file chooser, then a picture after the caret's block, once its blob has been stored |
-| a press on a picture that failed for good | asks for the blob again, and moves no caret |
-| a press on a picture | selects it: the picture wears an outline and eight handles, and the caret goes beside it as before. A key or typed text leaves it |
+| a press on a picture that failed for good | asks for the blob again, selects the picture (`PROSE-UI-517`), and moves no caret |
+| a press on a picture | selects it: the picture wears an outline and eight handles, and the caret goes beside it as before. Any other key leaves it, and so does text that enters |
+| Delete or Backspace with a picture selected | removes the picture. The caret stays in the text beside it, and one undo brings the picture back |
+| Escape during a drag of a handle | the drag ends, the picture keeps its size and stays selected. Another Escape leaves it |
 | a drag of a corner handle of the selected picture | previews the box with the ratio kept, and the release sends one `ResizeImage`, aspect locked |
 | a drag of a side handle of the selected picture | previews the box with that side moved, and the release sends one `ResizeImage`, aspect free |
 | an alignment command with a picture selected: a chord, the palette, or the Alignment control of the panel | sends one `SetImageAlign` for that picture. Justify names no place for a box: the panel does not offer it, and its chord does nothing |
@@ -429,6 +445,21 @@ The drag writes nothing, and its release sends one command, so the resize is
 one step of the history (`PROSE-UI-246`). The command carries the box drawn, which is the stored
 size unless the column scaled the picture down (`PROSE-FEAT-317`).
 
+**The keys.** A selected picture answers Delete, Backspace and Escape before the text does. A press
+puts the caret in the text beside the picture, and a removal leaves it there. A second press selects
+a word beside the picture. The removal drops that selection, so the next key takes one letter.
+
+A picture is a child of the root (`PROSE-FEAT-052`), so no key meets one in a table cell. Its caption
+is a field of the picture: no caret enters it, and it goes and comes back with the picture. While
+suggesting, the engine refuses the removal and says so. The picture stays selected, so a second key
+takes no letter (`PROSE-UI-508`). A viewer's removal is dropped (`PROSE-FEAT-459`).
+
+Shift with a press extends the text selection over the picture and selects no picture. A drag that
+starts on a picture and ends off it selects text and leaves the picture (`PROSE-UI-509`).
+
+The copy and the cut chords take the selected picture too
+(`features/ambre-spec-prose-clipboard.md section 3`).
+
 A picture not yet resolved paints a neutral placeholder carrying its alternative text. A picture
 that failed for good paints a distinct broken mark, a cross over its box, and a press on it asks
 again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
@@ -439,6 +470,7 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
 
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
+| Backspace removes the selected picture, as Delete does | Backspace takes the letter before the caret | the outline shows the picture as the thing chosen, and the caret stands elsewhere. A letter would go where nobody looks |
 | The document holds an address, never pixels | embedding the bytes in the block | it makes the document grow with the pictures and the history grow with the edits to them. A document is synchronized on every keystroke and a picture is megabytes: embedding it would put those megabytes on the delta path, in the history, and in every peer's copy whether they look at the picture or not. An address is 32 bytes and deduplicates two copies of one picture for free |
 | The address is the content hash of the plaintext | a minted identifier | it stores the same picture twice and lets an address point at bytes that are not the ones it named. Two identical pictures then resolve to one blob without anything having to notice they are the same, and the address is verifiable against what came back |
 | The Logic thread never fetches | fetching from the Logic thread | it puts network and crypto into the crate the whole application's rules say holds neither. The fetch needs the presigned URL and the document key, and the boundary that keeps those in the Sync worker is the one `PROSE-025` states; asking through a command keeps the Logic thread a pure function of what it is given |
@@ -469,11 +501,10 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
 * **Nothing sets the texts of a picture by hand.** The commands reach the engine, and the picture
   menu that would send them is not built. The `Picture menu` Story (`ambre-roadmap.md`
   E5) builds it.
-* **A selected picture answers no key.** Delete does not remove it, and no arrow resizes it. A key
-  leaves the picture, and the caret beside it takes the key.
-* **Nothing says whether a paste follows the refusal or the lift.** A picture pasted into a table
-  cell meets `PROSE-FEAT-211` on an insert and `PROSE-FEAT-053` on an import, and the two answers
-  differ. The `Rich paste: tables and pictures` Story (`ambre-roadmap.md` E5) rules on it.
+* **No arrow resizes a selected picture.** An arrow leaves the picture and moves the caret beside it.
+* **Nothing places a picture that a pasted HTML table holds in a cell.** The copy of one picture
+  lands after the table (`PROSE-UI-514`). The `Rich paste: pictures` Story (`ambre-roadmap.md` V1)
+  rules on the pictures of a pasted page.
 * **The retry has no answer for the reader while it runs.** `RetryImageLoad` puts the picture back
   to the placeholder, and a second failure shows the mark again. Nothing says how many times a
   reader may ask.

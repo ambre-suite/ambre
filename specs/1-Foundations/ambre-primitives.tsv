@@ -1844,6 +1844,7 @@ ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Paste.html | field | Option<String>	free-text	the HTML half of the clipboard, as another application wrote it; Debug prints its length alone
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Paste.text | field | String	free-text	the plain-text half of the clipboard; Debug prints its length alone
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseInput::Text.0 | field | String	free-text	committed text, as the user typed, dictated or pasted it; Debug prints its length alone
+ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::copies_something() | ret | bool	generic	whether a copy has a picture or a range of text to take
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::drop_text(text) | param | &str	free-text	the text the user dropped, which takes the paste path
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(html) | param | Option<&str>	free-text	the HTML half of the clipboard, sent on as a command unread
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, sent on as a command
@@ -1975,6 +1976,7 @@ ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | ink() | ret | bool	generic	whether a pasted colour reads as the page's body ink, so it sets no mark
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | ordered_style(kind) | param | Option<&str>	foreign-api	the type attribute of a pasted ordered list as html5ever yields it; the match returns an OrderedStyle
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | set(raw) | param | &str	generic	a candidate mark value read off pasted HTML; pasted turns it into a MarkValue or drops it
+ambre-prose | src/logic/clipboard/blocks.rs | crate::logic::clipboard::blocks | clip_text(text) | param | &str	free-text	the caption or the alternative text a copied picture leaves as text
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ELEMENTS | const | [(MarkRoot,&str);7]	generic	each flag mark with the HTML element name a copy writes for it, in nesting order
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::close() | ret | &'static str	generic	the closing tag of a list element, spelled from the enum that carries its style
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::open() | ret | &'static str	generic	the opening tag of a list element, spelled from the enum that carries its style

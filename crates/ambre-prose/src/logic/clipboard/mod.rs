@@ -20,6 +20,8 @@ mod html_paste;
 mod html_write;
 /// The own bytes of the application, and the mark values a paste checks.
 mod payload;
+/// A copied picture, and its paste.
+mod picture;
 /// A paste of HTML that holds a table.
 mod table_paste;
 

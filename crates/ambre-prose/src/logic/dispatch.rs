@@ -364,6 +364,7 @@ impl ProseState {
                 anchor,
                 focus,
             } => self.copy_range(ticket, anchor, focus),
+            ProseCommand::CopyPicture(ticket, block) => self.copy_picture(ticket, block),
             ProseCommand::Paste {
                 at,
                 over,

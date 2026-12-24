@@ -56,6 +56,12 @@ impl ProseUiState {
         }
     }
 
+    /// Whether a copy has something to take: a picture or a range of text.
+    #[must_use]
+    pub fn copies_something(&self) -> bool {
+        self.selected_picture().is_some() || self.selection().is_some()
+    }
+
     /// Ask the Logic thread for the payload of the whole selection. A cut
     /// deletes it once the copy is sent, and not when the copy was refused
     /// (`PROSE-UI-044`, `PROSE-UI-110`). A refused copy is not consumed: no
@@ -65,21 +71,29 @@ impl ProseUiState {
         write: ClipboardWrite,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
-        let Some((anchor, focus)) = self.selection() else {
-            return Consumed::No;
-        };
         let ticket = self.copies.ticket();
-        let copy = ProseCommand::CopyRange {
-            ticket,
-            anchor,
-            focus,
+        // A selected picture is the thing chosen, before the text beside it
+        // (`PROSE-UI-511`).
+        let picture = self.selected_picture();
+        let copy = match (picture, self.selection()) {
+            (Some(picture), _) => ProseCommand::CopyPicture(ticket, picture.block),
+            (None, Some((anchor, focus))) => ProseCommand::CopyRange {
+                ticket,
+                anchor,
+                focus,
+            },
+            (None, None) => return Consumed::No,
         };
         if !send(copy).accepted() {
             return Consumed::No;
         }
         self.copies.asked(ticket);
-        if write == ClipboardWrite::Cut {
-            self.take_selection(send);
+        match (write, picture) {
+            (ClipboardWrite::Copy, _) => {}
+            (ClipboardWrite::Cut, Some(picture)) => self.remove_picture(picture, send),
+            (ClipboardWrite::Cut, None) => {
+                self.take_selection(send);
+            }
         }
         Consumed::Yes
     }

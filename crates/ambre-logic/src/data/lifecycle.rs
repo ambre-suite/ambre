@@ -159,7 +159,7 @@ impl LogicState {
     /// a create works offline.
     pub(crate) fn create_document(&mut self, doc_type: DocType) {
         let document_id = Id::<Document>::mint();
-        let Some(state) = self.fresh_state(doc_type) else {
+        let Some(state) = self.fresh_state(document_id, doc_type) else {
             self.send_to_ui(UiEvent::CreateFailed { doc_type });
             return;
         };
@@ -190,7 +190,7 @@ impl LogicState {
         payload: ambre_core::Payload<ambre_core::SnapshotBytes>,
     ) {
         let state = match doc_type {
-            DocType::Prose => self.fresh_state(doc_type),
+            DocType::Prose => self.fresh_state(document_id, doc_type),
             _ => None,
         };
         let Some(state) = state else {
@@ -298,8 +298,15 @@ impl LogicState {
 
     /// A new state for a document of `doc_type`, seeded with what the session
     /// already knows: the user, the display name and the faces.
-    pub(crate) fn fresh_state(&self, doc_type: DocType) -> Option<DocState> {
+    pub(crate) fn fresh_state(
+        &self,
+        document_id: Id<Document>,
+        doc_type: DocType,
+    ) -> Option<DocState> {
         let mut state = DocState::new(doc_type)?;
+        if let DocState::Prose(state) = &mut state {
+            state.set_document_id(document_id);
+        }
         // Seed the identity if the session is already authenticated; otherwise
         // the later `SessionReady` sweep covers this state.
         if let Some(user_id) = self.my_user_id {
@@ -353,7 +360,7 @@ impl LogicState {
         let rebuilt = if doc.held_restores.is_empty() {
             None
         } else {
-            self.fresh_state(doc.state.doc_type())
+            self.fresh_state(document_id, doc.state.doc_type())
         };
         let Some(doc) = self.docs.get_mut(&document_id) else {
             return;
