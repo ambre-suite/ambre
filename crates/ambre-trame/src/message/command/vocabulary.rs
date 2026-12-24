@@ -3,8 +3,9 @@
 use super::super::*;
 use super::interop::{FreezeIntent, MergeLines, PageSetupPatch, TrameInterop};
 use super::names::{DefinedName, SheetName};
+use super::protection::ProtectionWrite;
+use ambre_core::id::Id;
 use ambre_core::id::{CondFormat, FilterView, Sheet, Thread};
-use ambre_core::id::{Id, User};
 use ambre_core::index::{Len, Pos};
 use ambre_core::{Authored, Instant, Rank, ThreadState, Validated};
 
@@ -757,25 +758,9 @@ pub enum TrameCommand {
         range: CellRect,
     },
 
-    /// Protect `range` of `sheet_id` so only `allowed_user_ids` (plus the owner)
-    /// may edit it (`trame-cell-editing`, Post-MVP). Soft
-    /// client-side enforcement: an official client respects it, the Blind Relay
-    /// cannot. Empty `allowed_user_ids` means owner-only. Identified by stable
-    /// [`Id<User>`](Id), not `pub_key` (survives key rotation).
-    SetProtection {
-        sheet_id: Id<Sheet>,
-        range: CellRect,
-        allowed_user_ids: Vec<Id<User>>,
-        description: String,
-    },
-
-    /// Remove the protection covering `range` on `sheet_id`
-    /// (`trame-cell-editing`). A no-op if
-    /// none is set there.
-    RemoveProtection {
-        sheet_id: Id<Sheet>,
-        range: CellRect,
-    },
+    /// Set or remove the protection of a range (`trame-cell-editing`,
+    /// Post-MVP). No build stores one yet.
+    Protection(ProtectionWrite),
 
     /// Open a thread on the active cell, seeded with a first reply holding
     /// `text` (`TRAME-FEAT-058`). The engine stamps the author from the

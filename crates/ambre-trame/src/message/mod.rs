@@ -44,9 +44,9 @@ pub use clipboard::{ClipboardCell, ClipboardPayload};
 pub use command::{
     CsvDelimiter, CsvImport, DefinedName, DelimiterByte, EditSession, FreezeIntent, FrozenPane,
     InvalidDefinedName, LineSize, MergeLines, PageMargins, PageOrientation, PageSetup,
-    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, SelectionKind, SheetName,
-    SheetNameKey, SheetNameRefusal, SizeRefusal, TitleRow, TrameCommand, TrameExport, TrameImport,
-    TrameInterop, WorkbookImport,
+    PageSetupPatch, PaperSize, PdfExport, PrintFit, PrintRange, ProtectionWrite, SelectionKind,
+    SheetName, SheetNameKey, SheetNameRefusal, SizeRefusal, TitleRow, TrameCommand, TrameExport,
+    TrameImport, TrameInterop, WorkbookImport,
 };
 pub use comments::{CellReply, CellThread};
 pub use event::{
