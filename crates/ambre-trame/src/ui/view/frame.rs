@@ -160,12 +160,7 @@ impl TrameView {
         // browser copies the bar in, the sync runs on plain state, and the
         // result goes back out.
         #[cfg(target_arch = "wasm32")]
-        {
-            self.formula.text = self.formula_text.get_untracked();
-            self.formula.action = self.formula_action.get_untracked();
-            self.formula.focused =
-                <BarFocus as ambre_core::Flag>::from_bool(formula_input_focused());
-        }
+        self.read_formula_bar();
         self.sync_formula_bar();
         #[cfg(target_arch = "wasm32")]
         {
@@ -509,7 +504,7 @@ impl TrameView {
         if id == crate::ui::commands::ZOOM_TO_SELECTION {
             self.zoom_to_selection();
         } else if id == crate::ui::commands::INSERT_FUNCTION {
-            self.begin_edit(String::from("="));
+            self.insert_function();
         } else if id == crate::ui::commands::OPEN_LINK
             && let Some(url) = self.link_of(self.state.selection.anchor)
         {
@@ -517,6 +512,14 @@ impl TrameView {
             // follows, which a touch screen cannot press (`TRAME-UI-228`).
             self.follow_link(url);
         }
+    }
+
+    /// Copy in what the formula bar of the page holds.
+    #[cfg(target_arch = "wasm32")]
+    fn read_formula_bar(&mut self) {
+        self.formula.text = self.formula_text.get_untracked();
+        self.formula.action = self.formula_action.get_untracked();
+        self.formula.focused = <BarFocus as ambre_core::Flag>::from_bool(formula_input_focused());
     }
 
     /// Run the view command the chrome asked for, once (`TRAME-UI-253`).
@@ -529,6 +532,12 @@ impl TrameView {
             return;
         }
         if let Some(id) = self.view_cmd.get_untracked() {
+            // The command acts on what the bar holds now. A commit the bar
+            // asked for goes first too.
+            self.read_formula_bar();
+            if self.formula.action.is_some() {
+                return;
+            }
             self.view_cmd.set(None);
             self.run_view_command(id);
         }

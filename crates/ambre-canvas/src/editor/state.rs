@@ -231,6 +231,11 @@ impl TextEditor {
     pub fn select_all(&mut self) {
         self.push(EditIntent::SelectAll);
     }
+    /// Put `s` in front of the buffer, unless it already opens on it. The
+    /// caret stays on its letter.
+    pub fn lead_with(&mut self, s: &str) {
+        self.push(EditIntent::Lead(s.to_owned()));
+    }
     /// Set the live IME composition preview (CompositionUpdate).
     pub fn set_compose(&mut self, text: &str) {
         self.push(EditIntent::Compose(text.to_owned()));
@@ -414,6 +419,28 @@ impl TextEditor {
                         drv.clear_compose();
                         if !s.is_empty() {
                             drv.insert_or_replace_selection(&s);
+                        }
+                    }
+                    EditIntent::Lead(s) => {
+                        if drv.editor.raw_text().starts_with(&s) {
+                            continue;
+                        }
+                        // The preview goes out and comes back: its range
+                        // cannot be moved.
+                        let compose = drv.editor.raw_compose().clone();
+                        let compose = compose
+                            .and_then(|range| drv.editor.raw_text().get(range).map(str::to_owned));
+                        if compose.is_some() {
+                            drv.clear_compose();
+                        }
+                        let selection = drv.editor.raw_selection();
+                        let (anchor, focus) =
+                            (selection.anchor().index(), selection.focus().index());
+                        drv.move_to_byte(0);
+                        drv.insert_or_replace_selection(&s);
+                        drv.select_byte_range(anchor + s.len(), focus + s.len());
+                        if let Some(preview) = compose {
+                            drv.set_compose(&preview, None);
                         }
                     }
                     EditIntent::Replace { start, end, text } => {

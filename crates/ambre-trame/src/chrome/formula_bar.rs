@@ -44,7 +44,20 @@ pub fn FormulaBar(
         if let Some(input) = input_ref.get()
             && val != input.value()
         {
+            // A value set by a script puts the caret at the end. A sign put
+            // in front of the text leaves it on its letter (`TRAME-UI-254`).
+            let old = input.value();
+            let caret = (val.strip_prefix('=') == Some(old.as_str()))
+                .then(|| {
+                    let start = input.selection_start().ok().flatten()?;
+                    let end = input.selection_end().ok().flatten()?;
+                    Some((start + 1, end + 1))
+                })
+                .flatten();
             input.set_value(&val);
+            if let Some((start, end)) = caret {
+                let _ = input.set_selection_range(start, end);
+            }
         }
     });
 

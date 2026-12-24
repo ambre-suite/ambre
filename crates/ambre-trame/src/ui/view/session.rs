@@ -4,6 +4,9 @@
 use super::*;
 use ambre_core::index::Delta;
 
+/// The sign a formula starts with.
+const FORMULA_SIGN: &str = "=";
+
 impl TrameView {
     /// Seed text for an editor opened on `at`: the cell's current text, or
     /// empty if not cached.
@@ -38,6 +41,35 @@ impl TrameView {
     pub(crate) fn begin_edit_on_content(&mut self) {
         let seed = self.cell_seed(self.state.active_cell());
         self.begin_session(seed.clone(), Some(seed));
+    }
+
+    /// Make the active cell a formula (`CHROME-255`). A cell not being edited
+    /// opens on the sign. Over an open text the sign goes in front of it,
+    /// unless it is there, and the caret stays on its letter
+    /// (`TRAME-UI-254`).
+    pub(crate) fn insert_function(&mut self) {
+        let in_bar = self.formula.focused == BarFocus::Focused;
+        if in_bar {
+            // A text typed in the bar since the last frame opens its session.
+            self.sync_formula_bar();
+        }
+        let Some(editor) = self.editor.as_mut() else {
+            self.begin_edit(FORMULA_SIGN.to_owned());
+            return;
+        };
+        // A formula starts in Edit mode (`TRAME-UI-214`).
+        if !editor.text().starts_with(FORMULA_SIGN) {
+            self.edit_mode = EditMode::Edit;
+        }
+        if !in_bar {
+            editor.lead_with(FORMULA_SIGN);
+        } else if !self.formula.text.starts_with(FORMULA_SIGN) {
+            // The bar owns the text while it holds the focus.
+            let text = format!("{FORMULA_SIGN}{}", self.formula.text);
+            editor.set_text(&text);
+            self.show_formula_text(text);
+        }
+        self.reset_blink();
     }
 
     fn begin_session(&mut self, seed: String, seen: Option<String>) {
@@ -128,8 +160,18 @@ impl TrameView {
             return;
         }
         let at = editor.at;
-        let tail = typed.strip_prefix(seed.seen.as_str()).unwrap_or_default();
-        let text = format!("{held}{tail}");
+        let text = match typed.strip_prefix(seed.seen.as_str()) {
+            Some(tail) => format!("{held}{tail}"),
+            // A function put in front of the old text (`TRAME-UI-254`).
+            None => match typed
+                .strip_prefix(FORMULA_SIGN)
+                .and_then(|text| text.strip_prefix(seed.seen.as_str()))
+            {
+                Some(tail) if held.starts_with(FORMULA_SIGN) => format!("{held}{tail}"),
+                Some(tail) => format!("{FORMULA_SIGN}{held}{tail}"),
+                None => held.clone(),
+            },
+        };
         if self.open_session(at, text.clone(), Some(held)) {
             self.edit_dirty = true;
             self.show_formula_text(text);

@@ -88,6 +88,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-169` | `POST` | A commit from the formula bar MUST write the bar's text, not the buffer the grid last held. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_commit_from_the_bar_writes_the_bar` -- the grid buffer reads `ab`, the bar `xyz`, and the commit carries `xyz` | none | verified |
 | `TRAME-UI-092` | `FRAME` | Typing in the formula bar MUST NOT move the focus out of it. | this spec section 4 | `ambre_trame::ui::view::view_tests::only_a_text_typed_in_the_bar_opens_a_session` -- opening the session from the bar asks the pipe for no focus | none | verified |
+| `TRAME-UI-254` | `POST` | On a cell being edited, the function MUST put `=` in front of a text that lacks it, and change no other text. The caret MUST stay on its letter, and the focus where it is. | this spec section 4, a command of the chrome; `CHROME-255` | `ambre_trame::ui::view::view_tests::the_function_goes_in_front_of_the_open_text`; `ambre_trame::ui::view::view_tests::the_function_leaves_an_open_formula_alone`; `ambre_trame::ui::view::view_tests::the_function_turns_a_typed_text_to_edit_mode`; `ambre_trame::ui::view::view_tests::the_function_keeps_a_composition_under_way`; `ambre_trame::ui::view::view_tests::the_function_follows_the_same_rule_in_the_bar`; `ambre_trame::ui::view::view_tests::stale_seed::a_function_on_an_old_text_leads_the_text_the_cell_holds`; `ambre_trame::tests::chrome_ui::insert_function_in_the_bar_keeps_its_caret` -- wasm tier, the caret and the focus of the bar | none | verified |
 
 ### 1.7 Write into a protected or validated range
 
@@ -159,7 +160,7 @@ status values are normative in `ambre-spec-template.md`.
   them reads **none exists**.
 * **Boundary.** none: the draft lives on the UI thread, where `UI-THREAD-004` bans a network,
   crypto or persistence path. The committed text reaches the relay sealed (`ZK-001`).
-* **Verification.** 62 `verified`, 8 `unimplemented`. What holds is the commit path into the
+* **Verification.** 63 `verified`, 8 `unimplemented`. What holds is the commit path into the
   document, and where it lands once a peer moves or deletes the lines under it. A native test drives
   `TrameView` key by key, through the commit, the cancel, the fill and the formula bar. The
   validation gate holds through a write, a commit and a merged delta. Three unbuilt rows are the
@@ -393,6 +394,10 @@ reaches the next cell (`TRAME-UI-183`).
 as the function that opens the editor on `=`. The grid runs it at its next frame or before its next
 input, whichever comes first, so what is typed at once follows it. A commit that waits for its
 flush lands before the command (`TRAME-UI-253`).
+
+The function opens a cell that is not being edited on `=`. On an open text it puts `=` in front, and
+leaves a text that already starts with `=` as it is (`TRAME-UI-254`). The session is then in Edit
+mode. With the focus in the formula bar, the same rule applies to the text of the bar.
 
 **A list cell.** A cell a list rule covers draws an arrow at its right edge while it is active
 (`TRAME-UI-246`). A press of the arrow, or `Alt+Down`, opens the values under the cell

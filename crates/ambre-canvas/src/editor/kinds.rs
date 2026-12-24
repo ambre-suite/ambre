@@ -92,6 +92,10 @@ pub enum EditIntent {
         end: Pos<Byte>,
         text: String,
     },
+    /// Put this text in front of the buffer, unless the buffer already opens
+    /// on it. The caret, the selection and a composition stay on the letters
+    /// they were on.
+    Lead(String),
 }
 
 /// The pinned visual style of an edit, captured by the host at open and re-applied

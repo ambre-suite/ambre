@@ -13,6 +13,11 @@ pub(in crate::ui) enum Sent {
     Text(TextEdit, Option<String>),
     /// A command that adds or removes a block, or puts the caret elsewhere.
     Barrier,
+    /// A command that turns a block into another kind and moves nothing. The
+    /// input flows on, and Tab asks for the kind (`PROSE-UI-503`).
+    Kind,
+    /// A question a key asks before it acts: the input waits for the answer.
+    Question,
 }
 
 impl Sent {
@@ -76,6 +81,15 @@ impl Sent {
             | ProseCommand::InsertFooterField { .. }
             | ProseCommand::Undo
             | ProseCommand::Redo => Self::Barrier,
+            // They may turn a block into a paragraph, a heading or an item.
+            ProseCommand::SetHeadingLevel { .. }
+            | ProseCommand::SetSelectionKind { .. }
+            | ProseCommand::SetSelectionList { .. }
+            | ProseCommand::SetSelectionStyle { .. }
+            | ProseCommand::UnindentList { .. }
+            | ProseCommand::IndentSelection { .. } => Self::Kind,
+            // The key that asks acts on the answer.
+            ProseCommand::ReadBlockKind { .. } => Self::Question,
             // They write marks, styles or attributes over blocks that stay.
             ProseCommand::ApplyMark { .. }
             | ProseCommand::RemoveMark { .. }
@@ -85,16 +99,12 @@ impl Sent {
             | ProseCommand::MarkSelection { .. }
             | ProseCommand::ClearSourceProperty { .. }
             | ProseCommand::SetBlockStyle { .. }
-            | ProseCommand::SetHeadingLevel { .. }
             | ProseCommand::SetCodeLang { .. }
             | ProseCommand::SetListStyle { .. }
             | ProseCommand::SetParagraphStyle { .. }
             | ProseCommand::SetTabStop { .. }
             | ProseCommand::SetSelectionParagraph { .. }
             | ProseCommand::SetSelectionDropCap { .. }
-            | ProseCommand::SetSelectionKind { .. }
-            | ProseCommand::SetSelectionList { .. }
-            | ProseCommand::SetSelectionStyle { .. }
             | ProseCommand::SetBandAlign { .. }
             | ProseCommand::UpdateTocConfig { .. }
             | ProseCommand::ResizeImage { .. }
@@ -104,8 +114,6 @@ impl Sent {
             // They move a block, which keeps its id, its text and the caret.
             | ProseCommand::MoveBlock { .. }
             | ProseCommand::IndentList { .. }
-            | ProseCommand::UnindentList { .. }
-            | ProseCommand::IndentSelection { .. }
             // They size or draw a table, and keep each cell.
             | ProseCommand::ResizeTableCol { .. }
             | ProseCommand::SetCellStyle { .. }

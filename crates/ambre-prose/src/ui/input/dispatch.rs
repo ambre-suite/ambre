@@ -3,7 +3,7 @@
 use crate::message::DocChar;
 use crate::message::ProseCommand;
 use crate::ui::caret::{Direction, Spot};
-use crate::ui::state::{ProseUiState, SendResult, SyncHold};
+use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
 use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
 use ambre_core::Flags;
 use ambre_core::StepDirection;
@@ -230,7 +230,8 @@ impl ProseUiState {
         }
         // A command built over the scope of its press, which moves no block,
         // passes at once: held, its positions would lag behind the text.
-        let passes = matches!(input, ProseInput::Command(c) if Sent::of(c).is_none());
+        let passes = matches!(input, ProseInput::Command(c)
+            if matches!(Sent::of(c), None | Some(Sent::Kind)));
         if self.waiting() && !passes {
             self.hold(input);
             return Consumed::Yes;
@@ -263,7 +264,7 @@ impl ProseUiState {
         if synced {
             self.syncs.push_back(SyncHold::Passes);
         }
-        let mut barrier = false;
+        let (mut barrier, mut kind) = (false, false);
         for note in sent {
             match note {
                 Sent::Text(edit, text) => {
@@ -283,12 +284,26 @@ impl ProseUiState {
                     }
                     self.inflight.push_back(edit);
                 }
-                Sent::Barrier => barrier = true,
+                Sent::Barrier => {
+                    barrier = true;
+                    self.kinds = KindsShown::Late;
+                }
+                Sent::Question => barrier = true,
+                Sent::Kind => {
+                    kind = true;
+                    self.kinds = KindsShown::Late;
+                }
             }
         }
-        if barrier && send(ProseCommand::Sync { seen: self.seen }).accepted() {
+        // The answer to the sync also tells a layout made after the command
+        // from one made before it.
+        if (barrier || kind) && send(ProseCommand::Sync { seen: self.seen }).accepted() {
             self.sent_seen = self.seen;
-            self.syncs.push_back(SyncHold::Holds);
+            self.syncs.push_back(if barrier {
+                SyncHold::Holds
+            } else {
+                SyncHold::Passes
+            });
         }
         consumed
     }

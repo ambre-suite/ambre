@@ -419,6 +419,8 @@ pub enum ProseCommand {
     // -- Styles (`features/ambre-spec-prose-style-management.md`) --
     /// The view sends it with nothing in focus; it writes nothing (`PROSE-STYLE-084`).
     ListStyles,
+    /// Reading the kind of a block, for a Tab the layout may answer late (`PROSE-UI-503`).
+    ReadBlockKind { block_id: BlockId },
 
     // -- Clipboard (`features/ambre-spec-prose-clipboard.md`) --
     /// Build the full-fidelity payload from the selection; the answer is the clipboard event.
@@ -601,6 +603,8 @@ pub enum ProseEvent {
     FindUpdated        { current: Option<Pos<Match>> },
     /// The live styles and the look of each row (`PROSE-STYLE-084`).
     StylesListed { styles: Vec<StyleChoice>, looks: Vec<StyleLook> },
+    /// The kind of a block, answering `ReadBlockKind` (`PROSE-UI-503`).
+    BlockKind { block_id: BlockId, kind: Option<BlockType> },
     /// The style of the open edit view left the document (`PROSE-STYLE-083`).
     StyleLost(StyleId),
     FootnotesUpdated   { notes: Vec<FootnoteEntry> },

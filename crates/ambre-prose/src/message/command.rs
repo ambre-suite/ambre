@@ -411,6 +411,11 @@ pub enum ProseCommand {
     /// Read the styles the document holds, for the Styles section a page
     /// shows with nothing in focus. It writes nothing (`PROSE-STYLE-084`).
     ListStyles,
+    /// Read the kind of `block_id`, which the layout may show late. It writes
+    /// nothing (`PROSE-UI-503`).
+    ReadBlockKind {
+        block_id: BlockId,
+    },
 
     // -- Clipboard (`features/ambre-spec-prose-clipboard.md`) --
     /// Build the clipboard payload of a whole selection. The endpoints

@@ -806,6 +806,7 @@ ambre-canvas | src/density.rs | crate::density | density_query() | ret | String	
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Compose.0 | field | String	free-text	user text or error message
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::ComposeEnd.0 | field | String	free-text	user text or error message
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Insert.0 | field | String	free-text	user text or error message
+ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Lead.0 | field | String	free-text	free text: user content, label, message or display string
 ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Replace.text | field | String	free-text	text, label or message
 ambre-canvas | src/editor/state.rs | crate::editor::state | LineGoal.text | field | String	free-text	text, label or message
 ambre-canvas | src/editor/state.rs | crate::editor::state | Styled.text | field | String	free-text	text, label or message
@@ -815,6 +816,7 @@ ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::commit_c
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::committed_text() | ret | Option<String>	free-text	text, label or message
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::initial_text() | ret | &str	free-text	text, label or message
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::insert(s) | param | &str	free-text	text, label or message
+ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::lead_with(s) | param | &str	free-text	free text: user content, label, message or display string
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::new(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::queued() | ret | bool	generic	predicate result
 ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::selected_text() | ret | Option<String>	free-text	text, label or message
@@ -3024,6 +3026,7 @@ ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView:
 ambre-trame | src/ui/view/clipboard.rs | crate::ui::view::clipboard | TrameView::is_editing() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/editing.rs | crate::ui::view::editing | TrameView::pointer_in_editor() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/view/lifecycle.rs | crate::ui::view::lifecycle | TrameView::is_busy() | ret | bool	generic	predicate or did-it-change return
+ambre-trame | src/ui/view/session.rs | crate::ui::view::session | FORMULA_SIGN | const | &str	local	the sign a formula starts with
 ambre-trame | src/ui/view/session.rs | crate::ui::view::session | TrameView::begin_edit(seed) | param | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/view/session.rs | crate::ui::view::session | TrameView::begin_session(seed) | param | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/view/session.rs | crate::ui::view::session | TrameView::begin_session(seen) | param | Option<String>	free-text	the text the grid held as the editor opened

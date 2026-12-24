@@ -218,6 +218,119 @@ fn the_function_of_the_creation_bar_opens_a_formula_on_the_active_cell() {
     );
 }
 
+/// `TRAME-UI-254`: the function put on an open text that lacks the sign goes in
+/// front of it. The caret stays on its letter, so what is typed next lands
+/// there. A selection stays on its letters too.
+#[test]
+fn the_function_goes_in_front_of_the_open_text() {
+    for painted in [true, false] {
+        let mut rig = Rig::new();
+        rig.frame();
+        rig.type_text("abc");
+        rig.key(Key::F(FunctionKey::F2));
+        rig.key(Key::ArrowLeft);
+        if painted {
+            rig.frame();
+        }
+        rig.view
+            .run_view_command(crate::ui::commands::INSERT_FUNCTION);
+        rig.type_text("9");
+        rig.key(Key::Enter);
+        rig.frame();
+        assert_eq!(committed(&rig.sent()), Some("=ab9c"), "painted {painted}");
+    }
+
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.type_text("abc");
+    rig.key(Key::F(FunctionKey::F2));
+    rig.chord(Key::ArrowLeft, ModifierKeys::SHIFT);
+    rig.view
+        .run_view_command(crate::ui::commands::INSERT_FUNCTION);
+    rig.type_text("9");
+    rig.key(Key::Enter);
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("=ab9"));
+}
+
+/// `TRAME-UI-254`: a function over a text that already opens on the sign
+/// changes neither the text nor the caret.
+#[test]
+fn the_function_leaves_an_open_formula_alone() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.type_text("=1+");
+    rig.key(Key::ArrowLeft);
+    rig.view
+        .run_view_command(crate::ui::commands::INSERT_FUNCTION);
+    rig.type_text("9");
+    rig.key(Key::Enter);
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("=19+"));
+}
+
+/// `TRAME-UI-254`: a text typed on the grid starts in Enter mode, where an
+/// arrow commits. The function makes it a formula, so the arrow moves the
+/// caret.
+#[test]
+fn the_function_turns_a_typed_text_to_edit_mode() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.type_text("5");
+    rig.view
+        .run_view_command(crate::ui::commands::INSERT_FUNCTION);
+    rig.key(Key::ArrowLeft);
+    rig.frame();
+    let buffer = rig.view.editor.as_ref().map(|e| e.text());
+    assert_eq!(buffer.as_deref(), Some("=5"), "the arrow committed");
+    assert_eq!(committed(&rig.sent()), None);
+}
+
+/// `TRAME-UI-254`: a composition under way keeps its preview after the sign.
+#[test]
+fn the_function_keeps_a_composition_under_way() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.type_text("a");
+    let _ = rig.view.handle_input(&InputEvent::CompositionUpdate {
+        text: "ka".to_owned(),
+    });
+    rig.view
+        .run_view_command(crate::ui::commands::INSERT_FUNCTION);
+    let _ = rig.view.handle_input(&InputEvent::CompositionEnd {
+        text: "か".to_owned(),
+    });
+    rig.key(Key::Enter);
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("=aか"));
+}
+
+/// `TRAME-UI-254`: with the focus in the formula bar, the bar owns the text.
+/// The function follows the same rule there, and the bar keeps the focus. A
+/// text typed in the bar in the same frame counts as open.
+#[test]
+fn the_function_follows_the_same_rule_in_the_bar() {
+    for (typed, wanted) in [("abc", "=abc"), ("=1+", "=1+")] {
+        for seen in [true, false] {
+            let mut rig = Rig::new();
+            rig.frame();
+            rig.view.formula.focused = BarFocus::Focused;
+            rig.view.formula.text = typed.to_owned();
+            if seen {
+                rig.frame();
+            }
+            let focus = rig.view.text_input.focus_requests();
+            rig.view
+                .run_view_command(crate::ui::commands::INSERT_FUNCTION);
+            rig.frame();
+            assert_eq!(rig.view.formula.text, wanted, "seen {seen}");
+            let buffer = rig.view.editor.as_ref().map(|e| e.text());
+            assert_eq!(buffer.as_deref(), Some(wanted), "seen {seen}");
+            assert_eq!(rig.view.text_input.focus_requests(), focus);
+        }
+    }
+}
+
 /// `TRAME-UI-183`: a text typed after `Tab`, before the frame that commits,
 /// opens the next cell's session. It never joins the buffer the `Tab` commits.
 /// A fast typist, or a driven browser, types `21`, `Tab`, `=A1*2` in one frame.

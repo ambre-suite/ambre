@@ -111,6 +111,14 @@ pub enum ProseEvent {
         /// holds, and every other event would pay its size.
         marks: Box<ActiveMarks>,
     },
+    /// The kind of a block, `None` when the document holds it no more. It
+    /// answers [`ProseCommand::ReadBlockKind`] (`PROSE-UI-503`).
+    ///
+    /// [`ProseCommand::ReadBlockKind`]: super::ProseCommand::ReadBlockKind
+    BlockKind {
+        block_id: BlockId,
+        kind: Option<super::BlockType>,
+    },
     /// The live styles of the document and how each row draws its name. It
     /// answers [`ProseCommand::ListStyles`] (`PROSE-STYLE-084`).
     ///
@@ -255,6 +263,7 @@ impl fmt::Debug for ProseEvent {
                 focus,
                 marks,
             } => fields!("SelectionMarks", anchor, focus, marks),
+            Self::BlockKind { block_id, kind } => fields!("BlockKind", block_id, kind),
             Self::StylesListed { styles, looks } => fields!("StylesListed", styles, looks),
             Self::StyleValues(shown) => f.debug_tuple("StyleValues").field(shown).finish(),
             Self::StyleLost(style) => f.debug_tuple("StyleLost").field(style).finish(),

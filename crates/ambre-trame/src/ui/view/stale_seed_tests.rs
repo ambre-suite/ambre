@@ -335,3 +335,21 @@ fn a_fill_from_an_old_text_writes_nothing() {
         assert_eq!(desk.shown(), held, "{change:?}");
     }
 }
+
+/// `TRAME-UI-254`: a function put on an old text stays in front of the text the
+/// cell holds.
+#[test]
+fn a_function_on_an_old_text_leads_the_text_the_cell_holds() {
+    let mut desk = Desk::new();
+    desk.change(Change::Undo);
+    let mut wanted = desk.column();
+    desk.open(Opens::F2);
+    desk.rig
+        .view
+        .run_view_command(crate::ui::commands::INSERT_FUNCTION);
+    desk.rig.type_text("9");
+    desk.pump();
+    wanted[1] = format!("={}9", wanted[1]);
+    let buffer = desk.rig.view.editor.as_ref().map(|e| e.text());
+    assert_eq!(buffer.as_deref(), Some(wanted[1].as_str()));
+}

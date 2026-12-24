@@ -1259,6 +1259,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::FlowWidth { .. }
         | C::CountWords
         | C::ReadMarks { .. }
+        | C::ReadBlockKind { .. }
         | C::ListStyles
         | C::StopReadingStyle
         | C::ReadStyle { .. }
@@ -1437,4 +1438,41 @@ fn every_command_that_changes_the_blocks_holds_the_inputs_after_it() {
         }
     }
     assert!(early.is_empty(), "they hold nothing: {early:?}");
+}
+
+/// `PROSE-UI-503`: each command that turns a block into another kind is
+/// classed so, and Tab then asks for the kind.
+#[test]
+fn every_command_that_changes_a_kind_makes_the_layout_late() {
+    use crate::logic::document;
+    use crate::ui::input::sent::Sent;
+
+    let kinds = |st: &ProseState| {
+        let tree = document::blocks(st.crdt());
+        let mut kinds: Vec<_> = tree
+            .nodes()
+            .into_iter()
+            .filter_map(|id| Some((id, document::block_type_of(&tree, &id)?)))
+            .collect();
+        kinds.sort_by_key(|(id, _)| *id);
+        kinds
+    };
+    let mut missed = Vec::new();
+    for &write in Case::ALL {
+        let (mut logic, ids) = document();
+        let command = match Case::case(&ids, write) {
+            Act::Send(ProseCommand::Interop(_)) | Act::Input(_) => continue,
+            Act::Send(command) => command,
+        };
+        for before in ground(write, &ids) {
+            logic.handle_command(before);
+        }
+        let told = matches!(Sent::of(&command), Some(Sent::Barrier | Sent::Kind));
+        let was = kinds(&logic);
+        logic.handle_command(command);
+        if kinds(&logic) != was && !told {
+            missed.push(write);
+        }
+    }
+    assert!(missed.is_empty(), "the view keeps the old kind: {missed:?}");
 }

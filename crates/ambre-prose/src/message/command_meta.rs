@@ -211,6 +211,7 @@ impl fmt::Debug for ProseCommand {
             Self::FlowWidth { width, anchor } => fields!("FlowWidth", width, anchor),
             Self::CountWords => f.write_str("CountWords"),
             Self::ListStyles => f.write_str("ListStyles"),
+            Self::ReadBlockKind { block_id } => fields!("ReadBlockKind", block_id),
             Self::ReadMarks { anchor, focus } => fields!("ReadMarks", anchor, focus),
             Self::CopyRange {
                 ticket,
@@ -406,6 +407,7 @@ impl ambre_bus::Mutation for ProseCommand {
             }
             Self::Noop
             | Self::Sync { .. }
+            | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
             | Self::DeleteText { .. }
             | Self::DeleteRange { .. }
@@ -543,6 +545,7 @@ impl ProseCommand {
                 | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
                 | Self::ListStyles
+                | Self::ReadBlockKind { .. }
                 | Self::ReadStyle { .. }
                 | Self::StopReadingStyle
                 | Self::FindStart { .. }
@@ -633,6 +636,7 @@ impl ProseCommand {
             Self::RetryImageLoad { .. } => "asking for the picture again",
             Self::CountWords => "counting the words",
             Self::ListStyles => "listing the styles",
+            Self::ReadBlockKind { .. } => "reading a paragraph",
             Self::ReadStyle { .. } => "reading the style",
             Self::ClearSourceProperty { .. } => "clearing the property",
             Self::ShowPages { .. } => "showing the pages",
