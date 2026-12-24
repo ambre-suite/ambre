@@ -22,25 +22,25 @@ fn removal(
     }
 }
 
-/// `SYNC-373`: a removal holds under the signature of a present owner or
-/// admin of the space alone. One by another key, one over another space and
+/// `SYNC-373`: a removal holds under the signature of a present owner
+/// of the space alone. One by another key, one over another space and
 /// one whose signature names another channel take no entry out.
 #[test]
-fn a_removal_holds_under_an_owner_or_an_admin_of_the_space_alone() {
-    let (admin, stranger) = (signer(1), signer(2));
+fn a_removal_holds_under_an_owner_of_the_space_alone() {
+    let (owner, stranger) = (signer(1), signer(2));
     let space = Id::<Space>::mint();
     let channels: Vec<Id<Channel>> = (0..4).map(|_| Id::<Channel>::mint()).collect();
     let forged = http::CatalogueRemovalEntry {
         channel: channels[3],
-        ..removal(&admin, space, channels[2])
+        ..removal(&owner, space, channels[2])
     };
     let removals = [
-        removal(&admin, space, channels[0]),
+        removal(&owner, space, channels[0]),
         removal(&stranger, space, channels[1]),
-        removal(&admin, Id::<Space>::mint(), channels[2]),
+        removal(&owner, Id::<Space>::mint(), channels[2]),
         forged,
     ];
-    let keys: HashSet<_> = [FixedBytes::from_array(admin.verifying_key().to_bytes())].into();
+    let keys: HashSet<_> = [FixedBytes::from_array(owner.verifying_key().to_bytes())].into();
     assert_eq!(removed_under(space, &removals, &keys), [channels[0]]);
     assert!(removed_under(space, &removals, &HashSet::new()).is_empty());
 }
@@ -82,12 +82,13 @@ impl ShareHttp for Reads {
 }
 
 /// `SYNC-373`: a listing under a footing reads the log of the space, and takes
-/// out the entry its owner removed. With no footing no removal holds, and the
+/// out the entry its owner removed. An editor signs the removal of the other,
+/// and that entry stays. With no footing no removal holds, and the
 /// log is not read.
 #[tokio::test]
 async fn a_listing_takes_out_the_entry_the_owner_of_the_space_removed() {
     use crate::membership_log::tests::{DOC, Person, append};
-    let owner = Person::new(1);
+    let (owner, editor) = (Person::new(1), Person::new(2));
     let mut entries = Vec::new();
     append(
         &mut entries,
@@ -95,6 +96,13 @@ async fn a_listing_takes_out_the_entry_the_owner_of_the_space_removed() {
         &owner,
         ambre_protocol::MembershipAct::Create,
         ambre_core::Role::Owner,
+    );
+    append(
+        &mut entries,
+        &owner,
+        &editor,
+        ambre_protocol::MembershipAct::Invite,
+        ambre_core::Role::Editor,
     );
     let log: Vec<_> = entries
         .iter()
@@ -106,7 +114,7 @@ async fn a_listing_takes_out_the_entry_the_owner_of_the_space_removed() {
     let (kept, gone) = (Id::<Channel>::mint(), Id::<Channel>::mint());
     let listing = serde_json::json!({
         "channels": [kept.to_string()],
-        "removals": [serde_json::to_value(removal(&owner.key, space, gone)).expect("json")],
+        "removals": [removal(&owner.key, space, gone), removal(&editor.key, space, kept)],
     });
     let members = serde_json::json!({ "members": [], "log": log });
     let root = http::Url::<http::ApiRoot>::of(

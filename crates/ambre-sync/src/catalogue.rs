@@ -3,9 +3,9 @@
 //!
 //! A client once removed each entry the relay no longer listed. A relay that
 //! hid a channel so made a space admin sign its loss (audit W450). An owner
-//! or an admin of the space now signs the removal when it deletes a public
+//! of the space now signs the removal when it deletes a public
 //! channel, and the relay keeps it. A client takes a removal only under the
-//! signature of a present owner or admin. The log of the space says who they
+//! signature of a present owner. The log of the space says who they
 //! are, walked from the footing of its open. The relay alone thus never
 //! takes an entry out.
 
@@ -22,7 +22,7 @@ use crate::sharing::{Author, ShareHttp};
 pub(crate) struct Listed {
     /// The channels the relay holds as public in the space.
     pub channels: Vec<Id<Channel>>,
-    /// The channels whose removal a present owner or admin signed.
+    /// The channels whose removal a present owner signed.
     pub removed: Vec<Id<Channel>>,
 }
 
@@ -65,7 +65,7 @@ pub(crate) fn removed_under(
 }
 
 /// The channels the relay holds as public in `space_id`, and the removals
-/// it keeps that a present owner or admin of the space signed. With no
+/// it keeps that a present owner of the space signed. With no
 /// footing of the space, or a log that does not stand on it, no removal
 /// holds, and every entry stays (`SYNC-373`).
 ///

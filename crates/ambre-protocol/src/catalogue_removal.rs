@@ -2,7 +2,7 @@
 //!
 //! A space admin's client once removed each entry the relay no longer
 //! listed. A relay that hid a channel so made an admin sign its loss.
-//! An owner or an admin of the space now signs the space and the channel
+//! An owner of the space now signs the space and the channel
 //! when it deletes a public channel. The relay checks and keeps the
 //! signature, and a client removes an entry only under one it verifies.
 
@@ -13,7 +13,7 @@ use crate::transcript::SignedTranscript;
 /// The domain the transcript opens with, so the signature serves no other use.
 pub const REMOVAL_DOMAIN: &[u8] = b"ambre-catalogue-removal-v1";
 
-/// The bytes an owner or an admin signs: the domain, then the space and the
+/// The bytes an owner signs: the domain, then the space and the
 /// channel, each at a fixed length.
 #[must_use]
 pub fn removal_transcript(space_id: Id<Space>, channel_id: Id<Channel>) -> SignedTranscript {

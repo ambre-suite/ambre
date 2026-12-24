@@ -177,7 +177,7 @@ impl<D> Runtime<D> {
 
     /// The relay's channels of the space. Unlist each entry checked when
     /// this client asked and absent from the answer. Its removal must be one
-    /// an owner or an admin of the space signed (`MURMURE-892`). An entry the
+    /// an owner of the space signed (`MURMURE-892`). An entry the
     /// relay leaves out with no such removal stays: the relay alone takes
     /// no entry out (audit W450).
     pub fn space_channels(
