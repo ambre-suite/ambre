@@ -161,6 +161,38 @@ pub enum ListStyle {
     Todo(TodoMark),
 }
 
+/// The characters that start a list when a person types them at the start of a
+/// plain paragraph (`PROSE-FEAT-450`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TypedMarker {
+    /// A hyphen and a space: a bulleted item.
+    Hyphen,
+    /// The number one, a full stop and a space: a numbered item.
+    One,
+}
+
+impl TypedMarker {
+    pub const ALL: [Self; 2] = [Self::Hyphen, Self::One];
+
+    /// What the person types, its space included.
+    #[must_use]
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::Hyphen => "- ",
+            Self::One => "1. ",
+        }
+    }
+
+    /// The style of the item it starts.
+    #[must_use]
+    pub const fn style(self) -> ListStyle {
+        match self {
+            Self::Hyphen => ListStyle::Bullet,
+            Self::One => ListStyle::Ordered(OrderedStyle::Decimal),
+        }
+    }
+}
+
 /// The text a block stores for `lang`: the tag, or the empty text of a plain
 /// block.
 pub fn stored_code_lang(lang: Option<&Validated<CodeLang>>) -> &str {

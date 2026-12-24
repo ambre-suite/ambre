@@ -849,6 +849,9 @@ writes! { ids;
     SetListStyle => ProseCommand::SetListStyle {
         block_id: ids.item, style: ListStyle::Ordered(OrderedStyle::LowerRoman),
     },
+    StartTypedList => ProseCommand::StartTypedList {
+        block_id: ids.first, marker: crate::message::TypedMarker::Hyphen,
+    },
     IndentList => ProseCommand::IndentList { block_id: ids.next_item },
     UnindentList => ProseCommand::UnindentList { block_id: ids.next_item },
     SetParagraphStyle => ProseCommand::SetParagraphStyle {
@@ -1113,6 +1116,11 @@ fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
         action: MarkAction::Apply
     );
     match write {
+        Case::StartTypedList => vec![ProseCommand::InsertText {
+            block_id: ids.first,
+            pos: Pos::ZERO,
+            text: "- ".to_owned(),
+        }],
         Case::UnindentList => vec![ProseCommand::IndentList {
             block_id: ids.next_item,
         }],
@@ -1161,6 +1169,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetHeadingLevel { .. } => Case::SetHeadingLevel,
         C::SetCodeLang { .. } => Case::SetCodeLang,
         C::SetListStyle { .. } => Case::SetListStyle,
+        C::StartTypedList { .. } => Case::StartTypedList,
         C::IndentList { .. } => Case::IndentList,
         C::UnindentList { .. } => Case::UnindentList,
         C::SetParagraphStyle { .. } => Case::SetParagraphStyle,

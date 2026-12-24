@@ -53,7 +53,7 @@ pub use annotation::{
 };
 pub use axes::{DocChar, Page, TextAck, TextChangeSeq};
 pub use band::{BandSet, BandState, DateFieldFormat, EditMode, FirstPage, HeaderField, HfTarget};
-pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, stored_code_lang};
+pub use block::{BlockId, BlockInit, BlockType, ListStyle, StyleId, TypedMarker, stored_code_lang};
 pub use command::ProseCommand;
 pub use count::{Graphemes, Paragraphs, WordCount, Words};
 pub use event::{ChangeOrigin, ProseEvent, SharedLayout, TextEdit};

@@ -410,7 +410,7 @@ impl ProseUiState {
             self.picture_selected = None;
         }
         match input {
-            ProseInput::Text(text) => self.type_into_menu(text, send),
+            ProseInput::Text(text) => self.type_run(text, send),
             ProseInput::Key { key, mods } => {
                 if let Some(consumed) = self.menu_key(*key, *mods, send) {
                     return consumed;
@@ -461,7 +461,7 @@ impl ProseUiState {
                 self.composing.clear();
                 // The end of a composition is the view's whether or not the
                 // run landed.
-                let _ = self.type_into_menu(text, send);
+                let _ = self.type_run(text, send);
                 Consumed::Yes
             }
             ProseInput::Press { at, mods, now } => {

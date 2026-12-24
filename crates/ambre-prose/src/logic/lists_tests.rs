@@ -261,3 +261,106 @@ fn a_list_gesture_is_refused_on_a_block_that_is_no_item() {
     }
     assert_eq!(state.block_type_of(&paragraph), Some(BlockType::Paragraph));
 }
+
+/// A document of one paragraph that holds `text`.
+fn paragraph_of(text: &str) -> (ProseState, BlockId) {
+    let mut state = ProseState::new().expect("a document is built");
+    let block = state.root_blocks()[0];
+    state.handle_command(ProseCommand::InsertText {
+        block_id: block,
+        pos: Pos::<DocChar>::ZERO,
+        text: text.to_owned(),
+    });
+    (state, block)
+}
+
+/// Ask for the list a typed hyphen starts.
+fn start(state: &mut ProseState, block_id: BlockId) -> crate::logic::outcome::ProseOutcome {
+    state.handle_command(ProseCommand::StartTypedList {
+        block_id,
+        marker: TypedMarker::Hyphen,
+    })
+}
+
+/// `PROSE-FEAT-452`: the item keeps the marks of its text, its alignment and
+/// its named style, and every other block stays as it was.
+#[test]
+fn a_typed_list_keeps_the_text_the_settings_and_the_other_blocks() {
+    let (mut state, block) = paragraph_of("- bold");
+    let neighbour = item(&mut state, DECIMAL);
+    let spot = |at| (block, Pos::<DocChar>::new(at));
+    state.handle_command(ProseCommand::ApplyMark {
+        block_id: block,
+        range: ambre_core::index::Span::<DocChar>::from_usize_range(2..6),
+        key: "b".into(),
+        value: None,
+    });
+    state.handle_command(ProseCommand::SetParagraphStyle {
+        block_id: block,
+        style: ParagraphStyle {
+            align: Some(crate::message::Align::Center),
+            ..ParagraphStyle::default()
+        },
+    });
+    state.handle_command(ProseCommand::CreateStyleFromSelection {
+        anchor: spot(0),
+        focus: spot(0),
+        name: ambre_core::Opaque::new("Mine".to_owned()),
+        kind: document::sheet::StyleKind::Paragraph,
+    });
+    let tree = |state: &ProseState| document::blocks(state.crdt());
+    let id = crate::logic::outcome::tree_id(block);
+    let named = document::style_of(&tree(&state), &id);
+    assert!(named.is_some(), "the paragraph names its style");
+    let settings = document::read_paragraph_style(&tree(&state), &id);
+    let before = census(&state);
+
+    start(&mut state, block);
+
+    assert_eq!(state.list_style_of(&block), Some(ListStyle::Bullet));
+    let body = document::get_block_text(state.crdt(), &id);
+    let runs = crate::logic::text::marked_runs(&body, crate::logic::text::body_span(&body));
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].text, "bold");
+    assert_eq!(runs[0].marks.len(), 1);
+    assert_eq!(document::style_of(&tree(&state), &id), named);
+    assert_eq!(
+        document::read_paragraph_style(&tree(&state), &id).align,
+        settings.align
+    );
+    assert_eq!(
+        census_without(&state, block),
+        census_without_row(&before, block)
+    );
+    assert_eq!(state.list_style_of(&neighbour), Some(DECIMAL));
+}
+
+/// `PROSE-FEAT-454`: a quote, a header and a footnote take the characters as
+/// text. The command writes nothing and reports nothing.
+#[test]
+fn a_typed_marker_stays_text_in_a_quote_a_header_and_a_note() {
+    let (mut state, quote) = paragraph_of("- said");
+    let spot = (quote, Pos::<DocChar>::ZERO);
+    state.handle_command(ProseCommand::SetSelectionKind {
+        anchor: spot,
+        focus: spot,
+        kind: crate::message::ParagraphKind::Quote,
+    });
+    let outcome = start(&mut state, quote);
+    assert!(outcome.display.is_empty() && outcome.update.is_none());
+    assert_eq!(state.block_type_of(&quote), Some(BlockType::Paragraph));
+
+    for key in [document::NodeKey::Band, document::NodeKey::Note] {
+        let (mut state, aside) = paragraph_of("- kept");
+        let tree = document::blocks(state.crdt());
+        document::node_of(&tree, &crate::logic::outcome::tree_id(aside))
+            .expect("a live block")
+            .insert(key, true)
+            .expect("the key is written");
+        state.crdt().commit();
+        let outcome = start(&mut state, aside);
+        assert!(outcome.display.is_empty() && outcome.update.is_none());
+        assert_eq!(state.block_type_of(&aside), Some(BlockType::Paragraph));
+        assert_eq!(state.text_of(&aside).as_deref(), Some("- kept"));
+    }
+}

@@ -206,10 +206,10 @@ before it. A long wait may lose a key, never text (`PROSE-UI-198`). When the doc
 what the view drew, the Logic thread takes the drawing back and reports what it did.
 
 A command that adds or removes a block holds the input the same way. So do an undo and a redo,
-which place the caret (`PROSE-UI-502`). A control, a menu row and the palette leave their command in
-the input path, so each keeps its turn. A command that moves no block holds nothing. A picture from
-a file and an import hold nothing either: they land once their bytes are stored, long after the
-gesture.
+which place the caret (`PROSE-UI-502`), and a typed marker that starts a list (`PROSE-UI-504`). A
+control, a menu row and the palette leave their command in the input path, so each keeps its turn.
+A command that moves no block holds nothing. A picture from a file and an import hold nothing
+either: they land once their bytes are stored, long after the gesture.
 
 **A deletion reads a layout that may lag.** The view reads the cluster beside the caret on the run
 in force, which misses the deletions still in flight. The Logic thread widens every range it

@@ -382,6 +382,8 @@ pub enum ProseCommand {
     // -- Lists (`features/ambre-spec-prose-lists.md`). An item is created by `InsertBlock`
     // carrying `BlockInit::ListItem`, like every other block type. --
     SetListStyle   { block_id: BlockId, style: ListStyle },
+    /// Sent after the marker was typed (`PROSE-FEAT-450`).
+    StartTypedList { block_id: BlockId, marker: TypedMarker },
     IndentList     { block_id: BlockId },
     UnindentList   { block_id: BlockId },
 

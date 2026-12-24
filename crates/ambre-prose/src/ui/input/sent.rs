@@ -52,6 +52,9 @@ impl Sent {
                     None,
                 )
             }
+            // It takes characters out before the caret, and the catch-up
+            // moves no position of a paste through that (`PROSE-UI-504`).
+            ProseCommand::StartTypedList { .. } => Self::Barrier,
             // They add, hide or remove a block, or put the caret elsewhere.
             ProseCommand::SplitBlock { .. }
             | ProseCommand::DeleteRange { .. }

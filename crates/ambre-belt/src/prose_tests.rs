@@ -298,6 +298,35 @@ async fn enter_splits_a_paragraph_and_backspace_joins_it_back() {
     assert_eq!(text.trim(), "HelloNewworld", "{text}");
 }
 
+/// `PROSE-FEAT-450`, `PROSE-FEAT-453`, `PROSE-UI-504`: each marker typed in
+/// one batch with the text after it starts a list. A marker typed alone then
+/// comes back as text with one `Ctrl+Z`.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_typed_marker_starts_a_list_and_one_undo_gives_it_back() {
+    for (marker, drawn) in [("- ", "- milk"), ("1. ", "1. milk")] {
+        let page = Page::new_document("prose").await;
+        write(&page, &format!("{marker}milk")).await;
+        // The count reads the text alone, so the marker left it.
+        wait_counted(&page, "4 characters").await;
+        let text = export_markdown(&page).await;
+        assert_eq!(text.trim(), drawn, "{text}");
+    }
+
+    let page = Page::new_document("prose").await;
+    write(&page, "- ").await;
+    wait_counted(&page, "0 characters").await;
+    // The undo is held behind the list, as any input after it.
+    chord(&page, &[CONTROL], "z").await;
+    type_text(&page, "milk").await;
+    wait_counted(&page, "6 characters").await;
+    let text = export_markdown(&page).await;
+    assert_eq!(text.trim(), "\\- milk", "{text}");
+}
+
 /// `UNDO-010`, `UNDO-011`: `Ctrl+Z` takes the last key typed back,
 /// `Ctrl+Shift+Z` and `Ctrl+Y` both bring it again. Each step is read off
 /// the count the Logic thread reports, so each one reached the document.

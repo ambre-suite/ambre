@@ -68,6 +68,9 @@ impl fmt::Debug for ProseCommand {
             }
             Self::SetCodeLang { block_id, lang } => fields!("SetCodeLang", block_id, lang),
             Self::SetListStyle { block_id, style } => fields!("SetListStyle", block_id, style),
+            Self::StartTypedList { block_id, marker } => {
+                fields!("StartTypedList", block_id, marker)
+            }
             Self::IndentList { block_id } => fields!("IndentList", block_id),
             Self::UnindentList { block_id } => fields!("UnindentList", block_id),
             Self::SetTabStop { block_id, from, to } => {
@@ -422,6 +425,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetHeadingLevel { .. }
             | Self::SetCodeLang { .. }
             | Self::SetListStyle { .. }
+            | Self::StartTypedList { .. }
             | Self::IndentList { .. }
             | Self::UnindentList { .. }
             | Self::SetParagraphStyle { .. }
@@ -597,6 +601,7 @@ impl ProseCommand {
             Self::SetBlockStyle { .. } => "setting the block style",
             Self::SetHeadingLevel { .. } => "setting the heading level",
             Self::SetListStyle { .. } => "setting the list style",
+            Self::StartTypedList { .. } => "starting a list",
             Self::IndentList { .. } => "indenting a list item",
             Self::UnindentList { .. } => "outdenting a list item",
             Self::SetCodeLang { .. } => "setting the code language",
