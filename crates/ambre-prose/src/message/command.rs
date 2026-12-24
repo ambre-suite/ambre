@@ -4,7 +4,7 @@
 use super::annotation::CrossRefKind;
 use super::axes::{DocChar, Page, TextChangeSeq};
 use super::band::{BandState, EditMode, FirstPage, HeaderField, HfTarget};
-use super::block::{BlockId, BlockInit, ListStyle, StyleId};
+use super::block::{BlockId, BlockInit, ListStyle, StyleId, TypedMarker};
 use super::find::FindOptions;
 use super::interop::ProseInterop;
 use super::mark::MarkValue;
@@ -32,10 +32,6 @@ use ambre_core::{BorderPen, BorderPreset};
 /// Values move on a `conduit` channel between the two threads, which share one linear
 /// memory, so no shape here derives `serde`. Every offset is a count of Unicode
 /// code points into the body of the block the command names (`PROSE-045`).
-///
-/// The variants are the ones the engine answers today. The pictures and the
-/// spell checker reach this enum with the Story that builds each of them
-/// (`ambre-roadmap.md`).
 #[derive(Clone, PartialEq)]
 pub enum ProseCommand {
     /// Changes nothing, and is the one command a test drives the empty outcome
@@ -135,6 +131,12 @@ pub enum ProseCommand {
     SetListStyle {
         block_id: BlockId,
         style: ListStyle,
+    },
+    /// Make a list item of a plain paragraph that starts with `marker`, and
+    /// take the marker out of its text, as one step (`PROSE-FEAT-450`).
+    StartTypedList {
+        block_id: BlockId,
+        marker: TypedMarker,
     },
     /// Reparent the item under its previous neighbour. The first item of a run
     /// has none, and the command is refused rather than ignored

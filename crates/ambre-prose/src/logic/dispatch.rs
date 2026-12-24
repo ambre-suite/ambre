@@ -91,6 +91,11 @@ impl ProseState {
 
     fn dispatch_command(&mut self, command: ProseCommand) -> ProseOutcome {
         if self.edit_mode == crate::message::EditMode::Suggesting {
+            // The person typed text, and it stays text: they asked for no
+            // command, so there is none to refuse (`PROSE-FEAT-456`).
+            if matches!(command, ProseCommand::StartTypedList { .. }) {
+                return ProseOutcome::nothing();
+            }
             if !suggestions::passes_while_suggesting(&command) {
                 return ProseOutcome::refused(ProseRefusal::NotWhileSuggesting);
             }
@@ -179,6 +184,9 @@ impl ProseState {
             }
             ProseCommand::SetListStyle { block_id, style } => {
                 self.set_list_style(&tree_id(block_id), style)
+            }
+            ProseCommand::StartTypedList { block_id, marker } => {
+                self.start_typed_list(&tree_id(block_id), marker)
             }
             ProseCommand::IndentList { block_id } => self.indent_list(&tree_id(block_id)),
             ProseCommand::UnindentList { block_id } => self.unindent_list(&tree_id(block_id)),

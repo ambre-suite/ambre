@@ -101,3 +101,16 @@ space keeps eleven items open. A writer who types a slash and then a space means
 menu must close there. The rule keeps a space only after a non-empty query, and the spike found
 no other case. `ambre_prose::ui::input_tests::a_space_stays_in_the_query_while_an_item_holds_it`
 holds the three cases: `/heading 1`, `/text ` and `/ `.
+
+## 8. A TYPED MARKER, 2026-12-24
+
+The owner ordered the behaviour on 2026-12-24. This section holds what the two editors do, read as
+the search text of their official pages on that day.
+
+| Editor | What starts a list | Source |
+| :--- | :--- | :--- |
+| Word | an asterisk, or `1.`, and then a space | <https://support.microsoft.com/en-us/office/turn-on-or-off-automatic-bullets-or-numbering-in-word-ac3d9d00-0bb6-4421-92a6-f73e564ce71e> (search text) |
+| Google Docs | a hyphen or an asterisk, and then a space | <https://workspaceupdates.googleblog.com/2014/09/automated-lists-backspace-to-undo.html> (search text) |
+
+**Settled: `- ` and `1. ` start a list** (`PROSE-FEAT-450`). Both editors let a person turn the
+behaviour off in their settings. Prose has no such setting: one undo gives the characters back.

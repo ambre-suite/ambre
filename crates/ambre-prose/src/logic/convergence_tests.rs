@@ -476,6 +476,37 @@ fn two_peers_appending_to_one_list_draw_the_same_ordinals() {
     assert_eq!(texts, ["1.", "2."]);
 }
 
+/// `PROSE-FEAT-458`: Alice's marker starts a list while Bob edits the same
+/// paragraph. Both read one item, and it holds what Bob typed, wherever he
+/// typed it.
+#[test]
+fn a_typed_list_and_a_concurrent_edit_converge() {
+    for (at, expected) in [(0, "Bob hello"), (1, "Bob hello"), (7, "helloBob ")] {
+        let (mut alice, mut bob, block) = two_peers();
+        seed(&mut alice, &mut bob, block, "- hello");
+        let from_alice = alice
+            .handle_command(ProseCommand::StartTypedList {
+                block_id: block,
+                marker: crate::message::TypedMarker::Hyphen,
+            })
+            .update
+            .expect("a delta");
+        let from_bob = bob
+            .handle_command(ProseCommand::InsertText {
+                block_id: block,
+                pos: Pos::<DocChar>::new(at),
+                text: "Bob ".to_owned(),
+            })
+            .update
+            .expect("a delta");
+        exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+        for peer in [&alice, &bob] {
+            assert_eq!(rendered(peer), [expected]);
+            assert_eq!(peer.list_style_of(&block), Some(ListStyle::Bullet));
+        }
+    }
+}
+
 /// The ordinal of every live root block, in document order.
 fn ordinals(state: &ProseState) -> Vec<Option<u32>> {
     let tree = crate::logic::document::blocks(state.document());

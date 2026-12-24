@@ -535,6 +535,26 @@ fn a_structure_command_is_refused_while_suggesting() {
     assert_eq!(state.root_blocks().len(), 1);
 }
 
+/// `PROSE-FEAT-456`: a marker typed while suggesting is suggested text. The
+/// paragraph stays one, and no refusal shows.
+#[test]
+fn a_typed_marker_stays_text_while_suggesting() {
+    let (mut state, ids) = document(ambre_core::PeerId::new(1), ALICE, &[""]);
+    suggest(&mut state);
+    type_at(&mut state, ids[0], Pos::<DocChar>::ZERO, "- ");
+    let outcome = state.handle_command(ProseCommand::StartTypedList {
+        block_id: ids[0],
+        marker: crate::message::TypedMarker::Hyphen,
+    });
+    assert!(outcome.display.is_empty() && outcome.update.is_none());
+    assert_eq!(text(&state, ids[0]), "- ");
+    assert_eq!(
+        state.block_type_of(&ids[0]),
+        Some(crate::message::BlockType::Paragraph)
+    );
+    assert_eq!(state.suggestions().len(), 1);
+}
+
 /// A session with no user cannot suggest: an edit it made would name no
 /// author (`PROSE-FEAT-262`).
 #[test]
