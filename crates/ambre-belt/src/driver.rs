@@ -466,11 +466,11 @@ impl Browser {
 
     /// Sets a permission of the page's origin (WebDriver Permissions).
     ///
-    /// Firefox knows no `clipboard-read` permission. Its session reads the
-    /// clipboard through a preference instead (`firefox_capabilities`), so
-    /// there is nothing to grant.
+    /// Firefox knows neither clipboard permission. Its session reads and
+    /// writes the clipboard through a preference instead
+    /// (`firefox_capabilities`), so there is nothing to grant.
     pub async fn permit(&self, name: &str) {
-        if self.engine == Engine::Firefox && name == "clipboard-read" {
+        if self.engine == Engine::Firefox && matches!(name, "clipboard-read" | "clipboard-write") {
             return;
         }
         self.command(
