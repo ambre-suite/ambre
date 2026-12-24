@@ -435,6 +435,96 @@ fn typing_right_after_enter_lands_in_the_new_paragraph() {
     assert!(rig.ui.queued.is_empty());
 }
 
+/// `PROSE-UI-502`: a letter typed right after an undo waits for it, then
+/// lands where the undo puts the caret, not where the caret stood.
+#[test]
+fn a_letter_typed_right_after_an_undo_lands_where_it_puts_the_caret() {
+    let mut rig = Rig::new(&["one", "two"]);
+    let (first, second) = (rig.blocks()[0], rig.blocks()[1]);
+    rig.ui.set_caret((first, Pos::<DocChar>::new(3)));
+    rig.type_text("X");
+    rig.deliver();
+    rig.lay();
+    rig.ui.set_caret((second, Pos::<DocChar>::new(3)));
+    rig.key(ProseKey::Undo, false, true);
+    rig.type_text("y");
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.logic.text_of(&first).as_deref(), Some("oney"));
+    assert_eq!(rig.logic.text_of(&second).as_deref(), Some("two"));
+}
+
+/// `PROSE-UI-502`: a table deleted by a control, then a letter at once. The
+/// letter lands where the deletion puts the caret, and is not lost with the
+/// cell.
+#[test]
+fn a_letter_typed_right_after_a_table_is_deleted_is_kept() {
+    use crate::logic::tables::tests::{cell_at, first_block_of, the_table};
+    let mut rig = Rig::new(&["one", "two"]);
+    let blocks = rig.blocks();
+    rig.logic.handle_command(ProseCommand::InsertTable {
+        parent_id: None,
+        after_id: Some(blocks[0]),
+        rows: Len::<ambre_bus::app::grid::Row>::new(1),
+        cols: Len::<ambre_bus::app::grid::Col>::new(1),
+    });
+    rig.lay();
+    let table = the_table(&rig.logic);
+    let cell = first_block_of(&rig.logic, cell_at(&rig.logic, table, 0, 0));
+    rig.ui
+        .set_caret((crate::logic::outcome::block_id(cell), Pos::<DocChar>::ZERO));
+    rig.input(ProseInput::Command(Box::new(ProseCommand::DeleteTable {
+        table_id: crate::logic::outcome::block_id(table),
+    })));
+    rig.type_text("y");
+    rig.deliver();
+    rig.lay();
+    assert_eq!(rig.logic.text_of(&blocks[1]).as_deref(), Some("ytwo"));
+}
+
+/// `PROSE-UI-502`: a command that moves no block, built over the scope of its
+/// press, leaves during a wait. Held, its scope would lag behind the text.
+#[test]
+fn a_command_that_moves_no_block_leaves_during_a_wait() {
+    let mut rig = Rig::new(&["one"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(3)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.input(ProseInput::Command(Box::new(ProseCommand::SetTableWidth {
+        table_id: block,
+        width: None,
+    })));
+    assert!(matches!(
+        rig.sent.last(),
+        Some(ProseCommand::SetTableWidth { .. })
+    ));
+}
+
+/// `PROSE-UI-502`: a control pressed while a split is unanswered keeps its
+/// turn. The letter typed before it goes first, and the separator lands
+/// after the paragraph the split opened.
+#[test]
+fn a_control_pressed_during_a_wait_keeps_its_turn() {
+    let mut rig = Rig::new(&["one"]);
+    let block = rig.blocks()[0];
+    rig.ui.set_caret((block, Pos::<DocChar>::new(3)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.type_text("x");
+    rig.input(ProseInput::Format(crate::ui::commands::INSERT_SEPARATOR));
+    rig.deliver();
+    rig.lay();
+    let opened = rig.blocks()[1];
+    assert_eq!(rig.logic.text_of(&opened).as_deref(), Some("x"));
+    assert!(matches!(
+        &rig.sent[..],
+        [
+            ProseCommand::SplitBlock { .. },
+            ProseCommand::InsertText { .. },
+            ProseCommand::InsertBlock { after_id: Some(after), .. }
+        ] if *after == opened
+    ));
+}
+
 /// `PROSE-UI-143`, `PROSE-UI-027`: a change elsewhere and an event carrying
 /// no change keep the draft; deleting its block drops it.
 #[test]

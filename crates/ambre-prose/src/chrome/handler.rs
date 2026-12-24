@@ -90,6 +90,8 @@ impl CommandHandler for ProseHandler {
         // too, and the view resolves it at the caret (`CHROME-254`). The
         // comment of the bar lands there as well, and the view opens its
         // field over a selection alone (`CHROME-180`, `PROSE-UI-282`).
+        // Undo and Redo move the caret, so the view holds the typing that
+        // follows them (`PROSE-UI-502`).
         // Fit to window and the zoom to the selection from the palette land
         // where their zoom rows leave them (`PROSE-UI-298`, `CHROME-278`).
         if formats_selection(id)
@@ -99,6 +101,7 @@ impl CommandHandler for ProseHandler {
             || id == crate::ui::commands::ZOOM_TO_SELECTION
             || crate::ui::slash::inserted(id).is_some()
             || crate::ui::toolbar::BarPrompt::of(id).is_some()
+            || matches!(id, UNDO | REDO)
         {
             self.format.set(Some(id));
             return Vec::new();
@@ -202,9 +205,6 @@ impl CommandHandler for ProseHandler {
                     alt: ambre_core::Validated::default(),
                 }),
             }),
-            // A menu row or the palette; the chords are the view's.
-            UNDO => ShellAction::Send(ProseCommand::Undo),
-            REDO => ShellAction::Send(ProseCommand::Redo),
             COPY => ShellAction::Copy(ClipboardWrite::Copy),
             CUT => ShellAction::Copy(ClipboardWrite::Cut),
             PASTE => ShellAction::Paste(PasteForm::Rich),

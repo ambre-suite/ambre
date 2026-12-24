@@ -1,18 +1,19 @@
 //! The keys and the inputs the host hands in, and the command each sends.
 
 use crate::message::DocChar;
-use crate::message::{ProseCommand, TextEdit};
+use crate::message::ProseCommand;
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::state::{ProseUiState, SendResult, SyncHold};
 use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
 use ambre_core::Flags;
 use ambre_core::StepDirection;
-use ambre_core::index::{Delta, Pos, Span};
+use ambre_core::index::{Pos, Span};
 use ambre_core::{Instant, PageLoad};
 use ambre_core::{Point, Px, View};
 use ambre_draw::Consumed;
 
 pub use super::keys::ProseKey;
+use super::sent::Sent;
 
 /// How many inputs the view holds while it waits on a structural command. A
 /// wait lasts one round trip, so the bound is never reached by a hand. Text
@@ -62,6 +63,11 @@ pub enum ProseInput {
     /// A press of the size picker of a table. It takes the input path, so
     /// the letters typed after it wait for the first cell (`PROSE-UI-500`).
     TablePick(crate::ui::table_picker::TablePick),
+    /// A formatting id a control, a menu or the palette left. It resolves at
+    /// the caret once its turn comes (`PROSE-UI-502`).
+    Format(ambre_core::StaticKey<ambre_core::Commands>),
+    /// A command a control built already, over the scope of its press.
+    Command(Box<ProseCommand>),
     /// The input method's text in progress, replacing the previous one. It
     /// is drawn and never sent (`PROSE-UI-142`).
     Compose(String),
@@ -110,6 +116,8 @@ impl std::fmt::Debug for ProseInput {
                 .finish(),
             Self::SlashPick(choice) => f.debug_tuple("SlashPick").field(choice).finish(),
             Self::TablePick(pick) => f.debug_tuple("TablePick").field(pick).finish(),
+            Self::Format(id) => f.debug_tuple("Format").field(id).finish(),
+            Self::Command(command) => f.debug_tuple("Command").field(command).finish(),
             Self::Compose(text) => f
                 .debug_tuple("Compose")
                 .field(&Redacted::new(text))
@@ -126,55 +134,6 @@ impl std::fmt::Debug for ProseInput {
                 .field("rich", rich)
                 .finish(),
         }
-    }
-}
-
-/// A command sent, as the view keeps track of it.
-enum Sent {
-    /// An insertion or a deletion inside one block, in the text the view
-    /// shows, with the text an insertion carries.
-    Text(TextEdit, Option<String>),
-    /// A command that changes the blocks.
-    Barrier,
-}
-
-impl Sent {
-    fn of(command: &ProseCommand) -> Option<Self> {
-        Some(match command {
-            ProseCommand::InsertText {
-                block_id,
-                pos,
-                text,
-            } => Self::Text(
-                TextEdit {
-                    block_id: *block_id,
-                    at: *pos,
-                    delta: Delta::<DocChar>::from_len(
-                        ambre_core::char_len(text).as_axis::<DocChar>(),
-                    ),
-                },
-                Some(text.clone()),
-            ),
-            ProseCommand::DeleteText { block_id, range } => {
-                let (start, end) = (range.start.min(range.end), range.start.max(range.end));
-                Self::Text(
-                    TextEdit {
-                        block_id: *block_id,
-                        at: start,
-                        delta: Delta::<DocChar>::from_len(end.len_from(start)).reversed(),
-                    },
-                    None,
-                )
-            }
-            ProseCommand::SplitBlock { .. }
-            | ProseCommand::DeleteRange { .. }
-            | ProseCommand::InsertBlock { .. }
-            | ProseCommand::InsertTable { .. }
-            | ProseCommand::PickTable { .. }
-            | ProseCommand::InsertToc { .. }
-            | ProseCommand::Paste { .. } => Self::Barrier,
-            _ => return None,
-        })
     }
 }
 
@@ -269,7 +228,10 @@ impl ProseUiState {
                 _ => super::TabKey::Edits,
             };
         }
-        if self.waiting() {
+        // A command built over the scope of its press, which moves no block,
+        // passes at once: held, its positions would lag behind the text.
+        let passes = matches!(input, ProseInput::Command(c) if Sent::of(c).is_none());
+        if self.waiting() && !passes {
             self.hold(input);
             return Consumed::Yes;
         }
@@ -356,11 +318,16 @@ impl ProseUiState {
             }
             _ => {}
         }
-        let carries_text = matches!(
+        // A press of a control is one gesture, and it is never lost either.
+        let kept = matches!(
             input,
-            ProseInput::Text(_) | ProseInput::Compose(_) | ProseInput::ComposeEnd(_)
+            ProseInput::Text(_)
+                | ProseInput::Compose(_)
+                | ProseInput::ComposeEnd(_)
+                | ProseInput::Format(_)
+                | ProseInput::Command(_)
         );
-        if carries_text || self.queued.len() < QUEUED_INPUTS {
+        if kept || self.queued.len() < QUEUED_INPUTS {
             self.queued.push_back(input.clone());
         } else {
             tracing::warn!("Prose: too much input held, a key or a pointer input is dropped");
@@ -414,7 +381,11 @@ impl ProseUiState {
         // own tap (`PROSE-UI-364`, `PROSE-UI-365`).
         if !matches!(
             input,
-            ProseInput::Release | ProseInput::Drag { .. } | ProseInput::Copy(_)
+            ProseInput::Release
+                | ProseInput::Drag { .. }
+                | ProseInput::Copy(_)
+                | ProseInput::Format(_)
+                | ProseInput::Command(_)
         ) {
             self.go_to = None;
         }
@@ -450,6 +421,16 @@ impl ProseUiState {
                 if let Some(command) = self.pick_table(*pick) {
                     send(command);
                 }
+                Consumed::Yes
+            }
+            ProseInput::Format(id) => {
+                if let Some(command) = self.format(*id) {
+                    send(command);
+                }
+                Consumed::Yes
+            }
+            ProseInput::Command(command) => {
+                send(command.as_ref().clone());
                 Consumed::Yes
             }
             ProseInput::Compose(text) => {

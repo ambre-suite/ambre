@@ -300,6 +300,12 @@ impl ProseUiState {
     /// of the creation bar resolves at the caret, with no selection.
     #[must_use]
     pub fn format(&self, id: StaticKey<Commands>) -> Option<ProseCommand> {
+        // A menu row or the palette. The chords take the key's path.
+        match id {
+            crate::ui::commands::UNDO => return Some(ProseCommand::Undo),
+            crate::ui::commands::REDO => return Some(ProseCommand::Redo),
+            _ => {}
+        }
         if crate::ui::table_write::table_command(id).is_some() {
             // A command of a table writes over the cells it scopes.
             return self.table_edit(id);

@@ -764,3 +764,94 @@ fn enter_in_the_page_takes_the_size_the_picker_shows() {
     assert_eq!((rows.get(), cols.get()), (5, 2));
     assert_eq!(view.state.table_picker, None, "the picker closes");
 }
+
+/// `PROSE-UI-502`: a structural command a control asked for, then a letter
+/// before the next frame. The command leaves alone, and the letter waits for
+/// its answer. A command that moves no block holds nothing.
+#[wasm_bindgen_test]
+fn a_letter_after_a_command_of_a_control_waits_for_it() {
+    use ambre_bus::app::grid::{CellPos, CellRect};
+    use ambre_core::index::Pos;
+    use ambre_prose::message::{LineAxis, LineSide};
+    use ambre_prose::ui::commands as ids;
+    use ambre_prose::ui::table_write::{CellScope, TableEdit, TableWrite};
+
+    let table = |edit| {
+        move |view: &ProseView| {
+            let block = ambre_prose::message::BlockId::new(
+                ambre_core::PeerId::new(1),
+                ambre_core::OpCounter::new(9),
+            );
+            let cell = CellPos::new(Pos::new(0), Pos::new(0));
+            view.annotations.table_write.set(Some(TableWrite {
+                scope: CellScope {
+                    table: block,
+                    rect: CellRect {
+                        top_left: cell,
+                        bottom_right: cell,
+                    },
+                    region: Some(block),
+                },
+                edit,
+            }));
+        }
+    };
+    let format = |id| move |view: &ProseView| view.annotations.format.set(Some(id));
+    type Ask = Box<dyn Fn(&ProseView)>;
+    let holds: [(&str, Ask); 9] = [
+        ("Undo", Box::new(format(ids::UNDO))),
+        ("Redo", Box::new(format(ids::REDO))),
+        ("InsertBlock", Box::new(format(ids::INSERT_TEXT))),
+        ("InsertBlock", Box::new(format(ids::INSERT_SEPARATOR))),
+        ("DeleteTable", Box::new(table(TableEdit::DeleteTable))),
+        (
+            "DeleteTableLines",
+            Box::new(table(TableEdit::Delete(LineAxis::Rows))),
+        ),
+        (
+            "InsertTableLines",
+            Box::new(table(TableEdit::Insert(LineSide::Below))),
+        ),
+        (
+            "MergeTableCells",
+            Box::new(table(TableEdit::Merge(
+                ambre_prose::message::MergeMode::All,
+            ))),
+        ),
+        ("UnmergeTableCell", Box::new(table(TableEdit::Unmerge))),
+    ];
+    let sent_after = |ask: &Ask| {
+        let (mut view, commands, _answers) = page_with_a_selection(Id::<Document>::mint());
+        if let Some(cursor) = view.state.cursor.as_mut() {
+            cursor.anchor = None;
+        }
+        ask(&view);
+        let consumed = view.handle_input(&InputEvent::Text {
+            text: "a".to_owned(),
+        });
+        assert!(consumed.is_yes());
+        view.update();
+        edits_sent(&commands)
+    };
+    let mut early = Vec::new();
+    for (name, ask) in &holds {
+        let sent = sent_after(ask);
+        let alone = matches!(&sent[..], [one] if format!("{one:?}").starts_with(name));
+        if !alone {
+            early.push(format!("{name}: {sent:?}"));
+        }
+    }
+    assert!(early.is_empty(), "{}", early.join("\n"));
+    let clear: Ask = Box::new(table(TableEdit::Clear));
+    let sent = sent_after(&clear);
+    assert!(
+        matches!(
+            &sent[..],
+            [
+                ProseCommand::ClearTableCells { .. },
+                ProseCommand::InsertText { .. }
+            ]
+        ),
+        "{sent:?}"
+    );
+}
