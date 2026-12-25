@@ -5,6 +5,7 @@
 //! the settings (`SETTINGS-018`). A relay that points a client at another
 //! document gets no setting written into it (`SETTINGS-030`).
 
+use self::overlay::lay_over;
 #[cfg(test)]
 use ambre_client_core::SettingsSection;
 use ambre_client_core::channel_settings::catalogue as channels;
@@ -776,40 +777,9 @@ impl SettingsSession {
     }
 }
 
-/// `settings` with `change` laid over.
-fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
-    match change {
-        SettingChange::Theme(theme) => settings.theme = *theme,
-        SettingChange::PanelSide(side) => settings.panel_side = *side,
-        SettingChange::PanelFold(application, fold) => match application {
-            ambre_client_core::PanelApplication::Prose => settings.panel_fold_prose = *fold,
-            ambre_client_core::PanelApplication::Trame => settings.panel_fold_trame = *fold,
-            ambre_client_core::PanelApplication::Toile => settings.panel_fold_toile = *fold,
-        },
-        SettingChange::SidebarFold(fold) => settings.sidebar_fold = *fold,
-        SettingChange::InterfaceLanguage(language) => {
-            settings.interface_language = language.clone();
-        }
-        SettingChange::ReaderLocale(locale) => settings.reader_locale = locale.clone(),
-        SettingChange::NumberConvention(convention) => settings.number_convention = *convention,
-        SettingChange::ProseRuler(ruler) => settings.prose_ruler = *ruler,
-        SettingChange::ToileSnap(snap) => settings.toile_snap = *snap,
-        SettingChange::DictionaryAdd(word) => {
-            let _ = settings.dictionary.insert(word.clone());
-        }
-        SettingChange::DictionaryRemove(word) => settings.dictionary.remove(word),
-        SettingChange::ChannelLevel(channel, level) => {
-            settings.murmure_channels.set_level(*channel, *level);
-        }
-        SettingChange::ChannelVisibility(channel, visibility) => {
-            settings
-                .murmure_channels
-                .set_visibility(*channel, *visibility);
-        }
-        SettingChange::ProseMarks(marks) => settings.prose_marks = *marks,
-        SettingChange::ProsePunctuation(typed) => settings.prose_punctuation = *typed,
-    }
-}
+/// A change laid over the settings read.
+#[path = "settings_overlay.rs"]
+mod overlay;
 
 /// The personal dictionary in the settings document.
 #[path = "settings_dictionary.rs"]
