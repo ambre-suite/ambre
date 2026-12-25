@@ -34,6 +34,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-466` | `POST` | One undo right after a form MUST give the typed characters back, with the caret after them. | this spec section 3, the two threads; `PROSE-UI-045` | `ambre_prose::ui::input_tests::typeset::one_undo_gives_the_typed_character_back` -- the next keys leave them as they are; `ambre_prose::logic::typeset::tests::a_form_is_one_step_and_keeps_the_marks`; `ambre_prose::logic::typography::tests::a_character_given_back_is_never_changed_again` | none | verified |
 | `PROSE-FEAT-468` | `POST` | A form typed in suggestion mode MUST be suggested text, which a rejection takes back whole. | this spec section 3, the two threads; `PROSE-FEAT-265` | `ambre_prose::logic::typeset::tests::a_form_typed_while_suggesting_is_suggested` | none | verified |
 | `PROSE-UI-527` | `POST` | The view MUST draw the form in the frame that draws the key, at any typing speed. | this spec section 3, the two threads; `PROSE-UI-182` | `ambre_prose::ui::input_tests::typeset::a_form_is_drawn_with_its_key_at_any_pace` -- the text drawn before the answer is the text after it; `::a_form_and_an_edit_the_view_had_not_seen_agree`; `::a_table_cell_takes_the_forms` | none | verified |
+| `PROSE-FEAT-473` | `POST` | While its user turned the forms off, a view MUST keep each character that user types. | this spec section 3, the choice of the user; `SETTINGS-081` | `ambre_prose::logic::typeset::tests::a_reader_who_turned_the_forms_off_gets_none` -- the layout names no typography, and turning them on brings it back; `ambre_prose::ui::input_tests::typeset::a_language_with_no_rule_keeps_what_was_typed` -- the view under such a layout | none | verified |
 | `PROSE-UI-528` | `POST` | Text an input method composes MUST take its forms once the composition commits it, and never before. | `PROSE-UI-142`; `PROSE-UI-029` | `ambre_prose::ui::input_tests::typeset::a_composition_takes_its_forms_once_committed` | none | verified |
 | `PROSE-FEAT-465` | `FRAME` | Typing in a document of another language, or of none, MUST NOT change what was typed. | this spec section 3, the language; `LOCALE-013` | `ambre_prose::ui::input_tests::typeset::a_language_with_no_rule_keeps_what_was_typed`; `ambre_prose::logic::typeset::tests::the_layout_carries_the_forms_of_the_language`; `ambre_prose::logic::typography::tests::a_language_with_no_rule_has_no_form` | none | verified |
 | `PROSE-FEAT-467` | `FRAME` | A form MUST NOT replace a character of code, of an address, of a time, of a measure in feet or inches, of a paste or of a drop. | this spec section 3, what stays as typed | `ambre_prose::logic::typography::tests::an_address_a_time_and_a_measure_keep_their_characters`; `ambre_prose::ui::input_tests::typeset::code_and_a_paste_keep_their_characters`; `ambre_prose::logic::typeset::tests::code_and_a_changed_text_keep_their_characters` | none | verified |
@@ -41,7 +42,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Budget.** none of its own: a form costs one more command on the keystroke that types it. The
   view reads the paragraph only on a key that may take a form.
 * **Boundary.** none: a form is text of the body, and the body reaches the relay sealed (`ZK-001`).
-* **Verification.** 13 `verified`: host tests in `crates/ambre-prose`, and one test of the browser
+* **Verification.** 14 `verified`: host tests in `crates/ambre-prose`, and one test of the browser
   tier.
 
 ---
@@ -60,6 +61,10 @@ status values are normative in `ambre-spec-template.md`.
 **The language.** The primary subtag of the document's own language chooses the forms. The language
 of the reader is never read, or two authors would type two typographies into one text. The launcher
 names a language in each new document (`LOCALE-019`).
+
+**The choice of the user.** The forms are on until a user turns them off, in the settings dialog
+(`SETTINGS-082`). The choice belongs to the account and changes no text already typed. It is no part
+of the document, so two authors can differ.
 
 **The French forms.** A colon waits for what follows, because `http:` and `12:` may go on.
 
@@ -134,6 +139,7 @@ still holds there, outside code. Otherwise it writes nothing, and the view takes
 | `"` or `'` typed | the quote or the apostrophe of the language of the document |
 | `;`, `!`, `?` or `:` typed in a French document | the mark after its no-break space |
 | Ctrl+Z right after | the characters as typed |
+| `As typed` picked in the settings dialog | each mark typed next stays as typed, on every device of the account |
 
 ---
 
@@ -151,7 +157,6 @@ still holds there, outside code. Otherwise it writes nothing, and the view takes
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
-* **Nothing turns the forms off.** One undo gives the characters back, one mark at a time.
 * **A leading apostrophe opens.** `'90s` and `'tis` take an opening quote in English.
 * **A nested French quote after a space closes** the outer one.
 * **A French colon given back at the end of a paragraph** takes its space again at the next Enter.

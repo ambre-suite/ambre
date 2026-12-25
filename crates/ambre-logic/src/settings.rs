@@ -338,6 +338,7 @@ impl SettingsDoc {
             dictionary: self.dictionary(),
             murmure_channels: self.channel_prefs(),
             prose_marks: self.read(catalogue::PROSE_MARKS),
+            prose_punctuation: self.read(catalogue::PROSE_PUNCTUATION),
         }
     }
 
@@ -373,6 +374,9 @@ impl SettingsDoc {
                 self.write_channel(channels::CHANNEL_VISIBILITY, *channel, visibility)
             }
             SettingChange::ProseMarks(marks) => self.write(catalogue::PROSE_MARKS, marks),
+            SettingChange::ProsePunctuation(typed) => {
+                self.write(catalogue::PROSE_PUNCTUATION, typed)
+            }
         }
     }
 
@@ -803,6 +807,7 @@ fn lay_over(settings: &mut UserSettings, change: &SettingChange) {
                 .set_visibility(*channel, *visibility);
         }
         SettingChange::ProseMarks(marks) => settings.prose_marks = *marks,
+        SettingChange::ProsePunctuation(typed) => settings.prose_punctuation = *typed,
     }
 }
 

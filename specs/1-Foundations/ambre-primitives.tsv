@@ -5656,6 +5656,8 @@ ambre-sync | src/sharing/segments.rs | crate::sharing::segments | fresh_needed()
 ambre-trame | src/chrome/panel.rs | crate::chrome::panel | title() | ret | &'static str	free-text	the title of a property a person reads, in the interface language
 ambre-app | src/shell/app_root/shell_header.rs | crate::shell::app_root::shell_header | sheet_lead() | ret | Signal<Option<String>>	free-text	a display label: the line that heads the document sheet of a phone, none with no retention
 ambre-app | src/shell/app_root/shell_header.rs | crate::shell::app_root::shell_header | HeaderTitle(app_name) | param | Option<&'static str>	free-text	the name of the application a person reads after the mark, which no code matches back
+ambre-app | src/shell/settings_dialog.rs | crate::shell::settings_dialog | segment_section(label) | param | &'static str	free-text	the words that name a control of the settings dialog, which a person reads
+ambre-app | src/shell/settings_dialog.rs | crate::shell::settings_dialog | segment_section(title) | param | &'static str	free-text	the title of a section of the settings dialog, which a person reads
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit() | ret | Result<String,InitialsRefused>	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | <SpaceInitials as Rule>::admit(text) | param | String	generic	the raw text a rule checks at the door of a validated value, and the text it keeps
 ambre-bus | src/app/murmure.rs | crate::app::murmure | SpaceColour::of_word(word) | param | &str	newtype-inner	the stored word of a fieldless enum, parsed back into the colour by its own associated function

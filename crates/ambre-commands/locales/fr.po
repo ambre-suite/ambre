@@ -675,6 +675,10 @@ msgstr "Flèche"
 msgid "As the page setup of the sheet"
 msgstr "Selon la mise en page de la feuille"
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "As typed"
+msgstr "Telle que saisie"
+
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Ascending"
 msgstr "Croissant"
@@ -4925,6 +4929,10 @@ msgstr "protection"
 msgid "Protection violated by a collaborator: {description}"
 msgstr "Protection enfreinte par un collaborateur : {description}"
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Punctuation typed in Prose"
+msgstr "Ponctuation saisie dans Prose"
+
 #: crates/ambre-chrome/src/color.rs
 msgid "Purple"
 msgstr "Violet"
@@ -7081,6 +7089,10 @@ msgstr "Saisissez votre phrase de passe actuelle, puis choisissez-en une nouvell
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "Type your passphrase. It opens your keys on this device, and never leaves it."
 msgstr "Saisissez votre phrase de passe. Elle ouvre vos clés sur cet appareil, et ne le quitte jamais."
+
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Typographic"
+msgstr "Typographique"
 
 #: crates/ambre-trame/src/ui/view/lifecycle.rs
 msgid "UI->Logic channel disconnected"

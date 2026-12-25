@@ -79,6 +79,27 @@ impl LogicState {
         }
     }
 
+    /// Hold what the punctuation the reader types becomes, and hand it to every
+    /// open Prose document. The next layout of each tells its view
+    /// (`SETTINGS-082`).
+    pub(crate) fn adopt_punctuation(&mut self, punctuation: ambre_client_core::TypedPunctuation) {
+        if self.punctuation == punctuation {
+            return;
+        }
+        self.punctuation = punctuation;
+        let open: Vec<Id<Document>> = self
+            .docs
+            .iter_mut()
+            .map(|(id, doc)| {
+                doc.state.set_typed_punctuation(punctuation);
+                *id
+            })
+            .collect();
+        for document_id in open {
+            self.owe_layout(document_id);
+        }
+    }
+
     /// Add the misspelled word at `range` of a Prose document to the
     /// reader's personal dictionary. It is one change of the settings, and
     /// nothing is written into the document (`SETTINGS-071`). A range that
@@ -322,6 +343,7 @@ impl LogicState {
         // The reader's convention, so the first viewport reads under it.
         state.set_reader_locale(&self.reader_locale);
         state.set_personal_dictionary(&self.personal_dictionary);
+        state.set_typed_punctuation(self.punctuation);
         Some(state)
     }
 

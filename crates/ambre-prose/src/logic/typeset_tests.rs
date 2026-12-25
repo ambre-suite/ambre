@@ -131,3 +131,27 @@ fn the_layout_carries_the_forms_of_the_language() {
         assert_eq!(state.shaped_layout().typography, forms, "{tag}");
     }
 }
+
+/// `PROSE-FEAT-473`: a reader who turned the forms off gets a layout with none,
+/// and turning them on again brings them back. The document does not move.
+#[test]
+fn a_reader_who_turned_the_forms_off_gets_none() {
+    use ambre_client_core::TypedPunctuation;
+    let (mut state, _) = paragraph("oui");
+    state.handle_command(ProseCommand::SetDocumentLocale {
+        locale: ambre_client_core::DocumentLocale::parse("fr").expect("a tag"),
+    });
+    assert!(state.layout_event().is_some());
+    let mut handed = |punctuation| {
+        state.set_typed_punctuation(punctuation);
+        state.layout_event().map(|event| match event {
+            crate::message::ProseEvent::LayoutShaped { layout } => layout
+                .get::<crate::logic::layout::run::ShapedLayout>()
+                .is_some_and(|l| l.typography.is_some()),
+            other => panic!("a layout, not {other:?}"),
+        })
+    };
+    assert_eq!(handed(TypedPunctuation::AsTyped), Some(false));
+    assert_eq!(handed(TypedPunctuation::AsTyped), None, "nothing changed");
+    assert_eq!(handed(TypedPunctuation::Typographic), Some(true));
+}
