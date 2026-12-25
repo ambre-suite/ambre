@@ -136,7 +136,14 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Toile
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A paste from another application lands on the board | MVP | a text or a picture copied elsewhere is ignored by the board. A text lands as one note, or as one note per line when the user picks that, a picture lands as a dropped one does, and a range of a sheet lands as its text. Done when a row binding each reads `verified` |
+| `[ ]` A modifier adds to the selection | MVP | a click and a marquee replace the selection, so nobody selects two distant elements without what lies between them. `Shift` with a click adds an element or takes it out, and `Shift` with a marquee adds what it covers, arrows included. Done when a row binding each reads `verified` |
+| `[ ]` An element dragged into a frame belongs to it | MVP | an element dropped on a frame looks inside and is no member, so it stays behind when the frame moves and is missing from its slide. A drop inside a frame joins it, a drop outside leaves it, and the frame shows it will take the element. Done when a row binding each reads `verified` |
+| `[ ]` A copied frame brings its content | MVP | a copy of a frame alone lands an empty region (`TOILE-132`). The copy, the cut and the duplicate of a frame take its members, their arrows and their order, on the same board and on another. Done when a row binding each reads `verified` |
+| `[ ]` Every connector shape a user can make | MVP | the format stores path kinds and anchors the tool writes for none of them, so a document can hold an arrow no gesture produces. A user draws a straight, an elbow or a curved arrow and changes one into another. Done when `TOILE-167` and a row binding each read `verified` |
+| `[ ]` The shapes of a flow chart | MVP | a user draws a rectangle, an ellipse and a triangle, so a decision has no shape, and a diamond comes by an import alone. The shape tool offers the diamond, the rounded rectangle, the parallelogram, the cylinder and the hexagon, each with its text, its anchors for an arrow, and its way through each export. Done when a row binding each reads `verified` |
 
 ### Prose
 
@@ -366,7 +373,6 @@ row reads `V1`.
 | `[ ]` Rich text on the board | V1 | a note body carries per-run formatting, on the shared text substrate Prose unblocks. Today it carries one style per element |
 | `[ ]` Auto-layout reaches a frame | V1 | the solver has no caller outside its own tests and the command has no menu entry, no inspector row and no chord: a layout rule is stored, converges, and moves nothing on screen |
 | `[ ]` Boolean operations reach a surface | V1 | union, intersection and difference are built and tested behind a command no menu entry, no button and no chord invokes |
-| `[ ]` Every connector shape a user can make | V1 | the format stores path kinds and anchors the tool writes for none of them, so a document can hold an arrow no gesture produces |
 | `[ ]` Toile answers once per pass | V1 | since `ARCH P9` the Logic thread answers each document once per pass, but the board engine still sends its scene changes after every command. A drag or a burst of typing on a note pays that once per command, all but the last stale. Scheduled only if the Keystroke latency probes Story (`ambre-roadmap.md` E6) shows the board falling behind |
 | `[ ]` Toile link navigation | V1 | a jump along a link leaves no way back, and a link to a deleted frame reads as a live one. Done when `TOILE-295` and `TOILE-296` read `verified` |
 | `[ ]` Pressure-sensitive strokes | V1 | each freehand sample records a pressure that nothing reads, so a stroke keeps one width under a pressure-sensitive pen. Done when `TOILE-297` reads `verified` |
@@ -378,6 +384,11 @@ row reads `V1`.
 | `[ ]` A study settles the open product choices of Toile | V1 | the rows of Toile that `audits/product-choices-2026-12-10.md` files as needing a study under V1 state no reason, and a survey of other suites, a usability test or a spike can settle them. Each fixes what the user sees and nothing a document stores, so a later release can change it. Done when a study in `research/` answers each question that section 4 of the audit files under this story, and each row it names cites the study or changes with it |
 | `[ ]` Toile takes the open product choices the owner ruled | V1 | the owner ruled the open product choices of Toile on 2026-12-10, after `research/ambre-toile-open-choices-study.md`, and each changed row reads `unimplemented`: the fill of an auto layout, a copied frame, the PNG dialog, the rotate handle, the snap, the comment pin, the menus, the caret, find, the floating bar, the marquee, the chip order and the refused site. Done when each row bound to this story reads `verified` |
 | `[ ]` A Toile file shows the comments it holds | V1 | a `.ambre` file lands under a new document identifier, so no comment and no reaction of it resolves to its author, and the board hides them all (`TOILE-FEAT-115`, `TOILE-FEAT-116`). Prose claims them for the user who opens the file (`DOCFILE-024`), under the name the file gives. Toile stores no name, so a claim would show a colleague's words as the opener's. Done when the owner ruled what the board shows, and a row binding it reads `verified` |
+| `[ ]` The facilitation layer | V1 | template boards, cards with tags, a shared timer, a voting session and the surface that casts a vote, a minimap |
+| `[ ]` A group resizes | V1 | the resize refuses a group (`TOILE-155`), so a drawing of ten elements is resized one by one. A drag on a corner scales the members, their places and their strokes by one rule, in one undo. Done when a row binding each reads `verified` |
+| `[ ]` An eraser takes a part of a stroke | V1 | a stroke is removed whole, by a selection and a delete. An eraser cuts the strokes it crosses, and two members who erase one stroke converge. Done when a row binding each reads `verified` |
+| `[ ]` A table on the board | V1 | a grid of texts is drawn as loose rectangles. A table holds rows and columns that resize, take a text per cell and move as one element, and a pasted range of a sheet can land as one. Done when a row binding each reads `verified` |
+| `[ ]` A board keeps named versions | V1 | the undo stack dies with the session, and nothing brings back a board a member damaged. The `A document keeps named versions` Story (`ambre-roadmap.md` V1) builds the same for Prose. Done when a row binding each reads `verified` |
 
 ### Prose
 
@@ -605,7 +616,6 @@ row reads `V1`.
 
 | Story | Touches |
 | :--- | :--- |
-| `[ ]` The facilitation layer | template boards, cards with tags, a shared timer, a voting session and the surface that casts a vote, a minimap |
 | `[ ]` Engine and render optimization | a large board stays fluid: bulk index updates, cheaper layer diffs, memoized routing, atlas eviction |
 
 ---
