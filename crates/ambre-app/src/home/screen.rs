@@ -53,7 +53,7 @@ pub(crate) struct HomeState {
     /// The kind whose create the page waits for, which the creation row
     /// shows busy until the create fails (`CHROME-592`).
     pub(crate) creating: RwSignal<Option<DocType>>,
-    /// The signed-in devices the settings list (`CHROME-673`).
+    /// The signed-in devices the settings list (`CHROME-679`).
     pub(crate) devices: crate::devices::Devices,
     /// The trash of the user, and what the page asked of a document.
     pub(crate) trash: RwSignal<Trash>,

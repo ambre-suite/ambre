@@ -13,7 +13,7 @@ use wasm_bindgen::JsValue;
 use crate::devices::{Devices, Listed};
 use crate::outbox::ShellOutbox;
 
-/// The name a person knows a device by (`CHROME-673`).
+/// The name a person knows a device by (`CHROME-679`).
 fn device_label(device: Option<DeviceName>) -> String {
     let Some(DeviceName { browser, system }) = device else {
         return tr!("A device with no name").to_owned();
@@ -217,7 +217,7 @@ impl DeviceQuestion {
     }
 }
 
-/// The question every end passes through (`CHROME-674`). It names the device
+/// The question every end passes through (`CHROME-680`). It names the device
 /// and says plainly what an end does not do. Only the confirming action asks
 /// the relay; Cancel, Escape and the backdrop send nothing.
 #[component]

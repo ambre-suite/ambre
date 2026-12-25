@@ -48,7 +48,7 @@ impl KeysFace {
 pub(crate) enum Exit {
     /// The person signed out on this device.
     SignedOut,
-    /// The person ended the session on another device (`CHROME-672`).
+    /// The person ended the session on another device (`CHROME-678`).
     EndedElsewhere,
 }
 
@@ -87,7 +87,7 @@ pub(crate) enum Arrival {
     /// The relay refused the kept session at boot (`CHROME-561`).
     Ended,
     /// The person ended the session of this page on another device, and the
-    /// page booted again (`CHROME-672`).
+    /// page booted again (`CHROME-678`).
     EndedElsewhere,
     /// The relay was out of reach at boot (`CHROME-562`).
     Unreachable,

@@ -176,7 +176,7 @@ fn a_sign_out_forgets_the_user_and_boots_home_afresh() {
     assert_eq!(
         take_exit(),
         Some(crate::keys_gate::Exit::EndedElsewhere),
-        "the fresh boot says why (`CHROME-672`)"
+        "the fresh boot says why (`CHROME-678`)"
     );
     assert_eq!(take_exit(), None, "and one boot alone");
     assert_eq!(

@@ -1878,7 +1878,7 @@ fn the_boot_says_why_it_opened_no_session() {
     assert_eq!(Arrival::Unreachable.refused(cause), Arrival::Unreachable);
 }
 
-/// `CHROME-672`: the boot after an end from another device says so. A plain
+/// `CHROME-678`: the boot after an end from another device says so. A plain
 /// sign-out shows the plain panel, and a boot with a cause of its own keeps
 /// that cause.
 #[test]

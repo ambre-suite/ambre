@@ -11524,7 +11524,7 @@ body {
 }
 
 /* The signed-in devices close Settings: one row per open session, its End
-   button at the end (CHROME-673). */
+   button at the end (CHROME-679). */
 .ambre-settings-sessions {
     display: flex;
     flex-direction: column;
