@@ -4494,27 +4494,26 @@ fn a_press_after_a_creation_waits_for_its_frame() {
     assert_eq!(rig.view.selection, vec![eid("s")]);
 }
 
-/// `TOILE-UI-528`: what is typed between the press that places a text and
-/// the opening of its editor lands in that text, in order. No letter of it
+/// `TOILE-UI-528`: what is typed between the press that places a note and
+/// the opening of its editor lands in that note, in order. No letter of it
 /// arms a tool. A character key is left to the browser: consumed, it would
 /// never become text.
 #[test]
-fn letters_typed_before_the_editor_opens_land_in_the_new_text() {
+fn letters_typed_before_the_editor_opens_land_in_the_new_note() {
     let mut rig = Rig::new();
     rig.sent();
-    rig.view.set_tool(Tool::Text);
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
     rig.click(160.0, 140.0);
     assert!(rig.view.pipe_typing(), "a bare key is text already");
-    let token = created_token(&mut rig).expect("the press places a text");
-    let mut typed = |rig: &mut Rig, key: Key, text: &str| {
+    let token = created_token(&mut rig).expect("the press places a note");
+    let typed = |rig: &mut Rig, key: Key, text: &str| {
         let consumed = rig.view.handle_input(&InputEvent::Key {
             key,
             mods: ModifierKeys::NONE,
         });
         assert_eq!(consumed, Consumed::No, "the browser hands its text");
-        rig.input(InputEvent::Text {
-            text: text.to_owned(),
-        });
+        rig.type_text(text);
     };
     typed(&mut rig, Key::Char(KeyChar::R), "r");
     rig.answer(ToileEvent::ElementCreated {
@@ -4522,20 +4521,20 @@ fn letters_typed_before_the_editor_opens_land_in_the_new_text() {
         correlate: Some(token),
     });
     typed(&mut rig, Key::Char(KeyChar::A), "a");
-    rig.key(Key::Backspace);
+    rig.key(Key::Backspace, ModifierKeys::NONE);
     typed(&mut rig, Key::Space, " ");
     typed(&mut rig, Key::Char(KeyChar::V), "v");
-    rig.show(vec![DisplayNode::Element(text_node(
+    rig.show(vec![DisplayNode::Element(sticky(
         "t",
-        Rect::new(150.0, 130.0, 350.0, 160.0),
+        Rect::new(100.0, 100.0, 300.0, 300.0),
     ))]);
-    rig.key(Key::Escape);
+    rig.key(Key::Escape, ModifierKeys::NONE);
     rig.paint();
     let written = rig.sent().into_iter().find_map(|cmd| match cmd {
-        ToileCommand::SetText { text, .. } => Some(text.to_string()),
+        ToileCommand::SetText { text, .. } => Some(text.text().to_owned()),
         _ => None,
     });
-    assert_eq!(written.as_deref(), Some("r v"));
+    assert_eq!(written.as_deref(), Some("hir v"));
     assert_eq!(
         rig.view.machine.tool(),
         Tool::Select,
@@ -4546,16 +4545,19 @@ fn letters_typed_before_the_editor_opens_land_in_the_new_text() {
 /// `TOILE-UI-528`: a refused placement ends the wait, so the next letter is
 /// a tool key again, and the letters held for it reach no other text.
 #[test]
-fn a_refused_text_gives_its_keys_back() {
+fn a_refused_note_gives_its_keys_back() {
     let mut rig = Rig::new();
-    rig.view.set_tool(Tool::Text);
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
     rig.click(160.0, 140.0);
     rig.input(InputEvent::Text {
         text: "lost".to_owned(),
     });
     rig.answer(ToileEvent::Error(crate::message::ToileError::UnusableSize));
-    assert!(!rig.view.pipe_typing());
-    rig.view.set_tool(Tool::Text);
+    rig.frame();
+    assert!(!rig.view.pipe_typing(), "a bare key arms a tool again");
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
     rig.click(160.0, 140.0);
     assert!(rig.view.edit_typed.is_empty());
 }

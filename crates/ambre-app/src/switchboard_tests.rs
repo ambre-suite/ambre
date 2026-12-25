@@ -1073,11 +1073,19 @@ fn the_header_follows_the_routed_document_alone() {
     assert_eq!(
         status(switchboard.service(&ev, on(Some(routed)), &nobody())),
         Some(ChromeStatus {
-            hydrating: Hydration::Idle,
+            // The view shows the content next (`CHROME-673`).
+            hydrating: Hydration::Settling,
             connected: LinkState::Connected,
             held: crate::CapHold::Clear,
             gone: None,
         })
+    );
+    // A ready event of a page already shown raises no screen again.
+    let mut shown = on(Some(routed));
+    shown.status.hydrating = Hydration::Idle;
+    assert_eq!(
+        status(switchboard.service(&ev, shown, &nobody())).map(|s| s.hydrating),
+        Some(Hydration::Idle)
     );
     for ev in [offline(other), ready(other), failed(other)] {
         assert!(
