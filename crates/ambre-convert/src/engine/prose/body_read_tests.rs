@@ -53,3 +53,34 @@ fn a_formatted_page_reads_into_runs_and_items() {
     assert_eq!(body.text(), expected.text());
     assert_eq!(body, expected);
 }
+
+/// `TOILE-362`: a range of a sheet reads as one line per row. An empty cell
+/// and a merged one keep their tab, and a cell of two lines stays in its row.
+#[test]
+fn a_row_of_a_sheet_reads_as_one_line() {
+    let body = read(concat!(
+        "<table><tr><td>name</td><td><b>price</b></td><td></td></tr>",
+        "<tr><td colspan=2>total</td><td>1<br>2</td></tr></table>",
+    ));
+    assert_eq!(body.text(), "name\tprice\t\ntotal\t\t1 2");
+    let bold: Vec<_> = body.runs().map(|(span, _)| span).collect();
+    assert_eq!(bold, [at(5, 10)]);
+}
+
+/// `TOILE-362`: a page lays its text out in a table. A table of one column
+/// and a row that holds a list keep each of their blocks.
+#[test]
+fn a_table_that_lays_a_page_out_keeps_its_paragraphs() {
+    assert_eq!(
+        read("<table><tr><td><p>one</p><p>two</p></td></tr></table>").text(),
+        "one\ntwo"
+    );
+    let body = read("<table><tr><td><ul><li>a</li><li>b</li></ul></td><td>c</td></tr></table>");
+    assert_eq!(body.text(), "a\nb\nc");
+    assert_eq!(
+        body.paragraphs()
+            .filter(|(.., look)| look.list.is_some())
+            .count(),
+        2
+    );
+}

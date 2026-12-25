@@ -2,18 +2,21 @@
 //!
 //! The walk of a paste reads the HTML of Prose, of a word processor or of a
 //! page into blocks. This maps them onto a body. A body holds no link, no
-//! highlight, no raised letter and no table, so each lands as its text.
+//! highlight, no raised letter and no table, so each lands as its text. A row
+//! of a table lands as one line, its cells apart by a tab (`TOILE-362`).
 
 use ambre_core::{
     Body, Bounded, FontFamily, FontSize, ListItem, ListKind, ParagraphLook, Rgba, Run, RunLook,
     Slant, Strikethrough, Underline, Weight, char_len,
 };
-use ambre_prose_form::clip::{ClipBlock, ClipItem, ClipKind, ClipRun, ClipValue, safe_family};
+use ambre_prose_form::clip::{
+    ClipBlock, ClipCell, ClipItem, ClipKind, ClipRow, ClipRun, ClipValue, safe_family,
+};
 
-/// The body the blocks of `items` hold, one paragraph per block.
+/// The body the blocks of `items` hold, one paragraph per block or per row.
 pub fn read(items: Vec<ClipItem>) -> Body {
     let (mut text, mut runs, mut paragraphs) = (String::new(), Vec::new(), Vec::new());
-    for block in items.into_iter().flat_map(ClipItem::flattened) {
+    for block in items.into_iter().flat_map(blocks_of) {
         if !paragraphs.is_empty() {
             text.push('\n');
             runs.push(run("\n", RunLook::default()));
@@ -25,6 +28,60 @@ pub fn read(items: Vec<ClipItem>) -> Body {
         push_letters(block, &mut text, &mut runs, &mut paragraphs);
     }
     Body::from_parts(text, runs, paragraphs)
+}
+
+/// The blocks `item` reads as.
+fn blocks_of(item: ClipItem) -> Vec<ClipBlock> {
+    match item {
+        ClipItem::Block(block) => vec![block],
+        ClipItem::Table(table) => table.rows.into_iter().flat_map(row_blocks).collect(),
+    }
+}
+
+/// The blocks of one row: one line for the cells of a sheet. A page lays its
+/// text out in tables too. So a row of one cell keeps its blocks, and so does
+/// a row that holds a list, a heading, a code block or a picture.
+fn row_blocks(row: ClipRow) -> Vec<ClipBlock> {
+    let columns = row.cells.len();
+    let cells: Vec<Vec<ClipBlock>> = row
+        .cells
+        .into_iter()
+        .map(|cell| match cell {
+            ClipCell::Own(blocks) => blocks,
+            ClipCell::Covered(_) => Vec::new(),
+        })
+        .collect();
+    let one_line = cells
+        .iter()
+        .flatten()
+        .all(|block| matches!(block.kind, ClipKind::Paragraph));
+    if columns <= 1 || !one_line {
+        return cells.into_iter().flatten().collect();
+    }
+    let mut runs = Vec::new();
+    for (column, cell) in cells.into_iter().enumerate() {
+        if column > 0 {
+            runs.push(plain("\t"));
+        }
+        for (line, block) in cell.into_iter().enumerate() {
+            if line > 0 {
+                runs.push(plain(" "));
+            }
+            runs.extend(block.runs);
+        }
+    }
+    vec![ClipBlock {
+        kind: ClipKind::Paragraph,
+        runs,
+    }]
+}
+
+/// A run with no mark.
+fn plain(letters: &str) -> ClipRun {
+    ClipRun {
+        text: letters.to_owned(),
+        marks: Vec::new(),
+    }
 }
 
 /// Add the letters of `block`. A code block alone holds several lines, and

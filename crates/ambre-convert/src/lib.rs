@@ -58,6 +58,8 @@ mod delimiter;
 mod error;
 /// The files of one import and their work.
 mod jobs;
+/// The one picture of a pasted page.
+mod pasted;
 /// The conversion a module is asked.
 mod request;
 /// The postcard bytes of a request and its answer.
@@ -72,6 +74,7 @@ pub use delimiter::{CSV_MAX_SIZE, CsvDelimiter, DelimiterByte};
 pub use error::{ConvertError, JobFailure};
 pub use jobs::{FileJob, FileJobs, FileWork, UnreadableRecords};
 pub use loader::Converter;
+pub use pasted::{PastedPicture, first_picture};
 pub use records::{CsvCut, CsvRecords, CsvRoom, FirstRecord};
 pub use request::{Conversion, FILE_MAX_SIZE, RASTER_EDGE};
 pub use wire::{EncodedAnswer, EncodedRequest, decode_answer, encode_request};
