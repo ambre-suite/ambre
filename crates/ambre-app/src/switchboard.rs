@@ -812,7 +812,9 @@ impl Switchboard {
             // it (`CHROME-107`). The relays deleted the drafts
             // (`ambre-spec-murmure-composer.md`). Once that write has landed, the page boots
             // home afresh and holds nothing of the session (`CHROME-108`).
-            RestEvent::LoggedOut => effects.push(Effect::LeaveSession),
+            // A session the user ended on another device leaves the same way
+            // (`SYNC-384`).
+            RestEvent::LoggedOut | RestEvent::SessionEnded => effects.push(Effect::LeaveSession),
             // A relay with push off names no key, and the page asks the
             // browser for no subscription (`PUSH-021`).
             RestEvent::PushKey { key: Some(key) } => effects.push(Effect::SubscribePush(key)),

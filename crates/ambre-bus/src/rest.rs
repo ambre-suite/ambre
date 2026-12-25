@@ -472,6 +472,11 @@ pub enum RestCommand {
         channel_id: Id<Channel>,
         level: ambre_core::NotifyLevel,
     },
+
+    // -- The open sessions (`ambre-spec-session.md`) -----------------------------
+    /// List the open sessions of the account, or end some. -> `Sessions`, the
+    /// list as it stands after it (`SYNC-382`).
+    Sessions { ask: crate::SessionAsk },
 }
 
 // -----------------------------------------------------------------------------
@@ -746,4 +751,13 @@ pub enum RestEvent {
         channel_id: Id<Channel>,
         outcome: PushOutcome,
     },
+
+    // -- The open sessions -------------------------------------------------------
+    /// The open sessions of the account, the latest used first.
+    Sessions {
+        sessions: Vec<crate::OpenSession>,
+    },
+    /// The user ended this session on another device (`SYNC-384`). The keys
+    /// left the memory of the worker, and the page locks.
+    SessionEnded,
 }

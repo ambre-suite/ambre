@@ -351,6 +351,11 @@ impl SyncState {
         address: ambre_core::AddressStanding,
     ) {
         self.send_to_logic(LogicEvent::Rest { id, evt: ready });
+        // The device names itself on its session (`SYNC-382`). A worker no
+        // event loop runs reaches no relay.
+        if self.event_tx.is_some() {
+            self.handle_sessions(None, ambre_bus::SessionAsk::List);
+        }
         if address == ambre_core::AddressStanding::Reclaimed {
             self.send_to_logic(LogicEvent::Rest {
                 id: None,
@@ -510,6 +515,7 @@ impl SyncState {
             // -- Push notifications (`ambre-spec-push.md`) ---------------------
             RestCommand::PushKey => self.handle_push_key(id),
             RestCommand::SubscribePush { endpoint } => self.handle_subscribe_push(id, endpoint),
+            RestCommand::Sessions { ask } => self.handle_sessions(Some(id), ask),
             RestCommand::SetPushLevel { channel_id, level } => {
                 self.handle_set_push_level(id, channel_id, level);
             }

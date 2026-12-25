@@ -1474,11 +1474,16 @@ fn the_landing_takes_each_list_and_a_change_asks_it_again() {
 fn the_session_exits_and_the_warnings_each_reach_the_wiring() {
     let mut switchboard = Switchboard::new(Page::Document);
 
-    let ev = rest(RestEvent::LoggedOut);
-    assert!(matches!(
-        switchboard.service(&ev, on(None), &nobody()).as_slice(),
-        [Effect::LeaveSession]
-    ));
+    // The user signed out here, or ended this session on another device
+    // (`SYNC-384`).
+    for ended in [RestEvent::LoggedOut, RestEvent::SessionEnded] {
+        assert!(matches!(
+            switchboard
+                .service(&rest(ended), on(None), &nobody())
+                .as_slice(),
+            [Effect::LeaveSession]
+        ));
+    }
 
     let ev = rest(RestEvent::ProviderAddress {
         url: Opaque::<ProviderUrls>::new("https://id.test.local/auth"),

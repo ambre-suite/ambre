@@ -2661,6 +2661,9 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             channel_id: Id::<ambre_core::id::Channel>::mint(),
             level: ambre_core::NotifyLevel::Mentions,
         },
+        RestCommand::Sessions {
+            ask: ambre_bus::SessionAsk::EndOthers,
+        },
     ];
     for cmd in &all {
         let removes = match cmd {
@@ -2704,7 +2707,8 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::OfferPassphrase
             | RestCommand::PushKey
             | RestCommand::SubscribePush { .. }
-            | RestCommand::SetPushLevel { .. } => false,
+            | RestCommand::SetPushLevel { .. }
+            | RestCommand::Sessions { .. } => false,
         };
         assert!(
             !removes,

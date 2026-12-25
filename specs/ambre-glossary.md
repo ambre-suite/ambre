@@ -120,7 +120,7 @@
 | seq | a number one issuer hands out going up, each once | | `1-Foundations/ambre-spec-architecture.md` |
 | membership | who may open a document, and as what | | `1-Foundations/ambre-spec-membership.md` |
 | invite | the two-phase gesture adding a member | | `1-Foundations/ambre-spec-membership.md` |
-| session | one authenticated connection of one client | | `1-Foundations/ambre-spec-session.md` |
+| session | one sign-in of an account on one device, until it ends | | `1-Foundations/ambre-spec-session.md` |
 | organization | the account a document and its members belong to | | `1-Foundations/ambre-spec-organizations.md` |
 | blob | an opaque encrypted payload held outside a document | | `1-Foundations/ambre-spec-object-store.md` |
 | media | a picture or a file placed in a document | | `1-Foundations/ambre-spec-media.md` |

@@ -80,6 +80,7 @@ impl SyncState {
             }
             SyncEvent::RenewalDue { ticket } => self.renewal_due(ticket),
             SyncEvent::TokensRenewed => self.tokens_renewed(),
+            SyncEvent::SessionEnded => self.session_ended(),
             SyncEvent::SettingsDocumentFound { document_id } => {
                 self.send_to_logic(LogicEvent::Rest {
                     id: None,

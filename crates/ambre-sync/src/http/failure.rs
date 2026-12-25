@@ -61,10 +61,12 @@ impl HttpError {
         code: Option<RefusalCode>,
     ) -> Self {
         use RefusalCode::{
-            Forbidden, KeyChanged, LogMoved, MembersChanged, SetupRequired, StorageFull,
+            Forbidden, KeyChanged, LogMoved, MembersChanged, SessionEnded, SetupRequired,
+            StorageFull,
         };
         let code = match (status.get(), code) {
-            (403, Some(code @ (SetupRequired | Forbidden)))
+            (401, Some(code @ SessionEnded))
+            | (403, Some(code @ (SetupRequired | Forbidden)))
             | (409, Some(code @ (MembersChanged | KeyChanged | LogMoved)))
             | (507, Some(code @ StorageFull)) => Some(code),
             _ => None,
@@ -88,6 +90,11 @@ impl HttpError {
     /// Whether the relay refused the request with `code`.
     pub(crate) fn is(&self, code: RefusalCode) -> bool {
         self.code() == Some(code)
+    }
+
+    /// Whether the relay knows nothing at the address the request names.
+    pub(crate) fn is_not_found(&self) -> bool {
+        matches!(self, Self::Refused { status, .. } if status.get() == 404)
     }
 
     /// Whether the relay refused the request with a bare 409: the state it

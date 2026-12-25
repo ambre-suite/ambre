@@ -127,6 +127,8 @@ mod rekey;
 mod renewal;
 /// The select loop of the worker, and the tasks it spawns beside it.
 mod run;
+/// The open sessions of the account, and the end of this one.
+mod sessions;
 /// The settings document of the signed-in user.
 mod settings;
 /// The transforms of the sharing flow, with no IO: key wraps, log walks and member maps.
