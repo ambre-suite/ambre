@@ -5,6 +5,7 @@
 use ambre_core::index::Delta;
 
 use crate::message::{DocChar, ProseCommand, TextEdit, Typeset};
+use crate::ui::state::ProseUiState;
 
 /// A command sent, as the view keeps track of it.
 pub(in crate::ui) enum Sent {
@@ -92,6 +93,7 @@ impl Sent {
             | ProseCommand::SetSelectionKind { .. }
             | ProseCommand::SetSelectionList { .. }
             | ProseCommand::SetSelectionStyle { .. }
+            | ProseCommand::CopyFormat { .. }
             | ProseCommand::UnindentList { .. }
             | ProseCommand::IndentSelection { .. } => Self::Kind,
             // The key that asks acts on the answer.
@@ -123,7 +125,7 @@ impl Sent {
             // They size or draw a table, and keep each cell.
             | ProseCommand::ResizeTableCol { .. }
             | ProseCommand::SetCellStyle { .. }
-            | ProseCommand::DrawTableBorders { .. }
+            | ProseCommand::DrawTableBorders(_)
             | ProseCommand::FormatTableCells { .. }
             | ProseCommand::SizeTableCols { .. }
             | ProseCommand::ResizeTableRows { .. }
@@ -188,5 +190,27 @@ impl Sent {
             | ProseCommand::FollowCrossRef { .. }
             | ProseCommand::UpdateCursor { .. } => return None,
         })
+    }
+}
+
+impl ProseUiState {
+    /// Draw a text edit in the draft, before the Logic thread answers it.
+    /// `text` is what an insertion carries.
+    pub(super) fn draw_ahead(&mut self, edit: TextEdit, text: Option<&str>) {
+        // The number the Logic thread will acknowledge it by: one past the
+        // last taken, and past each command in flight.
+        let seq = self
+            .inflight
+            .iter()
+            .fold(self.popped.next(), |seq, _| seq.next());
+        match text {
+            Some(text) => self.draft.push_str(seq, text, &edit.block_id, edit.at),
+            None => {
+                let len = edit.delta.magnitude();
+                self.draft
+                    .push_delete(seq, &edit.block_id, edit.at, edit.at + len);
+            }
+        }
+        self.inflight.push_back(edit);
     }
 }

@@ -2928,6 +2928,86 @@ fn a_cut_copies_before_it_deletes_the_selection() {
     );
 }
 
+/// A document that opens and ends on a picture, `text` between them.
+fn between_pictures(text: &str) -> Rig {
+    let mut rig = Rig::new(&[text]);
+    // A new document opens on a paragraph of its own.
+    let (gone, only) = (rig.logic.root_blocks()[0], rig.blocks()[0]);
+    for (after, digit) in [(gone, "a"), (only, "b")] {
+        rig.logic.handle_command(ProseCommand::InsertImage {
+            parent_id: None,
+            after_id: Some(after),
+            content_hash: ambre_core::Validated::parse(digit.repeat(64)).expect("a hash"),
+            alt: ambre_core::Validated::default(),
+            size: ambre_core::Size::new(Px::<Doc>::new(60.0), Px::<Doc>::new(40.0)),
+        });
+    }
+    rig.logic
+        .handle_command(ProseCommand::DeleteBlock { block_id: gone });
+    rig.lay();
+    assert_eq!(rig.logic.root_blocks()[1], only, "a picture on each side");
+    rig.ui.set_caret((only, Pos::<DocChar>::ZERO));
+    rig
+}
+
+/// `PROSE-UI-544`: after a Select all, a copy and a deletion take the pictures
+/// at the two edges, over a text or an empty paragraph. One undo gives them
+/// all back.
+#[test]
+fn select_all_takes_the_pictures_at_the_edges() {
+    for text in ["hello", ""] {
+        let mut rig = between_pictures(text);
+        let before = rig.logic.root_blocks();
+        rig.key(ProseKey::SelectAll, false, true);
+        assert!(rig.input(ProseInput::Copy(ClipboardWrite::Copy)));
+        rig.deliver();
+        let mut waiting = rig.logic.take_copied_pictures().expect("two pictures");
+        let mut asked = 0;
+        while waiting.next_file().is_some() {
+            waiting.take_file(None);
+            asked += 1;
+        }
+        assert_eq!(asked, 2, "over {text:?}");
+
+        assert!(rig.key(ProseKey::Delete, false, false));
+        rig.deliver();
+        assert_eq!(rig.logic.root_blocks(), [before[1]], "over {text:?}");
+        assert_eq!(rig.logic.text_of(&before[1]).as_deref(), Some(""));
+        assert_eq!(rig.caret().block_id, before[1]);
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(rig.logic.root_blocks(), before, "over {text:?}");
+        assert_eq!(rig.logic.text_of(&before[1]).as_deref(), Some(text));
+    }
+}
+
+/// `PROSE-UI-545`: the same text selected in any other way leaves the pictures
+/// beside it, and so does a caret placed after a Select all.
+#[test]
+fn a_selection_of_the_whole_text_leaves_the_pictures_beside_it() {
+    let mut rig = between_pictures("hello");
+    let before = rig.logic.root_blocks();
+    rig.key(ProseKey::SelectAll, false, true);
+    rig.key(ProseKey::Home, false, false);
+    rig.key(ProseKey::End, true, false);
+    assert!(rig.key(ProseKey::Delete, false, false));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&before[1]).as_deref(), Some(""));
+    assert_eq!(rig.logic.root_blocks(), before);
+
+    let mut rig = between_pictures("");
+    let before = rig.logic.root_blocks();
+    let at = rig.point_of(before[1], 0);
+    rig.key(ProseKey::SelectAll, false, true);
+    rig.press(at, false, Instant::<PageLoad>::new(10_000.0));
+    rig.key(ProseKey::Delete, false, false);
+    rig.deliver();
+    assert_eq!(
+        rig.logic.root_blocks(),
+        before,
+        "a press ends the Select all"
+    );
+}
+
 /// `PROSE-UI-110`: a cut whose copy found no room deletes nothing.
 #[test]
 fn a_refused_copy_deletes_nothing() {
@@ -5319,3 +5399,7 @@ mod typed_list;
 /// The typographic form of typed punctuation.
 #[path = "typeset_tests.rs"]
 mod typeset;
+
+/// The copy of a format from one text to another.
+#[path = "format_copy_tests.rs"]
+mod format_copy;

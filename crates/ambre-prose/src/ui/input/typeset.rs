@@ -13,11 +13,11 @@ use ambre_core::index::Pos;
 use ambre_draw::Consumed;
 
 impl ProseUiState {
-    /// Type a run, and put each mark of it in its form (`PROSE-UI-527`).
+    /// Type a run, and put each mark of it in its form (`PROSE-UI-546`).
     ///
     /// The run is cut after each mark. The characters are typed first, so
     /// they are in the history and one undo of the form gives them back
-    /// (`PROSE-FEAT-466`).
+    /// (`PROSE-FEAT-479`).
     pub(super) fn type_formed(
         &mut self,
         text: &str,
@@ -28,24 +28,27 @@ impl ProseUiState {
             .typography
             .filter(|_| text.chars().any(|c| Key::of(c).is_some()));
         // Typing takes the place of the selection, so it starts there.
-        let spot = self
-            .selection()
-            .map(|(start, _)| start)
-            .or_else(|| self.cursor.map(|caret| (caret.block_id, caret.offset)));
-        let Some((forms, spot)) = forms.zip(spot) else {
+        let Some((forms, spot)) = forms.zip(self.taken_caret()) else {
             return self.type_into_menu(text, send);
         };
         let mut before = self.text_before(spot);
         if self.kind_typed(spot, Before::new(&before)) == TextKind::Code {
             return self.type_into_menu(text, send);
         }
+        let mut colon = self.typed_colon == Some(spot);
         let mut consumed = Consumed::No;
         let mut run = String::new();
         for c in text
             .chars()
             .filter(|&c| crate::logic::document::body_keeps(c))
         {
-            let form = Key::of(c).and_then(|key| forms.form(Before::new(&before), key));
+            let key = Key::of(c);
+            // Another colon came from a paste, a file or a peer.
+            let foreign = key == Some(Key::Space) && before.ends_with(':') && !colon;
+            let form = key
+                .filter(|_| !foreign)
+                .and_then(|key| forms.form(Before::new(&before), key));
+            colon = key == Some(Key::Colon) && form.is_none();
             run.push(c);
             before.push(c);
             if let Some(form) = form {
@@ -53,6 +56,7 @@ impl ProseUiState {
                 self.put_form(spot, &mut before, form, send);
             }
         }
+        self.typed_colon = colon.then(|| (spot.0, Before::new(&before).end()));
         if run.is_empty() && consumed.is_yes() {
             return consumed;
         }
@@ -60,18 +64,27 @@ impl ProseUiState {
     }
 
     /// Give a colon at the end of the paragraph its space, once Enter says
-    /// that nothing follows it (`PROSE-FEAT-462`).
+    /// that nothing follows it (`PROSE-FEAT-475`).
     pub(super) fn form_at_break(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
         let Some((forms, caret)) = self.shaped.typography.zip(self.cursor) else {
             return;
         };
         let spot = (caret.block_id, caret.offset);
+        if self.typed_colon != Some(spot) {
+            return;
+        }
         let mut before = self.text_before(spot);
         if let Some(form) = forms.at_break(Before::new(&before))
             && self.kind_typed(spot, Before::new(&before)) == TextKind::Prose
         {
             self.put_form(spot, &mut before, form, send);
         }
+    }
+
+    /// Forget the colon typed once the caret stands elsewhere.
+    pub(super) fn forget_colon(&mut self) {
+        let caret = self.cursor.map(|caret| (caret.block_id, caret.offset));
+        self.typed_colon = self.typed_colon.filter(|&colon| caret == Some(colon));
     }
 
     /// Put `form` at the end of `before`, which stands before the caret.
@@ -110,7 +123,7 @@ impl ProseUiState {
     }
 
     /// The kind of the text typed after `before`. It is code in a code block,
-    /// or after a character that carries the code mark (`PROSE-FEAT-467`).
+    /// or after a character that carries the code mark (`PROSE-FEAT-480`).
     fn kind_typed(&self, (block, _): Spot, before: Before<'_>) -> TextKind {
         let Some(run) = self.run_of(block) else {
             return TextKind::Prose;

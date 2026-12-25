@@ -189,6 +189,33 @@ async fn read_back(
         .expect("the item reads back")
 }
 
+/// `UI-THREAD-090`: the Paste button reads a picture alone as the event does,
+/// and leaves one that a text comes with.
+#[wasm_bindgen_test]
+async fn the_paste_button_reads_a_picture_alone() {
+    let blob = |kind: &str, bytes: &[u8]| {
+        let parts = js_sys::Array::of1(&js_sys::Uint8Array::from(bytes));
+        let options = web_sys::BlobPropertyBag::new();
+        options.set_type(kind);
+        web_sys::Blob::new_with_u8_array_sequence_and_options(&parts, &options).expect("a blob")
+    };
+    let picture = "<img src=\"data:;base64,BAUG\">";
+    for (text, html) in [("", Some(picture.to_owned())), ("a cell", None)] {
+        let entries = js_sys::Object::new();
+        for (kind, bytes) in [
+            ("image/png", &[4u8, 5, 6][..]),
+            ("text/plain", text.as_bytes()),
+        ] {
+            js_sys::Reflect::set(&entries, &kind.into(), &blob(kind, bytes)).expect("set");
+        }
+        let item = web_sys::ClipboardItem::new_with_record_from_str_to_blob_promise(&entries)
+            .expect("an item");
+        let (read, token) = read_back(&item).await;
+        assert_eq!((read.text.as_str(), read.html), (text, html));
+        assert_eq!(token, None);
+    }
+}
+
 fn types(item: &web_sys::ClipboardItem) -> Vec<String> {
     let mut types: Vec<String> = item.types().iter().filter_map(|t| t.as_string()).collect();
     types.sort();

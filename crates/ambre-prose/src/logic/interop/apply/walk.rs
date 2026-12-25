@@ -39,6 +39,18 @@ pub(in crate::logic) const fn image_align(
     }
 }
 
+/// The form's alignment for the document's.
+pub(in crate::logic) const fn form_align(
+    align: crate::message::ImageAlign,
+) -> ambre_prose_form::IrImageAlign {
+    match align {
+        crate::message::ImageAlign::Block => ambre_prose_form::IrImageAlign::Block,
+        crate::message::ImageAlign::Left => ambre_prose_form::IrImageAlign::Left,
+        crate::message::ImageAlign::Right => ambre_prose_form::IrImageAlign::Right,
+        crate::message::ImageAlign::Center => ambre_prose_form::IrImageAlign::Center,
+    }
+}
+
 /// The Word page of the document's page format (`PROSE-IO-155`), to the
 /// twentieth of a point Word counts in. A page read from a file leaves as the
 /// file gave it, not as its millimetres round back.
@@ -88,12 +100,7 @@ fn ir_image(
     ambre_prose_form::IrImage {
         alt: record.alt.clone(),
         caption: record.caption.clone(),
-        align: match record.align {
-            crate::message::ImageAlign::Block => ambre_prose_form::IrImageAlign::Block,
-            crate::message::ImageAlign::Left => ambre_prose_form::IrImageAlign::Left,
-            crate::message::ImageAlign::Right => ambre_prose_form::IrImageAlign::Right,
-            crate::message::ImageAlign::Center => ambre_prose_form::IrImageAlign::Center,
-        },
+        align: form_align(record.align),
         width: pt(record.size.width),
         height: pt(record.size.height),
         address: record.address.clone(),

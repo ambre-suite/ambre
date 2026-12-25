@@ -1382,16 +1382,18 @@ fn two_pens_on_one_edge_at_once_end_on_one_whole_pen() {
     let (mut alice, mut bob, table) = two_peers_with_table(1, 1);
     let draw = |state: &mut ProseState, line, colour| {
         state
-            .handle_command(ProseCommand::DrawTableBorders {
-                table_id: crate::logic::outcome::block_id(table),
-                start: crate::logic::tables::tests::pos((0, 0)),
-                end: crate::logic::tables::tests::pos((0, 0)),
-                preset: BorderPreset::Top,
-                pen: BorderPen {
-                    line,
-                    colour: Some(Rgb::from_bits(colour)),
+            .handle_command(ProseCommand::DrawTableBorders(
+                crate::message::TableBorders {
+                    table_id: crate::logic::outcome::block_id(table),
+                    start: crate::logic::tables::tests::pos((0, 0)),
+                    end: crate::logic::tables::tests::pos((0, 0)),
+                    preset: BorderPreset::Top,
+                    pen: BorderPen {
+                        line,
+                        colour: Some(Rgb::from_bits(colour)),
+                    },
                 },
-            })
+            ))
             .update
             .expect("a delta")
     };

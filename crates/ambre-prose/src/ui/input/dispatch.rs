@@ -1,6 +1,6 @@
 //! The keys and the inputs the host hands in, and the command each sends.
 
-use crate::message::{DocChar, ProseCommand, TextEdit};
+use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
 use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
@@ -238,6 +238,8 @@ impl ProseUiState {
         let (seen, mut sent_seen) = (self.seen, self.sent_seen);
         let mut synced = false;
         let mut sent: Vec<Sent> = Vec::new();
+        let before = self.cursor;
+        self.forget_colon();
         let consumed = {
             let mut tracked = |command: ProseCommand| {
                 let note = Sent::of(&command);
@@ -258,6 +260,7 @@ impl ProseUiState {
             };
             self.act(input, &mut tracked)
         };
+        self.settle_whole(before, input);
         self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
         if synced {
@@ -294,26 +297,6 @@ impl ProseUiState {
             });
         }
         consumed
-    }
-
-    /// Draw a text edit in the draft, before the Logic thread answers it.
-    /// `text` is what an insertion carries.
-    fn draw_ahead(&mut self, edit: TextEdit, text: Option<&str>) {
-        // The number the Logic thread will acknowledge it by: one past the
-        // last taken, and past each command in flight.
-        let seq = self
-            .inflight
-            .iter()
-            .fold(self.popped.next(), |seq, _| seq.next());
-        match text {
-            Some(text) => self.draft.push_str(seq, text, &edit.block_id, edit.at),
-            None => {
-                let len = edit.delta.magnitude();
-                self.draft
-                    .push_delete(seq, &edit.block_id, edit.at, edit.at + len);
-            }
-        }
-        self.inflight.push_back(edit);
     }
 
     /// Hold an input until the structural command is answered.
@@ -450,7 +433,9 @@ impl ProseUiState {
                 Consumed::Yes
             }
             ProseInput::Format(id) => {
-                if let Some(command) = self.format(*id) {
+                if let Some(step) = crate::ui::commands::format_step(*id) {
+                    self.copy_format(step, send);
+                } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
                 Consumed::Yes
@@ -537,7 +522,13 @@ impl ProseUiState {
                 self.leave_picture_behind(*at);
                 Consumed::yes_if(self.dragging.is_some())
             }
-            ProseInput::Release => Consumed::yes_if(self.end_drag()),
+            ProseInput::Release => {
+                let dragged = self.end_drag();
+                if dragged {
+                    self.lay_on_pointer(send);
+                }
+                Consumed::yes_if(dragged)
+            }
             ProseInput::Drop { at, text } => self.drop_text(*at, text, send),
             ProseInput::Copy(write) => self.copy(*write, send),
             ProseInput::Paste { text, html, rich } => {
@@ -589,9 +580,10 @@ impl ProseUiState {
         &mut self,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> bool {
-        let Some((start, end)) = self.selection() else {
+        let Some((start, end)) = self.taken() else {
             return true;
         };
+        let caret = self.taken_caret();
         let command = if start.0 == end.0 {
             ProseCommand::DeleteText {
                 block_id: start.0,
@@ -606,7 +598,7 @@ impl ProseUiState {
         if !send(command).accepted() {
             return false;
         }
-        self.set_caret(start);
+        self.set_caret(caret.unwrap_or(start));
         self.reveal_caret();
         true
     }
@@ -628,6 +620,9 @@ impl ProseUiState {
             } else {
                 ProseCommand::Undo
             });
+            return Consumed::Yes;
+        }
+        if key == ProseKey::Escape && self.end_format_copy().is_yes() {
             return Consumed::Yes;
         }
         if self.cursor.is_none() {
@@ -684,7 +679,7 @@ impl ProseUiState {
             let _ = send(command);
             return Consumed::Yes;
         }
-        if self.selection().is_some() {
+        if self.taken().is_some() {
             self.take_selection(send);
             return Consumed::Yes;
         }

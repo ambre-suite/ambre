@@ -39,7 +39,7 @@ fn type_slowly(rig: &mut Rig, block: BlockId, text: &str) {
 const TYPED: &str = "l'\"or\" : 'oui' !";
 const FRENCH: &str = "l\u{2019}\u{ab}\u{a0}or\u{a0}\u{bb}\u{a0}: \u{2019}oui\u{2019}\u{202f}!";
 
-/// `PROSE-UI-527`: the form is drawn with the key, before any answer. A fast
+/// `PROSE-UI-546`: the form is drawn with the key, before any answer. A fast
 /// typist, and a run held and replayed, get the text of a slow one.
 #[test]
 fn a_form_is_drawn_with_its_key_at_any_pace() {
@@ -65,7 +65,7 @@ fn a_form_is_drawn_with_its_key_at_any_pace() {
     assert_eq!(held.logic.text_of(&opened).as_deref(), Some(FRENCH));
 }
 
-/// `PROSE-UI-527`: a peer edits the paragraph before the form lands. Both
+/// `PROSE-UI-546`: a peer edits the paragraph before the form lands. Both
 /// sides end on one text. A peer that reaches the typed characters leaves
 /// them as typed.
 #[test]
@@ -97,7 +97,7 @@ fn a_form_and_an_edit_the_view_had_not_seen_agree() {
     }
 }
 
-/// `PROSE-FEAT-466`: one undo gives the typed characters back with the caret
+/// `PROSE-FEAT-479`: one undo gives the typed characters back with the caret
 /// after them, and the writer goes on.
 #[test]
 fn one_undo_gives_the_typed_character_back() {
@@ -105,7 +105,7 @@ fn one_undo_gives_the_typed_character_back() {
         ("fr", "oui ", "!", "oui !", " non", "oui ! non"),
         ("fr", "dit ", "\"", "dit \"", "oui\" non", "dit \"oui\" non"),
         ("en", "don", "'", "don'", "t go", "don't go"),
-        ("fr", "oui:", " ", "oui: ", "non", "oui: non"),
+        ("fr", "oui", ": ", "oui: ", "non", "oui: non"),
     ] {
         let (mut rig, block) = written_in(tag, text);
         type_slowly(&mut rig, block, key);
@@ -119,7 +119,7 @@ fn one_undo_gives_the_typed_character_back() {
     }
 }
 
-/// `PROSE-FEAT-462`: Enter gives the colon its space before it parts the
+/// `PROSE-FEAT-475`: Enter gives the colon its space before it parts the
 /// paragraph.
 #[test]
 fn enter_gives_a_colon_its_space() {
@@ -132,7 +132,7 @@ fn enter_gives_a_colon_its_space() {
     assert_eq!(rig.blocks().len(), 2);
 }
 
-/// `PROSE-FEAT-465`: a language with no rule, and no language.
+/// `PROSE-FEAT-478`: a language with no rule, and no language.
 #[test]
 fn a_language_with_no_rule_keeps_what_was_typed() {
     let (mut rig, block) = written_in("de", "");
@@ -145,7 +145,7 @@ fn a_language_with_no_rule_keeps_what_was_typed() {
     assert_eq!(rig.logic.text_of(&block).as_deref(), Some(TYPED));
 }
 
-/// `PROSE-FEAT-467`: code, a paste and a drop. No form is drawn even for one
+/// `PROSE-FEAT-480`: code, a paste and a drop. No form is drawn even for one
 /// frame, so no command asks for one.
 #[test]
 fn code_and_a_paste_keep_their_characters() {
@@ -184,7 +184,7 @@ fn code_and_a_paste_keep_their_characters() {
     }
 }
 
-/// `PROSE-UI-528`: a composition keeps its preview as typed, and takes its
+/// `PROSE-UI-547`: a composition keeps its preview as typed, and takes its
 /// forms once committed. A quote over a selection takes its place.
 #[test]
 fn a_composition_takes_its_forms_once_committed() {
@@ -208,7 +208,7 @@ fn a_composition_takes_its_forms_once_committed() {
     );
 }
 
-/// `PROSE-UI-527`: a cell of a table takes the forms of the document too.
+/// `PROSE-UI-546`: a cell of a table takes the forms of the document too.
 #[test]
 fn a_table_cell_takes_the_forms() {
     use crate::logic::tables::tests::{cell_at, first_block_of, the_table};
@@ -228,4 +228,117 @@ fn a_table_cell_takes_the_forms() {
     rig.ui.set_caret((cell, Pos::<DocChar>::ZERO));
     type_slowly(&mut rig, cell, TYPED);
     assert_eq!(rig.logic.text_of(&cell).as_deref(), Some(FRENCH));
+}
+
+/// `PROSE-FEAT-474`: a list marker starts its list beside a form. It is typed
+/// key by key or in one run, and a form never takes part in a marker.
+#[test]
+fn a_list_marker_and_a_form_keep_to_themselves() {
+    use crate::message::BlockType;
+    const FORMED: &str = "\u{ab}\u{a0}l\u{2019}or\u{a0}\u{bb}\u{202f}!";
+    for marker in ["* ", "- ", "1. "] {
+        // The marker, then the marks of the item.
+        let (mut rig, block) = written_in("fr", "");
+        for key in marker.chars() {
+            rig.type_text(&key.to_string());
+            settle(&mut rig);
+        }
+        type_slowly(&mut rig, block, "\"l'or\" !");
+        assert_eq!(rig.logic.text_of(&block).as_deref(), Some(FORMED));
+        assert_eq!(rig.logic.block_type_of(&block), Some(BlockType::ListItem));
+
+        // Both in one run, answered at the end.
+        let (mut rig, block) = written_in("fr", "");
+        rig.type_text(&format!("{marker}\"l'or\" !"));
+        settle(&mut rig);
+        settle(&mut rig);
+        assert_eq!(
+            rig.logic.text_of(&block).as_deref(),
+            Some(FORMED),
+            "{marker}"
+        );
+        assert_eq!(rig.logic.block_type_of(&block), Some(BlockType::ListItem));
+
+        // The marker typed before marks that have their form.
+        let (mut rig, block) = written_in("fr", FORMED);
+        rig.ui.set_caret((block, Pos::<DocChar>::ZERO));
+        for key in marker.chars() {
+            rig.type_text(&key.to_string());
+            settle(&mut rig);
+        }
+        assert_eq!(rig.logic.text_of(&block).as_deref(), Some(FORMED));
+        assert_eq!(rig.logic.block_type_of(&block), Some(BlockType::ListItem));
+
+        // After a mark, the marker is text.
+        let (mut rig, block) = written_in("en", "");
+        type_slowly(&mut rig, block, &format!("\"{marker}"));
+        let text = format!("\u{201c}{marker}");
+        assert_eq!(rig.logic.text_of(&block), Some(text));
+        assert_eq!(rig.logic.block_type_of(&block), Some(BlockType::Paragraph));
+    }
+}
+
+/// `PROSE-FEAT-480`: a paste never takes a form: at a caret, over a selection,
+/// of several lines or of a page of the web. What the writer types after it
+/// takes one, and leaves the pasted colon alone.
+#[test]
+fn a_paste_never_takes_a_form() {
+    const PASTED: &str = "dit \"l'or\" ! oui:";
+    for (text, html, over) in [
+        (PASTED.to_owned(), None, false),
+        (PASTED.to_owned(), None, true),
+        (format!("{PASTED}\n{PASTED}"), None, false),
+        (PASTED.to_owned(), Some(format!("<p>{PASTED}</p>")), false),
+    ] {
+        for enter in [false, true] {
+            let (mut rig, _) = written_in("fr", if over { "abc" } else { "" });
+            if over {
+                rig.key(ProseKey::SelectAll, false, false);
+            }
+            rig.input(ProseInput::Paste {
+                text: text.clone(),
+                html: html.clone(),
+                rich: None,
+            });
+            settle(&mut rig);
+            settle(&mut rig);
+            let last = rig.caret().block_id;
+            assert_eq!(rig.logic.text_of(&last).as_deref(), Some(PASTED), "{text}");
+            if enter {
+                rig.key(ProseKey::Enter, false, false);
+            } else {
+                rig.type_text(" ");
+            }
+            settle(&mut rig);
+            let kept = if enter { "" } else { " " };
+            assert_eq!(rig.logic.text_of(&last), Some(format!("{PASTED}{kept}")));
+            for pasted in rig.blocks() {
+                let text = rig.logic.text_of(&pasted).unwrap_or_default();
+                assert!(text.is_empty() || text.starts_with(PASTED), "{text}");
+            }
+            assert!(
+                !rig.sent
+                    .iter()
+                    .any(|sent| matches!(sent, ProseCommand::Typeset(_)))
+            );
+        }
+    }
+}
+
+/// `PROSE-FEAT-475`: a colon given back by an undo stays as typed at Enter.
+#[test]
+fn a_colon_given_back_stays_bare_at_enter() {
+    let (mut rig, block) = written_in("fr", "");
+    type_slowly(&mut rig, block, "oui:");
+    rig.key(ProseKey::Enter, false, false);
+    settle(&mut rig);
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("oui\u{a0}:"));
+    rig.key(ProseKey::Undo, false, false);
+    settle(&mut rig);
+    rig.key(ProseKey::Undo, false, false);
+    settle(&mut rig);
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("oui:"));
+    rig.key(ProseKey::Enter, false, false);
+    settle(&mut rig);
+    assert_eq!(rig.logic.text_of(&block).as_deref(), Some("oui:"));
 }

@@ -601,7 +601,14 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
             .iter()
             .filter_map(|&id| {
                 let command = ambre_commands::find(crate::ui::commands::COMMANDS, id)?;
-                Some(view! { <ActionButton command=command icon_of=super::icon_of on_command=on_command /> })
+                // The panel is the one surface of a phone that shows the mode
+                // of the format copy (`PROSE-UI-535`).
+                let pressed = (id == crate::ui::commands::COPY_FORMAT).then(|| {
+                    Signal::derive(move || {
+                        super::format_bar::copy_pressed(signals.toolbar.with(|bar| bar.copying))
+                    })
+                });
+                Some(view! { <ActionButton command=command icon_of=super::icon_of on_command=on_command pressed=pressed /> })
             })
             .collect_view();
         view! { <ActionFlow>{buttons}</ActionFlow> }.into_any()

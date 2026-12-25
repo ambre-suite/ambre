@@ -203,9 +203,8 @@ impl PanelKind {
     }
 
     /// The entries of the context bar for this kind (`CHROME-208`), in the
-    /// mockup's order. Over a selection, they are three marks, the link, the
-    /// paragraph style list and the comment of the actions section
-    /// (`PROSE-UI-262`, `PROSE-UI-290`). Over the page or a caret, none.
+    /// mockup's order. Over a selection, they are three marks, the link and
+    /// the paragraph style list. The comment and the copy of a format follow (`PROSE-UI-262`, `PROSE-UI-290`). Over the page or a caret, none.
     #[must_use]
     pub fn bar(self) -> &'static [Reach] {
         match self {
@@ -216,6 +215,7 @@ impl PanelKind {
                 Reach::Command(commands::LINK),
                 Reach::Property(KIND),
                 Reach::Command(commands::COMMENT_SELECTION),
+                Reach::Command(commands::COPY_FORMAT),
             ],
             // The bar over a selection of cells, whole table included
             // (`PROSE-UI-478`).
@@ -239,12 +239,14 @@ pub const CELL_BAR: [Reach; 6] = [
 ];
 
 /// The commands the actions section shows: the link, the comment of the
-/// selection, then clearing the formatting. The comment is the panel's own
+/// selection, clearing the formatting, then its copy and its paste. The comment is the panel's own
 /// command, so the section reaches no command of the creation bar.
-pub const ACTION_COMMANDS: [StaticKey<Commands>; 3] = [
+pub const ACTION_COMMANDS: [StaticKey<Commands>; 5] = [
     commands::LINK,
     commands::COMMENT_SELECTION,
     commands::CLEAR_FORMATTING,
+    commands::COPY_FORMAT,
+    commands::PASTE_FORMAT,
 ];
 
 /// The commands the text section shows, in order: the five marks of the

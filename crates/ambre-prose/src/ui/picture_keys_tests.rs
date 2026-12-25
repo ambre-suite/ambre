@@ -353,14 +353,13 @@ fn typing_goes_on_while_a_pasted_picture_is_stored() {
         ambre_bus::CopyTicket::FIRST,
         picture,
     ));
-    let copy = source.logic.take_copied_picture().expect("a copy");
+    let mut copy = source.logic.take_copied_pictures().expect("a copy");
     let mut file = std::io::Cursor::new(Vec::new());
     image::RgbaImage::new(3, 3)
         .write_to(&mut file, image::ImageFormat::Png)
         .expect("a PNG");
-    let crate::message::ProseEvent::Clipboard { payload, .. } =
-        copy.landed(ambre_core::Payload::new(file.into_inner()))
-    else {
+    copy.take_file(Some(ambre_core::Payload::new(file.into_inner())));
+    let Some(crate::message::ProseEvent::Clipboard { payload, .. }) = copy.completed() else {
         panic!("a copy answers with the clipboard");
     };
     let mut rig = Rig::new(&["hello"]);

@@ -27,9 +27,9 @@ use crate::logic::tables::tests::{cell_at, pos};
 use crate::message::SuggestionVerdict;
 use crate::message::{
     Align, AspectLock, BandState, CellFormat, ColSize, CrossRefKind, DefaultFont, DisplaySize,
-    DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, HeaderField, HeadingLevel,
-    HfTarget, ImageAlign, ImportFormat, IndentStep, LineAxis, LineSide, ListMarker, ListStyle,
-    MarkAction, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle, ProseImport,
+    DropCapEdit, DropCapPlace, EditMode, FindOptions, FirstPage, FormatStep, HeaderField,
+    HeadingLevel, HfTarget, ImageAlign, ImportFormat, IndentStep, LineAxis, LineSide, ListMarker,
+    ListStyle, MarkAction, MergeMode, OrderedStyle, ParagraphKind, ParagraphStyle, ProseImport,
     SourceProperty, StyleEdit, StyleId, StyleShown, TabAlignment, TabLeader, TabStop, TablePlace,
     TocNumbering, TodoMark,
 };
@@ -908,7 +908,7 @@ writes! { ids;
         border: None,
         padding: Some(points(6.0)),
     },
-    DrawTableBorders => ProseCommand::DrawTableBorders {
+    DrawTableBorders => ProseCommand::DrawTableBorders(crate::message::TableBorders {
         table_id: ids.table,
         start: pos((1, 1)),
         end: pos((1, 1)),
@@ -917,7 +917,7 @@ writes! { ids;
             line: ambre_core::BorderLine::Dashed,
             colour: Some(ambre_core::Rgb::from_bits(0x001f_4e79)),
         },
-    },
+    }),
     FormatTableCells => ProseCommand::FormatTableCells {
         table_id: ids.table,
         start: pos((1, 1)),
@@ -1051,6 +1051,7 @@ writes! { ids;
             key: MarkRoot::FontSize.key(), value: mark(MarkRoot::FontSize, "18"),
         },
     },
+    CopyFormat => over!(ids, CopyFormat, step: FormatStep::Lay),
     UpdateStyleToMatch => over!(ids, UpdateStyleToMatch),
     RenameStyle => ProseCommand::RenameStyle {
         style: ids.style.clone(), name: Opaque::new("Lede".to_owned()),
@@ -1196,7 +1197,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::MergeTableCells { .. } => Case::MergeTableCells,
         C::UnmergeTableCell { .. } => Case::UnmergeTableCell,
         C::SetCellStyle { .. } => Case::SetCellStyle,
-        C::DrawTableBorders { .. } => Case::DrawTableBorders,
+        C::DrawTableBorders(_) => Case::DrawTableBorders,
         C::FormatTableCells { .. } => Case::FormatTableCells,
         C::InsertTableLines { .. } => Case::InsertTableLines,
         C::DeleteTableLines { .. } => Case::DeleteTableLines,
@@ -1236,6 +1237,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetSelectionStyle { .. } => Case::SetSelectionStyle,
         C::CreateStyleFromSelection { .. } => Case::CreateStyleFromSelection,
         C::EditStyle { .. } => Case::EditStyle,
+        C::CopyFormat { step: FormatStep::Lay, .. } => Case::CopyFormat,
         C::UpdateStyleToMatch { .. } => Case::UpdateStyleToMatch,
         C::RenameStyle { .. } => Case::RenameStyle,
         C::DeleteStyle { .. } => Case::DeleteStyle,
@@ -1282,6 +1284,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         | C::FlowWidth { .. }
         | C::CountWords
         | C::ReadMarks { .. }
+        | C::CopyFormat { step: FormatStep::Take, .. }
         | C::ReadBlockKind { .. }
         | C::ListStyles
         | C::StopReadingStyle
@@ -1339,6 +1342,14 @@ fn run(write: Case, focus: Focus, speller: &Speller, stale: &mut Vec<String>) {
         // The undo needs a write to take back.
         let typed = near.act(Act::from(ProseInput::Text("my ".to_owned())));
         far.receive(&typed.expect("the text is written"));
+    }
+    if write == Case::CopyFormat {
+        // The format belongs to the session, so the member takes it.
+        near.act(Act::from(ProseCommand::CopyFormat {
+            anchor: (ids.title, at(0)),
+            focus: (ids.title, at(1)),
+            step: FormatStep::Take,
+        }));
     }
     let before = near.check("before any write", stale);
     let steps = [

@@ -502,9 +502,8 @@ again. No picture stays on the loading placeholder for ever (`PROSE-UI-046`).
   menu that would send them is not built. The `Picture menu` Story (`ambre-roadmap.md`
   E5) builds it.
 * **No arrow resizes a selected picture.** An arrow leaves the picture and moves the caret beside it.
-* **Nothing places a picture that a pasted HTML table holds in a cell.** The copy of one picture
-  lands after the table (`PROSE-UI-514`). The `Rich paste: pictures` Story (`ambre-roadmap.md`)
-  rules on the pictures of a pasted page.
+* **No cell holds a picture.** One pasted in a cell, or held by a cell of a pasted table, lands
+  after the table (`PROSE-UI-514`, `PROSE-UI-531`, `PROSE-UI-226`).
 * **The retry has no answer for the reader while it runs.** `RetryImageLoad` puts the picture back
   to the placeholder, and a second failure shows the mark again. Nothing says how many times a
   reader may ask.

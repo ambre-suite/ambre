@@ -205,6 +205,7 @@ async fn a_phone_format_bar_shows_its_field_alone() {
             values: None,
             held: ambre_prose::ui::panel::TextSelected::Held,
             picture: None,
+            copying: ambre_prose::ui::format_copy::FormatCopy::Off,
         });
         let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
         let handle = super::test_mount::mount_owned(inner.body().unwrap(), move || {
@@ -584,6 +585,7 @@ async fn a_phone_sheet_holds_the_style_section_and_the_edit_view() {
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let sheet = RwSignal::new(PhoneSheet::Closed);
     let prefs = PanelPrefs::new(

@@ -23,7 +23,7 @@ is one undo item. Prose's own turn is what a document match is, and how a replac
 | `PROSE-FEAT-033` | `INV` | A search MUST match text in the body blocks and nothing else: comment and reply bodies, suggestion metadata, footnote bodies and the text of headers and footers MUST NOT be matched. | this spec section 3 | `ambre_prose::logic::find::tests::a_table_cell_is_body_text_and_is_searched`; `::every_match_is_reported_in_document_order` | none | verified |
 | `PROSE-FEAT-034` | `INV` | A match MUST lie inside one block; a query spanning a block boundary MUST NOT match. | this spec section 3 | `ambre_prose::logic::find::tests::a_query_across_a_block_boundary_never_matches` | none | verified |
 | `PROSE-FEAT-035` | `INV` | Matches MUST NOT overlap: after one match, the search MUST resume past its end. | this spec section 3 | `ambre_prose::logic::find::tests::matches_never_overlap_and_resume_past_the_end` | none | verified |
-| `PROSE-FEAT-469` | `INV` | A query typed on a keyboard MUST find the typographic form of its text, whether or not it types the space of a French mark. | this spec section 3; `PROSE-FEAT-461`; `PROSE-FEAT-462` | `ambre_prose::logic::find::tests::a_typed_search_finds_the_typographic_form` -- a typographic query matches itself alone | none | verified |
+| `PROSE-FEAT-469` | `INV` | A query typed on a keyboard MUST find the typographic form of its text, whether or not it types the space of a French mark. | this spec section 3; `PROSE-FEAT-474`; `PROSE-FEAT-475` | `ambre_prose::logic::find::tests::a_typed_search_finds_the_typographic_form` -- a typographic query matches itself alone | none | verified |
 
 ### 1.2 Open a search
 

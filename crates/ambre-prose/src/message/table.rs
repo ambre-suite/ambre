@@ -171,3 +171,13 @@ pub enum LineAxis {
     Rows,
     Cols,
 }
+
+/// A border preset over the rectangle between two cells of one table.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TableBorders {
+    pub table_id: super::BlockId,
+    pub start: ambre_bus::app::grid::CellPos,
+    pub end: ambre_bus::app::grid::CellPos,
+    pub preset: ambre_core::BorderPreset,
+    pub pen: ambre_core::BorderPen,
+}

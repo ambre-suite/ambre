@@ -317,10 +317,9 @@ fn a_stored_paste_lands_the_import_first() {
         ambre_bus::CopyTicket::FIRST,
         picture,
     ));
-    let copy = source.take_copied_picture().expect("a copy");
-    let ProseEvent::Clipboard { payload, .. } =
-        copy.landed(Payload::new(crate::logic::tests::png(3, 3)))
-    else {
+    let mut copy = source.take_copied_pictures().expect("a copy");
+    copy.take_file(Some(Payload::new(crate::logic::tests::png(3, 3))));
+    let Some(ProseEvent::Clipboard { payload, .. }) = copy.completed() else {
         panic!("a copy answers with the clipboard");
     };
     let mut state = document();

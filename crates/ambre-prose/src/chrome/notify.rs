@@ -13,7 +13,8 @@ use crate::ui::annotate::LostReply;
 
 /// Surface what a conversion lost, and a file that produced nothing, as a
 /// toast (`PROSE-IO-053`). A reply refused for its thread is told too
-/// (`PROSE-UI-232`). A no-op for every other event.
+/// (`PROSE-UI-232`), and so is a paste that lost a picture (`PROSE-UI-532`).
+/// A no-op for every other event.
 pub fn notify_event<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
     toasts: &Toasts,
     ev: &UiEvent<S, P>,
@@ -36,6 +37,13 @@ pub fn notify_event<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
         ProseEvent::Error(error) if is_refused_reply(error) => {
             toasts.warning(LostReply::Deleted.notice());
         }
+        ProseEvent::Error(error)
+            if error.refused == RefusedAction::Command(ProseCommand::PASTE_NAME) =>
+        {
+            if let Some(notice) = refused_paste(&error.reason) {
+                toasts.warning(notice);
+            }
+        }
         _ => {}
     }
 }
@@ -45,6 +53,43 @@ pub fn notify_event<S: Embed<ProseEvent>, P: ambre_bus::ChannelPlane>(
 fn is_refused_reply(error: &ProseError) -> bool {
     matches!(error.reason, ProseRefusal::NoSuchComment(_))
         && error.refused == RefusedAction::Command(ProseCommand::REPLY_TO_COMMENT_NAME)
+}
+
+/// What the author reads when a paste left a picture out, or was refused for
+/// one. `None` for a refusal no paste of the view draws.
+fn refused_paste(reason: &ProseRefusal) -> Option<String> {
+    use ambre_commands::tr;
+    Some(
+        match reason {
+            ProseRefusal::PicturesLeftOut(count) => {
+                return Some(ambre_commands::trn!(
+                    "{count} picture was left out of the paste. Insert it from its file.",
+                    "{count} pictures were left out of the paste. Insert them from their files.",
+                    count.get()
+                ));
+            }
+            ProseRefusal::PictureOfAnotherDocument => {
+                tr!("The copied picture was not loaded yet. Copy it again.")
+            }
+            ProseRefusal::PictureAtAnAddress => {
+                tr!("Only the address of this picture was copied. Copy the picture alone.")
+            }
+            ProseRefusal::CopiedPictureTooLarge | ProseRefusal::PictureUnreadable => {
+                tr!("This picture cannot be pasted. Insert it from its file.")
+            }
+            ProseRefusal::PictureNotStored => {
+                tr!("The picture could not be saved. Paste it again.")
+            }
+            ProseRefusal::PasteTargetGone => {
+                tr!("The paragraph you pasted into was deleted. Paste again.")
+            }
+            ProseRefusal::NestingRefused => {
+                tr!("A header, a footer or a note takes one line of text, and no picture.")
+            }
+            _ => return None,
+        }
+        .to_owned(),
+    )
 }
 
 /// Raise the notice of a local deletion of a style, with its Undo

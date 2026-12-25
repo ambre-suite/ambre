@@ -48,7 +48,7 @@
 | `adaptive-layout` | How the interface changes with the width of the window. | partial | 9 |  |
 | `call-media` | The audio and video of a call, encrypted end to end. | partial | 188 |  |
 | `chrome` | Everything around the document: the frame the canvas sits in, the menus, the modals and the toasts. | partial | 82 |  |
-| `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 30 |  |
+| `clipboard` | Copy, cut and paste, the same way in every editor. | partial | 32 |  |
 | `drawing-surface` | The dozen calls a renderer may make: a rectangle, a line, a path, a glyph run, an image, a clip, a transform. | partial | 18 |  |
 | `find` | A user types a word and the application takes them to it, wherever it is -- including far past the edge of the screen. | partial | 15 |  |
 | `frame` | One frame, from the browser's tick to the pixels on the screen. | partial | 25 | 2 |
@@ -63,9 +63,9 @@
 | `server` | The one process every client talks to. | partial | 210 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 333 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 103 |  |
-| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 20 |  |
+| `text-editor` | Typing inside one unit of text drawn on the canvas: a spreadsheet cell, a sticky note, a label on a shape. | partial | 21 |  |
 | `ui` | The page's own thread. | partial | 24 |  |
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**52 features: 29 implemented, 21 partial, 2 design-only. 2697 contract rows, 18 loose.**
+**52 features: 29 implemented, 21 partial, 2 design-only. 2700 contract rows, 18 loose.**

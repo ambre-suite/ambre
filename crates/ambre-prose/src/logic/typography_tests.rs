@@ -25,7 +25,7 @@ fn typed(language: Typography, keys: &str) -> String {
     typed_after(language, "", keys)
 }
 
-/// `PROSE-FEAT-461`, `PROSE-FEAT-462`: the French quotes and marks, with and
+/// `PROSE-FEAT-474`, `PROSE-FEAT-475`: the French quotes and marks, with and
 /// without the plain space of the writer.
 #[test]
 fn french_marks_take_their_no_break_space() {
@@ -64,7 +64,7 @@ fn french_marks_take_their_no_break_space() {
     assert_eq!(at_break(English, "yes:"), None);
 }
 
-/// `PROSE-FEAT-463`: the English quotes, opening and closing.
+/// `PROSE-FEAT-476`: the English quotes, opening and closing.
 #[test]
 fn english_quotes_open_and_close() {
     for (keys, want) in [
@@ -82,7 +82,7 @@ fn english_quotes_open_and_close() {
     }
 }
 
-/// `PROSE-FEAT-464`: the apostrophe is curly in both languages.
+/// `PROSE-FEAT-477`: the apostrophe is curly in both languages.
 #[test]
 fn an_apostrophe_is_curly_in_both_languages() {
     assert_eq!(typed(English, "don't"), "don\u{2019}t");
@@ -92,7 +92,7 @@ fn an_apostrophe_is_curly_in_both_languages() {
     );
 }
 
-/// `PROSE-FEAT-467`: an address, a time, and the feet and inches of a size.
+/// `PROSE-FEAT-480`: an address, a time, and the feet and inches of a size.
 #[test]
 fn an_address_a_time_and_a_measure_keep_their_characters() {
     for keys in [
@@ -120,7 +120,7 @@ fn an_address_a_time_and_a_measure_keep_their_characters() {
     assert_eq!(typed(English, "\"in 1990\""), "\u{201c}in 1990\u{201d}");
 }
 
-/// `PROSE-FEAT-466`: the character an undo gave back stays, and the next keys
+/// `PROSE-FEAT-479`: the character an undo gave back stays, and the next keys
 /// go on around it. A straight quote is closed by a straight one.
 #[test]
 fn a_character_given_back_is_never_changed_again() {
@@ -140,7 +140,7 @@ fn a_character_given_back_is_never_changed_again() {
     );
 }
 
-/// `PROSE-FEAT-465`: the language of a tag, and none for another.
+/// `PROSE-FEAT-478`: the language of a tag, and none for another.
 #[test]
 fn a_language_with_no_rule_has_no_form() {
     let of = |tag: &str| Typography::of_language(&Validated::<LangTag>::parse(tag).expect("a tag"));

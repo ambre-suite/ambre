@@ -346,7 +346,7 @@ pub enum ProseCommand {
     DeleteRange   { anchor: (BlockId, Pos<DocChar>), focus: (BlockId, Pos<DocChar>) },
     /// The inverse of the join case above (`PROSE-038`).
     SplitBlock    { block_id: BlockId, pos: Pos<DocChar> },
-    /// Characters just typed, and the form that replaces them (`PROSE-FEAT-466`,
+    /// Characters just typed, and the form that replaces them (`PROSE-FEAT-479`,
     /// `features/ambre-spec-prose-typographic-punctuation.md`).
     Typeset(Typeset),
 

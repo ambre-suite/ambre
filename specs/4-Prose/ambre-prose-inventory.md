@@ -15,6 +15,7 @@
 
 | Feature | Scope | State | Rows | Loose |
 | :--- | :--- | :--- | ---: | ---: |
+| `prose-clipboard` | Copy, cut and paste. | implemented | 58 |  |
 | `prose-comments` | A discussion attached to a passage of the text. | implemented | 40 |  |
 | `prose-cross-references` | A pointer from one place in the document to another: "see page 4", "see section 2.1", or a label the author chose. | implemented | 17 |  |
 | `prose-drop-caps` | A drop cap draws the first letter of a paragraph across its first lines, as a book opens a chapter. | implemented | 26 |  |
@@ -25,7 +26,7 @@
 | `prose-headings` | Six levels of section title. | implemented | 8 |  |
 | `prose-images` | A picture in the document. | implemented | 91 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 145 |  |
-| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 43 |  |
+| `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 51 |  |
 | `prose-lists` | Bulleted, numbered and checkbox lists, nested to any depth. | implemented | 35 |  |
 | `prose-pagination` | A document becomes a sequence of measured pages. | implemented | 70 |  |
 | `prose-pdf-export` | Prose's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination the file reuses, the links it carries, and the language it declares. | implemented | 12 |  |
@@ -42,12 +43,11 @@
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
 | `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 37 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
-| `prose-clipboard` | Copy, cut and paste. | partial | 47 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 46 |  |
 | `prose-page-rendering` | What a page looks like on the canvas. | partial | 53 |  |
 | `prose-slash-command` | Type a slash at the start of an empty line and a short list appears: a heading, a list, a table, a page break. | partial | 21 |  |
-| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 98 |  |
+| `prose-toolbar` | Select a few words and a small bar appears above them. | partial | 106 |  |
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**34 features: 27 implemented, 6 partial, 1 design-only. 1384 contract rows, 0 loose.**
+**34 features: 28 implemented, 5 partial, 1 design-only. 1411 contract rows, 0 loose.**

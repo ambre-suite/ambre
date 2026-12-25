@@ -452,6 +452,18 @@ impl ProseState {
                     kind,
                 }
             }
+            ProseCommand::CopyFormat {
+                anchor,
+                focus,
+                step,
+            } => {
+                let (anchor, focus) = sync.selection(anchor, focus);
+                ProseCommand::CopyFormat {
+                    anchor,
+                    focus,
+                    step,
+                }
+            }
             ProseCommand::UpdateStyleToMatch { anchor, focus } => {
                 let (anchor, focus) = sync.selection(anchor, focus);
                 ProseCommand::UpdateStyleToMatch { anchor, focus }

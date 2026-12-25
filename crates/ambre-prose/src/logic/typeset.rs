@@ -14,7 +14,7 @@ use super::ProseState;
 
 impl ProseState {
     /// Put the form in place of the typed characters, in one undo step of its
-    /// own (`PROSE-FEAT-466`).
+    /// own (`PROSE-FEAT-479`).
     ///
     /// The view decides on the text it shows. The document may hold another
     /// text by now, or the place may be code. The typed characters then stay,

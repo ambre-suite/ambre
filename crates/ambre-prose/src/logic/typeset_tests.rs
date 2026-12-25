@@ -25,7 +25,7 @@ fn typeset(block: BlockId, at: u32, typed: &str, form: &'static str) -> ProseCom
     })
 }
 
-/// `PROSE-FEAT-466`: the form is one step, and an undo gives back what was
+/// `PROSE-FEAT-479`: the form is one step, and an undo gives back what was
 /// typed. The form keeps the mark of the character it replaces.
 #[test]
 fn a_form_is_one_step_and_keeps_the_marks() {
@@ -46,7 +46,7 @@ fn a_form_is_one_step_and_keeps_the_marks() {
     assert_eq!(format!("{:?}", state.marks_of(&block)), before);
 }
 
-/// `PROSE-FEAT-467`: code keeps its characters, whether its block, a mark or
+/// `PROSE-FEAT-480`: code keeps its characters, whether its block, a mark or
 /// a character style says it is code. A text that changed keeps them too.
 #[test]
 fn code_and_a_changed_text_keep_their_characters() {
@@ -86,7 +86,7 @@ fn code_and_a_changed_text_keep_their_characters() {
     assert_eq!(state.text_of(&code).as_deref(), Some("'"));
 }
 
-/// `PROSE-FEAT-468`: while suggesting, the form is a suggested insertion. A
+/// `PROSE-FEAT-481`: while suggesting, the form is a suggested insertion. A
 /// space that stood before it is a suggested deletion, and rejecting both
 /// gives the text back.
 #[test]
@@ -113,7 +113,7 @@ fn a_form_typed_while_suggesting_is_suggested() {
     assert_eq!(state.text_of(&block).as_deref(), Some("oui "));
 }
 
-/// `PROSE-FEAT-465`: the layout tells the view the language of the document,
+/// `PROSE-FEAT-478`: the layout tells the view the language of the document,
 /// and a document that names none has no form.
 #[test]
 fn the_layout_carries_the_forms_of_the_language() {

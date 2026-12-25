@@ -1841,3 +1841,59 @@ fn conditional_formats_survive_an_import_and_an_export() {
     );
     assert_eq!(rules[0].highlight, data.conditional_formats[0].highlight);
 }
+
+/// `TRAME-IO-127`, `TRAME-IO-128`: an anchored formula comes in as Excel or
+/// OpenDocument wrote it, with no loss reported. It runs, and leaves with the
+/// same anchors.
+#[test]
+fn an_anchored_formula_survives_each_format() {
+    let formulas = [
+        ("C1", "$A$1+1", 6.0),
+        ("C2", "$A1+A$2", 12.0),
+        ("C3", "SUM($A$1:A2)", 12.0),
+        ("C4", "SUM($A:$A)", 12.0),
+        ("C5", "SUM($1:$1)-$C$1", 5.0),
+        ("C6", "Data!$A$1*2", 10.0),
+    ];
+    let mut cells = vec![("A1", num(5.0)), ("A2", num(7.0))];
+    // Row 1 holds `C1` too, so `C5` takes that cell off.
+    cells.extend(
+        formulas
+            .iter()
+            .map(|(at, text, value)| (*at, excel(text, xl::Value::Number(*value)))),
+    );
+    // A codec writes its cells row by row.
+    cells.sort_by_key(|(at, _)| (cell_ref(at).row, cell_ref(at).col));
+    let book = workbook(vec![sheet("Data", cells)]);
+    let ods = ambre_xlsx::write_ods(&book)
+        .expect("the workbook writes")
+        .bytes;
+    for (export, came_as_ods) in [(TrameExport::Xlsx, false), (TrameExport::Ods, true)] {
+        let mut state = TrameState::new();
+        let report = if came_as_ods {
+            import_ods(&mut state, ods.clone())
+        } else {
+            import(&mut state, file(&book))
+        };
+        let carried = report.count(
+            TrameConstruct::Excel(XlsxConstruct::Formula),
+            Outcome::Carried,
+        );
+        assert_eq!(carried.get(), 6, "each formula runs");
+        for (at, text, value) in formulas {
+            let place = cell_ref(at);
+            let place = CellPos::new(Pos::new(place.row.get()), Pos::new(place.col.get()));
+            let shown = state
+                .pack_cells(crate::CellRect::cell(place))
+                .into_iter()
+                .next()
+                .expect("a cell");
+            assert_eq!(shown.raw, format!("={text}"), "{at}");
+            assert_eq!(shown.text, value.to_string(), "{at}");
+        }
+        let (back, _) = export_as(&mut state, export);
+        for (at, text, _) in formulas {
+            assert_eq!(excel_text(content_at(&back, "Data", at)), text, "{at}");
+        }
+    }
+}

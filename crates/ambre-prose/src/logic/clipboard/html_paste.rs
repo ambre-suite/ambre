@@ -79,8 +79,9 @@ fn a_word_fragment_keeps_its_list_and_drops_its_bullet_glyph() {
     assert_eq!(keys(&blocks[2].runs[0]), ["i"]);
 }
 
-/// `PROSE-UI-220`: a script, a style sheet, a handler, a picture and a
-/// link that runs code land as nothing; the text around them stays.
+/// `PROSE-UI-220`: a script, a style sheet, a handler and a link that
+/// runs code land as nothing; the text around them stays. A remote picture is
+/// named with no file, and its address goes no further.
 #[test]
 fn hostile_markup_leaves_only_its_text() {
     let html = concat!(
@@ -92,7 +93,8 @@ fn hostile_markup_leaves_only_its_text() {
         "<svg><text>drawn</text></svg>",
     );
     let blocks = read(html);
-    assert_eq!(texts(&blocks), ["safe linkkept"]);
+    assert_eq!(texts(&blocks), ["safe linkkept", ""]);
+    assert_eq!(blocks[1].kind, ClipKind::Picture(Box::default()));
     let marks: Vec<Vec<&str>> = blocks[0].runs.iter().map(keys).collect();
     assert_eq!(marks, [vec![], vec!["a"]]);
 }
@@ -253,11 +255,12 @@ fn a_google_docs_clipboard_fragment_keeps_list_highlight_and_link() {
 
 /// `PROSE-UI-224`: a web page's theme, the style its container carries,
 /// sets no mark, and its body ink is no colour. Inline formatting, links,
-/// lists and preformatted code stay; a picture, a script-only fallback and a
-/// button leave nothing.
+/// lists and preformatted code stay; a script-only fallback and a button leave
+/// nothing.
 #[test]
 fn a_web_page_keeps_its_formatting_and_drops_its_theme() {
-    let blocks = read(include_str!("fixtures/web-page.html"));
+    let mut blocks = read(include_str!("fixtures/web-page.html"));
+    blocks.retain(|block| !matches!(block.kind, ClipKind::Picture(_)));
     assert_eq!(
         texts(&blocks)[..4],
         [

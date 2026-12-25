@@ -28,11 +28,11 @@ status values are normative in `ambre-spec-template.md`. The prefix is `MACH`.
 | `MACH-003` | `OBS` | The member list MUST mark each machine as a machine. | this spec section 4 | not built | unbuilt -- lands with the `Machine members` Story (`ambre-roadmap.md` post-V1) | unimplemented |
 | `MACH-004` | `OBS` | The member list MUST show the host each machine declares. | this spec section 4 | not built | unbuilt -- lands with the `Machine members` Story (`ambre-roadmap.md` post-V1). The declaration is the operator's word, and section 6 says why nothing can check it | unimplemented |
 | `MACH-005` | `INV` | The relay MUST bucket the requests of a machine apart from those of the human members. | `1-Foundations/ambre-spec-server.md section 1` (`SRV-019`) | not built | unbuilt -- lands with the `Machine members` Story (`ambre-roadmap.md` post-V1). A machine that polls in a loop would otherwise drain the bucket its owner types into | unimplemented |
-| `MACH-006` | `INV` | An inbox writer MUST hold no key that opens the document. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-007` | `CONC` | Two members merging one inbox concurrently MUST apply each post once. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1). Both clients are online, both see the post, and neither knows the other merges | unimplemented |
-| `MACH-008` | `INV` | An addressed machine MUST hold no key that opens an unaddressed envelope. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-009` | `INV` | An addressed key MUST derive from the current document key. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1). A key derived from a retired document key would survive the rotation that removed a member | unimplemented |
-| `MACH-010` | `INV` | An addressed machine MUST answer through the document inbox, as an inbox writer. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MACH-006` | `INV` | An inbox writer MUST hold no key that opens the document. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-007` | `CONC` | Two members merging one inbox concurrently MUST apply each post once. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1). Both clients are online, both see the post, and neither knows the other merges | unimplemented |
+| `MACH-008` | `INV` | An addressed machine MUST hold no key that opens an unaddressed envelope. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-009` | `INV` | An addressed key MUST derive from the current document key. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1). A key derived from a retired document key would survive the rotation that removed a member | unimplemented |
+| `MACH-010` | `INV` | An addressed machine MUST answer through the document inbox, as an inbox writer. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.2 Add a machine member
 
@@ -61,11 +61,11 @@ other posts.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MACH-034` | `PRE` | A writer MUST take the inbox public key from the owner who registers it, never from the relay. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1). A relay that served a key of its own would open every post | unimplemented |
-| `MACH-017` | `POST` | A post MUST be sealed to the inbox public key. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-018` | `POST` | A post MUST carry the signature of its writer. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-019` | `FRAME` | A post MUST NOT change the document before a member merges it. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1). The writer holds no document key, so it cannot seal a delta, and a post is a request, not an edit | unimplemented |
-| `MACH-020` | `FAIL` | The relay MUST refuse a post signed by no registered writer of that inbox. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1). An open inbox is a spam channel that every member client must open and drop. The relay's registry is its own word, so this check filters spam and `MACH-033` is the one that holds | unimplemented |
+| `MACH-034` | `PRE` | A writer MUST take the inbox public key from the owner who registers it, never from the relay. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1). A relay that served a key of its own would open every post | unimplemented |
+| `MACH-017` | `POST` | A post MUST be sealed to the inbox public key. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-018` | `POST` | A post MUST carry the signature of its writer. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-019` | `FRAME` | A post MUST NOT change the document before a member merges it. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1). The writer holds no document key, so it cannot seal a delta, and a post is a request, not an edit | unimplemented |
+| `MACH-020` | `FAIL` | The relay MUST refuse a post signed by no registered writer of that inbox. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1). An open inbox is a spam channel that every member client must open and drop. The relay's registry is its own word, so this check filters spam and `MACH-033` is the one that holds | unimplemented |
 
 ### 1.5 Revoke an inbox writer
 
@@ -73,8 +73,8 @@ The owner revokes a writer. The writer never read anything, so nothing is re-key
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MACH-021` | `POST` | The relay MUST refuse the next post of a revoked writer. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-022` | `FRAME` | Revoking a writer MUST NOT rotate the document key. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MACH-021` | `POST` | The relay MUST refuse the next post of a revoked writer. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-022` | `FRAME` | Revoking a writer MUST NOT rotate the document key. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.6 Merge an inbox
 
@@ -82,11 +82,11 @@ A member client opens the pending posts and writes them into the document as ord
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MACH-023` | `PRE` | A member without the right to edit MUST NOT merge a post. | `SYNC-016`; this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1). A viewer who merged would write through the inbox what its role forbids it to write directly | unimplemented |
-| `MACH-024` | `POST` | A merged post MUST keep the identity of its writer in the document. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-025` | `FRAME` | A member MUST NOT delete a post before the relay acknowledges the merged edit. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1). A crash between the two steps would otherwise lose the post | unimplemented |
-| `MACH-033` | `FAIL` | A post whose writer is missing from the sealed machine records MUST be set aside, whatever the relay accepted. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1). A relay that added a writer of its own to its registry would otherwise write into the document | unimplemented |
-| `MACH-026` | `FAIL` | A post that fails to open or to parse MUST be set aside and reported, never merged. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MACH-023` | `PRE` | A member without the right to edit MUST NOT merge a post. | `SYNC-016`; this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1). A viewer who merged would write through the inbox what its role forbids it to write directly | unimplemented |
+| `MACH-024` | `POST` | A merged post MUST keep the identity of its writer in the document. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-025` | `FRAME` | A member MUST NOT delete a post before the relay acknowledges the merged edit. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1). A crash between the two steps would otherwise lose the post | unimplemented |
+| `MACH-033` | `FAIL` | A post whose writer is missing from the sealed machine records MUST be set aside, whatever the relay accepted. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1). A relay that added a writer of its own to its registry would otherwise write into the document | unimplemented |
+| `MACH-026` | `FAIL` | A post that fails to open or to parse MUST be set aside and reported, never merged. | this spec section 3 | not built | unbuilt -- lands with the `Write-only inboxes` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.7 Address an envelope to a machine
 
@@ -94,10 +94,10 @@ A user sends a command or a message to one machine. Only that envelope reaches i
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MACH-027` | `POST` | An envelope addressed to a machine MUST be sealed with the addressed key of that machine. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-028` | `FRAME` | Addressing an envelope MUST seal no other envelope with the addressed key. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-029` | `FRAME` | Addressing an envelope MUST NOT send the document key to the machine. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-030` | `FAIL` | Addressing a removed machine MUST be refused before any sealing. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1) | unimplemented |
+| `MACH-027` | `POST` | An envelope addressed to a machine MUST be sealed with the addressed key of that machine. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-028` | `FRAME` | Addressing an envelope MUST seal no other envelope with the addressed key. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-029` | `FRAME` | Addressing an envelope MUST NOT send the document key to the machine. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-030` | `FAIL` | Addressing a removed machine MUST be refused before any sealing. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1) | unimplemented |
 
 ### 1.8 Remove an addressed machine
 
@@ -105,8 +105,8 @@ The owner removes the machine. It keeps the envelopes it already opened, and it 
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `MACH-031` | `POST` | Removing an addressed machine MUST revoke its inbox writer registration. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1) | unimplemented |
-| `MACH-032` | `FRAME` | Removing an addressed machine MUST NOT rotate the document key. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` post-V1). The machine never held the document key, and its addressed key opens no unaddressed frame | unimplemented |
+| `MACH-031` | `POST` | Removing an addressed machine MUST revoke its inbox writer registration. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1) | unimplemented |
+| `MACH-032` | `FRAME` | Removing an addressed machine MUST NOT rotate the document key. | this spec section 3 | not built | unbuilt -- lands with the `Addressed machines` Story (`ambre-roadmap.md` V1). The machine never held the document key, and its addressed key opens no unaddressed frame | unimplemented |
 
 * **Budget.** none of its own: a machine client carries the sync costs of any client. The request
   rate of a machine has no row in `ambre-spec-budgets.md` yet, and section 6 names it.

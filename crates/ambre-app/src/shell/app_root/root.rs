@@ -216,11 +216,13 @@ pub(crate) fn AppRoot() -> impl IntoView {
             follow_shell_nav(toile_chrome::ShellNav::Url(url), &navigate, booted);
         });
         // The link cursor over a link's text, the text cursor elsewhere
-        // (`PROSE-UI-153`).
+        // (`PROSE-UI-153`), and the copy cursor while a format is copied.
         Effect::new(move |_| {
-            let cursor = match prose_signals.over_link.get() {
-                ambre_prose::chrome::LinkHover::OverLink => "pointer",
-                ambre_prose::chrome::LinkHover::Elsewhere => "text",
+            use ambre_prose::ui::annotate::PageCursor;
+            let cursor = match prose_signals.cursor.get() {
+                PageCursor::Link => "pointer",
+                PageCursor::CopyFormat => "copy",
+                PageCursor::Text => "text",
             };
             if let Some(doc) = web_sys::window().and_then(|w| w.document())
                 && let Some(el) = doc.get_element_by_id(

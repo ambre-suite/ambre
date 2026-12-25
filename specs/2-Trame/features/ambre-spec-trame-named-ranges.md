@@ -24,6 +24,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-066` | `INV` | A name MUST NOT be defined in terms of another name. | this spec section 3 | type-level -- the rebuild resolves every stored reference against an empty name table, and a bareword absent from it is a hard error, so the definition is dropped | none | verified |
 | `TRAME-064` | `INV` | A formula using a name MUST read the cells the name covers now, not the values they held when it was defined. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it edits a covered cell and reads the new total | none | verified |
 | `TRAME-067` | `INV` | A name reaching another sheet MUST survive that sheet being renamed. | this spec section 5 | `ambre_trame::logic::tests::group1::name_on_another_sheet_survives_its_rename` | none | verified |
+| `TRAME-373` | `INV` | A name MUST cover the same cells whether its definition was typed with `$` or without, and wherever a formula that reads it is copied. | this spec section 3; `features/ambre-spec-trame-formula-engine.md` (`TRAME-219`, `TRAME-367`) | `ambre_trame::logic::tests::group25::a_name_reads_as_absolute` -- two anchored definitions stored as the bare one, and a formula pasted elsewhere | none | verified |
 | `TRAME-063` | `IO` | A name MUST survive closing and reopening the document. | this spec section 3 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes` -- it runs over a snapshot export and import | none | verified |
 | `TRAME-065` | `OBS` | A formula reading a name that no longer exists MUST show an error. | this spec section 5 | `ambre_trame::logic::tests::group1::named_range_defines_resolves_and_deletes`; `ambre_trame::logic::formula::parser::tests::undefined_name_is_error` | none | verified |
 | `TRAME-068` | `CONC` | Two users defining the same name at once MUST converge on one definition. | this spec section 2, row 1 | `ambre_trame::logic::convergence_tests::two_peers_converge_under_interleaved_ops` -- proptest: concurrent defines and removals of one name, the named-range map compared on both peers | none | verified |
@@ -45,7 +46,7 @@ status values are normative in `ambre-spec-template.md`.
   `ambre-spec-budgets.md` budgets no name resolution.
 * **Boundary.** none of its own: a name is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 10 `verified`. What holds is the definition. It is refused when it could not
+* **Verification.** 11 `verified`. What holds is the definition. It is refused when it could not
   resolve. It is stored by sheet id, so every reader resolves one target whatever tab it looks at
   (`TRAME-021`). The convergence property drives concurrent definitions and removals of one name.
 
@@ -135,7 +136,8 @@ and the name is the unit two concurrent writers race for.
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **No user can define a name.** The commands exist and the resolution works; the surface does not.
-  Whoever builds it also has to decide what a name manager shows for the four rules above.
+  The `A user names a range` Story (`ambre-roadmap.md` V1) builds it, and decides what a name
+  manager shows for the four rules above.
 * **A name's reference is positional.** A formula reference names its row and column
   (`TRAME-228`), but a name stores `A1` text, read again on each reseed. An insert above its target
   moves the name off the cells it named, and a delete does not break it. Whether a name follows

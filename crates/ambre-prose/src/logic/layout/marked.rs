@@ -35,7 +35,7 @@ pub struct MarkedSpan {
     /// The colour of the box under the glyphs.
     pub highlight: Option<ambre_core::Rgba>,
     /// Whether the span is code. It draws nothing: text typed after it keeps
-    /// its characters (`PROSE-FEAT-467`).
+    /// its characters (`PROSE-FEAT-480`).
     pub kind: TextKind,
 }
 

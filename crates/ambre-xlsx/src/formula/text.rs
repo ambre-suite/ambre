@@ -68,8 +68,8 @@ pub enum FormulaError {
 
 impl Formula {
     /// The formula a worksheet part stores as `excel`, filling `array` when
-    /// it is a legacy array formula. Each dialect difference the
-    /// translation meets is counted in `report`.
+    /// it is a legacy array formula. `report` counts it as
+    /// carried, or as foreign when it stays Excel's.
     ///
     /// # Errors
     ///
@@ -85,7 +85,7 @@ impl Formula {
         let ambre = if array.is_some() {
             None
         } else {
-            excel_to_ambre(excel, report)
+            excel_to_ambre(excel)
         };
         if ambre.is_some() {
             report.record(XlsxConstruct::Formula, Outcome::Carried);

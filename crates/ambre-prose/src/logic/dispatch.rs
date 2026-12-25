@@ -7,7 +7,7 @@ use super::{bands, catchup, conversion, suggestions};
 use crate::logic::document::mark;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::ProseImport;
-use crate::message::{ProseCommand, ProseEvent, ProseRefusal};
+use crate::message::{ProseCommand, ProseEvent, ProseRefusal, TableBorders};
 use ambre_bus::interop::InteropRequest;
 use ambre_core::{HistoryStep, StepDirection};
 
@@ -284,13 +284,13 @@ impl ProseState {
             ProseCommand::RepeatHeaderRows { table_id, through } => {
                 self.repeat_header_rows(&tree_id(table_id), through)
             }
-            ProseCommand::DrawTableBorders {
+            ProseCommand::DrawTableBorders(TableBorders {
                 table_id,
                 start,
                 end,
                 preset,
                 pen,
-            } => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
+            }) => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
             ProseCommand::SetCellStyle {
                 cell_id,
                 bg,
@@ -383,12 +383,8 @@ impl ProseState {
                     .and_then(conversion::ConvertedInput::html)
                     .unwrap_or_default();
                 let at = (tree_id(at.0), at.1);
-                match over {
-                    Some(end) => {
-                        self.paste_over(at, (tree_id(end.0), end.1), &text, read, payload.as_ref())
-                    }
-                    None => self.paste(at, &text, read, payload.as_ref()),
-                }
+                let over = over.map(|end| (tree_id(end.0), end.1));
+                self.paste(at, over, &text, read, payload.as_ref())
             }
             ProseCommand::FormatSelection {
                 anchor,
@@ -467,6 +463,11 @@ impl ProseState {
                 let outcome = self.edit_style(&style, &edit);
                 self.with_style_values(outcome, &style)
             }
+            ProseCommand::CopyFormat {
+                anchor,
+                focus,
+                step,
+            } => self.copy_format(anchor, focus, step),
             ProseCommand::UpdateStyleToMatch { anchor, focus } => {
                 self.update_style_to_match(anchor, focus)
             }

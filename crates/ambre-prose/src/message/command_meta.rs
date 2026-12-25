@@ -119,13 +119,9 @@ impl fmt::Debug for ProseCommand {
                 border,
                 padding,
             } => fields!("SetCellStyle", cell_id, bg, valign, border, padding),
-            Self::DrawTableBorders {
-                table_id,
-                start,
-                end,
-                preset,
-                pen,
-            } => fields!("DrawTableBorders", table_id, start, end, preset, pen),
+            Self::DrawTableBorders(borders) => {
+                f.debug_tuple("DrawTableBorders").field(borders).finish()
+            }
             Self::FormatTableCells {
                 table_id,
                 start,
@@ -304,6 +300,11 @@ impl fmt::Debug for ProseCommand {
                 kind,
             } => fields!("CreateStyleFromSelection", anchor, focus, name, kind),
             Self::EditStyle { style, edit } => fields!("EditStyle", style, edit),
+            Self::CopyFormat {
+                anchor,
+                focus,
+                step,
+            } => fields!("CopyFormat", anchor, focus, step),
             Self::UpdateStyleToMatch { anchor, focus } => {
                 fields!("UpdateStyleToMatch", anchor, focus)
             }
@@ -439,7 +440,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::MergeTableCells { .. }
             | Self::UnmergeTableCell { .. }
             | Self::SetCellStyle { .. }
-            | Self::DrawTableBorders { .. }
+            | Self::DrawTableBorders(_)
             | Self::FormatTableCells { .. }
             | Self::InsertTableLines { .. }
             | Self::DeleteTableLines { .. }
@@ -486,6 +487,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::SetSelectionStyle { .. }
             | Self::CreateStyleFromSelection { .. }
             | Self::EditStyle { .. }
+            | Self::CopyFormat { .. }
             | Self::UpdateStyleToMatch { .. }
             | Self::RenameStyle { .. }
             | Self::DeleteStyle { .. }
@@ -546,6 +548,10 @@ impl ProseCommand {
                 | Self::ShowBlock { .. }
                 | Self::FlowWidth { .. }
                 | Self::ReadMarks { .. }
+                | Self::CopyFormat {
+                    step: super::FormatStep::Take,
+                    ..
+                }
                 | Self::ListStyles
                 | Self::ReadBlockKind { .. }
                 | Self::CopyRange { .. }
@@ -619,7 +625,7 @@ impl ProseCommand {
             Self::MergeTableCells { .. } => "merging the cells",
             Self::UnmergeTableCell { .. } => "unmerging the cells",
             Self::SetCellStyle { .. } => "styling the cell",
-            Self::DrawTableBorders { .. } => "drawing the borders",
+            Self::DrawTableBorders(_) => "drawing the borders",
             Self::FormatTableCells { .. } => "formatting the cells",
             Self::InsertTableLines { .. } => "inserting the lines",
             Self::DeleteTableLines { .. } => "deleting the lines",
@@ -670,6 +676,7 @@ impl ProseCommand {
             Self::SetSelectionStyle { .. } => "setting a style of the document",
             Self::CreateStyleFromSelection { .. } => "making a style of the selection",
             Self::EditStyle { .. } => "editing the style",
+            Self::CopyFormat { .. } => "copying the formatting",
             Self::UpdateStyleToMatch { .. } => "updating the style to match the selection",
             Self::RenameStyle { .. } => "renaming the style",
             Self::DeleteStyle { .. } => "deleting the style",
