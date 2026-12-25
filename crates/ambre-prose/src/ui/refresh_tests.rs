@@ -843,6 +843,12 @@ writes! { ids;
     SetBlockStyle => ProseCommand::SetBlockStyle {
         block_id: ids.first, style_id: ids.style.clone(),
     },
+    Typeset => ProseCommand::Typeset(crate::message::Typeset {
+        block_id: ids.first,
+        at: Pos::ZERO,
+        typed: "'".to_owned(),
+        form: "\u{2019}",
+    }),
     SetHeadingLevel => ProseCommand::SetHeadingLevel {
         block_id: ids.first, level: Some(HeadingLevel::H2),
     },
@@ -902,7 +908,7 @@ writes! { ids;
         border: None,
         padding: Some(points(6.0)),
     },
-    DrawTableBorders => ProseCommand::DrawTableBorders {
+    DrawTableBorders => ProseCommand::DrawTableBorders(crate::message::TableBorders {
         table_id: ids.table,
         start: pos((1, 1)),
         end: pos((1, 1)),
@@ -911,7 +917,7 @@ writes! { ids;
             line: ambre_core::BorderLine::Dashed,
             colour: Some(ambre_core::Rgb::from_bits(0x001f_4e79)),
         },
-    },
+    }),
     FormatTableCells => ProseCommand::FormatTableCells {
         table_id: ids.table,
         start: pos((1, 1)),
@@ -1118,6 +1124,11 @@ fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
         action: MarkAction::Apply
     );
     match write {
+        Case::Typeset => vec![ProseCommand::InsertText {
+            block_id: ids.first,
+            pos: Pos::ZERO,
+            text: "'".to_owned(),
+        }],
         Case::StartTypedList => vec![ProseCommand::InsertText {
             block_id: ids.first,
             pos: Pos::ZERO,
@@ -1172,6 +1183,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetCodeLang { .. } => Case::SetCodeLang,
         C::SetListStyle { .. } => Case::SetListStyle,
         C::StartTypedList { .. } => Case::StartTypedList,
+        C::Typeset(_) => Case::Typeset,
         C::IndentList { .. } => Case::IndentList,
         C::UnindentList { .. } => Case::UnindentList,
         C::SetParagraphStyle { .. } => Case::SetParagraphStyle,
@@ -1185,7 +1197,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::MergeTableCells { .. } => Case::MergeTableCells,
         C::UnmergeTableCell { .. } => Case::UnmergeTableCell,
         C::SetCellStyle { .. } => Case::SetCellStyle,
-        C::DrawTableBorders { .. } => Case::DrawTableBorders,
+        C::DrawTableBorders(_) => Case::DrawTableBorders,
         C::FormatTableCells { .. } => Case::FormatTableCells,
         C::InsertTableLines { .. } => Case::InsertTableLines,
         C::DeleteTableLines { .. } => Case::DeleteTableLines,

@@ -229,3 +229,21 @@ fn a_selection_of_cells_takes_no_format() {
     assert_eq!(rig.steps(FormatStep::Lay), 0);
     assert!(rig.ui.toolbar().copying != FormatCopy::Off);
 }
+
+/// `PROSE-UI-537`: a format laid over a Select all reaches the text alone, and
+/// the pictures at its edges stay as they were.
+#[test]
+fn a_format_laid_over_a_select_all_leaves_the_pictures_alone() {
+    let mut rig = between_pictures("hello");
+    let blocks = rig.logic.root_blocks();
+    let before = rig.ui.shaped.pictures.clone();
+    assert_eq!(before.len(), 2, "a picture on each side");
+    marked(&mut rig, blocks[1], (0, 2), "b");
+    rig.select(blocks[1], 0, 2);
+    rig.control(COPY_FORMAT);
+    rig.key(ProseKey::SelectAll, false, true);
+    rig.control(PASTE_FORMAT);
+    assert_eq!(rig.bold(blocks[1]), "hello");
+    assert_eq!(rig.logic.root_blocks(), blocks);
+    assert_eq!(rig.ui.shaped.pictures, before);
+}

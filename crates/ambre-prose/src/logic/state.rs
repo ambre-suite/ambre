@@ -68,6 +68,8 @@ pub(super) struct LayoutBasis {
     pub(super) window: Span<Page>,
     /// The width of the flow it shows, `None` for the pages.
     pub(super) flow: Option<ambre_core::Px<ambre_core::Doc>>,
+    /// What the punctuation the reader types becomes.
+    pub(super) punctuation: ambre_client_core::TypedPunctuation,
 }
 
 /// What a layout re-measures after an edit.
@@ -187,6 +189,9 @@ pub struct ProseState {
     pub(super) flow: Option<Paginator>,
     /// The width of the flow the view asked for, `None` for the pages.
     pub(super) flow_width: Option<ambre_core::Px<ambre_core::Doc>>,
+    /// What the punctuation the reader types becomes, a setting of their
+    /// account (`PROSE-FEAT-473`).
+    pub(super) punctuation: ambre_client_core::TypedPunctuation,
     /// The blocks written since the paged layout was last laid out, while
     /// the view read a flow (`PROSE-UI-363`).
     pub(super) paged_dirty: std::collections::HashSet<TreeID>,
@@ -390,6 +395,7 @@ impl ProseState {
             paginator: None,
             flow: None,
             flow_width: None,
+            punctuation: ambre_client_core::TypedPunctuation::default(),
             paged_dirty: std::collections::HashSet::new(),
             paged_edit: Remeasure::Text,
             faces: Vec::new(),

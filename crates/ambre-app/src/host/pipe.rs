@@ -315,7 +315,8 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                 let html = data
                     .get_data(ClipboardFormat::Html.mime())
                     .ok()
-                    .filter(|s| !s.is_empty() && !plain);
+                    .filter(|s| !s.is_empty() && !plain)
+                    .map(|html| picture::with_local_pictures(html, &data));
                 // Same-tab ownership: the synchronous token is here while no
                 // asynchronous write replaced it, and in the HTML after one
                 // did (`UI-THREAD-057`). A match means paste our own in-memory
@@ -376,6 +377,32 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                     let host_a = Rc::clone(&host_c);
                     wasm_bindgen_futures::spawn_local(async move {
                         let read = crate::platform::read_clipboard_blob(read).await;
+                        land_paste(&mut *host_a.borrow_mut(), carried, read);
+                    });
+                    return;
+                }
+                // A picture with no text beside it, a screenshot for example,
+                // pastes as a page that holds it (`UI-THREAD-090`). Its read
+                // is asynchronous, so the paste is held as the one above.
+                if ambre.is_none()
+                    && !plain
+                    && !own_copy
+                    && text.trim().is_empty()
+                    && intake == PasteIntake::Richest
+                    && let Some(file) = picture::file_of(&data)
+                {
+                    event.prevent_default();
+                    let carried = Rc::new(ambre_bus::ClipboardBlob::default());
+                    host_c.borrow_mut().held_pastes().hold(Rc::clone(&carried));
+                    let host_a = Rc::clone(&host_c);
+                    wasm_bindgen_futures::spawn_local(async move {
+                        let read = picture::page_of(&file).await.map(|html| {
+                            let page = ambre_bus::ClipboardBlob {
+                                html: Some(html),
+                                ..ambre_bus::ClipboardBlob::default()
+                            };
+                            (page, None)
+                        });
                         land_paste(&mut *host_a.borrow_mut(), carried, read);
                     });
                     return;

@@ -66,6 +66,22 @@ fn texts(state: &ProseState) -> Vec<String> {
 
 const SAMPLE: &str = "# Plan\n\nSome **bold** text.\n\n- one\n  - two\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n```rust\nlet x = 1;\n```\n";
 
+/// `PROSE-FEAT-472`: an export writes the characters the document holds, and
+/// an import keeps the characters of the file.
+#[test]
+fn a_file_keeps_the_characters_on_both_sides() {
+    let text = "l\u{2019}or \u{ab}\u{a0}oui\u{a0}\u{bb}\u{202f}! say \"it's\" : no";
+    let mut state = document();
+    state.handle_command(ProseCommand::SetDocumentLocale {
+        locale: ambre_client_core::DocumentLocale::parse("fr").expect("a tag"),
+    });
+    import(&mut state, text);
+    assert_eq!(texts(&state), [text]);
+    let (written, _) = export(&mut state, MarkdownFlavor::CommonMark);
+    // The writer escapes the mark, which a reader of Markdown takes off.
+    assert_eq!(written.trim().replace('\\', ""), text);
+}
+
 /// `PROSE-UI-303`: a file that replaces the empty paragraph of a new
 /// document lands each top-level paragraph with the space after that
 /// paragraph held. A heading keeps its own.

@@ -71,6 +71,9 @@ fn refused_paste(reason: &ProseRefusal) -> Option<String> {
             ProseRefusal::PictureOfAnotherDocument => {
                 tr!("The copied picture was not loaded yet. Copy it again.")
             }
+            ProseRefusal::PictureAtAnAddress => {
+                tr!("Only the address of this picture was copied. Copy the picture alone.")
+            }
             ProseRefusal::CopiedPictureTooLarge | ProseRefusal::PictureUnreadable => {
                 tr!("This picture cannot be pasted. Insert it from its file.")
             }

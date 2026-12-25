@@ -10,6 +10,7 @@ use ambre_prose_form::{FormReport, MarkKey};
 
 use crate::engine::prose::html_read::document::ListNesting;
 use crate::engine::prose::html_read::mark_root::{MarkRoot, MarkValue};
+use crate::engine::prose::html_read::picture::Pictures;
 use crate::markup::HtmlNode;
 
 pub(super) enum Step {
@@ -193,4 +194,6 @@ pub(super) struct Reader {
     pub(super) open_tables: Vec<OpenTable>,
     /// The kept tables the walk closed, in document order.
     pub(super) tables: Vec<ReadTable>,
+    /// The pictures of a paste, `None` for an import, which takes none.
+    pub(super) pictures: Option<Pictures>,
 }

@@ -671,6 +671,10 @@ msgstr "Flèche"
 msgid "As the page setup of the sheet"
 msgstr "Selon la mise en page de la feuille"
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "As typed"
+msgstr "Telle que saisie"
+
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Ascending"
 msgstr "Croissant"
@@ -4929,6 +4933,10 @@ msgstr "protection"
 msgid "Protection violated by a collaborator: {description}"
 msgstr "Protection enfreinte par un collaborateur : {description}"
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Punctuation typed in Prose"
+msgstr "Ponctuation saisie dans Prose"
+
 #: crates/ambre-chrome/src/color.rs
 msgid "Purple"
 msgstr "Violet"
@@ -7086,6 +7094,10 @@ msgstr "Saisissez votre phrase de passe actuelle, puis choisissez-en une nouvell
 msgid "Type your passphrase. It opens your keys on this device, and never leaves it."
 msgstr "Saisissez votre phrase de passe. Elle ouvre vos clés sur cet appareil, et ne le quitte jamais."
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Typographic"
+msgstr "Typographique"
+
 #: crates/ambre-trame/src/ui/view/lifecycle.rs
 msgid "UI->Logic channel disconnected"
 msgstr "Canal vers le fil logique déconnecté"
@@ -7810,6 +7822,10 @@ msgstr " Mo"
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "The copied picture was not loaded yet. Copy it again."
 msgstr "L’image copiée n’était pas encore chargée. Copiez-la de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Only the address of this picture was copied. Copy the picture alone."
+msgstr "Seule l’adresse de cette image a été copiée. Copiez l’image seule."
 
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "This picture cannot be pasted. Insert it from its file."

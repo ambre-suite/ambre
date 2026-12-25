@@ -923,3 +923,49 @@ fn a_channel_level_is_written_then_copied_to_the_relay_for_that_channel_alone() 
         .collect();
     assert_eq!(copies, [(busy, NotifyLevel::Nothing)]);
 }
+
+/// `SETTINGS-082`: a pick reaches the Prose document that is open, whose next
+/// layout names no form, and a document opened after it.
+#[test]
+fn the_typed_punctuation_reaches_each_open_prose_document() {
+    use ambre_client_core::TypedPunctuation;
+    use ambre_prose::message::{ProseCommand, ProseEvent};
+    let mut rig = rig(0.0);
+    restore(&mut rig, None, Vec::new());
+    let open_in_french = |rig: &mut Rig| {
+        let document_id = Id::<Document>::mint();
+        rig.state.open_with_identity(document_id, DocType::Prose);
+        rig.state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Prose(ProseCommand::SetDocumentLocale {
+                locale: ambre_client_core::DocumentLocale::parse("fr").expect("a tag"),
+            }),
+        });
+        document_id
+    };
+    let forms = |rig: &mut Rig, document_id| {
+        rig.state.answer_pass();
+        rig.ui
+            .try_iter()
+            .filter_map(|event| match event {
+                UiEvent::Viewport {
+                    document_id: of,
+                    event: AppEvent::Prose(ProseEvent::LayoutShaped { layout }),
+                } if of == document_id => Some(
+                    layout
+                        .get::<ambre_prose::logic::layout::run::ShapedLayout>()
+                        .is_some_and(|l| l.typography.is_some()),
+                ),
+                _ => None,
+            })
+            .last()
+    };
+    let first = open_in_french(&mut rig);
+    assert_eq!(forms(&mut rig, first), Some(true));
+    rig.state.handle_logic_command(LogicCommand::ChangeSetting {
+        change: SettingChange::ProsePunctuation(TypedPunctuation::AsTyped),
+    });
+    assert_eq!(forms(&mut rig, first), Some(false), "the open document");
+    let second = open_in_french(&mut rig);
+    assert_eq!(forms(&mut rig, second), Some(false), "a later document");
+}

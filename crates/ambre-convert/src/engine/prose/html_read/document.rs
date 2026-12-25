@@ -5,6 +5,7 @@ use ambre_core::{Count, NarrowCount};
 use ambre_prose_form::FormReport;
 use ambre_prose_form::clip::{ClipBlock, ClipItem};
 
+use crate::engine::prose::html_read::picture::Pictures;
 use crate::engine::prose::html_read::state::{EmptyBlock, Reader};
 use crate::engine::prose::html_read::table::items;
 use crate::markup::HtmlTree;
@@ -42,7 +43,10 @@ pub struct DocumentRead {
 /// [`COLUMNS_MAX`](super::state::COLUMNS_MAX), read as one block or more per cell.
 /// So does one whose grid holds more than the paste cell bound (`PROSE-163`).
 pub fn read(tree: &HtmlTree) -> Vec<ClipItem> {
-    let mut reader = Reader::default();
+    let mut reader = Reader {
+        pictures: Some(Pictures::of(tree)),
+        ..Reader::default()
+    };
     reader.walk(tree);
     reader.flush(EmptyBlock::Drop);
     items(reader.blocks, reader.tables)
