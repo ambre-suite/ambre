@@ -52,6 +52,8 @@ use ambre_toile::ui::embed::VisibleEmbed;
 // imports below feed.
 /// The canvas cells beside the content canvas.
 mod cell;
+/// The child views a board draws inside its embeds.
+mod children;
 /// The clipboard formats, their transport and the async write.
 mod clipboard;
 /// The DOM reads of the host: the pointer offset, the width, the editable target.

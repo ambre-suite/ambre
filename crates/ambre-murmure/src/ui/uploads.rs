@@ -18,6 +18,7 @@ use ambre_core::Seq;
 use ambre_core::{Byte, KnownMediaType};
 
 use crate::ui::composer::DraftOf;
+use crate::ui::drafts::DraftShelf;
 
 /// The place of a file among the uploaded files of one draft, counted
 /// from zero in the order they landed.
@@ -37,7 +38,29 @@ pub struct PickedFile {
     pub name: String,
     /// The type the browser named, empty when it named none.
     pub media_type: MediaType,
-    pub data: ambre_core::Payload<ambre_core::MediaBytes>,
+    pub data: Result<ambre_core::Payload<ambre_core::MediaBytes>, Unread>,
+}
+
+/// Why the page read no byte of a file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unread {
+    /// The file passes [`FILE_MAX`], so its bytes never enter the page.
+    TooLarge,
+    /// The browser refused the read: a folder, or a file gone since.
+    Refused,
+}
+
+/// The largest file an attach reads (`ambre-spec-budgets.md section 6`): the
+/// bound the relay puts on a blob when its operator sets none.
+pub const FILE_MAX: Count<Octets> = Count::<Octets>::new(100 * 1024 * 1024);
+
+/// The warning that names a file no draft carries, and why.
+pub fn refused(name: &str, reason: &str) -> String {
+    ambre_commands::trf!(
+        "{name} could not be attached: {reason}",
+        name = name,
+        reason = reason
+    )
 }
 
 impl std::fmt::Debug for PickedFile {
@@ -269,6 +292,25 @@ impl Uploads {
         {
             files.remove(index);
         }
+    }
+
+    /// Every draft that held a file, with the files it holds now.
+    pub(crate) fn drafts(&self) -> impl Iterator<Item = (DraftOf, &[Attachment])> {
+        self.ready.iter().map(|(of, files)| (*of, files.as_slice()))
+    }
+
+    /// Give the draft `of` the files `shelf` kept, once: a draft that held a
+    /// file since it was last sent keeps its own (`MURMURE-931`).
+    pub(crate) fn unshelve(&mut self, of: DraftOf, shelf: &DraftShelf) {
+        if !self.ready.contains_key(&of) {
+            self.restore(of, shelf.files(of));
+        }
+    }
+
+    /// Drop the files of each draft `lost` names, and those on their way.
+    pub(crate) fn forget(&mut self, lost: impl Fn(&DraftOf) -> bool) {
+        self.ready.retain(|of, _| !lost(of));
+        self.pending.retain(|_, pending| !lost(&pending.of));
     }
 
     /// The files leave with the draft that sends them.

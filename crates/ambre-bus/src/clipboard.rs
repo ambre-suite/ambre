@@ -53,9 +53,12 @@ pub enum PasteIntake {
     /// The richest format the clipboard holds.
     #[default]
     Richest,
-    /// The text mirror, whatever else the clipboard holds: a text editor or a
-    /// message composer is open.
+    /// The text mirror, whatever else the clipboard holds: a text editor is
+    /// open.
     TextAlone,
+    /// The text mirror, or the files where no text comes with them: the
+    /// composer of a message attaches what it is given.
+    TextOrFiles,
 }
 
 impl ClipboardBlob {

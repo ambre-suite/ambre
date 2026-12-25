@@ -303,6 +303,7 @@ impl MurmureView {
         self.focus = Some(key);
         self.reveal = Reveal::Due;
         self.dirty = Repaint::Due;
+        self.bar_focuses();
         (self.reads.announce)(&row.announcement(&*self.reads.name_of, &*self.reads.time_of));
     }
 

@@ -18,6 +18,8 @@ struct Recorder {
     intake: PasteIntake,
     held: HeldPastes,
     refusals: Vec<PasteRefusal>,
+    /// The names of the files of each paste.
+    files: Vec<Vec<String>>,
     /// Resolves the promise [`Rig::next_paste`] answered, at the next paste
     /// or refusal.
     on_paste: Option<js_sys::Function>,
@@ -76,6 +78,11 @@ impl PipeHost for Recorder {
             let _ = resolve.call0(&JsValue::NULL);
         }
     }
+
+    fn paste_files(&mut self, files: Vec<web_sys::File>) {
+        self.files
+            .push(files.iter().map(web_sys::File::name).collect());
+    }
 }
 
 /// One pipe under a positioned cell of the page, wired to a recorder.
@@ -127,6 +134,7 @@ impl Rig {
             intake: PasteIntake::Richest,
             held: HeldPastes::default(),
             refusals: Vec::new(),
+            files: Vec::new(),
             on_paste: None,
         }));
         wire_pipe(&document, &pipe, &host);
@@ -191,6 +199,10 @@ impl Rig {
         init.set_cancelable(true);
         let ev = web_sys::ClipboardEvent::new_with_event_init_dict(kind, &init)
             .expect("a clipboard event");
+        // Firefox takes no transfer in the constructor of the event.
+        let held = js_sys::Object::new();
+        js_sys::Reflect::set(&held, &"value".into(), data).expect("set");
+        js_sys::Object::define_property(&ev, &"clipboardData".into(), &held);
         self.ta().dispatch_event(&ev).expect("dispatched");
         ev
     }
@@ -611,6 +623,56 @@ fn a_paste_into_an_open_editor_never_waits_for_a_read() {
         &transfer(&[("text/plain", "x"), ("text/html", &html)]),
     );
     assert_eq!(rig.host.borrow().pastes.len(), 1);
+}
+
+/// A transfer of `entries` and of one file per name of `files`.
+fn with_files(entries: &[(&str, &str)], files: &[&str]) -> web_sys::DataTransfer {
+    let data = transfer(entries);
+    for name in files {
+        let parts = js_sys::Array::of1(&"abc".into());
+        let file = web_sys::File::new_with_str_sequence(&parts, name).expect("a file");
+        data.items().add_with_file(&file).expect("added");
+    }
+    data
+}
+
+/// `UI-THREAD-092`: the files of a paste reach the composer that attaches
+/// them. A text of the user beside them wins, and the names a file manager
+/// writes beside its files are no such text. A plain paste keeps the text
+/// alone, and an editor that attaches nothing ignores the files.
+#[wasm_bindgen_test]
+fn the_files_of_a_paste_reach_a_composer_that_attaches_them() {
+    let rig = Rig::new();
+    rig.host.borrow_mut().intake = PasteIntake::TextOrFiles;
+    let html = ("text/html", "<img src=\"https://a/b.png\">");
+    type Case<'a> = (&'a [(&'a str, &'a str)], &'a [&'a str]);
+    let lone: [Case<'_>; 4] = [
+        (&[], &["image.png"]),
+        (&[html], &["image.png"]),
+        (&[], &["a.png", "b.pdf"]),
+        (
+            &[("text/plain", "/home/me/a.png\nfile:///home/me/b%20c.pdf\n")],
+            &["a.png", "b c.pdf"],
+        ),
+    ];
+    for (entries, files) in lone {
+        let ev = rig.clip("paste", &with_files(entries, files));
+        assert!(ev.default_prevented(), "{files:?}");
+        assert_eq!(rig.host.borrow_mut().files.pop().expect("files"), files);
+        assert!(rig.host.borrow().pastes.is_empty(), "and no text");
+    }
+
+    rig.clip(
+        "paste",
+        &with_files(&[("text/plain", "a cell")], &["image.png"]),
+    );
+    let pasted = rig.host.borrow_mut().pastes.pop();
+    assert_eq!(pasted, Some((blob_of("a cell"), PasteSource::Foreign)));
+    rig.plain_chord();
+    rig.clip("paste", &with_files(&[], &["image.png"]));
+    rig.host.borrow_mut().intake = PasteIntake::TextAlone;
+    rig.clip("paste", &with_files(&[], &["image.png"]));
+    assert!(rig.host.borrow().files.is_empty());
 }
 
 /// A transfer of `entries` and of one PNG file of three bytes.

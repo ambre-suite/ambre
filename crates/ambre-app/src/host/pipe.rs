@@ -46,6 +46,8 @@ pub(crate) trait PipeHost {
     fn held_pastes(&mut self) -> &mut HeldPastes;
     /// Tell the user why a paste inserted nothing.
     fn refuse_paste(&mut self, refusal: PasteRefusal);
+    /// Hand the files of a paste to the active view (`UI-THREAD-092`).
+    fn paste_files(&mut self, files: Vec<web_sys::File>);
 }
 
 impl PipeHost for FrameHost {
@@ -83,6 +85,10 @@ impl PipeHost for FrameHost {
 
     fn refuse_paste(&mut self, refusal: PasteRefusal) {
         FrameHost::refuse_paste(self, refusal);
+    }
+
+    fn paste_files(&mut self, files: Vec<web_sys::File>) {
+        FrameHost::paste_files(self, files);
     }
 }
 
@@ -358,6 +364,16 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                 }
                 let own_copy = !plain && (in_event || in_html);
                 let intake = host_c.borrow().paste_intake();
+                // A message composer attaches the files, on the path of a
+                // drop. A text beside them wins (`UI-THREAD-092`).
+                if intake == PasteIntake::TextOrFiles && !plain {
+                    let files = super::paste::pasted_files(&data, &text);
+                    if !files.is_empty() {
+                        event.prevent_default();
+                        host_c.borrow_mut().paste_files(files);
+                        return;
+                    }
+                }
                 // The mark of another token is the copy of another Ambre tab.
                 // Its private bytes sit under a `web ` type the event cannot
                 // see, so the asynchronous API reads them back

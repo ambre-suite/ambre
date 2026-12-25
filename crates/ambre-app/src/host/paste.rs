@@ -22,6 +22,38 @@ pub struct PasteWiring {
     pub(crate) from_button: ambre_bus::conduit::Receiver<ClipboardPaste>,
     /// Where a paste that inserted nothing says why.
     pub(crate) notices: ambre_canvas::NoticePublisher,
+    /// Where the files of a paste go, with the region that holds the text
+    /// pipe. The page reads them there as it reads a drop.
+    pub(crate) files: FileSink,
+}
+
+/// What takes the files of a paste.
+pub(crate) type FileSink = Rc<dyn Fn(ambre_murmure::Region, Vec<web_sys::File>)>;
+
+/// The files `data` pastes. A text of its own beside them leaves none: a sheet
+/// puts a picture of the range beside its cells. A file manager may write the
+/// names of the files as text, and those are no text of the user
+/// (`UI-THREAD-092`).
+pub(super) fn pasted_files(data: &web_sys::DataTransfer, text: &str) -> Vec<web_sys::File> {
+    let files = crate::platform::files_of(data.files());
+    let names_a_file = |line: &str| {
+        line.starts_with("file:")
+            || files.iter().any(|file| {
+                line.strip_suffix(file.name().as_str())
+                    .is_some_and(|folder| {
+                        matches!(folder.as_bytes().last(), None | Some(b'/' | b'\\'))
+                    })
+            })
+    };
+    if text
+        .lines()
+        .map(str::trim)
+        .all(|line| line.is_empty() || names_a_file(line))
+    {
+        files
+    } else {
+        Vec::new()
+    }
 }
 
 /// Why a paste inserted nothing.

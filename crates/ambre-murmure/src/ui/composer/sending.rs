@@ -142,7 +142,8 @@ impl Composer {
         let wrap = (size.width - inset).max(Px::<View>::new(1.0));
         let style = body_style(palette.cell_text);
         let mut sent = None;
-        if let Some(asked) = self.send.take()
+        let asked = self.send.take().or_else(|| self.resumed());
+        if let Some(asked) = asked
             && let Some(mut editor) = self.drafts.remove(&asked)
         {
             editor.set_style(style.clone());
@@ -179,7 +180,13 @@ impl Composer {
             } else if self.uploads.busy(asked) {
                 // A file still uploads: the draft holds until it lands or
                 // fails, so no message names a file the relay lacks
-                // (`MURMURE-132`).
+                // (`MURMURE-132`). The send leaves then (`MURMURE-930`).
+                self.stop_waiting(asked);
+                self.waiting.push((asked, text));
+                self.said = Some(
+                    ambre_commands::tr!("The message leaves once its files are uploaded")
+                        .to_owned(),
+                );
             } else if !text.trim().is_empty() || !self.uploads.ready(asked).is_empty() {
                 self.drafts.remove(&asked);
                 // The history leaves with the draft: no undo reaches a

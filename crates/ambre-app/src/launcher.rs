@@ -1422,6 +1422,9 @@ pub fn main() {
         host::PasteWiring {
             from_button: paste_rx,
             notices: paste_notice_pub,
+            files: Rc::new(move |region, files| {
+                platform::hand_files(murmure_relay, region, files);
+            }),
         },
         // A lazily fetched script face reaches the Logic thread through the
         // launcher's outbox, the way a base face does at boot (`CANVAS-068`).

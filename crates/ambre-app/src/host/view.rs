@@ -191,7 +191,8 @@ impl AppView {
             AppView::Trame(v) => v.paste_clipboard(blob, source),
             AppView::Toile(v) => v.paste_clipboard(blob, source),
             AppView::Prose(v) => v.paste_clipboard(blob, source),
-            // The composer takes the text mirror alone (the Murmure composer spec).
+            // The composer takes the text mirror. The host hands it the files
+            // of a paste apart (`UI-THREAD-092`).
             AppView::Murmure(v) => v.paste(&blob.text),
         }
     }
@@ -202,7 +203,7 @@ impl AppView {
             AppView::Trame(v) => v.paste_intake(),
             AppView::Toile(v) => v.paste_intake(),
             AppView::Prose(_) => ambre_bus::PasteIntake::Richest,
-            AppView::Murmure(_) => ambre_bus::PasteIntake::TextAlone,
+            AppView::Murmure(_) => ambre_bus::PasteIntake::TextOrFiles,
         }
     }
 

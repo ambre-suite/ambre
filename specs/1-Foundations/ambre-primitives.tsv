@@ -43,14 +43,14 @@ ambre-app | src/host/cell.rs | crate::host::cell | Bound.restored | field | Rc<s
 ambre-app | src/host/cell.rs | crate::host::cell | Cells.content_held | field | bool	generic	named flag
 ambre-app | src/host/cell.rs | crate::host::cell | INPUTS | const | [&str;6]	foreign-api	DOM event names from the browser's fixed vocabulary, which addEventListener takes as &str
 ambre-app | src/host/cell.rs | crate::host::cell | Listener | alias | (&'static str,Closure<dyn FnMut(web_sys::Event)>)	foreign-api	the DOM event name a closure is added under, which add- and removeEventListener take as &str
+ambre-app | src/host/children.rs | crate::host::children | reconcile_children() | ret | bool	generic	a fact, selects no mode: whether the board must recomposite
+ambre-app | src/host/children.rs | crate::host::children | reconcile_children(pump) | param | impl FnMut(&mut C)->bool	generic	a fact, selects no mode: whether the pumped child changed on its own
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost.web_frames_empty | field | bool	generic	state flag
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::drop_text(text) | param | String	free-text	dropped text
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(message) | param | &str	free-text	message
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
-ambre-app | src/host/frame.rs | crate::host::frame | reconcile_children() | ret | bool	generic	a fact, selects no mode: whether the board must recomposite
-ambre-app | src/host/frame.rs | crate::host::frame | reconcile_children(pump) | param | impl FnMut(&mut C)->bool	generic	a fact, selects no mode: whether the pumped child changed on its own
 ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
 ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures(html) | param | String	free-text	the HTML of a paste as the browser gives it
 ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures() | ret | String	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
@@ -1646,6 +1646,7 @@ ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | also_wor
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Hint.also | field | &'a str	free-text	the words beside the box of a thread, a display label
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | channel_hint() | ret | String	free-text	the words an empty composer shows, a display label
 ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Hint.words | field | &'a str	free-text	the words an empty composer shows, a display label
+ambre-murmure | src/ui/composer/state.rs | crate::ui::composer::state | Composer.waiting | field | Vec<(DraftOf,String)>	free-text	the text a held send found in its draft
 ambre-murmure | src/ui/composer/painting.rs | crate::ui::composer::painting | rounded::ARC | const | f64	math	a ratio: the handle length of a cubic curve over the radius it follows
 ambre-murmure | src/logic/delta/update.rs | crate::logic::delta::update | <JsonUpdate as VersionKind>::Repr | assoc | u8	newtype-inner	the number a version of this space holds
 ambre-murmure | src/logic/delta/update.rs | crate::logic::delta::update | Refusal::asks_update() | ret | bool	generic	state flag/predicate
@@ -1662,6 +1663,9 @@ ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship 
 ambre-murmure | src/logic/delta/authorship.rs | crate::logic::delta::authorship | peer_unclaimed() | ret | bool	generic	predicate result
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | Row.text | field | String	free-text	text, label or user content
 ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | SEPARATOR | const | char	generic	the char that parts the user, the channel and the thread root in the spelling of a DraftKey
+ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | Row.files | field | Vec<String>	free-text	one line per file, its name among them, inside the JSON of a row
+ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | file_line() | ret | String	free-text	the line that keeps a file, its name in it
+ambre-murmure | src/ui/drafts.rs | crate::ui::drafts | file_of(line) | param | &str	free-text	the line that keeps a file, parsed here into its typed parts
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | name_of() | ret | Option<&'static str>	free-text	the name of an Emoji in the interface language, the label a screen reader hears; the emoji itself is the typed Emoji
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | search(query) | param | &str	free-text	the words a user types in the picker's search box, matched against the English names
 ambre-murmure | src/ui/emoji.rs | crate::ui::emoji | EmojiEntry::shown_name() | ret | &'static str	free-text	the name of an emoji in the interface language, the label a screen reader hears
@@ -1799,6 +1803,10 @@ ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | Uploads::busy() | ret |
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | Uploads::uploading() | ret | Vec<&str>	free-text	text, label or user content
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | FALLBACK_STEM | const | &str	free-text	a stem the suite names itself
 ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | size_label() | ret | String	free-text	text, label or user content
+ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | Uploads::forget(lost) | param | impl Fn(&DraftOf)->bool	generic	predicate result: whether the shelf lost a draft
+ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | refused() | ret | String	free-text	the words of a notice the user reads
+ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | refused(name) | param | &str	free-text	the name of a file, as the user reads it
+ambre-murmure | src/ui/uploads.rs | crate::ui::uploads | refused(reason) | param | &str	free-text	the cause of a refusal, as the user reads it
 ambre-murmure | src/ui/view/state.rs | crate::ui::view::state | AT_FRACTION | const | f32	math	a scalar multiplier: a ratio, where in the viewport a named message rests, a fraction of the list height
 ambre-murmure | src/ui/view/input.rs | crate::ui::view::input | MurmureView::clipboard() | ret | Option<String>	free-text	text, label or user content
 ambre-murmure | src/ui/view/focus.rs | crate::ui::view::focus | MurmureView::close_thread() | ret | bool	generic	state flag/predicate
@@ -3827,6 +3835,7 @@ ambre-sfu | src/layer/choice.rs | crate::layer::choice | VIDEO_SHARE | const | f
 ambre-sfu | src/rewrite/fields.rs | crate::rewrite::fields | PICTURE_ID_MASK | const | u16	foreign-api	the width of a 15-bit VP8 picture id, as the Vp8Descriptor of str0m reads it
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | dropped_item(build) | param | impl Fn(&[(ClipboardFormat,Option<&str>)])->Option<T>	foreign-api	the pairs clipboard_item hands the ClipboardItem record; its type is already a ClipboardFormat
 ambre-app | src/host/clipboard.rs | crate::host::clipboard | publish(build) | param | impl Fn(&[(ClipboardFormat,Option<&str>)])->Option<T>	foreign-api	the pairs clipboard_item hands the ClipboardItem record; its type is already a ClipboardFormat
+ambre-app | src/host/paste.rs | crate::host::paste | pasted_files(text) | param | &str	free-text	the text a paste carries
 ambre-bus | src/conduit.rs | crate::conduit | Shared.receiver_alive | field | AtomicBool	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-bus | src/conduit.rs | crate::conduit | Shared.sender_parked | field | AtomicBool	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
 ambre-bus | src/conduit.rs | crate::conduit | Shared.senders | field | AtomicUsize	foreign-api	the std atomic, which takes the primitive it shares between threads without a lock
@@ -5194,6 +5203,7 @@ ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | 
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | SOS | const | u8	foreign-api	a marker or signature of the JPEG or PNG file format
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | is_metadata() | ret | bool	generic	predicate
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | is_metadata(marker) | param | u8	foreign-api	a JPEG segment marker
+ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | exif_orientation(tiff) | param | &[u8]	local	the EXIF block a private walk found in a file; the walk's public caller takes Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment() | ret | Option<(u8,&[u8],usize)>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment(at) | param | usize	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
@@ -5203,6 +5213,11 @@ ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | 
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_png() | ret | Result<Vec<u8>,MediaFailure>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_png(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | ANNOUNCED | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | CHUNKS | const | usize	local	a bit or an offset the WebP format fixes, read by that private walk alone
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | EXIF | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in() | ret | Option<Vec<u8>>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height

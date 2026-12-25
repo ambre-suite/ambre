@@ -50,11 +50,7 @@ pub(super) fn ComposerBar(
         else {
             return;
         };
-        if let Some(files) = el.files() {
-            for file in (0..files.length()).filter_map(|i| files.get(i)) {
-                crate::platform::hand_file(relay, region, file);
-            }
-        }
+        crate::platform::hand_files(relay, region, crate::platform::files_of(el.files()));
         el.set_value("");
     };
     let attach = move |()| {
