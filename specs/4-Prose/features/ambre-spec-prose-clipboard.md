@@ -222,7 +222,8 @@ application receives that text alone.
 The address and the seal of a picture rest on the key of its document. Another document cannot read
 the blob, so the copy carries the stored file too. The first answer holds the address alone, and a
 paste in the same document waits for nothing. The Logic thread then fetches the file and answers
-again (`PROSE-UI-522`). It holds that fetch itself, so the document may close meanwhile.
+again (`PROSE-UI-522`). It holds that fetch itself, so the document may close meanwhile. The later
+answer never replaces a newer copy (`UI-THREAD-088`).
 
 Another document stores the file as it stores one the author chose. It writes the picture once the
 address comes back (`PROSE-UI-521`). Its place and the text it replaces are held as

@@ -157,3 +157,25 @@ fn an_answer_settles_the_last_copy_alone() {
     copies.answered(third, blob("third", 3));
     assert_eq!(copies.kept(), Some(&blob("third", 3)));
 }
+
+/// `UI-THREAD-088`: the second answer of one copy says that it completes the
+/// first. The answer of the next copy is a first one again, and so is the last
+/// of two answers that no publish parted.
+#[test]
+fn a_second_answer_says_it_completes_the_first() {
+    let mut copies = super::KeptCopy::default();
+    let mut turns = Vec::new();
+    for published_between in [true, false] {
+        let ticket = copies.ticket();
+        copies.asked(ticket);
+        for n in [1, 2] {
+            copies.answered(ticket, blob("picture", n));
+            if n == 2 || published_between {
+                assert!(copies.publish().is_some());
+                turns.push(copies.turn());
+            }
+        }
+    }
+    use super::CopyTurn::{Completed, First};
+    assert_eq!(turns, [First, Completed, First]);
+}

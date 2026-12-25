@@ -106,6 +106,16 @@ impl crate::token::TokenKind for CopyRequest {
 /// The token that names one copy a view asked the Logic thread for.
 pub type CopyTicket = crate::token::Token<CopyRequest>;
 
+/// Which answer of one copy the host publishes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CopyTurn {
+    /// The first: it replaces whatever the clipboard held.
+    #[default]
+    First,
+    /// A later one, which completes the first (`UI-THREAD-088`).
+    Completed,
+}
+
 /// The copies of one view: the last one it asked for, and the last one
 /// answered.
 ///
@@ -119,6 +129,8 @@ pub struct KeptCopy {
     kept: Option<ClipboardBlob>,
     /// The same copy, until the host mirrors it to the system clipboard.
     unpublished: Option<ClipboardBlob>,
+    /// The copy of the last blob published, and which answer of it that was.
+    published: Option<(CopyTicket, CopyTurn)>,
 }
 
 impl KeptCopy {
@@ -149,8 +161,24 @@ impl KeptCopy {
     }
 
     /// The last copy answered, once, for the host to publish.
-    pub const fn publish(&mut self) -> Option<ClipboardBlob> {
-        self.unpublished.take()
+    pub fn publish(&mut self) -> Option<ClipboardBlob> {
+        let blob = self.unpublished.take()?;
+        self.published = self.asked.map(|asked| {
+            let again = self.published.is_some_and(|(ticket, _)| ticket == asked);
+            let turn = if again {
+                CopyTurn::Completed
+            } else {
+                CopyTurn::First
+            };
+            (asked, turn)
+        });
+        Some(blob)
+    }
+
+    /// Which answer of its copy the last blob published was.
+    #[must_use]
+    pub fn turn(&self) -> CopyTurn {
+        self.published.map_or(CopyTurn::First, |(_, turn)| turn)
     }
 }
 

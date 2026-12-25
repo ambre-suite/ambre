@@ -169,6 +169,17 @@ impl AppView {
         }
     }
 
+    /// Which answer of its copy the last blob drained was. A picture of Prose
+    /// alone answers twice.
+    pub(super) fn copy_turn(&self) -> ambre_bus::CopyTurn {
+        match self {
+            AppView::Prose(v) => v.copy_turn(),
+            AppView::Trame(_) | AppView::Toile(_) | AppView::Murmure(_) => {
+                ambre_bus::CopyTurn::First
+            }
+        }
+    }
+
     /// Service a `paste` from the shared [`ClipboardBlob`](ambre_bus::ClipboardBlob)
     /// transport; each view decodes its own app-specific payload behind the opaque
     /// bytes. `source` is `Own` when the clipboard still carries this tab's

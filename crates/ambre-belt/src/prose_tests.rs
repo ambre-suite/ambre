@@ -1246,11 +1246,15 @@ async fn a_copied_picture_pastes_into_another_document() {
     let middle = (ox + (x0 + x1) / 2.0, oy + (y0 + y1) / 2.0);
     page.browser.perform(json!([drag(middle, middle, 0)])).await;
     chord(&page, &[CONTROL], "c").await;
-    // The copy is written once with its address, and again with its file.
+    // The copy is written once with its address. Chrome writes it again with
+    // its file, and Firefox keeps the file in the page alone (`UI-THREAD-089`).
+    let writes = if cfg!(feature = "firefox") { 1 } else { 2 };
     page.browser
         .wait_for(
-            "the copy with its file",
-            "return beltClip.writes.filter(w => w.ended === 'landed').length > 1;",
+            "the writes of the copy",
+            &format!(
+                "return beltClip.writes.filter(w => w.ended === 'landed').length >= {writes};"
+            ),
             STEP,
         )
         .await;
@@ -1271,18 +1275,25 @@ async fn a_copied_picture_pastes_into_another_document() {
     paste_square(&page).await;
 }
 
-/// Types in the document on the page, then pastes the square there.
+/// Types in the document on the page, then pastes the square there. Nothing on
+/// a Firefox page tells when the file of the copy came. A paste before it is
+/// refused and writes nothing, so Firefox pastes again until one lands.
 async fn paste_square(page: &Page) {
     page.wait_canvas().await;
     write(page, "other").await;
     wait_counted(page, "5 characters").await;
     chord(page, &[CONTROL], "v").await;
     let deadline = std::time::Instant::now() + STEP;
+    let mut looks = 0;
     while picture_drawn(page).await.is_none() {
         assert!(
             std::time::Instant::now() < deadline,
             "no picture was pasted"
         );
         tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        looks += 1;
+        if cfg!(feature = "firefox") && looks % 10 == 0 {
+            chord(page, &[CONTROL], "v").await;
+        }
     }
 }

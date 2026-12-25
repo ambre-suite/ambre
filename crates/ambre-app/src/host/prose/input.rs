@@ -229,6 +229,11 @@ impl ProseView {
         self.state.poll_clipboard()
     }
 
+    /// Which answer of its copy the last blob drained was.
+    pub fn copy_turn(&self) -> ambre_bus::CopyTurn {
+        self.state.copy_turn()
+    }
+
     /// A paste of what the host read, or of the payload kept from the last
     /// copy while the clipboard is still that copy (`PROSE-UI-043`).
     pub fn paste_clipboard(&mut self, blob: ambre_bus::ClipboardBlob, source: PasteSource) {

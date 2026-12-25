@@ -92,7 +92,7 @@ pub use run::run_with;
 
 #[cfg(test)]
 pub(crate) use clipboard::base64_encode;
-pub(crate) use clipboard::{ClipboardFormat, ClipboardPaste, async_write_clipboard, base64_decode};
+pub(crate) use clipboard::{ClipClaim, ClipboardFormat, ClipboardPaste, base64_decode};
 #[cfg(test)]
 use clipboard::{Published, WebTypes, clipboard_item, publish, publish_item};
 pub use dom::TouchPhase;

@@ -34,6 +34,12 @@ impl ProseUiState {
         self.copies.publish()
     }
 
+    /// Which answer of its copy the last blob drained was.
+    #[must_use]
+    pub fn copy_turn(&self) -> ambre_bus::CopyTurn {
+        self.copies.turn()
+    }
+
     /// The paste that what the host read stands for. The payload kept from
     /// the last copy serves while the host found this tab's token on the
     /// clipboard; otherwise what the host read serves (`PROSE-UI-043`). The

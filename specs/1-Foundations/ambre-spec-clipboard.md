@@ -57,6 +57,8 @@ Four rungs of fidelity, in one order. The first that can answer does.
 | `UI-THREAD-084` | `FAIL` | A paste raised before the Logic thread answered this tab's last copy MUST insert nothing, and MUST tell the user. | this spec section 2 | `ambre_app::host::pipe::tests::a_paste_before_the_copy_is_answered_is_refused_aloud`; `ambre_belt::trame_grid::tests::a_paste_before_the_copy_is_ready_says_so` -- browser tier: the Logic thread is paused after a second copy, and the paste raises a toast in place of the first copy; `ambre_prose::ui::input_tests::a_refused_copy_is_not_taken` -- a copy that never left awaits no answer | none | verified |
 | `UI-THREAD-086` | `POST` | The answer to a copy MUST reach the view that asked for it, even when that view shows another document by then. | this spec section 2 | `ambre_app::host::prose::view::tests::a_copy_answered_after_a_document_switch_is_kept`; structural -- Trame and Toile take every event of their queue, whatever document it names | none | verified |
 | `UI-THREAD-087` | `POST` | The answer to a copy MUST settle the copy that asked for it and no other. An answer that never comes MUST NOT hold back the next copy. | this spec section 2 | `ambre_bus::clipboard_tests::an_answer_settles_the_last_copy_alone`; `ambre_app::host::prose::view::tests::the_answer_to_an_earlier_copy_does_not_end_the_wait` -- two copies, and the first answer leaves the host refusing a paste; `ambre_trame::ui::view::view_tests::the_grid_keeps_the_answer_to_its_last_copy_alone`; `ambre_toile::ui::view::driver::view_tests::the_board_keeps_the_answer_to_its_last_copy_alone` | none | verified |
+| `UI-THREAD-088` | `POST` | A later answer to a copy MUST reach the system clipboard, under the same token, only if the page saw no other copy or cut and kept the focus since its last write. | this spec section 2; `UI-THREAD-007`; `UI-THREAD-087` | `ambre_app::host::prose::view::tests::a_late_answer_never_overwrites_a_newer_copy` -- a copy or a cut in a field, a window that lost the focus, or came back, and a paste in this tab takes the later answer in each case; `ambre_bus::clipboard_tests::a_second_answer_says_it_completes_the_first` | none | verified |
+| `UI-THREAD-089` | `FAIL` | A later answer whose write is refused MUST NOT be written without its private bytes, and MUST tell the user nothing. | this spec section 2; `UI-THREAD-055` | `ambre_app::host::tests::a_refused_completion_leaves_the_first_answer_whole` -- one attempt where the write is refused, none where the item is; structural -- the write drops its outcome, and no path of it raises a notice | none | verified |
 | `UI-THREAD-085` | `FAIL` | A paste whose clipboard read is refused MUST insert what the event carried, and MUST tell the user when that is nothing. | this spec section 2 | `ambre_app::host::pipe::tests::a_refused_read_pastes_what_the_event_carried_or_says_so`; `ambre_app::host::paste::tests::a_held_paste_with_nothing_to_insert_is_refused_when_its_document_leaves` | none | verified |
 | `UI-THREAD-055` | `POST` | Where the browser refuses the `web ` types, the asynchronous write MUST still publish the mirror and the HTML. | this spec section 2 | `ambre_app::host::tests::a_browser_refusing_the_web_types_still_gets_the_mirror_and_the_html` -- a constructor refusing the `web ` types gets a second item with the mirror and the marked HTML; `ambre_app::host::tests::a_write_refusing_the_web_types_still_publishes_the_mirror_and_the_html` -- a write refusing them, as Firefox 153 ESR does, is followed by a write of that second item; `ambre_belt::trame::tests::a_deferred_copy_writes_inside_the_activation_window` -- browser tier, Firefox: the mirror and the HTML land; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: the marked HTML lands | none | verified |
 | `UI-THREAD-057` | `POST` | Every deferred copy MUST carry its ownership token in the HTML it publishes, and the token MUST read back from it. | this spec section 2 | `ambre_app::host::tests::the_asynchronous_item_carries_everything_the_copy_published`; `::a_copy_without_html_still_carries_its_token_in_the_html` -- the published HTML holds the token, with the `web ` types and without them; `ambre_bus::clipboard_tests::the_token_reads_back_from_the_marked_html` -- the token's round trip, through the HTML as Firefox 156 hands it back; `ambre_belt::prose::tests::the_token_reads_back_from_the_html_firefox_hands_back` -- browser tier, Firefox: a trusted copy and paste, and the paste event's HTML holds the token the copy event wrote | none | verified |
@@ -72,7 +74,7 @@ Four rungs of fidelity, in one order. The first that can answer does.
   outside the sealed path of `ambre-spec-zero-knowledge.md` and it is the only outbound
   surface the UI thread has besides the font fetch (`UI-THREAD-004`). Nothing here reaches the
   relay, holds a key or opens a socket.
-* **Verification.** 27 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
+* **Verification.** 29 `verified`, 1 `unimplemented`. The wasm tier raises real clipboard events and
   reads the written item back; the host tier drives each view's ladder. The browser tier holds the
   activation window, and on Firefox the token in the HTML. The unbuilt row is rung 2 without the
   `web ` types for Toile, which no run on Firefox has shown.
@@ -133,6 +135,16 @@ writes.
    a comment of the HTML, which the event does see (`UI-THREAD-057`). A browser that refuses the
    `web ` types gets the mirror and that HTML alone (`UI-THREAD-055`).
    A Trame copy writes HTML, so its same-tab paste keeps rung 2 there (`UI-THREAD-061`).
+
+**A copy answered twice.** The copy of a Prose picture is answered once more when its file is fetched,
+long after the gesture. The view keeps the later answer, and a paste in this tab takes it. The
+clipboard takes it only if it still holds the first one (`UI-THREAD-088`).
+
+The host tells that from
+the events of the page, and never reads the clipboard, which may ask for a permission. Another
+program may have copied while the window was out of focus, so a lost focus ends the claim. A refused
+write is not tried again without the private bytes: the first answer would lose its own
+(`UI-THREAD-089`).
 
 **A paste, in steps.** The ladder is one order and the first rung that can answer does
 (`UI-THREAD-022`).
