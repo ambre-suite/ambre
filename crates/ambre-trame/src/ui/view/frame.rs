@@ -23,6 +23,8 @@ impl TrameView {
         self.state = TrameUiState::new(self.state.canvas_width, self.state.canvas_height);
         self.editor = None;
         self.seed = None;
+        self.lost_edits.clear();
+        self.layout = None;
         self.edit_dirty = false;
         self.initial_viewport_sent = false;
         self.stats_owed = false;
@@ -76,6 +78,8 @@ impl TrameView {
             }
         }
 
+        self.reopen_lost_edit();
+
         // Apply the latest grid zoom selected in the status-bar menu
         // (`trame-status-bar`). `set_zoom` is a no-op when unchanged; on a change it
         // queues the viewport re-request flushed just below. The signal is
@@ -108,6 +112,16 @@ impl TrameView {
         // queue on the opening frame would leave the grid empty for good.
         if !self.initial_viewport_sent {
             self.initial_viewport_sent = true;
+            // The Logic thread keeps the lines this view shows from here on
+            // (`TRAME-UI-282`).
+            if self
+                .send_command_lossless(TrameCommand::Shows {
+                    layout: self.layout,
+                })
+                .is_err()
+            {
+                tracing::error!("Trame: the outbox is full, the shown lines were not reported");
+            }
             self.needs_full = true;
             self.pending_viewport
                 .coalesce(self.state.scroll_viewport_cmd());

@@ -113,6 +113,8 @@ impl TrameView {
             next_edit_session: ambre_bus::Token::FIRST,
             pending_commit: None,
             seed: None,
+            lost_edits: Vec::new(),
+            layout: None,
             deferred_input: Vec::new(),
             editor_text_drag: false,
             edit_mode: EditMode::Edit,

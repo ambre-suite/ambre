@@ -21,8 +21,23 @@ impl TrameState {
     ///
     /// Must complete in < 50 ms (P2); scroll requests in < 10 ms (P1).
     pub fn handle_command(&mut self, cmd: TrameCommand) -> TrameOutcome {
+        if let TrameCommand::Shows { layout } = cmd {
+            return self.take_shown(layout);
+        }
         // A command names the cells it changed, and no command before it.
         self.engine.changed.clear();
+        let cmd = match self.on_shown_lines(cmd) {
+            Ok(cmd) => cmd,
+            Err(refusal) => return refusal,
+        };
+        let before = self.before_own_edit();
+        let mut outcome = self.run_command(cmd);
+        self.after_own_edit(before, &mut outcome.display);
+        outcome
+    }
+
+    /// Run a command whose positions name the lines of now.
+    fn run_command(&mut self, cmd: TrameCommand) -> TrameOutcome {
         // A scroll during an Excel import is served at once, and seals no
         // step. The import stays one undo step, and the grid moves under it
         // (`TRAME-IO-013`). Any other command lands the import whole
@@ -130,11 +145,13 @@ impl TrameState {
                     extra,
                     kind,
                 };
-                // Report the new active cell's formatting so the chrome toggle
-                // buttons reflect the selection.
-                // Resolved style (incl. bold/italic) drives the formatting toolbar.
-                TrameOutcome::display_only(vec![self.style_state_event()])
+                let rules = self.report_view_selection();
+                // The resolved style drives the buttons of the toolbar.
+                let mut told = vec![self.style_state_event()];
+                told.extend(rules);
+                TrameOutcome::display_only(told)
             }
+            TrameCommand::Shows { layout } => self.take_shown(layout),
             TrameCommand::CommitEdit => {
                 // Cell exit: the fallback seal at the top of `dispatch_command`
                 // has already closed the edit group, so the whole edit is now one
@@ -167,8 +184,7 @@ impl TrameState {
                 if let Some(refused) = self.refuse_stale_edit(session, &text) {
                     return refused;
                 }
-                let typed = self.typed_source(CellText::<SourceForm>::new(text));
-                self.commit_cell_edit(session, &typed)
+                self.commit_cell_edit(session, &text)
             }
             TrameCommand::FillCellEdit {
                 session,

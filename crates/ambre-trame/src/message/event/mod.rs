@@ -7,6 +7,7 @@
 
 pub use ambre_core::Cells;
 pub use construct::{TrameConstruct, TrameReport};
+pub use moves::{LineLayout, LineMoves, LineNow, LineRun, Told, kept_cell};
 pub use refusal::TrameRefusal;
 pub use stats::{CellFloat, NumericStats};
 
@@ -14,6 +15,8 @@ pub use stats::{CellFloat, NumericStats};
 mod construct;
 /// The `Debug` form of an event, with the document content redacted.
 mod debug;
+/// Where the lines of the sheet on screen went.
+mod moves;
 /// The refusals the Logic thread answers a command with.
 mod refusal;
 /// The numeric statistics of a selection.

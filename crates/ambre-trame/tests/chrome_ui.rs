@@ -1903,6 +1903,7 @@ fn a_lost_edit_reaches_the_user() {
             document_id: Id::<Document>::mint(),
             event: TrameEvent::EditTargetGone {
                 session: ambre_bus::Token::FIRST,
+                text: None,
             },
         },
     );
@@ -1914,6 +1915,7 @@ fn a_lost_edit_reaches_the_user() {
         .text_content()
         .unwrap_or_default();
     assert!(text.contains("deleted the cell you were editing"), "{text}");
+    assert!(text.contains("still in the editor"), "{text}");
     root.remove();
 }
 

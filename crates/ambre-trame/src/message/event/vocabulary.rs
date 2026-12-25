@@ -189,19 +189,26 @@ pub enum TrameEvent {
     /// chrome makes the words from the refusal (`BUS-046`).
     Error { refusal: TrameRefusal },
 
-    /// A peer's insert, delete or move carried the cell of edit `session` to
-    /// `(row, col)` on the active sheet. The open editor follows it, so the
-    /// cell it shows is the cell its commit reaches.
-    EditTargetMoved {
-        session: Token<EditSession>,
-        row: Pos<Row>,
-        col: Pos<Col>,
+    /// A peer moved the lines of the sheet on screen. The event goes ahead of
+    /// every other one about the change. The view carries what it holds along,
+    /// then answers [`Shows`](super::super::TrameCommand::Shows) with `to`
+    /// (`TRAME-UI-282`). `from` is the layout the runs start from: a view on
+    /// another one missed an event, and drops its cells.
+    LinesMoved {
+        from: ambre_core::Seq<super::LineLayout>,
+        to: ambre_core::Seq<super::LineLayout>,
+        rows: super::LineMoves<Row>,
+        cols: super::LineMoves<Col>,
     },
 
-    /// A peer deleted the sheet, row or column under edit `session`. The Logic
-    /// thread dropped the session, so its commit writes nothing; the editor
-    /// closes and the user is told the cell is gone.
-    EditTargetGone { session: Token<EditSession> },
+    /// A peer deleted the sheet, row or column edit `session` writes to. The
+    /// Logic thread dropped the session, so its commit writes nothing, and the
+    /// user is told. `text` is the text of a commit that met no cell: the view
+    /// opens the editor on it again (`TRAME-UI-176`).
+    EditTargetGone {
+        session: Token<EditSession>,
+        text: Option<String>,
+    },
 
     /// Edit `session` opened on a text its cell no longer holds: the grid had
     /// not heard of a change. The cell holds `text`. The Logic thread refuses
