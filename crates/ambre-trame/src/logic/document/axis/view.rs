@@ -179,9 +179,7 @@ impl<L: Axis> AxisView<L> {
                 back.contains(&e.id) && (self.at.contains_key(&e.uid) || !uids.insert(e.uid))
             })
         {
-            let mut change = self.recompute();
-            change.removed = self.lost(&elements, &back);
-            return Some(change);
+            return Some(self.recompute_after(&elements, &back));
         }
         let mut change = AxisChange::untouched();
         // One walk of the slots: each element no register names is a line,
@@ -189,6 +187,7 @@ impl<L: Axis> AxisView<L> {
         let mut lines = IdxVec::default();
         let mut shown = IdxVec::default();
         let mut first = None;
+        let mut twice = false;
         for (slot, element) in self.elements.iter_enumerated() {
             if !self.concealed.is_empty() && self.concealed.contains_key(&element.id) {
                 continue;
@@ -196,10 +195,18 @@ impl<L: Axis> AxisView<L> {
             let pos = lines.push(element.uid);
             shown.push(slot);
             if back.contains(&element.id) {
-                self.owner.insert(element.id, element.uid);
+                // A move that crossed an undo leaves the list holding the
+                // element twice, and its line shows once (`TRAME-270`).
+                if self.owner.insert(element.id, element.uid).is_some() {
+                    twice = true;
+                    break;
+                }
                 change.added.push(element.uid);
                 first.get_or_insert(pos);
             }
+        }
+        if twice {
+            return Some(self.recompute_after(&elements, &back));
         }
         self.lines = lines;
         self.shown = shown;
@@ -209,6 +216,14 @@ impl<L: Axis> AxisView<L> {
         change.first = first;
         change.removed = self.lost(&elements, &back);
         Some(change)
+    }
+
+    /// [`recompute`](Self::recompute), once a register that named `named` is
+    /// gone and `back` came back.
+    fn recompute_after(&mut self, named: &[Element], back: &HashSet<ElementId>) -> AxisChange<L> {
+        let mut change = self.recompute();
+        change.removed = self.lost(named, back);
+        change
     }
 
     /// The elements of `named` that `back` holds and the list does not.

@@ -253,6 +253,35 @@ fn a_formula_frozen_before_stays_frozen() {
     assert_eq!(column_b(&late, 3), ["4", "6", "#REF!"]);
 }
 
+/// A row three people reach at once shows once (`TRAME-303`). One sorts, one
+/// deletes the row alone and undoes it, and one deletes a block over it and
+/// undoes that. The list then holds the row twice under one element.
+#[test]
+fn a_row_moved_and_put_back_shows_once_when_its_block_returns() {
+    let mut room = Room::of(seeded(StructuralPath::Carry), 3);
+    for command in commands(&Step::Sort {
+        order: crate::message::SortOrder::Descending,
+    }) {
+        room.act(1, command);
+    }
+    for command in commands(&Step::DeleteRows { from: 0, to: 2 }) {
+        room.act(2, command);
+    }
+    room.act(0, delete_row(1));
+    room.act(0, TrameCommand::Undo);
+    room.sync();
+    room.act_then_sync(2, TrameCommand::Undo);
+    for member in &room.members {
+        let shown: Vec<String> = (0..5).map(|row| member.cell_text(at(row, 0))).collect();
+        assert_eq!(shown, ["4", "3", "2", "1", ""]);
+        assert_eq!(
+            member.index,
+            member.axes().index(),
+            "the layout is the lists'"
+        );
+    }
+}
+
 /// How many `#REF!` each formula that places on no cell holds, by its key.
 fn broken_unplaced(st: &TrameState) -> Vec<(String, usize)> {
     let mut found = Vec::new();
