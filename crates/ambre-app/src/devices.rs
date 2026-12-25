@@ -3,7 +3,7 @@
 //!
 //! The Sync worker reads the list and opens the names. The page asks for it
 //! when the settings open, and again after each end. A row thus leaves the
-//! list on the answer of the relay, never before (`CHROME-657`).
+//! list on the answer of the relay, never before (`CHROME-673`).
 
 use ambre_bus::{OpenSession, Request, RestCommand, RestEvent, SessionAsk};
 use ambre_core::Seq;

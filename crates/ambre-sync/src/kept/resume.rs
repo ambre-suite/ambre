@@ -366,7 +366,7 @@ impl Resumed {
     /// `None` for a ready one. An absent or unreadable record is no session
     /// at all. A refusal ended the session on this device (`CHROME-561`). Its
     /// code says when the user ended it (`SYNC-384`) or deleted the account
-    /// (`SYNC-386`). A relay out
+    /// (`SYNC-388`). A relay out
     /// of reach keeps it (`CHROME-562`).
     #[cfg_attr(
         all(not(target_arch = "wasm32"), not(test)),

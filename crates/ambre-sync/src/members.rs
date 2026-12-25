@@ -677,7 +677,7 @@ impl SyncState {
 
     /// The head a role change of `document_id` walks from: the log the open
     /// accepted (audit `P26`). With the document closed, it is the head this
-    /// device kept of its last open (`SYNC-389`).
+    /// device kept of its last open (`SYNC-391`).
     fn role_footing(&self, document_id: Id<Document>) -> Option<crate::key_vouch::Footing> {
         self.footing(document_id)
             .or_else(|| self.log_footings.get(&document_id).copied())
@@ -892,7 +892,7 @@ mod tests {
         assert!(walk(&texts).is_ok());
     }
 
-    /// `SYNC-389`: a role change of a closed document walks from the head this
+    /// `SYNC-391`: a role change of a closed document walks from the head this
     /// device kept. With none kept, it is refused under its own request.
     #[test]
     fn a_role_change_of_a_closed_document_walks_from_the_kept_head() {

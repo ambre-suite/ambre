@@ -213,7 +213,7 @@ pub(crate) async fn depart(
 /// served them no key, so no document holds a write of theirs (`SRV-439`). A
 /// deletion of the account takes `Uncapped`. This client has not read what
 /// the user wrote there, and a cap would refuse their own history
-/// (`SYNC-388`).
+/// (`SYNC-390`).
 fn decline_removal(
     author: &crate::sharing::Author,
     head: &http::JoinHeadResponse,

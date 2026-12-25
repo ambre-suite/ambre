@@ -1463,7 +1463,7 @@ fn leave_tab(keeper: host::DraftKeeper, exit: keys_gate::Exit) {
     wasm_bindgen_futures::spawn_local(async move {
         keeper.written().await;
         // No later sign-in could open the copies of a deleted account
-        // (`CHROME-661`).
+        // (`CHROME-677`).
         if exit == keys_gate::Exit::AccountDeleted {
             crate::persist::erase_last_store().await;
         }

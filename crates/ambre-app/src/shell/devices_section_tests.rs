@@ -135,7 +135,7 @@ fn three() -> Vec<OpenSession> {
     ]
 }
 
-/// `CHROME-657`: each device shows under a name a person knows, with the days
+/// `CHROME-673`: each device shows under a name a person knows, with the days
 /// of its sign-in and of its last use. This device has no End, and a session
 /// with no name says so.
 #[wasm_bindgen_test]
@@ -174,7 +174,7 @@ async fn the_settings_list_each_signed_in_device() {
     assert_eq!(bench.text(".ambre-settings-session").len(), 3);
 }
 
-/// `CHROME-657`: a list the relay does not answer says so and asks again on a
+/// `CHROME-673`: a list the relay does not answer says so and asks again on a
 /// press. No toast repeats it.
 #[wasm_bindgen_test]
 async fn a_list_that_is_not_read_says_so_and_asks_again() {
@@ -191,7 +191,7 @@ async fn a_list_that_is_not_read_says_so_and_asks_again() {
     );
 }
 
-/// `CHROME-658`: an end asks its question first, and a cancel sends nothing.
+/// `CHROME-674`: an end asks its question first, and a cancel sends nothing.
 /// The confirmed end names its session, and the row stays until the relay
 /// answers. A refused end reads the list again too.
 #[wasm_bindgen_test]
@@ -241,7 +241,7 @@ async fn an_end_passes_through_its_question_and_waits_for_the_relay() {
     assert_eq!(bench.asked().map(|(_, ask)| ask), Some(SessionAsk::List));
 }
 
-/// `CHROME-657`: with no other device in the list, the control that ends all
+/// `CHROME-673`: with no other device in the list, the control that ends all
 /// the others stays, since an older session is in no row.
 #[wasm_bindgen_test]
 async fn a_lone_device_can_still_end_the_sessions_no_row_shows() {

@@ -1509,7 +1509,7 @@ fn the_session_exits_and_the_warnings_each_reach_the_wiring() {
             RestEvent::SessionEnded,
             crate::keys_gate::Exit::EndedElsewhere,
         ),
-        // Here or on another device (`SYNC-386`).
+        // Here or on another device (`SYNC-388`).
         (
             RestEvent::AccountDeleted,
             crate::keys_gate::Exit::AccountDeleted,
@@ -1860,7 +1860,7 @@ fn the_boot_says_why_it_opened_no_session() {
     assert_eq!(Arrival::Unreachable.refused(cause), Arrival::Unreachable);
 }
 
-/// `CHROME-656`: the boot after an end from another device says so. A plain
+/// `CHROME-672`: the boot after an end from another device says so. A plain
 /// sign-out shows the plain panel, and a boot with a cause of its own keeps
 /// that cause.
 #[test]
@@ -1872,7 +1872,7 @@ fn the_boot_after_an_end_from_another_device_says_so() {
             Some(Exit::EndedElsewhere),
             Arrival::EndedElsewhere,
         ),
-        // `CHROME-661`: and so does the boot after the account went.
+        // `CHROME-677`: and so does the boot after the account went.
         (
             Arrival::SignedOut,
             Some(Exit::AccountDeleted),

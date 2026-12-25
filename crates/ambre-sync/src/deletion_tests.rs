@@ -124,7 +124,7 @@ fn ended_well(ended: Result<Option<DeletionPlan>, KeyWriteFailure>) -> Option<De
     }
 }
 
-/// `SYNC-387`: a wrong passphrase leaves no document of a settled plan.
+/// `SYNC-389`: a wrong passphrase leaves no document of a settled plan.
 #[tokio::test]
 async fn a_wrong_passphrase_leaves_nothing() {
     let plan = plan(vec![holding(Id::mint(), DeletionStanding::Leave)]);
@@ -140,7 +140,7 @@ async fn a_wrong_passphrase_leaves_nothing() {
     assert_eq!(relay.calls().len(), 2, "the plan, then the sealed seed");
 }
 
-/// `SYNC-387`: with one document left to settle, the run leaves none of the
+/// `SYNC-389`: with one document left to settle, the run leaves none of the
 /// others and hands the plan back.
 #[tokio::test]
 async fn a_deletion_leaves_nothing_before_everything_is_settled() {
@@ -155,7 +155,7 @@ async fn a_deletion_leaves_nothing_before_everything_is_settled() {
     assert_eq!(relay.calls().len(), 1, "the plan alone");
 }
 
-/// `SYNC-387`, `SYNC-388`: the run leaves each shared document, declines the
+/// `SYNC-389`, `SYNC-390`: the run leaves each shared document, declines the
 /// direct message nobody answered, then deletes the account under the key of
 /// the seed. A departure caps nothing, so what the user wrote still counts.
 #[tokio::test]
@@ -239,7 +239,7 @@ async fn a_deletion_leaves_each_document_then_deletes_the_account() {
         .expect("the key of the seed signs the account and the salt of its seal");
 }
 
-/// `SYNC-386`: a renewal refused because the account is deleted leaves no key
+/// `SYNC-388`: a renewal refused because the account is deleted leaves no key
 /// in the worker, and tells the page once.
 #[tokio::test]
 async fn a_deleted_account_leaves_no_key_and_tells_the_page() {

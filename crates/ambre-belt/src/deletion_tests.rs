@@ -16,7 +16,7 @@ async fn open_shared(reader: &Page, owner: &Page) {
     reader.wait_canvas().await;
 }
 
-/// `CHROME-659`, `CHROME-660`, `CHROME-661`, `SYNC-386`, `RESID-051`: a
+/// `CHROME-675`, `CHROME-676`, `CHROME-677`, `SYNC-388`, `RESID-051`: a
 /// person hands the document they share to another member, then deletes their
 /// account. Each of their devices says so and keeps no copy. The document
 /// they own stays with its new owner, and the one of the other person too.

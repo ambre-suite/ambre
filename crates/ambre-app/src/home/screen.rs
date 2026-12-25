@@ -51,9 +51,9 @@ pub(crate) struct HomeState {
     /// The kind whose create the page waits for, which the creation row
     /// shows busy until the create fails (`CHROME-592`).
     pub(crate) creating: RwSignal<Option<DocType>>,
-    /// The signed-in devices the settings list (`CHROME-657`).
+    /// The signed-in devices the settings list (`CHROME-673`).
     pub(crate) devices: crate::devices::Devices,
-    /// The deletion of the account, as its dialog runs it (`CHROME-659`).
+    /// The deletion of the account, as its dialog runs it (`CHROME-675`).
     pub(crate) deletion: crate::deletion::Deletion,
 }
 

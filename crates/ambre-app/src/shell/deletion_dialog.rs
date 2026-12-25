@@ -216,7 +216,7 @@ fn actions(deletion: Deletion, next: impl IntoView) -> impl IntoView {
 }
 
 /// Why the last step failed. A document this device never opened has no log
-/// to sign on, so the line says how to give it one (`SYNC-389`).
+/// to sign on, so the line says how to give it one (`SYNC-391`).
 fn refusal_line(deletion: Deletion) -> impl IntoView {
     move || {
         deletion.refusal.get().map(|cause| {

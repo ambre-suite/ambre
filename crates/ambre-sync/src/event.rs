@@ -80,7 +80,7 @@ pub(super) enum SyncEvent {
     /// device (`SYNC-384`).
     SessionEnded,
     /// The account of this session is deleted, here or from another device
-    /// (`SYNC-386`).
+    /// (`SYNC-388`).
     AccountDeleted,
     /// The relay named the settings document of the account (`SETTINGS-007`).
     SettingsDocumentFound {

@@ -59,7 +59,7 @@ impl<T: Transport> Account<'_, T> {
     /// A run answers the plan too, when something is left to settle.
     ///
     /// The plan is read before the first departure, and the passphrase is
-    /// checked before it: a departure cannot be taken back (`SYNC-387`).
+    /// checked before it: a departure cannot be taken back (`SYNC-389`).
     async fn answer(
         &self,
         ask: DeletionAsk,
@@ -144,7 +144,7 @@ impl SyncState {
         });
     }
 
-    /// The account is deleted, from this device or another one (`SYNC-386`).
+    /// The account is deleted, from this device or another one (`SYNC-388`).
     /// The keys and the kept record go, then the page is told, which erases
     /// the local store.
     pub(crate) fn account_deleted(&mut self) {
