@@ -58,6 +58,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-518` | `POST` | A cut with a picture selected MUST remove that picture, once its copy has been asked for. | this spec section 3; `PROSE-UI-510` | `ambre_prose::ui::input_tests::picture_keys::a_cut_picture_comes_back_by_a_paste_or_by_one_undo`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
 | `PROSE-UI-519` | `FAIL` | A cut whose copy of a picture was refused MUST leave the picture in the document and selected. | this spec section 3; `PROSE-UI-110` | `ambre_prose::ui::input_tests::picture_keys::a_cut_whose_copy_was_refused_removes_no_picture` | none | verified |
 | `PROSE-UI-530` | `POST` | A deletion of a range of text, a cut included, MUST remove each picture between its two ends. | this spec section 3; `PROSE-101` | `ambre_prose::logic::clipboard::picture::tests::a_deletion_across_pictures_takes_them` -- one undo gives them back; `ambre_belt::prose::tests::a_cut_passage_pastes_its_picture_into_another_document` -- belt, in a browser | none | verified |
+| `PROSE-UI-539` | `POST` | A copy, a cut, a deletion or a paste over a Select all MUST take each picture before the first text and after the last. | this spec section 3; `PROSE-UI-167` | `ambre_prose::ui::input_tests::select_all_takes_the_pictures_at_the_edges` -- one undo gives them back; `ambre_prose::logic::clipboard::picture::tests::a_range_from_picture_to_picture_takes_both`; `::a_suggested_deletion_from_picture_to_picture_marks_the_text`; `ambre_belt::prose::tests::a_select_all_takes_the_picture_that_ends_the_document` -- belt, in a browser | none | verified |
+| `PROSE-UI-540` | `FRAME` | A selection of the whole text made in any other way MUST NOT take a picture beside it. | this spec section 3; `PROSE-UI-539` | `ambre_prose::ui::input_tests::a_selection_of_the_whole_text_leaves_the_pictures_beside_it` -- a press ends the Select all | none | verified |
 | `PROSE-UI-111` | `FRAME` | A cut MUST NOT delete outside the source range, and MUST NOT change the formatting of the text that remains around it. | derived | `ambre_prose::ui::input_tests::a_cut_copies_before_it_deletes_the_selection` | none | verified |
 
 ### 1.4 Paste
@@ -101,7 +103,7 @@ status values are normative in `ambre-spec-template.md`.
   It carries the user's own selection, already plaintext on their machine; nothing is encrypted,
   nothing is sent, and the host performs the write (`PROSE-UI-041`). The browser's own handling is
   outside Ambre's control, and gates the mirror (`ambre-spec-clipboard.md`).
-* **Verification.** 56 `verified`. The Logic rows are host tests over a real
+* **Verification.** 58 `verified`. The Logic rows are host tests over a real
   document, a round trip included; the view rows drive the input queue with a recording sender.
   `PROSE-UI-041`, `PROSE-UI-105` and `PROSE-UI-106` are held by where the types live.
 
@@ -250,6 +252,7 @@ last one answers. The whole paste is then one commit.
 | The case | What happens |
 |---|---|
 | a cut, Delete, or typing over the range | removes the pictures between its two ends (`PROSE-UI-530`) |
+| Select all, with a picture at an edge of the document | takes that picture too (`PROSE-UI-539`); a selection made by hand leaves it (`PROSE-UI-540`) |
 | two pictures of one file | the copy carries it once, and the paste stores it once |
 | a picture with no file yet, or not stored | left out and counted; alone, refused (`PROSE-UI-528`) |
 | the author types or moves on meanwhile | the paste lands where it was asked, the caret stays (`PROSE-UI-529`) |
@@ -362,9 +365,8 @@ their chord lists, and decodes none of them itself.
 * **Nothing rules on the size of a payload.** A copy of a whole document builds it in memory
   twice, once as text and once as bytes. No rule caps it or says what happens when the system
   clipboard refuses it.
-* **A picture before the first text, or after the last one, stays out of a selection.** The two
-  ends of a selection sit in a text. So "select all" on a document that opens on a picture covers
-  every block but that one.
+* **The HTML half of a copy holds no picture.** Another application reads the caption of each one,
+  or its alternative text. Writing the files there as `data:` addresses is not scheduled.
 * **Most pages name their pictures by an address.** A browser and Google Docs put no file beside
   the HTML of a text, so the paste counts those pictures. "Copy image" gives the file.
 * **No run pasted from a real Word.** The tests hold a text shaped as its RTF. The Paste button

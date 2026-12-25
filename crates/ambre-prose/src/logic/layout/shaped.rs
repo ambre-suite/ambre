@@ -110,6 +110,9 @@ pub struct TextEnds {
     pub last: TreeID,
     /// The length of the last block, in code points.
     pub last_len: Len<RunChar>,
+    /// The first and the last block of the flow, which may hold no text: a
+    /// picture before the first text, or after the last (`PROSE-UI-539`).
+    pub edges: (TreeID, TreeID),
 }
 
 /// Where a window sits in the document it was cut from.
@@ -319,11 +322,13 @@ where
     I: DoubleEndedIterator<Item = (TreeID, Option<Len<RunChar>>)> + Clone,
 {
     let first = blocks.clone().find_map(|(id, len)| len.map(|_| id))?;
+    let edges = (blocks.clone().next()?.0, blocks.clone().next_back()?.0);
     let (last, last_len) = blocks.rev().find_map(|(id, len)| Some((id, len?)))?;
     Some(TextEnds {
         first,
         last,
         last_len,
+        edges,
     })
 }
 

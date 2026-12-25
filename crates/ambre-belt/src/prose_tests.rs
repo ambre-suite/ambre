@@ -1315,7 +1315,7 @@ async fn a_cut_passage_pastes_its_picture_into_another_document() {
     press(&page, &[UP]).await;
     wait_counted(&page, "2 words").await;
     let at = insert_square(&page).await;
-    // The file picker leaves the focus on the canvas, which hears no cut.
+    // `Page::command` puts the focus on the canvas, which hears no cut.
     page.browser
         .script("document.querySelector('.ambre-input').focus();", json!([]))
         .await;
@@ -1351,6 +1351,37 @@ async fn a_cut_passage_pastes_its_picture_into_another_document() {
     if cfg!(not(feature = "firefox")) {
         wait_counted(&page, "2 words").await;
     }
+}
+
+/// `PROSE-UI-539`: a Select all takes the picture that ends the document. A
+/// deletion removes it, and one undo gives it back with the text. A cut then
+/// carries it to the next paste.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_select_all_takes_the_picture_that_ends_the_document() {
+    let page = Page::new_document("prose").await;
+    page.browser.permit("clipboard-read").await;
+    write(&page, "above").await;
+    wait_counted(&page, "1 word").await;
+    let at = insert_square(&page).await;
+    // `Page::command` puts the focus on the canvas, which hears no cut.
+    page.browser
+        .script("document.querySelector('.ambre-input').focus();", json!([]))
+        .await;
+    chord(&page, &[CONTROL], "a").await;
+    press(&page, &[DELETE]).await;
+    wait_picture(&page, None).await;
+    wait_counted(&page, "0 words").await;
+    chord(&page, &[CONTROL], "z").await;
+    wait_picture(&page, Some(at)).await;
+    wait_counted(&page, "1 word").await;
+    chord(&page, &[CONTROL], "a").await;
+    chord(&page, &[CONTROL], "x").await;
+    wait_picture(&page, None).await;
+    paste_square(&page).await;
 }
 
 /// `PROSE-UI-226`, `UI-THREAD-090`: a screenshot pasted from the clipboard

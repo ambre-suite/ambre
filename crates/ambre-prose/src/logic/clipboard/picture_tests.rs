@@ -630,6 +630,77 @@ fn a_deletion_across_pictures_takes_them() {
     assert_eq!(drawn(&state), before);
 }
 
+/// `PROSE-UI-539`: a copy whose ends are pictures lands them at its two edges.
+/// A paste over such a range replaces them once its files are stored, and one
+/// undo gives the first document back.
+#[test]
+fn a_range_from_picture_to_picture_takes_both() {
+    let (mut source, ..) = passage(1);
+    let blocks = source.root_blocks();
+    let whole = (blocks[1], *blocks.get(4).expect("a picture"));
+    let answer_of = source.handle_command(ProseCommand::CopyRange {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        anchor: (whole.0, Pos::<DocChar>::ZERO),
+        focus: (whole.1, Pos::<DocChar>::ZERO),
+    });
+    assert!(answer_of.update.is_none(), "a copy writes nothing");
+    let mut waiting = source
+        .take_copied_pictures()
+        .expect("a copy owes its files");
+    while waiting.next_file().is_some() {
+        waiting.take_file(Some(Payload::new(png(30, 20))));
+    }
+    let bytes = clipboard(waiting.completed());
+
+    let (mut state, first, last) = passage(2);
+    state.handle_command(ProseCommand::DeleteText {
+        block_id: last,
+        range: ambre_core::index::Span::<DocChar>::new(
+            Pos::<DocChar>::ZERO,
+            Pos::<DocChar>::new(5),
+        ),
+    });
+    let before = drawn(&state);
+    let picture = state.root_blocks()[1];
+    state.caret = Some(tree_id(last));
+    paste(&mut state, (picture, 0), Some((last, 0)), &bytes);
+    assert_eq!(drawn(&state), before, "nothing lands before the files");
+    let outcome = answer(&mut state, Some('f'));
+    assert_eq!(refusal(&outcome), None);
+    let landed = [
+        "above",
+        "[f 120 Figure 1]",
+        "middle",
+        "[f 40 ]",
+        "[f 60 ]",
+        "",
+    ];
+    assert_eq!(drawn(&state), landed);
+    assert_eq!(state.root_blocks()[0], first);
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(drawn(&state), before);
+}
+
+/// `PROSE-UI-539`: while suggesting, a deletion from picture to picture marks
+/// the text between them, and each picture stays.
+#[test]
+fn a_suggested_deletion_from_picture_to_picture_marks_the_text() {
+    let (mut state, ..) = passage(1);
+    let before = drawn(&state);
+    let blocks = state.root_blocks();
+    state.set_user_id(Id::mint());
+    state.handle_command(ProseCommand::EnableTrackChanges {
+        mode: crate::message::EditMode::Suggesting,
+    });
+    let outcome = state.handle_command(ProseCommand::DeleteRange {
+        anchor: (blocks[1], Pos::<DocChar>::ZERO),
+        focus: (blocks[4], Pos::<DocChar>::ZERO),
+    });
+    assert_eq!(refusal(&outcome), None);
+    assert!(outcome.update.is_some(), "the text is marked");
+    assert_eq!(drawn(&state), before);
+}
+
 /// `PROSE-UI-531`: a passage pasted in a cell keeps its text there, and its
 /// pictures land in order after the table. A header refuses it, and stores
 /// nothing.

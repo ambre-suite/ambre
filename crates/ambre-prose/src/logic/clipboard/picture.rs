@@ -99,8 +99,9 @@ impl PictureCopy {
     }
 }
 
-/// A place in a text that follows the edits around it.
-type Held = (TreeID, Cursor);
+/// A place in a text that follows the edits around it. No cursor stands for
+/// a block of no text, which an end of a range covers whole.
+type Held = (TreeID, Option<Cursor>);
 
 /// A picture a paste stores before it writes.
 struct Upload {
@@ -374,15 +375,14 @@ impl ProseState {
             lost.report(&mut outcome);
             return outcome;
         }
-        let Some(cursor) = self.cursor_at(&at.0, at.1) else {
-            return Self::err_no_block(&at.0);
+        let hold = |(id, pos): Place| -> Option<Held> {
+            let cursor = self.cursor_at(&id, pos);
+            (cursor.is_some() || self.covers_whole(&id)).then_some((id, cursor))
         };
-        let over = match over {
-            None => None,
-            Some((id, pos)) => match self.cursor_at(&id, pos) {
-                Some(cursor) => Some((id, cursor)),
-                None => return Self::err_no_block(&id),
-            },
+        let (held, over) = match (hold(at), over.map(hold)) {
+            (Some(held), None) => (held, None),
+            (Some(held), Some(Some(over))) => (held, Some(over)),
+            _ => return Self::err_no_block(&at.0),
         };
         let mut uploads = IdxVec::<Distinct, Upload>::new();
         for file in files {
@@ -399,7 +399,7 @@ impl ProseState {
         }
         self.pasting.push(PendingPaste {
             len: self.text_len(&at.0),
-            at: (at.0, cursor),
+            at: held,
             over,
             items,
             slots,
@@ -407,6 +407,13 @@ impl ProseState {
             lost,
         });
         ProseOutcome::nothing()
+    }
+
+    /// Whether `id` is a live block of no text, which an end of a range
+    /// covers whole.
+    fn covers_whole(&self, id: &TreeID) -> bool {
+        document::block_type_of(&document::blocks(&self.doc), id)
+            .is_some_and(|kind| !kind.has_body())
     }
 
     fn text_len(&self, id: &TreeID) -> Len<DocChar> {
@@ -483,9 +490,16 @@ impl ProseState {
         // caret then stays where the author is (`PROSE-UI-529`).
         let stayed = self.text_len(&at.0) == len
             && self.caret.is_none_or(|caret| {
-                caret == at.0 || over.as_ref().is_some_and(|over| caret == over.0)
+                caret == at.0
+                    || at.1.is_none()
+                    || over
+                        .as_ref()
+                        .is_some_and(|over| caret == over.0 || over.1.is_none())
             });
-        let place = |(id, cursor): Held| Some((id, self.place_of(block_id(id), &cursor)?));
+        let place = |(id, cursor): Held| match cursor {
+            Some(cursor) => Some((id, self.place_of(block_id(id), &cursor)?)),
+            None => self.covers_whole(&id).then_some((id, Pos::<DocChar>::ZERO)),
+        };
         let mut outcome = match (place(at), over.map(place)) {
             (Some(at), None) => self.land_passage(at, None, items),
             (Some(at), Some(Some(over))) => self.land_passage(at, Some(over), items),

@@ -2006,6 +2006,7 @@ ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Int.0 | field | i64	ge
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Text.0 | field | String	generic	a mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipPicture::words() | ret | &str	free-text	the caption, or the alternative text, that stands for a picture where none can land
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, read when no richer half is usable
+ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | ProseState::covers_whole() | ret | bool	generic	yes/no fact: whether a block holds no text, so an end of a range covers it whole
 ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | retain_pictures(keep) | param | impl FnMut(&mut ClipPicture)->bool	generic	predicate result: whether a paste keeps a picture, as Vec::retain_mut asks it
 ambre-prose | src/chrome/notify.rs | crate::chrome::notify | refused_paste() | ret | Option<String>	free-text	the translated sentence of a toast
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste_text(text) | param | &str	free-text	pasted plain text of several lines, one paragraph per line

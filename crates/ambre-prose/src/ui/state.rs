@@ -245,6 +245,9 @@ pub struct ProseUiState {
     /// The selection an Escape dismissed the format bar over. The bar stays
     /// hidden until the selection changes (`PROSE-UI-164`).
     pub(crate) bar_dismissed: Option<(crate::ui::caret::Spot, crate::ui::caret::Spot)>,
+    /// Whether the selection is one of the whole document. It then takes the
+    /// pictures at its edges too (`PROSE-UI-539`).
+    pub(crate) whole: crate::ui::input::clipboard::Whole,
     /// The last pointer of the drag in flight, and its autoscroll
     /// (`PROSE-UI-038`). Both go with the drag.
     pub(crate) drag_pointer: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,

@@ -239,6 +239,7 @@ impl ProseUiState {
         let (seen, mut sent_seen) = (self.seen, self.sent_seen);
         let mut synced = false;
         let mut sent: Vec<Sent> = Vec::new();
+        let before = self.cursor;
         let consumed = {
             let mut tracked = |command: ProseCommand| {
                 let note = Sent::of(&command);
@@ -259,6 +260,16 @@ impl ProseUiState {
             };
             self.act(input, &mut tracked)
         };
+        let selects_all = matches!(
+            input,
+            ProseInput::Key {
+                key: ProseKey::SelectAll,
+                ..
+            }
+        );
+        if self.cursor != before && !selects_all {
+            self.whole = super::clipboard::Whole::No;
+        }
         self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
         if synced {
@@ -581,9 +592,14 @@ impl ProseUiState {
         &mut self,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> bool {
-        let Some((start, end)) = self.selection() else {
+        let Some((start, end)) = self.taken() else {
             return true;
         };
+        // A deletion that starts on a picture leaves the caret in the text.
+        let caret = self
+            .selection()
+            .map(|(start, _)| start)
+            .or_else(|| self.cursor.map(|cursor| (cursor.block_id, cursor.offset)));
         let command = if start.0 == end.0 {
             ProseCommand::DeleteText {
                 block_id: start.0,
@@ -598,7 +614,7 @@ impl ProseUiState {
         if !send(command).accepted() {
             return false;
         }
-        self.set_caret(start);
+        self.set_caret(caret.unwrap_or(start));
         self.reveal_caret();
         true
     }
@@ -676,7 +692,7 @@ impl ProseUiState {
             let _ = send(command);
             return Consumed::Yes;
         }
-        if self.selection().is_some() {
+        if self.taken().is_some() {
             self.take_selection(send);
             return Consumed::Yes;
         }
