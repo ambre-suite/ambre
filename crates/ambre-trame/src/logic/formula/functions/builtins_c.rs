@@ -734,30 +734,6 @@ pub(crate) fn weekday(args: &[CellValue]) -> CellValue {
     CellValue::Number(value as f64)
 }
 
-/// Number of days in the month of `date`.
-pub(crate) fn days_in_month(date: DateParts) -> TimeSpan<Day> {
-    let first = DateParts {
-        day: DayOfMonth::new(1),
-        ..date
-    };
-    first.next_month_start().serial() - first.serial()
-}
-
-/// The last day of the month of `date`.
-fn last_day(date: DateParts) -> DayOfMonth {
-    DayOfMonth::last_of(days_in_month(date))
-}
-
-/// Shift the month of `date` by `months`, normalizing into a valid month. The
-/// day is kept as it stands.
-pub(crate) fn shift_month(date: DateParts, months: TimeSpan<Months>) -> DateParts {
-    DateParts::of_months(
-        date.year,
-        TimeSpan::<Months>::new(i64::from(date.month.get()) - 1).plus(months),
-        date.day,
-    )
-}
-
 /// EDATE(start, months) -- same day-of-month `months` away (clamped to the
 /// target month length).
 pub(crate) fn edate(args: &[CellValue]) -> CellValue {
@@ -771,12 +747,9 @@ pub(crate) fn edate(args: &[CellValue]) -> CellValue {
         (Ok(s), Ok(m)) => (s.floor() as i64, m as i64),
         _ => return CellValue::Error(FormulaError::TypeError),
     };
-    let shifted = shift_month(
-        DateParts::of_day(Instant::<SheetDay>::new(serial)),
-        TimeSpan::<Months>::new(months),
-    );
-    let day = shifted.day.min(last_day(shifted));
-    CellValue::Number(DateParts { day, ..shifted }.serial().get() as f64)
+    let date = DateParts::of_day(Instant::<SheetDay>::new(serial))
+        .plus_months(TimeSpan::<Months>::new(months));
+    CellValue::Number(date.serial().get() as f64)
 }
 
 /// EOMONTH(start, months) -- last day of the month `months` away.
@@ -791,10 +764,8 @@ pub(crate) fn eomonth(args: &[CellValue]) -> CellValue {
         (Ok(s), Ok(m)) => (s.floor() as i64, m as i64),
         _ => return CellValue::Error(FormulaError::TypeError),
     };
-    let shifted = shift_month(
-        DateParts::of_day(Instant::<SheetDay>::new(serial)),
-        TimeSpan::<Months>::new(months),
-    );
-    let day = last_day(shifted);
+    let shifted = DateParts::of_day(Instant::<SheetDay>::new(serial))
+        .plus_months(TimeSpan::<Months>::new(months));
+    let day = shifted.last_day();
     CellValue::Number(DateParts { day, ..shifted }.serial().get() as f64)
 }

@@ -402,14 +402,13 @@ pub enum TrameCommand {
     /// cells of `dest \ src` are the fill region.
     ///
     /// The Logic thread reads the source cells from its document model. Per fill line, it
-    /// either extrapolates a numeric arithmetic [`Series`](FillMode::Series) or
-    /// tiles/[`Copy`](FillMode::Copy)s the source values. A copied formula's relative
+    /// either extrapolates a series of numbers or dates or tiles the source values. A copied formula's relative
     /// references are reindexed by its tile offset (`formula::shift`, as in
     /// [`PasteRange`](TrameCommand::PasteRange)), and each source cell's style is carried.
     ///
-    /// The whole fill is a single undo group. With [`FillMode::Auto`] the thread picks
-    /// Series when a line's source values form an arithmetic numeric progression, Copy
-    /// otherwise. Replies with a [`DataReset`](super::super::TrameEvent::DataReset). A no-op when
+    /// The whole fill is a single undo group. The thread picks between
+    /// the two from the values it holds, and [`FillMode::Inverted`] asks for the other
+    /// choice. Replies with a [`DataReset`](super::super::TrameEvent::DataReset). A no-op when
     /// `dest == src`.
     FillRange {
         sheet_id: Id<Sheet>,

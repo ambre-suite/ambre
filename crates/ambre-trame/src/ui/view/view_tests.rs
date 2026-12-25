@@ -2283,6 +2283,45 @@ fn a_refused_fill_leaves_the_selection() {
     assert_eq!(rig.view.state.selection.selected_cells(), [at(0, 0)]);
 }
 
+/// `TRAME-UI-260`: the modifier held at the release asks the Logic thread for
+/// the other choice, whatever the source holds.
+#[test]
+fn the_modifier_at_the_release_inverts_the_fill() {
+    for (mods, asked) in [
+        (ModifierKeys::NONE, FillMode::Auto),
+        (ModifierKeys::PRIMARY, FillMode::Inverted),
+    ] {
+        let mut rig = Rig::new();
+        rig.frame();
+        rig.sent();
+        let handle = rig
+            .view
+            .state
+            .fill_handle_rect()
+            .expect("a handle")
+            .center();
+        let _ = rig.view.handle_input(&InputEvent::PointerDown {
+            at: pointer(handle.x, handle.y),
+            button: PointerButton::Primary,
+            mods: ModifierKeys::NONE,
+        });
+        let (x, y) = rig.cell_mid(3, 0);
+        let _ = rig
+            .view
+            .handle_input(&InputEvent::PointerMove { at: pointer(x, y) });
+        let _ = rig.view.handle_input(&InputEvent::PointerUp {
+            at: pointer(x, y),
+            button: PointerButton::Primary,
+            mods,
+        });
+        let mode = rig.sent().into_iter().find_map(|cmd| match cmd {
+            TrameCommand::FillRange { mode, .. } => Some(mode),
+            _ => None,
+        });
+        assert_eq!(mode, Some(asked));
+    }
+}
+
 /// `BUS-018`: a clear the Logic thread never receives leaves the cell
 /// reading its value.
 #[test]
