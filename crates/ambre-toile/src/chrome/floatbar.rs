@@ -119,7 +119,7 @@ pub fn SelectionToolbar(
     // does. The tooltip, its chord and its description and the glyph are the
     // ones the command declares (`UI-THREAD-019`, `CHROME-186`).
     let cmd_button = move |command: StaticKey<Commands>| {
-        ambre_commands::find(registry::COMMANDS, command).map(|described| {
+        ambre_commands::find(registry::COMMANDS, command).map(|described| -> AnyView {
             // The one map of the board, which the panel and the menu read
             // too (`CHROME-450`).
             let icon = super::icon_of(described);
@@ -132,15 +132,17 @@ pub fn SelectionToolbar(
                     on_command=on_command
                 />
             }
+            .into_any()
         })
     };
 
     // A "Mixed" hint beside a colour that differs across the selection
     // (`TOILE-UI-164`).
     let mixed_hint = move |differs: bool| {
-        differs.then(
-            || view! { <span class="ambre-inspector-mixed">{ambre_commands::tr!("Mixed")}</span> },
-        )
+        differs.then(|| {
+            view! { <span class="ambre-inspector-mixed">{ambre_commands::tr!("Mixed")}</span> }
+                .into_any()
+        })
     };
 
     view! {
@@ -149,46 +151,51 @@ pub fn SelectionToolbar(
                 .map(|b| {
                     // Anchor: fixed at the selection's top-edge midpoint; the CSS
                     // lifts the bar above it with a gap (`.ambre-selbar` transform).
-                    let (left, top) = (format!("{}px", b.at.x.get()), format!("{}px", b.at.y.get()));
+                    let (left, top) = (b.at.x.get(), b.at.y.get());
                     let text = kind.get() == panel::PanelKind::Text;
                     let entries = if text {
                         text_entries(controls, colour, sheet)
                     } else {
-                        view! {
-                            {colour(
+                        // Two elements or more open no text, as the panel does
+                        // (`CHROME-433`, `CHROME-451`).
+                        [
+                            Some(colour(
                                 panel::FILL,
                                 icondata::LuPaintBucket,
                                 Rgba::from_bits(0xffff_ffff),
                                 ambre_commands::tr!("No fill"),
                                 |m| m.base.fill.filter(|_| !m.mixed.fill.is_mixed()),
                                 StyleEdit::Fill,
-                            )}
-                            {mixed_hint(b.mixed.fill.is_mixed())}
-                            {colour(
+                            )),
+                            mixed_hint(b.mixed.fill.is_mixed()),
+                            Some(colour(
                                 panel::STROKE,
                                 icondata::LuPenLine,
                                 Rgba::from_bits(0x3333_33ff),
                                 ambre_commands::tr!("No stroke"),
                                 |m| m.base.stroke,
                                 StyleEdit::Stroke,
-                            )}
-                            {mixed_hint(b.mixed.stroke.is_mixed())}
-                            // Two elements or more open no text, as the
-                            // panel does (`CHROME-433`, `CHROME-451`).
-                            {kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT))}
-                            <span class="ambre-selbar-sep" role="separator"></span>
-                            {cmd_button(menu::DUPLICATE)}
-                            {cmd_button(menu::BRING_FRONT)}
-                            {b.locks.any_unlocked().then(|| cmd_button(menu::LOCK))}
-                            {b.locks.any_locked().then(|| cmd_button(menu::UNLOCK))}
-                            {cmd_button(menu::DELETE)}
-                        }
-                        .into_any()
+                            )),
+                            mixed_hint(b.mixed.stroke.is_mixed()),
+                            kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT)).flatten(),
+                            Some(separator()),
+                            cmd_button(menu::DUPLICATE),
+                            cmd_button(menu::BRING_FRONT),
+                            b.locks.any_unlocked().then(|| cmd_button(menu::LOCK)).flatten(),
+                            b.locks.any_locked().then(|| cmd_button(menu::UNLOCK)).flatten(),
+                            cmd_button(menu::DELETE),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .collect()
                     };
                     view! {
                         <div
-                            class="ambre-selbar ambre-commandbar"
-                            class:toile-text-bar=text
+                            class=if text {
+                                "ambre-selbar ambre-commandbar toile-text-bar"
+                            } else {
+                                "ambre-selbar ambre-commandbar"
+                            }
                             role="toolbar"
                             aria-label=if text {
                                 ambre_commands::tr!("Formatting")
@@ -197,16 +204,23 @@ pub fn SelectionToolbar(
                             }
                             data-sheet=move || sheet.get().as_str()
                             node_ref=node
-                            style:left=left
-                            style:top=top
-                            style=("--keyboard", move || format!("{}px", keyboard.get().get()))
+                            style=move || {
+                                let keyboard = keyboard.get().get();
+                                format!("left:{left}px;top:{top}px;--keyboard:{keyboard}px")
+                            }
                         >
                             {entries}
                         </div>
                     }
+                    .into_any()
                 })
         }}
     }
+}
+
+/// The line between two groups of the bar.
+fn separator() -> AnyView {
+    view! { <span class="ambre-selbar-sep" role="separator"></span> }.into_any()
 }
 
 /// The entries of the bar over a text under edit, in the order of the mockup
@@ -223,43 +237,48 @@ fn text_entries(
         fn(Option<Rgba>) -> StyleEdit,
     ) -> AnyView,
     sheet: RwSignal<PhoneSheet>,
-) -> AnyView {
+) -> Vec<AnyView> {
     let open_sheet = move |()| {
         sheet.set(PhoneSheet::Selection);
         ambre_chrome::show_panel();
     };
-    view! {
-        {controls.switch(panel::BOLD)}
-        {controls.switch(panel::ITALIC)}
-        {controls.switch(panel::UNDERLINE)}
-        <span class="toile-wide">
-            {controls.switch(panel::STRIKETHROUGH)}
-            {colour(
-                panel::TEXT_COLOUR,
-                icondata::LuBaseline,
-                Rgba::from_bits(0x1a1a_1aff),
-                ambre_commands::tr!("Default"),
-                |m| m.base.text_color.filter(|_| !m.mixed.text_color.is_mixed()),
-                |ink| StyleEdit::Text(TextEdit::Ink(ink)),
-            )}
-            <span class="ambre-selbar-sep" role="separator"></span>
-        </span>
-        {controls.list_switch(panel::BULLETS)}
-        {controls.list_switch(panel::NUMBERS)}
-        <span class="toile-narrow">
-            <ambre_chrome::IconButton
-                icon=icondata::LuCaseSensitive
-                label=ambre_commands::tr!("Formatting")
-                on_press=Callback::new(open_sheet)
-            />
-            <ambre_chrome::IconButton
-                icon=icondata::LuKeyboard
-                label=ambre_commands::tr!("Hide the keyboard")
-                on_press=Callback::new(|()| ambre_chrome::keyboard::hide_keyboard())
-            />
-        </span>
-    }
-    .into_any()
+    let key = |icon, label: &'static str, on_press| {
+        view! { <ambre_chrome::IconButton icon=icon label=label on_press=on_press /> }.into_any()
+    };
+    // The stylesheet shows or hides a group by its class.
+    let group = |class: &'static str, held: Vec<AnyView>| {
+        view! { <span class=class>{held}</span> }.into_any()
+    };
+    let ink = colour(
+        panel::TEXT_COLOUR,
+        icondata::LuBaseline,
+        Rgba::from_bits(0x1a1a_1aff),
+        ambre_commands::tr!("Default"),
+        |m| m.base.text_color.filter(|_| !m.mixed.text_color.is_mixed()),
+        |ink| StyleEdit::Text(TextEdit::Ink(ink)),
+    );
+    let mut entries = controls.buttons(&[panel::BOLD, panel::ITALIC, panel::UNDERLINE]);
+    entries.push(group(
+        "toile-wide",
+        vec![controls.button(panel::STRIKETHROUGH), ink, separator()],
+    ));
+    entries.extend(controls.buttons(&[panel::BULLETS, panel::NUMBERS]));
+    entries.push(group(
+        "toile-narrow",
+        vec![
+            key(
+                icondata::LuCaseSensitive,
+                ambre_commands::tr!("Formatting"),
+                Callback::new(open_sheet),
+            ),
+            key(
+                icondata::LuKeyboard,
+                ambre_commands::tr!("Hide the keyboard"),
+                Callback::new(|()| ambre_chrome::keyboard::hide_keyboard()),
+            ),
+        ],
+    ));
+    entries
 }
 
 /// The entry of the quick sheet that reaches `reach`. A colour has no glyph

@@ -1,7 +1,7 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::icon_of;
-use super::super::text_controls::TextControls;
+use super::super::text_controls::{MARKS, TextControls};
 use super::board::{css_of, grid_select, grounds};
 use crate::message::{ElementStyle, FontFamily, TextEdit};
 use crate::ui::commands as registry;
@@ -386,10 +386,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 />
             </Field>
             <Field label=ambre_commands::tr!("Style")>
-                {[panel::BOLD, panel::ITALIC, panel::UNDERLINE, panel::STRIKETHROUGH]
-                    .map(|id| controls.switch(id))
-                    .into_iter()
-                    .collect_view()}
+                {controls.buttons(&MARKS)}
             </Field>
             {controls.paragraph_rows()}
             // The Text entry of the context bar has its home here, for one

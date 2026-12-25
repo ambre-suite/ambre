@@ -1,22 +1,29 @@
 //! The controls of a text: its switches, its lists, its alignment and its
 //! place in height. The panel and the bar over a text under edit share them
-//! (`TOILE-UI-514`, `TOILE-UI-516`).
+//! (`TOILE-UI-514`, `TOILE-UI-516`). What each one reads and writes is
+//! `ui::text_press`; this module only draws.
 
-use ambre_chrome::commands::{Reach, Reading};
+use ambre_chrome::commands::Reach;
 use ambre_chrome::{
-    Availability, Choice, Field, IconButton, JoinedGroup, Pressed, PropertyToggle, Segmented,
+    Availability, ChoiceRow, ChoiceView, Field, IconButton, JoinedGroup, Pressed, SegmentedRow,
+    mixed_word,
 };
-use ambre_core::cell::CellVAlign;
-use ambre_core::{
-    Flag as _, OrderedStyle, Properties, Slant, StaticKey, StepDirection, Strikethrough, TextAlign,
-    Underline, Weight,
-};
+use ambre_core::index::Pos;
+use ambre_core::{Properties, StaticKey};
 use leptos::prelude::*;
 
-use crate::message::{ListKind, TextEdit};
+use crate::message::TextEdit;
 use crate::ui::panel;
-use crate::ui::style::{Mix, StyleModel};
-use crate::ui::text_shown::TextShown;
+use crate::ui::style::StyleModel;
+use crate::ui::text_press::{Held, availability, changes, held, press};
+
+/// The switches of the letters, in the order of the panel.
+pub(super) const MARKS: [StaticKey<Properties>; 4] = [
+    panel::BOLD,
+    panel::ITALIC,
+    panel::UNDERLINE,
+    panel::STRIKETHROUGH,
+];
 
 /// What the controls of a text read, and where each one writes.
 #[derive(Clone, Copy)]
@@ -25,216 +32,165 @@ pub(super) struct TextControls {
     pub(super) write: Callback<TextEdit>,
 }
 
-/// What the two segmented controls write. One type, so the control compiles
-/// once.
-#[derive(Clone, Copy, PartialEq)]
-enum Seat {
-    Side(TextAlign),
-    Height(CellVAlign),
-}
-
-/// How a switch of a text reads on `model`.
-fn switched(model: &StyleModel, id: StaticKey<Properties>) -> Pressed {
-    let (font, mixed) = (&model.base.font, &model.mixed);
-    let (on, mix) = if id == panel::BOLD {
-        (font.weight.is_bold(), mixed.bold)
-    } else if id == panel::ITALIC {
-        (font.italic.as_bool(), mixed.italic)
-    } else if id == panel::UNDERLINE {
-        (font.underline.as_bool(), mixed.underline)
-    } else {
-        (font.strikethrough.as_bool(), mixed.strikethrough)
-    };
-    match mix {
-        Mix::Mixed => Pressed::Mixed,
-        Mix::Uniform => Pressed::from_bool(on),
-    }
+/// The glyph of the button of `id`.
+fn glyph(id: StaticKey<Properties>) -> icondata::Icon {
+    let glyphs = [
+        (panel::BOLD, icondata::LuBold),
+        (panel::ITALIC, icondata::LuItalic),
+        (panel::UNDERLINE, icondata::LuUnderline),
+        (panel::STRIKETHROUGH, icondata::LuStrikethrough),
+        (panel::BULLETS, icondata::LuList),
+        (panel::NUMBERS, icondata::LuListOrdered),
+        (panel::LEVEL_OUT, icondata::LuIndentDecrease),
+    ];
+    glyphs
+        .into_iter()
+        .find(|(of, _)| *of == id)
+        .map_or(icondata::LuIndentIncrease, |(_, icon)| icon)
 }
 
 impl TextControls {
-    /// One switch of the letters. A press of a mixed one turns it on for all.
-    pub(super) fn switch(self, id: StaticKey<Properties>) -> AnyView {
-        let icon = if id == panel::BOLD {
-            icondata::LuBold
-        } else if id == panel::ITALIC {
-            icondata::LuItalic
-        } else if id == panel::UNDERLINE {
-            icondata::LuUnderline
-        } else {
-            icondata::LuStrikethrough
-        };
+    /// The button of `id`: a switch, or a step of the level, which holds no
+    /// state to show.
+    pub(super) fn button(self, id: StaticKey<Properties>) -> AnyView {
         let Self { model, write } = self;
-        let state = Signal::derive(move || {
-            model.with(|m| m.as_ref().map_or(Pressed::Off, |m| switched(m, id)))
-        });
-        let toggle = Callback::new(move |()| {
-            let on = state.get_untracked() != Pressed::On;
-            write.run(if id == panel::BOLD {
-                TextEdit::Weight(Weight::from_bool(on))
-            } else if id == panel::ITALIC {
-                TextEdit::Slant(Slant::from_bool(on))
-            } else if id == panel::UNDERLINE {
-                TextEdit::Underline(Underline::from_bool(on))
-            } else {
-                TextEdit::Strike(Strikethrough::from_bool(on))
-            });
-        });
-        view! { <PropertyToggle property=panel::property(id) icon=icon pressed=state on_toggle=toggle /> }
-            .into_any()
-    }
-
-    fn shown(self) -> Option<TextShown> {
-        self.model.with(|m| m.as_ref().and_then(|m| m.text))
-    }
-
-    /// The list the paragraphs are in.
-    fn list(self) -> Reading<Option<ListKind>> {
-        self.shown().map_or(Reading::Uniform(None), |t| t.list)
-    }
-
-    /// The toggle of a list of bullets, or of one of numbers whatever its
-    /// style. A press of a mixed one makes each paragraph an item.
-    pub(super) fn list_switch(self, id: StaticKey<Properties>) -> AnyView {
-        let bullets = id == panel::BULLETS;
-        let state = Signal::derive(move || match self.list() {
-            Reading::Mixed => Pressed::Mixed,
-            Reading::Uniform(kind) => Pressed::from_bool(
-                kind.is_some_and(|kind| matches!(kind, ListKind::Bullet) == bullets),
-            ),
-        });
-        let (icon, kind) = if bullets {
-            (icondata::LuList, ListKind::Bullet)
-        } else {
-            (
-                icondata::LuListOrdered,
-                ListKind::Ordered(OrderedStyle::Decimal),
-            )
+        let Some(change) = changes(id).first() else {
+            return ().into_any();
         };
-        let toggle = Callback::new(move |()| {
-            let on = state.get_untracked() != Pressed::On;
-            self.write.run(TextEdit::List(on.then_some(kind)));
+        let pressed = (!matches!(change, TextEdit::Level(_))).then(|| {
+            Signal::derive(move || {
+                model.with(|m| match m.as_ref().map(|m| held(m, change)) {
+                    Some(Held::All) => Pressed::On,
+                    Some(Held::Part) => Pressed::Mixed,
+                    Some(Held::Nowhere) | None => Pressed::Off,
+                })
+            })
         });
-        view! { <PropertyToggle property=panel::property(id) icon=icon pressed=state on_toggle=toggle /> }
-            .into_any()
-    }
-
-    /// One step of the level of the items, out of reach for plain paragraphs.
-    fn step(self, id: StaticKey<Properties>) -> AnyView {
-        let (icon, step) = if id == panel::LEVEL_IN {
-            (icondata::LuIndentIncrease, StepDirection::Forward)
-        } else {
-            (icondata::LuIndentDecrease, StepDirection::Backward)
-        };
-        let availability = Signal::derive(move || {
-            if self.list() == Reading::Uniform(None) {
-                Availability::Disabled
-            } else {
-                Availability::Enabled
-            }
+        let reachable = Signal::derive(move || {
+            model.with(|m| {
+                m.as_ref()
+                    .map_or(Availability::Disabled, |m| availability(m, change))
+            })
         });
         view! {
             <IconButton
-                icon=icon
+                icon=glyph(id)
                 label=ambre_commands::shown(&panel::property(id).title)
                 reach=Some(Reach::Property(id))
-                availability=availability
-                on_press=Callback::new(move |()| self.write.run(TextEdit::Level(step)))
+                pressed=pressed
+                availability=reachable
+                on_press=Callback::new(move |()| {
+                    if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| press(m, change))) {
+                        write.run(edit);
+                    }
+                })
             />
         }
         .into_any()
     }
 
-    /// One segmented control over `choices`.
-    fn seats(self, id: StaticKey<Properties>, choices: Vec<Choice<Seat>>) -> AnyView {
-        let side = id == panel::ALIGN_TEXT;
-        let value = Signal::derive(move || {
-            let held = self.shown().and_then(|t| {
-                if side {
-                    t.align.uniform().map(Seat::Side)
-                } else {
-                    t.place.uniform().map(Seat::Height)
-                }
-            });
-            held.map_or(Reading::Mixed, Reading::Uniform)
+    /// The buttons of `ids`, in order.
+    pub(super) fn buttons(self, ids: &[StaticKey<Properties>]) -> Vec<AnyView> {
+        ids.iter().map(|&id| self.button(id)).collect()
+    }
+
+    /// A row of one seat per change of `id`, under `faces`.
+    fn seats(self, id: StaticKey<Properties>, faces: Vec<ChoiceView>) -> AnyView {
+        let Self { model, write } = self;
+        let seats = changes(id);
+        // The first seat the text holds at least in part tells which.
+        let shown = move || {
+            model.with(|m| {
+                let m = m.as_ref()?;
+                seats
+                    .iter()
+                    .enumerate()
+                    .find_map(|(at, seat)| match held(m, seat) {
+                        Held::Nowhere => None,
+                        held => Some((Pos::<ChoiceRow>::from_usize(at), held)),
+                    })
+            })
+        };
+        let selected = Signal::derive(move || {
+            shown()
+                .filter(|(_, held)| *held == Held::All)
+                .map(|(at, _)| at)
         });
-        let on_write = Callback::new(move |seat| {
-            self.write.run(match seat {
-                Seat::Side(side) => TextEdit::Align(side),
-                Seat::Height(height) => TextEdit::Place(height),
-            });
+        let hint = Signal::derive(move || {
+            shown()
+                .filter(|(_, held)| *held == Held::Part)
+                .map(|_| mixed_word())
         });
-        view! { <Segmented property=panel::property(id) choices=choices value=value on_write=on_write /> }
+        let pick = Callback::new(move |at: Pos<ChoiceRow>| {
+            if let Some(seat) = at.to_index().and_then(|at| seats.get(at)) {
+                write.run(seat.clone());
+            }
+        });
+        view! { <SegmentedRow property=panel::property(id) choices=faces selected=selected hint=hint on_pick=pick /> }
             .into_any()
     }
 
     /// The rows of the panel for the paragraphs and the place of the text
     /// (`TOILE-UI-515`). An element that holds no text shows none.
     pub(super) fn paragraph_rows(self) -> AnyView {
-        let holds = Memo::new(move |_| self.shown().is_some());
-        let choice = |value, label: &'static str, icon| Choice {
-            value,
-            label,
-            icon: Some(icon),
+        let holds = Memo::new(move |_| {
+            self.model
+                .with(|m| m.as_ref().is_some_and(|m| m.text.is_some()))
+        });
+        (move || holds.get().then(|| self.rows().into_any())).into_any()
+    }
+
+    fn rows(self) -> Vec<AnyView> {
+        let face = |label: &'static str, icon| ChoiceView::icon(label.to_owned(), icon);
+        let sides = vec![
+            face(ambre_commands::tr!("Align left"), icondata::LuAlignLeft),
+            face(ambre_commands::tr!("Centre"), icondata::LuAlignCenter),
+            face(ambre_commands::tr!("Align right"), icondata::LuAlignRight),
+            face(ambre_commands::tr!("Justify"), icondata::LuAlignJustify),
+        ];
+        let heights = vec![
+            face(
+                ambre_commands::tr!("Align top"),
+                icondata::LuAlignVerticalJustifyStart,
+            ),
+            face(
+                ambre_commands::tr!("Align middle"),
+                icondata::LuAlignVerticalJustifyCenter,
+            ),
+            face(
+                ambre_commands::tr!("Align bottom"),
+                icondata::LuAlignVerticalJustifyEnd,
+            ),
+        ];
+        let group = |label: &'static str, ids| {
+            let buttons = self.buttons(ids);
+            view! { <JoinedGroup label=label>{buttons}</JoinedGroup> }.into_any()
         };
-        let rows = move || {
-            let sides = vec![
-                choice(
-                    Seat::Side(TextAlign::Left),
-                    ambre_commands::tr!("Align left"),
-                    icondata::LuAlignLeft,
-                ),
-                choice(
-                    Seat::Side(TextAlign::Center),
-                    ambre_commands::tr!("Centre"),
-                    icondata::LuAlignCenter,
-                ),
-                choice(
-                    Seat::Side(TextAlign::Right),
-                    ambre_commands::tr!("Align right"),
-                    icondata::LuAlignRight,
-                ),
-                choice(
-                    Seat::Side(TextAlign::Justify),
-                    ambre_commands::tr!("Justify"),
-                    icondata::LuAlignJustify,
-                ),
-            ];
-            let heights = vec![
-                choice(
-                    Seat::Height(CellVAlign::Top),
-                    ambre_commands::tr!("Align top"),
-                    icondata::LuAlignVerticalJustifyStart,
-                ),
-                choice(
-                    Seat::Height(CellVAlign::Middle),
-                    ambre_commands::tr!("Align middle"),
-                    icondata::LuAlignVerticalJustifyCenter,
-                ),
-                choice(
-                    Seat::Height(CellVAlign::Bottom),
-                    ambre_commands::tr!("Align bottom"),
-                    icondata::LuAlignVerticalJustifyEnd,
-                ),
-            ];
-            view! {
-                <Field label=ambre_commands::tr!("Alignment")>
-                    {self.seats(panel::ALIGN_TEXT, sides)}
-                </Field>
-                <Field label=ambre_commands::tr!("Vertical")>
-                    {self.seats(panel::PLACE_TEXT, heights)}
-                </Field>
-                <Field label=ambre_commands::tr!("Lists")>
-                    <JoinedGroup label=ambre_commands::tr!("Lists")>
-                        {self.list_switch(panel::BULLETS)}
-                        {self.list_switch(panel::NUMBERS)}
-                    </JoinedGroup>
-                    <JoinedGroup label=ambre_commands::tr!("Indents")>
-                        {self.step(panel::LEVEL_OUT)}
-                        {self.step(panel::LEVEL_IN)}
-                    </JoinedGroup>
-                </Field>
-            }
+        let row = |label: &'static str, controls: Vec<AnyView>| {
+            view! { <Field label=label>{controls}</Field> }.into_any()
         };
-        (move || holds.get().then(rows)).into_any()
+        vec![
+            row(
+                ambre_commands::tr!("Alignment"),
+                vec![self.seats(panel::ALIGN_TEXT, sides)],
+            ),
+            row(
+                ambre_commands::tr!("Vertical"),
+                vec![self.seats(panel::PLACE_TEXT, heights)],
+            ),
+            row(
+                ambre_commands::tr!("Lists"),
+                vec![
+                    group(
+                        ambre_commands::tr!("Lists"),
+                        &[panel::BULLETS, panel::NUMBERS],
+                    ),
+                    group(
+                        ambre_commands::tr!("Indents"),
+                        &[panel::LEVEL_OUT, panel::LEVEL_IN],
+                    ),
+                ],
+            ),
+        ]
     }
 }

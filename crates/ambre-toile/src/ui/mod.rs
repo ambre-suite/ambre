@@ -77,6 +77,8 @@ pub mod status;
 pub mod style;
 /// The clipboard of a copy inside a text under edit.
 mod text_clip;
+/// What a press on a control of a text writes.
+pub mod text_press;
 /// What the controls of a text show.
 pub mod text_shown;
 /// The tool state machine.
