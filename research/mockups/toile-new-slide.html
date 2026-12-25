@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Ambre frame tool and new slide</title>
+<meta name="claude:search" content="An interactive mockup of a whiteboard application: a frame tool in the creation bar and a New slide command in the slide list. It shows the desktop in a light and a dark theme, a phone, and the list of choices to approve.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* The tokens of shared-chrome.html. A mock takes its own theme from .light or .dark. */
+:root,.light{--bg:#f6f4f0;--surface:#fff;--sunken:#efece6;--line:#e3ddd3;--line-strong:#cfc7ba;--ink:#1f1b16;--muted:#6f675c;--accent:#b4530b;--accent-ink:#fff;--accent-soft:#f6e3d1;--shadow:0 1px 2px #1f1b1614,0 6px 20px #1f1b1617;color-scheme:light}
+.dark,:root[data-theme=dark]{--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;--shadow:0 1px 2px #0006,0 8px 24px #0008;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#13110e;--surface:#1d1a16;--sunken:#171511;--line:#312c25;--line-strong:#453e35;--ink:#eee8df;--muted:#a59a89;--accent:#ec8a3c;--accent-ink:#1d1206;--accent-soft:#3a2614;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 16px 60px}
+main{max-width:1240px;margin:auto;display:grid;gap:22px}
+h1{font-size:30px;line-height:1.1;margin:0}h2{font-size:19px;margin:14px 0 0}p{margin:0;max-width:75ch}.muted{color:var(--muted)}
+button,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,select:focus-visible,.board:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+kbd{font:12px system-ui;color:var(--muted);margin-left:auto;padding-left:18px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.mock{position:relative;width:1100px;height:620px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;font-size:13px;display:grid;grid-template:48px 1fr 30px/1fr 272px}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line)}
+.top b{font-size:14px}.top .cmd{margin:auto;width:300px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--sunken);color:var(--muted)}
+.top .btn{padding:5px 12px;border:1px solid var(--line-strong);border-radius:8px;font-weight:600}.top .share{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.board{position:relative;overflow:hidden;background:var(--sunken) radial-gradient(var(--line-strong) 1px,transparent 1.2px) 0 0/16px 16px;touch-action:none;outline-offset:-3px!important}
+.board.cross{cursor:crosshair}
+.fr{position:absolute;background:#fff;border:1px solid var(--line-strong)}
+.fr>span{position:absolute;bottom:calc(100% + 4px);left:0;display:flex;gap:6px;align-items:center;white-space:nowrap;font-size:11.5px;color:var(--muted)}
+.fr>span i{font:700 11px system-ui;min-width:18px;text-align:center;border-radius:9px;background:var(--accent);color:var(--accent-ink);padding:1px 5px}
+.fr.on{outline:2px solid var(--accent);outline-offset:1px}
+.el{position:absolute;display:grid;place-items:center;border-radius:6px;font:500 11px "Noto Sans",sans-serif;pointer-events:none;color:#4a4020;background:#fff3a8}
+.el.b{background:#fbe7d2;border:1.5px solid #d98a3d;color:#5b3412}
+.draft{position:absolute;border:1.5px solid var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);pointer-events:none}
+.draft em{position:absolute;top:calc(100% + 5px);left:50%;translate:-50%;font:600 11px system-ui;background:var(--accent);color:var(--accent-ink);padding:2px 7px;border-radius:5px;white-space:nowrap}
+.bar{position:absolute;bottom:14px;left:50%;translate:-50%;display:flex;align-items:center;gap:2px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.bar button{height:36px;min-width:36px;display:flex;align-items:center;justify-content:center;border-radius:6px;padding:0 6px}.bar button:hover{background:var(--sunken)}.bar button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.bar hr{width:1px;height:20px;border:0;background:var(--line);margin:0 4px}.sub svg.i:last-child{width:11px;height:11px}
+.pop{position:absolute;z-index:5;min-width:236px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px}
+.pop button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left}.pop button:hover{background:var(--sunken)}.pop button.cur{color:var(--accent);font-weight:600}
+.panel{border-left:1px solid var(--line);padding:12px 14px;overflow:auto;display:grid;align-content:start;gap:10px;position:relative}
+.panel h3{margin:0;font-size:14px}.panel h4{margin:6px 0 0;font-size:12.5px;font-weight:600}
+.row{display:flex;align-items:center;gap:9px;padding:5px 6px;border-radius:8px;width:100%;text-align:left}.row:hover{background:var(--sunken)}.row.on{background:var(--accent-soft)}
+.row i{font:600 12px system-ui;color:var(--muted);width:14px}.th{width:48px;height:27px;border:1px solid var(--line-strong);background:#fff;border-radius:3px;display:grid;place-items:center}
+.split{display:flex;border:1px solid var(--line-strong);border-radius:8px}.split button{padding:7px 10px;display:flex;gap:7px;align-items:center}.split button:first-child{flex:1;font-weight:600}.split button:last-child{border-left:1px solid var(--line)}
+.status{grid-column:1/-1;border-top:1px solid var(--line);display:flex;gap:16px;align-items:center;padding:0 14px;color:var(--muted);font-size:12px}
+.phones{display:flex;gap:28px;flex-wrap:wrap}
+.phone{position:relative;width:360px;max-width:100%;height:680px;border:9px solid #1a1814;border-radius:40px;overflow:hidden;background:var(--surface);color:var(--ink);font-size:14px;display:grid;grid-template-rows:52px 1fr}
+.phone .top{padding:0 16px}.fab{position:absolute;right:16px;bottom:20px;width:52px;height:52px;border-radius:12px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.sheet{position:absolute;inset:auto 0 0;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:0 -6px 24px #0003;padding:10px 14px 22px;border-top:1px solid var(--line)}
+.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:8px;background:var(--line-strong);margin:0 auto 10px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.tiles button{min-height:66px;display:grid;place-items:center;align-content:center;gap:5px;font-size:12px;border-radius:10px;background:var(--sunken)}.tiles .new{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.sheet .row,.sheet .split button{min-height:44px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px 34px;margin:0}dt{font-weight:650}dd{margin:3px 0 0;color:var(--muted)}dd b{color:var(--accent)}
+</style></head><body><main>
+<header><h1>Frame tool and new slide</h1><p class="muted" style="margin-top:8px">Try it: press Frame (or <b>F</b> with the board focused) and drag, or click once. Then press New slide (<b>Ctrl+M</b>), and pick a size from its arrow. The board content is a sample.</p></header>
+<h2>Desktop, light</h2><div class="scroll"><div class="mock light" data-mock></div></div>
+<h2>Desktop, dark</h2><div class="scroll"><div class="mock dark" data-mock></div></div>
+<h2>Phone</h2><p class="muted">The Insert sheet gains Frame and New slide. A pressed Frame closes the sheet, and one finger draws. The board sheet holds the same Slides section as the panel.</p>
+<div class="phones"><div class="phone light" data-phone="insert"></div><div class="phone dark" data-phone="slides"></div></div>
+<h2>To approve</h2><dl id="q"></dl>
+</main>
+<script>{
+const P={cursor:"M4 4l7 17 2.5-7.5L21 11z",hand:"M18 11V6a2 2 0 0 0-4 0v5 M14 10V4a2 2 0 0 0-4 0v6 M10 10.5V6a2 2 0 0 0-4 0v8 M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15",rect:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",ell:"M12 3a9 9 0 1 0 .01 0",frame:"M22 6H2 M22 18H2 M6 2v20 M18 2v20",arrow:"M5 19L19 5 M9 5h10v10",pen:"M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",type:"M4 7V4h16v3 M9 20h6 M12 4v16",sticky:"M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2z M14 21v-5a2 2 0 0 1 2-2h5",plus:"M12 5v14 M5 12h14",comment:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",chev:"M6 9l6 6 6-6",slide:"M3 4h18v12H3z M12 8v4 M10 10h4 M8 20h8",image:"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M21 15l-5-5L5 21",web:"M12 3a9 9 0 1 0 .01 0 M3 12h18 M12 3c3 3.5 3 14.5 0 18 M12 3c-3 3.5-3 14.5 0 18",doc:"M6 3h8l4 4v14H6z M14 3v4h4"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const TOOLS=[["cursor","Select","V"],["hand","Hand","H"],["rect","Rectangle","R"],["ell","Ellipse","O"],["frame","Frame","F"],["arrow","Arrow","A"],["pen","Pencil","P"],["type","Text","T"],["sticky","Note","N"]];
+const SIZES=[["same","As the current slide",0],["wide","Wide, 16:9",9/16],["std","Standard, 4:3",3/4],["a4","A4 page",210/297]];
+const W=192,GAP=12;
+function mount(el){
+  const s={tool:"cursor",sel:0,menu:null,draft:null,frames:[{x:44,y:60,w:W,h:108,n:"Welcome"},{x:44+W+GAP,y:60,w:W,h:108,n:"Discovery"}],els:[[70,96,60,46,"Aim",""],[290,100,100,36,"Interviews","b"],[330,260,70,54,"Idea",""],[430,268,90,40,"Prototype","b"]]};
+  const label=(f,i)=>f.n||`Frame ${i+1}`;
+  const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+  function add(size){
+    const cur=s.frames[s.sel]||s.frames.at(-1)||{x:24-GAP-W,y:60,w:W,h:108};
+    const r=SIZES.find(z=>z[0]===size)[2],f={x:cur.x+cur.w+GAP,y:cur.y,w:cur.w,h:r?Math.round(cur.w*r):cur.h,n:""};
+    const taken=()=>[...s.frames,...s.els.map(([x,y,w,h])=>({x,y,w,h}))].find(o=>hit(f,o));
+    for(let o;(o=taken());)f.x=o.x+o.w+GAP;
+    const at=s.sel<0?s.frames.length:s.sel+1;s.frames.splice(at,0,f);s.sel=at;s.menu=null;s.tool="cursor";draw();
+  }
+  function draw(){
+    const last=s.frames[s.sel],pan=last?Math.min(0,800-(last.x+last.w)):0;s.pan=pan;
+    el.innerHTML=`<div class="top"><b>Ambre</b><span>Product review</span><span class="cmd">Search for a command</span><button class="btn">Present</button><button class="btn share">Share</button></div>
+    <div class="board ${s.tool==="cursor"?"":"cross"}" tabindex="0" aria-label="Board">
+      ${s.frames.map((f,i)=>`<div class="fr${i===s.sel?" on":""}" data-f="${i}" style="left:${f.x+pan}px;top:${f.y}px;width:${f.w}px;height:${f.h}px"><span><i>${i+1}</i>${label(f,i)}</span></div>`).join("")}
+      ${s.els.map(([x,y,w,h,t,c])=>`<div class="el ${c}" style="left:${x+pan}px;top:${y}px;width:${w}px;height:${h}px">${t}</div>`).join("")}
+      <div class="bar" role="toolbar" aria-label="Creation bar">${TOOLS.map(([k,t,key])=>`<button data-tool="${k}" title="${t} (${key})" aria-label="${t}" aria-pressed="${s.tool===k}">${ic(k)}</button>`).join("")}<button class="sub" data-menu="insert" aria-label="Insert" title="Insert">${ic("plus")}${ic("chev")}</button><hr><button class="sub" aria-label="Draw" title="Draw">${ic("pen")}${ic("chev")}</button><button aria-label="Comment" title="Comment (M)">${ic("comment")}</button></div>
+      ${s.menu==="insert"?`<div class="pop" style="bottom:72px;left:calc(50% + 60px)"><button data-new="same">${ic("slide")}New slide<kbd>Ctrl+M</kbd></button><button>${ic("image")}Picture</button><button>${ic("web")}Web page...</button><button>${ic("doc")}Document...</button></div>`:""}
+    </div>
+    <aside class="panel"><h3>Board</h3><h4>Slides</h4><div>${s.frames.map((f,i)=>`<button class="row${i===s.sel?" on":""}" data-go="${i}"><i>${i+1}</i><span class="th"></span>${label(f,i)}</button>`).join("")}</div>
+      <div class="split"><button data-new="same" title="New slide (Ctrl+M)">${ic("plus")}New slide</button><button data-menu="size" aria-label="Size of the new slide">${ic("chev")}</button></div>
+      ${s.menu==="size"?`<div class="pop" style="position:static;min-width:0">${SIZES.map(z=>`<button data-new="${z[0]}">${z[1]}</button>`).join("")}</div>`:""}
+    </aside><div class="status"><span>Toile</span><span>${s.frames.length+s.els.length} items</span></div>`;
+  }
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+    if(d.tool){s.tool=d.tool;s.menu=null;draw();el.querySelector(".board").focus();}
+    else if(d.new)add(d.new);else if(d.go){s.sel=+d.go;draw();}
+    else if(d.menu){s.menu=s.menu===d.menu?null:d.menu;draw();}});
+  el.addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+    if((e.ctrlKey||e.metaKey)&&k==="m"){e.preventDefault();add("same");return;}
+    const t=TOOLS.find(t=>t[2].toLowerCase()===k);if(k==="escape")s.tool="cursor";else if(t&&!e.ctrlKey&&!e.metaKey)s.tool=t[0];else return;
+    s.draft=null;draw();el.querySelector(".board").focus();});
+  const at=e=>{const r=el.querySelector(".board").getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  const box=()=>{const[a,b,c,d]=s.draft;return{x:Math.min(a,c),y:Math.min(b,d),w:Math.abs(c-a),h:Math.abs(d-b)}};
+  el.addEventListener("pointerdown",e=>{if(!e.target.closest(".board")||e.target.closest("button"))return;
+    if(s.tool!=="frame"){const f=e.target.closest("[data-f]");s.sel=f?+f.dataset.f:-1;s.menu=null;draw();return;}
+    const[x,y]=at(e);s.draft=[x,y,x,y];el.setPointerCapture(e.pointerId);});
+  el.addEventListener("pointermove",e=>{if(!s.draft)return;[s.draft[2],s.draft[3]]=at(e);const b=box(),B=el.querySelector(".board");
+    B.querySelector(".draft")?.remove();B.insertAdjacentHTML("beforeend",`<div class="draft" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><em>${Math.round(b.w*20/3)} x ${Math.round(b.h*20/3)}</em></div>`);});
+  el.addEventListener("pointerup",()=>{if(!s.draft)return;let b=box();const[x,y]=s.draft;s.draft=null;if(b.w<4&&b.h<4)b={x:x-W/2,y:y-54,w:W,h:108};
+    s.frames.push({...b,x:b.x-s.pan,n:""});s.sel=s.frames.length-1;s.tool="cursor";draw();});
+  draw();
+}
+document.querySelectorAll("[data-mock]").forEach(mount);
+document.querySelectorAll("[data-phone]").forEach(el=>{
+  const insert=el.dataset.phone==="insert";
+  el.innerHTML=`<div class="top"><b>Ambre</b><span>Product review</span></div><div class="board"><div class="fr on" style="left:24px;top:60px;width:${W}px;height:108px"><span><i>1</i>Welcome</span></div><div class="fr" style="left:${24+W+GAP}px;top:60px;width:${W}px;height:108px"><span><i>2</i>Discovery</span></div><div class="el" style="left:60px;top:92px;width:60px;height:46px">Aim</div></div>
+  <div class="sheet">${insert?`<div class="tiles">${[...TOOLS.slice(2),["image","Picture"],["slide","New slide"],["web","Web page"],["doc","Document"],["comment","Comment"]].map(([k,t])=>`<button class="${k==="frame"||k==="slide"?"new":""}">${ic(k)}${t}</button>`).join("")}</div>`
+  :`<b>Slides</b><div style="margin:8px 0">${["Welcome","Discovery"].map((n,i)=>`<button class="row${i?"":" on"}"><i>${i+1}</i><span class="th"></span>${n}</button>`).join("")}</div><div class="split"><button>${ic("plus")}New slide</button><button aria-label="Size of the new slide">${ic("chev")}</button></div>`}</div>`;});
+const Q=[
+["Place and key of the tool","In the creation bar, after Ellipse, on the key F, with the crosshair. It is the habit of Miro and Figma, and F is free."],
+["A plain click","A frame of the size of the last slide, 16:9 on a board with none, centred on the click. The tool goes back to Select."],
+["A frame drawn over elements","It takes the ones wholly inside that no frame holds yet. Taking none would leave them behind when the slide moves."],
+["Where New slide lives","Home in the Insert menu, reached from the Slides section, the palette and Ctrl+M."],
+["The size of a deck","No setting is stored. A new slide copies the current one, and the arrow picks 16:9, 4:3 or A4. When slides differ, the current one decides. The next slides then follow the choice."],
+["The current slide","The selected frame, or the frame that holds the selection. With neither, the last slide of the show."],
+["The place on the board","To the right of the current slide, 80 units apart, its top aligned. If something stands there, further right, past it. Nothing else moves."],
+["The order of the show","With a written order, right after the current slide. With none, nothing is written while the reading order already puts it there; otherwise the order is written once."],
+["The name","None: the list shows its rank, as today. A stored name would go stale after a move."],
+["Two people at once","Both slides stay, both after the current one. They land on the same place, so one covers the other until someone moves it."]];
+document.getElementById("q").innerHTML=Q.map(([t,d])=>`<div><dt>${t}</dt><dd>${d}</dd></div>`).join("");
+}</script></body></html>
