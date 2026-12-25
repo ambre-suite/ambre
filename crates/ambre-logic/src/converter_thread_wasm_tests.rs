@@ -51,10 +51,10 @@ fn csv_job(ticket: u64) -> Job {
     Job {
         ticket: Seq::new(ticket),
         owner: JobOwner::Prose(Id::from_bytes([1; 16])),
-        conversion: Conversion::WriteCsv {
+        work: Work::Convert(Conversion::WriteCsv {
             records: Vec::new(),
             delimiter: ambre_convert::CsvDelimiter::COMMA,
-        },
+        }),
     }
 }
 
@@ -113,10 +113,10 @@ fn a_module_grown_past_the_bound_is_loaded_again() {
     let job = Job {
         ticket: Seq::new(1),
         owner: JobOwner::Prose(Id::from_bytes([1; 16])),
-        conversion: Conversion::WriteCsv {
+        work: Work::Convert(Conversion::WriteCsv {
             records: Vec::new(),
             delimiter: ambre_convert::CsvDelimiter::COMMA,
-        },
+        }),
     };
     assert!(offload.send(job).is_ok());
     thread.serve();

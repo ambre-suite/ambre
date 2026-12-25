@@ -55,7 +55,7 @@ fn job(ticket: u64, conversion: Conversion) -> Job {
     Job {
         ticket: Seq::new(ticket),
         owner: JobOwner::Prose(Id::from_bytes([1; 16])),
-        conversion,
+        work: crate::converter_thread::Work::Convert(conversion),
     }
 }
 

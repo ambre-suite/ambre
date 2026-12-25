@@ -2,7 +2,7 @@ use super::*;
 use crate::logic::outcome::tree_id;
 use crate::message::{BlockInit, CrossRefKind, DocChar, EditMode, ProseCommand};
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Authored, DisplayName, Instant, PeerId, Px, Size};
+use ambre_core::{Authored, DisplayName, FixedBytes, Instant, PeerId, Px, Size};
 
 const ALICE: Id<User> = Id::from_bytes([1; 16]);
 const CAROL: Id<User> = Id::from_bytes([3; 16]);
@@ -24,16 +24,21 @@ fn type_at(state: &mut ProseState, block: usize, text: &str) {
 }
 
 /// The copy Carol makes of `source`, which she reads.
-fn copy_of(
-    source: &ProseState,
-    pictures: &HashMap<Validated<ContentHash>, Validated<ContentHash>>,
-) -> ProseState {
-    let mut copy = signed_in(3, CAROL, "Carol");
-    source
-        .for_copy()
-        .expect("this build reads it")
-        .write_copy(&mut copy, CAROL, pictures)
+fn copy_of(source: &ProseState, pictures: &Pictures) -> ProseState {
+    let copy = signed_in(3, CAROL, "Carol");
+    let mut read = ProseState::new().expect("a document");
+    read.import_snapshot(&source.export_snapshot())
+        .expect("this build reads it");
+    let mut signers = source.signers.clone();
+    signers.admit(
+        source.peer,
+        source.my_user_id,
+        FixedBytes::from_array([0; 16]),
+    );
+    read.clean_for_copy(signers);
+    read.write_copy(&copy.doc, CAROL, pictures)
         .expect("the copy is written");
+    copy.doc.commit();
     copy
 }
 
@@ -64,7 +69,7 @@ fn reviewed_by_alice() -> ProseState {
 #[test]
 fn the_review_keeps_its_names_and_binds_to_the_copier() {
     let alice = reviewed_by_alice();
-    let copy = copy_of(&alice, &HashMap::default());
+    let copy = copy_of(&alice, &Pictures::default());
 
     let (threads, suggestions) = (copy.comments(), copy.suggestions());
     assert_eq!((threads.len(), suggestions.len()), (1, 1));
@@ -88,7 +93,7 @@ fn an_unbound_review_stays_out_of_the_copy() {
     carol
         .import_snapshot(&alice.export_snapshot())
         .expect("the document imports");
-    let copy = copy_of(&carol, &HashMap::default());
+    let copy = copy_of(&carol, &Pictures::default());
     assert!(
         copy.comments()
             .iter()
@@ -116,7 +121,7 @@ fn what_was_hidden_is_not_copied() {
     alice.handle_command(ProseCommand::DeleteBlock { block_id: hidden });
     let before = alice.doc.oplog_vv();
 
-    let copy = copy_of(&alice, &HashMap::default());
+    let copy = copy_of(&alice, &Pictures::default());
     let bytes = copy
         .doc
         .export(loro::ExportMode::all_updates())
@@ -163,7 +168,7 @@ fn a_reference_follows_its_target() {
             .0
     };
     assert_eq!(named(&alice), tree_id(target));
-    let copy = copy_of(&alice, &HashMap::default());
+    let copy = copy_of(&alice, &Pictures::default());
     assert_eq!(named(&copy), tree_id(copy.root_blocks()[1]));
     assert_ne!(named(&copy), named(&alice));
 }
@@ -183,6 +188,8 @@ fn a_picture_takes_its_new_address() {
         size: Size::new(Px::new(20.0), Px::new(10.0)),
     });
     assert_eq!(alice.picture_addresses(), std::slice::from_ref(&old));
-    let copy = copy_of(&alice, &[(old, new.clone())].into_iter().collect());
+    let mut pictures = Pictures::default();
+    pictures.moved(old, new.clone());
+    let copy = copy_of(&alice, &pictures);
     assert_eq!(copy.picture_addresses(), [new]);
 }

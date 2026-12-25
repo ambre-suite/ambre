@@ -1,4 +1,5 @@
 use super::*;
+use loro::LoroList;
 use loro::{ExpandType, ExportMode, StyleConfig, StyleConfigMap};
 
 /// Every value and every container travels.

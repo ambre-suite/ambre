@@ -342,6 +342,10 @@ Residency has no control of its own.
   store keeps one row per document, so no delta row stands in for a snapshot. A rollback opens
   a stale copy, which the replay of the relay then brings forward. The answer is written here
   and not built: the horizon of the row in its additional data.
+* **A removed user is not told what was left unsent.** The text typed just before the removal stays on
+  the page and on the device (`RESID-050`), and the notice does not name it. Logic knows its own send
+  window alone, and Sync holds the rest. So an exact notice needs a new field in each message
+  between Sync, Logic and the page.
 * **The three budgets are not measured.** The figures in `ambre-spec-budgets.md section 6` are
   estimates, marked as such.
 

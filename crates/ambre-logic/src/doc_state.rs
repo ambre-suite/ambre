@@ -310,15 +310,15 @@ impl DocState {
         }
     }
 
-    /// The state a copy of this document reads: what a reader sees now, with
-    /// nothing hidden in it (`DUP-002`). `None` when this build cannot read
-    /// the document back.
-    pub fn for_copy(&self) -> Option<Self> {
-        Some(match self {
-            DocState::Trame(state) => DocState::Trame(Box::new(state.for_copy()?)),
-            DocState::Toile(state) => DocState::Toile(Box::new(state.for_copy()?)),
-            DocState::Prose(state) => DocState::Prose(Box::new(state.for_copy()?)),
-        })
+    /// Take out of this state what no reader shows, before a copy reads it
+    /// (`DUP-002`). `signers` binds its review. A board hides nothing, and its
+    /// comments stay behind.
+    pub fn clean_for_copy(&mut self, signers: ambre_crdt::authored::Signers) {
+        match self {
+            DocState::Trame(state) => state.clean_for_copy(signers),
+            DocState::Toile(_) => {}
+            DocState::Prose(state) => state.clean_for_copy(signers),
+        }
     }
 
     /// The address of each picture the document shows, in one order. A
@@ -333,24 +333,21 @@ impl DocState {
 
     /// Write this document into the new one `copy`, under the session of
     /// `copy`, for `reader` (`DUP-002`). `pictures` names the address each
-    /// picture took there. `false` when the CRDT engine refused a write or
-    /// the two kinds differ: the caller then drops `copy`.
-    #[must_use]
-    pub fn write_copy(
+    /// picture took there. The caller commits.
+    ///
+    /// # Errors
+    /// Loro's refusal of a write. The caller drops `copy`.
+    pub(crate) fn write_copy(
         &self,
-        copy: &mut Self,
+        copy: &loro::LoroDoc,
         reader: Id<User>,
-        pictures: &ambre_core::hash::HashMap<Validated<ContentHash>, Validated<ContentHash>>,
-    ) -> bool {
-        let written = match (self, copy) {
-            (DocState::Trame(from), DocState::Trame(to)) => from.write_copy(to, reader),
-            (DocState::Toile(from), DocState::Toile(to)) => from.write_copy(to, pictures),
-            (DocState::Prose(from), DocState::Prose(to)) => from.write_copy(to, reader, pictures),
-            _ => return false,
-        };
-        written
-            .inspect_err(|e| tracing::error!("Logic: a copy was refused by the engine: {e}"))
-            .is_ok()
+        pictures: &ambre_crdt::replant::Pictures,
+    ) -> loro::LoroResult<()> {
+        match self {
+            DocState::Trame(state) => state.write_copy(copy, reader),
+            DocState::Toile(state) => state.write_copy(copy, pictures),
+            DocState::Prose(state) => state.write_copy(copy, reader, pictures),
+        }
     }
 
     /// The CRDT document, read-only, whichever application owns it. The
@@ -364,7 +361,8 @@ impl DocState {
     }
 
     /// The signers of the deltas the document accepted (`AUTHOR-040`).
-    pub(super) fn signers(&self) -> &ambre_crdt::authored::Signers {
+    #[must_use]
+    pub fn signers(&self) -> &ambre_crdt::authored::Signers {
         match self {
             DocState::Trame(state) => state.signers(),
             DocState::Toile(state) => state.signers(),

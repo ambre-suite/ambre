@@ -31,7 +31,7 @@ impl LogicState {
             Some(conversion) => self.offload(crate::converter_thread::Job {
                 ticket: ambre_bus::next_request(),
                 owner: crate::converter_thread::JobOwner::Face { user_id, avatar },
-                conversion,
+                work: crate::converter_thread::Work::Convert(conversion),
             }),
             None => self.send_face(user_id, None),
         }

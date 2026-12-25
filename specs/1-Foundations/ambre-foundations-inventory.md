@@ -23,7 +23,7 @@
 | `delta-order` | A change made on one screen appears on another with the changes it was built on, or it waits. | implemented | 24 |  |
 | `design-tokens` | The interface is drawn twice, once by the browser and once by the graphics card. | implemented | 13 |  |
 | `docfile` | The file a user saves a document into, and opens back. | implemented | 24 |  |
-| `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 11 |  |
+| `duplicate` | A member who starts from an existing document asks for a copy of it. | implemented | 12 |  |
 | `fixtures` | Ambre documents in known states, built from a seed instead of by hand. | implemented | 37 |  |
 | `high-density` | A screen with two or more physical pixels per CSS pixel. | implemented | 12 |  |
 | `key-rotation` | Taking someone off a document means they cannot read what is written after it. | implemented | 41 |  |
@@ -69,4 +69,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**53 features: 30 implemented, 21 partial, 2 design-only. 2729 contract rows, 18 loose.**
+**53 features: 30 implemented, 21 partial, 2 design-only. 2730 contract rows, 18 loose.**
