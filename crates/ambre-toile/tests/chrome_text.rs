@@ -5,7 +5,7 @@
 #![cfg(target_arch = "wasm32")]
 #![expect(
     clippy::unwrap_used,
-    clippy::expect_used,
+    clippy::panic,
     reason = "a test asserts by panicking (ARCH-028 holds outside the tests)"
 )]
 
