@@ -54,7 +54,7 @@ impl PictureCopy {
 
     /// Take the file [`Self::next_file`] names, `None` when it did not come.
     /// The first picture that shows it carries it for the others. A file that
-    /// passes [`COPIED_FILES_MAX`] stays out, and so does each one after it
+    /// passes `COPIED_FILES_MAX` stays out, and so does each one after it
     /// (`PROSE-UI-526`).
     pub fn take_file(&mut self, file: Option<Payload<MediaBytes>>) {
         let (Some(address), Some(file)) = (self.owed.pop(), file) else {
