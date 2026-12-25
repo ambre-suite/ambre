@@ -2349,6 +2349,34 @@ fn a_long_note_body_shrinks_to_fit_its_card_down_to_the_floor() {
     );
 }
 
+/// `TOILE-UI-448`: the size a run states counts in the fit, so one large
+/// letter shrinks the letters that follow the card.
+#[test]
+fn a_large_run_shrinks_the_rest_of_its_note() {
+    use ambre_core::index::{Pos, Span};
+    let card = Rect::new(0.0, 0.0, 120.0, 120.0);
+    let style = ElementStyle::for_kind(ElementKind::Sticky);
+    let (mut font_cx, mut tc) = (FontContext::new(), TextCache::new());
+    let mut fit = |body: &crate::message::Body| {
+        crate::ui::walk::fitted_body_size(
+            BoardWalk {
+                font_cx: &mut font_cx,
+                text_cache: &mut tc,
+            },
+            body,
+            crate::ui::walk::TextHost::Sticky,
+            &style,
+            card,
+        )
+    };
+    let mut body = crate::message::Body::from("hi\none\ntwo");
+    let plain = fit(&body);
+    body.restyle(Span::new(Pos::new(0), Pos::new(2)), |look| {
+        look.size = ambre_core::FontSize::new(45.0);
+    });
+    assert!(fit(&body) < plain, "{:?} against {plain:?}", fit(&body));
+}
+
 /// The rectangle body painted for a lone rectangle with `corner`: the first
 /// filled outline of the walk.
 fn painted_rect_body(corner: Px<ambre_core::StoredBoard>) -> BezPath {

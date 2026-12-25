@@ -155,6 +155,136 @@ fn two_peers_who_format_align_list_and_type_at_once_read_one_body() {
     );
 }
 
+/// The body both peers read once each changed `start` before it saw the
+/// other's change.
+fn at_once(
+    start: impl Into<Body>,
+    on_a: impl FnOnce(&mut ToileState, &Id<Element>) -> ToileOutcome,
+    on_b: impl FnOnce(&mut ToileState, &Id<Element>) -> ToileOutcome,
+) -> DisplayElement {
+    let mut a = ToileState::new();
+    let id = create(&mut a, ElementKind::Sticky, start);
+    let mut b = peer_of(&a);
+    let from_a = on_a(&mut a, &id);
+    let from_b = on_b(&mut b, &id);
+    a.apply_remote(from_b.update.as_ref().expect("a delta of b"));
+    b.apply_remote(from_a.update.as_ref().expect("a delta of a"));
+    let held = shown(&a, &id);
+    let other = shown(&b, &id);
+    assert_eq!(held.geom.body(), other.geom.body(), "one text on both");
+    assert_eq!(held.style, other.style, "one style on both");
+    held
+}
+
+/// The change of the paragraph at `at`.
+fn paragraph(at: u32, change: TextEdit) -> impl FnOnce(&mut Body) {
+    move |body| body.realign(span(at, at), |look| change.on_paragraph(look))
+}
+
+fn letters(at: (u32, u32), put: &'static str) -> impl FnOnce(&mut Body) {
+    move |body| body.splice(span(at.0, at.1), put, crate::message::RunLook::default())
+}
+
+fn looks(element: &DisplayElement) -> Vec<(Option<TextAlign>, Option<ListKind>)> {
+    let body = element.geom.body().expect("a body");
+    body.paragraphs()
+        .map(|(_, _, look)| (look.align, look.list.map(|item| item.kind)))
+        .collect()
+}
+
+/// `TOILE-327`: two peers set two alignments, or two lists, on one paragraph.
+/// One of the two holds over the whole paragraph, the same on both.
+#[test]
+fn two_looks_of_one_paragraph_set_at_once_leave_one_of_them() {
+    let (left, right) = (TextAlign::Center, TextAlign::Right);
+    let held = at_once(
+        "one two",
+        |a, id| edit(a, id, paragraph(0, TextEdit::Align(left))),
+        |b, id| edit(b, id, paragraph(0, TextEdit::Align(right))),
+    );
+    let [(Some(align), None)] = looks(&held)[..] else {
+        panic!("one alignment: {:?}", looks(&held));
+    };
+    assert!([left, right].contains(&align));
+
+    let kinds = [ListKind::Bullet, ListKind::Ordered(OrderedStyle::Decimal)];
+    let held = at_once(
+        "one two",
+        |a, id| edit(a, id, paragraph(0, TextEdit::List(Some(kinds[0])))),
+        |b, id| edit(b, id, paragraph(0, TextEdit::List(Some(kinds[1])))),
+    );
+    let [(None, Some(kind))] = looks(&held)[..] else {
+        panic!("one list: {:?}", looks(&held));
+    };
+    assert!(kinds.contains(&kind));
+}
+
+/// `TOILE-327`: one peer centres a paragraph. The other splits it, joins it
+/// to the one before, or deletes its first letter. Every letter stays, and so
+/// does the centre where that paragraph still opens.
+#[test]
+fn a_paragraph_cut_or_joined_while_a_peer_formats_it_reads_the_same_on_both() {
+    let centre = |at| paragraph(at, TextEdit::Align(TextAlign::Center));
+    type Case = (
+        u32,
+        (u32, u32),
+        &'static str,
+        &'static str,
+        &'static [Option<TextAlign>],
+    );
+    let cases: [Case; 4] = [
+        // The text is "one\ntwo six".
+        (
+            4,
+            (7, 8),
+            "\n",
+            "one\ntwo\nsix",
+            &[None, Some(TextAlign::Center), Some(TextAlign::Center)],
+        ),
+        (4, (3, 4), " ", "one two six", &[None]),
+        (0, (3, 4), " ", "one two six", &[Some(TextAlign::Center)]),
+        (
+            4,
+            (4, 5),
+            "",
+            "one\nwo six",
+            &[None, Some(TextAlign::Center)],
+        ),
+    ];
+    for (at, cut, put, text, aligns) in cases {
+        let held = at_once(
+            "one\ntwo six",
+            |a, id| edit(a, id, centre(at)),
+            |b, id| edit(b, id, letters(cut, put)),
+        );
+        assert_eq!(held.geom.body().expect("a body").text(), text);
+        let read: Vec<_> = looks(&held).into_iter().map(|(align, _)| align).collect();
+        assert_eq!(read, aligns, "{text:?}");
+    }
+}
+
+/// `TOILE-UI-502`: a peer types and formats a run while the whole text is
+/// made bold. The whole takes the style of the element, the letters typed
+/// take it too, and the run keeps the look the peer gave it.
+#[test]
+fn a_run_formatted_while_the_whole_text_is_keeps_its_own_look() {
+    let held = at_once(
+        "one two",
+        |a, id| format(a, id, TextEdit::Weight(Weight::Bold)),
+        |b, id| {
+            edit(b, id, |body| {
+                body.restyle(span(4, 7), |look| look.weight = Some(Weight::Regular));
+                letters((7, 7), " six")(body);
+            })
+        },
+    );
+    assert!(held.style.font.weight.is_bold());
+    let body = held.geom.body().expect("a body");
+    assert_eq!(body.text(), "one two six");
+    let weights = [0, 4, 8].map(|at| body.run_at(Pos::new(at)).0.weight);
+    assert_eq!(weights, [None, Some(Weight::Regular), None]);
+}
+
 /// `TOILE-UI-502`: a change of a whole text takes the field off its runs, in
 /// one undo, and leaves the other fields of the runs.
 #[test]
