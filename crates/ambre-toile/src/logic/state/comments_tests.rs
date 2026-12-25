@@ -146,7 +146,7 @@ fn a_reaction_under_the_key_of_another_member_counts_for_no_one() {
         kind: crate::logic::document::values::ElementKind::Sticky,
         at: kurbo::Point::ZERO,
         size: kurbo::Size::new(80.0, 80.0),
-        content: crate::logic::command::InitContent::Text("target".to_owned()),
+        content: crate::logic::command::InitContent::Text("target".into()),
         fill: None,
         correlate: None,
     });

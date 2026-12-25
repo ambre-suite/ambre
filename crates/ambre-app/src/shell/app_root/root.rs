@@ -658,6 +658,9 @@ pub(crate) fn AppRoot() -> impl IntoView {
             scope: toile_ctx_scope,
             on_command,
             restyle: toile_restyle,
+            on_text: Callback::new(move |edit| {
+                toile_quick_style.set(Some(toile_chrome::StyleEdit::Text(edit)));
+            }),
             place: toile_place,
             board: toile_board,
             deck: toile_deck,
@@ -712,6 +715,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
         content: panel_content,
         on_command,
         tool: toile_active_tool,
+        board: toile_style_model,
         prose: prose_signals,
         prose_zoom,
         board_zoom,
@@ -838,6 +842,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
             <MurmureShell
                 relay=murmure_relay
                 send=send
+                on_command=on_command
                 invite_link=invite_link
                 cover=shell_cover
                 sidebar_open=sidebar_open
@@ -1248,6 +1253,7 @@ pub(crate) fn AppRoot() -> impl IntoView {
                 <toile_chrome::SelectionToolbar
                     bar=toile_float_bar
                     cover=shell_cover
+                    sheet=phone_sheet
                     model=toile_style_model
                     on_command=on_command
                     on_style=Callback::new(move |s: toile_chrome::StyleEdit| {

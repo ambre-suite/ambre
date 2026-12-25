@@ -17,6 +17,8 @@ mod accessors;
 mod autolayout;
 /// The settings of a board: locale, grid snap and ground.
 mod board_settings;
+/// The writes on a body and on its look.
+mod bodies;
 /// The vector boolean operations on the board.
 mod boolean;
 /// The maintenance of the derived caches: bounds, spatial index and layers.

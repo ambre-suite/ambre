@@ -45,6 +45,11 @@ const LOGIC_RUNTIME: &str = "crates/ambre-logic/src/";
 /// the reached item. Its third field says why the Logic thread reaches it.
 pub const LOGIC_VIEW_REACH: &[(&str, &str, &str)] = &[
     (
+        "crates/ambre-toile/src/logic/interop/deck_import.rs",
+        "ambre_toile::ui::walk::board",
+        "the place and the alignment a kind of element gives its text, so an imported text keeps its own only where they differ",
+    ),
+    (
         "crates/ambre-toile/src/logic/interop/pdf_export.rs",
         "ambre_canvas::text_cache",
         "the PDF export shapes text through the text cache the screen walk takes, so a page prints the glyphs the board shows (CANVAS-074)",

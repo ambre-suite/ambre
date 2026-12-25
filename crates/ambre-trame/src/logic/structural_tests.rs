@@ -11,20 +11,19 @@
 // before the narrowed path existed.
 //
 // After every step the two must agree on what the document stores. Their
-// engines must agree too: each value, each edge, each range a formula reads,
-// and each formula a cycle refused.
+// engines must agree too: each value, each edge and each range a formula reads.
 //
-// A loop closed through a range shows `#CIRCULAR!` on each of its cells and
-// downstream of it, whatever order a pass takes (`TRAME-281`). The two paths
-// evaluate in different orders, so the generator writes such loops on purpose,
-// and every value must still match.
+// Each cell on a loop shows `#CIRCULAR!`, whatever order a pass takes
+// (`TRAME-281`). The two paths evaluate in different orders, and the tab in
+// view moves the feed order. So the generator writes loops on purpose, some
+// through `IFERROR`, and changes tab. Every value must still match.
 //
-// The generator writes no clock
-// function, and no function that hides an error, such as `COUNT` or `IFERROR`.
+// The generator writes no clock function.
 // ============================================================================
 
 use crate::logic::hash::{HashMap, HashSet};
 
+use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Len, Pos};
 use loro::LoroValue;
 use proptest::prelude::*;
@@ -94,6 +93,11 @@ pub(super) enum Step {
     },
     Undo,
     Redo,
+    /// Show the first sheet or the second one. The steps after it edit the
+    /// sheet shown.
+    Tab {
+        second: bool,
+    },
     /// A peer writes a cell, and the delta merges into both states. Both
     /// carry it, as both carry a local write: the remote path has its own
     /// reference model (`TRAME-282`).
@@ -106,7 +110,8 @@ pub(super) enum Step {
 
 /// What a cell holds: numbers and formulas. The formulas read cells, ranges,
 /// whole lines, positions past the used range, their own position, a name and
-/// the other sheet. Cycles, static or through a range, come out of the mix.
+/// the other sheet. Some turn an error into a value. Loops, through cells
+/// or through a range, come out of the mix.
 pub(super) fn text() -> impl Strategy<Value = String> {
     prop_oneof![
         (0i64..9).prop_map(|n| n.to_string()),
@@ -123,6 +128,9 @@ pub(super) fn text() -> impl Strategy<Value = String> {
         Just("=ROW()*10+COLUMN()".to_owned()),
         Just("=SUM(TOTAL)".to_owned()),
         Just("=Sheet2!A1+1".to_owned()),
+        Just("=IFERROR(B2,7)".to_owned()),
+        Just("=IFERROR(Sheet2!A1,7)".to_owned()),
+        Just("=IFERROR(SUM(A1:A3),7)".to_owned()),
         Just(String::new()),
     ]
 }
@@ -156,8 +164,21 @@ pub(super) fn step() -> impl Strategy<Value = Step> {
         2 => block_move().prop_map(|(from, to)| Step::Cut { from, to }),
         1 => Just(Step::Undo),
         1 => Just(Step::Redo),
+        1 => any::<bool>().prop_map(|second| Step::Tab { second }),
         1 => (0..ROWS, 0..COLS, text()).prop_map(|(row, col, text)| Step::Remote { row, col, text }),
     ]
+}
+
+/// The id of the second sheet of [`seeded`], which each call mints alike.
+fn second_sheet() -> Id<Sheet> {
+    static SECOND: std::sync::OnceLock<Id<Sheet>> = std::sync::OnceLock::new();
+    SECOND
+        .get_or_init(|| {
+            seeded(StructuralPath::Carry)
+                .sheet_name_to_id(&crate::logic::test_support::sheet("Sheet2"))
+                .expect("the seed holds the sheet")
+        })
+        .clone()
 }
 
 pub(super) fn at(row: u32, col: u32) -> CellPos {
@@ -175,6 +196,13 @@ pub(super) fn write(row: u32, col: u32, text: &str) -> TrameCommand {
 /// The commands of one local step. A remote step has none.
 pub(super) fn commands(step: &Step) -> Vec<TrameCommand> {
     match step.clone() {
+        Step::Tab { second } => vec![TrameCommand::ActivateSheet {
+            sheet_id: if second {
+                second_sheet()
+            } else {
+                super::default_sheet()
+            },
+        }],
         Step::Write { row, col, text } => vec![write(row, col, &text)],
         Step::InsertRow { at } => vec![TrameCommand::InsertRow {
             at: Pos::<Row>::new(at),
@@ -277,9 +305,12 @@ pub(super) fn seeded(path: StructuralPath) -> TrameState {
     st
 }
 
-/// The stored text of every cell of every sheet.
+/// The stored text of every cell of every sheet, in the order of the ids.
+/// The engine's own order starts from the sheet in view, and moves with the tab.
 pub(super) fn stored(st: &TrameState) -> Vec<LoroValue> {
-    st.sheets_by_idx
+    let mut sheets = st.sheets_by_idx.clone();
+    sheets.sort();
+    sheets
         .iter()
         .map(|sheet| {
             st.doc
@@ -295,7 +326,6 @@ pub(super) struct Engine {
     pub(super) edges: HashMap<(CellId, CellId), usize>,
     pub(super) ranges: HashMap<CellId, Vec<String>>,
     pub(super) formulas: Vec<String>,
-    pub(super) cyclic: bool,
 }
 
 pub(super) fn engine(st: &TrameState) -> Engine {
@@ -326,26 +356,33 @@ pub(super) fn engine(st: &TrameState) -> Engine {
         edges,
         ranges,
         formulas,
-        cyclic: e.has_cyclic(),
     }
 }
 
+/// A cell by the id of its sheet. The engine numbers the sheets from the one
+/// in view, so its own ids differ from tab to tab.
+type Place = (Id<Sheet>, String);
+
 /// The value of each cell the engine holds, as its kind and its display.
-fn values(st: &TrameState) -> HashMap<CellId, (String, String)> {
+fn values(st: &TrameState) -> HashMap<Place, (String, String)> {
     st.engine
         .formula_cache
         .borrow()
         .iter()
-        .map(|(cell, v)| (*cell, (format!("{v:?}"), v.to_display())))
+        .map(|(cell, v)| {
+            let sheet = st.sheets_by_idx[cell.sheet.to_usize()].clone();
+            let place = (sheet, format!("{:?} {:?}", cell.row, cell.col));
+            (place, (format!("{v:?}"), v.to_display()))
+        })
         .collect()
 }
 
 /// The two engines hold the same value for each cell, errors included. A
-/// cell on a loop closed through a range shows `#CIRCULAR!` on both, whatever
-/// order each pass took (`TRAME-281`).
+/// cell on a loop shows `#CIRCULAR!` on both, whatever order each pass took
+/// and whatever tab each one shows (`TRAME-281`).
 pub(super) fn same_values(carried: &TrameState, rebuilt: &TrameState) -> Result<(), String> {
     let (a, b) = (values(carried), values(rebuilt));
-    let keys: HashSet<&CellId> = a.keys().chain(b.keys()).collect();
+    let keys: HashSet<&Place> = a.keys().chain(b.keys()).collect();
     for cell in keys {
         let (va, vb) = (a.get(cell), b.get(cell));
         if va != vb {

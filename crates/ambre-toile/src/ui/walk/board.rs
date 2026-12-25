@@ -1,6 +1,7 @@
 //! The board walk, its pictures and its ink.
 
 use super::super::label::{LABEL_FONT_SIZE, label_rect};
+use super::body::paint_text;
 use super::ink::{SHAPE_LABEL_SIZE, shape_ink, sticky_ink};
 use super::paths::{
     arrow_head, ellipse_path, polyline_path, rect_path, roundrect_into, roundrect_path,
@@ -93,6 +94,13 @@ impl DocumentWalk for BoardWalk<'_> {
     /// frame, so neighbouring content never bleeds onto a slide; the screen
     /// passes what it shows.
     fn walk<S: DrawSurface>(&mut self, view: &BoardView<'_>, region: Rect, surface: &mut S) {
+        self.draw(view, region, surface);
+    }
+}
+
+impl BoardWalk<'_> {
+    /// The walk itself, compiled once for the screen and the PDF.
+    fn draw(&mut self, view: &BoardView<'_>, region: Rect, surface: &mut dyn DrawSurface) {
         surface.push_clip(region);
         let nodes = &view.viewport.nodes;
         let ink = super::ground::ground_ink(view.palette, view.viewport.ground);
@@ -249,20 +257,17 @@ impl TextHost {
             Self::Text | Self::Sticky => Alignment::Start,
         }
     }
-}
 
-/// How far a body of `laid` height drops below the top of the inner box of
-/// height `inner`, both in one unit. A label is centred down its box
-/// (`TOILE-309`), and a body that overflows starts at the top, as a note's
-/// does. A note and a text start at the top.
-pub(crate) fn body_drop<S: ambre_core::Space<Repr = f64>>(
-    host: TextHost,
-    inner: Px<S>,
-    laid: Px<S>,
-) -> Px<S> {
-    match host {
-        TextHost::Shape => ((inner - laid) / 2.0).max(Px::ZERO),
-        TextHost::Text | TextHost::Sticky => Px::ZERO,
+    /// The side and the place in height a body takes when its style names
+    /// neither (`TOILE-UI-503`, `TOILE-UI-504`), as a file format spells them.
+    #[must_use]
+    pub fn seat(self) -> (ambre_core::TextAlign, ambre_core::cell::CellVAlign) {
+        use ambre_core::TextAlign;
+        use ambre_core::cell::CellVAlign;
+        match self {
+            Self::Shape => (TextAlign::Center, CellVAlign::Middle),
+            Self::Text | Self::Sticky => (TextAlign::Left, CellVAlign::Top),
+        }
     }
 }
 
@@ -283,25 +288,6 @@ pub(crate) fn sticky_or_style_font_size(
         (TextHost::Text, _) | (TextHost::Sticky | TextHost::Shape, Some(_)) => {
             style.font.size.or_default().to_px()
         }
-    }
-}
-
-/// The look a body of `host` is laid out in, at `font_size` and wrapped at
-/// `wrap_w`. The walk and the fit of a note body share it, so the size a fit
-/// picks is the size the walk draws.
-pub(crate) fn body_look(
-    host: TextHost,
-    style: &ElementStyle,
-    font_size: Px<Doc>,
-    wrap_w: Px<Doc>,
-) -> ambre_canvas::Look<'_, Px<Doc>> {
-    ambre_canvas::Look {
-        weight: host.face_weight(style.font.weight),
-        slant: style.font.italic,
-        family: Some(style.font.face()),
-        align: host.alignment(),
-        line_height: host.line_height(),
-        ..ambre_canvas::Look::body(font_size, wrap_w)
     }
 }
 
@@ -345,7 +331,7 @@ pub fn triangle_path(bounds: Rect) -> BezPath {
 }
 
 /// Fill then stroke a path from an element's style.
-fn fill_and_stroke<S: DrawSurface>(surface: &mut S, path: &BezPath, style: &ElementStyle) {
+fn fill_and_stroke(surface: &mut dyn DrawSurface, path: &BezPath, style: &ElementStyle) {
     if let Some(fill) = style.fill {
         surface.fill_path(path, &Brush::Solid(style_color(fill, style.opacity)));
     }
@@ -363,7 +349,7 @@ fn fill_and_stroke<S: DrawSurface>(surface: &mut S, path: &BezPath, style: &Elem
 /// The board-coloured plate a caption sits on, so the words are readable where
 /// they cross the arrow. Shared by the walk and the inline editor, which is why
 /// it is not inlined into either.
-pub(crate) fn paint_label_plate<S: DrawSurface>(surface: &mut S, plate: Rect, palette: &Palette) {
+pub(crate) fn paint_label_plate(surface: &mut dyn DrawSurface, plate: Rect, palette: &Palette) {
     surface.fill_path(
         &roundrect_path(plate, 3.0),
         &Brush::Solid(palette.content_bg),
@@ -373,8 +359,8 @@ pub(crate) fn paint_label_plate<S: DrawSurface>(surface: &mut S, plate: Rect, pa
 /// Draw a connector's caption, centred on the arrow's mid-arc point, in board
 /// units. A plate in the board colour keeps the words readable where they
 /// cross the line they belong to (`toile-connectors`).
-fn paint_label<S: DrawSurface>(
-    surface: &mut S,
+fn paint_label(
+    surface: &mut dyn DrawSurface,
     c: &DisplayConnector,
     palette: &Palette,
     walk: &mut BoardWalk<'_>,
@@ -445,7 +431,10 @@ pub(crate) fn rotate_about(center: Point, theta: ambre_core::Radians) -> Affine 
 /// angle when overridden, else the angle baked into its display transform.
 /// That transform is a pure rotation about the AABB center, so `atan2(b, a)`
 /// recovers it.
-fn text_rotation(e: &DisplayElement, anim: Option<&AnimatedElement>) -> ambre_core::Radians {
+pub(super) fn text_rotation(
+    e: &DisplayElement,
+    anim: Option<&AnimatedElement>,
+) -> ambre_core::Radians {
     match anim {
         Some(a) => a.rotation,
         None => {
@@ -474,8 +463,8 @@ fn anim_style(base: &ElementStyle, a: Option<&AnimatedElement>) -> ElementStyle 
 /// frame (matching hit-testing, `hit.rs`). When `anim` is `Some`, the element
 /// is mid-transition. Its transform, bounds and opacity / fill come from the
 /// Smart Animate override instead of the static display.
-fn paint_element<S: DrawSurface>(
-    surface: &mut S,
+fn paint_element(
+    surface: &mut dyn DrawSurface,
     e: &DisplayElement,
     (images, files): (
         &HashMap<ambre_core::Validated<ambre_core::ContentHash>, DecodedImage>,
@@ -578,7 +567,7 @@ fn paint_element<S: DrawSurface>(
 /// Stroke an arrow's routed path, then fill a head at each end its caps mark
 /// (`TOILE-UI-455`). An arrow with no colour of its own takes `ink`, the ink
 /// of the ground (`TOILE-UI-452`).
-fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector, ink: Rgba) {
+fn paint_connector(surface: &mut dyn DrawSurface, c: &DisplayConnector, ink: Rgba) {
     let brush = Brush::Solid(style_color(c.style.stroke.unwrap_or(ink), c.style.opacity));
     let width = f64::from(c.style.stroke_w.get().max(1.0));
     surface.stroke_path(&c.path, &brush, &Stroke::new(width));
@@ -592,111 +581,6 @@ fn paint_connector<S: DrawSurface>(surface: &mut S, c: &DisplayConnector, ink: R
             && let Some(head) = arrow_head(seg, Px::<Board>::new(width))
         {
             surface.fill_path(&head, &brush);
-        }
-    }
-}
-
-/// Draw a sticky / text body or a shape's label in board units, laid out
-/// within the element's bounds at its own font size. A label is centred
-/// across and down its box (`TOILE-310`). The transform pushed before the walk scales
-/// the glyphs, so a body reads at the same size relative to its card at every
-/// zoom.
-fn paint_text<S: DrawSurface>(
-    surface: &mut S,
-    e: &DisplayElement,
-    text: &str,
-    host: TextHost,
-    palette: &Palette,
-    walk: &mut BoardWalk<'_>,
-    anim: Option<&AnimatedElement>,
-) {
-    if text.is_empty() {
-        return;
-    }
-    // Mid-transition, the body follows the tweened bounds and opacity; the
-    // font attributes and (when unset) color are held from the static style.
-    let bounds = anim.map(|a| a.bounds).unwrap_or(e.bounds);
-    let opacity = anim.map(|a| a.opacity).unwrap_or(e.style.opacity);
-    let fill = anim.map(|a| a.fill).unwrap_or(e.style.fill);
-    // A sticky's font tracks the note size unless the style carries an explicit
-    // override (size > 0); a text element uses its own style size.
-    let font_size = super::note::fitted_body_size(
-        BoardWalk {
-            font_cx: walk.font_cx,
-            text_cache: walk.text_cache,
-        },
-        text,
-        host,
-        &e.style,
-        bounds,
-    );
-    // Body inset: the same padding the inline editor applies, so the static text
-    // and the in-edit text share one origin + wrap width. The body does not jump
-    // / re-wrap when entering or leaving edit.
-    let pad = host.inset().get();
-    let wrap_w = Px::<Doc>::new((bounds.width() - 2.0 * pad).max(1.0) as f32);
-    // Text (foreground) colour, (see `resolved_text_ink`): `None` means "use
-    // the theme text colour" (only a text element with neither text_color nor fill).
-    let color = resolved_text_ink(host, e.style.text_color, fill)
-        .map(|c| style_color(c, opacity))
-        .unwrap_or(palette.cell_text);
-    let layout = walk.text_cache.get_or_build(
-        walk.font_cx,
-        text,
-        body_look(host, &e.style, font_size, wrap_w),
-    );
-    let drop = body_drop(
-        host,
-        Px::<Board>::new(bounds.height() - 2.0 * pad),
-        Px::<Board>::new(f64::from(layout.height())),
-    )
-    .get();
-    let brush = Brush::Solid(color);
-    let underline = e.style.font.underline == ambre_core::Underline::Underlined;
-    let strikethrough = e.style.font.strikethrough == ambre_core::Strikethrough::Struck;
-    // A rotated element rotates its body too: the glyph run origins and the
-    // decoration endpoints are mapped through a rotation about the note's
-    // center. The text follows the card instead of staying axis-aligned
-    // (toile-board-rendering). `None` (no rotation) keeps the fast
-    // pure-translation path.
-    let rot = text_rotation(e, anim);
-    let rot_tf = (rot != ambre_core::Radians::ZERO).then(|| rotate_about(bounds.center(), rot));
-    for line in layout.lines() {
-        for item in line.items() {
-            let PositionedLayoutItem::GlyphRun(run) = item else {
-                continue;
-            };
-            let tx = bounds.x0 + pad + run.offset() as f64;
-            let ty = bounds.y0 + pad + drop + run.baseline() as f64;
-            let base = Affine::translate((tx, ty));
-            let glyph_tf = rot_tf.map_or(base, |r| r * base);
-            surface.draw_glyphs(&run, ambre_draw::LayoutText::whole(text), &brush, glyph_tf);
-            // Per-run text decorations, drawn in the glyph ink (matches Trame's
-            // cell decorations). An underline sits just below the baseline and
-            // a strikethrough through the x-height (~0.3em above the baseline).
-            // The endpoints ride the same rotation so the rules stay glued to the
-            // text.
-            if underline || strikethrough {
-                let adv = run.advance() as f64;
-                let mut line = |ay: f64| {
-                    let (mut a, mut b) = (Point::new(tx, ay), Point::new(tx + adv, ay));
-                    if let Some(r) = rot_tf {
-                        a = r * a;
-                        b = r * b;
-                    }
-                    surface.stroke_line(
-                        ambre_draw::Line::new((a.x, a.y), (b.x, b.y)),
-                        color,
-                        ambre_core::Px::<ambre_core::Surface>::new(1.0),
-                    );
-                };
-                if underline {
-                    line(ty + 2.0);
-                }
-                if strikethrough {
-                    line(ty - f64::from(font_size.get()) * 0.3);
-                }
-            }
         }
     }
 }

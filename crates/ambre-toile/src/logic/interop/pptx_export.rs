@@ -10,7 +10,8 @@
 //! | On the board | In the file | Outcome |
 //! | :--- | :--- | :--- |
 //! | a shape, a vector path, a text | the same shape, text left editable | carried |
-//! | the label of a shape | the text of the shape, centred and wrapped | carried |
+//! | the label of a shape | the text of the shape, wrapped | carried |
+//! | the runs of a text, its alignment, its place in height, its lists | the same | carried |
 //! | a picture with its pixels | an embedded PNG | carried |
 //! | a straight connector | a connection shape bound to its two shapes | carried |
 //! | a speaker note | the notes page of its slide | carried |
@@ -25,11 +26,10 @@
 use ambre_bus::interop::{Direction, FileFormat, Outcome};
 use ambre_core::id::{Element, Id};
 use ambre_core::index::Pos;
-use ambre_core::{Board, FontFamily, PrintLength, Pt, Px, Rgba, Weight};
+use ambre_core::{Board, Body, FontFamily, PrintLength, Pt, Px, Rgba};
 use ambre_pptx::model::{
     Attachment, Cap as PptxCap, Connector, ConnectorEnd, Deck, Geometry, Item, Line, PathSegment,
-    Picture, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize, TextAlign,
-    TextAnchor, TextBody,
+    Picture, Placement, Route, Shape, Site, Slide, SlideItems, SlidePoint, SlideSize, TextBody,
 };
 use kurbo::{BezPath, PathEl, Point, Rect, Shape as _};
 
@@ -308,14 +308,11 @@ fn caption_box(connector: &PptxConnector, fit: &Fit) -> Item {
         fill: None,
         line: None,
         text: Some(text_body(
-            connector.caption.clone(),
+            connector.caption.clone().into(),
             &connector.style,
             fit,
-            TextLayout {
-                anchor: TextAnchor::Middle,
-                align: TextAlign::Centre,
-                inset: PrintLength::<Pt>::ZERO,
-            },
+            TextHost::Shape,
+            PrintLength::<Pt>::ZERO,
         )),
     })
 }
@@ -386,11 +383,8 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
                 e.text.clone().unwrap_or_default(),
                 style,
                 fit,
-                TextLayout {
-                    anchor: TextAnchor::Top,
-                    align: TextAlign::Left,
-                    inset: PrintLength::<Pt>::ZERO,
-                },
+                TextHost::Text,
+                PrintLength::<Pt>::ZERO,
             )),
         }),
         ElementKind::Sticky => {
@@ -407,11 +401,8 @@ fn map_element(el: &PptxElement, fit: &Fit, report: &mut ToileReport) -> Option<
                     e.text.clone().unwrap_or_default(),
                     style,
                     fit,
-                    TextLayout {
-                        anchor: TextAnchor::Middle,
-                        align: TextAlign::Centre,
-                        inset: fit.length(TextHost::Sticky.inset()),
-                    },
+                    TextHost::Sticky,
+                    fit.length(TextHost::Sticky.inset()),
                 )),
             })
         }
@@ -486,45 +477,50 @@ fn segments(path: &BezPath, fit: &Fit) -> Vec<PathSegment> {
         .collect()
 }
 
-/// Where a text sits in its box.
-#[derive(Clone, Copy)]
-struct TextLayout {
-    anchor: TextAnchor,
-    align: TextAlign,
+/// The body `body` in the face, the size, the ink and the emphasis of
+/// `style`, set and placed as an element of `host` draws it. Each run and
+/// each paragraph keeps its look.
+fn text_body(
+    mut body: Body,
+    style: &ElementStyle,
+    fit: &Fit,
+    host: TextHost,
     inset: PrintLength<Pt>,
-}
-
-/// The text `text` in the face, the size, the ink and the emphasis of
-/// `style`.
-fn text_body(text: String, style: &ElementStyle, fit: &Fit, layout: TextLayout) -> TextBody {
+) -> TextBody {
     let font = &style.font;
+    let (align, place) = host.seat();
+    body.map_runs(|look| {
+        look.size = look.size.and_then(|size| {
+            let size = fit.length(Px::<Board>::new(f64::from(size.to_px().get())));
+            ambre_core::FontSize::new(size.get())
+        });
+        look.family = look
+            .family
+            .take()
+            .map(|family| FontFamily::Other(typeface(Some(&family))));
+    });
     TextBody {
-        text,
+        text: body,
         typeface: typeface(font.family.as_ref()),
         size: text_size(style, fit),
         colour: style.text_color.unwrap_or(DEFAULT_INK),
-        weight: if font.weight.is_bold() {
-            Weight::Bold
-        } else {
-            Weight::Regular
-        },
+        weight: ambre_core::Flag::from_bool(font.weight.is_bold()),
         slant: font.italic,
         underline: font.underline,
         strikethrough: font.strikethrough,
-        anchor: layout.anchor,
-        align: layout.align,
-        inset: layout.inset,
+        anchor: style.place.unwrap_or(place),
+        align: style.align.unwrap_or(align),
+        inset,
     }
 }
 
-/// The label of a shape as the board draws it (`TOILE-310`). It sits
-/// centred across and down its box, wrapped at its width, inside the
-/// padding of the board. Its size and its ink are the ones the board
-/// resolves (`TOILE-311`, `TOILE-312`). So a label of automatic size and
-/// ink leaves at 14 points, in the ink of its fill. An empty label leaves
-/// no text.
+/// The label of a shape as the board draws it (`TOILE-310`), wrapped at the
+/// width of its box, inside the padding of the board. Its size and its ink
+/// are the ones the board resolves (`TOILE-311`, `TOILE-312`). So a label of
+/// automatic size and ink leaves at 14 points, in the ink of its fill. An
+/// empty label leaves no text.
 fn label_body(e: &ExportElement, fit: &Fit) -> Option<TextBody> {
-    let text = e.text.as_deref().filter(|t| !t.is_empty())?;
+    let body = e.text.as_ref().filter(|body| !body.text().is_empty())?;
     let style = &e.style;
     let size = sticky_or_style_font_size(TextHost::Shape, style, e.rect);
     let ink = resolved_text_ink(TextHost::Shape, style.text_color, style.fill);
@@ -532,14 +528,11 @@ fn label_body(e: &ExportElement, fit: &Fit) -> Option<TextBody> {
         size: fit.length(Px::<Board>::new(f64::from(size.get()))),
         colour: ink.unwrap_or(DEFAULT_INK),
         ..text_body(
-            text.to_owned(),
+            body.clone(),
             style,
             fit,
-            TextLayout {
-                anchor: TextAnchor::Middle,
-                align: TextAlign::Centre,
-                inset: fit.length(TEXT_PAD),
-            },
+            TextHost::Shape,
+            fit.length(TEXT_PAD),
         )
     })
 }

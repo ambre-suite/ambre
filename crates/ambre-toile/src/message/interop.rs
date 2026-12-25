@@ -135,9 +135,6 @@ pub enum ToileConstruct {
     ForeignShape,
     /// A Figma page, laid beside the page before it.
     Page,
-    /// The alignment of a text in its box, which a board text lacks: it
-    /// sits at the top left.
-    TextAlignment,
     /// A construct of a presentation file the deck could not hold whole,
     /// as the reader of the file names it.
     Deck(ambre_pptx::report::DeckConstruct),
@@ -188,7 +185,6 @@ impl ambre_commands::interop::ConstructWords for ToileConstruct {
             }
             Self::ForeignShape => ambre_commands::words!("shape with no board counterpart"),
             Self::Page => ambre_commands::words!("page"),
-            Self::TextAlignment => ambre_commands::words!("text alignment"),
             Self::Deck(construct) => deck_words(construct),
         }
     }
@@ -234,7 +230,7 @@ const fn deck_words(c: ambre_pptx::report::DeckConstruct) -> ambre_commands::Tit
         }
         ambre_pptx::report::DeckConstruct::Group => ambre_commands::words!("group"),
         ambre_pptx::report::DeckConstruct::RichText => {
-            ambre_commands::words!("text of several styles")
+            ambre_commands::words!("text formatting")
         }
         ambre_pptx::report::DeckConstruct::NonSolidFill => {
             ambre_commands::words!("gradient, pattern or picture fill")

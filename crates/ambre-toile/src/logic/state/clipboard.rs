@@ -12,7 +12,7 @@ use loro::{LoroMap, LoroMovableList, LoroText, LoroValue};
 
 use crate::ToileError;
 use crate::logic::command::{
-    ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipboardPayload, ToileEvent,
+    ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload, ToileEvent,
     ToileOutcome,
 };
 use crate::logic::interop::Limits;
@@ -21,7 +21,7 @@ use ambre_core::id::{Connector, Element, Id};
 use crate::logic::document::values::NodeId;
 
 use super::ToileState;
-use super::codec::{capture_scalars, kind_of, map_str, write_clip_fields};
+use super::codec::{body_of, capture_scalars, kind_of, map_str, write_clip_fields};
 use super::names::{ConnectorKey, ElementKey, FieldValues, Fields, Root};
 
 impl ToileState {
@@ -91,16 +91,21 @@ impl ToileState {
             // it back as one makes a frame whose notes are a scalar register,
             // so it is skipped here and carried beside the fields
             // (`TOILE-137`).
-            let fields = match self.element_map(id) {
-                Some(em) => match em.map().get_deep_value() {
-                    LoroValue::Map(f) => {
-                        let f = FieldValues::<ElementKey>::new(&f);
-                        capture_scalars(f, ElementKey::ALL, &[ElementKey::Notes])
-                    }
-                    _ => Vec::new(),
-                },
-                None => Vec::new(),
+            let em = self.element_map(id);
+            let mut fields = match em.as_ref().map(|em| em.map().get_deep_value()) {
+                Some(LoroValue::Map(f)) => {
+                    let f = FieldValues::<ElementKey>::new(&f);
+                    capture_scalars(f, ElementKey::ALL, &[ElementKey::Notes])
+                }
+                _ => Vec::new(),
             };
+            // The deep value of a body is its letters alone. One that sets
+            // looks travels whole (`TOILE-UI-505`).
+            if let Some(body) = em.as_ref().and_then(body_of).filter(|b| !b.is_plain())
+                && let Some((_, value)) = fields.iter_mut().find(|(k, _)| *k == ElementKey::Body)
+            {
+                *value = ClipValue::Body(body);
+            }
             // A copied frame carries its notes, empty when it holds none.
             let notes = self
                 .frame(id)

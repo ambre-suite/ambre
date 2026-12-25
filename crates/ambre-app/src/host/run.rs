@@ -422,8 +422,16 @@ where
     // (kept alive by the rAF closure regardless), so swapping the active
     // document never touches the GPU surface.
     let opened = Rc::clone(&host);
+    let bar = Rc::clone(&host);
     DocSwitcher {
         set: Rc::new(move |id| host.borrow_mut().set_document(id)),
         opened: Rc::new(move || opened.borrow_mut().document_opened()),
+        // A command that leaves inside a frame finds the host taken. That
+        // frame reads the bar itself.
+        serve_bar: Rc::new(move || {
+            if let Ok(mut host) = bar.try_borrow_mut() {
+                host.serve_formula_bar();
+            }
+        }),
     }
 }

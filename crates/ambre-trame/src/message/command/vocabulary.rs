@@ -104,19 +104,24 @@ pub enum TrameCommand {
         text: String,
     },
 
-    /// Close session `session` with no write: an Escape, or a fill that writes
-    /// the selection instead. A no-op for a session the Logic thread no longer
+    /// Commit session `session` into every cell of `cells`, each with `text` as
+    /// typed (Ctrl+Enter), on the sheet the session opened on. One undo item.
+    /// A session the Logic thread no longer holds writes nothing.
+    FillCellEdit {
+        session: ambre_bus::token::Token<EditSession>,
+        cells: Vec<CellPos>,
+        text: String,
+    },
+
+    /// Close session `session` with no write: an Escape. A no-op for a session the Logic thread no longer
     /// holds.
     EndCellEdit {
         session: ambre_bus::token::Token<EditSession>,
     },
 
-    /// Set the plaintext content of many cells in one shot, as `(row, col, text)`
-    /// triples. Emitted for a multi-cell fill (Ctrl+Enter) or a clear over a
-    /// range (Delete on a selection). The Logic thread applies every write inside
-    /// a single `UndoManager` group, so the whole batch is one undo item. A
-    /// stream of `SetCellText` differs: each write is its own item. An empty
-    /// `text` clears that cell.
+    /// Set the text of many cells of the active sheet in one shot, for a clear
+    /// over a range (Delete on a selection). The whole batch is one undo item,
+    /// where each `SetCellText` is its own. An empty `text` clears that cell.
     SetCellsBatch { cells: Vec<(CellPos, String)> },
 
     /// Close the undo group opened by the cell edit, on cell exit (`trame-cell-editing`,

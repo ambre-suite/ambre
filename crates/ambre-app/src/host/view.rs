@@ -190,7 +190,8 @@ impl AppView {
             AppView::Trame(v) => v.paste_clipboard(blob, source),
             AppView::Toile(v) => v.paste_clipboard(blob, source),
             AppView::Prose(v) => v.paste_clipboard(blob, source),
-            // The composer takes the text mirror alone (the Murmure composer spec).
+            // The composer takes the text mirror. The host hands it the files
+            // of a paste apart (`UI-THREAD-092`).
             AppView::Murmure(v) => v.paste(&blob.text),
         }
     }
@@ -201,7 +202,7 @@ impl AppView {
             AppView::Trame(v) => v.paste_intake(),
             AppView::Toile(v) => v.paste_intake(),
             AppView::Prose(_) => ambre_bus::PasteIntake::Richest,
-            AppView::Murmure(_) => ambre_bus::PasteIntake::TextAlone,
+            AppView::Murmure(_) => ambre_bus::PasteIntake::TextOrFiles,
         }
     }
 
@@ -297,6 +298,15 @@ impl AppView {
         }
     }
 
+    /// Serve what the formula bar holds, before a command of the chrome
+    /// (`trame-cell-editing`). Only Trame has a formula bar.
+    pub(super) fn serve_formula_bar(&mut self) {
+        match self {
+            AppView::Trame(v) => v.serve_formula_bar(),
+            AppView::Toile(_) | AppView::Prose(_) | AppView::Murmure(_) => {}
+        }
+    }
+
     /// Swap the active document in place, keeping the GPU surface.
     pub(super) fn set_document(&mut self, document_id: Id<Document>) {
         match self {
@@ -383,6 +393,7 @@ impl AppView {
 pub struct DocSwitcher {
     pub(super) set: Rc<dyn Fn(Id<Document>)>,
     pub(super) opened: Rc<dyn Fn()>,
+    pub(super) serve_bar: Rc<dyn Fn()>,
 }
 
 impl DocSwitcher {
@@ -396,6 +407,12 @@ impl DocSwitcher {
     /// first requests.
     pub fn document_opened(&self) {
         (self.opened)();
+    }
+
+    /// Serve what the formula bar holds, before a command of the chrome
+    /// leaves (`trame-cell-editing`).
+    pub fn serve_formula_bar(&self) {
+        (self.serve_bar)();
     }
 }
 

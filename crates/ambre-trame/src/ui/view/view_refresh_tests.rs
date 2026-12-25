@@ -596,6 +596,11 @@ impl Member {
                 assert!(self.rig.key(Key::Enter), "Enter commits it");
                 Vec::new()
             }
+            Act::Fill(text) => {
+                assert!(self.rig.type_text(text), "the cell takes the text");
+                self.rig.chord(Key::Enter, ModifierKeys::PRIMARY);
+                Vec::new()
+            }
         };
         deltas.extend(self.settle());
         deltas
@@ -637,6 +642,8 @@ fn parted(was: &str, now: &str) -> String {
 enum Act {
     Send(TrameCommand),
     Type(&'static str),
+    /// Types into the cell, and fills the selection with it.
+    Fill(&'static str),
 }
 
 /// Whether a command writes the workbook, and which case covers it.
@@ -729,6 +736,7 @@ fn excel_file() -> Payload<ambre_client_core::FileBytes> {
 writes! { ids;
     SetCellText => TrameCommand::SetCellText { row: ROW_1, col: COL_1, text: "seven".to_owned() },
     CommitCellEdit => Act::Type("72"),
+    FillCellEdit => Act::Fill("74"),
     SetCellsBatch => TrameCommand::SetCellsBatch {
         cells: vec![put(0, 0, "73"), put(1, 1, "=A1*2")],
     },
@@ -978,6 +986,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
     Kind::Writes(match cmd {
         C::SetCellText { .. } => Case::SetCellText,
         C::CommitCellEdit { .. } => Case::CommitCellEdit,
+        C::FillCellEdit { .. } => Case::FillCellEdit,
         C::SetCellsBatch { .. } => Case::SetCellsBatch,
         C::SetCellStyle { .. } => Case::SetCellStyle,
         C::SetCellLink { .. } => Case::SetCellLink,

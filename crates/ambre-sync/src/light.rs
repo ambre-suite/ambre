@@ -240,6 +240,12 @@ impl SyncState {
         document_id: Id<Document>,
         applied: Seq<Relay>,
     ) {
+        // The open is in flight: the release waits for its answer, as the
+        // edits of the document do (`SYNC-379`).
+        if let Some(release) = self.opening.get_mut(&document_id) {
+            *release = Some(applied);
+            return;
+        }
         let Some(doc) = self.documents.get_mut(&document_id) else {
             return;
         };

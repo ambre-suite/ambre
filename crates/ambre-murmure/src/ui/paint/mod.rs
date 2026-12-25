@@ -48,7 +48,7 @@ use painter::CARD_MAX;
 use painter::CARD_PAD_X;
 use painter::CARD_PAD_Y;
 use painter::DAY_MARGIN;
-use painter::EDGE;
+pub(crate) use painter::EDGE;
 use painter::FACE_FONT;
 use painter::JOIN_TALL;
 use painter::JOINED_PAD;

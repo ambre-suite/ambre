@@ -1,0 +1,196 @@
+//! The controls of a text: its switches, its lists, its alignment and its
+//! place in height. The panel and the bar over a text under edit share them
+//! (`TOILE-UI-514`, `TOILE-UI-516`). What each one reads and writes is
+//! `ui::text_press`; this module only draws.
+
+use ambre_chrome::commands::Reach;
+use ambre_chrome::{
+    Availability, ChoiceRow, ChoiceView, Field, IconButton, JoinedGroup, Pressed, SegmentedRow,
+    mixed_word,
+};
+use ambre_core::index::Pos;
+use ambre_core::{Properties, StaticKey};
+use leptos::prelude::*;
+
+use crate::message::TextEdit;
+use crate::ui::panel;
+use crate::ui::style::StyleModel;
+use crate::ui::text_press::{Held, availability, changes, held, press};
+
+/// The switches of the letters, in the order of the panel.
+pub(super) const MARKS: [StaticKey<Properties>; 4] = [
+    panel::BOLD,
+    panel::ITALIC,
+    panel::UNDERLINE,
+    panel::STRIKETHROUGH,
+];
+
+/// What the controls of a text read, and where each one writes.
+#[derive(Clone, Copy)]
+pub(super) struct TextControls {
+    pub(super) model: RwSignal<Option<StyleModel>>,
+    pub(super) write: Callback<TextEdit>,
+}
+
+/// The glyph of the button of `id`.
+fn glyph(id: StaticKey<Properties>) -> icondata::Icon {
+    let glyphs = [
+        (panel::BOLD, icondata::LuBold),
+        (panel::ITALIC, icondata::LuItalic),
+        (panel::UNDERLINE, icondata::LuUnderline),
+        (panel::STRIKETHROUGH, icondata::LuStrikethrough),
+        (panel::BULLETS, icondata::LuList),
+        (panel::NUMBERS, icondata::LuListOrdered),
+        (panel::LEVEL_OUT, icondata::LuIndentDecrease),
+    ];
+    glyphs
+        .into_iter()
+        .find(|(of, _)| *of == id)
+        .map_or(icondata::LuIndentIncrease, |(_, icon)| icon)
+}
+
+impl TextControls {
+    /// The button of `id`: a switch, or a step of the level, which holds no
+    /// state to show.
+    pub(super) fn button(self, id: StaticKey<Properties>) -> AnyView {
+        let Self { model, write } = self;
+        let Some(change) = changes(id).first() else {
+            return ().into_any();
+        };
+        let pressed = (!matches!(change, TextEdit::Level(_))).then(|| {
+            Signal::derive(move || {
+                model.with(|m| match m.as_ref().map(|m| held(m, change)) {
+                    Some(Held::All) => Pressed::On,
+                    Some(Held::Part) => Pressed::Mixed,
+                    Some(Held::Nowhere) | None => Pressed::Off,
+                })
+            })
+        });
+        let reachable = Signal::derive(move || {
+            model.with(|m| {
+                m.as_ref()
+                    .map_or(Availability::Disabled, |m| availability(m, change))
+            })
+        });
+        view! {
+            <IconButton
+                icon=glyph(id)
+                label=ambre_commands::shown(&panel::property(id).title)
+                reach=Some(Reach::Property(id))
+                pressed=pressed
+                availability=reachable
+                on_press=Callback::new(move |()| {
+                    if let Some(edit) = model.with_untracked(|m| m.as_ref().map(|m| press(m, change))) {
+                        write.run(edit);
+                    }
+                })
+            />
+        }
+        .into_any()
+    }
+
+    /// The buttons of `ids`, in order.
+    pub(super) fn buttons(self, ids: &[StaticKey<Properties>]) -> Vec<AnyView> {
+        ids.iter().map(|&id| self.button(id)).collect()
+    }
+
+    /// A row of one seat per change of `id`, under `faces`.
+    fn seats(self, id: StaticKey<Properties>, faces: Vec<ChoiceView>) -> AnyView {
+        let Self { model, write } = self;
+        let seats = changes(id);
+        // The first seat the text holds at least in part tells which.
+        let shown = move || {
+            model.with(|m| {
+                let m = m.as_ref()?;
+                seats
+                    .iter()
+                    .enumerate()
+                    .find_map(|(at, seat)| match held(m, seat) {
+                        Held::Nowhere => None,
+                        held => Some((Pos::<ChoiceRow>::from_usize(at), held)),
+                    })
+            })
+        };
+        let selected = Signal::derive(move || {
+            shown()
+                .filter(|(_, held)| *held == Held::All)
+                .map(|(at, _)| at)
+        });
+        let hint = Signal::derive(move || {
+            shown()
+                .filter(|(_, held)| *held == Held::Part)
+                .map(|_| mixed_word())
+        });
+        let pick = Callback::new(move |at: Pos<ChoiceRow>| {
+            if let Some(seat) = at.to_index().and_then(|at| seats.get(at)) {
+                write.run(seat.clone());
+            }
+        });
+        view! { <SegmentedRow property=panel::property(id) choices=faces selected=selected hint=hint on_pick=pick /> }
+            .into_any()
+    }
+
+    /// The rows of the panel for the paragraphs and the place of the text
+    /// (`TOILE-UI-515`). An element that holds no text shows none.
+    pub(super) fn paragraph_rows(self) -> AnyView {
+        let holds = Memo::new(move |_| {
+            self.model
+                .with(|m| m.as_ref().is_some_and(|m| m.text.is_some()))
+        });
+        (move || holds.get().then(|| self.rows().into_any())).into_any()
+    }
+
+    fn rows(self) -> Vec<AnyView> {
+        let face = |label: &'static str, icon| ChoiceView::icon(label.to_owned(), icon);
+        let sides = vec![
+            face(ambre_commands::tr!("Align left"), icondata::LuAlignLeft),
+            face(ambre_commands::tr!("Centre"), icondata::LuAlignCenter),
+            face(ambre_commands::tr!("Align right"), icondata::LuAlignRight),
+            face(ambre_commands::tr!("Justify"), icondata::LuAlignJustify),
+        ];
+        let heights = vec![
+            face(
+                ambre_commands::tr!("Align top"),
+                icondata::LuAlignVerticalJustifyStart,
+            ),
+            face(
+                ambre_commands::tr!("Align middle"),
+                icondata::LuAlignVerticalJustifyCenter,
+            ),
+            face(
+                ambre_commands::tr!("Align bottom"),
+                icondata::LuAlignVerticalJustifyEnd,
+            ),
+        ];
+        let group = |label: &'static str, ids| {
+            let buttons = self.buttons(ids);
+            view! { <JoinedGroup label=label>{buttons}</JoinedGroup> }.into_any()
+        };
+        let row = |label: &'static str, controls: Vec<AnyView>| {
+            view! { <Field label=label>{controls}</Field> }.into_any()
+        };
+        vec![
+            row(
+                ambre_commands::tr!("Alignment"),
+                vec![self.seats(panel::ALIGN_TEXT, sides)],
+            ),
+            row(
+                ambre_commands::tr!("Vertical"),
+                vec![self.seats(panel::PLACE_TEXT, heights)],
+            ),
+            row(
+                ambre_commands::tr!("Lists"),
+                vec![
+                    group(
+                        ambre_commands::tr!("Lists"),
+                        &[panel::BULLETS, panel::NUMBERS],
+                    ),
+                    group(
+                        ambre_commands::tr!("Indents"),
+                        &[panel::LEVEL_OUT, panel::LEVEL_IN],
+                    ),
+                ],
+            ),
+        ]
+    }
+}

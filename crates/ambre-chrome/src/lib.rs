@@ -118,7 +118,7 @@ pub use context_panel::{
 };
 pub use controls::{
     ChoiceLook, ChoiceRow, ChoiceView, ColorSwatch, ControlSize, IconButton, IconLook, Readout,
-    SegmentBar, Select, Slider, Stepper,
+    SegmentBar, Select, Slider, Stepper, TabStop,
 };
 pub use creation::{CreationBar, CreationSlot, creation_entries};
 pub use debounce::{DRAG_DEBOUNCE, Debouncer};
@@ -138,8 +138,8 @@ pub use header::{
 };
 pub use kit::{
     Choice, ColourField, ColourLayout, CommandButton, Field, FieldLength, FontField, Labelled,
-    LengthField, LengthUnit, PropertyToggle, Row, Segmented, SelectField, Step, native_controls,
-    reach_markers, repeated_title, unreached_controls,
+    LengthField, LengthUnit, Row, Segmented, SegmentedRow, SelectField, Step, mixed_word,
+    native_controls, reach_markers, repeated_title, unreached_controls,
 };
 pub use language::{
     LanguageChoice, LanguageName, endonym, interface_locale, language, set_language, stored_tag,

@@ -4,8 +4,9 @@ use ambre_canvas::FitRange;
 use ambre_core::{Board, Doc, Px, Rgba};
 use ambre_draw::Rect;
 
-use super::board::{BoardWalk, STICKY_FONT_FLOOR, TextHost, body_look, sticky_or_style_font_size};
-use crate::message::ElementStyle;
+use super::board::{BoardWalk, STICKY_FONT_FLOOR, TextHost, sticky_or_style_font_size};
+use super::body::{body_look, body_spans, spanned_look};
+use crate::message::{Body, ElementStyle};
 
 /// How far the shadow of a note falls right of and below the card, in world
 /// units: the `5px 5px` of the mockup's `5px 5px 10px -1px #0002`.
@@ -43,7 +44,7 @@ pub(crate) fn sticky_shadow_layers(card: Rect) -> impl Iterator<Item = Rect> {
 /// quarter of a unit, finer than a reader sees.
 const FIT_PRECISION: Px<Doc> = Px::<Doc>::new(0.25);
 
-/// The size the body `text` of `host` is drawn at in a box of `bounds`
+/// The size the body `body` of `host` is drawn at in a box of `bounds`
 /// (`TOILE-UI-448`). A size the style names, a text element and a shape label
 /// keep [`sticky_or_style_font_size`]. A note with an automatic size starts
 /// from the size that tracks its card. A body laid out at that size can be
@@ -57,13 +58,13 @@ const FIT_PRECISION: Px<Doc> = Px::<Doc>::new(0.25);
 /// the size found, so a later frame searches nothing.
 pub(crate) fn fitted_body_size(
     walk: BoardWalk<'_>,
-    text: &str,
+    body: &Body,
     host: TextHost,
     style: &ElementStyle,
     bounds: Rect,
 ) -> Px<Doc> {
     let tracked = sticky_or_style_font_size(host, style, bounds);
-    if host != TextHost::Sticky || style.font.size.as_fixed().is_some() || text.is_empty() {
+    if host != TextHost::Sticky || style.font.size.as_fixed().is_some() || body.text().is_empty() {
         return tracked;
     }
     let pad = host.inset().get();
@@ -79,8 +80,12 @@ pub(crate) fn fitted_body_size(
     } = walk;
     text_cache.fit_font_size(
         font_cx,
-        text,
-        body_look(host, style, tracked, wrap_w),
+        body.text(),
+        spanned_look(
+            body_look(host, style, tracked, wrap_w),
+            &body_spans(host, body, style, tracked),
+        ),
+        &|size| body_spans(host, body, style, size),
         room,
         FitRange {
             floor: STICKY_FONT_FLOOR,

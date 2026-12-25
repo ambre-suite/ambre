@@ -1164,6 +1164,9 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A board's ground and grid take effect at once | MVP | a write of the board register answered no frame, so the panel read Off again, the Snap toggle of the status bar stayed off, and each gesture landed free until a pan or a zoom. Found by the owner on 2026-12-22. Done when `TOILE-UI-463` reads `verified` |
 | `[x]` The snap is the user's, and a drawn shape snaps | MVP | the owner ruled on 2026-12-22 that the snap is a setting of each user, as in Figma and Miro: the toggle of the status bar turns it on and off, the account keeps it, and the board holds none. A drawn shape, a sticky and a text box land on the grid too. Done when `TOILE-UI-434`, `TOILE-UI-466`, `TOILE-UI-467` and `SETTINGS-069` read `verified` |
 | `[x]` A board shows each write as a full refresh does | MVP | a write that answers too little leaves a surface on the old value until the next pan or the next selection, and each such defect was found by hand. A general test finds four more: the slide numbers after a reorder, the box of the status bar after a move, the deck panel while something is selected, and the comments panel after the comment of a peer. Done when `TOILE-UI-500` reads `verified` |
+| `[x]` Rich text on the board | MVP | a note body carries per-run formatting, on the shared text substrate Prose unblocks. Today it carries one style per element. A deck keeps the runs of its texts through PowerPoint, in and out, and from OpenDocument. Done when `TOILE-UI-065` and a row binding each read `verified` |
+| `[x]` The alignment of a text on the board | MVP | a text is centred in a shape and starts at the left elsewhere, and nobody can change it, so a centred text of a PowerPoint deck lands at the left. A user sets left, centre, right or justified per paragraph, and top, middle or bottom per element. Each export and each import keeps both. Done when a row binding each reads `verified` |
+| `[x]` Lists in a text of the board | MVP | most slides are lists, and a text of the board holds plain lines. A paragraph takes a bullet or a number, at several levels, from the bar and from a typed marker as in Prose, goes through PowerPoint and the PDF, and comes in from OpenDocument. Done when a row binding each reads `verified` |
 
 ### Prose
 
@@ -1269,6 +1272,8 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` The unread line in a thread | MVP | the line marks only the first unread message of a channel, so a thread opened on new replies shows none. The thread already keeps a read cursor of its own, and the line would read it there |
 | `[x]` Push notifications | MVP | a notification with every tab closed, a level per channel, and mentions routed by the relay |
 | `[x]` Mute and hide | MVP | a channel muted or hidden, kept in the user settings |
+| `[x]` A picture pastes into a message | MVP | the composer takes the text of a paste alone, so a screenshot is saved to a file and attached. A picture or a file of the clipboard becomes an attachment of the draft, in a channel, a direct message and a thread, and a file dropped on a thread lands there. Done when a row binding each reads `verified` |
+| `[x]` The hover bar of a message | MVP | a pointer over a message shows no actions, so each one takes a right-click. A bar of the most used commands, laid over the hovered row, reads the same command table, and a phone keeps its long press. Done when a row binding each reads `verified` |
 
 ### Import and export
 

@@ -1399,6 +1399,24 @@ fn a_failed_listing_reaches_the_home_never_a_toast() {
     ));
 }
 
+/// A failed upload of Murmure raises no notice here. Its view
+/// names the file in one toast of its own.
+#[test]
+fn a_failed_upload_of_a_message_file_raises_no_second_notice() {
+    let failed = UiEvent::ApiError {
+        id: None,
+        request: ambre_bus::ApiRequest::UploadMedia,
+        failure: ambre_core::ApiFailure::NoAnswer,
+    };
+    let effects = |page| {
+        Switchboard::new(page)
+            .service(&failed, on(None), &nobody())
+            .len()
+    };
+    assert_eq!(effects(Page::Murmure), 0);
+    assert_eq!(effects(Page::Document), 1, "a page picture still says it");
+}
+
 /// `CHROME-593`: once a list arrived, a failed listing keeps it and a toast
 /// names the failure.
 #[test]

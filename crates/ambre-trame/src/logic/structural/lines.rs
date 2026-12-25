@@ -5,7 +5,6 @@ use super::super::*;
 use crate::logic::document::{Axes, CellKey, Removed};
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::SheetQualifier;
-use crate::logic::formula::engine::Carry;
 use crate::logic::formula::identity::{self, AxisEdit, LineEdit, Placement};
 use crate::logic::formula::text::{CellText, StoredForm};
 use ambre_core::index::{Len, Pos, Span};
@@ -259,8 +258,6 @@ impl TrameState {
 
     /// Whether the engine cannot carry a structural edit and must reseed.
     ///
-    /// A formula refused for a cycle keeps no edge, so the graph cannot say
-    /// whether the edit frees it. A reseed decides it by its feed order.
     /// A cell the last reseed left out of the engine, a masked one or one
     /// under a second key, is a formula no dependency names.
     fn engine_needs_reseed(&self) -> bool {
@@ -271,11 +268,11 @@ impl TrameState {
         self.engine_holds_a_skip()
     }
 
-    /// Whether the engine holds what no dependency names: a formula refused
-    /// for a cycle, a masked cell, or a cell the last reseed left out. Neither
-    /// a structural edit nor a remote batch can carry such an engine.
+    /// Whether the engine holds what no dependency names: a masked cell, or a
+    /// cell the last reseed left out. Neither a structural edit nor a remote
+    /// batch can carry such an engine.
     pub(in crate::logic) fn engine_holds_a_skip(&self) -> bool {
-        self.engine.has_cyclic() || self.engine_skipped || !self.masked_cells.is_empty()
+        self.engine_skipped || !self.masked_cells.is_empty()
     }
 
     /// The engine cells of the active sheet on the lines `gone`: each line
@@ -306,8 +303,7 @@ impl TrameState {
     }
 
     /// Carry the engine across a committed structural edit: the step the walk
-    /// chose. A carried step that meets a cycle reseeds after all, so the
-    /// feed order decides which cell of it is refused.
+    /// chose.
     ///
     /// Never inlined: `scripts/instructions.py` counts it by its name.
     #[inline(never)]
@@ -346,14 +342,10 @@ impl TrameState {
             engine_sheet_by_id: &self.engine_sheet_by_id,
             named: &self.named,
         };
-        let carried = self
-            .engine
+        self.engine
             .apply_structural(&removed, &texts, &indices, &ctx);
         if let Some(index) = indices.remove(&ACTIVE_SHEET) {
             self.index = index;
-        }
-        if carried == Carry::CycleMet {
-            self.reseed_engine();
         }
     }
 

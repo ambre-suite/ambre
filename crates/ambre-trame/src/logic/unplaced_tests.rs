@@ -337,6 +337,7 @@ fn acts(members: usize) -> impl Strategy<Value = Vec<Act>> {
         3 => Just(Step::Undo),
         2 => Just(Step::Redo),
         2 => (0u32..6).prop_map(|at| Step::DeleteRow { at }),
+        1 => any::<bool>().prop_map(|second| Step::Tab { second }),
     ];
     let act = prop_oneof![
         6 => (0..members, edit).prop_map(|(who, step)| Act::Edit { who, step }),

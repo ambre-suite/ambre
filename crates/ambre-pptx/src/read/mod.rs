@@ -14,7 +14,8 @@
 //! | a connector | a connector bound to its shapes | carried |
 //! | the notes page | the notes of its slide | carried |
 //! | a group | its members, ungrouped | approximated |
-//! | a text of several styles | the style of its first run | approximated |
+//! | the runs of a text, its alignment, its lists | the same, run by run and paragraph by paragraph | carried |
+//! | a link, a highlight, a superscript, a list that starts past one | the text without it | approximated |
 //! | a gradient, pattern or picture fill | its first colour | approximated |
 //! | an outline the model lacks | its bounding box | approximated |
 //! | a video | its poster frame | approximated |
@@ -35,6 +36,8 @@ mod style;
 /// The XML tree of one part.
 mod xml;
 
+/// The text both readers build, run by run.
+mod body;
 /// The bounds of a read and the weight of each item.
 mod bounds;
 /// The frame of an item and the transform of a group.
@@ -49,6 +52,8 @@ mod shapes;
 mod slides;
 /// The reader and what it holds while it reads.
 mod state;
+/// The text of a shape, resolved through its chain.
+mod text;
 /// The attribute values of a shape.
 mod values;
 

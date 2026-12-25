@@ -5,10 +5,12 @@ use crate::SpaceRanks;
 use crate::message::LogicCommand;
 use crate::message::{MemberView, SpaceCommand, TextStyle};
 use crate::ui::commands::{AskedAll, MessageTarget, PendingDelete, PendingEdit, Picking};
+use crate::ui::composer::DraftOf;
 use crate::ui::drafts::DraftShelf;
 use crate::ui::markers::MarkBar;
 use crate::ui::mention_list::{MentionEntry, MentionList};
 use crate::ui::uploads::PickedFile;
+use crate::ui::view::RowBar;
 use crate::{
     Folds, LiveCalls, MurmurePane, Narrowing, PhoneTab, Region, Sidebar, SidebarGroup, SpaceHead,
 };
@@ -110,6 +112,8 @@ pub struct MurmureRelay {
     /// The target of the link under the pointer or a long press, which the
     /// status line shows (`MURMURE-899`).
     pub link_target: RwSignal<Option<ambre_core::LinkUrl>>,
+    /// The bar of the main actions of a message, `None` while none shows.
+    pub row_bar: RwSignal<Option<RowBar>>,
     /// The send the author cancelled, until its region takes the draft back
     /// (`MURMURE-558`).
     pub(super) returned: RwSignal<Option<AskedAll>>,
@@ -134,10 +138,10 @@ pub struct MurmureRelay {
     /// The emoji the picker picked for a composer, until its region takes
     /// it (`MURMURE-139`).
     picked_emoji: RwSignal<Option<(Region, ambre_bus::Emoji)>>,
-    /// The files dropped on the channel's canvas or picked by an attach, each
-    /// for the region whose composer takes it. Each waits until that region
-    /// takes it to upload (`MURMURE-132`, `MURMURE-856`).
-    dropped_files: RwSignal<Vec<(Region, PickedFile)>>,
+    /// The files dropped, pasted or picked by an attach, each for the draft it
+    /// goes to. Each waits until the region of that draft takes it to upload
+    /// (`MURMURE-132`, `MURMURE-856`).
+    dropped_files: RwSignal<Vec<(DraftOf, PickedFile)>>,
     /// The groups of the sidebar the user folded (`MURMURE-720`).
     pub folds: RwSignal<Folds>,
     /// The live calls the page knows, by channel, which the sidebar marks (`MURMURE-689`).
@@ -189,6 +193,7 @@ impl MurmureRelay {
             asking_all: RwSignal::new(None),
             checking_link: RwSignal::new(None),
             link_target: RwSignal::new(None),
+            row_bar: RwSignal::new(None),
             returned: RwSignal::new(None),
             capped: RwSignal::new(None),
             capped_draft: RwSignal::new(None),
@@ -244,23 +249,33 @@ impl MurmureRelay {
         }
     }
 
-    /// The page read `file`, dropped on the channel's canvas or picked by the
-    /// attach of the composer of `region`.
-    pub fn drop_file(&self, region: Region, file: PickedFile) {
-        self.dropped_files
-            .update(|files| files.push((region, file)));
+    /// The draft the composer of `region` shows now, which a file handed to
+    /// it joins (`MURMURE-928`).
+    pub fn draft_of(&self, region: Region) -> Option<DraftOf> {
+        match (region, self.pane.get_untracked()) {
+            (Region::Channel, pane) => pane.shown_channel().map(DraftOf::Channel),
+            (Region::Thread, MurmurePane::Thread { channel, root }) => {
+                Some(DraftOf::Thread(channel, root.message))
+            }
+            (Region::Thread, _) => None,
+        }
+    }
+
+    /// The page read `file`, dropped, pasted or picked for the draft `of`.
+    pub fn drop_file(&self, of: DraftOf, file: PickedFile) {
+        self.dropped_files.update(|files| files.push((of, file)));
     }
 
     /// The files handed to `region` since the last call, taken once. The
     /// files of the other region wait for it (`MURMURE-856`).
-    pub fn take_files(&self, region: Region) -> Vec<PickedFile> {
+    pub fn take_files(&self, region: Region) -> Vec<(DraftOf, PickedFile)> {
         self.dropped_files
             .try_update_untracked(|files| {
                 let (taken, kept) = std::mem::take(files)
                     .into_iter()
-                    .partition::<Vec<_>, _>(|(of, _)| *of == region);
+                    .partition(|(of, _)| of.region() == region);
                 *files = kept;
-                taken.into_iter().map(|(_, file)| file).collect()
+                taken
             })
             .unwrap_or_default()
     }
@@ -437,6 +452,17 @@ impl MurmureRelay {
             .with_untracked(|shown| shown.as_ref().is_some_and(|s| s.region != region));
         if bar.is_some() || !theirs {
             self.mark_bar.set(bar);
+        }
+    }
+
+    /// Show the bar of a message `region` handed over, or hide it. A region
+    /// hides only its own bar.
+    pub fn show_row_bar(&self, region: Region, bar: Option<RowBar>) {
+        let theirs = self
+            .row_bar
+            .with_untracked(|shown| shown.as_ref().is_some_and(|s| s.region != region));
+        if bar.is_some() || !theirs {
+            self.row_bar.set(bar);
         }
     }
 

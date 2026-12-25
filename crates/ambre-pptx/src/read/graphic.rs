@@ -11,7 +11,9 @@ use super::state::{Context, Reader, SlideOut};
 use super::values::{name_of, paragraphs};
 use super::xml::{Element, Ns};
 use crate::PptxError;
-use crate::model::{Geometry, Item, Line, Shape, TextAlign, TextAnchor, TextBody};
+use crate::model::{Geometry, Item, Line, Shape, TextBody};
+use ambre_core::TextAlign;
+use ambre_core::cell::CellVAlign;
 
 /// The outline a cell takes when it names no border of its own. The reader
 /// does not resolve a table style, so a thin grid keeps the cells apart.
@@ -105,10 +107,7 @@ impl Reader<'_> {
                         inset: props
                             .and_then(|p| length(p, "marL"))
                             .unwrap_or(DEFAULT_INSET),
-                        anchor: match props.and_then(|p| p.attr("anchor")) {
-                            Some("ctr") => TextAnchor::Middle,
-                            _ => TextAnchor::Top,
-                        },
+                        anchor: super::text::anchor_of(props.and_then(|p| p.attr("anchor"))),
                         ..text
                     });
                 let _ = out.push(Item::Shape(Shape {
@@ -248,7 +247,7 @@ impl Reader<'_> {
             fill: None,
             line: Some(STYLE_GRID),
             text: Some(TextBody {
-                text: lines.join("\n"),
+                text: lines.join("\n").into(),
                 typeface,
                 size,
                 colour: BLACK,
@@ -256,7 +255,7 @@ impl Reader<'_> {
                 slant: Slant::Upright,
                 underline: Underline::Plain,
                 strikethrough: Strikethrough::Plain,
-                anchor: TextAnchor::Top,
+                anchor: CellVAlign::Top,
                 align: TextAlign::Left,
                 inset: DEFAULT_INSET,
             }),

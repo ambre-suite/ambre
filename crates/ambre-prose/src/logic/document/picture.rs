@@ -183,8 +183,7 @@ fn orientation_in(bytes: &[u8]) -> Orientation {
         if marker == APP1
             && let Some(tiff) = payload.strip_prefix(EXIF_ID.as_slice())
         {
-            return image::metadata::Orientation::from_exif_chunk(tiff)
-                .map_or(Orientation::Upright, ours);
+            return exif_orientation(tiff);
         }
         if marker == SOS {
             break;
@@ -192,6 +191,11 @@ fn orientation_in(bytes: &[u8]) -> Orientation {
         at = next;
     }
     Orientation::Upright
+}
+
+/// The orientation the EXIF block `tiff` states, or upright.
+pub(super) fn exif_orientation(tiff: &[u8]) -> Orientation {
+    image::metadata::Orientation::from_exif_chunk(tiff).map_or(Orientation::Upright, ours)
 }
 
 /// Ours for the `image` crate's orientation.
@@ -212,7 +216,8 @@ const fn ours(turn: image::metadata::Orientation) -> Orientation {
 const JPEG_SOI: [u8; 2] = [0xFF, 0xD8];
 const APP1: u8 = 0xE1;
 const SOS: u8 = 0xDA;
-const EXIF_ID: [u8; 6] = *b"Exif\0\0";
+/// What opens the EXIF block of a JPEG, and of some WebP files.
+pub(super) const EXIF_ID: [u8; 6] = *b"Exif\0\0";
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
 
 /// The JPEG segment at `at`: its marker, its payload and where the next one
@@ -283,7 +288,7 @@ fn stripped_in(bytes: &[u8]) -> Result<Vec<u8>, MediaFailure> {
 }
 
 /// An APP1 segment whose EXIF holds one tag: the orientation.
-fn orientation_segment(turn: Orientation) -> [u8; 36] {
+pub(super) fn orientation_segment(turn: Orientation) -> [u8; 36] {
     let mut segment = [0u8; 36];
     let head: [u8; 26] = [
         0xFF, APP1, 0x00, 0x22, b'E', b'x', b'i', b'f', 0, 0, // marker, length, identifier

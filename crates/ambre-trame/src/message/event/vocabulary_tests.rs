@@ -73,6 +73,14 @@ fn an_authored_text_prints_its_length_alone() {
         ),
         format!(
             "{:?}",
+            TrameCommand::FillCellEdit {
+                session: ambre_bus::Token::FIRST,
+                cells: vec![CellPos::new(at.0, at.1)],
+                text: secret.clone(),
+            }
+        ),
+        format!(
+            "{:?}",
             TrameCommand::SetCellsBatch {
                 cells: vec![(CellPos::new(at.0, at.1), secret.clone())],
             }

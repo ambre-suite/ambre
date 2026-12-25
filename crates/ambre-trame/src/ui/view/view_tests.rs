@@ -440,7 +440,10 @@ fn the_input_pipe_follows_its_cell_when_a_row_above_grows() {
     rig.frame();
     let after = rig.view.text_input.caret();
     assert_eq!(after.x, before.x);
-    assert_eq!(after.y.get() - before.y.get(), 60.0);
+    // The caret stands on the metrics of the machine's font, so the difference
+    // of two positions rounds.
+    let moved = after.y.get() - before.y.get();
+    assert!((moved - 60.0).abs() < 0.01, "the pipe moved by {moved}");
     assert!(rig.view.editor.is_some(), "the session stays open");
 }
 
@@ -915,6 +918,7 @@ fn writes(sent: &[TrameCommand]) -> bool {
             c,
             TrameCommand::SetCellText { .. }
                 | TrameCommand::CommitCellEdit { .. }
+                | TrameCommand::FillCellEdit { .. }
                 | TrameCommand::SetCellsBatch { .. }
                 | TrameCommand::PasteRange { .. }
         )
@@ -1548,16 +1552,16 @@ fn a_filled_formula_reaches_each_selected_cell_as_typed() {
     rig.chord(Key::Enter, ModifierKeys::PRIMARY);
     rig.frame();
     let sent = rig.sent();
-    let Some(cells) = sent.iter().find_map(|c| match c {
-        TrameCommand::SetCellsBatch { cells } => Some(cells),
+    let Some((cells, text)) = sent.iter().find_map(|c| match c {
+        TrameCommand::FillCellEdit { cells, text, .. } => Some((cells, text)),
         _ => None,
     }) else {
         panic!("no batch in {sent:?}");
     };
-    let mut placed: Vec<CellPos> = cells.iter().map(|(at, _)| *at).collect();
+    let mut placed: Vec<CellPos> = cells.clone();
     placed.sort_unstable();
     assert_eq!(placed, vec![at(0, 0), at(0, 1), at(1, 0), at(1, 1)]);
-    assert!(cells.iter().all(|(_, t)| t == "=A1+1"), "{cells:?}");
+    assert_eq!(text, "=A1+1");
     assert_eq!(rig.active(), (0, 0));
     assert_eq!(rig.view.state.selection.bounds(), rect(0, 0, 1, 1));
 }

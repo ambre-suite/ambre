@@ -5,18 +5,18 @@
 use std::fmt::Write as _;
 
 use ambre_core::{
-    Payload, PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline, Weight,
+    ListKind, OrderedStyle, Payload, PrintLength, Pt, Radians, Rgba, Slant, Strikethrough,
+    Underline, Weight,
 };
 
 use crate::PptxError;
-use crate::model::{
-    Cap, Deck, Geometry, Item, PathSegment, PictureFormat, Route, Site, SlideSize, TextAlign,
-    TextAnchor,
-};
+use crate::model::{Cap, Deck, Geometry, Item, PathSegment, PictureFormat, Route, Site, SlideSize};
 use crate::opc::PartName;
 use crate::opc::odf::{OdfType, OdfWriter};
 use crate::read::tests::{JPEG_HEAD, PIXEL_PNG, sample};
 use crate::report::{DeckConstruct, DeckOutcome};
+use ambre_core::TextAlign;
+use ambre_core::cell::CellVAlign;
 
 const NS: &str = concat!(
     r##"xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" "##,
@@ -101,7 +101,7 @@ fn package(content: &str, styles: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
 }
 
 /// A one-page presentation of `items` on the master page of no shape.
-fn one_page(styles: &str, items: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
+pub(in crate::read) fn one_page(styles: &str, items: &str, files: &[(&str, &[u8])]) -> Vec<u8> {
     let page = format!(
         r##"<draw:page draw:name="page1" draw:master-page-name="Default">{items}</draw:page>"##
     );
@@ -216,11 +216,14 @@ fn odp_of(deck: &Deck) -> Vec<u8> {
                             .map_or((String::new(), String::new()), |t| {
                                 (
                                     match t.anchor {
-                                        TextAnchor::Middle => {
+                                        CellVAlign::Middle => {
                                             r##"draw:textarea-vertical-align="middle""##
                                         }
-                                        TextAnchor::Top => {
+                                        CellVAlign::Top => {
                                             r##"draw:textarea-vertical-align="top""##
+                                        }
+                                        CellVAlign::Bottom => {
+                                            r##"draw:textarea-vertical-align="bottom""##
                                         }
                                     }
                                     .to_owned(),
@@ -241,8 +244,10 @@ fn odp_of(deck: &Deck) -> Vec<u8> {
                             &format!(
                                 r##"<style:paragraph-properties fo:text-align="{}"/>"##,
                                 match t.align {
-                                    TextAlign::Centre => "center",
+                                    TextAlign::Center => "center",
                                     TextAlign::Left => "start",
+                                    TextAlign::Right => "end",
+                                    TextAlign::Justify => "justify",
                                 }
                             ),
                         );
@@ -261,6 +266,7 @@ fn odp_of(deck: &Deck) -> Vec<u8> {
                             ),
                         );
                         t.text
+                            .text()
                             .lines()
                             .map(|line| {
                                 format!(
@@ -595,12 +601,12 @@ fn the_master_page_gives_its_shapes_its_background_and_its_title_style() {
         assert_eq!(heading.at.origin.x.get(), 40.0);
         assert_eq!(heading.at.width.get(), 800.0);
         let text = heading.text.as_ref().expect("the title holds text");
-        assert_eq!(text.text, title);
+        assert_eq!(text.text.text(), title);
         assert_eq!(text.size.get(), 44.0);
         assert_eq!(text.colour, Rgba::from_bits(0x2020_20FF));
         assert_eq!(text.typeface, "Liberation Sans");
-        assert_eq!(text.align, TextAlign::Centre);
-        assert_eq!(text.anchor, TextAnchor::Middle);
+        assert_eq!(text.align, TextAlign::Center);
+        assert_eq!(text.anchor, CellVAlign::Middle);
         assert_eq!(heading.fill, None);
         assert_eq!(heading.line, None);
     }
@@ -625,7 +631,7 @@ fn what_the_deck_cannot_hold_is_named_as_the_powerpoint_reader_names_it() {
         r##"<draw:frame svg:x="0pt" svg:y="0pt" svg:width="10pt" svg:height="10pt"><draw:plugin xlink:href="Media/song.mp3" draw:mime-type="application/vnd.sun.star.media"/></draw:frame>"##,
         r##"<draw:frame svg:x="0pt" svg:y="0pt" svg:width="10pt" svg:height="10pt"><draw:image xlink:href="Pictures/drawing.svg"/></draw:frame>"##,
         r##"<draw:custom-shape svg:x="0pt" svg:y="0pt" svg:width="10pt" svg:height="10pt"><draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="star5" draw:enhanced-path="M ?f0 0 L $0 10 Z"/></draw:custom-shape>"##,
-        r##"<draw:frame svg:x="0pt" svg:y="0pt" svg:width="10pt" svg:height="10pt"><draw:text-box><text:p>plain <text:span text:style-name="T1">bold</text:span></text:p></draw:text-box></draw:frame>"##,
+        r##"<draw:frame svg:x="0pt" svg:y="0pt" svg:width="10pt" svg:height="10pt"><draw:text-box><text:p>plain <text:a xlink:href="https://example.org/">link</text:a></text:p></draw:text-box></draw:frame>"##,
         r##"<anim:par presentation:node-type="timing-root"><anim:seq presentation:node-type="main-sequence"><anim:par smil:begin="indefinite"/></anim:seq></anim:par>"##,
     );
     let page = format!(
@@ -697,7 +703,7 @@ fn lengths_in_every_unit_and_spelled_spaces_read() {
     assert_eq!(shape.at.height.get(), 144.0);
     assert_eq!(shape.geometry, Geometry::Rect);
     let text = shape.text.as_ref().expect("the frame holds text");
-    assert_eq!(text.text, "two  words\nnext\nline\tend");
+    assert_eq!(text.text.text(), "two  words\nnext\u{2028}line\tend");
     assert_eq!(read.deck.slides[0].name, "");
 }
 
@@ -750,4 +756,64 @@ fn a_jpeg_picture_lands_and_a_typed_page_name_names_the_slide() {
     };
     assert_eq!(picture.format, PictureFormat::Jpeg);
     assert_eq!(picture.bytes.as_bytes(), JPEG_HEAD);
+}
+
+/// The runs, the alignments, the place and the lists of a presentation read
+/// as the deck holds them.
+#[test]
+fn the_looks_of_a_text_read_run_by_run_and_paragraph_by_paragraph() {
+    let styles = concat!(
+        r##"<style:style style:name="gr1" style:family="graphic"><style:graphic-properties draw:textarea-vertical-align="bottom"/></style:style>"##,
+        r##"<style:style style:name="P1" style:family="paragraph"><style:paragraph-properties fo:text-align="end"/></style:style>"##,
+        r##"<style:style style:name="P2" style:family="paragraph"><style:paragraph-properties fo:text-align="justify"/></style:style>"##,
+        r##"<style:style style:name="T1" style:family="text"><style:text-properties fo:font-weight="bold" fo:color="#ff0000"/></style:style>"##,
+        r##"<text:list-style style:name="L1"><text:list-level-style-bullet text:level="1" text:bullet-char="*"/>"##,
+        r##"<text:list-level-style-number text:level="2" style:num-format="i"/></text:list-style>"##,
+    );
+    let items = concat!(
+        r##"<draw:frame draw:style-name="gr1" svg:x="0pt" svg:y="0pt" svg:width="90pt" svg:height="90pt"><draw:text-box>"##,
+        r##"<text:p text:style-name="P1"> plain <text:span text:style-name="T1">bold</text:span> </text:p>"##,
+        r##"<text:list text:style-name="L1"><text:list-header><text:p>head</text:p></text:list-header>"##,
+        r##"<text:list-item><text:p text:style-name="P2">one</text:p><text:p>more</text:p>"##,
+        r##"<text:list><text:list-item><text:p>deep</text:p></text:list-item></text:list></text:list-item></text:list>"##,
+        r##"</draw:text-box></draw:frame>"##,
+    );
+    let read = crate::read_odp(&one_page(styles, items, &[])).expect("the presentation reads");
+    let Item::Shape(shape) = &read.deck.slides[0].items[0] else {
+        panic!("the frame is a shape");
+    };
+    let text = shape.text.as_ref().expect("the frame holds text");
+    assert_eq!(text.text.text(), "plain bold\nhead\none\nmore\ndeep");
+    assert_eq!(
+        (text.align, text.anchor),
+        (TextAlign::Right, CellVAlign::Bottom)
+    );
+    let runs: Vec<_> = text.text.runs().collect();
+    let [(span, look)] = runs.as_slice() else {
+        panic!("one run is set apart: {runs:?}");
+    };
+    // The break after the run closes it.
+    assert_eq!((span.start.to_usize(), span.end.to_usize()), (6, 11));
+    assert_eq!(look.weight, Some(Weight::Bold));
+    assert_eq!(look.ink, Some(Rgba::from_bits(0xFF00_00FF)));
+    let looks: Vec<_> = text
+        .text
+        .paragraphs()
+        .map(|(_, _, look)| {
+            let list = look.list.map(|item| (item.kind, item.level.get()));
+            (look.align, list)
+        })
+        .collect();
+    let left = Some(TextAlign::Left);
+    assert_eq!(
+        looks,
+        [
+            (None, None),
+            (left, None),
+            (Some(TextAlign::Justify), Some((ListKind::Bullet, 0))),
+            (left, None),
+            (left, Some((ListKind::Ordered(OrderedStyle::LowerRoman), 1))),
+        ]
+    );
+    assert_eq!(read.report.entries(), &[]);
 }

@@ -34,6 +34,8 @@ mod package;
 mod presentation;
 /// The part of one slide and the shapes it holds.
 mod slide;
+/// The text of a shape: its paragraphs, its lists and its runs.
+mod text;
 /// The lengths a part writes: English Metric Units and text sizes.
 mod units;
 

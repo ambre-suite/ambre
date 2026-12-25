@@ -71,7 +71,7 @@ fn a_board_announces_its_selection() {
     let shape = element(
         2,
         ElementKind::Shape(ShapeKind::Ellipse),
-        DisplayGeom::Ellipse(String::new()),
+        DisplayGeom::Ellipse(String::new().into()),
         crate::message::LockState::Locked,
     );
     let (a, b) = (note.id.clone(), shape.id.clone());
@@ -102,7 +102,7 @@ fn an_element_is_announced_once_its_data_arrives_and_never_whole() {
     let long = element(
         1,
         ElementKind::Text,
-        DisplayGeom::Text("x".repeat(500)),
+        DisplayGeom::Text("x".repeat(500).into()),
         crate::message::LockState::Unlocked,
     );
     let id = long.id.clone();

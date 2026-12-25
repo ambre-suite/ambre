@@ -67,6 +67,16 @@ impl std::fmt::Debug for TrameCommand {
                 .field("session", session)
                 .field("text", &RedactedChars::of(text))
                 .finish(),
+            Self::FillCellEdit {
+                session,
+                cells,
+                text,
+            } => f
+                .debug_struct("FillCellEdit")
+                .field("session", session)
+                .field("cells", cells)
+                .field("text", &RedactedChars::of(text))
+                .finish(),
             Self::EndCellEdit { session } => fields!("EndCellEdit", session),
             Self::SetCellsBatch { cells } => f
                 .debug_struct("SetCellsBatch")

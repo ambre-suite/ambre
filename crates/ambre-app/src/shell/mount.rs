@@ -334,6 +334,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
             handler,
             current_doc,
             to_logic: to_logic.clone(),
+            canvas: StoredValue::new_local(None),
             clipboard_paste,
             toasts,
             palette_open: RwSignal::new(ambre_chrome::Openness::Closed),

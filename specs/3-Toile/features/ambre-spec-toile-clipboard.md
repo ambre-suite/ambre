@@ -146,8 +146,19 @@ under the cursor (`TOILE-133`, `TOILE-135`). A duplicate uses a small fixed nudg
 | Copy, Cut, Paste and Duplicate, in the edit and context menus | the same four paths (`features/ambre-spec-toile-menus.md`) |
 
 **Inside a text edit, the clipboard is text.** With the inline editor open, copy and cut take the
-selected characters, and paste inserts characters at the caret. An element payload means nothing in
-a text field (`features/ambre-spec-toile-text-editing.md`).
+selected letters and their looks, and a paste lands letters at the caret. An element payload means
+nothing in a text field. The copy event carries three halves at once (`TOILE-UI-509`):
+
+| Half | Read by | Keeps | Loses |
+|---|---|---|---|
+| the plain text | any program | the letters | every look |
+| the HTML | Prose, a word processor, a mail | the runs, the markers | the level and the alignment, in Prose |
+| the own bytes | a text of a board | everything | nothing |
+
+HTML from another program goes through the markup module, which a paste into Prose uses too
+(`TOILE-UI-510`). A link, a highlight, a raised letter, an alignment and a table land as their text.
+A heading lands bold. The letters show at once. A text closed before the module answers keeps them
+without their looks.
 
 **Why a copy is answered rather than read.** The UI thread holds only what is on screen, so it cannot
 build the payload for a selection that reaches past the edge. It asks, and the Logic thread answers

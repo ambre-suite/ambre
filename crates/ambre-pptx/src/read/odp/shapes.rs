@@ -11,7 +11,7 @@ use super::values::{colour, item_id, length, nearest_site, numbers, placed};
 use crate::PptxError;
 use crate::model::{
     Attachment, Cap, Connector, ConnectorEnd, Geometry, Item, Line, PathSegment, Picture, Route,
-    Shape, Site, SlidePoint,
+    Shape, Site, SlidePoint, TextBody,
 };
 use crate::opc::PartName;
 use crate::read::bounds::MAX_PICTURE_BYTES;
@@ -54,9 +54,7 @@ impl OdpReader<'_, '_> {
         let line = self.line(&layers);
         let text = self.text(holder, shape, &layers, context.doc)?;
         if matches!(class, Some("title")) && out.title.is_none() {
-            out.title = text
-                .as_ref()
-                .and_then(|t| t.text.lines().next().map(str::to_owned));
+            out.title = text.as_ref().and_then(TextBody::first_line);
         }
         if class.is_some() && text.is_none() && fill.is_none() && line.is_none() {
             return Ok(());

@@ -1,7 +1,7 @@
 //! The data-oriented display structures (`toile-engine`).
 
 use super::{
-    CommentPin, ElementKind, ElementStyle, EndCaps, InputFocus, LinkTarget, LockState,
+    Body, CommentPin, ElementKind, ElementStyle, EndCaps, InputFocus, LinkTarget, LockState,
     ReactionCounts, Viewport, WebAddress,
 };
 use ambre_core::id::{Connector, Document, Element, Id};
@@ -105,23 +105,18 @@ pub struct DisplayElement {
 #[derive(Clone)]
 pub enum DisplayGeom {
     /// A rectangle, and its text label (`TOILE-309`): empty when it holds none.
-    Rect(String),
+    Rect(Body),
     /// An ellipse, and its text label (`TOILE-309`).
-    Ellipse(String),
+    Ellipse(Body),
     /// A triangle, and its text label (`TOILE-309`).
-    Triangle(String),
+    Triangle(Body),
     Path(BezPath),
     /// Sticky note: a filled, rounded card (background = `style.fill`) with the
-    /// body string drawn on top in a fixed readable ink. Distinct from `Text`
-    /// (which has no card). Phase 0 carries a plain string; a later slice upgrades
-    /// it to `LoroText` + `Vec<TextRun>` for char-wise convergence
-    /// (`toile-text-editing`).
-    Sticky(String),
-    /// Free text body, no card background. Phase 0 carries a plain string, a
-    /// single LWW field. A later slice upgrades it to `LoroText` +
-    /// `Vec<TextRun>` for char-wise convergence (`toile-text-editing`) and
-    /// Parley-ready runs.
-    Text(String),
+    /// body drawn on top in a fixed readable ink. Distinct from `Text`
+    /// (which has no card).
+    Sticky(Body),
+    /// Free text body, no card background.
+    Text(Body),
     /// Media blob hash (`toile-media` resolves the pixels). `None` when the
     /// stored text spells no address: a peer may write any text, and the
     /// image then paints its placeholder.
@@ -152,7 +147,7 @@ impl DisplayGeom {
     /// shape's label (`TOILE-309`). `None` for a geometry that carries no body;
     /// a frame's title is a name, not a body.
     #[must_use]
-    pub fn body(&self) -> Option<&str> {
+    pub fn body(&self) -> Option<&Body> {
         match self {
             Self::Rect(t)
             | Self::Ellipse(t)
@@ -164,7 +159,7 @@ impl DisplayGeom {
     }
 
     /// The body [`body`](Self::body) reads, to overwrite in place.
-    pub fn body_mut(&mut self) -> Option<&mut String> {
+    pub fn body_mut(&mut self) -> Option<&mut Body> {
         match self {
             Self::Rect(t)
             | Self::Ellipse(t)
@@ -181,27 +176,12 @@ impl DisplayGeom {
 impl fmt::Debug for DisplayGeom {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Rect(text) => f
-                .debug_tuple("Rect")
-                .field(&ambre_core::RedactedChars::of(text))
-                .finish(),
-            Self::Ellipse(text) => f
-                .debug_tuple("Ellipse")
-                .field(&ambre_core::RedactedChars::of(text))
-                .finish(),
-            Self::Triangle(text) => f
-                .debug_tuple("Triangle")
-                .field(&ambre_core::RedactedChars::of(text))
-                .finish(),
+            Self::Rect(body) => f.debug_tuple("Rect").field(body).finish(),
+            Self::Ellipse(body) => f.debug_tuple("Ellipse").field(body).finish(),
+            Self::Triangle(body) => f.debug_tuple("Triangle").field(body).finish(),
             Self::Path(path) => f.debug_tuple("Path").field(path).finish(),
-            Self::Sticky(text) => f
-                .debug_tuple("Sticky")
-                .field(&ambre_core::RedactedChars::of(text))
-                .finish(),
-            Self::Text(text) => f
-                .debug_tuple("Text")
-                .field(&ambre_core::RedactedChars::of(text))
-                .finish(),
+            Self::Sticky(body) => f.debug_tuple("Sticky").field(body).finish(),
+            Self::Text(body) => f.debug_tuple("Text").field(body).finish(),
             Self::Image(hash) => f.debug_tuple("Image").field(hash).finish(),
             Self::Stroke(points) => f.debug_tuple("Stroke").field(points).finish(),
             Self::Frame(title) => f
