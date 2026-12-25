@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::message::TextEdit;
+use crate::ui::style::StyleModel;
 use crate::ui::walk::TEXT_PAD;
 use ambre_canvas::TextLength as _;
 use ambre_core::Flag as _;
@@ -454,6 +455,10 @@ impl ToileView {
                     self.switch_look(letter);
                     return Consumed::Yes;
                 }
+                Key::Char(KeyChar::X) if shift => {
+                    self.switch_look(KeyChar::X);
+                    return Consumed::Yes;
+                }
                 // Other chords (Ctrl+Z/C/X/V...) are not editor actions: let the
                 // board handler / native clipboard have them.
                 _ => return Consumed::No,
@@ -503,32 +508,34 @@ impl ToileView {
     }
 
     /// Switch the look a chord names, on the letters selected or on the next
-    /// one typed (`TOILE-UI-065`).
+    /// one typed (`TOILE-UI-065`). A look only some of the letters have is
+    /// set on all of them.
     fn switch_look(&mut self, letter: KeyChar) {
-        let Some(editor) = self.editor.as_ref() else {
+        let Some(StyleModel { base, mixed, .. }) = self.edited_model() else {
             return;
         };
-        let Some((_, style)) = editor.dressed() else {
-            return;
-        };
-        let (look, font) = (editor.state().run, &style.font);
-        let edit = match letter {
-            KeyChar::B => {
-                let on = look
-                    .weight
-                    .unwrap_or_else(|| ambre_core::Weight::from_bool(font.weight.is_bold()));
-                TextEdit::Weight(ambre_core::Weight::from_bool(!on.as_bool()))
-            }
-            KeyChar::I => {
-                let on = look.slant.unwrap_or(font.italic);
-                TextEdit::Slant(ambre_core::Slant::from_bool(!on.as_bool()))
-            }
-            _ => {
-                let on = look.underline.unwrap_or(font.underline);
-                TextEdit::Underline(ambre_core::Underline::from_bool(!on.as_bool()))
-            }
-        };
-        self.format_edit(edit);
+        let font = &base.font;
+        self.format_edit(match letter {
+            KeyChar::B => TextEdit::Weight(ambre_core::Weight::from_bool(
+                mixed.bold.is_mixed() || !font.weight.is_bold(),
+            )),
+            KeyChar::I => TextEdit::Slant(ambre_core::Slant::from_bool(
+                mixed.italic.is_mixed() || !font.italic.as_bool(),
+            )),
+            KeyChar::U => TextEdit::Underline(ambre_core::Underline::from_bool(
+                mixed.underline.is_mixed() || !font.underline.as_bool(),
+            )),
+            _ => TextEdit::Strike(ambre_core::Strikethrough::from_bool(
+                mixed.strikethrough.is_mixed() || !font.strikethrough.as_bool(),
+            )),
+        });
+    }
+
+    /// What the controls show for the text under edit (`TOILE-UI-513`), or
+    /// `None` when no text with a look is.
+    pub(super) fn edited_model(&self) -> Option<StyleModel> {
+        let editor = self.editor.as_ref()?;
+        editor.style_model(self.find_element(editor.target().element()?)?)
     }
 
     /// Queue a change of the look of the text under edit.

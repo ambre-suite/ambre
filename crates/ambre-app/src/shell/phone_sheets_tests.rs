@@ -19,21 +19,23 @@ use wasm_bindgen_test::wasm_bindgen_test;
 use super::prose_phone::{laid_out, styled_frame};
 
 /// The signals a mounted page hands its phone surfaces, which a test drives.
-struct Page {
+pub(super) struct Page {
     frame: web_sys::HtmlIFrameElement,
-    inner: web_sys::Document,
-    selection: RwSignal<Selection>,
-    sheet: RwSignal<PhoneSheet>,
+    pub(super) inner: web_sys::Document,
+    pub(super) selection: RwSignal<Selection>,
+    pub(super) sheet: RwSignal<PhoneSheet>,
     /// The line that heads the sheet, none at first.
     lead: RwSignal<Option<String>>,
     ran: RwSignal<Option<StaticKey<Commands>>>,
     tool: RwSignal<ambre_toile::ui::Tool>,
+    /// What the panel and the bar of the board show.
+    pub(super) board: RwSignal<Option<ambre_toile::ui::style::StyleModel>>,
     _handle: super::test_mount::Mounted,
 }
 
 impl Page {
     /// The element `selector` names, or a panic naming it.
-    fn el(&self, selector: &str) -> web_sys::HtmlElement {
+    pub(super) fn el(&self, selector: &str) -> web_sys::HtmlElement {
         self.inner
             .query_selector(selector)
             .unwrap()
@@ -43,7 +45,7 @@ impl Page {
     }
 
     /// Whether `selector` takes a box.
-    fn shown(&self, selector: &str) -> bool {
+    pub(super) fn shown(&self, selector: &str) -> bool {
         laid_out(&self.frame, &self.inner, selector)
     }
 
@@ -88,13 +90,14 @@ fn assert_sheet_height(p: &Page, share: f64, kind: DocType) {
 /// The page of `kind` in a frame of `width` pixels, as the shell mounts it.
 /// It holds the panel back, and lays out the creation bar and the phone
 /// surfaces. `quick` lists the entries of the quick sheet of Trame and Toile.
-async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page {
+pub(super) async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page {
     let (frame, inner) = styled_frame(width);
     let selection = RwSignal::new(Selection::Empty);
     let sheet = RwSignal::new(PhoneSheet::Closed);
     let lead = RwSignal::new(None::<String>);
     let ran = RwSignal::new(None::<StaticKey<Commands>>);
     let tool = RwSignal::new(ambre_toile::ui::Tool::Select);
+    let board = RwSignal::new(None);
     let cover = RwSignal::new(ambre_client_core::cover::Cover::default());
     let prefs = PanelPrefs::new(
         ambre_chrome::DockSide::default(),
@@ -122,6 +125,7 @@ async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page
             content,
             on_command,
             tool,
+            board,
             prose: ambre_prose::chrome::ProseSignals::new(),
             prose_zoom: RwSignal::new(ambre_core::Scale::ONE),
             board_zoom: RwSignal::new(ambre_core::Scale::ONE),
@@ -163,6 +167,7 @@ async fn page(kind: DocType, width: u32, quick: Option<Vec<QuickEntry>>) -> Page
         lead,
         ran,
         tool,
+        board,
         _handle: handle,
     }
 }
@@ -504,6 +509,7 @@ async fn a_selection_raises_the_quick_sheet_and_show_all_opens_the_panel() {
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
+        text: None,
     }));
     let toile_entries = ambre_toile::chrome::quick_entries(bar, model);
     let cases = [

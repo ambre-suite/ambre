@@ -9,17 +9,9 @@ use ambre_core::{Char, TypedMarker, char_len};
 
 use ambre_bus::Token;
 
-use crate::message::{Body, FontSpec, ListKind, ParagraphLook, RunLook, TextEdit, TextPaste};
-
-/// What the controls of a text show: the look of the letters selected, or of
-/// the next one typed.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct TextState {
-    /// A switch reads on when every selected letter has it on. Any other
-    /// field reads as the first selected letter sets it.
-    pub run: RunLook,
-    pub paragraph: ParagraphLook,
-}
+use super::text_shown::{StyleFold, TextShown};
+use super::walk::TextHost;
+use crate::message::{Body, ElementStyle, FontSpec, ListKind, RunLook, TextEdit, TextPaste};
 
 /// What a change of the buffer turns into once its letters are followed.
 #[derive(Debug, PartialEq, Eq)]
@@ -226,7 +218,7 @@ impl BodyEdit {
         if edit.is_of_paragraph() {
             self.body.realign(at, |look| edit.on_paragraph(look));
         } else if at.is_empty() {
-            let mut look = self.state(at).run;
+            let mut look = self.next_look(at.start);
             edit.on_run(&mut look);
             look.drop_same(&font.switches());
             self.typing = Some((at.start, look));
@@ -238,28 +230,33 @@ impl BodyEdit {
         }
     }
 
-    /// What the controls show for `at`, the selection or the caret.
-    pub(super) fn state(&self, at: Span<Char>) -> TextState {
-        let paragraph = self.body.paragraph(self.body.paragraph_at(at.start));
+    /// The look of the next letter typed at the caret `at`: the one a control
+    /// set there, else the one of its neighbour.
+    fn next_look(&self, at: Pos<Char>) -> RunLook {
+        match &self.typing {
+            Some((held, look)) if *held == at => look.clone(),
+            _ => self.look_typed_over(Span::new(at, at)),
+        }
+    }
+
+    /// What the controls show for `at`, the selection or the caret, in an
+    /// element of `host` and `style` (`TOILE-UI-513`).
+    pub(super) fn shown(
+        &self,
+        at: Span<Char>,
+        host: TextHost,
+        style: &ElementStyle,
+    ) -> (StyleFold, TextShown) {
+        let held = self.body.slice(at);
+        let mut fold = StyleFold::default();
         if at.is_empty() {
-            let run = match &self.typing {
-                Some((held, look)) if *held == at.start => look.clone(),
-                _ => self.look_typed_over(at),
-            };
-            return TextState { run, paragraph };
+            fold.add_run(style, &self.next_look(at.start));
+        } else {
+            fold.add_body(style, Some(&held));
         }
-        let (first, mut next) = self.body.run_at(at.start);
-        let mut run = first.clone();
-        while let Some(from) = next.filter(|from| *from < at.end) {
-            let (other, end) = self.body.run_at(from);
-            // One letter without a switch reads the switch off.
-            run.weight = off_unless(run.weight, other.weight);
-            run.slant = off_unless(run.slant, other.slant);
-            run.underline = off_unless(run.underline, other.underline);
-            run.strike = off_unless(run.strike, other.strike);
-            next = end;
-        }
-        TextState { run, paragraph }
+        let mut text = TextShown::of(host, style, &held);
+        text.letters = Some(at.len());
+        (fold, text)
     }
 
     /// The body as it is drawn while `preedit` is composed at `at`. The letters
@@ -267,7 +264,7 @@ impl BodyEdit {
     pub(super) fn composed(&self, at: Pos<Char>, preedit: &str) -> Body {
         let place = Span::new(at, at);
         let mut body = self.body.clone();
-        body.splice(place, preedit, self.state(place).run);
+        body.splice(place, preedit, self.next_look(at));
         body
     }
 }
@@ -277,11 +274,6 @@ impl BodyEdit {
 pub(super) enum ItemKey {
     Enter,
     Backspace,
-}
-
-/// `held` where `other` says the same, nothing where they differ.
-fn off_unless<T: PartialEq>(held: Option<T>, other: Option<T>) -> Option<T> {
-    held.filter(|held| other.as_ref() == Some(held))
 }
 
 /// The one change that brings `old` to `new`: the letters that go, and those

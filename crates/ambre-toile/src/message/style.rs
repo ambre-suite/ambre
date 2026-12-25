@@ -383,20 +383,17 @@ impl ElementStyle {
     }
 
     /// Merge a whole-register restyle value over one element's own style
-    /// (`TOILE-UI-174`). The fields a surface shows come from `sent`. The
-    /// fields no surface shows -- the corner radius, the shadow, a non-bold
-    /// exact weight -- come from `self`. A restyle of a mixed selection then
-    /// cannot square off one member's corner or drop its shadow.
+    /// (`TOILE-UI-174`). The fields a restyle shows come from `sent`. The
+    /// corner radius and the shadow come from `self`, and so does the look of
+    /// the text, which `FormatText` alone writes. A new fill over two texts
+    /// then leaves each one its font and its alignment.
     pub fn merged_over(&self, sent: &Self) -> Self {
-        let mut out = sent.clone();
-        out.corner = self.corner;
-        out.shadow = self.shadow;
-        // The bold toggle writes 700 or 400. A sent non-bold weight must not
-        // collapse an element's own non-bold weight (500, 600), which the
-        // surface folds to "not bold" and never shows exactly.
-        if !sent.font.weight.is_bold() && !self.font.weight.is_bold() {
-            out.font.weight = self.font.weight;
+        Self {
+            fill: sent.fill,
+            stroke: sent.stroke,
+            stroke_w: sent.stroke_w,
+            opacity: sent.opacity,
+            ..self.clone()
         }
-        out
     }
 }

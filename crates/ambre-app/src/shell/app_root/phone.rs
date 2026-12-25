@@ -11,6 +11,7 @@ pub(crate) struct PhoneSurfaces {
     pub(crate) content: ambre_chrome::PanelContent,
     pub(crate) on_command: Callback<StaticKey<Commands>>,
     pub(crate) tool: RwSignal<ambre_toile::ui::Tool>,
+    pub(crate) board: RwSignal<Option<toile_chrome::StyleModel>>,
     pub(crate) prose: ambre_prose::chrome::ProseSignals,
     pub(crate) prose_zoom: RwSignal<ambre_core::Scale<ambre_core::Doc, ambre_core::View>>,
     pub(crate) board_zoom: RwSignal<ambre_core::Scale<ambre_core::Board, ambre_core::View>>,
@@ -30,6 +31,7 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
         content,
         on_command,
         tool,
+        board,
         prose,
         prose_zoom,
         board_zoom,
@@ -37,10 +39,10 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
     } = p;
     // The quick sheet of Prose rises over a selection of cells alone: a
     // caret keeps the text bar.
-    let quick_focus = if kind == DocType::Prose {
-        ambre_prose::chrome::quick_focus(prose)
-    } else {
-        selection
+    let quick_focus = match kind {
+        DocType::Prose => ambre_prose::chrome::quick_focus(prose),
+        DocType::Toile => toile_chrome::quick_focus(board, selection),
+        _ => selection,
     };
     let (run, pinch, focus) = match kind {
         DocType::Toile => (

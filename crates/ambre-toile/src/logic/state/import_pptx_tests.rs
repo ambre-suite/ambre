@@ -11,7 +11,7 @@ use kurbo::Point;
 use crate::logic::command::{ToileCommand, ToileEvent, ToileOutcome, ToileRequest};
 use crate::logic::interop::ContentHash;
 use crate::logic::state::ToileState;
-use crate::message::{Body, ToileConstruct, ToileImport, ToileImportFormat, ToileReport};
+use crate::message::{Body, TextEdit, ToileConstruct, ToileImport, ToileImportFormat, ToileReport};
 use ambre_pptx::report::DeckConstruct;
 
 /// The bytes of a fixture of `ambre-pptx` (`fixtures/AUTHORED.md`).
@@ -582,13 +582,20 @@ fn the_looks_of_a_text_leave_in_a_deck_and_come_back() {
         );
         let mut style = first.export_element(&id).expect("stored").style;
         style.fill = Some(ambre_core::Rgba::from_bits(0xFBE7_D2FF));
-        style.text_color = Some(ambre_core::Rgba::from_bits(0x1122_33FF));
-        style.align = Some(TextAlign::Justify);
-        style.place = Some(ambre_core::cell::CellVAlign::Bottom);
         first.handle_command(ToileCommand::RestyleElements {
             ids: vec![id.clone()],
             style,
         });
+        for edit in [
+            TextEdit::Ink(Some(ambre_core::Rgba::from_bits(0x1122_33FF))),
+            TextEdit::Align(TextAlign::Justify),
+            TextEdit::Place(ambre_core::cell::CellVAlign::Bottom),
+        ] {
+            first.handle_command(ToileCommand::FormatText {
+                ids: vec![id.clone()],
+                edit,
+            });
+        }
         first.handle_command(ToileCommand::SetText {
             id,
             base: Body::default(),

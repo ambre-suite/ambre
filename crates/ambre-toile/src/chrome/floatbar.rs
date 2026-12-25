@@ -10,6 +10,9 @@
 // stroke and the text, a separator, then duplicate, bring to front, the lock and delete. Two
 // elements or more drop the text.
 //
+// Over a text under edit it is the formatting bar (`TOILE-UI-516`). On a phone that bar
+// rests on the on-screen keyboard.
+//
 // Each entry is a control the context panel shows for a shape, and `ui::panel::PanelKind::bar`
 // declares the list (`CHROME-208`, `CHROME-338`). The command buttons are `ui::menu`
 // `StaticKey<Commands>`s routed through the shared `on_command` path. The two colours
@@ -30,9 +33,11 @@ use ambre_chrome::commands::Reach;
 use ambre_core::{Commands, Rgba, StaticKey};
 
 use crate::ui::commands as registry;
-use ambre_chrome::ColorPopover;
+use ambre_chrome::{ColorPopover, PhoneSheet};
 use leptos::prelude::*;
 
+use super::text_controls::TextControls;
+use crate::message::TextEdit;
 use crate::ui::floatbar::{FloatBar, StyleEdit};
 use crate::ui::menu;
 use crate::ui::panel;
@@ -62,35 +67,53 @@ pub fn SelectionToolbar(
     /// Where the bar, the board's context bar, publishes how far it reaches
     /// above the selection (`CHROME-170`, `ZOOM-011`).
     cover: RwSignal<ambre_client_core::cover::Cover>,
+    /// The sheet of the context panel of a phone, which takes the place of
+    /// the bar over a text under edit (`TOILE-UI-517`).
+    #[prop(optional)]
+    sheet: RwSignal<PhoneSheet>,
 ) -> impl IntoView {
     use ambre_client_core::cover::Surface;
     let node = NodeRef::<leptos::html::Div>::new();
+    let keyboard = ambre_chrome::keyboard::keyboard_inset_signal();
     ambre_chrome::cover::watch_above(node, move || bar.get_untracked().map(|b| b.at.y), cover);
     Effect::new(move |_| {
         if bar.with(Option::is_none) {
             ambre_chrome::cover::clear(cover, Surface::ContextBar);
         }
     });
-    let fill = RwSignal::new(None::<Rgba>);
-    let stroke = RwSignal::new(None::<Rgba>);
-    Effect::new(move |_| {
-        if let Some(b) = bar.get() {
-            fill.set(b.fill);
+    // A new kind of selection alone makes a new bar. A press that changes a
+    // look then keeps the button under the pointer, and an open picker.
+    let kind = Memo::new(move |_| model.with(|m| panel::PanelKind::of(m.as_ref())));
+    let controls = TextControls {
+        model,
+        write: Callback::new(move |edit| on_style.run(StyleEdit::Text(edit))),
+    };
+    // A colour of the bar: its picker, seeded from what `read` finds.
+    let colour = move |id: StaticKey<ambre_core::Properties>,
+                       icon: icondata::Icon,
+                       default: Rgba,
+                       reset_label: &'static str,
+                       read: fn(&StyleModel) -> Option<Rgba>,
+                       edit: fn(Option<Rgba>) -> StyleEdit| {
+        let current = RwSignal::new(None::<Rgba>);
+        Effect::new(move |_| current.set(model.with(|m| m.as_ref().and_then(read))));
+        view! {
+            <span data-reach=Reach::Property(id).marker()>
+                <ColorPopover
+                    title=property_title(id)
+                    icon=icon
+                    current=current
+                    default=Signal::stored(default)
+                    reset_label=reset_label
+                    on_pick=Callback::new(move |c: Option<Rgba>| {
+                        current.set(c);
+                        on_style.run(edit(c));
+                    })
+                />
+            </span>
         }
-    });
-    Effect::new(move |_| {
-        if let Some(m) = model.get() {
-            stroke.set(m.base.stroke);
-        }
-    });
-    let on_fill = Callback::new(move |c: Option<Rgba>| {
-        fill.set(c);
-        on_style.run(StyleEdit::Fill(c));
-    });
-    let on_stroke = Callback::new(move |c: Option<Rgba>| {
-        stroke.set(c);
-        on_style.run(StyleEdit::Stroke(c));
-    });
+        .into_any()
+    };
 
     // A command button routing through the shared sink, as the context menu
     // does. The tooltip, its chord and its description and the glyph are the
@@ -127,53 +150,116 @@ pub fn SelectionToolbar(
                     // Anchor: fixed at the selection's top-edge midpoint; the CSS
                     // lifts the bar above it with a gap (`.ambre-selbar` transform).
                     let (left, top) = (format!("{}px", b.at.x.get()), format!("{}px", b.at.y.get()));
-                    view! {
-                        <div
-                            class="ambre-selbar ambre-commandbar"
-                            role="toolbar"
-                            aria-label=ambre_commands::tr!("Selection actions")
-                            node_ref=node
-                            style:left=left
-                            style:top=top
-                        >
-                            <span data-reach=Reach::Property(panel::FILL).marker()>
-                                <ColorPopover
-                                    title=property_title(panel::FILL)
-                                    icon=icondata::LuPaintBucket
-                                    current=fill
-                                    default=Signal::derive(|| Rgba::from_bits(0xffff_ffff))
-                                    reset_label=ambre_commands::tr!("No fill")
-                                    on_pick=on_fill
-                                />
-                            </span>
+                    let text = kind.get() == panel::PanelKind::Text;
+                    let entries = if text {
+                        text_entries(controls, colour, sheet)
+                    } else {
+                        view! {
+                            {colour(
+                                panel::FILL,
+                                icondata::LuPaintBucket,
+                                Rgba::from_bits(0xffff_ffff),
+                                ambre_commands::tr!("No fill"),
+                                |m| m.base.fill.filter(|_| !m.mixed.fill.is_mixed()),
+                                StyleEdit::Fill,
+                            )}
                             {mixed_hint(b.mixed.fill.is_mixed())}
-                            <span data-reach=Reach::Property(panel::STROKE).marker()>
-                                <ColorPopover
-                                    title=property_title(panel::STROKE)
-                                    icon=icondata::LuPenLine
-                                    current=stroke
-                                    default=Signal::derive(|| Rgba::from_bits(0x3333_33ff))
-                                    reset_label=ambre_commands::tr!("No stroke")
-                                    on_pick=on_stroke
-                                />
-                            </span>
+                            {colour(
+                                panel::STROKE,
+                                icondata::LuPenLine,
+                                Rgba::from_bits(0x3333_33ff),
+                                ambre_commands::tr!("No stroke"),
+                                |m| m.base.stroke,
+                                StyleEdit::Stroke,
+                            )}
                             {mixed_hint(b.mixed.stroke.is_mixed())}
                             // Two elements or more open no text, as the
                             // panel does (`CHROME-433`, `CHROME-451`).
-                            {model
-                                .with(|m| panel::PanelKind::of(m.as_ref()).opens_text())
-                                .then(|| cmd_button(menu::EDIT_TEXT))}
+                            {kind.get().opens_text().then(|| cmd_button(menu::EDIT_TEXT))}
                             <span class="ambre-selbar-sep" role="separator"></span>
                             {cmd_button(menu::DUPLICATE)}
                             {cmd_button(menu::BRING_FRONT)}
                             {b.locks.any_unlocked().then(|| cmd_button(menu::LOCK))}
                             {b.locks.any_locked().then(|| cmd_button(menu::UNLOCK))}
                             {cmd_button(menu::DELETE)}
+                        }
+                        .into_any()
+                    };
+                    view! {
+                        <div
+                            class="ambre-selbar ambre-commandbar"
+                            class:toile-text-bar=text
+                            role="toolbar"
+                            aria-label=if text {
+                                ambre_commands::tr!("Formatting")
+                            } else {
+                                ambre_commands::tr!("Selection actions")
+                            }
+                            data-sheet=move || sheet.get().as_str()
+                            node_ref=node
+                            style:left=left
+                            style:top=top
+                            style=("--keyboard", move || format!("{}px", keyboard.get().get()))
+                        >
+                            {entries}
                         </div>
                     }
                 })
         }}
     }
+}
+
+/// The entries of the bar over a text under edit, in the order of the mockup
+/// (`TOILE-UI-516`). The stylesheet shows the last two on a phone alone, and
+/// hides there what a narrow bar has no room for.
+fn text_entries(
+    controls: TextControls,
+    colour: impl Fn(
+        StaticKey<ambre_core::Properties>,
+        icondata::Icon,
+        Rgba,
+        &'static str,
+        fn(&StyleModel) -> Option<Rgba>,
+        fn(Option<Rgba>) -> StyleEdit,
+    ) -> AnyView,
+    sheet: RwSignal<PhoneSheet>,
+) -> AnyView {
+    let open_sheet = move |()| {
+        sheet.set(PhoneSheet::Selection);
+        ambre_chrome::show_panel();
+    };
+    view! {
+        {controls.switch(panel::BOLD)}
+        {controls.switch(panel::ITALIC)}
+        {controls.switch(panel::UNDERLINE)}
+        <span class="toile-wide">
+            {controls.switch(panel::STRIKETHROUGH)}
+            {colour(
+                panel::TEXT_COLOUR,
+                icondata::LuBaseline,
+                Rgba::from_bits(0x1a1a_1aff),
+                ambre_commands::tr!("Default"),
+                |m| m.base.text_color.filter(|_| !m.mixed.text_color.is_mixed()),
+                |ink| StyleEdit::Text(TextEdit::Ink(ink)),
+            )}
+            <span class="ambre-selbar-sep" role="separator"></span>
+        </span>
+        {controls.list_switch(panel::BULLETS)}
+        {controls.list_switch(panel::NUMBERS)}
+        <span class="toile-narrow">
+            <ambre_chrome::IconButton
+                icon=icondata::LuCaseSensitive
+                label=ambre_commands::tr!("Formatting")
+                on_press=Callback::new(open_sheet)
+            />
+            <ambre_chrome::IconButton
+                icon=icondata::LuKeyboard
+                label=ambre_commands::tr!("Hide the keyboard")
+                on_press=Callback::new(|()| ambre_chrome::keyboard::hide_keyboard())
+            />
+        </span>
+    }
+    .into_any()
 }
 
 /// The entry of the quick sheet that reaches `reach`. A colour has no glyph
@@ -198,6 +284,21 @@ fn quick_entry(reach: Reach) -> Option<ambre_chrome::QuickEntry> {
             }),
         }),
     }
+}
+
+/// Whether the quick sheet of a phone rises over the selection. A text under
+/// edit keeps the formatting bar in its place (`TOILE-UI-517`).
+pub fn quick_focus(
+    model: RwSignal<Option<StyleModel>>,
+    selection: Signal<ambre_chrome::Selection>,
+) -> Signal<ambre_chrome::Selection> {
+    Signal::derive(move || {
+        if model.with(|m| panel::PanelKind::of(m.as_ref())) == panel::PanelKind::Text {
+            ambre_chrome::Selection::Empty
+        } else {
+            selection.get()
+        }
+    })
 }
 
 /// The entries of the quick sheet of a phone: the context bar of the

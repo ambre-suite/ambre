@@ -64,7 +64,7 @@ fn a_look_set_at_the_caret_is_the_look_of_the_next_letter() {
         &TextEdit::Weight(Weight::Bold),
         &FontSpec::default(),
     );
-    assert_eq!(edit.state(letters(1, 1)).run.weight, Some(Weight::Bold));
+    assert!(shown(&edit, 1, 1).0.base.unwrap().font.weight.is_bold());
     edit.follow("axb", Some(at(2)));
     assert_eq!(edit.body(), &bold("axb", 1, 2));
 
@@ -78,12 +78,22 @@ fn a_look_set_at_the_caret_is_the_look_of_the_next_letter() {
     assert_eq!(edit.body(), &bold("axby", 1, 2), "the caret moved on");
 }
 
-/// A switch reads on when every selected letter has it.
+/// What the controls show for the letters from `from` to `to`.
+fn shown(edit: &BodyEdit, from: usize, to: usize) -> (StyleFold, TextShown) {
+    edit.shown(letters(from, to), TextHost::Text, &ElementStyle::default())
+}
+
+/// `TOILE-UI-513`: the controls read the letters selected alone: on when each
+/// has the look, and mixed when some do.
 #[test]
-fn a_selection_of_mixed_looks_reads_a_switch_off() {
+fn the_controls_read_the_letters_selected() {
     let edit = BodyEdit::open(bold("a big cat", 2, 5));
-    assert_eq!(edit.state(letters(2, 5)).run.weight, Some(Weight::Bold));
-    assert_eq!(edit.state(letters(2, 6)).run.weight, None);
+    let (all, text) = shown(&edit, 2, 5);
+    assert!(all.base.unwrap().font.weight.is_bold() && !all.mixed.bold.is_mixed());
+    assert_eq!(text.letters.map(|n| n.to_usize()), Some(3));
+    assert!(shown(&edit, 2, 6).0.mixed.bold.is_mixed());
+    let (none, _) = shown(&edit, 6, 9);
+    assert!(!none.base.unwrap().font.weight.is_bold() && !none.mixed.bold.is_mixed());
 }
 
 /// `TOILE-UI-507`: each marker a person types at the start of a plain

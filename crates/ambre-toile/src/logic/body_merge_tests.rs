@@ -1,5 +1,5 @@
 use super::*;
-use ambre_core::{Flag as _, TextAlign, Weight};
+use ambre_core::{TextAlign, Weight};
 use proptest::prelude::*;
 
 use crate::message::{ParagraphLook, Run};
@@ -94,8 +94,8 @@ fn body() -> impl Strategy<Value = Body> {
     let run = (0u32..5, any::<bool>(), any::<bool>()).prop_map(|(len, b, i)| Run {
         len: ambre_core::index::Len::new(len),
         look: RunLook {
-            weight: b.then(|| Weight::Bold),
-            slant: i.then(|| ambre_core::Slant::Italic),
+            weight: b.then_some(Weight::Bold),
+            slant: i.then_some(ambre_core::Slant::Italic),
             ..RunLook::default()
         },
     });

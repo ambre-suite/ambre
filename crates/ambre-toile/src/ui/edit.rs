@@ -14,6 +14,7 @@
 use crate::message::{Body, DisplayElement, ElementStyle, TextEdit, TextPaste};
 use ambre_bus::Token;
 use ambre_canvas::{Palette, TextEditor, TextEditorStyle, TextSpan};
+use ambre_commands::Reading;
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Char, Px, Rgba, View, char_len};
@@ -23,7 +24,9 @@ use ambre_draw::{Alignment, BoundingBox, Color, DrawSurface, FontContext, Point}
 // import path (the enum lives in the shared core now).
 pub use ambre_canvas::EditIntent;
 
-use super::edit_body::{BodyEdit, Followed, ItemKey, TextState};
+use super::edit_body::{BodyEdit, Followed, ItemKey};
+use super::panel::Lone;
+use super::style::{StyleModel, Styled};
 use super::walk::TextHost;
 
 /// What an inline edit is writing into: an element's body, or the caption of a
@@ -231,10 +234,28 @@ impl InlineEditor {
         self.text.body()
     }
 
-    /// What the controls of a text show: the look of the selection, or of the
-    /// next letter typed.
-    pub fn state(&self) -> TextState {
-        self.text.state(self.held())
+    /// What the controls show for the letters selected, or for the next one
+    /// typed (`TOILE-UI-513`). `shown` is the element under edit as the board
+    /// holds it. `None` for a caption and a title, which carry no look.
+    pub(super) fn style_model(&self, shown: &DisplayElement) -> Option<StyleModel> {
+        let (host, style) = self.dressed.as_ref()?;
+        let (fold, mut text) = self.text.shown(self.held(), *host, style);
+        // The place is a field of the element, so a control writes it at once.
+        let (_, height) = host.seat();
+        text.place = Reading::Uniform(shown.style.place.unwrap_or(height));
+        Some(StyleModel {
+            base: fold.base?,
+            mixed: fold.mixed,
+            kind: Styled::Elements,
+            placement: None,
+            lone: Some(Lone {
+                kind: shown.kind,
+                text: String::new(),
+            }),
+            kinds: vec![shown.kind],
+            drawn_size: ambre_core::FontSize::from_px(self.core.style().base_size),
+            text: Some(text),
+        })
     }
 
     /// Whether the caret stands in an item of a list, so `Tab` moves its

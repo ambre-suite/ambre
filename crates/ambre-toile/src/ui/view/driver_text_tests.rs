@@ -33,6 +33,15 @@ fn editing_rig(body: Body) -> Rig {
     rig
 }
 
+/// Answer the request the view sends for the data of its selection.
+fn select(rig: &mut Rig, element: DisplayElement) {
+    rig.answer(ToileEvent::SelectionData {
+        elements: vec![element],
+        framed: Vec::new(),
+        missing: Vec::new(),
+    });
+}
+
 /// What the close writes as the new body.
 fn closed(rig: &mut Rig) -> Option<Body> {
     rig.key(Key::Escape, ModifierKeys::NONE);
@@ -89,6 +98,22 @@ fn a_chord_makes_the_selected_letters_bold() {
         .collect();
     assert_eq!(bold, [(4, 7, Some(Weight::Bold))]);
     assert_eq!(closed(&mut editing_rig(body)), None);
+}
+
+/// `TOILE-UI-065`: the strikethrough has its chord, and the cut keeps its own.
+#[test]
+fn the_strike_chord_strikes_the_selected_letters() {
+    let mut rig = editing_rig("one".into());
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::PRIMARY);
+    assert!(rig.key(
+        Key::Char(KeyChar::X),
+        ModifierKeys::PRIMARY.with(ModifierKeys::SHIFT)
+    ));
+    assert!(!rig.key(Key::Char(KeyChar::X), ModifierKeys::PRIMARY));
+    rig.paint();
+    let body = closed(&mut rig).expect("a change of look is a change");
+    let struck: Vec<_> = body.runs().map(|(_, look)| look.strike).collect();
+    assert_eq!(struck, [Some(ambre_core::Strikethrough::Struck)]);
 }
 
 /// The chord again takes the look off, and a chord with nothing selected
@@ -268,4 +293,139 @@ fn looks_that_come_too_late_change_nothing() {
     rig.answer(ToileEvent::PastedText(token, dressed()));
     rig.paint();
     assert_eq!(closed(&mut rig), Some("one two\nmil".into()));
+}
+
+/// What the view would publish to the panel and the bar.
+fn model(rig: &Rig) -> crate::ui::style::StyleModel {
+    rig.view.panel_model().expect("something is selected")
+}
+
+/// Press a text control of the panel or of the bar.
+fn press(rig: &mut Rig, edit: TextEdit) {
+    rig.view
+        .apply_quick_style(crate::ui::floatbar::StyleEdit::Text(edit));
+}
+
+/// `TOILE-UI-513`: with a text under edit the panel shows its text section
+/// alone, and reads the letters selected. A look some of them have is mixed.
+#[test]
+fn the_controls_follow_the_letters_under_edit() {
+    use crate::ui::panel::{PanelKind, TEXT};
+    let mut rig = editing_rig(dressed());
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::PRIMARY);
+    rig.paint();
+    let shown = model(&rig);
+    let kind = PanelKind::of(Some(&shown));
+    assert_eq!(kind, PanelKind::Text);
+    assert_eq!(kind.sections(), [TEXT]);
+    assert!(shown.mixed.bold.is_mixed() && shown.mixed.text_color.is_mixed());
+    let text = shown.text.expect("a text is under edit");
+    assert!(text.align.is_mixed() && text.list.is_mixed());
+
+    // A caret between two plain letters of the first line.
+    rig.key(Key::Home, ModifierKeys::NONE);
+    rig.key(Key::ArrowUp, ModifierKeys::NONE);
+    rig.key(Key::Home, ModifierKeys::NONE);
+    rig.paint();
+    let shown = model(&rig);
+    let text = shown.text.expect("a text is under edit");
+    assert_eq!(shown.mixed, Default::default());
+    assert_eq!(text.align.uniform(), Some(TextAlign::Right));
+    assert_eq!(text.selected(), None);
+
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    let mut shape = labelled("r", A, "");
+    shape.geom = DisplayGeom::Rect(dressed());
+    select(&mut rig, shape);
+    assert_eq!(PanelKind::of(Some(&model(&rig))), PanelKind::Placed);
+}
+
+/// `TOILE-UI-514`: under edit a control writes the letters selected and
+/// sends nothing before the close. A mixed switch goes on for all of them.
+/// The model the panel reads follows the press.
+#[test]
+fn a_control_dresses_the_letters_selected_under_edit() {
+    let mut rig = editing_rig(dressed());
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::PRIMARY);
+    rig.key(Key::Char(KeyChar::B), ModifierKeys::PRIMARY);
+    press(
+        &mut rig,
+        TextEdit::Strike(ambre_core::Strikethrough::Struck),
+    );
+    press(&mut rig, TextEdit::List(Some(ListKind::Bullet)));
+    press(&mut rig, TextEdit::Align(TextAlign::Justify));
+    rig.paint();
+    assert!(
+        !rig.sent()
+            .iter()
+            .any(|c| matches!(c, ToileCommand::FormatText { .. })),
+        "the close writes the text"
+    );
+    let shown = model(&rig);
+    assert!(shown.base.font.weight.is_bold() && !shown.mixed.bold.is_mixed());
+    let text = shown.text.expect("a text is under edit");
+    assert_eq!(text.list.uniform(), Some(Some(ListKind::Bullet)));
+    assert_eq!(text.align.uniform(), Some(TextAlign::Justify));
+    let body = closed(&mut rig).expect("the looks changed");
+    assert!(
+        body.lines()
+            .iter()
+            .flat_map(|line| &line.pieces)
+            .all(|(_, look)| look.weight == Some(Weight::Bold)
+                && look.strike == Some(ambre_core::Strikethrough::Struck))
+    );
+    assert_eq!(body.text(), "one two\nmilk");
+}
+
+/// `TOILE-UI-514`: the place in height belongs to the element, so under edit
+/// it is one command on it, and the editor stays open.
+#[test]
+fn the_place_of_a_text_under_edit_is_one_command() {
+    let mut rig = editing_rig("one".into());
+    let bottom = TextEdit::Place(ambre_core::cell::CellVAlign::Bottom);
+    press(&mut rig, bottom.clone());
+    let sent = rig.sent();
+    assert!(
+        matches!(sent.as_slice(), [ToileCommand::FormatText { ids, edit }]
+            if *ids == [eid("r")] && *edit == bottom),
+        "{sent:?}"
+    );
+    assert_eq!(editing(&rig), Some(eid("r")));
+}
+
+/// `TOILE-UI-514`: with no editor a control writes the whole text of each
+/// element selected, in one command, and keeps the selection.
+#[test]
+fn a_control_dresses_each_whole_text_selected() {
+    let mut rig = Rig::with_stickies(&[("a", A)]);
+    rig.view.selection = vec![eid("a"), eid("b")];
+    press(&mut rig, TextEdit::Weight(Weight::Bold));
+    let sent = rig.sent();
+    assert!(
+        matches!(sent.as_slice(), [ToileCommand::FormatText { ids, .. }]
+            if *ids == [eid("a"), eid("b")]),
+        "{sent:?}"
+    );
+    rig.view.selection.clear();
+    press(&mut rig, TextEdit::Weight(Weight::Bold));
+    assert!(rig.sent().is_empty(), "nothing selected, nothing sent");
+}
+
+/// `TOILE-UI-516`: the bar stays over the text under edit, at the top of its
+/// element. A caption has no look, so its editor shows none.
+#[test]
+fn the_bar_stands_over_a_text_under_edit() {
+    let mut rig = Rig::new();
+    let mut shape = labelled("r", A, "");
+    shape.geom = DisplayGeom::Rect("one".into());
+    rig.show(vec![DisplayNode::Element(shape.clone())]);
+    rig.click(50.0, 50.0);
+    select(&mut rig, shape);
+    let bar = |rig: &Rig| rig.view.float_bar_at(ambre_core::Point::default());
+    let before = bar(&rig).expect("a selection shows its bar");
+    rig.double_click(50.0, 50.0);
+    rig.paint();
+    assert_eq!(editing(&rig), Some(eid("r")));
+    assert_eq!(bar(&rig).map(|bar| bar.at), Some(before.at));
 }

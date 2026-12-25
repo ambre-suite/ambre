@@ -507,9 +507,9 @@ fn a_delete_rewrites_no_other_layer_entry() {
     assert!(spent < 10, "one delete costs {spent} operations");
 }
 
-/// `TOILE-UI-174`: a whole-selection restyle overwrites only the fields a
-/// surface shows; each member keeps its own corner radius, shadow and
-/// non-bold weight.
+/// `TOILE-UI-174`: a restyle of a whole selection overwrites the fill, the
+/// border and the opacity. Each member keeps its own corner radius and shadow,
+/// and the look of its text.
 #[test]
 fn a_restyle_preserves_the_fields_no_surface_shows() {
     let mut st = ToileState::new();
@@ -528,8 +528,12 @@ fn a_restyle_preserves_the_fields_no_surface_shows() {
         shadow: Some(shadow),
         font: crate::message::FontSpec {
             weight: ambre_core::Bounded::<ambre_core::FontWeight>::new(600).unwrap(),
+            underline: ambre_core::Underline::Underlined,
             ..Default::default()
         },
+        text_color: Some(Rgba::from_bits(0x1122_33ff)),
+        align: Some(ambre_core::TextAlign::Right),
+        place: Some(ambre_core::cell::CellVAlign::Bottom),
         ..ElementStyle::default()
     };
     let style_b = ElementStyle {
@@ -558,7 +562,13 @@ fn a_restyle_preserves_the_fields_no_surface_shows() {
     // The hidden fields survive; the shown fill changes on both.
     assert_eq!(st.style_of(&a).corner, Px::<StoredBoard>::new(12.0));
     assert!(st.style_of(&a).shadow.is_some());
-    assert_eq!(st.style_of(&a).font.weight.get(), 600);
+    assert_eq!(
+        st.style_of(&a),
+        ElementStyle {
+            fill: Some(Rgba::from_bits(0x0000_ffff)),
+            ..style_a
+        }
+    );
     assert_eq!(st.style_of(&b).corner, Px::<StoredBoard>::ZERO);
     assert!(st.style_of(&b).shadow.is_none());
     assert_eq!(

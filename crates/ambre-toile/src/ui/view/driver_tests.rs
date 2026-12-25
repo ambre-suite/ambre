@@ -3143,7 +3143,7 @@ fn two_bar_edits_compose_and_keep_the_selection() {
     });
     rig.sent();
     rig.view
-        .apply_quick_style(StyleEdit::Bold(ambre_core::Weight::Bold));
+        .apply_quick_style(StyleEdit::Stroke(Some(Rgba::from_bits(0x4455_66ff))));
     match rig.sent().as_slice() {
         [ToileCommand::RestyleElements { ids, style }] => {
             assert_eq!(ids, &[eid("a")]);
@@ -3152,10 +3152,7 @@ fn two_bar_edits_compose_and_keep_the_selection() {
                 Some(Rgba::from_bits(0x1122_33ff)),
                 "the first edit is kept"
             );
-            assert_eq!(
-                style.font.weight,
-                ambre_core::Bounded::<ambre_core::FontWeight>::BOLD
-            );
+            assert_eq!(style.stroke, Some(Rgba::from_bits(0x4455_66ff)));
         }
         other => panic!("one restyle expected, got {other:?}"),
     }
