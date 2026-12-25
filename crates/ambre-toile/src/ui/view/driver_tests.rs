@@ -553,6 +553,22 @@ fn a_drag_outlines_the_frame_that_takes_it_and_escape_drops_it() {
             .any(|c| matches!(c, ToileCommand::MoveElements { .. })),
         "an abandoned drag writes nothing"
     );
+
+    // An element moved inside its own frame changes frame nowhere.
+    let mut board = framed_board(
+        Rect::new(100.0, 0.0, 300.0, 200.0),
+        Rect::new(110.0, 10.0, 130.0, 30.0),
+    );
+    let mut held = sticky("held", Rect::new(140.0, 40.0, 160.0, 60.0));
+    held.frame = Some(eid("f"));
+    board.push(DisplayNode::Element(held));
+    rig.show(board);
+    let on = rig.screen(150.0, 50.0);
+    rig.press(on);
+    let (x, y) = rig.screen(190.0, 90.0);
+    rig.input(InputEvent::PointerMove { at: pointer(x, y) });
+    assert!(rig.view.gesture_overrides.contains_key(&eid("held")));
+    assert!(outlined(&rig).is_empty(), "its frame holds it already");
 }
 
 /// `TOILE-UI-520`: a dragged frame paints all it holds at its new place, and

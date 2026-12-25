@@ -4,7 +4,7 @@ use kurbo::{Point, Rect, Size, Vec2};
 use crate::logic::command::{InitContent, ToileCommand, ToileEvent, ToileOutcome};
 use crate::logic::document::values::{Anchor, ElementKind, EndCaps, NodeId, PathType, ShapeKind};
 use crate::logic::state::ToileState;
-use crate::message::{AlignOp, BoolOp, Cap, LockState, Sources, StrokePoint};
+use crate::message::{AlignOp, BoolOp, Cap, LockState, Side, Sources, StrokePoint};
 
 const RECT: ElementKind = ElementKind::Shape(ShapeKind::Rect);
 
@@ -255,8 +255,16 @@ fn a_group_joins_as_one() {
     assert_eq!(st.membership_of(&f), std::slice::from_ref(&g));
     // The scope of the group is open, and one member leaves the frame's box.
     drag(&mut st, &[&b], (400.0, 0.0));
+    assert_eq!(st.membership_of(&g), [a.clone(), b.clone()]);
+    assert_eq!(st.membership_of(&f), [g.clone()]);
+    // Another frame lies under the member, and takes nothing of the group.
+    let under = frame(&mut st, 460.0);
+    drag(&mut st, &[&b], (5.0, 0.0));
+    let (item, kind) = st.placed(&b).expect("the member lies on the board");
+    let (taker, _) = st.placed(&under).expect("the frame lies on the board");
+    assert_eq!(taker.takes(&item, kind), Side::Inside);
+    assert!(st.membership_of(&under).is_empty());
     assert_eq!(st.membership_of(&g), [a, b]);
-    assert_eq!(st.membership_of(&f), [g]);
 }
 
 /// `TOILE-344`, `TOILE-033`: a frame and a group carry all they hold, a locked
