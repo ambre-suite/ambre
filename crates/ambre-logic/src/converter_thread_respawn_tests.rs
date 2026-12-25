@@ -189,9 +189,9 @@ fn copy_over_threads(
     let mut task = Box::new(CopyTask {
         doc_type,
         source: source.export_snapshot(),
-        signers: ambre_crdt::authored::Signers::default(),
+        signers: Vec::new(),
         reader: Id::from_bytes([7; 16]),
-        pictures: ambre_crdt::replant::Pictures::default(),
+        pictures: Vec::new(),
         target: None,
     });
     loop {

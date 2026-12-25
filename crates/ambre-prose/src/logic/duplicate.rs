@@ -41,7 +41,7 @@ impl Rules for Copied<'_> {
         if at.key == AttrKey::ContentHash.as_str()
             && let Some(copy) = self.pictures.get(text)
         {
-            return Some(copy.into());
+            return Some(copy.as_str().into());
         }
         if at.key == crate::message::mark::MarkRoot::CrossRef.as_str()
             && let Some((target, kind)) = xref::decode(text)

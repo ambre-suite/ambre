@@ -14,7 +14,6 @@ use crate::copy_task::{Copied, CopyTarget, CopyTask};
 use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_bus::{ApiFailure, ContentHash, DuplicateFailure, RestCommand, RestEvent};
 use ambre_core::{Draft, Name, Validated};
-use ambre_crdt::replant::Pictures;
 use std::collections::VecDeque;
 
 /// One copy on its way. It stays in place from its first step to its last.
@@ -205,7 +204,7 @@ impl LogicState {
             }
             (Step::Pictures, _, RestEvent::MediaUploaded { content_hash, .. }) => {
                 if let (Some(address), Some(task)) = (held.left.pop_front(), &mut held.task) {
-                    task.pictures.moved(address, content_hash);
+                    task.pictures.push((address, content_hash));
                 }
                 self.next_picture(id);
             }
@@ -237,19 +236,19 @@ impl LogicState {
         ) else {
             return self.duplicate_failed(id, DuplicateFailure::Unreadable);
         };
-        let mut signers = state.signers().clone();
+        let mut signers = state.signers().entries();
         // This session signs its own operations, and no delta names it here.
-        signers.admit(
+        signers.push((
             ambre_core::PeerId::new(state.crdt().peer_id()),
             Some(reader),
             FixedBytes::from_array([0; 16]),
-        );
+        ));
         let task = Box::new(CopyTask {
             doc_type,
             source: state.export_snapshot(),
             signers,
             reader,
-            pictures: Pictures::default(),
+            pictures: Vec::new(),
             target: None,
         });
         self.run_copy(id, Step::Read, task);

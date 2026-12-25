@@ -6,6 +6,7 @@
 
 use super::*;
 use ambre_bus::ContentHash;
+use ambre_core::authorship::SessionNonce;
 use ambre_core::{DeltaBytes, Octets, Payload, PeerId, SnapshotBytes, Validated};
 use ambre_crdt::authored::Signers;
 use ambre_crdt::replant::Pictures;
@@ -14,18 +15,19 @@ use ambre_crdt::replant::Pictures;
 /// (`ambre-spec-budgets.md` section 8), and the seal adds little to it.
 const DELTA_GOAL: Count<Octets> = Count::<Octets>::new(1024 * 1024);
 
-/// What a copy reads, and where it goes.
+/// What a copy reads, and where it goes. It names no type of the CRDT engine:
+/// the page holds the queue the task crosses (`UI-THREAD-020`).
 pub struct CopyTask {
     /// The kind of the source and of the copy.
     pub doc_type: DocType,
     /// The source as one export read it. An edit made after is not in it.
     pub source: Payload<SnapshotBytes>,
     /// The signers of the source, which its snapshot does not name.
-    pub signers: Signers,
+    pub signers: Vec<(PeerId, Option<Id<User>>, FixedBytes<SessionNonce>)>,
     /// The member who copies.
     pub reader: Id<User>,
-    /// The address each picture took in the copy.
-    pub pictures: Pictures,
+    /// Each picture of the source, with the address it took in the copy.
+    pub pictures: Vec<(Validated<ContentHash>, Validated<ContentHash>)>,
     /// The copy to write into, once it has its session.
     pub target: Option<CopyTarget>,
 }
@@ -56,14 +58,22 @@ impl CopyTask {
     /// this build cannot read the source, or the CRDT engine refused a write.
     pub fn run(&self) -> Option<Copied> {
         let mut from = self.open(&self.source)?;
-        from.clean_for_copy(self.signers.clone());
+        let mut signers = Signers::default();
+        for (peer, user, nonce) in &self.signers {
+            signers.admit(*peer, *user, *nonce);
+        }
+        from.clean_for_copy(signers);
         let Some(target) = &self.target else {
             return Some(Copied::Pictures(from.picture_addresses()));
         };
         let copy = self.open(&target.blank)?;
         let doc = copy.crdt();
         doc.set_peer_id(target.peer.get()).ok()?;
-        from.write_copy(doc, self.reader, &self.pictures)
+        let mut pictures = Pictures::default();
+        for (address, copy) in &self.pictures {
+            pictures.moved(address.clone(), copy.clone());
+        }
+        from.write_copy(doc, self.reader, &pictures)
             .inspect_err(|e| tracing::error!("a copy was refused by the engine: {e}"))
             .ok()?;
         doc.commit();

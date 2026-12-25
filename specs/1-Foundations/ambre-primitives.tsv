@@ -6420,24 +6420,22 @@ ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes(key) | param | &st
 ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::goes(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
 ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::list(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
 ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::map(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
-ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::movable(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
 ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::text(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
 ambre-crdt | src/replant.rs | crate::replant | roots_of() | ret | Vec<(String,Container)>	foreign-api	the name of each root container, as LoroDoc::get_value hands it out
 ambre-crdt | src/replant.rs | crate::replant | sorted() | ret | Vec<String>	foreign-api	the key of a map or the name of a root container, as Loro hands it out and takes it back
-ambre-crdt | src/replant.rs | crate::replant | texts_under() | ret | BTreeSet<String>	foreign-api	the text of a register of Loro, which each application parses to its own type
 ambre-crdt | src/replant.rs | crate::replant | texts_under(key) | param | &str	foreign-api	a map key, as Loro hands it out
-ambre-logic | src/doc_state.rs | crate::doc_state | DocState::write_copy() | ret | bool	generic	yes/no fact or predicate answer: whether the engine took the copy, selects no mode
+ambre-crdt | src/replant.rs | crate::replant | Pictures::get(address) | param | &str	foreign-api	the address of a picture as a register or a map key of Loro holds it
+ambre-crdt | src/replant.rs | crate::replant | Walk<'_>::fill(root) | param | &str	foreign-api	the name of a root container, as LoroDoc::get_value hands it out
+ambre-crdt | src/replant.rs | crate::replant | pictures_under(key) | param | &str	foreign-api	a map key, as Loro hands it out
+ambre-crdt | src/replant.rs | crate::replant | texts_under() | ret | Vec<String>	foreign-api	the text of a register of Loro, which pictures_under parses to its own type
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_lost() | ret | bool	generic	yes/no fact or predicate answer: whether no view shows the document, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_reads() | ret | bool	generic	yes/no fact or predicate answer: whether a copy has yet to read the document, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_refused() | ret | bool	generic	yes/no fact or predicate answer: whether the failed request was one of a copy, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::duplicate_warned() | ret | bool	generic	yes/no fact or predicate answer: whether the warning was about a copy on its way, selects no mode
 ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::is_making() | ret | bool	generic	yes/no fact or predicate answer: whether the document is a copy on its way, selects no mode
-ambre-logic | src/duplicate.rs | crate::duplicate | LogicState::write_copy() | ret | bool	generic	yes/no fact or predicate answer: whether the engine took the copy, selects no mode
 ambre-server | src/db/trash.rs | crate::db::trash | begin_erasure::OWNED | const | &str	free-text	SQL query
 ambre-server | src/trash.rs | crate::trash | ERASED_AT_ONCE | const | usize	foreign-api	the number of futures for_each_concurrent runs at once
 ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | <Copied<'_> as Rules>::key() | ret | Option<String>	foreign-api	the map key LoroMap::insert takes
-ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved() | ret | Option<String>	foreign-api	the address of a picture as a register or a map key of Loro holds it
-ambre-toile | src/logic/state/duplicate.rs | crate::logic::state::duplicate | Copied<'_>::moved(address) | param | &str	foreign-api	the address of a picture as a register or a map key of Loro holds it, parsed at once
 ambre-trame | src/logic/auto_height.rs | crate::logic::auto_height | TrameState::measuring() | ret | bool	generic	predicate: whether a shown row waits for its height
 ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on() | ret | bool	generic	predicate: whether the calendar counts that far
 ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on(n) | param | f64	math	the argument of a date function as the sheet computed it, before it is a year, a month or a day

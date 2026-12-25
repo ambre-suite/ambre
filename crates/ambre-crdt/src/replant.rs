@@ -70,12 +70,12 @@ impl Pictures {
     /// The address in the target of the picture at `address`, or `None` for
     /// one that did not travel.
     #[must_use]
-    pub fn get(&self, address: &str) -> Option<&str> {
+    pub fn get(&self, address: &str) -> Option<&Validated<ContentHash>> {
         let at = self
             .0
             .binary_search_by(|(held, _)| held.as_str().cmp(address))
             .ok()?;
-        self.0.get(at).map(|(_, to)| to.as_str())
+        self.0.get(at).map(|(_, to)| to)
     }
 }
 

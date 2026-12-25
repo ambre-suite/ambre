@@ -9,7 +9,6 @@
 
 use ambre_core::PeerId;
 use ambre_core::id::{Id, User};
-use ambre_crdt::replant::Pictures;
 use ambre_logic::DocState;
 use ambre_logic::copy_task::{Copied, CopyTarget, CopyTask};
 use ambre_logic::fixtures::{REGISTRY, canonical_dump, load_fixture};
@@ -48,9 +47,9 @@ fn a_copy_of_every_fixture_reads_as_its_source() {
         let task = CopyTask {
             doc_type,
             source: source.export_snapshot(),
-            signers,
+            signers: signers.entries(),
             reader: COPIER,
-            pictures: Pictures::default(),
+            pictures: Vec::new(),
             target: Some(CopyTarget {
                 peer: PeerId::new(77),
                 blank: blank.export_snapshot(),

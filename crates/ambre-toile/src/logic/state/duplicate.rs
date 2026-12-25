@@ -22,7 +22,9 @@ impl Rules for Copied<'_> {
         if at.root != Root::Media.as_str() {
             return None;
         }
-        self.pictures.get(at.key).map(str::to_owned)
+        self.pictures
+            .get(at.key)
+            .map(|copy| copy.as_str().to_owned())
     }
 
     fn value(&self, at: Slot<'_>, value: LoroValue, _: &Moved) -> Option<LoroValue> {
@@ -37,7 +39,7 @@ impl Rules for Copied<'_> {
             && let LoroValue::String(address) = &value
             && let Some(copy) = self.pictures.get(address)
         {
-            return Some(copy.into());
+            return Some(copy.as_str().into());
         }
         Some(value)
     }
