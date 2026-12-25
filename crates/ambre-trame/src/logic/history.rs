@@ -119,6 +119,18 @@ impl TrameState {
         self.refresh_undo_state(outcome)
     }
 
+    /// Whether the engine may carry the local step that wrote `written`, as it
+    /// carries a remote batch. The step is an undo, a redo or a move of a
+    /// block. The reference model of the structural path rebuilds every cache
+    /// instead.
+    pub(super) fn history_carries(&self, written: &super::remote::Imported) -> bool {
+        #[cfg(test)]
+        if self.structural_path == super::structural::StructuralPath::Reseed {
+            return false;
+        }
+        self.carries(written)
+    }
+
     /// Report the availability the history holds once the step moved, in
     /// place of the one the tail read before.
     fn refresh_undo_state(&self, mut outcome: TrameOutcome) -> TrameOutcome {

@@ -108,6 +108,13 @@ enum Edit {
     Rename {
         reference: &'static str,
     },
+    /// Cut a block and paste it, on the same sheet or on the second one
+    /// (`TRAME-383`).
+    Cut {
+        from: CellRect,
+        to: CellPos,
+        over: bool,
+    },
     Undo,
     Redo,
 }
@@ -146,6 +153,8 @@ fn edit() -> impl Strategy<Value = Edit> {
         1 => (0..ROWS, 0..COLS).prop_map(|(row, col)| Edit::Unmerge { row, col }),
         1 => prop_oneof![Just("B1:B3"), Just("A2:C2"), Just("Sheet2!A1:A4")]
             .prop_map(|reference| Edit::Rename { reference }),
+        2 => (super::structural_tests::block_move(), any::<bool>())
+            .prop_map(|((from, to), over)| Edit::Cut { from, to, over }),
         1 => Just(Edit::Undo),
         1 => Just(Edit::Redo),
     ]
@@ -229,6 +238,15 @@ fn commands(st: &mut TrameState, edit: &Edit) -> Vec<TrameCommand> {
             name: crate::logic::test_support::name("TOTAL"),
             reference: reference.to_owned(),
         }],
+        Edit::Cut { from, to, over } => {
+            let (first, second) = (sheet(st, "Sheet1"), sheet(st, "Sheet2"));
+            let mut all =
+                crate::logic::test_support::move_commands(from, to, over.then_some(second));
+            if over {
+                all.push(TrameCommand::ActivateSheet { sheet_id: first });
+            }
+            all
+        }
         Edit::Undo => vec![TrameCommand::Undo],
         Edit::Redo => vec![TrameCommand::Redo],
     }

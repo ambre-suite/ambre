@@ -118,6 +118,23 @@ impl SheetIndex {
             && (col_hidden || self.cols.owner.get(&col.id) == Some(&col.uid))
     }
 
+    /// Every element of `axis` a hiding register names. Its cells are held for
+    /// an undo and read nowhere meanwhile (`TRAME-304`).
+    #[must_use]
+    pub(crate) fn held_elements(
+        &self,
+        axis: crate::logic::document::schema::Axis,
+    ) -> Vec<super::Element> {
+        match axis {
+            crate::logic::document::schema::Axis::Row => {
+                self.rows.registers.values().flatten().copied().collect()
+            }
+            crate::logic::document::schema::Axis::Col => {
+                self.cols.registers.values().flatten().copied().collect()
+            }
+        }
+    }
+
     /// Whether a hiding register names an element of the line `uid`, on
     /// either axis.
     #[must_use]

@@ -6774,6 +6774,10 @@ msgid "the share dialog"
 msgstr "la fenêtre de partage"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the move would split a merged block: nothing was moved"
+msgstr "le déplacement couperait un bloc fusionné : rien n'a été déplacé"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the sheet has no room for that many new rows or columns; nothing was inserted"
 msgstr "la feuille n'a pas la place pour autant de nouvelles lignes ou colonnes ; rien n'a été inséré"
 

@@ -12,6 +12,8 @@ pub mod functions;
 pub mod identity;
 /// The parser from formula text to a tree.
 pub mod parser;
+/// The references a moved block carries along.
+pub mod relocate;
 /// The printer from a tree back to formula text, and the sheet-name rewrite.
 pub mod render;
 /// The shift of relative references when a formula is pasted elsewhere.

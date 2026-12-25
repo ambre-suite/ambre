@@ -126,6 +126,7 @@ impl std::fmt::Debug for TrameCommand {
             Self::RequestUsedRange => f.write_str("RequestUsedRange"),
             Self::RequestColumnContent { col } => fields!("RequestColumnContent", col),
             Self::CopyRange(ticket) => f.debug_tuple("CopyRange").field(ticket).finish(),
+            Self::CutRange(ticket) => f.debug_tuple("CutRange").field(ticket).finish(),
             Self::ApplyFilterToActiveColumn { kind } => {
                 fields!("ApplyFilterToActiveColumn", kind)
             }
@@ -135,6 +136,11 @@ impl std::fmt::Debug for TrameCommand {
                 target_col,
                 payload,
             } => fields!("PasteRange", target_row, target_col, payload),
+            Self::PasteCut {
+                ticket,
+                target,
+                payload,
+            } => fields!("PasteCut", ticket, target, payload),
             Self::PasteText { text } => f
                 .debug_struct("PasteText")
                 .field("text", &RedactedChars::of(text))

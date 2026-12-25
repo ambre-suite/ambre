@@ -98,6 +98,14 @@ fn an_authored_text_prints_its_length_alone() {
         ),
         format!(
             "{:?}",
+            TrameCommand::PasteCut {
+                ticket: ambre_bus::CopyTicket::FIRST,
+                target: ambre_bus::CellPos::ORIGIN,
+                payload: payload.clone(),
+            }
+        ),
+        format!(
+            "{:?}",
             TrameEvent::Clipboard(ambre_bus::CopyTicket::FIRST, payload)
         ),
         format!(

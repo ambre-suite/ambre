@@ -338,6 +338,41 @@ impl TrameState {
         (!unchanged).then(|| self.sheet_comments_event())
     }
 
+    /// Take each thread of the block `by` moves to the cell it lands on
+    /// (`TRAME-389`), uncommitted. A move to another sheet leaves the threads
+    /// on the cell they were opened on. A thread lives in the map of its
+    /// sheet, and this session would write the copy into another one. Its
+    /// replies would then name users who did not write them (`AUTHOR-039`).
+    pub(super) fn move_threads(
+        &self,
+        by: &super::formula::relocate::Relocation<'_>,
+        from_index: &SheetIndex,
+    ) {
+        if by.from_sheet != by.to_sheet {
+            return;
+        }
+        let root = self.comments_root(by.from_sheet);
+        let mut ids: Vec<String> = root.keys().map(|key| key.to_string()).collect();
+        ids.sort_unstable();
+        for id in ids {
+            let Some(ValueOrContainer::Container(Container::Map(map))) = root.get(&id) else {
+                continue;
+            };
+            let entry = Fields::<ThreadKey>::new(map);
+            let Some(LoroValue::String(anchor)) = entry.value(ThreadKey::Anchor) else {
+                continue;
+            };
+            let landed = from_index
+                .place(&anchor)
+                .map(|(at, _)| at)
+                .filter(|&at| by.from.contains(at))
+                .and_then(|at| by.to_index.key_at(by.landing(at)?));
+            if let Some(key) = landed {
+                let _ = entry.insert(ThreadKey::Anchor, key.as_str());
+            }
+        }
+    }
+
     /// Every thread of `sheet`, in id order so two peers list them alike. Each
     /// is placed by `index`, the line order of that sheet; a key it places
     /// nowhere is a thread without a cell (`TRAME-FEAT-052`).

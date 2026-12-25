@@ -47,8 +47,8 @@ impl TrameView {
     /// its text directly ([`CopyOutcome::Text`](ambre_bus::CopyOutcome::Text)).
     /// Otherwise the grid copy is authoritative: the whole selection is built
     /// Logic-side, with no viewport limit. So we only emit
-    /// [`TrameCommand::CopyRange`], arm the marching-ants anchor and the
-    /// cut-pending flag synchronously, and return
+    /// [`TrameCommand::CopyRange`] or [`TrameCommand::CutRange`], arm the
+    /// marching-ants anchor and the cut synchronously, and return
     /// [`CopyOutcome::Deferred`](ambre_bus::CopyOutcome::Deferred). The payload
     /// arrives one frame later via `TrameEvent::Clipboard` and is mirrored to
     /// the OS clipboard by [`poll_clipboard`](Self::poll_clipboard).
@@ -87,16 +87,17 @@ impl TrameView {
         // A copy that went nowhere arms no cut, so it clears nothing
         // (`UI-THREAD-045`).
         let ticket = self.copies.ticket();
-        if self
-            .send_command_lossless(TrameCommand::CopyRange(ticket))
-            .is_err()
-        {
+        let command = match write {
+            ClipboardWrite::Cut => TrameCommand::CutRange(ticket),
+            ClipboardWrite::Copy => TrameCommand::CopyRange(ticket),
+        };
+        if self.send_command_lossless(command).is_err() {
             tracing::error!("Trame: the copy went nowhere, so the cut is not armed");
             return CopyOutcome::Nothing;
         }
         self.copies.asked(ticket);
         self.state.clipboard_anchor = Some(self.state.selection.bounds());
-        self.cut_pending = (write == ClipboardWrite::Cut).then(|| self.state.active_sheet.clone());
+        self.cut_pending = (write == ClipboardWrite::Cut).then_some(ticket);
         self.edit_dirty = true; // repaint the marching-ants overlay
         CopyOutcome::Deferred
     }
@@ -134,27 +135,43 @@ impl TrameView {
             .and_then(|bytes| {
                 postcard::from_bytes::<crate::message::ClipboardPayload>(bytes.as_bytes()).ok()
             });
+        // The cut moves its block while the clipboard still holds it. A copy
+        // taken elsewhere since pastes as a copy (`TRAME-UI-278`).
+        let cut = self
+            .cut_pending
+            .filter(|_| from == PasteSource::Own && blob.form != ambre_core::PasteForm::Plain);
         match payload {
-            Some(payload) => self.grid_paste_payload(payload),
+            Some(payload) => self.grid_paste_payload(payload, cut),
             None => self.grid_paste_text(&blob.text),
         }
     }
 
     /// Paste a typed Ambre payload at the active cell (`trame-clipboard`). The
-    /// Logic thread reindexes relative formulas and applies styles; a pending cut
-    /// then clears the source range.
-    pub fn grid_paste_payload(&mut self, payload: crate::message::ClipboardPayload) {
+    /// Logic thread reindexes relative formulas and applies styles. With
+    /// `cut`, one command moves the block of that cut (`TRAME-UI-278`): the
+    /// source empties in the Logic thread, never from here.
+    pub fn grid_paste_payload(
+        &mut self,
+        payload: crate::message::ClipboardPayload,
+        cut: Option<ambre_bus::CopyTicket>,
+    ) {
         let at = self.state.active_cell();
         let extent = MergeSpan::new(payload.rows, payload.cols);
-        let sent = self.send_command_lossless(TrameCommand::PasteRange {
-            target_row: at.row,
-            target_col: at.col,
-            payload,
+        let sent = self.send_command_lossless(match cut {
+            Some(ticket) => TrameCommand::PasteCut {
+                ticket,
+                target: at,
+                payload,
+            },
+            None => TrameCommand::PasteRange {
+                target_row: at.row,
+                target_col: at.col,
+                payload,
+            },
         });
         if sent.is_err() {
-            // The paste never left, so neither the selection nor the pending cut
-            // may act as though it had (`BUS-018`). Clearing the source here is
-            // how a cut destroys a range it never moved (`TRAME-UI-125`).
+            // The paste never left, so neither the selection nor the marquee
+            // may act as though it had (`BUS-018`, `TRAME-UI-125`).
             tracing::error!("Trame: the paste was refused, the source range is left alone");
             self.needs_full = true;
             return;
@@ -162,7 +179,7 @@ impl TrameView {
         // Select the whole destination rectangle, not just the landing cell, so
         // the pasted block reads back as a single selection (`trame-clipboard`).
         self.select_pasted_region(at, extent);
-        self.finish_paste();
+        self.state.clipboard_anchor = None;
         self.needs_full = true;
     }
 
@@ -226,33 +243,5 @@ impl TrameView {
         let last = extent.last_from(at);
         let last = CellPos::new(last.row.min(LAST_ROW), last.col.min(LAST_COL));
         self.state.select_rect(CellRect::spanning(at, last));
-    }
-
-    /// After a paste: clear the source range if the clipboard held a cut, then
-    /// drop the marching-ants anchor.
-    pub(crate) fn finish_paste(&mut self) {
-        // The clear names positions of the sheet on screen. Once another tab
-        // shows, they are that tab's own cells, so the source stays
-        // (`TRAME-UI-277`).
-        if self.cut_pending.take().as_ref() == Some(&self.state.active_sheet)
-            && let Some(anchor) = self.state.clipboard_anchor
-        {
-            let batch = anchor.cells().map(|at| (at, String::new())).collect();
-            // The source clear is a document mutation like any other. The grid
-            // may only forget the range once the command is on its way
-            // (`BUS-018`). A refused clear would otherwise show an empty range
-            // the document still holds (`TRAME-UI-142`).
-            if self
-                .send_command_lossless(TrameCommand::SetCellsBatch { cells: batch })
-                .is_ok()
-            {
-                for at in anchor.cells() {
-                    self.state.set_cell_text(at, String::new());
-                }
-            } else {
-                tracing::error!("Trame: the source clear was refused, the cut range is kept");
-            }
-        }
-        self.state.clipboard_anchor = None;
     }
 }

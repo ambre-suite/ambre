@@ -87,6 +87,11 @@ pub(super) enum Step {
         row: u32,
         col: u32,
     },
+    /// Cut a block and paste it: a move with its references (`TRAME-383`).
+    Cut {
+        from: CellRect,
+        to: CellPos,
+    },
     Undo,
     Redo,
     /// A peer writes a cell, and the delta merges into both states. Both
@@ -122,6 +127,18 @@ pub(super) fn text() -> impl Strategy<Value = String> {
     ]
 }
 
+/// A block of one to three cells on each side, and the cell it lands on.
+pub(super) fn block_move() -> impl Strategy<Value = (CellRect, CellPos)> {
+    (
+        (0..ROWS, 0..COLS, 0..3u32, 0..3u32),
+        (0..ROWS + 2, 0..COLS + 1),
+    )
+        .prop_map(|((row, col, rows, cols), (to_row, to_col))| {
+            let from = CellRect::spanning(at(row, col), at(row + rows, col + cols));
+            (from, at(to_row, to_col))
+        })
+}
+
 pub(super) fn step() -> impl Strategy<Value = Step> {
     prop_oneof![
         4 => (0..ROWS, 0..COLS, text()).prop_map(|(row, col, text)| Step::Write { row, col, text }),
@@ -136,6 +153,7 @@ pub(super) fn step() -> impl Strategy<Value = Step> {
             .prop_map(|order| Step::Sort { order }),
         1 => (0..ROWS - 1, 0..COLS - 1).prop_map(|(row, col)| Step::Merge { row, col }),
         1 => (0..ROWS, 0..COLS).prop_map(|(row, col)| Step::Unmerge { row, col }),
+        2 => block_move().prop_map(|(from, to)| Step::Cut { from, to }),
         1 => Just(Step::Undo),
         1 => Just(Step::Redo),
         1 => (0..ROWS, 0..COLS, text()).prop_map(|(row, col, text)| Step::Remote { row, col, text }),
@@ -203,6 +221,7 @@ pub(super) fn commands(step: &Step) -> Vec<TrameCommand> {
             row: Pos::<Row>::new(row),
             col: Pos::<Col>::new(col),
         }],
+        Step::Cut { from, to } => crate::logic::test_support::move_commands(from, to, None),
         Step::Undo => vec![TrameCommand::Undo],
         Step::Redo => vec![TrameCommand::Redo],
         Step::Remote { .. } => Vec::new(),

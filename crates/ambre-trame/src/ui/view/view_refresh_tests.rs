@@ -798,6 +798,11 @@ writes! { ids;
         target_col: COL_1,
         payload: copied(),
     },
+    PasteCut => TrameCommand::PasteCut {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        target: CellPos::new(ROW_1, COL_1),
+        payload: copied(),
+    },
     PasteText => TrameCommand::PasteText { text: "81\t82\n83\t84".to_owned() },
     PasteClipboardAtActive => TrameCommand::PasteClipboardAtActive { payload: copied() },
     FillRange => TrameCommand::FillRange {
@@ -1005,6 +1010,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::ApplyFilterToActiveColumn { .. } => Case::ApplyFilterToActiveColumn,
         C::ClearActiveFilter => Case::ClearActiveFilter,
         C::PasteRange { .. } => Case::PasteRange,
+        C::PasteCut { .. } => Case::PasteCut,
         C::PasteText { .. } => Case::PasteText,
         C::PasteClipboardAtActive { .. } => Case::PasteClipboardAtActive,
         C::FillRange { .. } => Case::FillRange,
@@ -1058,6 +1064,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         | C::RequestUsedRange
         | C::RequestColumnContent { .. }
         | C::CopyRange(_)
+        | C::CutRange(_)
         | C::FindNext { .. }
         | C::ActivateSheet { .. }
         | C::SetReaderLocale { .. }

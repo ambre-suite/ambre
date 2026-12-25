@@ -375,6 +375,7 @@ impl TrameState {
             // Authoritative copy: serialize the tracked selection from the
             // document (never viewport-culled), replied via `Clipboard`.
             TrameCommand::CopyRange(ticket) => self.copy_range(ticket),
+            TrameCommand::CutRange(ticket) => self.cut_range(ticket),
             TrameCommand::ApplyFilterToActiveColumn { kind } => {
                 let sheet = self.active_sheet.clone();
                 self.apply_filter(&sheet, self.active.col, kind)
@@ -388,6 +389,11 @@ impl TrameState {
                 target_col,
                 payload,
             } => self.paste_range(CellPos::new(target_row, target_col), payload),
+            TrameCommand::PasteCut {
+                ticket,
+                target,
+                payload,
+            } => self.paste_cut(ticket, target, payload),
             TrameCommand::PasteText { text } => self.paste_text(&text),
             TrameCommand::PasteClipboardAtActive { payload } => {
                 self.paste_range(self.active, payload)
@@ -617,17 +623,6 @@ impl TrameState {
         outcome.display.push(self.locale_state_event());
         outcome.display.push(self.undo_state_event());
         outcome
-    }
-
-    /// Whether the engine may carry the history step that wrote `written`,
-    /// as it carries a remote batch. The reference model of the structural
-    /// path rebuilds every cache instead.
-    fn history_carries(&self, written: &super::remote::Imported) -> bool {
-        #[cfg(test)]
-        if self.structural_path == super::structural::StructuralPath::Reseed {
-            return false;
-        }
-        self.carries(written)
     }
 
     /// Current undo/redo availability, for the chrome's Undo/Redo affordances.

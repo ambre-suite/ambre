@@ -534,6 +534,9 @@ pub enum Expr {
 pub enum NameTarget {
     Cell(CellRef),
     Range(RangeDep),
+    /// The paste of a cut wrote over the cells it named (`TRAME-384`). A
+    /// formula that reads the name shows `#REF!`.
+    Broken,
 }
 
 /// How a sheet-qualified reference names its sheet.
