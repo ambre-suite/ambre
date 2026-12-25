@@ -892,6 +892,7 @@ ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::build_layout(t
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::cached_look(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::fit_slot(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build(text) | param | &str	free-text	text, label or message
+ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build_look(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::get_or_build_spans(text) | param | &str	free-text	text, label or message
 ambre-canvas | src/text_cache.rs | crate::text_cache | TextCache::hit_rate() | ret | f32	math	a scalar multiplier: the ratio of the reads the cache answered to all its reads in a frame
 ambre-canvas | src/text_shape.rs | crate::text_shape | ParagraphPlace::holds() | ret | bool	generic	predicate result
@@ -5536,7 +5537,6 @@ ambre-core | src/zoom.rs | crate::zoom | <ZoomRange<S> as PartialEq>::eq() | ret
 ambre-core | src/zoom.rs | crate::zoom | STOPS | const | usize	generic	the length of the constant array of the zoom ladder
 ambre-core | src/zoom.rs | crate::zoom | WheelRate.0 | field | f64	newtype-inner	newtype inner
 ambre-core | src/zoom.rs | crate::zoom | WheelRate::ratio() | ret | f64	math	a scalar multiplier: the ratio a wheel step applies to the zoom factor
-ambre-toile | src/chrome/style/sections.rs | crate::chrome::style::sections | pressed(on) | param | bool	generic	the state a style field reads, computed by the caller, never a literal
 ambre-prose | src/logic/document/page.rs | crate::logic::document::page | write_whole_page_format() | ret | bool	generic	whether the whole page register was written; false on a refused format or a refused write
 ambre-toile | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | String	free-text	the header a person reads
 ambre-prose | src/ui/panel.rs | crate::ui::panel | PanelKind::title() | ret | &'static str	free-text	the header a person reads
@@ -5824,6 +5824,7 @@ ambre-commands | src/interop.rs | crate::interop | imported(sentence) | param | 
 ambre-commands | src/interop.rs | crate::interop | sentence_of() | ret | Option<String>	free-text	a conversion report as one sentence the user reads
 ambre-toile | src/chrome/style/board.rs | crate::chrome::style::board | css_of() | ret | String	foreign-api	the CSS colour a swatch hands to its style attribute
 ambre-toile | src/chrome/slide_picture.rs | crate::chrome::slide_picture | object_url() | ret | Option<String>	foreign-api	the blob URL the browser mints, as web_sys spells it
+ambre-toile | src/chrome/floatbar.rs | crate::chrome::floatbar | text_entries(colour) | param | impl Fn(StaticKey<ambre_core::Properties>,icondata::Icon,Rgba,&'static str,fn(&StyleModel)->Option<Rgba>,fn(Option<Rgba>)->StyleEdit,)->AnyView	free-text	the label of the entry that resets a colour picker, a string of the interface
 ambre-toile | src/ui/panel.rs | crate::ui::panel | BAR_STYLE | const | usize	generic	the count of style entries of a constant bar list, before its separator
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone.text | field | String	free-text	the body of a note or a text, or the title of a frame, which a person typed
 ambre-toile | src/ui/panel.rs | crate::ui::panel | Lone::context() | ret | String	free-text	the line a person reads under the title of the panel
@@ -5942,6 +5943,7 @@ ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_OVERRUN | con
 ambre-toile | src/ui/walk/paths.rs | crate::ui::walk::paths | HEAD_SPAN | const | f64	math	a scalar multiplier: the length and base of an arrow head in stroke widths
 ambre-toile | src/ui/view/panels.rs | crate::ui::view::panels | ToileView::publish_frame_notes(_text) | param | String	free-text	the speaker notes of a frame, as the user typed them
 ambre-toile | src/ui/view/panels.rs | crate::ui::view::panels | ToileView::publish_frame_notes(text) | param | String	free-text	the speaker notes of a frame, as the user typed them
+ambre-toile | src/ui/text_shown.rs | crate::ui::text_shown | TextShown::selected() | ret | Option<String>	free-text	the line under the title of the panel, in the words of the interface
 ambre-prose | src/logic/document/xref.rs | crate::logic::document::xref | CrossRefMark::fits() | ret | bool	generic	predicate: whether a peer-written cross-reference mark is within its read bound
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::character(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
 ambre-prose | src/logic/interop/apply/styles.rs | crate::logic::interop::apply::styles | ImportStyles::of_kind(id) | param | Option<&ambre_core::Redacted<String>>	foreign-api	the style id a file spells, as the form carries it
