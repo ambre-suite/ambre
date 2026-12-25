@@ -299,6 +299,7 @@ impl TrameState {
 }
 
 /// The unit tests of the automatic heights.
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "auto_height_tests.rs"]
 mod tests;
