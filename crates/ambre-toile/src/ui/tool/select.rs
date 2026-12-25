@@ -452,7 +452,7 @@ impl SelectTool {
     /// Per-element live transform for the in-flight gesture: `(id, bounds,
     /// rotation)` in world space. The view can paint the real object being resized
     /// / rotated / moved before the command commits on release. Empty when no
-    /// gesture (or a marquee) is in flight.
+    /// gesture (or a marquee) is in flight, and in the order of the display.
     pub fn gesture_overrides(
         &self,
         display: &DisplayViewport,

@@ -42,6 +42,13 @@ pub enum ToileError {
     /// count is a count a stranger chose.
     #[error("the paste holds more items than a board takes at once")]
     PasteTooLarge,
+    /// A paste landed, and a picture of it shows its thumbnail for good: its
+    /// copy held no file (`TOILE-353`).
+    #[error("a pasted picture came without its file")]
+    PictureNotCopied,
+    /// The same, for a picture this board could not store (`TOILE-353`).
+    #[error("a pasted picture could not be stored")]
+    PictureNotStored,
     /// A show asked of a board that holds no frame (`TOILE-FEAT-118`).
     #[error("the board holds no frame to present")]
     NoFrameToPresent,
@@ -66,6 +73,8 @@ impl fmt::Debug for ToileError {
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::IdsExhausted => f.write_str("IdsExhausted"),
             Self::PasteTooLarge => f.write_str("PasteTooLarge"),
+            Self::PictureNotCopied => f.write_str("PictureNotCopied"),
+            Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::NoFrameToPresent => f.write_str("NoFrameToPresent"),
         }
     }

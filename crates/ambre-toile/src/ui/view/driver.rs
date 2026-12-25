@@ -24,6 +24,13 @@ pub(super) const EDIT_LOST: ambre_commands::TitleWords =
 /// (`TOILE-FEAT-118`).
 pub(super) const NO_FRAME_TO_PRESENT: ambre_commands::TitleWords =
     ambre_commands::words!("Add a frame to present: each frame of the board is a slide.");
+/// What the user is told when the copy of a pasted picture held no file. The
+/// picture shows its thumbnail (`TOILE-353`).
+pub(super) const PICTURE_NOT_COPIED: ambre_commands::TitleWords =
+    ambre_commands::words!("The copied picture was not loaded yet. Copy it again.");
+/// The same, when this board could not store the file.
+pub(super) const PICTURE_NOT_STORED: ambre_commands::TitleWords =
+    ambre_commands::words!("The picture could not be saved. Paste it again.");
 /// What the user is told when a frame entry finds no frame to act on
 /// (`TOILE-UI-153`).
 #[cfg(any(test, target_arch = "wasm32"))]

@@ -4746,6 +4746,21 @@ fn a_refused_show_tells_the_user_a_frame_is_missing() {
     assert_eq!(rig.notices.take().len(), 1, "the user is told once");
 }
 
+/// `TOILE-353`: a paste that kept a picture small tells the user, with the
+/// step that mends it.
+#[test]
+fn a_picture_that_kept_its_thumbnail_is_told() {
+    let mut rig = Rig::new();
+    for (error, words) in [
+        (crate::ToileError::PictureNotCopied, "Copy it again"),
+        (crate::ToileError::PictureNotStored, "Paste it again"),
+    ] {
+        rig.answer(ToileEvent::Error(error));
+        let notices = format!("{:?}", rig.notices.take());
+        assert!(notices.contains(words), "{notices}");
+    }
+}
+
 /// `TOILE-UI-470`: on the show the content pass paints the letterbox, then
 /// the slide clipped to the frame on screen, fitted edge to edge.
 #[test]

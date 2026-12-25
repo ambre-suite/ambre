@@ -7,10 +7,11 @@
 
 use ambre_bus::CopyTicket;
 use ambre_bus::rest::{Request, RestEvent};
+use ambre_client_core::{OwedFiles, TakenFile};
 use ambre_core::crdt::CrdtName;
 use ambre_core::hash::HashSet;
 use ambre_core::index::Len;
-use ambre_core::{Byte, ContentHash, MediaBytes, Payload, Seq, Validated};
+use ambre_core::{ContentHash, MediaBytes, Payload, Seq, Validated};
 use kurbo::{Point, Vec2};
 use loro::LoroValue;
 
@@ -18,14 +19,10 @@ use super::ToileState;
 use super::import::write_entry;
 use super::names::{ElementKey, FieldValues, MediaKey, Root};
 use crate::logic::command::{
-    ClipElement, ClipPicture, ClipValue, ClipboardPayload, ToileEvent, ToileOutcome, ToileRequest,
+    ClipElement, ClipPicture, ClipValue, ClipboardPayload, ToileError, ToileEvent, ToileOutcome,
+    ToileRequest,
 };
 use crate::logic::interop::{Limits, clean_thumbnail, pasted_picture};
-
-/// The most bytes of stored files one copy carries
-/// (`ambre-spec-budgets.md section 6`). The page encodes the copy in base64,
-/// and another tab reads no private bytes past twice this.
-const COPIED_FILES_MAX: Len<Byte> = Len::<Byte>::new(16 * 1024 * 1024);
 
 /// The most pictures one paste stores (`ambre-spec-budgets.md section 6`).
 /// Each one is a request to the relay, and any page writes what a paste reads.
@@ -41,36 +38,25 @@ impl ambre_core::index::Axis for ClipPicture {
 pub struct BoardCopy {
     ticket: Option<CopyTicket>,
     payload: ClipboardPayload,
-    /// The files still to fetch, the next one last.
-    owed: Vec<Validated<ContentHash>>,
-    /// The bytes of the files that came.
-    held: Len<Byte>,
+    owed: OwedFiles,
 }
 
 impl BoardCopy {
-    /// The address of the next file to fetch, `None` once each was. One file
-    /// is on its way at a time, so a copy never holds more than its bound.
+    /// The address of the next file to fetch, `None` once each was.
     #[must_use]
     pub fn next_file(&self) -> Option<&Validated<ContentHash>> {
-        self.owed.last()
+        self.owed.next_file()
     }
 
     /// Take the file [`Self::next_file`] names, `None` when it did not come.
-    /// The file that passes `COPIED_FILES_MAX` stays out, and so does each
+    /// The file that passes the bound of a copy stays out, and so does each
     /// one after it (`TOILE-335`).
     pub fn take_file(&mut self, file: Option<Payload<MediaBytes>>) {
-        let (Some(address), Some(file)) = (self.owed.pop(), file) else {
-            return;
-        };
-        let held = self.held + Len::<Byte>::of(file.as_bytes().len());
-        if held > COPIED_FILES_MAX {
-            self.owed.clear();
-            return;
-        }
-        self.held = held;
-        let mut pictures = self.payload.pictures.iter_mut();
-        if let Some(picture) = pictures.find(|picture| picture.hash == address) {
-            picture.file = Some(file);
+        if let TakenFile::Whole(address, file) = self.owed.take(file) {
+            let mut pictures = self.payload.pictures.iter_mut();
+            if let Some(picture) = pictures.find(|picture| picture.hash == address) {
+                picture.file = Some(file);
+            }
         }
     }
 
@@ -78,7 +64,11 @@ impl BoardCopy {
     /// did: the first answer stands.
     #[must_use]
     pub fn completed(self) -> Option<ToileEvent> {
-        (self.held > Len::<Byte>::ZERO).then_some(ToileEvent::Clipboard(self.ticket, self.payload))
+        self.payload
+            .pictures
+            .iter()
+            .any(|picture| picture.file.is_some())
+            .then_some(ToileEvent::Clipboard(self.ticket, self.payload))
     }
 }
 
@@ -89,6 +79,8 @@ pub(super) struct PendingPaste {
     /// The uploads on their way, each with the address its picture had on
     /// the board it was copied from.
     uploads: Vec<(Seq<Request>, Validated<ContentHash>)>,
+    /// Why a picture keeps its thumbnail, told once the paste lands.
+    lost: Option<ToileError>,
 }
 
 /// The picture address `element` names, to read or to rename.
@@ -116,23 +108,18 @@ impl ToileState {
         ticket: Option<CopyTicket>,
     ) -> ToileOutcome {
         let mut payload = self.build_clipboard(ids);
-        let mut named: Vec<_> = payload
-            .elements
-            .iter_mut()
-            .filter_map(|element| address_in(address_mut(element)?))
-            .collect();
-        named.sort_unstable();
-        named.dedup();
-        payload.pictures = named
-            .into_iter()
-            .filter_map(|hash| self.clip_picture(hash))
-            .collect();
-        if !payload.pictures.is_empty() {
+        for element in &mut payload.elements {
+            if let Some(hash) = address_mut(element).and_then(|value| address_in(value))
+                && !payload.pictures.iter().any(|known| known.hash == hash)
+            {
+                payload.pictures.extend(self.clip_picture(hash));
+            }
+        }
+        if let Some(owed) = OwedFiles::of(payload.pictures.iter().map(|p| p.hash.clone())) {
             self.copied = Some(BoardCopy {
                 ticket,
-                owed: payload.pictures.iter().map(|p| p.hash.clone()).collect(),
+                owed,
                 payload: payload.clone(),
-                held: Len::<Byte>::ZERO,
             });
         }
         ToileOutcome::display_only(vec![ToileEvent::Clipboard(ticket, payload)])
@@ -216,6 +203,7 @@ impl ToileState {
         });
         payload.pictures.truncate(PASTED_PICTURES_MAX.to_usize());
         let mut uploads = Vec::new();
+        let mut lost = None;
         let mut requests = Vec::new();
         for picture in &mut payload.pictures {
             // A page may write these bytes: they are held to what a file the
@@ -225,6 +213,7 @@ impl ToileState {
                 .take()
                 .and_then(|file| pasted_picture(&file.into_role(), &Limits::default()))
             else {
+                lost = Some(ToileError::PictureNotCopied);
                 continue;
             };
             let id = ambre_bus::next_request();
@@ -236,12 +225,15 @@ impl ToileState {
             });
         }
         if uploads.is_empty() {
-            return self.insert_clipboard(&payload, offset);
+            let mut outcome = self.insert_clipboard(&payload, offset);
+            outcome.display.extend(lost.map(ToileEvent::Error));
+            return outcome;
         }
         self.pending_pastes.push(PendingPaste {
             payload,
             offset,
             uploads,
+            lost,
         });
         ToileOutcome {
             requests,
@@ -279,12 +271,17 @@ impl ToileState {
             if let Some(picture) = pictures.find(|picture| picture.hash == copied) {
                 picture.hash = content_hash.clone();
             }
+        } else {
+            paste.lost = Some(ToileError::PictureNotStored);
         }
         if !paste.uploads.is_empty() {
             return Some(ToileOutcome::display_only(Vec::new()));
         }
         let PendingPaste {
-            payload, offset, ..
+            payload,
+            offset,
+            lost,
+            ..
         } = self.pending_pastes.remove(place);
         // No command carries this write, so a running import lands here
         // (`TOILE-IO-028`).
@@ -292,6 +289,7 @@ impl ToileState {
         let mut outcome = self.insert_clipboard(&payload, offset);
         self.forget_touched();
         display.append(&mut outcome.display);
+        display.extend(lost.map(ToileEvent::Error));
         outcome.display = display;
         Some(self.announce_write(outcome))
     }

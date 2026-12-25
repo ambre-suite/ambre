@@ -1,12 +1,13 @@
 //! The unit tests of the `clip_pictures` module.
 
-use super::{BoardCopy, COPIED_FILES_MAX};
+use super::{BoardCopy, OwedFiles};
 use crate::logic::command::{
-    ClipboardPayload, ToileCommand, ToileEvent, ToileOutcome, ToileRequest,
+    ClipboardPayload, ToileCommand, ToileError, ToileEvent, ToileOutcome, ToileRequest,
 };
 use crate::logic::state::ToileState;
 use crate::message::ToileImportFormat;
 use ambre_bus::rest::{Request, RestEvent};
+use ambre_client_core::COPIED_FILES_MAX;
 use ambre_core::id::{Document, Element, Id};
 use ambre_core::{ContentHash, Count, Elements, LocalFailure, MediaBytes, Payload, Seq, Validated};
 use kurbo::Point;
@@ -109,6 +110,17 @@ fn paste(st: &mut ToileState, payload: ClipboardPayload) -> ToileOutcome {
     })
 }
 
+/// The errors an outcome tells.
+fn told(out: &ToileOutcome) -> Vec<&ToileError> {
+    out.display
+        .iter()
+        .filter_map(|event| match event {
+            ToileEvent::Error(error) => Some(error),
+            _ => None,
+        })
+        .collect()
+}
+
 /// `TOILE-332`, `TOILE-336`: another board stores each picture under its own
 /// address first, once for two that share it. Nothing is written until then,
 /// and one undo takes the paste back.
@@ -126,6 +138,7 @@ fn another_board_stores_the_picture_then_lands_the_paste() {
     assert_eq!(other.doc.oplog_vv(), before, "nothing is written yet");
     let landed = stored(&mut other, *id, &address('b'));
     assert!(landed.update.is_some());
+    assert!(told(&landed).is_empty());
     assert_eq!(addresses(&other), [address('b'), address('b')]);
     assert_eq!(
         other.media_meta(address('b').as_str()),
@@ -152,18 +165,22 @@ fn the_board_of_the_copy_stores_nothing() {
 }
 
 /// `TOILE-338`: a copy with no file yet, and one the relay does not store,
-/// still land, and each picture shows its thumbnail.
+/// still land, and each picture shows its thumbnail. `TOILE-353`: the user
+/// is told once for the two pictures, and never for a paste that lands whole.
 #[test]
 fn a_picture_not_stored_shows_its_thumbnail() {
     let (mut source, ids) = board(&address('a'));
     let (first, waits) = copy(&mut source, ids);
     let mut early = ToileState::new();
-    assert!(paste(&mut early, first).update.is_some());
+    let out = paste(&mut early, first);
+    assert!(out.update.is_some());
+    assert!(matches!(told(&out)[..], [ToileError::PictureNotCopied]));
     let mut refused = ToileState::new();
     let sent = uploads(paste(&mut refused, whole(waits, &png())));
     let failure = ambre_core::ApiFailure::Local(LocalFailure::DocumentNotOpen);
     let out = refused.handle_service_error(sent[0].0, failure);
     assert!(out.update.is_some(), "the paste lands without the file");
+    assert!(matches!(told(&out)[..], [ToileError::PictureNotStored]));
     for st in [&early, &refused] {
         assert_eq!(addresses(st), [address('a'), address('a')]);
         assert!(st.decoded_thumbnail(&address('a')).is_some());
@@ -220,13 +237,12 @@ fn a_crafted_picture_is_held_to_the_checks_of_an_import() {
 /// it stays out, and so does each one after it.
 #[test]
 fn the_files_of_one_copy_share_the_bound() {
-    let (mut st, ids) = board(&address('a'));
+    let (mut st, ids) = board(&address('c'));
     let (payload, _) = copy(&mut st, ids);
     let bound = COPIED_FILES_MAX.to_usize();
     let mut waits = BoardCopy {
         ticket: None,
-        owed: vec![address('c'), address('b'), address('a')],
-        held: ambre_core::index::Len::ZERO,
+        owed: OwedFiles::of(['c', 'b', 'a', 'c'].map(address).into_iter()).expect("three files"),
         payload,
     };
     waits.take_file(Some(Payload::new(vec![0; bound])));

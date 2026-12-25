@@ -31,7 +31,7 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 | `TOILE-131` | `POST` | A copied group MUST carry its members, however deep the grouping goes. | this spec section 3 | `ambre_toile::logic::convergence_tests::duplicate_a_group_is_one_undo_item` -- on the element count: one copied id lands three elements, so the subtree walk is driven. It is the half `TOILE-071` was carrying, and the half a count can hold | none | verified |
 | `TOILE-132` | `POST` | A copied frame MUST carry its members, however deep the frames and the groups inside it go. | this spec section 3; `research/ambre-toile-open-choices-study.md` section 2 | `ambre_toile::logic::state::clipboard::tests::a_copied_frame_brings_its_content` -- a nested frame, a group and an arrow, on the same board and on another; `::one_undo_takes_back_a_copied_frame_and_its_content`; `::a_copied_frame_keeps_the_looks_of_its_texts`; `ambre_toile::logic::convergence_tests::a_copied_frame_carries_its_members_once` -- a member selected beside its frame | none | verified |
 | `TOILE-333` | `FAIL` | A copy MUST leave out a member the board no longer holds. | this spec section 3 | `ambre_toile::logic::state::clipboard::tests::a_copy_carries_no_member_the_board_lost` | none | verified |
-| `TOILE-330` | `POST` | A cut MUST remove what its copy took, the members of a frame included, and leave what is locked. | this spec section 3; `TOILE-033` | `ambre_toile::logic::state::clipboard::tests::a_cut_frame_leaves_whole_and_comes_back_whole` -- one undo brings the slide back, and the paste equals the source; `::a_cut_leaves_what_is_locked`; `ambre_toile::ui::view::driver::view_tests::a_cut_copies_then_removes_what_it_copied` | none | verified |
+| `TOILE-330` | `POST` | A cut MUST remove what its copy took, the members of a frame included, and leave what is locked. | this spec section 3; `TOILE-033` | `ambre_toile::logic::state::clipboard::tests::a_cut_frame_leaves_whole_and_comes_back_whole` -- one undo brings the slide back, and the paste equals the source; `::a_cut_leaves_what_is_locked`; `ambre_toile::ui::view::driver::view_tests::a_cut_copies_then_removes_what_it_copied`; `ambre_belt::toile::tests::two_elements_dropped_in_a_frame_leave_with_it` -- in Chrome and Firefox | none | verified |
 | `TOILE-133` | `POST` | A payload MUST carry the box of what was copied, so a paste knows where the selection sat. | this spec section 3 | `ambre_toile::logic::convergence_tests::copy_does_not_mutate_and_paste_remints_offset` -- it reads the source box off the payload and compares it with the copied element. Unwritten until now: section 3 carried the placement step, and no row said the payload holds the box that step needs | none | verified |
 | `TOILE-134` | `POST` | An arrow MUST be copied only when both of the elements it joins are copied. | this spec section 3 | `ambre_toile::logic::convergence_tests::paste_keeps_fully_copied_connector_drops_half_copied` -- it reads an empty arrow list off a one-endpoint copy and a single arrow off a two-endpoint one. It is the half `TOILE-013` was carrying, and it is a property of the copy rather than of the paste | none | verified |
 | `TOILE-067` | `FRAME` | A copy MUST NOT change the document, and MUST NOT reach the other users. | this spec section 3 | `ambre_toile::logic::convergence_tests::copy_does_not_mutate_and_paste_remints_offset` -- the absent delta and the unchanged element count; type-level -- the command is classified as non-mutating in `ambre-bus`, so the permission gate never treats it as a write | none | verified |
@@ -49,9 +49,10 @@ status values are normative in `ambre-spec-template.md`. The transport half is
 | `TOILE-071` | `POST` | A pasted group MUST be bound to its own copies, and to nothing outside the set that was copied. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_pasted_group_binds_its_own_copies` -- it reads the pasted group's members back, and the source group's | none | verified |
 | `TOILE-136` | `POST` | A pasted arrow MUST join the copies, never the elements that were copied. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_pasted_arrow_joins_the_copies` -- it reads both ends of the pasted arrow | none | verified |
 | `TOILE-331` | `POST` | A paste MUST keep the paint order of what was copied, arrows included. | this spec section 3 | `ambre_toile::logic::state::clipboard::tests::a_copied_frame_brings_its_content` -- an arrow below a shape stays below its copy; `::a_crafted_paste_keeps_the_order_whole` -- each node is listed once | none | verified |
-| `TOILE-336` | `POST` | A picture pasted on a board that does not hold it MUST be stored there first, then the paste MUST land whole, as one undo item. | this spec section 3; `PROSE-UI-521` | `ambre_toile::logic::state::clip_pictures::tests::another_board_stores_the_picture_then_lands_the_paste`; `::the_board_of_the_copy_stores_nothing` | none | verified |
+| `TOILE-336` | `POST` | A picture pasted on a board that does not hold it MUST be stored there first, then the paste MUST land whole, as one undo item. | this spec section 3; `PROSE-UI-521` | `ambre_toile::logic::state::clip_pictures::tests::another_board_stores_the_picture_then_lands_the_paste`; `::the_board_of_the_copy_stores_nothing`; `ambre_belt::toile::tests::a_copied_picture_pastes_on_another_board` -- in Chrome and Firefox | none | verified |
 | `TOILE-337` | `FAIL` | A pasted picture MUST be held to the checks of an imported one, before any byte leaves or is written. | this spec section 3; `TOILE-IO-206`; `TOILE-IO-205` | `ambre_toile::logic::state::clip_pictures::tests::a_crafted_picture_is_held_to_the_checks_of_an_import` | none | verified |
 | `TOILE-338` | `FAIL` | A pasted picture whose file is missing or is not stored MUST land with its thumbnail. | this spec section 3 | `ambre_toile::logic::state::clip_pictures::tests::a_picture_not_stored_shows_its_thumbnail` | none | verified |
+| `TOILE-353` | `FAIL` | A paste that leaves a picture its thumbnail alone MUST tell the user once, with the step that mends it. | this spec section 3; `TOILE-338` | `ambre_toile::logic::state::clip_pictures::tests::a_picture_not_stored_shows_its_thumbnail` -- told once for two pictures; `ambre_toile::logic::state::clip_pictures::tests::another_board_stores_the_picture_then_lands_the_paste` -- a whole paste tells nothing; `ambre_toile::ui::view::driver::view_tests::a_picture_that_kept_its_thumbnail_is_told`; `ambre_belt::toile::tests::a_copied_picture_pastes_on_another_board` | none | verified |
 | `TOILE-137` | `POST` | A pasted frame MUST carry its speaker notes. | this spec section 3; `TOILE-051` | `ambre_toile::logic::convergence_tests::a_pasted_frame_carries_its_notes_and_takes_an_element` -- the notes read back off the copy, and two peers' first edits of them converging, which a scalar field would not | none | verified |
 | `TOILE-138` | `POST` | A pasted frame MUST be able to take an element, as any frame can. | this spec section 3 | `ambre_toile::logic::convergence_tests::a_pasted_frame_carries_its_notes_and_takes_an_element` -- the same frame, copied alone, taking an element afterwards | none | verified |
 | `TOILE-139` | `FRAME` | A paste MUST NOT touch what is already on the board. | this spec section 3 | structural -- every write of a paste goes under an identity minted from the peer and a counter that only grows, so no path reaches an element the board already holds | none | verified |
@@ -66,9 +67,9 @@ status values are normative in `ambre-spec-template.md`. The transport half is
   a private type, outside the sealed path (`ZK-001`), by the user's own copy gesture. The plain-text
   half is left empty, so nothing readable by another application leaves. The files of the copied
   pictures travel in that private type, in clear, as a copied text does.
-* **Verification.** 27 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
-  the content of a copied frame, its pictures, and what a pasted set is bound to. No browser test
-  pastes a board picture on another board.
+* **Verification.** 28 `verified`, 1 `unimplemented`. What holds is the round trip, the pasted box,
+  the content of a copied frame, its pictures, and what a pasted set is bound to. A browser test
+  pastes a board picture on another board, in Chrome and Firefox.
 
 ---
 
@@ -153,8 +154,8 @@ copy share a bound (`TOILE-335`).
 
 A board that already holds the address stores nothing. Another one
 stores each file under its own key, renames the address, then lands the paste (`TOILE-336`). A
-picture whose file did not come keeps the address it had. The board then shows its thumbnail
-(`TOILE-338`, `TOILE-IO-211`).
+picture whose file did not come keeps the address it had. The board then shows its thumbnail, and a
+notice says to copy or to paste again (`TOILE-338`, `TOILE-353`, `TOILE-IO-211`).
 
 Any page writes the private type. A file must read as a PNG or a JPEG within the import bound, and a
 JPEG loses its metadata. The thumbnail is encoded again from its own pixels. A picture no element
@@ -230,8 +231,8 @@ operating system therefore costs nothing inside the tab (`ambre-spec-clipboard.m
   value flattens to, or not at all, and nothing would say so.
 * **A pasted slide does not join a written slide order.** It takes its place in the default order
   alone (`features/ambre-spec-toile-frames.md`).
-* **Nobody is told that a picture kept its thumbnail** (`TOILE-338`). The paste lands, and a picture
-  whose file was not stored stays blurred.
+* **A copy past the bound of its files is told as one not loaded yet** (`TOILE-335`, `TOILE-353`). The
+  payload does not say why a file is missing, so the user copies again in vain.
 * **A copy loses what is filed under an identity.** Reactions and comments are stored beside the
   board under the element's own id, and a paste mints a new one. The copy arrives with neither
   (`features/ambre-spec-toile-reactions.md`, `features/ambre-spec-toile-comments.md`). Whether a

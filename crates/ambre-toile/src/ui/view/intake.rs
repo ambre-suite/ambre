@@ -246,9 +246,16 @@ impl ToileView {
                 self.presence.adopt(peers, self.frame_now);
                 self.data_dirty = true;
             }
-            ToileEvent::Error(ToileError::NoFrameToPresent) => {
-                self.notices
-                    .publish(ambre_commands::shown(&super::driver::NO_FRAME_TO_PRESENT));
+            ToileEvent::Error(
+                e @ (ToileError::NoFrameToPresent
+                | ToileError::PictureNotCopied
+                | ToileError::PictureNotStored),
+            ) => {
+                self.notices.publish(ambre_commands::shown(match e {
+                    ToileError::PictureNotCopied => &super::driver::PICTURE_NOT_COPIED,
+                    ToileError::PictureNotStored => &super::driver::PICTURE_NOT_STORED,
+                    _ => &super::driver::NO_FRAME_TO_PRESENT,
+                }));
             }
             ToileEvent::Error(e) => {
                 tracing::warn!("Toile rejected: {e}");

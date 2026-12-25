@@ -152,30 +152,24 @@ impl ToileView {
         // A fresh gesture supersedes any optimistic post-commit hold.
         self.gesture_commit_pending = false;
         self.gesture_overrides.clear();
-        // A dragged frame carries all it holds, so the styles are read in one
-        // pass over the display, not one per element.
-        let styles: HashMap<&Id<Element>, _> = self
-            .display
-            .nodes
-            .iter()
-            .filter_map(|n| match n {
-                DisplayNode::Element(e) => Some((&e.id, (e.style.opacity, e.style.fill))),
-                DisplayNode::Connector(_) => None,
-            })
-            .collect();
-        for (id, bounds, rotation) in live {
-            let (opacity, fill) = styles
-                .get(&id)
-                .copied()
-                .unwrap_or((ambre_core::Bounded::<ambre_core::Opacity>::OPAQUE, None));
+        // A dragged frame carries all it holds, so one walk of the display
+        // reads each style: `live` is in the order of the display.
+        let mut live = live.into_iter().peekable();
+        for node in &self.display.nodes {
+            let DisplayNode::Element(e) = node else {
+                continue;
+            };
+            let Some((id, bounds, rotation)) = live.next_if(|(id, ..)| *id == e.id) else {
+                continue;
+            };
             self.gesture_overrides.insert(
                 id.clone(),
                 AnimatedElement {
                     id,
                     bounds,
                     rotation,
-                    opacity,
-                    fill,
+                    opacity: e.style.opacity,
+                    fill: e.style.fill,
                 },
             );
         }

@@ -3,4 +3,4 @@
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "prose_tests.rs"]
-mod tests;
+pub(crate) mod tests;
