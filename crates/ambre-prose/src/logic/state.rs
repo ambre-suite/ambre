@@ -133,11 +133,10 @@ pub struct ProseState {
     pub(super) my_user_id: Option<Id<User>>,
     /// The document this state holds, which a copied picture names.
     pub(super) document: Option<Id<ambre_core::id::Document>>,
-    /// The copied picture whose file the Logic dispatcher owes a fetch.
+    /// The copy whose files the Logic dispatcher owes a fetch.
     pub(super) copied: Option<super::clipboard::PictureCopy>,
-    /// The pasted pictures whose upload has not answered.
-    pub(super) pasting:
-        HashMap<ambre_core::Seq<ambre_bus::rest::Request>, super::clipboard::PendingPaste>,
+    /// The pastes whose pictures are being stored.
+    pub(super) pasting: Vec<super::clipboard::PendingPaste>,
     /// The signer of each PeerID whose delta the Logic thread accepted
     /// (`AUTHOR-040`). A reply
     /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
@@ -237,6 +236,9 @@ pub struct ProseState {
     /// The values the open edit view shows, which a remote change reads
     /// again. Session state: `None` while no edit view is open.
     pub(super) shown_style: Option<crate::message::StyleShown>,
+    /// The format a lay writes, as the last take read it (`PROSE-FEAT-466`).
+    /// Session state: it never enters the document.
+    pub(super) copied_format: Option<super::format_copy::CopiedFormat>,
     /// What a converter module read for the command in flight, set by
     /// `handle_conversion` for the length of one dispatch.
     pub(super) converted: Option<conversion::ConvertedInput>,
@@ -374,7 +376,7 @@ impl ProseState {
             my_user_id: None,
             document: None,
             copied: None,
-            pasting: HashMap::new(),
+            pasting: Vec::new(),
             signers: ambre_crdt::authored::Signers::default(),
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,
@@ -403,6 +405,7 @@ impl ProseState {
             roots,
             catchup: catchup::CatchUp::default(),
             shown_style: None,
+            copied_format: None,
             converted: None,
             file_jobs: conversion::FileJobs::default(),
             conversion: None,

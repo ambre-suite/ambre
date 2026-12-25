@@ -69,7 +69,7 @@ fn over(own: ParagraphStyle, base: ParagraphStyle) -> ParagraphStyle {
 }
 
 /// Each paragraph field `style` sets.
-fn fields_set(style: &ParagraphStyle) -> Vec<ParagraphField> {
+pub(super) fn fields_set(style: &ParagraphStyle) -> Vec<ParagraphField> {
     ParagraphField::ALL
         .into_iter()
         .filter(|field| match field {
@@ -145,7 +145,7 @@ fn check_name(
 }
 
 /// The kind of a style id: a built-in is a paragraph style.
-fn kind_of(sheet: &StyleSheet, id: &StyleId) -> Option<StyleKind> {
+pub(super) fn kind_of(sheet: &StyleSheet, id: &StyleId) -> Option<StyleKind> {
     if BuiltInStyle::of(id).is_some() {
         return Some(StyleKind::Paragraph);
     }
@@ -196,7 +196,7 @@ fn closes_cycle(sheet: &StyleSheet, target: &StyleId, parent: &StyleId) -> bool 
 
 impl ProseState {
     /// The paragraphs, headings and list items a selection covers, in order.
-    fn styled_blocks(
+    pub(super) fn styled_blocks(
         &self,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),

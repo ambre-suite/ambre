@@ -16,7 +16,7 @@ use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::{BlockId, BlockType, ParagraphStyle, ProseRefusal};
 use crate::message::{DocChar, IndentStep, MarkKey, MarkValue, ParagraphKind};
 use ambre_core::crdt::CrdtName as _;
-use ambre_core::index::Pos;
+use ambre_core::index::{Pos, Span};
 use ambre_core::{PrintLength, Pt};
 
 use super::ProseState;
@@ -72,7 +72,7 @@ const VALUE_KEYS: [MarkRoot; 6] = [
 ];
 
 /// The block type a kind writes.
-fn type_of(kind: ParagraphKind) -> BlockType {
+pub(super) fn type_of(kind: ParagraphKind) -> BlockType {
     match kind {
         ParagraphKind::Body | ParagraphKind::Quote => BlockType::Paragraph,
         ParagraphKind::Heading(_) => BlockType::Heading,
@@ -95,9 +95,9 @@ impl ProseState {
         value: Option<&MarkValue>,
     ) -> ProseOutcome {
         // The whole key, not its root: `fs:x` names no control.
-        if !MarkRoot::exactly(key).is_some_and(|root| VALUE_KEYS.contains(&root)) {
+        let Some(root) = MarkRoot::exactly(key).filter(|root| VALUE_KEYS.contains(root)) else {
             return ProseOutcome::refused(ProseRefusal::UnknownMark(key.clone()));
-        }
+        };
         let stored = match value {
             Some(value) => match mark::validate_value(key, Some(value.as_str())) {
                 Ok(canonical) => Some(canonical),
@@ -131,20 +131,11 @@ impl ProseState {
         if spans.is_empty() {
             return Self::err_bad_range();
         }
+        let stored = stored.map(|value| ambre_core::Opaque::new(value.as_str().to_owned()));
         for (block, span) in spans {
-            let (start, end) = (span.start.to_usize(), span.end.to_usize());
-            let Some(body) = self.body_of(&tree_id(block)) else {
-                return Self::err_no_block(&tree_id(block));
-            };
-            if end > body.len_unicode() {
-                return Self::err_bad_range();
-            }
-            let written = match &stored {
-                Some(value) => body.mark(start..end, key.as_str(), value.as_str()),
-                None => body.unmark(start..end, key.as_str()),
-            };
-            if let Err(e) = written {
-                return Self::err_write(e);
+            if let Err(refused) = self.write_span(&tree_id(block), span, &[(root, stored.as_ref())])
+            {
+                return refused;
             }
         }
         let links = if key.as_str() == MarkRoot::Link.as_str() {
@@ -155,6 +146,37 @@ impl ProseState {
             Vec::new()
         };
         self.commit_with(links)
+    }
+
+    /// Write each mark of `writes` over one span of one block, or take it off
+    /// with `None`. The caller checked each value, and commits.
+    ///
+    /// Every command that marks a selection writes through here.
+    pub(super) fn write_span(
+        &self,
+        id: &TreeID,
+        range: Span<DocChar>,
+        writes: &[(
+            MarkRoot,
+            Option<&ambre_core::Opaque<document::style::StoredMarkValues>>,
+        )],
+    ) -> Result<(), ProseOutcome> {
+        let span = super::marks::ordered(range);
+        let (start, end) = (span.start.to_usize(), span.end.to_usize());
+        let Some(body) = self.body_of(id) else {
+            return Err(Self::err_no_block(id));
+        };
+        if end > body.len_unicode() {
+            return Err(Self::err_bad_range());
+        }
+        for (root, value) in writes {
+            match value {
+                Some(value) => body.mark(start..end, root.as_str(), value.as_str()),
+                None => body.unmark(start..end, root.as_str()),
+            }
+            .map_err(Self::err_write)?;
+        }
+        Ok(())
     }
 
     /// Write the paragraph properties `style` names on every block a
@@ -222,33 +244,15 @@ impl ProseState {
         marker: Option<crate::message::ListMarker>,
     ) -> ProseOutcome {
         let tree = document::blocks(&self.doc);
-        let targets: Vec<TreeID> = self
-            .block_spans(anchor, focus)
-            .into_iter()
-            .map(|(block, _)| tree_id(block))
-            // The paragraph style control turns these three into one another.
-            .filter(|id| {
-                matches!(
-                    document::block_type_of(&tree, id),
-                    Some(BlockType::Paragraph | BlockType::Heading | BlockType::ListItem)
-                )
-            })
-            .collect();
+        // The paragraph style control turns these three into one another.
+        let targets = self.styled_blocks(anchor, focus);
         if targets.is_empty() {
             return Self::err_bad_range();
         }
-        let wanted = type_of(kind);
-        for id in &targets {
-            let parent = match tree.parent(*id) {
-                Some(TreeParentId::Node(parent)) => Some(parent),
-                Some(TreeParentId::Root) => None,
-                _ => return Self::err_no_block(id),
-            };
-            if !document::nesting_allows(&tree, parent, wanted) {
-                return Self::err_nesting();
-            }
+        if let Err(refused) = Self::check_nesting(&tree, &targets, type_of(kind)) {
+            return refused;
         }
-        for id in &targets {
+        for (id, _) in &targets {
             let written = Self::release_children(&tree, id, kind)
                 .and_then(|()| Self::write_kind(&tree, id, kind));
             if let Err(e) = written {
@@ -287,28 +291,16 @@ impl ProseState {
         }
         let numbering = sheet.numbering_of(style);
         let tree = document::blocks(&self.doc);
-        let targets: Vec<TreeID> = self
-            .block_spans(anchor, focus)
-            .into_iter()
-            .map(|(block, _)| tree_id(block))
-            .filter(|id| {
-                matches!(
-                    document::block_type_of(&tree, id),
-                    Some(BlockType::Paragraph | BlockType::Heading | BlockType::ListItem)
-                )
-            })
-            .collect();
+        let targets = self.styled_blocks(anchor, focus);
         if targets.is_empty() {
             return Self::err_bad_range();
         }
-        if numbering.is_some() {
-            for id in &targets {
-                if !document::nesting_allows(&tree, parent_of(&tree, id), BlockType::ListItem) {
-                    return Self::err_nesting();
-                }
-            }
+        if numbering.is_some()
+            && let Err(refused) = Self::check_nesting(&tree, &targets, BlockType::ListItem)
+        {
+            return refused;
         }
-        for id in &targets {
+        for (id, _) in &targets {
             if let Err(e) = Self::write_style_kind(&tree, id, style, numbering) {
                 return Self::err_write(e);
             }
@@ -316,12 +308,32 @@ impl ProseState {
         self.commit_with(Vec::new())
     }
 
+    /// Refuse the whole command when the tree may not hold a block of type
+    /// `wanted` where one of `targets` sits (`PROSE-095`).
+    pub(super) fn check_nesting(
+        tree: &loro::LoroTree,
+        targets: &[(TreeID, Span<DocChar>)],
+        wanted: BlockType,
+    ) -> Result<(), ProseOutcome> {
+        for (id, _) in targets {
+            let parent = match tree.parent(*id) {
+                Some(TreeParentId::Node(parent)) => Some(parent),
+                Some(TreeParentId::Root) => None,
+                _ => return Err(Self::err_no_block(id)),
+            };
+            if !document::nesting_allows(tree, parent, wanted) {
+                return Err(Self::err_nesting());
+            }
+        }
+        Ok(())
+    }
+
     /// Name `style` on block `id`. A style that numbers makes the block a
     /// list item with no list kind of its own. The item then takes the
     /// numbering of the style (`PROSE-STYLE-040`). A style that does not
     /// makes a paragraph of an item with no list kind of its own
     /// (`PROSE-STYLE-041`).
-    fn write_style_kind(
+    pub(super) fn write_style_kind(
         tree: &loro::LoroTree,
         id: &TreeID,
         style: &crate::message::StyleId,
@@ -363,7 +375,7 @@ impl ProseState {
     /// unless `kind` is a list. A heading and a paragraph hold no block
     /// (`PROSE-UI-279`). The parent of the item held a list item, so it
     /// holds each child too.
-    fn release_children(
+    pub(super) fn release_children(
         tree: &loro::LoroTree,
         id: &TreeID,
         kind: ParagraphKind,
@@ -496,7 +508,7 @@ impl ProseState {
     /// The attribute map stays, and each key of another kind is deleted in
     /// it. A concurrent write to one key of the map is then never dropped
     /// with a fresh container.
-    fn write_kind(
+    pub(super) fn write_kind(
         tree: &loro::LoroTree,
         id: &TreeID,
         kind: ParagraphKind,

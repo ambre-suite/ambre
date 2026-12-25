@@ -1970,6 +1970,89 @@ fn a_copied_picture_takes_its_file_after_its_document_closed() {
     assert!(whole >= first[0] + 500, "{whole} holds no file");
 }
 
+/// A copied passage asks for one file at a time. One that does
+/// not come holds nothing back, and the clipboard then takes the others.
+#[test]
+fn a_copied_passage_fetches_its_files_one_by_one() {
+    use ambre_prose::message::{DocChar, ProseCommand, ProseEvent};
+    let (mut state, ui, sync) = harness();
+    let mut prose =
+        ambre_prose::ProseState::with_peer(ambre_core::PeerId::new(7)).expect("a document");
+    let first = prose.root_blocks()[0];
+    let address = |digit: &str| {
+        ambre_core::Validated::<ambre_core::ContentHash>::parse(digit.repeat(64)).expect("a hash")
+    };
+    for digit in ["c", "d"] {
+        prose.handle_command(ProseCommand::InsertImage {
+            parent_id: None,
+            after_id: Some(first),
+            content_hash: address(digit),
+            alt: ambre_core::Validated::default(),
+            size: ambre_core::Size::new(ambre_core::Px::new(4.0), ambre_core::Px::new(4.0)),
+        });
+    }
+    let after_id = prose.root_blocks().last().copied();
+    prose.handle_command(ProseCommand::InsertBlock {
+        parent_id: None,
+        after_id,
+        init: ambre_prose::message::BlockInit::Paragraph,
+        style_id: None,
+    });
+    let last = *prose.root_blocks().last().expect("a block");
+    let document_id = Id::<Document>::mint();
+    state
+        .docs
+        .insert(document_id, LiveDoc::new(DocState::Prose(Box::new(prose))));
+    state.grant_identity(document_id);
+    let start = ambre_core::index::Pos::<DocChar>::ZERO;
+    state.handle_logic_command(LogicCommand::App {
+        document_id,
+        command: AppCommand::Prose(ProseCommand::CopyRange {
+            ticket: ambre_bus::CopyTicket::FIRST,
+            anchor: (first, start),
+            focus: (last, start),
+        }),
+    });
+    state.answer_pass();
+    let next = |state: &LogicState| {
+        let mut asked = sync.try_iter().filter_map(|command| match command {
+            SyncCommand::Rest {
+                id,
+                cmd: RestCommand::DownloadMedia { content_hash, .. },
+            } if !state.rest_routes.contains_key(&id) => Some((id, content_hash)),
+            _ => None,
+        });
+        let next = asked.next();
+        assert!(asked.next().is_none(), "one file at a time");
+        next
+    };
+    let (failed, _) = next(&state).expect("the first file");
+    ui.try_iter().for_each(drop);
+    state.handle_logic_event(LogicEvent::ApiError {
+        id: Some(failed),
+        request: ambre_bus::ApiRequest::DownloadMedia,
+        failure: ambre_bus::ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
+    });
+    let (came, content_hash) = next(&state).expect("the second file");
+    assert_eq!(ui.try_iter().count(), 0, "the copy still waits");
+    state.handle_logic_event(LogicEvent::Rest {
+        id: Some(came),
+        evt: RestEvent::MediaDownloaded {
+            document_id,
+            content_hash,
+            data: ambre_core::Payload::new(vec![7; 500]),
+        },
+    });
+    assert!(next(&state).is_none());
+    let answers = ui.try_iter().filter(|event| {
+        matches!(event, UiEvent::Viewport {
+            event: AppEvent::Prose(ProseEvent::Clipboard { payload, .. }),
+            ..
+        } if payload.as_bytes().len() > 500)
+    });
+    assert_eq!(answers.count(), 1);
+}
+
 #[test]
 fn viewer_read_only_command_still_passes() {
     let (mut state, ui_rx, _sync) = harness();

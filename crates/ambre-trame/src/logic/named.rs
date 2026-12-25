@@ -8,7 +8,7 @@ use super::sheets::is_formula;
 use super::*;
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::text::CellText;
-use crate::logic::formula::types::SheetQualifier;
+use crate::logic::formula::types::{Anchors, CellRef, RangeDep, SheetQualifier};
 use ambre_core::Validated;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::Pos;
@@ -285,10 +285,11 @@ impl TrameState {
     /// stable sheet id. An unqualified reference takes the sheet the user is on
     /// when defining it, so every reader resolves one target (`TRAME-062`). A
     /// display name becomes its id, so a rename leaves the name resolving
-    /// (`TRAME-067`).
+    /// (`TRAME-067`). A name names its cells whatever the formula that reads
+    /// it, so its definition drops each `$` (`TRAME-373`).
     fn canonical_name_reference(&self, reference: &str) -> Option<StoredNameTarget> {
         let body = reference.trim().trim_start_matches('=');
-        let qualified = match parse_formula(body).ok()? {
+        let qualified = match without_anchors(parse_formula(body).ok()?) {
             bare @ (Expr::CellRef(_) | Expr::Range(_)) => Expr::SheetRef {
                 sheet: SheetQualifier::Id(self.active_sheet.clone()),
                 inner: Box::new(bare),
@@ -336,5 +337,25 @@ impl TrameState {
             update,
             ephemeral: None,
         }
+    }
+}
+
+/// The reference `expr` with no anchor on either axis.
+fn without_anchors(expr: Expr) -> Expr {
+    match expr {
+        Expr::CellRef(cell) => Expr::CellRef(CellRef {
+            anchors: Anchors::NONE,
+            ..cell
+        }),
+        Expr::Range(range) => Expr::Range(RangeDep {
+            start_anchors: Anchors::NONE,
+            end_anchors: Anchors::NONE,
+            ..range
+        }),
+        Expr::SheetRef { sheet, inner } => Expr::SheetRef {
+            sheet,
+            inner: Box::new(without_anchors(*inner)),
+        },
+        other => other,
     }
 }

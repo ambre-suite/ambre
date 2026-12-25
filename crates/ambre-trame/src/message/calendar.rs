@@ -121,6 +121,26 @@ impl DateParts {
             DayOfMonth(1),
         )
     }
+
+    /// The last day of this date's month.
+    pub fn last_day(self) -> DayOfMonth {
+        let first = Self {
+            day: DayOfMonth(1),
+            ..self
+        };
+        DayOfMonth::last_of(first.next_month_start().serial() - first.serial())
+    }
+
+    /// The date `months` months away, on the same day. A month too short for
+    /// that day gives its last one.
+    pub fn plus_months(self, months: TimeSpan<Months>) -> Self {
+        let from_january = TimeSpan::<Months>::new(i64::from(self.month.get()) - 1);
+        let moved = Self::of_months(self.year, from_january.plus(months), self.day);
+        Self {
+            day: moved.day.min(moved.last_day()),
+            ..moved
+        }
+    }
 }
 
 /// The unit tests of the calendar module.

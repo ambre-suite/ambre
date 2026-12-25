@@ -49,6 +49,10 @@ mod group22;
 mod group23;
 /// The validation form of the panel, and the undo of a rule change.
 mod group24;
+/// The absolute references: what a copy, a fill and an edit do to an anchor.
+mod group25;
+/// The date series of a fill.
+mod group26;
 /// The merges, and two peers through the Sync test double.
 mod group3;
 /// The sort of a range or a sheet, by one key or several.

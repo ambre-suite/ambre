@@ -221,4 +221,5 @@ format edit is a restyle -- one undo item, one delta, whole-cell last-writer-win
 * **A number too wide for its column is not abbreviated.** A spreadsheet shows `#####` rather than a
   truncated number, because a truncated number is a wrong number. Trame spills or clips it like any
   other text (`features/ambre-spec-trame-cell-rendering.md section 3`), so a reader can misread a
-  clipped figure.
+  clipped figure. See the
+  `A number too wide for its column shows marks` Story (`ambre-roadmap.md`).

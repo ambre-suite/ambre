@@ -446,7 +446,9 @@ impl ProseUiState {
                 Consumed::Yes
             }
             ProseInput::Format(id) => {
-                if let Some(command) = self.format(*id) {
+                if let Some(step) = crate::ui::commands::format_step(*id) {
+                    self.copy_format(step, send);
+                } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
                 Consumed::Yes
@@ -537,7 +539,13 @@ impl ProseUiState {
                 self.leave_picture_behind(*at);
                 Consumed::yes_if(self.dragging.is_some())
             }
-            ProseInput::Release => Consumed::yes_if(self.end_drag()),
+            ProseInput::Release => {
+                let dragged = self.end_drag();
+                if dragged {
+                    self.lay_on_pointer(send);
+                }
+                Consumed::yes_if(dragged)
+            }
             ProseInput::Drop { at, text } => self.drop_text(*at, text, send),
             ProseInput::Copy(write) => self.copy(*write, send),
             ProseInput::Paste { text, html, rich } => {
@@ -628,6 +636,9 @@ impl ProseUiState {
             } else {
                 ProseCommand::Undo
             });
+            return Consumed::Yes;
+        }
+        if key == ProseKey::Escape && self.end_format_copy().is_yes() {
             return Consumed::Yes;
         }
         if self.cursor.is_none() {

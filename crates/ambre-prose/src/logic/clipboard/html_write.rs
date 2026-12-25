@@ -115,6 +115,11 @@ pub(super) fn write(blocks: &[ClipBlock]) -> String {
                 }
                 html.push_str("</code></pre>");
             }
+            ClipKind::Picture(picture) => {
+                if !picture.words().is_empty() {
+                    let _ = write!(html, "<p>{}</p>", escape(picture.words()));
+                }
+            }
         }
     }
     if let Some(open) = list {

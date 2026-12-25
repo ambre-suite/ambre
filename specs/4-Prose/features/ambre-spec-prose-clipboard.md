@@ -31,6 +31,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-225` | `IO` | A paste of an HTML table MUST land as a table, its rows, columns and merged cells kept. | this spec section 3 | `ambre_prose::logic::clipboard::tests::an_html_table_pastes_as_a_table_with_its_merged_cells` -- a column span and a row span land as two regions, a cell keeps its marks and its list, and one undo takes the paste back; `::a_table_pasted_inside_a_paragraph_splits_it`; `::a_table_pasted_at_the_start_of_a_paragraph_lands_before_it`; `::each_html_fixture_pastes_as_its_golden_says` -- the web page fixture's table; `ambre_prose::logic::clipboard::html_paste::a_web_table_reads_on_its_grid_with_its_merged_cells`; `::a_word_table_keeps_the_blocks_of_each_cell`; `::a_sheet_range_reads_as_its_grid` -- Google Sheets and Excel; `::overlapping_spans_stop_at_the_cell_they_meet` -- the reader, one source at a time | none | verified |
 | `PROSE-UI-240` | `IO` | A table that cannot land as a table MUST land as one block or more per cell, in reading order: a table inside a pasted cell, one wider than 64 columns, and one pasted where no table can sit. | this spec section 3 | `ambre_prose::logic::clipboard::html_paste::a_nested_or_too_wide_table_reads_as_its_cells` -- a span of 65, of 1 000 and one past `u32` read as cells, and 64 columns read as a table; `ambre_prose::logic::clipboard::tests::a_table_pasted_inside_a_cell_lands_as_its_cells` | none | verified |
 | `PROSE-UI-512` | `IO` | A picture copied and pasted in one document MUST return with its address, its size, its alignment, its alternative text and its caption. | this spec section 3; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::a_picture_comes_back_whole_and_one_undo_takes_it_away`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
+| `PROSE-UI-527` | `IO` | A copied text that holds pictures, pasted in its document or in another, MUST return each one at its place, as one undo item, with its size, its alignment and its two texts. | this spec section 3; `PROSE-UI-107`; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::a_passage_keeps_its_pictures_in_its_document`; `::a_passage_keeps_its_pictures_in_another_document` -- a file two pictures share is stored once; `ambre_belt::prose::tests::a_cut_passage_pastes_its_picture_into_another_document` -- belt, in a browser | none | verified |
 | `PROSE-UI-226` | `IO` | A paste of HTML holding a picture the clipboard also carries MUST land the picture at its place in the text. | this spec section 3 | not built | unbuilt -- lands with the `Rich paste: pictures` Story (`ambre-roadmap.md`) | unimplemented |
 
 ### 1.2 Copy
@@ -43,7 +44,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-235` | `FRAME` | The HTML half of a copy MUST NOT write a link target or a family name that fails the check an HTML paste makes of it, nor a colour or a size outside the canonical spelling of its typed mark: the run keeps its text, unmarked by that value. | this spec section 3; `PROSE-UI-234` | `ambre_prose::logic::clipboard::tests::a_peer_mark_value_reaches_the_html_half_only_when_safe` -- a peer writes a `javascript:` link, an overlong `https` link, an overlong family name, colours carrying a declaration and markup, and a size carrying a declaration straight into the document, and the half holds the text with no `href`, `url(` or `style`; `::a_peer_mark_value_is_written_canonical` -- a valid peer colour and size are written canonical | none | verified |
 | `PROSE-UI-511` | `POST` | A copy with a picture selected MUST take that picture and no text, and leave it selected. | this spec section 3; `PROSE-UI-241` | `ambre_prose::ui::input_tests::picture_keys::a_copy_takes_the_selected_picture_and_keeps_it_selected` | none | verified |
 | `PROSE-UI-516` | `FAIL` | The copy of a picture that left the document MUST be refused by name, and still answered. | this spec section 3; `UI-THREAD-087` | `ambre_prose::logic::clipboard::picture::tests::the_copy_of_a_picture_that_left_is_refused_and_answered` | none | verified |
-| `PROSE-UI-522` | `POST` | The copy of a picture MUST be answered at once, and again with its file once fetched, even after its document closed. | this spec section 3 | `ambre_logic::dispatch::tests::a_copied_picture_takes_its_file_after_its_document_closed` -- a fetch that fails leaves the first answer; `ambre_belt::prose::tests::a_copied_picture_pastes_into_another_document` -- belt, in a browser | none | verified |
+| `PROSE-UI-522` | `POST` | The copy of a picture MUST be answered at once, and again with its file once fetched, even after its document closed. | this spec section 3 | `ambre_logic::dispatch::tests::a_copied_picture_takes_its_file_after_its_document_closed` -- a fetch that fails leaves the first answer; `::a_copied_passage_fetches_its_files_one_by_one`; `ambre_belt::prose::tests::a_copied_picture_pastes_into_another_document` -- belt, in a browser | none | verified |
 | `PROSE-FEAT-460` | `POST` | A viewer's copy of a range or of a picture MUST be answered. | this spec section 3; `ambre-spec-message-bus.md section 2`, the role gate | `ambre_logic::dispatch::tests::a_viewer_copies_text_and_a_picture` | none | verified |
 | `PROSE-UI-109` | `FRAME` | A copy MUST NOT write to the document, and MUST NOT move or shrink the selection it read. | derived | `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
 
@@ -55,6 +56,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-110` | `FAIL` | A cut that produced no payload MUST delete nothing, and MUST leave the document as it was. | this spec section 3 | `ambre_prose::ui::input_tests::a_refused_copy_deletes_nothing` | none | verified |
 | `PROSE-UI-518` | `POST` | A cut with a picture selected MUST remove that picture, once its copy has been asked for. | this spec section 3; `PROSE-UI-510` | `ambre_prose::ui::input_tests::picture_keys::a_cut_picture_comes_back_by_a_paste_or_by_one_undo`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
 | `PROSE-UI-519` | `FAIL` | A cut whose copy of a picture was refused MUST leave the picture in the document and selected. | this spec section 3; `PROSE-UI-110` | `ambre_prose::ui::input_tests::picture_keys::a_cut_whose_copy_was_refused_removes_no_picture` | none | verified |
+| `PROSE-UI-530` | `POST` | A deletion of a range of text, a cut included, MUST remove each picture between its two ends. | this spec section 3; `PROSE-101` | `ambre_prose::logic::clipboard::picture::tests::a_deletion_across_pictures_takes_them` -- one undo gives them back; `ambre_belt::prose::tests::a_cut_passage_pastes_its_picture_into_another_document` -- belt, in a browser | none | verified |
 | `PROSE-UI-111` | `FRAME` | A cut MUST NOT delete outside the source range, and MUST NOT change the formatting of the text that remains around it. | derived | `ambre_prose::ui::input_tests::a_cut_copies_before_it_deletes_the_selection` | none | verified |
 
 ### 1.4 Paste
@@ -72,9 +74,13 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-523` | `POST` | A picture stored for a paste over a selection MUST replace that text where it stands by then, as one undo item. | this spec section 3; `CHROME-184` | `ambre_prose::logic::clipboard::picture::tests::a_stored_picture_replaces_the_selected_text_where_it_moved` | none | verified |
 | `PROSE-UI-524` | `FAIL` | A pasted picture that is not stored, or whose place a peer removed, MUST write nothing, and the refusal MUST be named. | this spec section 3; `PROSE-FEAT-318` | `ambre_prose::logic::clipboard::picture::tests::a_picture_not_stored_writes_nothing_and_is_named` | none | verified |
 | `PROSE-UI-525` | `FAIL` | The file of a pasted picture MUST be held to the checks of a file the author chose, before any byte leaves. | this spec section 3; `PROSE-FEAT-314`; `PROSE-FEAT-326` | `ambre_prose::logic::clipboard::picture::tests::a_crafted_file_leaves_stripped_or_not_at_all` | none | verified |
-| `PROSE-UI-526` | `FAIL` | A copy MUST leave out the file of a picture past the copied file bound, and another document MUST refuse the paste by name. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::clipboard::picture::tests::a_file_past_the_bound_stays_out_of_the_copy` -- its own document pastes it still | none | verified |
+| `PROSE-UI-526` | `FAIL` | A copy MUST leave out the files past the copied files bound, and another document MUST refuse a picture alone without its file, by name. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_prose::logic::clipboard::picture::tests::a_file_past_the_bound_stays_out_of_the_copy` -- its own document pastes it still; `::the_files_of_one_copy_share_the_bound` | none | verified |
 | `PROSE-UI-513` | `FAIL` | A picture whose copy holds no file MUST be refused by name in another document, and the text the paste would replace MUST stay. | this spec section 3; `ambre-spec-zero-knowledge.md` | `ambre_prose::logic::clipboard::picture::tests::another_document_refuses_a_copied_picture` | none | verified |
 | `PROSE-UI-515` | `FAIL` | A pasted picture with no area, or aimed at a band or a note, MUST be refused, and a side past the display bound MUST be held to it. | this spec section 3 | `ambre_prose::logic::clipboard::picture::tests::a_crafted_picture_lands_within_the_bounds_or_not_at_all` | none | verified |
+| `PROSE-UI-528` | `FAIL` | A paste MUST leave out a picture it cannot store, land the rest, and tell how many it left out. | this spec section 3; `PROSE-UI-524` | `ambre_prose::logic::clipboard::picture::tests::a_picture_a_paste_cannot_store_is_left_out_and_counted` | none | verified |
+| `PROSE-UI-529` | `FRAME` | A paste that lands once its pictures are stored MUST NOT move the caret of an author who typed or left the paragraph meanwhile. | derived | `ambre_prose::logic::clipboard::picture::tests::a_late_paste_leaves_the_caret_of_an_author_who_moved_on` | none | verified |
+| `PROSE-UI-531` | `POST` | A text pasted in a block of no root place MUST keep its text there, and its pictures MUST land in their order after the root block that holds it. | this spec section 3; `PROSE-FEAT-052` | `ambre_prose::logic::clipboard::picture::tests::a_passage_in_a_cell_puts_its_pictures_after_the_table` -- a header refuses it before any file leaves | none | verified |
+| `PROSE-UI-532` | `FAIL` | A paste refused for a picture, or that left one out, MUST be told to the author on the screen. | this spec section 3; `PROSE-UI-528` | `ambre_prose::tests::chrome_panel::a_paste_that_lost_a_picture_reaches_the_user` | none | verified |
 | `PROSE-UI-112` | `FRAME` | A paste MUST NOT change a block outside the range it replaces, and MUST NOT reformat the text that surrounds it. | derived | `ambre_prose::logic::clipboard::tests::a_paste_mid_paragraph_leaves_the_neighbours_alone` | none | verified |
 
 ### 1.5 Open the page menu from the keyboard
@@ -92,7 +98,7 @@ status values are normative in `ambre-spec-template.md`.
   It carries the user's own selection, already plaintext on their machine; nothing is encrypted,
   nothing is sent, and the host performs the write (`PROSE-UI-041`). The browser's own handling is
   outside Ambre's control, and gates the mirror (`ambre-spec-clipboard.md`).
-* **Verification.** 46 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
+* **Verification.** 52 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
   document, a round trip included; the view rows drive the input queue with a recording sender.
   `PROSE-UI-041`, `PROSE-UI-105` and `PROSE-UI-106` are held by where the types live.
 
@@ -109,6 +115,7 @@ Two peers, one selection. The last column names the row each line rests on.
 | cuts a sentence | edits the same sentence at that moment | the deletion and Bob's edit, merged | the sentence gone on both screens, Bob's edit kept where it survived | none -- `PROSE-UI-044` |
 | pastes into a text editor outside Ambre | -- | nothing | the plain text of what she copied | none -- `PROSE-UI-108` |
 | copies in Ambre, copies again in another application, pastes back | -- | the second copy's text | the other application's text, not the earlier rich payload | none -- `PROSE-UI-043` |
+| cuts two paragraphs and the picture between them, then pastes them in another document | -- | here, the deletion; there, the text and the picture, stored again | the passage gone here, and whole there | none -- `PROSE-UI-527`, `PROSE-UI-530` |
 | pastes a titled list from a web page | -- | a heading and list items, bold and links kept | the page's structure, in the document's own styles | none -- `PROSE-UI-219` |
 | copies in Ambre, pastes into Google Docs | -- | nothing | the headings, lists and formatting she copied | none -- `PROSE-UI-222` |
 | pastes a range copied from a sheet, a title cell merged across two columns | -- | a table of the same grid, the title cell one region | the table she copied, its title across both columns | none -- `PROSE-UI-225` |
@@ -230,8 +237,25 @@ address comes back (`PROSE-UI-521`). Its place and the text it replaces are held
 cursors, which follow the edits made until then (`PROSE-UI-523`). A copy with no file is refused
 there (`PROSE-UI-513`).
 
-A copy leaves out a file past 16 MiB (`PROSE-UI-526`). Another document then answers that the picture
-is too large, and to insert it from its file.
+The files of one copy hold 16 MiB together (`PROSE-UI-526`). Another document then answers that the
+picture cannot be pasted, and to insert it from its file.
+
+**A text that holds pictures.** The copy of a range carries each picture between its two ends, as a
+block among the text blocks (`PROSE-UI-527`). The Logic thread fetches one file at a time, so a copy
+never holds more than its bound. The paste stores each distinct file, and writes nothing until the
+last one answers. The whole paste is then one commit.
+
+| The case | What happens |
+|---|---|
+| a cut, Delete, or typing over the range | removes the pictures between its two ends (`PROSE-UI-530`) |
+| two pictures of one file | the copy carries it once, and the paste stores it once |
+| a picture with no file yet, or not stored | left out and counted; alone, refused (`PROSE-UI-528`) |
+| the author types or moves on meanwhile | the paste lands where it was asked, the caret stays (`PROSE-UI-529`) |
+| a peer edits around the place, or removes it | the paste follows the place; without one, it is refused (`PROSE-UI-524`) |
+| the caret in a table cell or a nested item | the text lands there, the pictures after the root block (`PROSE-UI-531`) |
+| the caret in a band or a note | refused before any file leaves |
+| suggestion mode | a cut marks the text and leaves the pictures; a paste is refused |
+| a viewer | copies the pictures with the text, and pastes nothing |
 
 **What the clipboard shows.** The file is in clear there, as copied text is, and another program of
 the device may read it. The relay learns nothing of a copy, so each `ZK` rule holds. The paste seals
@@ -305,6 +329,8 @@ their chord lists, and decodes none of them itself.
 | The markup module lays out a pasted table's grid | laying the grid out in the Logic thread of the Main instance | the walk that reads the cells already runs in the module, and the Main instance is held to its size ceiling. The paste receives a grid it only writes |
 | The copy of a picture carries its file | the paste fetches it from the first document | the Sync worker serves a blob of an open document alone. The paste would open the first one again, from an identifier any page can write on the clipboard. The file also pastes once that document is closed |
 | The copy answers twice | one answer, once the file came | a cut and a paste in one document would wait for the network, and fail without it |
+| A paste lands once its files are stored | landing the text at once, and each picture as it comes | each picture is then a commit of its own, so one undo takes back one picture. A mark would hold their places in the text, and a peer would see it |
+| A paste leaves out what it cannot store | refusing the whole paste | the author loses the text for a picture that the notice names, and pastes again for nothing |
 | A cut copies first | deleting and then copying | it loses the content if the copy is refused, with nothing on the clipboard to show for it. The other order makes the failure harmless |
 | Importing a file is not a paste | routing a file drop through the paste path | it puts an untrusted document parse on a gesture that has no report. A dropped or opened document needs a parser, a report of what was lost, and a progress path for a large file; a paste has none of those and must not grow them |
 
@@ -319,11 +345,13 @@ their chord lists, and decodes none of them itself.
 * **Nothing rules on the size of a payload.** A copy of a whole document builds it in memory
   twice, once as text and once as bytes. No rule caps it or says what happens when the system
   clipboard refuses it.
-* **A picture inside a selected range of text is not copied.** The copy of a range walks its text,
-  and a cut of that range leaves the picture in the document.
-  The `A copied passage keeps its pictures` Story (`ambre-roadmap.md`) rules on it, and the
-  `Rich paste: pictures` Story (`ambre-roadmap.md`) rules on the pictures of a pasted page.
+* **A picture before the first text, or after the last one, stays out of a selection.** The two
+  ends of a selection sit in a text. So "select all" on a document that opens on a picture covers
+  every block but that one.
+* **The pictures of a pasted page do not land.**
+  The `Rich paste: pictures` Story (`ambre-roadmap.md`) rules on them.
 * **Firefox carries no picture to another tab.** It refuses the private types (`UI-THREAD-055`), so
-  another tab reads the text and the HTML alone. In one tab the kept copy serves.
+  another tab reads the text and the HTML alone. Each picture lands there as its caption, or its
+  alternative text without one. In one tab the kept copy serves.
 * **A dropped file has no design.** Dropped text is `PROSE-UI-204`; a dropped document is an
   import (`features/ambre-spec-prose-import-export.md`).

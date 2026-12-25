@@ -382,12 +382,8 @@ impl ProseState {
                     .and_then(conversion::ConvertedInput::html)
                     .unwrap_or_default();
                 let at = (tree_id(at.0), at.1);
-                match over {
-                    Some(end) => {
-                        self.paste_over(at, (tree_id(end.0), end.1), &text, read, payload.as_ref())
-                    }
-                    None => self.paste(at, &text, read, payload.as_ref()),
-                }
+                let over = over.map(|end| (tree_id(end.0), end.1));
+                self.paste(at, over, &text, read, payload.as_ref())
             }
             ProseCommand::FormatSelection {
                 anchor,
@@ -466,6 +462,11 @@ impl ProseState {
                 let outcome = self.edit_style(&style, &edit);
                 self.with_style_values(outcome, &style)
             }
+            ProseCommand::CopyFormat {
+                anchor,
+                focus,
+                step,
+            } => self.copy_format(anchor, focus, step),
             ProseCommand::UpdateStyleToMatch { anchor, focus } => {
                 self.update_style_to_match(anchor, focus)
             }

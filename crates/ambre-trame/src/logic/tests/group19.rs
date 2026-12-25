@@ -71,7 +71,7 @@ fn fill(state: &mut TrameState, src: (u32, u32), dest: (u32, u32)) -> TrameOutco
         sheet_id: state.active_sheet.clone(),
         src: CellRect::spanning(at(src.0, 0), at(src.1, 0)),
         dest: CellRect::spanning(at(dest.0, 0), at(dest.1, 0)),
-        mode: FillMode::Copy,
+        mode: FillMode::Auto,
     })
 }
 

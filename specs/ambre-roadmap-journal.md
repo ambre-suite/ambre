@@ -1130,6 +1130,8 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` Cell comments | MVP | a note anchored to a cell, surviving a sort and a reorder |
 | `[x]` Links in Trame | MVP | clickable per-cell links, on the link and open-URL model shared with Prose and Toile |
 | `[x]` A workbook shows each write as a full refresh does | MVP | the grid follows a write, and the surfaces around it do not. A general test finds six on an old value: the totals of the status bar, the filter funnel, the toolbar, the data rules, the filter views, and the locale after an undo. Done when `TRAME-UI-251` reads `verified` |
+| `[x]` A formula holds an absolute reference | MVP | every reference shifts on a copy and on a fill, so a formula that reads one fixed rate gives a wrong result on its next row. `$A$1`, `$A1` and `A$1` are typed, shown, stored, kept through a copy, a fill and a sort, and carried through Excel and OpenDocument. `F4` turns the reference under the caret from one form to the next. Done when a row binding each reads `verified` |
+| `[x]` A fill extrapolates a date series | MVP | a drag over two dates repeats them: the fill extrapolates numbers alone, and a date pattern the corpus promises is detected nowhere. One date fills day by day, and two dates fill by their step, in days, in months or in years. Done when a row binding each reads `verified` |
 
 ### Toile
 
@@ -1210,6 +1212,7 @@ area that held them. The milestone stays open in the roadmap until its last row 
 | `[x]` A selected picture answers its keys | MVP | a press selects a picture and draws its handles, and no key acts on it: Delete leaves it, and no arrow resizes it. Done when Delete removes a selected picture, Escape cancels a handle drag, and a row binding each reads `verified` |
 | `[x]` A typed marker starts a list | MVP | a person types `- ` or `1. ` at the start of a paragraph and expects a list, as in Word and Google Docs, and the characters stay plain text. Done when `- ` starts a bulleted item and `1. ` a numbered one, one undo gives the typed characters back, and a row binding each reads `verified` |
 | `[x]` A copied picture pastes into another document | MVP | a person copies a picture in one document and pastes it in another, and the paste is refused: the address and the seal of a picture rest on the key of its document. Done when the pasted picture is stored under the key of the second document with its size, its alignment and its texts, the first document may be closed, and a row binding each reads `verified` |
+| `[x]` The format of a text is copied onto another | MVP | a writer who wants the look of one passage on another sets each property again. A command takes the format under the selection and lays it on the next one, once or until Escape, from the bar, the palette and a chord. One undo takes a lay back. Done when a row binding each reads `verified` |
 
 ### Murmure
 

@@ -76,7 +76,7 @@ pub use picture::{
     PrintedPicture,
 };
 pub use presence::{CursorPosition, EncodedCursor, PresencePayload, RemoteCursor};
-pub use refusal::{ProseError, ProseRefusal, RefusedAction, TableValue};
+pub use refusal::{LeftOut, ProseError, ProseRefusal, RefusedAction, TableValue};
 pub use source::{SourceLevel, SourceProperty, SourceRow, SourceValue};
 pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use suggestion::SuggestionVerdict;
@@ -86,8 +86,8 @@ pub use table::{
 };
 pub use toc::{HeadingEntry, HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
-    ActiveMarks, DefaultFont, IndentStep, MarkAction, ParagraphKind, SelectionValues, StyleChoice,
-    StyleLook, TriState,
+    ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, ParagraphKind, SelectionValues,
+    StyleChoice, StyleLook, TriState,
 };
 // The kinds the intermediate form names live in its own crate, so the Office
 // module can link the form (`features/ambre-spec-prose-import-export.md`).

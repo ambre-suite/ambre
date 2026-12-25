@@ -353,7 +353,7 @@ fn a_merged_tile_short_of_a_line_says_so() {
         sheet_id: state.active_sheet.clone(),
         src: crate::CellRect::spanning(at(0), at(1)),
         dest: crate::CellRect::spanning(at(0), at(3)),
-        mode: FillMode::Copy,
+        mode: FillMode::Auto,
     });
     assert!(says_ids_exhausted(&out), "the refused merge says so");
     assert!(
@@ -380,7 +380,7 @@ fn a_carried_style_short_of_a_line_says_so() {
         sheet_id: state.active_sheet.clone(),
         src: crate::CellRect::spanning(at(0), at(0)),
         dest: crate::CellRect::spanning(at(0), at(2)),
-        mode: FillMode::Copy,
+        mode: FillMode::Auto,
     });
     assert!(says_ids_exhausted(&out), "the refused style says so");
     assert!(
@@ -401,7 +401,7 @@ fn an_empty_fill_onto_a_cell_short_of_a_line_says_nothing() {
         sheet_id: state.active_sheet.clone(),
         src: crate::CellRect::spanning(at(0), at(0)),
         dest: crate::CellRect::spanning(at(0), at(2)),
-        mode: FillMode::Copy,
+        mode: FillMode::Auto,
     });
     assert!(!says_ids_exhausted(&out), "nothing was refused");
 }

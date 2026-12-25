@@ -2,10 +2,8 @@
 //! writes the text, the own bytes or the HTML blocks back in one commit
 //! (`features/ambre-spec-prose-clipboard.md`).
 
-use super::blocks::{clip_run, init, len_of, marked};
-use super::html_write;
+use super::blocks::{clip_picture, clip_run, init, len_of, marked};
 use super::payload::{MAGIC, Payload, own_payload};
-use super::picture::own_picture;
 use crate::logic::ProseState;
 use crate::logic::document::{self, StoredLevel};
 use crate::logic::outcome::{ProseOutcome, block_id, tree_id};
@@ -15,6 +13,9 @@ use crate::message::{BlockType, DocChar, HeadingLevel, ListStyle};
 use ambre_core::index::{Len, Pos, Span};
 use ambre_prose_form::clip::{ClipBlock, ClipItem, ClipKind, ClipRun};
 use loro::{TreeID, TreeParentId};
+
+/// A place in a text.
+pub(super) type Place = (TreeID, Pos<DocChar>);
 
 impl ProseState {
     /// The kind a block pastes back as.
@@ -36,46 +37,35 @@ impl ProseState {
     }
 
     /// The payload of a whole selection, whatever the view shows of it
-    /// (`PROSE-UI-040`). It writes nothing (`PROSE-UI-109`).
+    /// (`PROSE-UI-040`), the pictures it crosses with it (`PROSE-UI-527`). It
+    /// writes nothing (`PROSE-UI-109`).
     pub(in crate::logic) fn copy_range(
-        &self,
+        &mut self,
         ticket: ambre_bus::CopyTicket,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     ) -> ProseOutcome {
-        let mut blocks = Vec::new();
-        let mut text = String::new();
-        for (block, span) in self.selected_spans(anchor, focus) {
-            let id = tree_id(block);
-            let Some(body) = self.body_of(&id) else {
-                continue;
-            };
-            let runs: Vec<ClipRun> = marked_runs(&body, span).into_iter().map(clip_run).collect();
-            if !blocks.is_empty() {
-                text.push('\n');
-            }
-            text.extend(runs.iter().map(|run| run.text.as_str()));
-            blocks.push(ClipBlock {
-                kind: self.clip_kind(&id),
-                runs,
-            });
-        }
-        let mut outcome = ProseOutcome::nothing();
-        let html = html_write::write(&blocks);
-        let payload = Payload {
-            magic: MAGIC,
-            blocks,
+        let order = if anchor.0 == focus.0 {
+            vec![tree_id(anchor.0)]
+        } else {
+            self.document_order()
         };
-        match postcard::to_allocvec(&payload) {
-            Ok(payload) => outcome.display.push(ProseEvent::Clipboard {
-                ticket,
-                text,
-                html,
-                payload: ambre_core::Payload::<ambre_core::ClipboardBytes>::new(payload),
-            }),
-            Err(e) => tracing::warn!("Prose: a copy could not be encoded: {e}"),
+        let mut spans = self.selected_spans(anchor, focus).into_iter().peekable();
+        let mut blocks = Vec::new();
+        for id in order {
+            if let Some((_, span)) = spans.next_if(|(block, _)| *block == block_id(id)) {
+                let Some(body) = self.body_of(&id) else {
+                    continue;
+                };
+                blocks.push(ClipBlock {
+                    kind: self.clip_kind(&id),
+                    runs: marked_runs(&body, span).into_iter().map(clip_run).collect(),
+                });
+            } else if !blocks.is_empty() && spans.peek().is_some() {
+                blocks.extend(self.copied_picture(&id));
+            }
         }
-        outcome
+        self.answer_copy(ticket, blocks)
     }
 
     /// Write plain text of several lines at `at`, one paragraph per line,
@@ -117,72 +107,90 @@ impl ProseState {
     /// of their marks is checked here again. A paste whose module could not
     /// load holds no item, and falls through to the text.
     ///
-    /// A table lands as a table where the caret's block may sit beside one
-    /// (`PROSE-UI-225`). Inside a cell, a list, a band or a note it lands as
-    /// one block or more per cell, as it read before tables landed.
+    /// The paste takes the text from `at` to `over` out first, as one undo
+    /// item with it (`CHROME-184`). The two ends arrive in either order. A
+    /// paste that writes nothing takes the deletion back, so the selected text
+    /// stands as it did, and the history keeps no step of it.
     pub(in crate::logic) fn paste(
         &mut self,
-        at: (TreeID, Pos<DocChar>),
+        at: Place,
+        over: Option<Place>,
         text: &str,
         html: Vec<ClipItem>,
         bytes: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
     ) -> ProseOutcome {
-        if let Some(payload) = own_payload(bytes) {
-            return self.paste_blocks(at, payload);
+        let items = match own_payload(bytes) {
+            Some(own) => own.blocks.into_iter().map(ClipItem::Block).collect(),
+            None if html.is_empty() => {
+                return self.write_over(at, over, |state, at| state.paste_text(at, text));
+            }
+            None => html,
+        };
+        self.paste_passage(at, over, items)
+    }
+
+    /// Write `items`, whose pictures this document holds, at `at`, over the
+    /// text up to `over`, as one undo item.
+    pub(super) fn land_passage(
+        &mut self,
+        at: Place,
+        over: Option<Place>,
+        items: Vec<ClipItem>,
+    ) -> ProseOutcome {
+        self.write_over(at, over, |state, at| state.write_passage(at, items))
+    }
+
+    /// Write `items` at `at`. A table lands as a table where the caret's block
+    /// may sit beside one (`PROSE-UI-225`). Inside a cell, a list, a band or a
+    /// note it lands as one block or more per cell, as it read before tables
+    /// landed. A picture alone splits no text (`PROSE-UI-514`).
+    fn write_passage(&mut self, at: Place, items: Vec<ClipItem>) -> ProseOutcome {
+        if let [ClipItem::Block(block)] = items.as_slice()
+            && let Some(picture) = clip_picture(block)
+        {
+            return self.write_picture(at, picture);
         }
-        if let Some(payload) = own_picture(bytes) {
-            return self.paste_picture(at, None, payload);
-        }
-        // A table lands beside the caret's block when its parent takes one,
-        // and the block sits in no band or note.
         let tree = document::blocks(&self.doc);
         let parent = match tree.parent(at.0) {
             Some(TreeParentId::Node(parent)) => Some(parent),
             _ => None,
         };
-        let tables = html.iter().any(|item| matches!(item, ClipItem::Table(_)))
+        let tables = items.iter().any(|item| matches!(item, ClipItem::Table(_)));
+        if tables
             && !document::is_aside(&tree, &at.0)
-            && document::nesting_allows(&tree, parent, BlockType::Table);
-        if tables {
-            return self.paste_items(at, html);
+            && document::nesting_allows(&tree, parent, BlockType::Table)
+        {
+            return self.paste_items(at, items);
         }
-        if !html.is_empty() {
-            return self.paste_blocks(
-                at,
-                Payload {
-                    magic: MAGIC,
-                    blocks: html.into_iter().flat_map(ClipItem::flattened).collect(),
-                },
-            );
+        let blocks: Vec<ClipBlock> = items.into_iter().flat_map(ClipItem::flattened).collect();
+        if blocks.iter().any(|block| clip_picture(block).is_some()) {
+            return self.paste_items(at, blocks.into_iter().map(ClipItem::Block).collect());
         }
-        self.paste_text(at, text)
+        self.paste_blocks(
+            at,
+            Payload {
+                magic: MAGIC,
+                blocks,
+            },
+        )
     }
 
-    /// Take the selection from `anchor` to `focus` out, then paste where it
-    /// collapsed, as one undo item (`CHROME-184`). The ends arrive in either
-    /// order.
-    ///
-    /// A paste that writes nothing takes the deletion back, so the selection
-    /// text stands as it did, and the history keeps no step of it.
-    pub(in crate::logic) fn paste_over(
+    /// `write` at `at`, once the text up to `over` is out.
+    fn write_over(
         &mut self,
-        anchor: (TreeID, Pos<DocChar>),
-        focus: (TreeID, Pos<DocChar>),
-        text: &str,
-        html: Vec<ClipItem>,
-        bytes: Option<&ambre_core::Payload<ambre_core::ClipboardBytes>>,
+        at: Place,
+        over: Option<Place>,
+        write: impl FnOnce(&mut Self, Place) -> ProseOutcome,
     ) -> ProseOutcome {
-        if let Some(payload) = own_picture(bytes) {
-            return self.paste_picture(anchor, Some(focus), payload);
+        match over {
+            Some(over) => self.replace(at, over, write),
+            None => write(self, at),
         }
-        self.replace(anchor, focus, |state, at| {
-            state.paste(at, text, html, bytes)
-        })
     }
 
     /// Take the text from `anchor` to `focus` out, then `write` where it
     /// collapsed, as one undo item.
-    pub(super) fn replace(
+    fn replace(
         &mut self,
         anchor: (TreeID, Pos<DocChar>),
         focus: (TreeID, Pos<DocChar>),

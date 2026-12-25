@@ -21,9 +21,6 @@ pub enum XlsxConstruct {
     Formula,
     /// A shared formula, expanded into each cell it covers.
     SharedFormula,
-    /// A `$` anchor of a reference. Trame has no anchor, so the reference
-    /// shifts on a paste or a fill.
-    AbsoluteReference,
     /// A formula Trame's dialect cannot spell, kept verbatim for the export.
     ForeignFormula,
     Style,
@@ -83,7 +80,6 @@ impl XlsxConstruct {
             Self::Cell => "cell",
             Self::Formula => "formula",
             Self::SharedFormula => "shared formula",
-            Self::AbsoluteReference => "absolute reference",
             Self::ForeignFormula => "formula Trame cannot run",
             Self::Style => "style",
             Self::NumberFormat => "number format",

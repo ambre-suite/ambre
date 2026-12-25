@@ -2,6 +2,7 @@
 //! them, and the mark each format control sets (`ambre-spec-commands.md`).
 
 use crate::logic::document::mark::MarkRoot;
+use crate::message::FormatStep;
 use ambre_commands::{KeyBinding, KeyChar};
 use ambre_core::{Categories, Commands, StaticKey};
 
@@ -199,6 +200,11 @@ pub const SUBSCRIPT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.for
 /// Remove every formatting mark of the selection (`PROSE-UI-191`,
 /// `PROSE-UI-254`).
 pub const CLEAR_FORMATTING: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.clear");
+/// Take the format of the selection, for the next one made with the pointer.
+/// A second press keeps the mode (`PROSE-UI-533`, `PROSE-UI-534`).
+pub const COPY_FORMAT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.copy");
+/// Lay the format taken last over the selection (`PROSE-UI-537`).
+pub const PASTE_FORMAT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.paste");
 /// Link the selection to an address, or take its link off
 /// (`PROSE-UI-188`). The press opens the address field of the bar.
 pub const LINK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.link");
@@ -309,13 +315,24 @@ pub fn mark_key(id: StaticKey<Commands>) -> Option<MarkRoot> {
         .map(|(_, key)| *key)
 }
 
-/// Whether `id` formats the selection: a mark, clearing every mark, or an
-/// alignment of its paragraphs. The view drains such an id from the one
-/// signal a control, a chord and a menu entry each set (`PROSE-UI-056`,
-/// `CHROME-214`, `CHROME-455`).
+/// The step of the format copy a command takes, or `None` for any other id.
+#[must_use]
+pub fn format_step(id: StaticKey<Commands>) -> Option<FormatStep> {
+    match id {
+        COPY_FORMAT => Some(FormatStep::Take),
+        PASTE_FORMAT => Some(FormatStep::Lay),
+        _ => None,
+    }
+}
+
+/// Whether `id` formats the selection: a mark, clearing every mark, the
+/// format copied, or an alignment of its paragraphs. The view drains such an
+/// id from the one signal a control, a chord and a menu entry each set
+/// (`PROSE-UI-056`, `CHROME-214`, `CHROME-455`).
 #[must_use]
 pub fn formats_selection(id: StaticKey<Commands>) -> bool {
     id == CLEAR_FORMATTING
+        || format_step(id).is_some()
         || id == DROP_CAP
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()
