@@ -493,14 +493,16 @@ phone-seed user count="5000":
 # writes a capabilities file under `target/` that names it, unless
 # `WASM_BINDGEN_TEST_WEBDRIVER_JSON` already names one. `WASM_BINDGEN_TEST_ONLY_WEB`
 # skips a test module not configured for the browser, so no test runs under Node.
-wasm_test_env := 'RUSTFLAGS="-Awarnings -C debuginfo=0" CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 python3 scripts/wasm_driver.py'
+# The runner stops a suite at 20 s by default, and the one of `ambre-app` takes
+# 20 to 30 s. So the limit is 90 s.
+wasm_test_env := 'RUSTFLAGS="-Awarnings -C debuginfo=0" CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 WASM_BINDGEN_TEST_TIMEOUT=90 python3 scripts/wasm_driver.py'
 
 # The same runner on the threaded build: no RUSTFLAGS, so the threading flags of
 # `.cargo/config.toml` hold, and the profile drops the debug info instead. The
 # runner of the pinned `wasm-bindgen` serves its page cross-origin isolated
 # unless `WASM_BINDGEN_TEST_NO_ORIGIN_ISOLATION` is set, so a test that spawns
 # `wasm_thread` workers gets its shared memory.
-wasm_threaded_test_env := 'CARGO_PROFILE_DEV_DEBUG=0 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 python3 scripts/wasm_driver.py'
+wasm_threaded_test_env := 'CARGO_PROFILE_DEV_DEBUG=0 CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner WASM_BINDGEN_TEST_ONLY_WEB=1 WASM_BINDGEN_TEST_TIMEOUT=90 python3 scripts/wasm_driver.py'
 
 # wasm tier: cfg(wasm32) surfaces under headless Chrome.
 #
