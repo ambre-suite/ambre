@@ -116,7 +116,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
 | `[ ]` A user lists their sessions and ends one | MVP | a sign-out revokes the token of its own device, and nothing lists the others, so a stolen laptop keeps its access. The settings list the open sessions, and a user ends one or all the others. The relay then refuses its renewal and closes its live sockets, and the story states what a stolen device still reads from its own disk. Done when a row binding each reads `verified` |
-| `[ ]` A user deletes their account | MVP | nothing removes an account, its sealed material or its rows, while the law gives a right to erasure. A user confirms the deletion, and the story rules what becomes of the documents they own and share, of their messages and of their signing key, which a peer needs to verify their past edits. Done when a row binding each reads `verified` |
+| `[ ]` A user deletes their account | MVP | nothing removes an account, its sealed material or its rows, while the law gives a right to erasure. A user confirms the deletion, and the deletion waits until they transfer or delete each document and each space they own and share, by a ruling of the owner of 2026-12-25. The story rules what becomes of their messages and of their signing key, which a peer needs to verify their past edits. Done when a row binding each reads `verified` |
 
 ### Foundations: platform and architecture
 
