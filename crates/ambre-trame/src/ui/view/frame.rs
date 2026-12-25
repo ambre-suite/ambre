@@ -28,7 +28,7 @@ impl TrameView {
         self.data_dirty = false;
         self.prev_top_row = Pos::<Row>::ZERO;
         self.prev_left_col = Pos::<Col>::ZERO;
-        self.cut_pending = false;
+        self.cut_pending = None;
         // Retract any floating-toolbar anchor from the previous document.
         self.last_anchor = None;
         self.anchor.publish(None);

@@ -96,7 +96,7 @@ impl TrameView {
         }
         self.copies.asked(ticket);
         self.state.clipboard_anchor = Some(self.state.selection.bounds());
-        self.cut_pending = write == ClipboardWrite::Cut;
+        self.cut_pending = (write == ClipboardWrite::Cut).then(|| self.state.active_sheet.clone());
         self.edit_dirty = true; // repaint the marching-ants overlay
         CopyOutcome::Deferred
     }
@@ -231,7 +231,10 @@ impl TrameView {
     /// After a paste: clear the source range if the clipboard held a cut, then
     /// drop the marching-ants anchor.
     pub(crate) fn finish_paste(&mut self) {
-        if self.cut_pending
+        // The clear names positions of the sheet on screen. Once another tab
+        // shows, they are that tab's own cells, so the source stays
+        // (`TRAME-UI-277`).
+        if self.cut_pending.take().as_ref() == Some(&self.state.active_sheet)
             && let Some(anchor) = self.state.clipboard_anchor
         {
             let batch = anchor.cells().map(|at| (at, String::new())).collect();
@@ -250,7 +253,6 @@ impl TrameView {
                 tracing::error!("Trame: the source clear was refused, the cut range is kept");
             }
         }
-        self.cut_pending = false;
         self.state.clipboard_anchor = None;
     }
 }
