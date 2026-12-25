@@ -124,7 +124,7 @@ modifier is read at release, not at press, so changing your mind mid-drag counts
   when the source splits, and nothing says whether they should follow.
 * **A date series.** A detected date pattern has been promised in the corpus and is not built: the
   engine extrapolates numbers only, and no row above claims otherwise. It lands with the
-  `A fill extrapolates a date series` Story (`ambre-roadmap.md` E6).
+  `A fill extrapolates a date series` Story (`ambre-roadmap.md`).
 * **The gesture has no test.** The mode choice reads the pointer and the modifier, so it sits in
   `TrameView`. A native test now builds that view, as it does for the edit session, and none drives the
   gesture yet. The

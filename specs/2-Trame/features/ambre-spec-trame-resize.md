@@ -209,4 +209,5 @@ resolved on the next frame.
   nothing asserts the count or that a mixed selection is left alone.
 * **A row that wraps its text has no automatic height.** The height is whatever a user set, so a
   wrapped or multi-line cell is clipped until it is resized by hand
-  (`features/ambre-spec-trame-cell-rendering.md section 5`).
+  (`features/ambre-spec-trame-cell-rendering.md section 5`). It is the
+  `A row takes the height of its text` Story (`ambre-roadmap.md`).

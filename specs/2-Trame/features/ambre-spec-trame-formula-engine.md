@@ -360,7 +360,8 @@ cell shows the source again. Both are specified in `features/ambre-spec-trame-ce
 * **A defined name cannot take whole lines.** A name's body is a cell or a range, so `=A:A` is
   refused as a definition (`features/ambre-spec-trame-named-ranges.md`). No rule covers it.
 * **No absolute reference.** There is no `$A$1` syntax, so every reference shifts on a paste or a
-  fill. A user who wants a fixed lookup table has no way to say so, and no rule covers it.
+  fill. A user who wants a fixed lookup table has no way to say so. The
+  `A formula holds an absolute reference` Story (`ambre-roadmap.md`) rules on it.
 * **The range caps are code constants, not budget rows** (`TRAME-209`, `TRAME-210`).
   `MAX_RANGE_CELLS` bounds the memory of one range, and `MAX_PASS_RANGE_CELLS` bounds the reads of
   one pass, sized to clear a running total over ten thousand rows. Neither figure is a row of

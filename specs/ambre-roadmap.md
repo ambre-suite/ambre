@@ -126,7 +126,13 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Trame
 
-Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
+| Story | Milestone | Touches |
+| :--- | :--- | :--- |
+| `[ ]` A formula holds an absolute reference | MVP | every reference shifts on a copy and on a fill, so a formula that reads one fixed rate gives a wrong result on its next row. `$A$1`, `$A1` and `A$1` are typed, shown, stored, kept through a copy, a fill and a sort, and carried through Excel and OpenDocument. `F4` turns the reference under the caret from one form to the next. Done when a row binding each reads `verified` |
+| `[ ]` A number too wide for its column shows marks | MVP | a number, a date or an amount wider than its column is spilled or cut like a label, so a reader can take a cut figure for a true one. The cell shows a row of `#` in its place, on screen and in the PDF, and the value stays readable in the formula bar. Done when a row binding each reads `verified` |
+| `[ ]` A row takes the height of its text | MVP | a wrapped text or a text of several lines is cut until someone resizes the row by hand. A row nobody sized takes the height its tallest cell asks for, after an edit, a format, a column resize and an import, on the screen of each member and in the PDF. A height set by hand stays. Done when a row binding each reads `verified` |
+| `[ ]` Several lines are inserted at once | MVP | an insert adds one row or one column, so ten rows take ten gestures and ten undos. With several rows or columns selected, the insert adds as many, in one commit and one undo, and the menu names the number. Done when a row binding each reads `verified` |
+| `[ ]` A fill extrapolates a date series | MVP | a drag over two dates repeats them: the fill extrapolates numbers alone, and a date pattern the corpus promises is detected nowhere. One date fills day by day, and two dates fill by their step, in days, in months or in years. Done when a row binding each reads `verified` |
 
 ### Toile
 
@@ -334,7 +340,6 @@ row reads `V1`.
 | `[ ]` Trame's creation bar offers a chart, a picture and a comment | V1 | the creation bar of Trame offers a function alone, because the sheet holds no chart, no picture and no comment to insert. Insert a chart is one command in two places: the creation bar, and the Actions section of the context panel, where it charts the selected range. As the owner ruled on 2026-12-02, `research/mockups/shared-chrome.html` draws no separate command for a chart of the selection. Needs `Cell comments` and `Media in a sheet` first. Done when `CHROME-181` reads `verified`, and a row states the panel place of Insert a chart and reads `verified` |
 | `[ ]` A machine-readable error | V1 | an error carries a code a host can branch on, not only a sentence |
 | `[ ]` Bounded float objects | V1 | an absurd image or chart size cannot make layout cost unbounded |
-| `[ ]` A fill extrapolates a date series | V1 | a drag over two dates repeats them: the fill extrapolates numbers alone, and a date pattern the corpus promises is detected nowhere |
 | `[ ]` Trame answers once per pass | V1 | since `ARCH P9` the Logic thread answers each document once per pass, but the grid engine still recomputes its filters, its totals and the visible cells after every command. A burst of typing or a fast fill pays that once per command, all but the last stale. Scheduled only if the Keystroke latency probes Story (`ambre-roadmap.md` E6) shows the grid falling behind |
 | `[ ]` A sweep slice that fails halfway still commits what it wrote | V1 | `Axes::sweep` returns `Swept::default()` when a list delete fails after earlier deletes of the same slice succeeded, so `sweep_slice` reads no write and skips the commit: the deletes wait in the open transaction for the next local commit, an undo step, and the cached axis view misses them -- the class of the register-only slice fixed by `A hidden line leaves the cached axis after a sweep`. Unreachable while the cached view matches the list. Done when a slice commits whenever the document holds pending operations, and a test forces a failing delete |
 | `[ ]` Frozen pane past the grid reported | V1 | an import cuts a frozen count past Trame's grid without a word. Done when the cut reaches the import report as approximated |
@@ -344,6 +349,13 @@ row reads `V1`.
 | `[ ]` The owner rules the open product choices of Trame | V1 | the rows of Trame that `audits/product-choices-2026-12-10.md` files as needing a ruling of the owner under V1 state no reason, and no evidence settles them: taste, brand, or one value among equal ones. Each fixes what the user sees and nothing a document stores, so a later release can change it. Done when the owner rules each question that section 3 of the audit files under this story, and each row it names cites the dated ruling or changes with it |
 | `[ ]` A study settles the open product choices of Trame | V1 | the rows of Trame that `audits/product-choices-2026-12-10.md` files as needing a study under V1 state no reason, and a survey of other suites, a usability test or a spike can settle them. Each fixes what the user sees and nothing a document stores, so a later release can change it. Done when a study in `research/` answers each question that section 4 of the audit files under this story, and each row it names cites the study or changes with it |
 | `[ ]` Trame takes the open product choices the owner ruled | V1 | the owner ruled the open product choices of Trame on 2026-12-10, after `research/ambre-trame-open-choices-study.md`, and each changed row reads `unimplemented`: the alignment of a boolean, the conditional formats, the CSV import, the fill, the filter, the parentheses, the merge, the paste, the status band, the phone formula bar and the new sheet. Done when each row bound to this story reads `verified` |
+| `[ ]` Charts in a sheet | V1 | the home announces charts, and the sheet holds none. A user charts a range as columns, bars, lines, an area or a pie, with a title, axes and a legend; the chart follows its cells, stands in the PDF and goes through Excel and OpenDocument. Done when `TRAME-UI-021` and a row binding each read `verified` |
+| `[ ]` Pivot tables | V1 | a user sums a long table by category with formulas alone, and an Excel pivot table is dropped at the import. A pivot table groups a range by rows and columns, aggregates its values, filters them and refreshes when its source changes. Done when a row binding each reads `verified` |
+| `[ ]` Version history | V1 | named snapshots a user can return to, in place of an undo stack lost on close. The `A document keeps named versions` Story (`ambre-roadmap.md` V1) builds the same for Prose. Done when `TRAME-123`, `TRAME-124`, `TRAME-153` and `TRAME-154` read `verified` |
+| `[ ]` A user names a range | V1 | the engine defines, resolves and imports a name, and no surface sends the commands. A user names the selection, lists the names, edits and deletes one, and goes to it. Done when a row binding each reads `verified` |
+| `[ ]` Special paste | V1 | a paste brings the values, the formulas and the formats together. A user pastes the values alone, the formulas alone or the formats alone, or turns the rows into columns. Done when a row binding each reads `verified` |
+| `[ ]` Duplicate rows are removed | V1 | nothing finds two rows that hold the same values. A user picks the columns to compare, the sheet keeps the first row of each group and says how many it removed, in one undo. Done when a row binding each reads `verified` |
+| `[ ]` A text splits into columns | V1 | a column of names or of pasted lines stays in one cell each. A user splits it on a separator, sees the result first, and no filled cell is overwritten without a word. Done when a row binding each reads `verified` |
 
 ### Toile
 
@@ -407,6 +419,9 @@ row reads `V1`.
 | `[ ]` Prose takes the behaviours its choice study settled | V1 | `research/ambre-prose-v1-choices-study.md` settles behaviours that Prose lacked. The palette lists first the commands a reader ran last, as Word, Google Docs and VS Code do (`PROSE-UI-351`). A paragraph breaks at the foot of a page unless it asks to keep its lines together (`PROSE-075`, shipped), and the PDF page draws the lines it shows alone (`PROSE-IO-131`, shipped). The palette order is what is left. Done when `PROSE-UI-351` reads `verified` |
 | `[ ]` A document keeps named versions | V1 | the undo stack dies with the session, and nothing brings back a document a member damaged. A member saves a version, lists the versions, reads one and restores it, from Version history in the Ambre menu. Each version is a snapshot sealed with the document key (`ambre-spec-prose-schema.md` section 3). The story rules whether a restore is a change that an undo takes back or a fork. Done when a row binding each reads `verified` |
 | `[ ]` A document holds sections | V1 | a document has one page format, so a report with one landscape page cannot be written, and a Word file that holds one loses it. A section break starts a part with its own format, orientation, margins, header, footer and page numbers, on screen, in the PDF and through Word and OpenDocument. Columns stay in `The later writing set`. Done when a row binding each reads `verified` |
+| `[ ]` The word count of a selection | V1 | the count covers the whole document, and a writer held to a length wants the count of a passage. Done when the count follows the selection and a row reads `verified` |
+| `[ ]` The case of a text changes | V1 | a text typed in capitals is typed again. A command turns the selection into lower case, upper case, or a capital per word or per sentence, by the rules of the language, in one undo. Done when a row binding each reads `verified` |
+| `[ ]` A writer inserts a special character | V1 | a sign the keyboard lacks is copied from elsewhere. A list opens from the palette and from the creation bar, searched by name, with the last signs used. Done when a row binding each reads `verified` |
 
 ### Murmure
 
@@ -575,9 +590,8 @@ row reads `V1`.
 | :--- | :--- |
 | `[ ]` Range protection | a range only its owner may edit, and the refusal the others see |
 | `[ ]` Data tools, second pass | colour scales, data bars, top-N formats, and validation by pattern or custom formula |
-| `[ ]` Post-V1 surface | sparklines, charts, reference autocompletion, smooth scroll |
+| `[ ]` Post-V1 surface | sparklines, reference autocompletion, smooth scroll |
 | `[ ]` The Google Sheets bridge | a workbook kept in step with Google Sheets. The bridge takes the workbook outside the zero-knowledge boundary, so it waits past V1 |
-| `[ ]` Version history | named snapshots a user can return to, in place of an undo stack lost on close |
 | `[ ]` Engine optimization | the indexes and parallelism a million-cell sheet needs, measured against benchmarks |
 | `[ ]` Recompute on mobile hardware | measure the recompute on a target device. Past 50 ms at P95 it must yield instead of blocking |
 | `[ ]` The shared style dictionary | the style indirection the schema prescribes and no code writes. Gated on a benchmark: it needs a reclamation policy first |
