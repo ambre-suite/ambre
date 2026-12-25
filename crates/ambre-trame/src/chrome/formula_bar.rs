@@ -15,8 +15,8 @@ use leptos::prelude::*;
 use crate::render::{CommitDirection, FormulaAction};
 
 /// Turn the reference under the caret of `input` to its next anchored form
-/// (`TRAME-UI-256`), and give the new text. `None` when the caret is on none.
-fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<String> {
+/// (`TRAME-UI-256`). `None` when the caret is on none, and nothing changes.
+fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<()> {
     let text = input.value();
     let byte = |unit: u32| char_to_byte(&text, utf16_to_char(&text, Pos::<Utf16>::new(unit)));
     let start = byte(input.selection_start().ok().flatten()?);
@@ -25,7 +25,7 @@ fn turn_reference(input: &web_sys::HtmlInputElement) -> Option<String> {
     let unit = |at: Pos<Byte>| char_to_utf16(&turned, byte_to_char(&turned, at)).get();
     input.set_value(&turned);
     let _ = input.set_selection_range(unit(at.start), unit(at.end));
-    Some(turned)
+    Some(())
 }
 
 /// The formula bar component. A name box shows the selection's reference,
@@ -104,9 +104,9 @@ pub fn FormulaBar(
         "F4" if !(ev.ctrl_key() || ev.meta_key() || ev.alt_key() || ev.shift_key()) => {
             ev.prevent_default();
             if let Some(input) = input_ref.get()
-                && let Some(text) = turn_reference(&input)
+                && turn_reference(&input).is_some()
             {
-                content.set(text);
+                content.set(input.value());
             }
         }
         _ => {}

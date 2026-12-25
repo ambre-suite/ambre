@@ -209,9 +209,9 @@ fn render_literal(v: &CellValue) -> String {
 fn render_cell(r: &CellRef) -> String {
     format!(
         "{}{}{}{}",
-        r.anchors.col.sign(),
+        r.anchors.col,
         col_to_alpha(r.col),
-        r.anchors.row.sign(),
+        r.anchors.row,
         row_label(r.row)
     )
 }
@@ -227,11 +227,7 @@ fn render_span(s: &AxisSpan) -> String {
         SpanLines::Cols { first, last } => (col_to_alpha(first), col_to_alpha(last)),
         SpanLines::Rows { first, last } => (row_label(first), row_label(last)),
     };
-    format!(
-        "{}{first}:{}{last}",
-        s.first_anchor.sign(),
-        s.last_anchor.sign()
-    )
+    format!("{}{first}:{}{last}", s.first_anchor, s.last_anchor)
 }
 
 /// A stored cell as `{row|col}`, each axis a line uid or a position. A cell with
@@ -251,7 +247,7 @@ fn render_stored(c: &StoredCell) -> String {
         StoredAxis::At(col) => col_to_alpha(col),
         StoredAxis::Whole => "*".to_owned(),
     };
-    let (on_row, on_col) = (c.anchors.row.sign(), c.anchors.col.sign());
+    let (on_row, on_col) = (c.anchors.row, c.anchors.col);
     format!("{{{on_row}{row}|{on_col}{col}}}")
 }
 

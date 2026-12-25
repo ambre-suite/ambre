@@ -53,12 +53,12 @@ pub enum Anchor {
     Absolute,
 }
 
-impl Anchor {
-    /// The sign in front of the axis in a formula text.
-    pub(crate) const fn sign(self) -> &'static str {
+/// The sign in front of the axis in a formula text.
+impl std::fmt::Display for Anchor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Relative => "",
-            Self::Absolute => "$",
+            Self::Relative => Ok(()),
+            Self::Absolute => f.write_str("$"),
         }
     }
 }
