@@ -23,6 +23,12 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-UI-069` | `POST` | A filled formula MUST have its relative references shifted by its own offset from the source. | this spec section 3 | `ambre_trame::logic::tests::group5::fill_auto_copies_text_and_reindexes_formula` | none | verified |
 | `TRAME-UI-070` | `POST` | A source tiled by equal merged blocks MUST fill block by block, not cell by cell. | this spec section 3 | `ambre_trame::logic::tests::group6::fill_merged_source_tiles_and_remerges_blocks`; `::fill_merged_series_increments_per_block`; `::fill_multi_merged_source_continues_pattern` | none | verified |
 | `TRAME-UI-134` | `POST` | A fill MUST write every cell between the source and the edge of the drag. | this spec section 3 | `ambre_trame::logic::tests::group10::a_merged_fill_writes_up_to_the_drag_edge`; `::the_merged_tiles_cover_the_destination_outside_the_source` -- a tail shorter than the block is written, cut at the edge | none | verified |
+| `TRAME-UI-257` | `POST` | A fill from one date MUST write one day more in each cell it goes on to, and one day less upwards or leftwards. | this spec section 3 | `ambre_trame::logic::tests::group26::one_date_fills_by_the_day` -- down and to the right, over the end of a year; `ambre_trame::logic::tests::group26::a_date_fills_backwards`; `ambre_trame::logic::tests::group26::a_date_past_any_calendar_overflows_nothing` | none | verified |
+| `TRAME-UI-258` | `POST` | Several dates a constant number of days, of months or of years apart MUST go on by that step. | this spec section 3 | `ambre_trame::logic::tests::group26::dates_fill_by_their_step` -- eleven sources, two of them on no step; `ambre_trame::logic::tests::group26::a_date_fills_backwards` | none | verified |
+| `TRAME-UI-259` | `POST` | Each date of a monthly series MUST fall on the latest day of the sources, or on the last day of a month too short for it. | this spec section 5 | `ambre_trame::logic::tests::group26::a_monthly_series_keeps_its_day_past_a_short_month` -- 31 January, 28 February, then 31 March | none | verified |
+| `TRAME-UI-260` | `POST` | A line that a fill would extend MUST be copied when the modifier is held at the release. | this spec section 4 | `ambre_trame::logic::tests::group26::the_modifier_copies_a_series` -- one date, and two; `ambre_trame::logic::tests::group5::fill_copy_multi_cell_tiles_verbatim` -- two numbers; `ambre_trame::ui::view::view_tests::the_modifier_at_the_release_inverts_the_fill` -- the gesture | none | verified |
+| `TRAME-UI-261` | `FRAME` | One number the sheet shows as no date MUST NOT be extended by a fill without the modifier. | this spec section 3 | `ambre_trame::logic::tests::group26::a_number_that_is_no_date_is_copied` -- a serial under `General`, two times, and a text that reads like a date | none | verified |
+| `TRAME-UI-262` | `POST` | A filled date MUST show in the format of its source. | this spec section 3 | `ambre_trame::logic::tests::group26::a_filled_date_keeps_its_format_and_its_time` -- a pattern with a time of day, which each term keeps | none | verified |
 | `TRAME-UI-073` | `POST` | A fill MUST be one undo item. | this spec section 3 | `ambre_trame::logic::tests::group10::a_fill_is_one_undo_item` -- one undo empties every filled cell | none | verified |
 | `TRAME-UI-071` | `FRAME` | A fill MUST NOT write outside the rectangle the drag covered. | this spec section 3 | `ambre_trame::logic::tests::group10::a_fill_writes_only_inside_the_drag` -- a malformed range writes nothing, and a fill leaves its neighbours blank | none | verified |
 | `TRAME-UI-072` | `FRAME` | A drag that ends where it started MUST write nothing. | this spec section 4 | `ambre_trame::logic::tests::group10::a_drag_back_to_its_start_writes_nothing` | none | verified |
@@ -33,8 +39,8 @@ status values are normative in `ambre-spec-template.md`.
   the operation that row was written for. No bench measures it.
 * **Boundary.** none of its own: the fill writes cells to the document, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 11 `verified`. What is proven is what the fill produces on the numeric, the text
-  and the merged paths. It refuses a malformed range, a drag back to its start and another sheet. A
+* **Verification.** 17 `verified`. What is proven is what the fill produces on the numeric, the date,
+  the text and the merged paths. It refuses a malformed range, a drag back to its start and another sheet. A
   fill is one undo item, and a fill the queue refused leaves the selection where it was. A merged
   fill writes up to the edge of the drag, and a tail shorter than a block is cut at that edge.
 
@@ -60,7 +66,7 @@ merged source, `merges_{sheet}` -- all declared in `ambre-spec-trame-schema.md s
 | Shape | Direction | Carries |
 |---|---|---|
 | `TrameCommand::FillRange { sheet_id, src, dest, mode }` | UI to Logic | the source rectangle, the destination that contains it, and the mode |
-| `FillMode` | -- | `Auto` lets the engine choose; `Series` and `Copy` force one |
+| `FillMode` | -- | `Auto` lets the engine choose; `Inverted` asks for the other choice |
 
 **View state.** One field of `TrameView`:
 
@@ -71,13 +77,24 @@ fill_drag: Option<(CellRect, (u32, u32))>,  // the source rectangle, and its blo
 **The fill, in steps:**
 
 1. The release resolves the drag axis: the destination extends the source on one side.
-2. It counts the source values along that axis -- blocks, not cells, when the source is merged.
-3. It picks the mode: `Auto` without the modifier, otherwise `Series` on a single value and `Copy`
-   on several.
-4. The Logic thread walks each fill line, extrapolating a numeric series or tiling the source. A
-   series stops at its last finite value, so a step past the largest number stops it at once.
+2. It reads the modifier, and sends the mode: `Auto` without it, `Inverted` with it.
+3. The Logic thread counts the source values of each fill line, and extends the line or tiles it as
+   the table below says. A merged source counts blocks, not cells.
+4. A series stops at its last finite value, so a step past the largest number stops it at once.
 5. Each written formula shifts by its own offset; each written cell carries the source style.
 6. The selection grows to the whole filled rectangle.
+
+| The line holds | `Auto` | `Inverted` |
+|---|---|---|
+| one number | copies it | extends it by one |
+| one date | extends it by one day | copies it |
+| several numbers or dates on a constant step | extends them by that step | tiles them |
+| anything else | tiles it | tiles it |
+
+A date is a number whose cell shows it as one. The cell holds the `Date` format, or a pattern that
+names a year, a day, or a month with no time beside it. The text of a cell is never read as a date
+(`TRAME-UI-261`). Dates on one day of the month count in months, and a year is twelve of them. All
+others count in days.
 
 **Code.** `logic/fill.rs` for the fill itself; `ui/view/interact.rs::end_fill_drag` for the gesture
 and the mode; `ui/grid/geometry.rs` for the handle hit-test.
@@ -112,8 +129,10 @@ modifier is read at release, not at press, so changing your mind mid-drag counts
 | Decision | Rejected alternative | Why not |
 | :--- | :--- | :--- |
 | The engine picks between a series and a copy | a mode chosen in the UI | it is what the modifier already does explicitly, and generalising it would mean shipping the pattern detector twice, or shipping the viewport's opinion of the source. The engine is the only side that holds the values, and the choice depends on them. |
-| The modifier counts values along the drag axis | counting the source cells | it reads the wrong axis on any rectangle: a vertical drag fills column lines, so a source two rows tall carries two values whatever its width, and counting raw cells would call a wide single-row source "several values" and refuse to extrapolate it. |
+| The engine counts the values along the drag axis | counting the source cells | it reads the wrong axis on any rectangle: a vertical drag fills column lines, so a source two rows tall carries two values whatever its width, and counting raw cells would call a wide single-row source "several values" and refuse to extrapolate it. |
 | A merged source counts blocks | tiling by raw cells | it tears the merge geometry: a block is one value to the user, so a single block dragged down means "continue this one value", and counting its cells would make one block look like several values. |
+| A monthly series aims at the latest day of its sources (`TRAME-UI-259`) | adding a month to the date before | 28 February then gives 28 March, and the end of the month is lost for good after one short month. |
+| 31 January and 28 February are one month apart | 28 days apart, the difference of the two numbers | the user who types two ends of month means the third one, and Excel reads them so. Two dates exactly four weeks apart across February read as a month: a third date settles it. |
 | The fill is one command | a batch of cell writes assembled in the UI | one drag is one gesture and must be one undo item; a batch also hides the whole destination from the engine, which needs it before deciding. |
 
 ---
@@ -122,11 +141,7 @@ modifier is read at release, not at press, so changing your mind mid-drag counts
 
 * **A fill that races an unmerge.** The two-peer table's last row: the blocks are already written
   when the source splits, and nothing says whether they should follow.
-* **A date series.** A detected date pattern has been promised in the corpus and is not built: the
-  engine extrapolates numbers only, and no row above claims otherwise. It lands with the
-  `A fill extrapolates a date series` Story (`ambre-roadmap.md`).
-* **The gesture has no test.** The mode choice reads the pointer and the modifier, so it sits in
-  `TrameView`. A native test now builds that view, as it does for the edit session, and none drives the
-  gesture yet. The
-  destination geometry needs no view. It is a free function that takes the source, the drag
+* **A list of names.** A fill from `Monday` or `January` repeats the text. No row extends one, and the
+  names of a list would follow the locale of the workbook.
+* **The destination geometry has no test of its own.** It is a free function that takes the source, the drag
   corner and the block granularity and returns a rectangle, and no test holds it.

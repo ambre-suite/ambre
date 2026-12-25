@@ -21,16 +21,15 @@ use ambre_core::{Bounded, Bounds, Count, Instant, Refusal, Rgb, SheetDateTime};
 /// (`trame-autofill`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FillMode {
-    /// The Logic thread picks `Series` when a fill line's source values form an
-    /// arithmetic numeric progression, `Copy` otherwise. The fill handle default.
+    /// The Logic thread extends each line that forms a series: several
+    /// numbers or dates a constant step apart, or one date, by the day. It
+    /// copies the others, with relative formula references reindexed by the
+    /// tile offset. The fill handle default.
     #[default]
     Auto,
-    /// Tile the source values verbatim across the fill region (relative formula
-    /// references reindex by the tile offset).
-    Copy,
-    /// Extrapolate a numeric arithmetic progression from the source values; a
-    /// line whose source is not numeric falls back to `Copy`.
-    Series,
+    /// The modifier is held: what `Auto` extends is copied, and one number,
+    /// which `Auto` copies, is extended by one.
+    Inverted,
 }
 
 /// One key of a multi-column sort

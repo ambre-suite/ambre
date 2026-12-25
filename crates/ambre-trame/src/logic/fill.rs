@@ -12,13 +12,12 @@ use super::validation_gate::Gate;
 use super::*;
 use crate::logic::formula::shift::shift_formula;
 use crate::logic::formula::text::CellText;
-use crate::message::CellFloat;
-use crate::message::FillMode;
+use crate::message::{CellFloat, DateParts, FillMode};
 use ambre_bus::{Col, Row};
-use ambre_core::Bounded;
 use ambre_core::Flag as _;
 use ambre_core::id::{Id, Sheet};
 use ambre_core::index::{Delta, Len};
+use ambre_core::{Bounded, FracDay, Instant, Months, SheetDateTime, TimeSpan};
 
 /// A cell's or a tile's place in its fill line's series, counted from the
 /// source origin. Signed: a fill runs either way.
@@ -44,24 +43,90 @@ impl Term {
     }
 }
 
-/// An arithmetic series a fill line extrapolates: the value at the source
-/// origin, finite, and the difference between two neighbours.
+/// A series a fill line extrapolates, from the value at the source origin.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct Series {
-    start: Bounded<CellFloat>,
-    /// The step, held as given: `1` for a lone number, so it survives where
-    /// one is below the spacing of the floats. The difference of two finite
-    /// sources may pass the largest number, and every term but the start then
-    /// does too.
-    step: f64,
+enum Series {
+    /// A constant difference between two neighbours: numbers, and dates a
+    /// number of days apart.
+    Linear {
+        /// The value at the source origin, finite.
+        start: Bounded<CellFloat>,
+        /// The step, held as given: `1` for a lone number, so it survives
+        /// where one is below the spacing of the floats. The difference of
+        /// two finite sources may pass the largest number, and every term
+        /// but the start then does too.
+        step: f64,
+    },
+    /// Dates a constant number of months apart (`TRAME-UI-258`).
+    Monthly {
+        /// The month at the source origin, and the day each term aims at. A
+        /// month too short for that day takes its last one.
+        start: DateParts,
+        /// The step between two neighbours. A year is twelve months.
+        step: TimeSpan<Months>,
+        /// The time of day every source holds.
+        time: TimeSpan<FracDay>,
+    },
 }
 
 impl Series {
     /// The value at `term`, `None` past the largest number: the series stops
     /// there (`TRAME-UI-180`).
     fn at(self, term: Term) -> Option<Bounded<CellFloat>> {
-        Bounded::<CellFloat>::new(self.start.get() + term.0 as f64 * self.step)
+        let value = match self {
+            Self::Linear { start, step } => start.get() + term.0 as f64 * step,
+            Self::Monthly { start, step, time } => {
+                let months = TimeSpan::<Months>::new(step.get() * term.0);
+                start.plus_months(months).serial().get() as f64 + time.get()
+            }
+        };
+        Bounded::<CellFloat>::new(value)
     }
+
+    /// The monthly series `dates` form, `None` when they form none. The day
+    /// each term aims at is the latest of the sources: 31 January then 28
+    /// February aim at the 31st.
+    fn monthly(dates: &[Bounded<CellFloat>]) -> Option<Self> {
+        // Past this many days the arithmetic of a calendar has no use.
+        if dates.iter().any(|d| d.get().abs() > 1e9) {
+            return None;
+        }
+        let moment = |d: &Bounded<CellFloat>| Instant::<SheetDateTime>::new(d.get());
+        let first = moment(dates.first()?);
+        let parts: Vec<DateParts> = dates
+            .iter()
+            .map(|d| DateParts::of_day(moment(d).day()))
+            .collect();
+        let day = parts.iter().map(|p| p.day).max()?;
+        let start = DateParts {
+            day,
+            ..*parts.first()?
+        };
+        let month = |p: &DateParts| p.year.get() * 12 + i64::from(p.month.get());
+        let series = Self::Monthly {
+            start,
+            step: TimeSpan::new(month(parts.get(1)?) - month(&start)),
+            time: first.time_of_day(),
+        };
+        // Two dates of one month repeat it under a step of zero, so they
+        // match no term and count in days.
+        let same = |(term, date): (i64, &Bounded<CellFloat>)| {
+            series
+                .at(Term(term))
+                .is_some_and(|v| (v.get() - date.get()).abs() < 1e-9)
+        };
+        let repeats = parts.get(1).is_some_and(|p| month(p) == month(&start));
+        (!repeats && (0..).zip(dates).all(same)).then_some(series)
+    }
+}
+
+/// What the sheet reads the values of a fill line as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SourceKind {
+    /// Plain values.
+    Number,
+    /// Day serials: every source cell shows its number as a date.
+    Date,
 }
 
 /// One tile of a merged fill along one axis (`TRAME-UI-134`).
@@ -186,7 +251,7 @@ impl TrameState {
                     .collect();
                 let sources: Vec<CellText<SourceForm>> =
                     masters.iter().map(|&m| self.cell_source(m)).collect();
-                let series = series_params(mode, &sources);
+                let series = self.series_of(mode, masters.iter().copied(), &sources);
                 let tiles = merged_tiles(
                     src.top_left.row,
                     src.bottom_right.row,
@@ -215,7 +280,7 @@ impl TrameState {
                     .collect();
                 let sources: Vec<CellText<SourceForm>> =
                     masters.iter().map(|&m| self.cell_source(m)).collect();
-                let series = series_params(mode, &sources);
+                let series = self.series_of(mode, masters.iter().copied(), &sources);
                 let tiles = merged_tiles(
                     src.top_left.col,
                     src.bottom_right.col,
@@ -308,7 +373,8 @@ impl TrameState {
                 .into_iter()
                 .map(|r| self.cell_source(CellPos::new(r, col)))
                 .collect();
-            let series = series_params(mode, &sources);
+            let line = src.rows().into_iter().map(|r| CellPos::new(r, col));
+            let series = self.series_of(mode, line, &sources);
             for row in dest.rows() {
                 if src.rows().contains(row) {
                     continue; // inside the source block -- left untouched.
@@ -331,7 +397,8 @@ impl TrameState {
                 .into_iter()
                 .map(|c| self.cell_source(CellPos::new(row, c)))
                 .collect();
-            let series = series_params(mode, &sources);
+            let line = src.cols().into_iter().map(|c| CellPos::new(row, c));
+            let series = self.series_of(mode, line, &sources);
             for col in dest.cols() {
                 if src.cols().contains(col) {
                     continue;
@@ -392,6 +459,30 @@ impl TrameState {
         }
         self.write_cell(at, &text);
         self.carry_style(from, at);
+    }
+
+    /// The series the `sources` of the cells `line` extrapolate, if any.
+    fn series_of(
+        &self,
+        mode: FillMode,
+        mut line: impl Iterator<Item = CellPos>,
+        sources: &[CellText<SourceForm>],
+    ) -> Option<Series> {
+        let kind = if line.all(|at| self.shows_dates(at)) {
+            SourceKind::Date
+        } else {
+            SourceKind::Number
+        };
+        series_params(mode, kind, sources)
+    }
+
+    /// Whether `at` shows a number as a date.
+    fn shows_dates(&self, at: CellPos) -> bool {
+        match &self.styles.get(&at).unwrap_or(&self.style_base).format {
+            CellFormat::Date => true,
+            CellFormat::Custom(pattern) => super::number_format::names_a_day(pattern),
+            _ => false,
+        }
     }
 
     /// Whether `from` holds a style a fill carries: bold, italic or a rich
@@ -473,43 +564,50 @@ pub(super) fn merged_tiles<L: Line>(
     tiles
 }
 
-/// Decide whether a fill line extrapolates a numeric arithmetic series, and with
-/// what [`Series`]. Its start is the value at the source origin (index 0).
+/// Decide whether a fill line extrapolates a series, and which. `kind` says
+/// what the sheet reads the sources as.
 ///
-/// - [`FillMode::Copy`]: never a series.
-/// - All-numeric source with >= 2 values forming an arithmetic progression: that
-///   progression (this is the [`FillMode::Auto`] trigger).
-/// - [`FillMode::Series`] with a single numeric source: step `1` (Excel/Sheets
-///   "Fill Series" on a lone number).
-/// - Anything else: `None` (the line is copied).
+/// - One number: copied, and extended by one under [`FillMode::Inverted`].
+/// - One date: extended by one day, and copied under `Inverted`
+///   (`TRAME-UI-257`).
+/// - Several dates a constant number of months apart: that series.
+/// - Several numbers or dates in an arithmetic progression: that one.
+/// - Anything else, and several values under `Inverted`: `None`, the line is
+///   copied.
 ///
 /// A step past the largest number is still a series. It stops at its first
 /// filled term, with a notice (`TRAME-UI-180`).
-fn series_params(mode: FillMode, sources: &[CellText<SourceForm>]) -> Option<Series> {
-    if mode == FillMode::Copy {
-        return None;
-    }
+fn series_params(
+    mode: FillMode,
+    kind: SourceKind,
+    sources: &[CellText<SourceForm>],
+) -> Option<Series> {
     // Every source cell must be a plain numeric literal (a formula or text breaks
     // the series and the line falls back to copy/reindex).
     let nums: Vec<Bounded<CellFloat>> = sources.iter().map(parse_num).collect::<Option<_>>()?;
-    match nums.as_slice() {
-        [] => None,
-        [only] if mode == FillMode::Series => Some(Series {
+    match (nums.as_slice(), mode, kind) {
+        ([only], FillMode::Inverted, SourceKind::Number)
+        | ([only], FillMode::Auto, SourceKind::Date) => Some(Series::Linear {
             start: *only,
             step: 1.0,
         }),
-        [_] => None,
-        [first, second, rest @ ..] => {
+        ([first, second, rest @ ..], FillMode::Auto, kind) => {
+            if kind == SourceKind::Date
+                && let Some(series) = Series::monthly(&nums)
+            {
+                return Some(series);
+            }
             let step = second.get() - first.get();
             let arithmetic = rest
                 .iter()
                 .zip(nums.iter().skip(1))
                 .all(|(v, prev)| (v.get() - prev.get() - step).abs() < 1e-9);
-            arithmetic.then_some(Series {
+            arithmetic.then_some(Series::Linear {
                 start: *first,
                 step,
             })
         }
+        _ => None,
     }
 }
 

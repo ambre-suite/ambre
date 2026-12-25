@@ -231,6 +231,23 @@ pub(crate) fn format_custom(value: f64, pattern: &str, forms: &NumberForms) -> S
     }
 }
 
+/// Whether `pattern` shows a number as a calendar date. Its first section
+/// then names a year or a day, or a month with no time beside it. `h:mm`
+/// names minutes.
+pub(crate) fn names_a_day(pattern: &str) -> bool {
+    let tokens = split_sections(pattern)
+        .first()
+        .map(|section| lex(section))
+        .unwrap_or_default();
+    let has = |letters: &[DateLetter]| {
+        tokens
+            .iter()
+            .any(|t| matches!(t, Token::Date(letter, _) if letters.contains(letter)))
+    };
+    has(&[DateLetter::Year, DateLetter::Day])
+        || has(&[DateLetter::Month]) && !has(&[DateLetter::Hour, DateLetter::Second])
+}
+
 /// Split a pattern on the `;` that sit outside a quote and are not escaped.
 fn split_sections(pattern: &str) -> Vec<String> {
     let mut sections = vec![String::new()];
