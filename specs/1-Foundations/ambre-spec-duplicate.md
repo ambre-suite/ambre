@@ -21,7 +21,7 @@ prefix is `DUP`, and it belongs to this document alone.
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
 | `DUP-009` | `INV` | Each delta of a copy MUST hold one operation alone, or stay within the goal of `ambre-spec-budgets.md section 8`. | this spec section 3, the content; `ambre-spec-budgets.md section 8` | `ambre_logic::copy_task::tests::a_long_document_is_cut_into_deltas` -- 60 000 cells leave in several deltas under the goal, and a reader that applies them holds each cell | none | verified |
-| `DUP-012` | `INV` | The read of the source and the write of the content MUST run on the converter thread, over one snapshot of the source. An edit of the source MUST be in the copy whole or not at all. | this spec section 3, the threads; `ARCH-098`; `ambre-spec-budgets.md section 1` | `ambre_logic::duplicate::tests::an_edit_during_a_copy_is_in_it_whole_or_not_at_all` -- the copy waits on that thread twice. It holds the edit made before the read, and none made after. | none | verified |
+| `DUP-012` | `INV` | The read of the source and the write of the content MUST run on the converter thread, over one snapshot of the source. An edit of the source MUST be in the copy whole or not at all. | this spec section 3, the threads; `ARCH-098`; `ambre-spec-budgets.md section 1` | `ambre_logic::duplicate::tests::an_edit_during_a_copy_is_in_it_whole_or_not_at_all` -- the copy waits on that thread twice. It holds the edit made before the read, and none made after; `ambre_logic::converter_thread::respawn_tests::a_document_of_each_application_is_copied_on_a_real_converter_thread` -- run by `just test-wasm` in the browser | none | verified |
 
 ### 1.2 A member copies a document
 
