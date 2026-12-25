@@ -8,6 +8,7 @@
 // style carry. Submodule of `logic`, so it reaches the parent's private
 // fields/helpers through `use super::*`.
 
+use super::number_format::ShownAs;
 use super::validation_gate::Gate;
 use super::*;
 use crate::logic::formula::shift::shift_formula;
@@ -103,30 +104,23 @@ impl Series {
             ..*parts.first()?
         };
         let month = |p: &DateParts| p.year.get() * 12 + i64::from(p.month.get());
+        let step = month(parts.get(1)?) - month(&start);
+        // Two dates of one month are some days apart.
+        if step == 0 {
+            return None;
+        }
         let series = Self::Monthly {
             start,
-            step: TimeSpan::new(month(parts.get(1)?) - month(&start)),
+            step: TimeSpan::new(step),
             time: first.time_of_day(),
         };
-        // Two dates of one month repeat it under a step of zero, so they
-        // match no term and count in days.
-        let same = |(term, date): (i64, &Bounded<CellFloat>)| {
+        let falls_on = |(term, date): (i64, &Bounded<CellFloat>)| {
             series
                 .at(Term(term))
                 .is_some_and(|v| (v.get() - date.get()).abs() < 1e-9)
         };
-        let repeats = parts.get(1).is_some_and(|p| month(p) == month(&start));
-        (!repeats && (0..).zip(dates).all(same)).then_some(series)
+        (0..).zip(dates).all(falls_on).then_some(series)
     }
-}
-
-/// What the sheet reads the values of a fill line as.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum SourceKind {
-    /// Plain values.
-    Number,
-    /// Day serials: every source cell shows its number as a date.
-    Date,
 }
 
 /// One tile of a merged fill along one axis (`TRAME-UI-134`).
@@ -468,21 +462,17 @@ impl TrameState {
         mut line: impl Iterator<Item = CellPos>,
         sources: &[CellText<SourceForm>],
     ) -> Option<Series> {
-        let kind = if line.all(|at| self.shows_dates(at)) {
-            SourceKind::Date
+        let kind = if line.all(|at| self.shown_as(at) == ShownAs::Date) {
+            ShownAs::Date
         } else {
-            SourceKind::Number
+            ShownAs::Number
         };
         series_params(mode, kind, sources)
     }
 
-    /// Whether `at` shows a number as a date.
-    fn shows_dates(&self, at: CellPos) -> bool {
-        match &self.styles.get(&at).unwrap_or(&self.style_base).format {
-            CellFormat::Date => true,
-            CellFormat::Custom(pattern) => super::number_format::names_a_day(pattern),
-            _ => false,
-        }
+    /// What `at` shows a number as.
+    fn shown_as(&self, at: CellPos) -> ShownAs {
+        ShownAs::of(&self.styles.get(&at).unwrap_or(&self.style_base).format)
     }
 
     /// Whether `from` holds a style a fill carries: bold, italic or a rich
@@ -579,20 +569,21 @@ pub(super) fn merged_tiles<L: Line>(
 /// filled term, with a notice (`TRAME-UI-180`).
 fn series_params(
     mode: FillMode,
-    kind: SourceKind,
+    kind: ShownAs,
     sources: &[CellText<SourceForm>],
 ) -> Option<Series> {
     // Every source cell must be a plain numeric literal (a formula or text breaks
     // the series and the line falls back to copy/reindex).
     let nums: Vec<Bounded<CellFloat>> = sources.iter().map(parse_num).collect::<Option<_>>()?;
     match (nums.as_slice(), mode, kind) {
-        ([only], FillMode::Inverted, SourceKind::Number)
-        | ([only], FillMode::Auto, SourceKind::Date) => Some(Series::Linear {
-            start: *only,
-            step: 1.0,
-        }),
+        ([only], FillMode::Inverted, ShownAs::Number) | ([only], FillMode::Auto, ShownAs::Date) => {
+            Some(Series::Linear {
+                start: *only,
+                step: 1.0,
+            })
+        }
         ([first, second, rest @ ..], FillMode::Auto, kind) => {
-            if kind == SourceKind::Date
+            if kind == ShownAs::Date
                 && let Some(series) = Series::monthly(&nums)
             {
                 return Some(series);

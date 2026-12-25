@@ -12,7 +12,7 @@
 // result shows the mistake.
 
 use crate::logic::formula::text::LiteralText;
-use crate::message::DateParts;
+use crate::message::{CellFormat, DateParts};
 use ambre_client_core::{Grouping, MonthDay, NumberForms};
 use ambre_core::{Bounded, Bounds, Instant, Refusal, SheetDateTime};
 
@@ -231,21 +231,42 @@ pub(crate) fn format_custom(value: f64, pattern: &str, forms: &NumberForms) -> S
     }
 }
 
-/// Whether `pattern` shows a number as a calendar date. Its first section
-/// then names a year or a day, or a month with no time beside it. `h:mm`
-/// names minutes.
-pub(crate) fn names_a_day(pattern: &str) -> bool {
-    let tokens = split_sections(pattern)
-        .first()
-        .map(|section| lex(section))
-        .unwrap_or_default();
-    let has = |letters: &[DateLetter]| {
-        tokens
-            .iter()
-            .any(|t| matches!(t, Token::Date(letter, _) if letters.contains(letter)))
-    };
-    has(&[DateLetter::Year, DateLetter::Day])
-        || has(&[DateLetter::Month]) && !has(&[DateLetter::Hour, DateLetter::Second])
+/// What a cell shows its number as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ShownAs {
+    /// A plain value, a time of day or a text.
+    Number,
+    /// A calendar date.
+    Date,
+}
+
+impl ShownAs {
+    /// What `format` shows a number as. A pattern shows a date when its first
+    /// section names a year or a day, or a month with no time beside it.
+    /// `h:mm` names minutes.
+    pub(crate) fn of(format: &CellFormat) -> Self {
+        let pattern = match format {
+            CellFormat::Date => return Self::Date,
+            CellFormat::Custom(pattern) => pattern,
+            _ => return Self::Number,
+        };
+        let tokens = split_sections(pattern)
+            .first()
+            .map(|section| lex(section))
+            .unwrap_or_default();
+        let has = |letters: &[DateLetter]| {
+            tokens
+                .iter()
+                .any(|t| matches!(t, Token::Date(letter, _) if letters.contains(letter)))
+        };
+        if has(&[DateLetter::Year, DateLetter::Day])
+            || has(&[DateLetter::Month]) && !has(&[DateLetter::Hour, DateLetter::Second])
+        {
+            Self::Date
+        } else {
+            Self::Number
+        }
+    }
 }
 
 /// Split a pattern on the `;` that sit outside a quote and are not escaped.
