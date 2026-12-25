@@ -599,6 +599,7 @@ ambre-odt | src/xml.rs | crate::xml | predefined_entity(name) | param | &str	for
 ambre-odt | src/xml.rs | crate::xml | push_text(text) | param | &str	foreign-api	the bytes or the text of an XML part, around quick-xml
 ambre-prose-form | src/kinds.rs | crate::kinds | <MarkKey as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of MarkKey copies into its text
 ambre-prose-form | src/kinds.rs | crate::kinds | <MarkKey as std::borrow::Borrow<str>>::borrow() | ret | &str	newtype-inner	the inner text of MarkKey, lent through Borrow
+ambre-prose | src/logic/document/headings.rs | crate::logic::document::headings | title() | ret | Option<String>	free-text	the text of a heading on one line, in the words of the author
 ambre-prose | src/message/event.rs | crate::message::event | <SharedLayout as PartialEq>::eq() | ret | bool	generic	predicate
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | Align::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | Align::from_code(code) | param | u8	newtype-inner	closed-set enum codec
@@ -639,6 +640,7 @@ ambre-prose | src/message/event.rs | crate::message::event | ProseEvent::Clipboa
 ambre-prose | src/message/event.rs | crate::message::event | ProseEvent::Clipboard.text | field | String	free-text	user content
 ambre-prose | src/message/refusal.rs | crate::message::refusal | ProseRefusal::BadMarkValue.value | field | String	generic	the raw value validate_value refused, echoed to the UI; a refused value is by definition no MarkValue
 ambre-prose | src/message/annotation.rs | crate::message::annotation | ResolvedCrossRef.shown | field | Option<String>	free-text	cross-reference display text
+ambre-prose | src/message/toc.rs | crate::message::toc | HeadingEntry.text | field | String	free-text	the text of a heading, in the words of the author
 ambre-prose | src/message/toc.rs | crate::message::toc | TocEntry.text | field | String	free-text	user content
 ambre-prose | src/message/table.rs | crate::message::table | VAlign::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/message/table.rs | crate::message::table | VAlign::from_code(code) | param | u8	newtype-inner	closed-set enum codec

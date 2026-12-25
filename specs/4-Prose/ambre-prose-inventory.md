@@ -22,7 +22,7 @@
 | `prose-footnotes` | A note at the foot of the page, called from a mark in the text. | implemented | 16 |  |
 | `prose-formatting-marks` | A mark drawn over each character the text holds and shows nothing of. | implemented | 15 |  |
 | `prose-headers-footers` | A band at the top of every page and a band at the bottom, each holding ordinary text. | implemented | 27 |  |
-| `prose-headings` | Six levels of section title. | implemented | 8 |  |
+| `prose-headings` | Six levels of section title. | implemented | 11 |  |
 | `prose-images` | A picture in the document. | implemented | 91 |  |
 | `prose-import-export` | A user opens a document that came from Word, from a web page or from a Markdown file. | implemented | 145 |  |
 | `prose-inline-styles` | Bold, italic, colour, size, links: formatting applied to a range of text, and the paragraph settings underneath it. | implemented | 43 |  |
@@ -39,7 +39,7 @@
 | `prose-tabs` | A tab moves the text after it to the next stop of its line. | implemented | 27 |  |
 | `prose-text-editing` | Typing, deleting, splitting and joining paragraphs. | implemented | 48 |  |
 | `prose-undo` | Prose's half of the shared undo model (`ambre-spec-undo.md`): where the caret lands, and what one item is in running text. | implemented | 6 |  |
-| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 37 |  |
+| `prose-viewport` | A document is a centred column of pages the reader scrolls through and zooms. | implemented | 41 |  |
 | `prose-word-count` | How many words, characters, paragraphs and pages the document holds, refreshed as it is written. | implemented | 16 |  |
 | `prose-clipboard` | Copy, cut and paste. | partial | 47 |  |
 | `prose-engine` | An author types a word and every collaborator reads it. | partial | 46 |  |
@@ -49,4 +49,4 @@
 | `prose-track-changes` | A reviewer edits without changing the document. | partial | 48 |  |
 | `prose-accessibility` | A screen reader must be able to read the document and follow the caret through it. | design-only | 9 |  |
 
-**33 features: 26 implemented, 6 partial, 1 design-only. 1369 contract rows, 0 loose.**
+**33 features: 26 implemented, 6 partial, 1 design-only. 1376 contract rows, 0 loose.**

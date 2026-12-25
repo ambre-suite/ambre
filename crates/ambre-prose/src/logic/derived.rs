@@ -145,6 +145,13 @@ impl ProseState {
         )
     }
 
+    /// Every heading the navigation list shows, read off the document
+    /// (`PROSE-FEAT-461`).
+    #[must_use]
+    pub fn headings(&self) -> Vec<crate::message::HeadingEntry> {
+        document::headings::list(&self.doc, &self.roots)
+    }
+
     /// Recount the four text counts and answer the five figures
     /// (`PROSE-FEAT-119`).
     ///
@@ -183,6 +190,9 @@ impl ProseState {
         display.extend(self.search_again());
         display.push(ProseEvent::LinksUpdated {
             links: crate::logic::document::link::links(&self.doc, &self.roots),
+        });
+        display.push(ProseEvent::HeadingsUpdated {
+            headings: self.headings(),
         });
         display.extend(contents);
         ProseOutcome::display_only(display)

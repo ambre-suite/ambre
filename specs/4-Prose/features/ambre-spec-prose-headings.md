@@ -30,11 +30,20 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-FEAT-092` | `POST` | After the command, the block MUST be a heading of the level asked for, or a paragraph when the level is taken away. | this spec section 4 | `ambre_prose::logic::blocks::tests::a_level_makes_a_heading_and_taking_it_away_makes_a_paragraph` -- it drives the gesture both ways and reads the type back | none | verified |
 | `PROSE-FEAT-093` | `FRAME` | Setting a level MUST NOT touch the block's text, its place in document order, or the level of any other block. | derived | `ambre_prose::logic::blocks::tests::setting_a_level_leaves_every_other_block_as_it_was` -- it reads the neighbour text, type and document order back | none | verified |
 
+### 1.3 List the headings
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-FEAT-461` | `OBS` | The headings list MUST hold each heading of the body that holds text, in document order, with its level, its number and its text on one line. A heading in a band or a note, and an empty one, MUST be left out. | this spec section 3, the headings list | `ambre_prose::logic::document::headings::tests::the_list_holds_each_heading_with_its_level_its_number_and_its_block` -- an empty heading left out and still counted, and a document with none; `ambre_prose::logic::document::headings::tests::a_heading_in_a_cell_names_its_table`; `ambre_prose::logic::document::headings::tests::a_heading_in_a_note_is_left_out` | none | verified |
+| `PROSE-FEAT-462` | `OBS` | After a pause of the edits, the headings list MUST be the one of the document as it stands. That holds after an edit of this user, an undo, a redo, an edit of a peer and an open. | this spec section 3, the headings list | `ambre_prose::logic::document::headings::tests::the_list_follows_local_edits_undo_redo_and_a_peer` -- two converged peers read the same list after each step | none | verified |
+| `PROSE-FEAT-463` | `INV` | A keystroke and a delta of a peer MUST NOT read the headings of the document again. | this spec section 3, the headings list; `PROSE-FEAT-124` | `ambre_prose::logic::document::headings::tests::a_key_and_a_remote_change_list_nothing` -- neither answers a list, and the pause after them does | none | verified |
+
 * **Budget.** the heading numbering, shared with the list ordinals in one row of
-  `ambre-spec-budgets.md section 1`: both walk the block tree once per layout.
+  `ambre-spec-budgets.md section 1`: both walk the block tree once per layout. The headings list
+  has its own row there.
 * **Boundary.** none of its own: a heading is a block like any other, and `ZK-001` seals every
   payload before it leaves the client.
-* **Verification.** 8 `verified`. The numbering is a pure read over the block tree, so a test
+* **Verification.** 11 `verified`. The numbering is a pure read over the block tree, so a test
   builds a document and reads the numbers back. `PROSE-FEAT-031` and `PROSE-FEAT-094` are
   compiler-held: an untyped attribute write is a variant that is not there, and a command names
   one of six levels. The Markdown export reads the stored level.
@@ -103,12 +112,38 @@ carries both directions rather than a second one that undoes the first. What eac
 `PROSE-FEAT-092`, and what neither may touch is `PROSE-FEAT-093`. A block that is neither a
 paragraph nor a heading is refused.
 
+**The headings list** is every heading of the body, for a reader who moves by section
+(`PROSE-FEAT-461`). It is derived, and the document never holds it (`PROSE-FEAT-090`).
+
+```rust
+/// One heading of the navigation list. Nothing here is persisted.
+pub struct HeadingEntry {
+    pub block_id: BlockId,
+    /// The block a layout places for it: the table that holds the heading,
+    /// else the heading itself.
+    pub placed: BlockId,
+    pub level: HeadingLevel,
+    pub number: HeadingNumber,
+    /// The heading's own text on one line, never empty.
+    pub text: String,
+}
+```
+
+The Logic thread reads the list at the pause that recounts the words, and sends it as
+`HeadingsUpdated` (`PROSE-FEAT-462`). The path of a keystroke reads nothing, so a long document
+types as fast as a short one (`PROSE-FEAT-463`). The view says which heading the reader is in, and
+jumps to one (`features/ambre-spec-prose-viewport.md section 2`).
+
+A heading with no text has nothing to show in a list, and it still counts in the numbers. A
+heading in a cell names its outermost table, since a layout places the table and not the cell.
+
 **What reads this feature.** The table of contents reads the outline
 (`features/ambre-spec-prose-table-of-contents.md`). Pagination reads the heading's own settings for
 its keep-with-next rule (`features/ambre-spec-prose-pagination.md`), and the cross references read
 the number (`features/ambre-spec-prose-cross-references.md`). None of the three stores what it read.
 
-**Code:** `crates/ambre-prose/src/logic/document/numbering.rs` for the walk, and
+**Code:** `crates/ambre-prose/src/logic/document/numbering.rs` for the walk,
+`crates/ambre-prose/src/logic/document/headings.rs` for the headings list, and
 `crates/ambre-prose/src/logic/blocks.rs` for the two writing paths.
 
 ---
@@ -136,6 +171,7 @@ the block type. The cascade resolves them
 | An out-of-range level is clamped for numbering and kept as stored | rewriting the level on import | it loses what the file said and makes the round trip lossy. The two duties conflict: numbering needs a level in range or it indexes outside its counters, and a lossless export needs the level the file arrived with, so splitting them by read and write satisfies both |
 | The level is part of creating the block | a generic block insert followed by a level write | a heading created without a level needs a default and a follow-up command to correct it -- two writes for one gesture, and a window in which the document holds a heading nobody asked for |
 | A heading holds its level and nothing else | storing the outline path on the heading | it is the stored-number defect one level up. The number, the place in the outline and the appearance are all derived from levels and order, so storing any of them is a second copy that a concurrent edit puts out of step |
+| The headings list is read at a pause | reading it again on each keystroke | it walks every block of the document for a list that a key in a paragraph does not change. A pause of half a second is the delay the word count already has, and the reader of a list does not type in it |
 
 ---
 

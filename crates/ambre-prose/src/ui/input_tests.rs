@@ -3392,6 +3392,24 @@ fn a_press_stops_a_flick_and_the_motion_writes_nothing() {
     );
 }
 
+/// `PROSE-UI-529`: a jump to a heading stops the motion a flick left, so the
+/// column rests at the heading.
+#[test]
+fn a_jump_to_a_heading_stops_a_flick() {
+    let mut rig = long_rig();
+    let block_id = rig.blocks()[2];
+    rig.ui.headings.entries = vec![crate::message::HeadingEntry {
+        block_id,
+        placed: block_id,
+        level: crate::message::HeadingLevel::H1,
+        number: crate::message::HeadingNumber::new(vec![1]).expect("one part"),
+        text: "One".to_owned(),
+    }];
+    flick_up(&mut rig);
+    rig.ui.go_to_heading(block_id);
+    assert_eq!(rig.ui.fling_speed(), None);
+}
+
 /// A pixel delta of `dy`, as a trackpad glide sends it.
 fn glide(dy: f64) -> ambre_draw::WheelDelta {
     ambre_draw::WheelDelta::pixels(ambre_core::Vector::new(

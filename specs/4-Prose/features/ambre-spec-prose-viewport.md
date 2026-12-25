@@ -98,12 +98,26 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-428` | `OBS` | While the sheets stand apart, a discreet label at the bottom right of the canvas, outside the document, MUST show the bare number of the page in view. Hidden page breaks and a flow MUST NOT show it. | this spec section 3; `PROSE-UI-297`; `PROSE-UI-354`; `PROSE-UI-427` | `ambre_prose::ui::page_label::tests::the_label_names_the_page_in_view_while_the_sheets_stand_apart` -- the bare number after a scroll and a caret move, none with the breaks hidden, on a flow or before a layout; `ambre_prose::chrome_ui::the_page_label_sits_at_the_bottom_right_of_the_canvas` -- wasm tier, the label left of the scroll bar at the foot of the canvas, and gone when the view takes it away | none | verified |
 | `PROSE-UI-429` | `OBS` | The label MUST reach a screen reader as a polite status that names the page in view out of the page count, announced when the page changes alone. | this spec section 3; `ambre-spec-accessibility.md` | `ambre_prose::chrome_ui::the_page_label_sits_at_the_bottom_right_of_the_canvas` -- wasm tier, the bare number hidden from a screen reader, and a polite atomic status that reads the page out of the count and is rewritten only when the page changes | none | verified |
 
+### 1.10 Name the heading in view
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-527` | `INV` | The heading in view MUST be the last heading of the headings list at or before the first block the canvas shows, and none before the first heading. While the pages at the top of the canvas are on their way, the last answer MUST stand. | this spec section 2, the heading in view; `PROSE-FEAT-461` | `ambre_prose::ui::headings::tests::the_heading_in_view_is_the_last_one_at_or_above_the_top` -- each heading at the top of the canvas, then its text; `ambre_prose::ui::headings::tests::the_heading_in_view_stands_while_its_pages_are_on_their_way` | none | verified |
+| `PROSE-UI-528` | `OBS` | After a jump to a heading too near the end to reach the top of the canvas, that heading MUST be the heading in view until the column moves. | this spec section 2, the heading in view | `ambre_prose::ui::headings::tests::a_heading_near_the_end_stays_in_view_until_the_column_moves` | none | verified |
+
+### 1.11 Jump to a heading
+
+| ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
+|---|---|---|---|---|---|---|
+| `PROSE-UI-529` | `POST` | A jump to a heading MUST bring its block to the top of the canvas, up to the clamp of `PROSE-UI-025`, and stop the motion a flick left. A jump to a heading the document no longer holds MUST move nothing. | this spec section 2, the heading in view; `PROSE-UI-212` | `ambre_prose::ui::headings::tests::a_jump_shows_the_heading_at_the_top_and_writes_nothing` -- a page the layout did not carry; `ambre_prose::ui::headings::tests::a_jump_to_a_deleted_heading_moves_nothing_and_blocks_no_page`; `ambre_prose::ui::input_tests::a_jump_to_a_heading_stops_a_flick` | none | verified |
+| `PROSE-UI-530` | `FRAME` | A jump to a heading MUST NOT change the zoom and MUST NOT write to the document. | derived | `ambre_prose::ui::headings::tests::a_jump_shows_the_heading_at_the_top_and_writes_nothing` -- the zoom and the whole document before and after | none | verified |
+
 * **Budget.** the scroll of one page, a row of `ambre-spec-budgets.md section 1`. The culling costs
   nothing worth a row: the visible range is arithmetic over a uniform page height, not a search.
 * **Boundary.** none: the scroll offset and the zoom are view state on the UI thread, where
   `UI-THREAD-004` bans a network, crypto or persistence path. `PROSE-UI-010`
   (`features/ambre-spec-prose-engine.md section 1`) keeps both out of the document.
-* **Verification.** 37 `verified`. The state rows are property tests over the column in
+* **Verification.** 41 `verified`. The state rows are property tests over the column in
   `crates/ambre-prose`, being arithmetic over a few numbers; the others are host tests of the view.
   The zoom about the pointer and the scroll bar on the page are also held at the wasm tier. The
   flick rows drive the ticks by hand, as the host does once a frame.
@@ -282,6 +296,27 @@ impl ProseUiState {
 }
 ```
 
+**The heading in view.** The reader is in the section whose heading last passed the top of the
+canvas (`PROSE-UI-527`). The view finds the first block that shows, then the last heading of the
+headings list at or before it in the flow. The flow order holds every block of the document, so a
+heading off the window is found too. The search reads the headings alone, never the document.
+
+A block counts as shown from one pixel on. The offset of a block is a sum of rounded lengths.
+The block above a heading at the top can then keep a fraction of a pixel on the canvas.
+
+A jump to a heading is a reveal of its block (`PROSE-UI-529`). A heading of the last page cannot
+reach the top, so an earlier one stands there after the jump. The heading the reader asked for
+stays the heading in view until the column moves (`PROSE-UI-528`).
+
+```rust
+impl ProseUiState {
+    /// Bring a heading to the top of the canvas.
+    pub fn go_to_heading(&mut self, heading: BlockId);
+    /// The heading the reader is in, or `None` before the first one.
+    pub fn heading_in_view(&mut self) -> Option<BlockId>;
+}
+```
+
 **Scroll.** Every path that moves the scroll offset clamps it to the column's own range afterwards
 (`PROSE-UI-025`). Those paths are the wheel, a drag past the viewport edge, a caret the keyboard
 has to reveal, and a relayout that shortened the document. A relayout is the case that matters.
@@ -290,7 +325,7 @@ Deleting the last twenty pages leaves an offset past the end of a column that no
 **Code:** `crates/ambre-prose/src/ui/column.rs` holds the column and the viewport. The scroll
 bar and its jumps live in `ui/scroll_bar.rs`, and its element in `chrome/scroll_bar.rs`.
 `ui/mod.rs` holds the scroll, the resize and the layout that rebuilds the column. `ui/zoom.rs` holds
-the ladder, the clamp and the step.
+the ladder, the clamp and the step. `ui/headings.rs` holds the heading in view and the jump.
 
 **The values the owner ruled.** The owner ruled each value of this table on 2026-12-10. Each row
 it names cites the reason the table gives.
