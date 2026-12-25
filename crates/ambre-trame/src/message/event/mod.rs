@@ -23,5 +23,6 @@ mod vocabulary;
 
 pub use vocabulary::{CellValueKind, ListArrow, Merge, RowFilter};
 pub use vocabulary::{
-    CondFormatPriority, DisplayCell, FrozenView, SheetTab, SheetVisibility, TabStrip, TrameEvent,
+    CondFormatPriority, DisplayCell, FrozenView, Overwide, SheetTab, SheetVisibility, TabStrip,
+    TrameEvent,
 };

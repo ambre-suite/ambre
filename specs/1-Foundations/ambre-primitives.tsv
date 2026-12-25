@@ -6361,3 +6361,6 @@ ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | Pros
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker(text) | param | &'t str	free-text	text the user typed, which the list marker is read from
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::type_run(text) | param | &str	free-text	text the user typed at the caret, which may complete a list marker
 ambre-prose | src/message/suggestion.rs | crate::message::suggestion | SuggestionVerdict::doing() | ret | &'static str	generic	what a decision on a suggestion does, as a refusal names it
+ambre-trame | src/render/narrow.rs | crate::render::narrow | MARK | const | char	free-text	display string: the one mark a number too wide is filled with, never parsed
+ambre-trame | src/render/narrow.rs | crate::render::narrow | narrow_number(width_of) | param | impl FnMut(&str)->Px<Surface>	free-text	free text: the measure reads the shown text of a cell; its width is typed
+ambre-trame | src/render/narrow.rs | crate::render::narrow | roundings() | ret | Vec<String>	free-text	free text: the shorter display strings of a number, drawn as they stand

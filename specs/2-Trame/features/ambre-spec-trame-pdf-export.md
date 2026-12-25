@@ -19,6 +19,7 @@ status values are normative in `ambre-spec-template.md`. The shared rules are `a
 |---|---|---|---|---|---|---|
 | `TRAME-IO-021` | `INV` | The drawing primitives MUST hold no screen-only state. | this spec section 3; `ambre-spec-drawing-surface.md section 2` | type-level -- the seven primitives under `crates/ambre-trame/src/render/` are generic over `DrawSurface`, and none names a scroll offset or a dirty rect; `ambre_trame::render::tests::draw_cells_on_fills_each_and_counts_nonempty_text`; `::draw_grid_lines_on_strokes_with_grid_color`; `::col_headers_draw_bg_separator_and_active_tint` -- three of them run through a recording surface that is neither screen nor page, and the `TextCache` they take is a shaping cache, not screen state | none | verified |
 | `TRAME-IO-023` | `OBS` | Text too wide for its room MUST be cut on the page exactly as on screen: its longest head that fits, then an ellipsis at the edge of that room (`TRAME-UI-204`). | this spec section 3; `features/ambre-spec-trame-cell-rendering.md section 4` | `ambre_trame::logic::print::tests::a_page_draws_the_walk_the_screen_draws` -- a label too wide for its column, beside a filled neighbour, draws its head and an ellipsis inside a clip that ends at the column edge, and the page holds the screen's walk call for call | none | verified |
+| `TRAME-IO-130` | `OBS` | A number too wide for its room MUST show on the page the row of `#` or the rounded number the screen shows (`TRAME-UI-266`, `TRAME-UI-267`). | this spec section 3; `features/ambre-spec-trame-cell-rendering.md` section 3 | `ambre_trame::logic::print::tests::a_number_too_wide_for_its_column_prints_marks` | none | verified |
 | `TRAME-IO-085` | `INV` | A page setup MUST leave at least 25.4 mm to print on along each axis. A change that leaves less MUST be refused and write nothing, and a stored blend that leaves less MUST read with the default margins. | this spec section 3, the printable floor | `ambre_trame::logic::print::tests::margins_that_leave_no_printable_area_are_refused_and_read_as_default` | none | verified |
 | `TRAME-IO-086` | `CONC` | Two peers that change two different fields of one sheet's page setup at once MUST both keep both changes. | this spec section 3; `ambre-spec-trame-schema.md section 3` | `ambre_trame::logic::print::tests::two_peers_changing_two_fields_keep_both` -- A3 against landscape, crossed deltas, both read A3 landscape; `ambre_trame::ui::commands::tests::each_page_entry_patches_one_field_of_the_active_sheet` -- each palette entry writes one field | none | verified |
 
@@ -60,7 +61,7 @@ format the export prints on (`TRAME-IO-022`).
   writer's weight is `ambre-spec-pdf-export.md`.
 * **Boundary.** the finished file reaches the browser and nothing else, on the shared export path
   (`ambre-spec-pdf-export.md`, `PDF-002`, `PDF-003`).
-* **Verification.** 20 `verified`. The pagination holds whole: a page and its merged blocks, the
+* **Verification.** 21 `verified`. The pagination holds whole: a page and its merged blocks, the
   fit, the repeated row, the range, the slices and the view. The stored page format reads its paper
   size back from the written file, and converges over two crossed deltas. `PDF-001` binds the walk
   that draws a page, and `TRAME-IO-021` binds that walk's primitives, which carry no screen state.

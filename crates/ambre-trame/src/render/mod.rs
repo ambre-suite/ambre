@@ -47,6 +47,8 @@ mod headers;
 mod layout;
 /// The merged-cell overlays.
 mod merges;
+/// What a number wider than its room draws.
+mod narrow;
 /// The text sizes and the padding of a cell and a header.
 mod sizes;
 /// The text drawing and the column labels.

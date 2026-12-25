@@ -1104,6 +1104,117 @@ fn a_line_cut_by_a_neighbour_draws_its_head_and_an_ellipsis() {
     assert!(cut > 1 && cut < spilled, "{cut} glyphs of {spilled}");
 }
 
+/// How many glyphs `ops` draw.
+fn glyphs_of(ops: &[DrawOp]) -> u32 {
+    ops.iter()
+        .map(|op| match op {
+            DrawOp::Glyphs { glyph_count, .. } => glyph_count.get(),
+            _ => 0,
+        })
+        .sum()
+}
+
+/// The zooms the narrow-number tests draw at.
+const ZOOMS: [f64; 4] = [0.5, 1.0, 1.5, 4.0];
+
+/// The layout of the suite at `zoom`, its columns `width` wide.
+fn layout_at(zoom: f64, width: f32) -> GridLayout<'static> {
+    let mut l = layout();
+    l.zoom = ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::positive(zoom);
+    l.col_width = ambre_core::Px::<ambre_core::Doc>::new(width);
+    l
+}
+
+/// `TRAME-UI-266`: beside empty neighbours, and whatever its wrapping, a
+/// formatted number wider than its column draws marks inside its own cell,
+/// at each zoom.
+#[test]
+fn a_number_too_wide_for_its_column_draws_marks_at_each_zoom() {
+    use ambre_core::Wrapping;
+    let text = "1,234,567,890.00";
+    let mut counts = Vec::new();
+    for zoom in ZOOMS {
+        for wrap in [Wrapping::Overflow, Wrapping::Wrap, Wrapping::Clip] {
+            let l = layout_at(zoom, 80.0);
+            let mut c = CellContent::plain(text);
+            c.wrap = wrap;
+            c.overwide = crate::message::Overwide::Marks;
+            let ops = draw_one(&l, 0, 3, c);
+            assert!(
+                !ops.iter().any(
+                    |op| matches!(op, DrawOp::PushClip { rect } if *rect != l.cell_rect(at(0, 3)))
+                ),
+                "a number never spills"
+            );
+            counts.push(glyphs_of(&ops));
+        }
+    }
+    let first = counts[0];
+    assert!(
+        (2..text.len() as u32).contains(&first),
+        "marks, never the whole number: {first}"
+    );
+    // The marks a room holds may differ by one: the shaped size rounds.
+    assert!(
+        counts.iter().all(|&n| n.abs_diff(first) <= 1),
+        "one row of marks at every zoom: {counts:?}"
+    );
+}
+
+/// `TRAME-UI-259`: a column as wide as its number and the padding shows the
+/// number whole, at each zoom.
+#[test]
+fn a_number_that_fits_its_column_draws_whole_at_each_zoom() {
+    let text = "1234567.89";
+    let (_, mut fc, mut tc) = harness();
+    let look = ambre_canvas::Look::body(BODY_SIZE, Px::<Doc>::new(f32::MAX));
+    let width = tc.get_or_build(&mut fc, text, look).width() + 2.0 * CELL_PAD_X.get();
+    for zoom in ZOOMS {
+        let mut c = CellContent::plain(text);
+        c.overwide = crate::message::Overwide::Marks;
+        let ops = draw_one(&layout_at(zoom, width), 0, 3, c);
+        assert_eq!(glyphs_of(&ops), text.len() as u32, "at zoom {zoom}");
+        // One column narrower by a digit, and no digit is left.
+        let mut c = CellContent::plain(text);
+        c.overwide = crate::message::Overwide::Marks;
+        let ops = draw_one(&layout_at(zoom, width - 8.0), 0, 3, c);
+        assert!(glyphs_of(&ops) < text.len() as u32, "at zoom {zoom}");
+    }
+}
+
+/// `TRAME-UI-266`: the room of a merged block is its span, and a number the
+/// span cannot hold draws marks too.
+#[test]
+fn a_number_too_wide_for_its_merged_block_draws_marks() {
+    let text = "1,234,567,890,123,456,789.00";
+    let glyphs = |cols: u32| {
+        let l = layout();
+        let (mut s, mut fc, mut tc) = harness();
+        let mut c = CellContent::plain(text);
+        c.overwide = crate::message::Overwide::Marks;
+        c.wrap = ambre_core::Wrapping::Wrap;
+        let span = MergeSpan {
+            rows: Len::<Row>::ONE,
+            cols: Len::<Col>::new(cols),
+        };
+        draw_merges_on(
+            &mut s,
+            &l,
+            Theme::Light.palette(),
+            TextPen {
+                font_cx: &mut fc,
+                cache: &mut tc,
+                pass: TextPass::WithText,
+            },
+            [(at(0, 0), span, c)],
+        );
+        glyphs_of(s.ops())
+    };
+    assert_eq!(glyphs(8), text.len() as u32, "eight columns hold it");
+    let marked = glyphs(2);
+    assert!(marked > 2 && marked < text.len() as u32, "{marked} marks");
+}
+
 /// The row strip sizes itself with the digit advance of the shipped header
 /// face (`TRAME-UI-198`). Each of the ten digits of Noto Sans, found through
 /// its character map, advances `HEADER_DIGIT` at the header size.

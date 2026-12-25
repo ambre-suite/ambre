@@ -51,8 +51,8 @@ pub use command::{
 pub use comments::{CellReply, CellThread};
 pub use event::{
     CellFloat, CellValueKind, Cells, CondFormatPriority, DisplayCell, FrozenView, ListArrow, Merge,
-    NumericStats, RowFilter, SheetTab, SheetVisibility, TabStrip, TrameConstruct, TrameEvent,
-    TrameRefusal, TrameReport,
+    NumericStats, Overwide, RowFilter, SheetTab, SheetVisibility, TabStrip, TrameConstruct,
+    TrameEvent, TrameRefusal, TrameReport,
 };
 pub use features::{
     CondFormatEntry, CondFormatKind, CondStyle, FillMode, FilterViewEntry, HeaderRow,

@@ -726,6 +726,7 @@ impl TrameState {
                 .then(|| conditions.style_at(at, &text))
                 .flatten();
             let bold = self.bold.contains(&at) || condition.is_some_and(|c| c.bold == Weight::Bold);
+            let kind = CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at));
             cells.push(DisplayCell {
                 row,
                 col,
@@ -736,7 +737,8 @@ impl TrameState {
                 underline: style.underline,
                 strikethrough: style.strikethrough,
                 h_align: style.h_align,
-                numeric: CellValueKind::from_bool(!is_covered && self.cell_is_numeric(at)),
+                numeric: kind,
+                overwide: style.format.overwide(kind),
                 v_align: style.v_align,
                 wrap: style.wrap,
                 fg: condition.and_then(|c| c.fg).or(style.fg),
