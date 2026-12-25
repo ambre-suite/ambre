@@ -60,7 +60,7 @@ pub enum AxisEdit {
 /// Rewrite every reference of `expr` through `f`, which receives the reference
 /// node and its qualifier. A qualified reference that `f` turns into an error
 /// drops its qualifier, so the text renders as `#REF!` rather than `#s1!#REF!`.
-fn map_refs(expr: Expr, f: &impl Fn(Option<&SheetQualifier>, Expr) -> Expr) -> Expr {
+fn map_refs(expr: Expr, f: &dyn Fn(Option<&SheetQualifier>, Expr) -> Expr) -> Expr {
     map_nodes(expr, &|sheet, node| {
         let after = f(sheet.as_ref(), node);
         match (sheet, after) {
@@ -74,8 +74,9 @@ fn map_refs(expr: Expr, f: &impl Fn(Option<&SheetQualifier>, Expr) -> Expr) -> E
 }
 
 /// Replace every reference of `expr`, its qualifier included, by what `f`
-/// makes of the two.
-pub(super) fn map_nodes(expr: Expr, f: &impl Fn(Option<SheetQualifier>, Expr) -> Expr) -> Expr {
+/// makes of the two. One walk serves every rewrite: a copy per caller weighed
+/// 5 KB in the Main instance.
+pub(super) fn map_nodes(expr: Expr, f: &dyn Fn(Option<SheetQualifier>, Expr) -> Expr) -> Expr {
     match expr {
         node @ (Expr::CellRef(_)
         | Expr::Range(_)
@@ -267,7 +268,7 @@ fn bind_axis<L: CellAxis>(index: &SheetIndex, start: &mut StoredCell, end: &mut 
 /// past the used range stays a position.
 pub fn bind<'a>(
     expr: Expr,
-    index_of: &impl Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
+    index_of: &dyn Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
 ) -> Expr {
     map_refs(expr, &|q, node| {
         let (Some(index), Some((mut start, mut end))) = (index_of(q), corners(&node)) else {
@@ -283,7 +284,7 @@ pub fn bind<'a>(
 /// that is gone reads `#REF!` (`TRAME-008`).
 pub fn unbind<'a>(
     expr: Expr,
-    index_of: &impl Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
+    index_of: &dyn Fn(Option<&SheetQualifier>) -> Option<&'a SheetIndex>,
 ) -> Expr {
     map_refs(expr, &|q, node| {
         if !matches!(node, Expr::StoredCell(_) | Expr::StoredRange(..)) {

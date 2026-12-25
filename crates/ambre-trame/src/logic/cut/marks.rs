@@ -22,18 +22,16 @@ fn extent_at(at: CellPos, rows: Len<Row>, cols: Len<Col>) -> CellRect {
 }
 
 impl TrameState {
-    /// The entries of the map `root` of `sheet`, in key order.
+    /// The entries of the map `root` of `sheet`.
     fn entries_of(&self, root: SheetRoot, sheet: &Id<Sheet>) -> Vec<(String, LoroValue)> {
         let map = self.doc.get_map(SheetContainer::of(root, sheet).as_str());
         let LoroValue::Map(entries) = map.get_value() else {
             return Vec::new();
         };
-        let mut entries: Vec<(String, LoroValue)> = entries
+        entries
             .iter()
             .map(|(key, value)| (key.clone(), value.clone()))
-            .collect();
-        entries.sort_unstable_by(|a, b| a.0.cmp(&b.0));
-        entries
+            .collect()
     }
 
     /// The key of the cell where `at` of the block lands.
@@ -238,23 +236,21 @@ impl TrameState {
             after: first.as_ref(),
             serves: MergeSpan::CELL,
         };
-        let mut moved: Vec<(&String, String)> = names
-            .iter()
-            .filter_map(|(name, target)| {
-                let LoroValue::String(target) = target else {
-                    return None;
-                };
-                let after = self.relocated_expr(parse_formula(target).ok()?, by, reader, lines)?;
-                let index_of = |q: Option<&SheetQualifier>| match q {
-                    Some(SheetQualifier::Id(id)) => lines.of(id, None),
-                    q => lines.of(first.as_ref()?, q),
-                };
-                Some((name, render::render(&identity::unbind(after, &index_of))))
-            })
-            .collect();
-        moved.sort_unstable();
-        for (name, target) in moved {
-            let _ = map.insert(name, target.as_str());
+        let index_of = |q: Option<&SheetQualifier>| match q {
+            Some(SheetQualifier::Id(id)) => lines.of(id, None),
+            q => lines.of(first.as_ref()?, q),
+        };
+        for (name, target) in names.iter() {
+            let LoroValue::String(target) = target else {
+                continue;
+            };
+            let after = parse_formula(target)
+                .ok()
+                .and_then(|target| self.relocated_expr(target, by, reader, lines));
+            if let Some(after) = after {
+                let target = render::render(&identity::unbind(after, &index_of));
+                let _ = map.insert(name, target.as_str());
+            }
         }
     }
 }

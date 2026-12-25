@@ -43,11 +43,13 @@ impl TrameState {
         if map.is_empty() {
             return Vec::new();
         }
-        used_part(index, rect)
-            .into_iter()
-            .flat_map(CellRect::cells)
-            .filter_map(|at| Some((at, cell_value(&map, index, at)?)))
-            .collect()
+        let mut held = Vec::new();
+        for at in used_cells(index, rect) {
+            if let Some(value) = cell_value(&map, index, at) {
+                held.push((at, value));
+            }
+        }
+        held
     }
 
     /// What each cell of `rect` stores, by the uids of its two lines.
@@ -140,13 +142,11 @@ impl TrameState {
                 let Some(&at_sheet) = self.engine_sheet_by_id.get(sheet) else {
                     continue;
                 };
-                cells.extend(
-                    used_part(index, rect)
-                        .into_iter()
-                        .flat_map(CellRect::cells)
-                        .filter_map(|at| index.resolve(at))
-                        .map(|(row, col)| CellId::bound(at_sheet, row, col)),
-                );
+                for at in used_cells(index, rect) {
+                    if let Some((row, col)) = index.resolve(at) {
+                        cells.insert(CellId::bound(at_sheet, row, col));
+                    }
+                }
             }
             texts.extend(
                 self.engine
@@ -187,10 +187,8 @@ impl TrameState {
                 }));
             }
         }
-        // The reach comes out of a hash set: in key order the operations of
-        // one move are the same on every run.
-        texts.sort_unstable();
-        texts.dedup();
+        // A text met twice is rewritten twice from what it read before the
+        // move, to the same end.
         texts
             .into_iter()
             .filter_map(|(sheet, key, text)| {
@@ -269,7 +267,8 @@ impl TrameState {
                 Some((by.landing(at)?, after))
             })
             .collect();
-        let styles: HashMap<CellPos, LoroValue> = self
+        // Row by row, as `held_in` reads them, so a search finds each one.
+        let styles: Vec<(CellPos, LoroValue)> = self
             .held_in(SheetRoot::CellStyle, by.from_sheet, from_index, by.from)
             .into_iter()
             .filter_map(|(at, style)| Some((by.landing(at)?, style)))
@@ -300,8 +299,10 @@ impl TrameState {
                 by.to_index,
                 CellRect::cell(at),
             );
-            if let Some(style) = styles.get(&at) {
-                let _ = styled.insert(key.as_str(), style.clone());
+            if let Ok(n) =
+                styles.binary_search_by_key(&(at.row, at.col), |(at, _)| (at.row, at.col))
+            {
+                let _ = styled.insert(key.as_str(), styles[n].1.clone());
             }
         }
         for (at, link) in links {
@@ -318,7 +319,7 @@ impl TrameState {
         if map.is_empty() {
             return;
         }
-        for at in used_part(index, rect).into_iter().flat_map(CellRect::cells) {
+        for at in used_cells(index, rect) {
             for key in index.keys_at(at) {
                 if map.get(key.as_str()).is_some() {
                     let _ = map.delete(key.as_str());
@@ -326,6 +327,15 @@ impl TrameState {
             }
         }
     }
+}
+
+/// The cells of [`used_part`], row by row.
+fn used_cells(index: &SheetIndex, rect: CellRect) -> Vec<CellPos> {
+    let mut cells = Vec::new();
+    if let Some(part) = used_part(index, rect) {
+        cells.extend(part.cells());
+    }
+    cells
 }
 
 /// The part of `rect` inside the used range of `index`, the only cells that

@@ -8,7 +8,7 @@
 //!   moved as from any other;
 //! - a reference wholly under the paste reads `#REF!`, unless it followed;
 //! - a range whose end moved along it, or went under the paste, changes that
-//!   end ([`fate`]).
+//!   end (`fate`).
 
 use std::cell::Cell;
 
@@ -262,7 +262,7 @@ pub fn relocate<'i>(
     expr: Expr,
     by: &Relocation<'_>,
     reader: Reader<'_>,
-    index_of: &impl Fn(Option<&SheetQualifier>) -> Option<(&'i Id<Sheet>, &'i SheetIndex)>,
+    index_of: &dyn Fn(Option<&SheetQualifier>) -> Option<(&'i Id<Sheet>, &'i SheetIndex)>,
 ) -> Option<Expr> {
     let changed = Cell::new(Changed::No);
     let after = map_nodes(expr, &|qualifier, node| {

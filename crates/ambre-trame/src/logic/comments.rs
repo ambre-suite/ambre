@@ -352,8 +352,7 @@ impl TrameState {
             return;
         }
         let root = self.comments_root(by.from_sheet);
-        let mut ids: Vec<String> = root.keys().map(|key| key.to_string()).collect();
-        ids.sort_unstable();
+        let ids: Vec<_> = root.keys().collect();
         for id in ids {
             let Some(ValueOrContainer::Container(Container::Map(map))) = root.get(&id) else {
                 continue;
