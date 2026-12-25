@@ -157,9 +157,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Prose
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` The headings of a document open a navigation list | MVP | a reader of a long document has the scroll and the search alone. A list shows the headings by level, marks the one the reader is in, follows each edit of the team, and a press goes to its heading, on a desktop and on a phone. The owner reviews a mockup first. Done when a row binding each reads `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Murmure
 
