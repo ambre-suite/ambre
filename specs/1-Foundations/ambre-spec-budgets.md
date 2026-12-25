@@ -630,6 +630,25 @@
 | the end of the data tools of Trame | 12 628 006 | +38 301 | 3 927 484 |
 | the end of the presentation of Toile | 12 703 253 | +75 247 | 3 946 001 |
 
+* **The three ceilings rise once, by a ruling of the owner of 2026-12-25.** Main goes from
+  12 750 000 to 13 050 000 raw bytes, and Sync from 1 575 000 to 1 600 000. The first download
+  goes from 4 000 000 to 4 080 000 brotli bytes. One raise covers every story left before the release,
+  so none asks for its own.
+
+  Main read 12 745 606 before them, 4 394 under its ceiling. Each branch had
+  its cuts first. The copy of a document compiles its walk once, and the headings list lays out
+  its own rows. Sync lost five commands nothing sent. The row The first download is trimmed
+  before the release owes the next cut (`ambre-roadmap.md`).
+
+| Story, on its branch | Main raw | Sync raw |
+|---|---|---|
+| the pasted pictures and the typed punctuation | +16 786 | 0 |
+| the grid of Trame: wide numbers, row height, inserted lines | +14 375 | -12 |
+| the list of the headings | +20 600 | 0 |
+| the text of the board, before its interface | +40 192 | -165 |
+| the trash and the copy of a document, before their screens | +50 000 | -1 600 |
+| the sessions of a user, before their screen | not measured alone | +14 000 |
+
 * **The cuts of the Main back under its first ceiling Story (`ambre-roadmap.md`), 2026-12-23.**
   `twiggy` read a build that keeps the name section. It found no dead code and no duplicated
   table. The views of leptos weigh about 2.7 MB of code, and `.rodata` 1.28 MB. Loro and the
@@ -650,8 +669,7 @@
   The `erase_components` cfg would put Main under 11 960 000. The owner refused it on
   2026-12-23 by its cost at run time, measured again above. The sorts of Main
   weigh about 61 KB, one copy per element type, which the One copy of each sort in Main
-  Story owns. The return to 11 960 000 moves to V1, and the MVP keeps the ceiling of
-  12 750 000 (`ambre-roadmap.md`).
+  Story owns. The return to 11 960 000 moves to V1 (`ambre-roadmap.md`).
 
 * **The cuts of the Main ceiling has room after the panel states Story (`ambre-roadmap.md`).**
   Main read 11 207 609 raw bytes against its ceiling of 11 250 000 on 2026-12-09. The launcher
