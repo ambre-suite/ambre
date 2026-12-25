@@ -250,6 +250,18 @@ impl TextHost {
             Self::Text | Self::Sticky => Alignment::Start,
         }
     }
+
+    /// The side and the place in height a body takes when its style names
+    /// neither (`TOILE-UI-503`, `TOILE-UI-504`), as a file format spells them.
+    #[must_use]
+    pub fn seat(self) -> (ambre_core::TextAlign, ambre_core::cell::CellVAlign) {
+        use ambre_core::TextAlign;
+        use ambre_core::cell::CellVAlign;
+        match self {
+            Self::Shape => (TextAlign::Center, CellVAlign::Middle),
+            Self::Text | Self::Sticky => (TextAlign::Left, CellVAlign::Top),
+        }
+    }
 }
 
 /// The effective body font size (world units) for a sticky / text element. A size

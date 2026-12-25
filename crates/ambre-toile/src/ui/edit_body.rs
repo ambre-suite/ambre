@@ -174,12 +174,12 @@ impl BodyEdit {
         } else if at.is_empty() {
             let mut look = self.state(at).run;
             edit.on_run(&mut look);
-            look.drop_set_by(font);
+            look.drop_same(&font.switches());
             self.typing = Some((at.start, look));
         } else {
             self.body.restyle(at, |look| {
                 edit.on_run(look);
-                look.drop_set_by(font);
+                look.drop_same(&font.switches());
             });
         }
     }

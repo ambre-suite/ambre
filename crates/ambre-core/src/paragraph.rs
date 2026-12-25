@@ -69,6 +69,9 @@ impl From<TextAlign> for u8 {
     }
 }
 
+/// How far each level of a list moves its text right, in heights of the font.
+pub const LIST_STEP: f32 = 1.5;
+
 /// The bullet of an item that sits inside `depth` others. It changes with the
 /// level, and the three shapes repeat.
 #[must_use]

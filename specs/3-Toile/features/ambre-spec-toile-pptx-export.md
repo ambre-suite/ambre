@@ -26,7 +26,10 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-112` | `IO` | An export MUST be deterministic: the same deck yields the same bytes. | this spec section 3 | `ambre_pptx::tests::the_same_deck_writes_the_same_bytes`; `ambre_opc::package::tests::the_same_parts_write_the_same_bytes` | none | verified |
 | `TOILE-IO-113` | `INV` | The file MUST NOT name an author, a date or a document the user did not type. | this spec section 5; `ZK-001` | `ambre_pptx::tests::the_file_names_no_author_no_date_and_no_document` | none | verified |
 | `TOILE-IO-114` | `IO` | A shape MUST keep its outline, its fill and its line. | this spec section 3 | `ambre_pptx::tests::each_geometry_writes_its_outline` | none | verified |
-| `TOILE-IO-202` | `IO` | The label of a shape MUST leave as the text of that shape, centred across and down, wrapped at its width, in the ink and the size the board draws it at. A bold label MUST leave bold, and a medium one regular, since a run of the file holds no weight between the two. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-310`, `TOILE-311`, `TOILE-312` | `ambre_toile::logic::interop::pptx_export::tests::a_shape_label_leaves_as_the_text_of_its_shape` -- an automatic label at 14 pt in the ink of its fill, a sized, inked and bold one as stored, and no text for an empty label or a line; `ambre_pptx::tests::a_centred_text_of_a_shape_is_its_own_wrapped_body` -- the body of the shape, wrapped and centred both ways; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- from a board to the file and back | none | verified |
+| `TOILE-IO-202` | `IO` | The label of a shape MUST leave as the text of that shape, in its alignment and its place, wrapped at its width, in the ink and the size the board draws it at. A bold label MUST leave bold, and a medium one regular, since a run of the file holds no weight between the two. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-310`, `TOILE-311`, `TOILE-312` | `ambre_toile::logic::interop::pptx_export::tests::a_shape_label_leaves_as_the_text_of_its_shape` -- an automatic label at 14 pt in the ink of its fill, a sized, inked and bold one as stored, and no text for an empty label or a line; `ambre_pptx::tests::a_centred_text_of_a_shape_is_its_own_wrapped_body` -- the body of the shape, wrapped and centred both ways; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- from a board to the file and back | none | verified |
+| `TOILE-IO-214` | `IO` | The runs of a text MUST survive a PowerPoint file: the weight, the slant, the two lines, the ink, the size and the face of each run, and a break of a line inside a paragraph. | this spec section 3; `TOILE-UI-065` | `ambre_pptx::read::text::tests::the_runs_of_a_text_survive_the_file`; `ambre_toile::logic::state::import::pptx_tests::the_looks_of_a_text_leave_in_a_deck_and_come_back` -- a text and a label, board to board | none | verified |
+| `TOILE-IO-215` | `IO` | The alignment of each paragraph and the place of a text in height MUST survive a PowerPoint file. | this spec section 3; `TOILE-UI-503`; `TOILE-UI-504` | `ambre_pptx::read::text::tests::the_alignments_and_the_place_of_a_text_survive_the_file` -- the four alignments and the three places; `ambre_toile::logic::state::import::pptx_tests::the_looks_of_a_text_leave_in_a_deck_and_come_back` | none | verified |
+| `TOILE-IO-216` | `IO` | The marker and the level of each item MUST survive a PowerPoint file. An item with no letter lands as a plain paragraph, since a slide shows no marker there. | this spec section 3; `TOILE-UI-506` | `ambre_pptx::read::text::tests::the_lists_of_a_text_survive_the_file` -- a bullet and the five numberings, each at a level; `ambre_toile::logic::state::import::pptx_tests::the_looks_of_a_text_leave_in_a_deck_and_come_back` | none | verified |
 | `TOILE-IO-115` | `IO` | An item MUST keep its rotation. | this spec section 3 | `ambre_pptx::tests::a_rotated_item_carries_its_angle` | none | verified |
 | `TOILE-IO-116` | `INV` | A file whose parts unpack past the size bound MUST be refused whole, never read in part. | this spec section 3 | `ambre_opc::package::tests::parts_that_inflate_past_the_package_bound_are_refused` -- the read that passes the bound fails, and the reader answers that error alone; `::a_compound_file_and_noise_are_refused`; `::a_package_without_content_types_is_refused` | none | verified |
 
@@ -53,7 +56,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
   No benchmark runs in CI, and the 18 ms of the writer alone is a single host reading.
 * **Boundary.** none of its own: the writer is a pure function, and the file leaves on the shared
   export path (`TOILE-IO-068`). The file carries no author and no date (`TOILE-IO-113`).
-* **Verification.** 26 `verified`. The File menu reaches the export, and the Office converter
+* **Verification.** 29 `verified`. The File menu reaches the export, and the Office converter
   module runs the writer.
 
 ---
@@ -92,12 +95,13 @@ pub fn write(deck: &Deck) -> Result<Payload<FileBytes>, PptxError>;
 | On the board | In the file | Outcome in the report |
 |---|---|---|
 | a rectangle, an ellipse, a triangle, a line | the preset of the same name, with its fill, line and rotation | carried |
-| the label of a rectangle, an ellipse or a triangle | the text of the shape, centred across and down and wrapped, in the ink, size and weight the board draws | carried |
+| the label of a rectangle, an ellipse or a triangle | the text of the shape, wrapped, in the ink, size and weight the board draws | carried |
 | a vector path | a custom geometry of the same path | carried |
 | a text | a text box: its face, size, ink and emphasis, left editable | carried |
 | a picture with its pixels | an embedded PNG, one part per distinct picture | carried |
 | a straight connector | a connection shape bound to the shapes at its ends | carried |
 | the notes of a frame | the notes page of its slide | carried |
+| the runs of a text, the alignment of each paragraph, its marker and its level, the place in height | the same (`TOILE-IO-214` to `TOILE-IO-216`) | carried |
 | a sticky note | a rounded rectangle in the note colour, holding its text | approximated |
 | a freehand stroke | a freeform line of one width: the pressure is lost | approximated |
 | an elbow or a curved connector | the bent or curved connector PowerPoint routes itself | approximated |
@@ -178,8 +182,10 @@ does not hold. It reads a package back under the bounds of `ambre-spec-budgets.m
 * **A frame of another ratio shows its neighbours.** The bands beside a centred frame are slide
   area, so an element that meets the frame and spills into a band stays visible there.
 * **A group leaves ungrouped.** PresentationML has group shapes, and the map does not write them.
-* **A text carries one style.** A body with runs of several styles waits on one story:
-  the `Rich text on the board` Story (`ambre-roadmap.md` E6).
+* **A bullet takes the shape of the board.** The file names the bullet the board draws at that
+  level. A deck of another writer thus changes its bullets when it comes in and leaves again.
+* **An item with no letter keeps its marker in the file.** A slide shows it once a letter is typed,
+  and the reader lands it as a plain paragraph (`TOILE-IO-216`).
 * **The LibreOffice check is manual.** A headless LibreOffice converts a sample to PDF with every
   construct in place, and no CI job runs it.
 * **The board walk is not measured.** The budget row reads the writer alone.

@@ -7,7 +7,7 @@ fn span(start: u32, end: u32) -> Span<Char> {
 
 fn bold() -> RunLook {
     RunLook {
-        weight: Some(Weight::from_bool(true)),
+        weight: Some(Weight::Bold),
         ..RunLook::default()
     }
 }
@@ -120,6 +120,16 @@ proptest! {
                 }
             }
             prop_assert_eq!(spelled(&body), (letters, looks));
+            let (letters, looks) = spelled(&body);
+            let lines = body.lines();
+            prop_assert_eq!(lines.iter().map(|l| l.look).collect::<Vec<_>>(), looks);
+            let cut: Vec<Vec<(char, RunLook)>> = lines
+                .iter()
+                .map(|l| l.pieces.iter().flat_map(|(t, k)| t.chars().map(|c| (c, (*k).clone()))).collect())
+                .collect();
+            let whole: Vec<Vec<(char, RunLook)>> =
+                letters.split(|(c, _)| *c == '\n').map(<[_]>::to_vec).collect();
+            prop_assert_eq!(cut, whole);
             let again = Body::from_parts(body.text.clone(), body.runs.clone(), body.paragraphs.clone());
             prop_assert_eq!(&again, &body);
         }

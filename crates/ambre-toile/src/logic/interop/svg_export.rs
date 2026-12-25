@@ -8,7 +8,7 @@
 //! same encoding the CRDT payload stores. Text maps to `<text>` with the size
 //! and the paint it was drawn with (`TOILE-IO-088`). A picture maps to an
 //! `<image>` carrying its pixels inline, so a reader outside Ambre resolves it
-//! (`TOILE-IO-087`).
+//! (`TOILE-IO-087`). A run set apart is a `<tspan>` of its look (`TOILE-IO-217`).
 //!
 //! A kind the serializer cannot express writes nothing and is named in the
 //! report the export returns (`TOILE-IO-025`). Dropping one in silence is a
@@ -16,13 +16,13 @@
 
 use std::fmt::Write as _;
 
-use ambre_core::Rgba;
+use ambre_core::{Flag, Rgba};
 use base64::Engine as _;
 use kurbo::Rect;
 
 use super::ExportElement;
 use crate::logic::document::values::{ElementKind, ShapeKind};
-use crate::message::{ToileConstruct, ToileReport};
+use crate::message::{Body, ElementStyle, RunLook, ToileConstruct, ToileReport};
 use ambre_bus::interop::{Direction, FileFormat, Outcome};
 
 /// One SVG export: the document, and what it could not express
@@ -78,6 +78,9 @@ pub fn export_svg(elements: &[ExportElement]) -> SvgExport {
                 out.push_str("  ");
                 out.push_str(&frag);
                 out.push('\n');
+                if let Some(outcome) = text_outcome(el) {
+                    report.record(outcome.0, outcome.1);
+                }
             }
             None => report.record(kind_construct(el.kind), Outcome::Dropped),
         }
@@ -184,18 +187,43 @@ fn element_shape(el: &ExportElement) -> Option<String> {
             // back as it left rather than in the reader's default
             // (`TOILE-IO-088`). A size the style leaves automatic is the
             // default the board draws a free text at.
-            let body = xml_escape(el.text.as_ref().map_or("", crate::message::Body::text));
             let size = f64::from(el.style.font.size.or_default().to_px().get());
             let paint = SvgPaint {
                 attribute: PaintAttribute::Fill,
                 colour: el.style.text_color.unwrap_or(Rgba::from_bits(0x0000_00FF)),
             };
-            let attrs = format!(" font-size=\"{}\"{paint}", f(size));
-            Some(format!(
-                "<text x=\"{}\" y=\"{}\"{attrs}>{body}</text>",
+            let mut out = format!(
+                "<text x=\"{}\" y=\"{}\" font-size=\"{}\"{paint}",
                 f(r.x0),
-                f(r.y1)
-            ))
+                f(r.y1),
+                f(size)
+            );
+            let mut own = RunLook {
+                family: el.style.font.family.clone(),
+                ..el.style.font.switches()
+            };
+            // A switch a text leaves off is the default of every reader.
+            own.drop_same(&ElementStyle::default().font.switches());
+            look_attrs(&own, &mut out);
+            out.push('>');
+            let lines = el.text.as_ref().map(Body::lines).unwrap_or_default();
+            for (i, line) in lines.into_iter().enumerate() {
+                if i > 0 {
+                    out.push('\n');
+                }
+                for (letters, look) in line.pieces {
+                    let letters = xml_escape(letters);
+                    if look.is_plain() {
+                        out.push_str(&letters);
+                    } else {
+                        out.push_str("<tspan");
+                        look_attrs(look, &mut out);
+                        let _ = write!(out, ">{letters}</tspan>");
+                    }
+                }
+            }
+            out.push_str("</text>");
+            Some(out)
         }
         ElementKind::Image => {
             // The pixels ride inline. A content address is Ambre's own name for
@@ -215,6 +243,49 @@ fn element_shape(el: &ExportElement) -> Option<String> {
         // A sticky, a group, a frame, an embed and a freehand stroke have no
         // SVG shape here. The caller names each one in the report.
         _ => None,
+    }
+}
+
+/// What the file loses of the text of an element it writes. The label of a
+/// shape has no counterpart here. A text keeps the look of its runs, on lines
+/// that run from its left edge with no marker.
+fn text_outcome(el: &ExportElement) -> Option<(ToileConstruct, Outcome)> {
+    let body = el.text.as_ref().filter(|body| !body.text().is_empty())?;
+    if el.kind != ElementKind::Text {
+        return Some((ToileConstruct::Text, Outcome::Dropped));
+    }
+    let set = !body.has_no_paragraph_look() || el.style.align.is_some() || el.style.place.is_some();
+    set.then_some((ToileConstruct::TextFormatting, Outcome::Approximated))
+}
+
+/// Write each field `look` states, in a fixed order for byte-stability.
+fn look_attrs(look: &RunLook, out: &mut String) {
+    if let Some(family) = &look.family {
+        let name = xml_escape(family.label()).replace('"', "&quot;");
+        let _ = write!(out, " font-family=\"{name}\"");
+    }
+    if let Some(size) = look.size {
+        let _ = write!(out, " font-size=\"{}\"", f(f64::from(size.to_px().get())));
+    }
+    if let Some(weight) = look.weight {
+        let value = if weight.as_bool() { "bold" } else { "normal" };
+        let _ = write!(out, " font-weight=\"{value}\"");
+    }
+    if let Some(slant) = look.slant {
+        let value = if slant.as_bool() { "italic" } else { "normal" };
+        let _ = write!(out, " font-style=\"{value}\"");
+    }
+    let lines = [
+        (look.underline.is_some_and(Flag::as_bool), "underline"),
+        (look.strike.is_some_and(Flag::as_bool), "line-through"),
+    ];
+    let drawn: Vec<&str> = lines.iter().filter(|l| l.0).map(|l| l.1).collect();
+    if !drawn.is_empty() {
+        let _ = write!(out, " text-decoration=\"{}\"", drawn.join(" "));
+    }
+    if let Some(colour) = look.ink {
+        let attribute = PaintAttribute::Fill;
+        let _ = write!(out, "{}", SvgPaint { attribute, colour });
     }
 }
 

@@ -2,16 +2,17 @@
 //! with its frame, its geometry, its fill, its line and its text.
 
 use ambre_core::index::Pos;
-use ambre_core::{Payload, Radians, Rgba, Slant, Strikethrough, Underline, Weight};
+use ambre_core::{Payload, Radians, Rgba};
 
 use crate::PptxError;
 use crate::model::{
     Cap, Connector, ConnectorEnd, Geometry, Item, Line, PathSegment, Picture, Placement, Route,
-    Shape, Site, Slide, SlideItems, SlidePoint, TextAlign, TextAnchor, TextBody,
+    Shape, Site, Slide, SlideItems, SlidePoint,
 };
 use crate::opc::{PackageWriter, PartBytes, PartName, RelId, RelKind, RelTarget};
 use crate::pml::names::rel;
-use crate::pml::{MAX_TEXT_SIZE, MIN_TEXT_SIZE, Media, NS_A, NS_P, NS_R, ONE_EMU, emu};
+use crate::pml::text::write_text;
+use crate::pml::{Media, NS_A, NS_P, NS_R, ONE_EMU, emu};
 use crate::xml::Xml;
 
 /// One slide part. A picture adds its media part and the relationship to it.
@@ -259,7 +260,7 @@ fn write_custom(x: &mut Xml, path: &[PathSegment], at: &Placement) {
 }
 
 /// A solid fill of `colour`, its alpha written when it is not opaque.
-fn write_solid_fill(x: &mut Xml, colour: Rgba) {
+pub(super) fn write_solid_fill(x: &mut Xml, colour: Rgba) {
     x.open("a:solidFill", &[]);
     write_colour(x, colour);
     x.close("a:solidFill");
@@ -313,79 +314,6 @@ fn write_line(x: &mut Xml, line: Option<&Line>, ends: Ends) {
         }
     }
     x.close("a:ln");
-}
-
-/// The text of a shape: one paragraph per line, each in one run.
-fn write_text(x: &mut Xml, text: &TextBody) {
-    let inset = emu(text.inset.abs());
-    let anchor = match text.anchor {
-        TextAnchor::Top => "t",
-        TextAnchor::Middle => "ctr",
-    };
-    let align = match text.align {
-        TextAlign::Left => "l",
-        TextAlign::Centre => "ctr",
-    };
-    // A run size is in hundredths of a point.
-    let size = (f64::from(text.size.clamp(MIN_TEXT_SIZE, MAX_TEXT_SIZE).get()) * 100.0)
-        .round()
-        .to_string();
-    x.open("p:txBody", &[]);
-    x.open(
-        "a:bodyPr",
-        &[
-            ("wrap", "square"),
-            ("lIns", &inset),
-            ("tIns", &inset),
-            ("rIns", &inset),
-            ("bIns", &inset),
-            ("rtlCol", "0"),
-            ("anchor", anchor),
-        ],
-    );
-    x.leaf("a:noAutofit", &[]);
-    x.close("a:bodyPr");
-    x.leaf("a:lstStyle", &[]);
-    for line in text.text.split('\n') {
-        x.open("a:p", &[]);
-        x.leaf("a:pPr", &[("algn", align)]);
-        if line.is_empty() {
-            x.leaf("a:endParaRPr", &[("lang", "en-US"), ("sz", &size)]);
-        } else {
-            x.open("a:r", &[]);
-            x.open("a:rPr", &run_attributes(text, &size));
-            write_solid_fill(x, text.colour);
-            if !text.typeface.is_empty() {
-                x.leaf("a:latin", &[("typeface", &text.typeface)]);
-            }
-            x.close("a:rPr");
-            x.open("a:t", &[]);
-            x.text(line);
-            x.close("a:t");
-            x.close("a:r");
-        }
-        x.close("a:p");
-    }
-    x.close("p:txBody");
-}
-
-/// The attributes of a run: its size, then each emphasis it carries.
-fn run_attributes<'a>(text: &TextBody, size: &'a str) -> Vec<(&'static str, &'a str)> {
-    let mut attrs = vec![("lang", "en-US"), ("sz", size)];
-    if text.weight == Weight::Bold {
-        attrs.push(("b", "1"));
-    }
-    if text.slant == Slant::Italic {
-        attrs.push(("i", "1"));
-    }
-    if text.underline == Underline::Underlined {
-        attrs.push(("u", "sng"));
-    }
-    if text.strikethrough == Strikethrough::Struck {
-        attrs.push(("strike", "sngStrike"));
-    }
-    attrs.push(("dirty", "0"));
-    attrs
 }
 
 /// One picture, stretched to its box.

@@ -11,10 +11,11 @@
 //! the file. A model crosses from the Logic thread to the converter module as
 //! postcard bytes, so every type here has a serde form.
 
+use ambre_core::cell::CellVAlign;
 use ambre_core::index::{Axis, Pos};
 use ambre_core::{
-    Becomes, Payload, PayloadKind, PrintLength, Pt, Radians, Rgba, Slant, Strikethrough, Underline,
-    Weight,
+    Becomes, Body, Payload, PayloadKind, PrintLength, Pt, Radians, Rgba, Slant, Strikethrough,
+    TextAlign, Underline, Weight,
 };
 use serde::{Deserialize, Serialize};
 
@@ -178,10 +179,14 @@ pub struct Line {
 }
 
 /// The text a shape holds, one paragraph per line of `text`. It stays text
-/// the reader edits, in one face, one size and one colour.
+/// the reader edits. The fields below are the look of a letter and of a
+/// paragraph that states none of its own.
+///
+/// A size a run states is in the points of the slide. A line separator,
+/// `U+2028`, breaks a line inside a paragraph.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TextBody {
-    pub text: String,
+    pub text: Body,
     /// The name of the face, empty for the face of the theme.
     pub typeface: String,
     pub size: PrintLength<Pt>,
@@ -190,24 +195,23 @@ pub struct TextBody {
     pub slant: Slant,
     pub underline: Underline,
     pub strikethrough: Strikethrough,
-    pub anchor: TextAnchor,
+    /// Where the text sits in its box, top to bottom.
+    pub anchor: CellVAlign,
+    /// How a paragraph sits in its box, left to right.
     pub align: TextAlign,
     /// The space between each edge of the box and the text.
     pub inset: PrintLength<Pt>,
 }
 
-/// Where the text sits in its box, top to bottom.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TextAnchor {
-    Top,
-    Middle,
-}
-
-/// How each line of the text sits in its box, left to right.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TextAlign {
-    Left,
-    Centre,
+impl TextBody {
+    /// The letters of the first line drawn, which name a slide.
+    pub(crate) fn first_line(&self) -> Option<String> {
+        self.text
+            .text()
+            .split(['\n', '\u{2028}'])
+            .next()
+            .map(str::to_owned)
+    }
 }
 
 /// The encoded bytes of a picture, a PNG or a JPEG file:

@@ -13,8 +13,6 @@
 
 /// The values a command carries.
 mod args;
-/// The body of an element: its letters and the looks on them.
-mod body;
 /// The clipboard payload, portable across boards.
 mod clipboard;
 /// The command to the engine, `ToileCommand`.
@@ -54,11 +52,13 @@ mod style;
 /// One change of the look of a text.
 mod text_edit;
 
+pub use ambre_core::{
+    Body, BodyParagraph, ListItem, ListKind, ListLevel, ParagraphLook, Run, RunLook,
+};
 pub use ambre_core::{Elements, FontFamily, IdCounter, UnitFraction};
 pub use args::{
     End, FindOptions, FindResults, ImportSlot, InitContent, MediaRef, TextDelta, ZOrder, ZTarget,
 };
-pub use body::{Body, BodyParagraph, ListItem, ListKind, ListLevel, ParagraphLook, Run, RunLook};
 pub use clipboard::{
     ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload,
     ConnectorKey, ElementKey, ThreadMessage,

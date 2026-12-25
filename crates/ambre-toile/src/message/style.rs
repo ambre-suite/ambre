@@ -259,6 +259,20 @@ ambre_core::define_layout_version! {
     current = V2;
 }
 
+impl FontSpec {
+    /// The four switches of the font, as a run states them.
+    #[must_use]
+    pub fn switches(&self) -> ambre_core::RunLook {
+        ambre_core::RunLook {
+            weight: Some(ambre_core::Flag::from_bool(self.weight.is_bold())),
+            slant: Some(self.italic),
+            underline: Some(self.underline),
+            strike: Some(self.strikethrough),
+            ..ambre_core::RunLook::default()
+        }
+    }
+}
+
 impl ElementStyle {
     /// The style seeded at element birth (`toile-styles`, "Per-kind
     /// defaults"). Every kind uses [`ElementStyle::default`] EXCEPT `sticky` and

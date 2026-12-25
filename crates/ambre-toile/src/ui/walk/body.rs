@@ -7,6 +7,7 @@
 use ambre_canvas::{Palette, SpanShape, TextLength, hundredths, paragraph_start};
 use ambre_core::cell::CellVAlign;
 use ambre_core::index::{Pos, Span};
+use ambre_core::paragraph::LIST_STEP;
 use ambre_core::{Board, Byte, Char, Doc, Flag as _, Px, Rgba, Slant};
 use ambre_draw::{Affine, Alignment, Brush, Color, DrawSurface, Point, PositionedLayoutItem};
 
@@ -27,10 +28,7 @@ pub(crate) fn body_drop<S: ambre_core::Space<Repr = f64>>(
     inner: Px<S>,
     laid: Px<S>,
 ) -> Px<S> {
-    let place = place.unwrap_or(match host {
-        TextHost::Shape => CellVAlign::Middle,
-        TextHost::Text | TextHost::Sticky => CellVAlign::Top,
-    });
+    let place = place.unwrap_or(host.seat().1);
     let room = (inner - laid).max(Px::ZERO);
     match place {
         CellVAlign::Top => Px::ZERO,
@@ -66,8 +64,6 @@ pub(crate) fn body_look(
     }
 }
 
-/// How far each level of a list moves its text right, in heights of the font.
-const LIST_STEP: f32 = 1.5;
 /// The space between a marker and its text, in heights of the font.
 const MARKER_GAP: f32 = 0.35;
 

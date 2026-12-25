@@ -202,6 +202,73 @@ fn text_carries_its_size_and_its_ink() {
     );
 }
 
+/// `TOILE-IO-217`: a run set apart leaves in a span of its look, and the text
+/// states the emphasis of its element.
+#[test]
+fn a_run_leaves_in_a_span_of_its_look() {
+    use ambre_core::index::{Pos, Span};
+    let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
+    el.style.font.italic = ambre_core::Slant::Italic;
+    let mut body = Body::from("a <b> c");
+    body.restyle(
+        Span::<ambre_core::Char>::new(Pos::new(2), Pos::new(5)),
+        |look| {
+            look.weight = Some(ambre_core::Weight::Bold);
+            look.strike = Some(ambre_core::Strikethrough::Struck);
+            look.underline = Some(ambre_core::Underline::Underlined);
+            look.ink = Some(Rgba::from_bits(0xCC00_00FF));
+            look.size = ambre_core::FontSize::new(24.0);
+            look.family = Some(ambre_core::FontFamily::Other("A\"B".to_owned()));
+        },
+    );
+    el.text = Some(body);
+    let export = export_svg(&[el]);
+    assert!(
+        export.document.contains(concat!(
+            " font-style=\"italic\">a <tspan font-family=\"A&quot;B\" font-size=\"32\" ",
+            "font-weight=\"bold\" text-decoration=\"underline line-through\" fill=\"#cc0000\">",
+            "&lt;b&gt;</tspan> c</text>"
+        )),
+        "{}",
+        export.document
+    );
+    assert_eq!(export.report.entries(), &[]);
+}
+
+/// `TOILE-IO-218`: what the file loses of a text is named. It drops the label
+/// of a shape, and approximates the alignment, the place and the lists.
+#[test]
+fn what_an_svg_loses_of_a_text_is_named() {
+    let text = |kind, body: Body| {
+        let mut el = ExportElement::new(kind, Rect::new(0.0, 0.0, 50.0, 20.0));
+        el.text = Some(body);
+        el
+    };
+    let mut centred = Body::from("a");
+    centred.realign(
+        ambre_core::index::Span::new(ambre_core::index::Pos::ZERO, ambre_core::index::Pos::ZERO),
+        |look| {
+            look.align = Some(ambre_core::TextAlign::Center);
+        },
+    );
+    let mut placed = text(ElementKind::Text, "a".into());
+    placed.style.place = Some(ambre_core::cell::CellVAlign::Bottom);
+    let report = export_svg(&[
+        text(ElementKind::Text, "a".into()),
+        text(ElementKind::Text, centred),
+        placed,
+        text(ElementKind::Shape(ShapeKind::Rect), "label".into()),
+        text(ElementKind::Shape(ShapeKind::Rect), Body::default()),
+    ])
+    .report;
+    let count = |construct, outcome| report.count(construct, outcome).get();
+    assert_eq!(
+        count(ToileConstruct::TextFormatting, Outcome::Approximated),
+        2
+    );
+    assert_eq!(count(ToileConstruct::Text, Outcome::Dropped), 1);
+}
+
 /// `TOILE-IO-088`: a text whose size is automatic leaves at the size the
 /// board draws it with, the default 12 points, not at its box height.
 #[test]

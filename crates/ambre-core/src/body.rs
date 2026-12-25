@@ -1,20 +1,17 @@
-//! The body of an element as every thread carries it: the letters, the look
-//! of each run, and the look of each paragraph (`TOILE-UI-065`).
+//! The body of an element of a board or of a slide: the letters, the look of
+//! each run, and the look of each paragraph.
 //!
-//! The document holds the looks as marks on the letters
-//! (`logic::document::body_marks`). This is their plain form: what the view
-//! paints, what an editor hands back, what an export writes. A look states
-//! only what differs from the style of the element, so a body with no look
-//! draws as one text in one style.
+//! A board keeps the looks as marks on the letters. This is their plain form:
+//! what the view paints, what an editor hands back, what a file format reads
+//! and writes. A look states only what differs from the style of the element,
+//! so a body with no look draws as one text in one style.
 
-use ambre_core::index::{Len, Pos, Span};
-use ambre_core::{
-    Bounded, Bounds, Char, Flag, FontFamily, FontSize, OrderedStyle, Refusal, Rgba, Slant,
-    Strikethrough, TextAlign, Underline, Weight, char_len,
+use crate::index::{Len, Pos, Span};
+use crate::{
+    Bounded, Bounds, Char, FontFamily, FontSize, OrderedStyle, Refusal, Rgba, Slant, Strikethrough,
+    TextAlign, Underline, Weight, char_len,
 };
 use serde::{Deserialize, Serialize};
-
-use super::style::FontSpec;
 
 /// What one run sets over the style of its element. Each field is absent
 /// where the run draws as the element does.
@@ -36,16 +33,21 @@ impl RunLook {
         *self == Self::default()
     }
 
-    /// Drop each switch the element of the run sets the same way. A switch
-    /// turned on and off again thus leaves no look behind.
-    pub fn drop_set_by(&mut self, font: &FontSpec) {
-        fn held<T: Flag>(at: &mut Option<T>, set: bool) {
-            *at = at.filter(|at| at.as_bool() != set);
+    /// Drop each field that `base` sets the same way. A switch turned on and
+    /// off again thus leaves no look behind.
+    pub fn drop_same(&mut self, base: &Self) {
+        fn drop<T: PartialEq>(at: &mut Option<T>, base: &Option<T>) {
+            if at == base {
+                *at = None;
+            }
         }
-        held(&mut self.weight, font.weight.is_bold());
-        held(&mut self.slant, font.italic.as_bool());
-        held(&mut self.underline, font.underline.as_bool());
-        held(&mut self.strike, font.strikethrough.as_bool());
+        drop(&mut self.weight, &base.weight);
+        drop(&mut self.slant, &base.slant);
+        drop(&mut self.underline, &base.underline);
+        drop(&mut self.strike, &base.strike);
+        drop(&mut self.ink, &base.ink);
+        drop(&mut self.size, &base.size);
+        drop(&mut self.family, &base.family);
     }
 
     /// Take from `new` each field in which it differs from `old`, and leave
@@ -75,8 +77,7 @@ impl Bounds for ListLevel {
     type Repr = u8;
     const MIN: u8 = 0;
     const MAX: u8 = 8;
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("ListLevel");
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("ListLevel");
     const REFUSAL: Refusal = Refusal::new("a list level is zero to eight, not ", "");
 }
 
@@ -121,13 +122,32 @@ impl ParagraphLook {
     }
 }
 
+/// The look of a letter no run covers.
+static PLAIN: RunLook = RunLook {
+    weight: None,
+    slant: None,
+    underline: None,
+    strike: None,
+    ink: None,
+    size: None,
+    family: None,
+};
+
+/// One paragraph of a body, cut where the look changes: what a format that
+/// writes a text run by run walks.
+pub struct BodyLine<'a> {
+    pub look: ParagraphLook,
+    /// The letters of each run, the closing break left out. An empty
+    /// paragraph holds none.
+    pub pieces: Vec<(&'a str, &'a RunLook)>,
+}
+
 /// The axis of the paragraphs of one body.
 #[derive(PartialEq, Eq)]
 pub enum BodyParagraph {}
 
-impl ambre_core::index::Axis for BodyParagraph {
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("BodyParagraph");
+impl crate::index::Axis for BodyParagraph {
+    const NAME: crate::StaticKey<crate::DebugNames> = crate::StaticKey::new("BodyParagraph");
 }
 
 /// A run of letters of one look.
@@ -168,7 +188,7 @@ impl From<BodyParts> for Body {
 impl std::fmt::Debug for Body {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Body")
-            .field("text", &ambre_core::RedactedChars::of(&self.text))
+            .field("text", &crate::RedactedChars::of(&self.text))
             .field("runs", &self.runs)
             .field("paragraphs", &self.paragraphs)
             .finish()
@@ -255,7 +275,7 @@ impl Body {
     }
 
     /// Drop the look of a last paragraph that holds no letter. The document
-    /// keeps a look on the letters, so it cannot hold that one (`TOILE-328`).
+    /// keeps a look on the letters, so it cannot hold that one.
     pub fn drop_unheld(&mut self) {
         if (self.text.is_empty() || self.text.ends_with('\n'))
             && self.paragraphs.len() == self.text.split('\n').count()
@@ -288,6 +308,46 @@ impl Body {
                 *at = span.end.next();
                 Some((span, text, looks.next().unwrap_or_default()))
             })
+    }
+
+    /// Each paragraph with its letters cut run by run, in one pass.
+    #[must_use]
+    pub fn lines(&self) -> Vec<BodyLine<'_>> {
+        let mut runs = self.runs.iter().map(|run| (run.len.to_usize(), &run.look));
+        // A run past the last one covers every letter left.
+        let rest = (usize::MAX, &PLAIN);
+        let (mut left, mut look) = runs.next().unwrap_or(rest);
+        let mut looks = self.paragraphs.iter().copied();
+        self.text
+            .split_inclusive('\n')
+            .chain(self.text.ends_with('\n').then_some(""))
+            .chain(self.text.is_empty().then_some(""))
+            .map(|paragraph| {
+                let mut pieces = Vec::new();
+                let mut start = 0;
+                for (at, c) in paragraph.char_indices() {
+                    if left == 0 {
+                        if start < at {
+                            pieces.push((&paragraph[start..at], look));
+                        }
+                        start = at;
+                        (left, look) = runs.next().unwrap_or(rest);
+                    }
+                    left -= 1;
+                    if c == '\n' {
+                        break;
+                    }
+                }
+                let held = paragraph.strip_suffix('\n').unwrap_or(paragraph);
+                if start < held.len() {
+                    pieces.push((&held[start..], look));
+                }
+                BodyLine {
+                    look: looks.next().unwrap_or_default(),
+                    pieces,
+                }
+            })
+            .collect()
     }
 
     /// The look at letter `at`, and where the run that holds it ends. A run
@@ -324,6 +384,15 @@ impl Body {
             .get(index.to_usize())
             .copied()
             .unwrap_or_default()
+    }
+
+    /// Change the look of each run with `change`, the plain ones left out. A
+    /// file format states a size in units of its own.
+    pub fn map_runs(&mut self, mut change: impl FnMut(&mut RunLook)) {
+        for run in self.runs.iter_mut().filter(|run| !run.look.is_plain()) {
+            change(&mut run.look);
+        }
+        self.settle();
     }
 
     /// Change the look of the letters of `span` with `change`.
