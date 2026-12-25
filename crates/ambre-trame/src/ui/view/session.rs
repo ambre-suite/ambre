@@ -279,11 +279,14 @@ impl TrameView {
             cells.len(),
             text
         );
-        // One batch command so the whole fill is a single undo item (a stream of
-        // SetCellText would be one undo item per cell).
-        let batch = cells.iter().map(|&at| (at, text.clone())).collect();
-        let sent = self.send_command_lossless(TrameCommand::SetCellsBatch { cells: batch });
-        self.end_session(editor.session);
+        // One command so the whole fill is a single undo item. It names its
+        // session: a tab press may have left before this frame, and the session
+        // holds the sheet the user filled (`TRAME-UI-281`).
+        let sent = self.send_command_lossless(TrameCommand::FillCellEdit {
+            session: editor.session,
+            cells: cells.clone(),
+            text: text.clone(),
+        });
         // The optimistic update mirrors the batch, so it runs only when the
         // batch is on its way (`BUS-018`).
         if sent.is_ok() {

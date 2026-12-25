@@ -2921,6 +2921,7 @@ ambre-crdt | src/history/rich.rs | crate::history::rich | Run::byte() | ret | us
 ambre-crdt | src/history/rich.rs | crate::history::rich | marks_of(attributes) | param | Option<impl IntoIterator<Item=(&'a String,&'a LoroValue)>>	foreign-api	the attribute map of a Loro text delta, keyed by the mark name as Loro hands it out
 ambre-crdt | src/history/shot.rs | crate::history::shot | Parent::Map.1 | field | &'a str	foreign-api	the map key LoroMap::insert and insert_container take
 ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::cell_text() | ret | String	free-text	free text: user content, label, message or display string
+ambre-trame | src/logic/cells.rs | crate::logic::cells | TrameState::write_cells(cells) | param | Vec<(CellPos,String)>	free-text	cell text / query / user message
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells() | ret | (Vec<(CellPos,&'a String,&'a LoroValue)>,LineRead)	foreign-api	the stored keys and values of a Loro map, each placed on its grid cell
 ambre-trame | src/logic/cells.rs | crate::logic::cells | shown_cells(entries) | param | impl IntoIterator<Item=(&'a String,&'a LoroValue)>	foreign-api	the entries of a Loro map value, as the map hands them out
 ambre-trame | src/logic/clipboard.rs | crate::logic::clipboard | TrameState::paste_text(text) | param | &str	free-text	free text: user content, label, message or display string
@@ -5951,6 +5952,7 @@ ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::impor
 ambre-trame | src/logic/comments.rs | crate::logic::comments | TrameState::import_notes(room) | param | usize	generic	the units the slice has left, the bound of the notes it takes
 ambre-trame | src/logic/comments.rs | crate::logic::comments | sheet_notes() | ret | Vec<ImportedNote>	free-text	the notes of one sheet of the running import, each the ImportedNote alias of a cell, an author name and a text a person typed
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::AddComment.text | field | String	free-text	user content
+ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::FillCellEdit.text | field | String	free-text	cell text / query / user message
 ambre-trame | src/message/command/vocabulary.rs | crate::message::command::vocabulary | TrameCommand::ReplyComment.text | field | String	free-text	user content
 ambre-trame | src/message/comments.rs | crate::message::comments | CellReply.text | field | String	free-text	user content
 ambre-trame | src/ui/comments.rs | crate::ui::comments | CommentIntent::Add.text | field | String	free-text	user content
@@ -6366,6 +6368,7 @@ ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(
 ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | INPUT_METHOD_KEY | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | EditAnchor.stale | field | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::begin_cell_edit(seen) | param | Option<String>	free-text	the text the grid held as the editor opened
+ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::fill_cell_edit(text) | param | &str	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::refuse_stale_edit(text) | param | &str	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/locale.rs | crate::logic::locale | iso_day(text) | param | &str	free-text	a date a person typed
 ambre-trame | src/logic/validation_form.rs | crate::logic::validation_form | TrameState::form_date(text) | param | &str	free-text	a field of the validation form a person typed
