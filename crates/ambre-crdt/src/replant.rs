@@ -11,11 +11,10 @@
 //! walk rewrites it in each of these places. A value that packs an identifier
 //! some other way is the application's to rewrite, through [`Rules`].
 
-use std::collections::BTreeSet;
-
 use ambre_core::hash::HashMap;
+use ambre_core::{ContentHash, Validated};
 use loro::{
-    Container, ContainerTrait as _, LoroDoc, LoroError, LoroList, LoroMap, LoroMovableList,
+    Container, ContainerID, ContainerTrait as _, ContainerType, LoroDoc, LoroError, LoroMap,
     LoroText, LoroTree, LoroValue, TextDelta, TreeID, TreeParentId, ValueOrContainer,
 };
 
@@ -51,6 +50,32 @@ impl Moved {
             Some(tag) => format!("{tag}:{moved}"),
             None => moved.to_string(),
         })
+    }
+}
+
+/// The address each picture of the source took in the target, by its address
+/// in the source.
+#[derive(Debug, Default)]
+pub struct Pictures(Vec<(Validated<ContentHash>, Validated<ContentHash>)>);
+
+impl Pictures {
+    /// Note that the picture at `from` stands at `to` in the target.
+    pub fn moved(&mut self, from: Validated<ContentHash>, to: Validated<ContentHash>) {
+        let at = self
+            .0
+            .partition_point(|(held, _)| held.as_str() < from.as_str());
+        self.0.insert(at, (from, to));
+    }
+
+    /// The address in the target of the picture at `address`, or `None` for
+    /// one that did not travel.
+    #[must_use]
+    pub fn get(&self, address: &str) -> Option<&Validated<ContentHash>> {
+        let at = self
+            .0
+            .binary_search_by(|(held, _)| held.as_str().cmp(address))
+            .ok()?;
+        self.0.get(at).map(|(_, to)| to)
     }
 }
 
@@ -115,7 +140,10 @@ pub fn replant(source: &LoroDoc, target: &LoroDoc, rules: &dyn Rules) -> Result<
     // such as its first sheet.
     for (name, root) in roots_of(target) {
         if !roots.iter().any(|(held, _)| *held == name) && walk.goes(&name, "", &root) {
-            clear(&root)?;
+            match &root {
+                Container::Tree(tree) => fell(tree)?,
+                root => walk.fill(&name, &blank(root)?, root)?,
+            }
         }
     }
     // The trees go first: every other place may name one of their nodes.
@@ -125,9 +153,7 @@ pub fn replant(source: &LoroDoc, target: &LoroDoc, rules: &dyn Rules) -> Result<
             && walk.goes(name, "", root)
         {
             let into = target.get_tree(name.as_str());
-            for old in into.roots() {
-                into.delete(old)?;
-            }
+            fell(&into)?;
             walk.grow(tree, TreeParentId::Root, &into, TreeParentId::Root)?;
             nodes.push((name, tree, into));
         }
@@ -143,39 +169,37 @@ pub fn replant(source: &LoroDoc, target: &LoroDoc, rules: &dyn Rules) -> Result<
         let Some(into) = walk.moved.name(name).filter(|_| walk.goes(name, "", root)) else {
             continue;
         };
-        match root {
-            Container::Map(map) => walk.map(name, map, &target.get_map(into))?,
-            Container::List(list) => walk.list(name, list, &target.get_list(into))?,
-            Container::MovableList(list) => {
-                walk.movable(name, list, &target.get_movable_list(into))?;
-            }
-            Container::Text(text) => walk.text(name, text, &target.get_text(into))?,
-            _ => {}
+        // A tree grew above.
+        if !matches!(root, Container::Tree(_))
+            && let Some(into) = target.get_container(ContainerID::new_root(&into, root.get_type()))
+        {
+            walk.fill(name, root, &into)?;
         }
     }
     Ok(())
 }
 
-/// Empty the root container `root`.
-fn clear(root: &Container) -> Result<(), LoroError> {
-    match root {
-        Container::Map(map) => map.clear(),
-        Container::List(list) => list.clear(),
-        Container::MovableList(list) => list.clear(),
-        Container::Text(text) => text.delete(0, text.len_unicode()),
-        Container::Tree(tree) => tree
-            .roots()
-            .into_iter()
-            .try_for_each(|old| tree.delete(old)),
-        _ => Ok(()),
-    }
+/// Delete every node of `tree`.
+fn fell(tree: &LoroTree) -> Result<(), LoroError> {
+    tree.roots()
+        .into_iter()
+        .try_for_each(|old| tree.delete(old))
+}
+
+/// The address of each picture `doc` shows under a key named `key`, at any
+/// depth, in one order.
+#[must_use]
+pub fn pictures_under(doc: &LoroDoc, key: &str) -> Vec<Validated<ContentHash>> {
+    texts_under(doc, key)
+        .iter()
+        .filter_map(|text| Validated::<ContentHash>::parse(text.as_str()).ok())
+        .collect()
 }
 
 /// Every text `doc` shows under a key named `key`, at any depth, in one
-/// order. An application reads the addresses of its pictures with it.
-#[must_use]
-pub fn texts_under(doc: &LoroDoc, key: &str) -> BTreeSet<String> {
-    let mut found = BTreeSet::new();
+/// order.
+fn texts_under(doc: &LoroDoc, key: &str) -> Vec<String> {
+    let mut found = Vec::new();
     // A stack and not a recursion: a peer sets the depth.
     let mut left = vec![doc.get_deep_value()];
     while let Some(value) = left.pop() {
@@ -184,7 +208,7 @@ pub fn texts_under(doc: &LoroDoc, key: &str) -> BTreeSet<String> {
                 for (held, value) in map.iter() {
                     match value {
                         LoroValue::String(text) if held == key => {
-                            found.insert(text.to_string());
+                            found.push(text.to_string());
                         }
                         LoroValue::Map(_) | LoroValue::List(_) => left.push(value.clone()),
                         _ => {}
@@ -195,6 +219,8 @@ pub fn texts_under(doc: &LoroDoc, key: &str) -> BTreeSet<String> {
             _ => {}
         }
     }
+    found.sort_unstable();
+    found.dedup();
     found
 }
 
@@ -262,7 +288,7 @@ impl Walk<'_> {
     }
 
     fn map(&self, root: &str, from: &LoroMap, into: &LoroMap) -> Result<(), LoroError> {
-        let mut kept = BTreeSet::new();
+        let mut kept = Vec::new();
         for key in sorted(from.keys()) {
             let Some(value) = from.get(&key) else {
                 continue;
@@ -276,33 +302,28 @@ impl Walk<'_> {
                     if let Some(value) = self.value(Slot { root, key: &key }, value) {
                         // The write of an equal value is no operation.
                         into.insert(&name, value)?;
-                        kept.insert(name);
+                        kept.push(name);
                     }
                 }
                 ValueOrContainer::Container(child) => {
                     if self.goes(root, &key, &child) {
                         self.child(root, &child, into, &name)?;
-                        kept.insert(name);
+                        kept.push(name);
                     }
                 }
             }
         }
-        let extra: Vec<String> = into
-            .keys()
-            .map(|key| key.to_string())
-            .filter(|key| !kept.contains(key))
-            .filter(|key| {
-                // A key a rule left out of the copy is the target's own.
-                from.get(key).is_none()
-            })
-            .collect();
-        for key in extra {
-            into.delete(&key)?;
+        kept.sort_unstable();
+        for key in sorted(into.keys()) {
+            // A key a rule left out of the copy is the target's own.
+            if kept.binary_search(&key).is_err() && from.get(&key).is_none() {
+                into.delete(&key)?;
+            }
         }
         Ok(())
     }
 
-    /// Write the container `child` under `key` of `into`. A mergeable child
+    /// Write the container `child` under `key` of `into`. A mergeable map
     /// stays mergeable, and a child the target holds is filled in place.
     fn child(
         &self,
@@ -311,92 +332,65 @@ impl Walk<'_> {
         into: &LoroMap,
         key: &str,
     ) -> Result<(), LoroError> {
-        let merges = child.id().is_root();
-        let held = into.get(key).and_then(|held| held.into_container().ok());
-        match child {
-            Container::Map(from) => {
-                let to = match held {
-                    Some(Container::Map(held)) => held,
-                    _ if merges => into.ensure_mergeable_map(key)?,
-                    _ => into.insert_container(key, LoroMap::new())?,
-                };
-                self.map(root, from, &to)
+        let kind = child.get_type();
+        let held = into
+            .get(key)
+            .and_then(|held| held.into_container().ok())
+            .filter(|held| held.get_type() == kind);
+        let to = match held {
+            Some(held) => held,
+            // The schemas make no other mergeable child. One of a peer's own
+            // reads the same as an ordinary child.
+            None if kind == ContainerType::Map && child.id().is_root() => {
+                Container::Map(into.ensure_mergeable_map(key)?)
             }
-            Container::List(from) => {
-                let to = match held {
-                    Some(Container::List(held)) => held,
-                    _ if merges => into.ensure_mergeable_list(key)?,
-                    _ => into.insert_container(key, LoroList::new())?,
-                };
-                self.list(root, from, &to)
-            }
-            Container::MovableList(from) => {
-                let to = match held {
-                    Some(Container::MovableList(held)) => held,
-                    _ if merges => into.ensure_mergeable_movable_list(key)?,
-                    _ => into.insert_container(key, LoroMovableList::new())?,
-                };
-                self.movable(root, from, &to)
-            }
-            Container::Text(from) => {
-                let to = match held {
-                    Some(Container::Text(held)) => held,
-                    _ if merges => into.ensure_mergeable_text(key)?,
-                    _ => into.insert_container(key, LoroText::new())?,
-                };
-                self.text(root, from, &to)
-            }
-            _ => Ok(()),
+            None => into.insert_container(key, blank(child)?)?,
+        };
+        self.fill(root, child, &to)
+    }
+
+    /// Write what `from` holds into `into`, a container of the same kind.
+    fn fill(&self, root: &str, from: &Container, into: &Container) -> Result<(), LoroError> {
+        match (from, into) {
+            (Container::Map(from), Container::Map(into)) => self.map(root, from, into),
+            (Container::Text(from), Container::Text(into)) => self.text(root, from, into),
+            (Container::List(_), Container::List(_))
+            | (Container::MovableList(_), Container::MovableList(_)) => self.list(root, from, into),
+            _ => Err(unwritable()),
         }
     }
 
-    fn list(&self, root: &str, from: &LoroList, into: &LoroList) -> Result<(), LoroError> {
+    /// Write the items of `from` into `into`, two lists of one kind.
+    fn list(&self, root: &str, from: &Container, into: &Container) -> Result<(), LoroError> {
+        let (from, held) = (items(from), items(into));
         // What a new document holds already needs no operation.
-        if !from.is_empty() && from.get_deep_value() == into.get_deep_value() {
+        if !from.is_empty() && deep(&from) == deep(&held) {
             return Ok(());
         }
-        into.delete(0, into.len())?;
-        for item in (0..from.len()).filter_map(|at| from.get(at)) {
+        match into {
+            Container::List(into) => into.delete(0, held.len())?,
+            Container::MovableList(into) => into.delete(0, held.len())?,
+            _ => {}
+        }
+        for item in from {
             match item {
                 ValueOrContainer::Value(value) => {
-                    if let Some(value) = self.value(Slot { root, key: "" }, value) {
-                        into.push(value)?;
+                    let value = self.value(Slot { root, key: "" }, value);
+                    match (value, into) {
+                        (Some(value), Container::List(into)) => into.push(value)?,
+                        (Some(value), Container::MovableList(into)) => into.push(value)?,
+                        _ => {}
                     }
                 }
-                ValueOrContainer::Container(Container::Map(child)) => {
-                    self.map(root, &child, &into.push_container(LoroMap::new())?)?;
+                ValueOrContainer::Container(child) => {
+                    let new = blank(&child)?;
+                    let new = match into {
+                        Container::List(into) => into.push_container(new)?,
+                        Container::MovableList(into) => into.push_container(new)?,
+                        _ => return Err(unwritable()),
+                    };
+                    self.fill(root, &child, &new)?;
                 }
-                ValueOrContainer::Container(Container::Text(child)) => {
-                    self.text(root, &child, &into.push_container(LoroText::new())?)?;
-                }
-                ValueOrContainer::Container(_) => return Err(unknown_item()),
-            }
-        }
-        Ok(())
-    }
-
-    fn movable(
-        &self,
-        root: &str,
-        from: &LoroMovableList,
-        into: &LoroMovableList,
-    ) -> Result<(), LoroError> {
-        if !from.is_empty() && from.get_deep_value() == into.get_deep_value() {
-            return Ok(());
-        }
-        into.delete(0, into.len())?;
-        for at in 0..from.len() {
-            match from.get(at) {
-                Some(ValueOrContainer::Value(value)) => {
-                    if let Some(value) = self.value(Slot { root, key: "" }, value) {
-                        into.push(value)?;
-                    }
-                }
-                Some(ValueOrContainer::Container(Container::Map(child))) => {
-                    self.map(root, &child, &into.push_container(LoroMap::new())?)?;
-                }
-                Some(ValueOrContainer::Container(_)) => return Err(unknown_item()),
-                None => {}
             }
         }
         Ok(())
@@ -430,10 +424,36 @@ impl Walk<'_> {
     }
 }
 
-/// A list item of a kind no schema of the suite stores in a list. Dropping it
-/// in silence would lose content, so the copy fails.
-fn unknown_item() -> LoroError {
-    LoroError::NotImplemented("a container of this kind in a list")
+/// The items of a list, movable or not.
+fn items(list: &Container) -> Vec<ValueOrContainer> {
+    let mut items = Vec::new();
+    let mut note = |item| items.push(item);
+    match list {
+        Container::List(list) => list.for_each(&mut note),
+        Container::MovableList(list) => list.for_each(&mut note),
+        _ => {}
+    }
+    items
+}
+
+/// What `items` show, at any depth.
+fn deep(items: &[ValueOrContainer]) -> Vec<LoroValue> {
+    items.iter().map(ValueOrContainer::get_deep_value).collect()
+}
+
+/// An empty container of the kind of `child`, which joins the target. A kind
+/// Loro does not know has none.
+fn blank(child: &Container) -> Result<Container, LoroError> {
+    match child.get_type() {
+        ContainerType::Unknown(_) => Err(unwritable()),
+        kind => Ok(Container::new(kind)),
+    }
+}
+
+/// A container of a kind no schema of the suite stores in that place. Dropping
+/// it in silence would lose content, so the copy fails.
+fn unwritable() -> LoroError {
+    LoroError::NotImplemented("a container of this kind in a copy")
 }
 
 /// The unit tests of this module.

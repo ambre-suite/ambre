@@ -11,14 +11,11 @@
 // shaping cost. Only new or changed strings trigger a shape call.
 // ============================================================================
 
-use ambre_core::index::Span;
-use ambre_core::{Byte, Count, Doc, NarrowCount, Px, Seq, SeqKind, View};
+use ambre_core::{Count, Doc, NarrowCount, Px, Seq, SeqKind, View};
 
-use ambre_draw::{Brush, BundledFamily, Color, TextBuilder, text_builder};
+use ambre_draw::{Brush, BundledFamily, text_builder};
 use parley::style::{FontStyle, FontWeight, OverflowWrap, StyleProperty};
-use parley::{
-    Alignment, AlignmentOptions, BreakReason, FontContext, Layout, LayoutContext, YieldData,
-};
+use parley::{Alignment, FontContext, Layout, LayoutContext};
 use rustc_hash::FxHashMap;
 
 use crate::fonts::LazyFontLoader;
@@ -36,6 +33,7 @@ enum LazyFaces {
 use crate::GlyphMisses;
 use crate::space::{Parley, ParleyHundredths, ParleyTenths, WholeParley};
 use crate::text_fit::Fitted;
+use crate::text_shape::{ParagraphPlace, SpanShape, alignment, break_paragraphs, push_shape};
 
 /// Map a font family to the face the application ships. `None` names the
 /// default family.
@@ -154,130 +152,6 @@ impl LineHeight {
     }
 }
 
-/// What a span shapes over its byte range: a weight, a slant, a family, an
-/// underline, a strikethrough, an indent. Its ink and its tint are drawn over the layout, so
-/// they stay out of the cache key (`CANVAS-081`).
-#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
-pub struct SpanShape {
-    pub range: Span<Byte>,
-    pub weight: Option<ambre_core::Bounded<ambre_core::FontWeight>>,
-    pub italic: Slant,
-    pub family: Option<ambre_core::FontFamily>,
-    pub underline: ambre_core::Underline,
-    pub strikethrough: ambre_core::Strikethrough,
-    /// How far right each paragraph holding bytes of the range starts, in
-    /// the units of the width the text breaks to (`CANVAS-084`).
-    pub indent: Px<WholeParley>,
-}
-
-/// Break `layout`, laid out from `text`, to `width`. Each paragraph holding
-/// bytes of one of `indents` starts that far right, the largest one if
-/// several hold it. Its lines narrow by as much, so a wrapped line keeps the
-/// paragraph's edge (`CANVAS-084`). With no indent, the plain break. The
-/// inline editor breaks its spans through it too.
-pub(crate) fn break_indented<B: parley::Brush>(
-    layout: &mut Layout<B>,
-    text: &str,
-    width: Px<Parley>,
-    indents: &[(Span<Byte>, Px<Parley>)],
-) {
-    let width = width.get();
-    if !indents.iter().any(|(_, indent)| indent.get() > 0.0) {
-        layout.break_all_lines(Some(width));
-        return;
-    }
-    let shifts: Vec<f32> = paragraphs(text)
-        .map(|held| {
-            indents
-                .iter()
-                .filter(|(range, _)| !range.is_empty())
-                .filter(|(range, _)| range.start <= held.end && held.start < range.end)
-                .map(|(_, indent)| indent.get())
-                .fold(0.0, f32::max)
-                .min(width)
-        })
-        .collect();
-    let mut lines = layout.break_lines();
-    lines.state_mut().set_layout_max_advance(width);
-    let mut paragraph = 0;
-    loop {
-        // The state set before a break is the one the line it commits takes.
-        let shift = shifts.get(paragraph).copied().unwrap_or(0.0);
-        let state = lines.state_mut();
-        state.set_line_x(shift);
-        state.set_line_max_advance(width - shift);
-        match lines.break_next() {
-            Some(YieldData::LineBreak(line)) => {
-                if line.reason == BreakReason::Explicit {
-                    paragraph += 1;
-                }
-            }
-            // No max height is set, and no box of the canvas is out of flow.
-            // Another yield ends the break rather than loop on it.
-            Some(_) | None => break,
-        }
-    }
-    lines.finish();
-}
-
-/// The byte ranges of the paragraphs of `text`, each break left out. A break
-/// is a mandatory one of UAX #14, the set parley ends a paragraph on. Parley
-/// 0.10 breaks a CR LF twice, so a CR and its LF end a paragraph each. The
-/// empty paragraph between them starts at the edge.
-fn paragraphs(text: &str) -> impl Iterator<Item = Span<Byte>> + '_ {
-    let mut start = 0;
-    let mut chars = text.char_indices();
-    std::iter::from_fn(move || {
-        if start > text.len() {
-            return None;
-        }
-        for (at, c) in chars.by_ref() {
-            let mandatory = matches!(
-                c,
-                '\n' | '\r' | '\u{0B}' | '\u{0C}' | '\u{85}' | '\u{2028}' | '\u{2029}'
-            );
-            if mandatory {
-                let held = Span::<Byte>::from_usize_range(start..at);
-                start = at + c.len_utf8();
-                return Some(held);
-            }
-        }
-        let held = Span::<Byte>::from_usize_range(start..text.len());
-        start = text.len() + 1;
-        Some(held)
-    })
-}
-
-/// Push the look of `shape` over its range, and say whether it was pushed.
-/// A range that is empty or off a char boundary of `text` is not. The
-/// inline editor shapes its spans through it too.
-pub(crate) fn push_shape(builder: &mut TextBuilder<'_>, text: &str, shape: &SpanShape) -> bool {
-    let range = shape.range.to_usize_range();
-    let placed =
-        !range.is_empty() && text.is_char_boundary(range.start) && text.is_char_boundary(range.end);
-    if !placed {
-        return false;
-    }
-    let span = shape.range;
-    if let Some(weight) = shape.weight {
-        let weight = FontWeight::new(f32::from(weight.get()));
-        builder.push(StyleProperty::FontWeight(weight), span);
-    }
-    if shape.italic == Slant::Italic {
-        builder.push(StyleProperty::FontStyle(FontStyle::Italic), span);
-    }
-    if let Some(family) = &shape.family {
-        builder.push_family(registered_face(Some(family)), span);
-    }
-    if shape.underline == ambre_core::Underline::Underlined {
-        builder.push(StyleProperty::Underline(true), span);
-    }
-    if shape.strikethrough == ambre_core::Strikethrough::Struck {
-        builder.push(StyleProperty::Strikethrough(true), span);
-    }
-    true
-}
-
 /// The family and the style of each run of a cached text. The text comes
 /// first, then each span, which keeps what it does not set from the text.
 fn lazy_runs(key: &CacheKey) -> impl Iterator<Item = (BundledFamily, ambre_draw::MetricStyle)> {
@@ -349,6 +223,22 @@ impl TextLength for Px<Doc> {
     fn from_layout_units(units: Px<Parley>) -> Self {
         Px::new(units.get())
     }
+}
+
+/// A font size in the whole hundredths a cache key holds.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a font size is a small positive length"
+)]
+pub fn hundredths(size: impl TextLength) -> Px<ParleyHundredths> {
+    Px::new((size.layout_units().get() * 100.0) as u32)
+}
+
+/// The size that `size` hundredths of a layout unit give.
+#[expect(clippy::cast_precision_loss, reason = "a font size in hundredths")]
+pub fn from_hundredths<L: TextLength>(size: Px<ParleyHundredths>) -> L {
+    L::from_layout_units(Px::new(size.get() as f32 / 100.0))
 }
 
 /// The look of a whole text: everything a layout is shaped with but the
@@ -632,9 +522,24 @@ impl TextCache {
         font_cx: &mut FontContext,
         text: &str,
         look: Look<'_, L>,
+        spans: &[SpanShape],
     ) -> (&Layout<Brush>, &mut Option<Fitted>) {
-        let cached = self.cached_look(font_cx, text, look.in_layout_units(), &[]);
+        let cached = self.cached_look(font_cx, text, look.in_layout_units(), spans);
         (&cached.layout, &mut cached.fit)
+    }
+
+    /// The layout of `text` in `look`, with each of `spans` shaped in its own
+    /// look, built on first access. The spans take part in the cache key.
+    pub fn get_or_build_look<L: TextLength>(
+        &mut self,
+        font_cx: &mut FontContext,
+        text: &str,
+        look: Look<'_, L>,
+        spans: &[SpanShape],
+    ) -> &Layout<Brush> {
+        &self
+            .cached_look(font_cx, text, look.in_layout_units(), spans)
+            .layout
     }
 
     fn cached_look(
@@ -757,16 +662,19 @@ impl TextCache {
         if word_break == WordBreak::Anywhere {
             builder.push_default(StyleProperty::OverflowWrap(OverflowWrap::BreakWord));
         }
-        builder.push_default(StyleProperty::Brush(Brush::Solid(Color::BLACK)));
-        let mut indents = Vec::new();
+        let mut places = Vec::new();
         for shape in spans {
-            if push_shape(&mut builder, text, shape) && shape.indent > Px::<WholeParley>::ZERO {
-                indents.push((shape.range, indent_units(shape.indent)));
+            let placed = push_shape(&mut builder, text, shape);
+            if placed || shape.range.is_empty() {
+                places.push(ParagraphPlace {
+                    range: shape.range,
+                    indent: indent_units(shape.indent),
+                    align: shape.align.map(alignment),
+                });
             }
         }
         let mut layout = builder.build();
-        break_indented(&mut layout, text, max_width, &indents);
-        layout.align(align, AlignmentOptions::default());
+        break_paragraphs(&mut layout, text, max_width, align, &places);
         layout
     }
 }

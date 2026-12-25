@@ -509,7 +509,7 @@ function ambreMenu(phone){
 function spaceLine(){
   if(!cap())return "";
   const full=S.lim==="full";
-  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own to free space.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
+  return `<div class="space${full?" bad":""}">Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used${full?"<br>Delete a document you own, then empty the trash.":`, ${LIM.left[S.lim]} left`}</div><hr>`;
 }
 function accountMenu(){
   const th=document.documentElement.dataset.theme||"system";
@@ -561,7 +561,7 @@ function limitsFoot(){
   const full=S.lim==="full";
   const space=cap()?`<div>Storage: <b>${LIM.used[S.lim]} of ${LIM.cap}</b> used</div>
     <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="200" aria-valuenow="${full?200:38}" aria-label="Storage used"><i style="width:${LIM.pct[S.lim]}%"></i></div>
-    <div>${full?"Delete a document you own to free space.":`${LIM.left[S.lim]} left.`}</div>`:"";
+    <div>${full?"Delete a document you own, then empty the trash.":`${LIM.left[S.lim]} left.`}</div>`:"";
   const keep=retention()?`<div>This instance deletes a document ${LIM.days} days after its creation.</div>`:"";
   return `<div class="foot${full?" bad":""}" aria-label="Limits of this instance">
     ${space}${keep}</div>`;

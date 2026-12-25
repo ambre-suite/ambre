@@ -19,6 +19,7 @@ impl MurmureView {
         self.kinetic.press(at, now);
         self.touched_at = Some(now);
         self.point_at(None);
+        self.bar_leaves();
     }
 
     /// Show the target of the link under `at`, or hide it with `None` or off

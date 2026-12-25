@@ -31,7 +31,7 @@ pub(super) fn weight(item: &Item) -> Count<Octets> {
             let text = shape
                 .text
                 .as_ref()
-                .map_or(0, |body| body.text.len() + body.typeface.len());
+                .map_or(0, |body| body.text.text().len() + body.typeface.len());
             let path = match &shape.geometry {
                 Geometry::Freeform(segments) => segments.len() * std::mem::size_of::<PathSegment>(),
                 _ => 0,

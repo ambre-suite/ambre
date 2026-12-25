@@ -500,64 +500,9 @@ pub enum MarkdownFlavor {
     CommonMark,
 }
 
-/// How an ordered item's ordinal is spelled. A clipboard payload carries it
-/// as its bare code, and a decoded code outside the five is refused.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "u8", into = "u8")]
-pub enum OrderedStyle {
-    Decimal = 0,
-    LowerAlpha = 1,
-    UpperAlpha = 2,
-    LowerRoman = 3,
-    UpperRoman = 4,
-}
-
-impl OrderedStyle {
-    #[must_use]
-    pub fn code(self) -> u8 {
-        self as u8
-    }
-
-    #[must_use]
-    pub fn from_code(code: u8) -> Option<Self> {
-        Some(match code {
-            0 => Self::Decimal,
-            1 => Self::LowerAlpha,
-            2 => Self::UpperAlpha,
-            3 => Self::LowerRoman,
-            4 => Self::UpperRoman,
-            _ => return None,
-        })
-    }
-}
-
-/// A decoded ordinal style outside the five codes: the marker of its
-/// [`Refused<OrderedStyleCode>`], which echoes the code.
-pub enum OrderedStyleCode {}
-
-impl Refuses for OrderedStyleCode {
-    type Raw = u8;
-    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
-        ambre_core::StaticKey::new("InvalidOrderedStyle");
-
-    fn message(raw: &Self::Raw, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "an ordinal style is a code of zero to four, not {raw}")
-    }
-}
-
-impl TryFrom<u8> for OrderedStyle {
-    type Error = Refused<OrderedStyleCode>;
-
-    fn try_from(code: u8) -> Result<Self, Self::Error> {
-        Self::from_code(code).ok_or(Refused::new(code))
-    }
-}
-
-impl From<OrderedStyle> for u8 {
-    fn from(style: OrderedStyle) -> Self {
-        style.code()
-    }
-}
+/// How an ordered item's ordinal is spelled. Toile numbers a list too, so the
+/// type lives in the crate both reach.
+pub use ambre_core::{OrderedStyle, OrderedStyleCode};
 
 /// The key an inline mark is stored under in a block's text
 /// (`ambre-spec-prose-schema.md section 3`).

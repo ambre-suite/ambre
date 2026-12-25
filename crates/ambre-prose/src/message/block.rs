@@ -163,36 +163,11 @@ pub enum ListStyle {
 
 /// The characters that start a list when a person types them at the start of a
 /// plain paragraph (`PROSE-FEAT-450`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TypedMarker {
-    /// A hyphen and a space: a bulleted item.
-    Hyphen,
-    /// An asterisk and a space: a bulleted item too.
-    Asterisk,
-    /// The number one, a full stop and a space: a numbered item.
-    One,
-}
+pub use ambre_core::TypedMarker;
 
-impl TypedMarker {
-    pub const ALL: [Self; 3] = [Self::Hyphen, Self::Asterisk, Self::One];
-
-    /// What the person types, its space included.
-    #[must_use]
-    pub const fn text(self) -> &'static str {
-        match self {
-            Self::Hyphen => "- ",
-            Self::Asterisk => "* ",
-            Self::One => "1. ",
-        }
-    }
-
-    /// The style of the item it starts.
-    #[must_use]
-    pub const fn style(self) -> ListStyle {
-        match self {
-            Self::Hyphen | Self::Asterisk => ListStyle::Bullet,
-            Self::One => ListStyle::Ordered(OrderedStyle::Decimal),
-        }
+impl From<TypedMarker> for ListStyle {
+    fn from(marker: TypedMarker) -> Self {
+        marker.ordered().map_or(Self::Bullet, Self::Ordered)
     }
 }
 

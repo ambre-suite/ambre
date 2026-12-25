@@ -263,7 +263,7 @@ impl Walk<'_> {
                 let slot = self.push(
                     ElementKind::Sticky,
                     rect,
-                    InitContent::Text(body.unwrap_or_default()),
+                    InitContent::Text(body.unwrap_or_default().into()),
                     style,
                     node,
                 )?;
@@ -314,7 +314,7 @@ impl Walk<'_> {
             if let Some(size) = text.size {
                 style.font.size = FontSizeChoice::picked(Some(size.at_most(TEXT_FONT_SIZE_MAX)));
             }
-            let body = InitContent::Text(text.body.as_str().to_owned());
+            let body = InitContent::Text(text.body.as_str().into());
             let slot = self.push(shape_kind, rect, body, style, node)?;
             self.endpoints.insert(pos, slot);
             return Ok(Some(ImportRef::Slot(slot)));
@@ -351,7 +351,7 @@ impl Walk<'_> {
         self.push(
             ElementKind::Text,
             rect,
-            InitContent::Text(text.body.as_str().to_owned()),
+            InitContent::Text(text.body.as_str().into()),
             style,
             node,
         )

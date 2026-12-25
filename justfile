@@ -46,7 +46,7 @@ lint-wasm:
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown --workspace --exclude ambre-server --exclude ambre-sfu --lib
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-trame -p ambre-toile --tests
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys --test chrome_styles --test chrome_table --test chrome_table_picker
-    RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay
+    RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay --test chrome_row_bar
     RUSTFLAGS="-D warnings -C debuginfo=0" cargo clippy --target wasm32-unknown-unknown -p ambre-sync --lib --tests
     # Each converter module as `scripts/converter_build.py` builds it: one
     # family's engine and the exports, with no loader. No line above turns an
@@ -535,7 +535,7 @@ test-wasm:
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-prose --test chrome_panel --test chrome_ui --test chrome_keys --test chrome_styles --test chrome_table --test chrome_table_picker
     # The Murmure unit tests are host-only too: the chrome relay test alone,
     # and the smoke of the phone page (`ambre-spec-murmure-phone-measures.md`).
-    {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay --test phone_bench
+    {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-murmure --test chrome_relay --test chrome_row_bar --test phone_bench
     # The smoke of the phone page of the Sync worker's crypto. The crate's own
     # tests run on the host.
     {{wasm_test_env}} cargo test --target wasm32-unknown-unknown -p ambre-crypto --test phone_bench

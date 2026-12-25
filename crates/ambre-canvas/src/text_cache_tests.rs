@@ -115,57 +115,6 @@ fn each_set_of_spans_shapes_and_caches_apart() {
     assert_eq!((cache.frame_hits.get(), cache.frame_misses.get()), (1, 0));
 }
 
-/// A span's indent starts each line of the paragraphs it holds that far
-/// right, a wrapped line too, and narrows them by as much. The paragraph
-/// after it starts at the edge again. Parley 0.10 breaks a CR LF twice, and
-/// the empty paragraph between the two starts at the edge (`CANVAS-084`).
-#[test]
-fn an_indent_starts_each_line_of_its_paragraphs_past_it() {
-    let mut cx = font_cx();
-    let mut cache = TextCache::new();
-    let long = "word ".repeat(20);
-    let text = format!("top\r\n{long}\r\nend");
-    let indent = SpanShape {
-        range: Span::<Byte>::from_usize_range(5..5 + long.len() + 2),
-        indent: Px::<crate::space::WholeParley>::new(12),
-        ..SpanShape::default()
-    };
-    let layout = cache.get_or_build_spans(
-        &mut cx,
-        &text,
-        Px::<View>::new(14.0),
-        Px::<View>::new(200.0),
-        &[indent],
-    );
-    let lines: Vec<(f32, f32)> = layout
-        .lines()
-        .map(|line| {
-            let m = line.metrics();
-            (
-                m.inline_min_coord,
-                m.inline_min_coord + m.advance - m.trailing_whitespace,
-            )
-        })
-        .collect();
-    // The held range ends past the second CR LF. The empty paragraph
-    // inside that CR LF is held, and the one inside the first is not.
-    let [(top, _), (gap, _), held @ .., (end, _)] = lines.as_slice() else {
-        panic!("five paragraphs, got {lines:?}");
-    };
-    assert_eq!((*top, *end), (0.0, 0.0), "the paragraphs around it");
-    assert_eq!(*gap, 0.0, "the empty paragraph inside the first CR LF");
-    assert!(held.len() >= 2, "the paragraph wraps, got {held:?}");
-    assert!(
-        held.iter()
-            .all(|(start, end)| *start == 12.0 && *end <= 200.0),
-        "each of its lines starts past the indent, within the width: {held:?}"
-    );
-    let paragraphs: Vec<_> = super::paragraphs("a\r\nb\n\u{2029}")
-        .map(Span::<Byte>::to_usize_range)
-        .collect();
-    assert_eq!(paragraphs, [0..1, 2..2, 3..4, 5..5, 8..8]);
-}
-
 /// An overflow drops the coldest layouts and keeps the hot ones
 /// (`CANVAS-022`).
 ///

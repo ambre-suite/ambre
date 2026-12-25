@@ -279,11 +279,14 @@ impl TrameView {
             cells.len(),
             text
         );
-        // One batch command so the whole fill is a single undo item (a stream of
-        // SetCellText would be one undo item per cell).
-        let batch = cells.iter().map(|&at| (at, text.clone())).collect();
-        let sent = self.send_command_lossless(TrameCommand::SetCellsBatch { cells: batch });
-        self.end_session(editor.session);
+        // One command so the whole fill is a single undo item. It names its
+        // session: a tab press may have left before this frame, and the session
+        // holds the sheet the user filled (`TRAME-UI-281`).
+        let sent = self.send_command_lossless(TrameCommand::FillCellEdit {
+            session: editor.session,
+            cells: cells.clone(),
+            text: text.clone(),
+        });
         // The optimistic update mirrors the batch, so it runs only when the
         // batch is on its way (`BUS-018`).
         if sent.is_ok() {
@@ -338,7 +341,11 @@ impl TrameView {
         self.formula.reference = self.selection_ref().reference.as_str().to_owned();
         // An action of the bar is of its text too, when the focus left before
         // the frame that reads it (`TRAME-UI-169`).
-        if self.formula.focused == BarFocus::Focused || self.formula.action.is_some() {
+        // So is a text typed just before the focus left (`TRAME-UI-278`).
+        if self.formula.focused == BarFocus::Focused
+            || self.formula.action.is_some()
+            || self.formula.text != self.formula.shown
+        {
             let text = self.formula.text.clone();
             if let Some(ed) = self.editor.as_mut() {
                 if ed.text() != text {
@@ -361,6 +368,10 @@ impl TrameView {
                     super::FormulaBarSync::Refresh => self.show_formula_text(seed),
                     super::FormulaBarSync::Idle => {}
                 }
+            }
+            // The editor took the text, so it is no longer a typed one.
+            if self.editor.is_some() {
+                self.formula.shown = text;
             }
         } else if let Some(ed) = self.editor.as_ref() {
             let buffer = ed.text();

@@ -17,6 +17,14 @@ fn draft(text: &str) -> MessageDraft {
     }
 }
 
+/// The row of a draft of `text` and no file.
+fn row(text: &str) -> Opaque<DraftRows> {
+    encode(&Kept {
+        draft: Some(draft(text)),
+        files: Vec::new(),
+    })
+}
+
 /// A draft goes through its row whole: its text, a member's mention and
 /// the channel's, and every style. A row that does not parse is no
 /// draft (`MURMURE-210`).
@@ -51,15 +59,36 @@ fn a_row_keeps_the_draft_whole() {
         })
         .collect(),
     };
-    assert_eq!(decode(&encode(&full)), Some(full));
-    assert_eq!(decode(&Opaque::<DraftRows>::new("not a row")), None);
+    let file = Attachment {
+        media_ref: ambre_core::Validated::<ambre_bus::ContentHash>::parse("ab".repeat(32))
+            .expect("an address"),
+        name: "a plan\nof two lines.png".to_owned(),
+        media_type: ambre_bus::MediaType::new("image/png".to_owned()),
+        size: Count::<ambre_bus::Octets>::new(7),
+    };
+    let stored = encode(&Kept {
+        draft: Some(full.clone()),
+        files: vec![file.clone()],
+    });
+    let kept = decode(&stored).expect("a row");
+    assert_eq!((kept.draft, kept.files), (Some(full), vec![file.clone()]));
+    let alone = encode(&Kept {
+        draft: None,
+        files: vec![file.clone()],
+    });
+    let kept = decode(&alone).expect("a row of files alone");
+    assert_eq!((kept.draft, kept.files), (None, vec![file]));
+    let older = Opaque::<DraftRows>::new(r#"{"text":"hi","mentions":[],"styles":[]}"#);
+    let kept = decode(&older).expect("a row of an older build");
+    assert_eq!((kept.draft, kept.files), (Some(draft("hi")), Vec::new()));
+    assert!(decode(&Opaque::<DraftRows>::new("not a row")).is_none());
 }
 
 /// The bytes of an opened row are its text, and bytes that are no text
 /// are no row.
 #[test]
 fn an_opened_row_is_its_text_and_other_bytes_are_none() {
-    let row = encode(&draft("hi"));
+    let row = row("hi");
     assert_eq!(
         Opaque::<DraftRows>::from_bytes(row.as_str().as_bytes().to_vec()),
         Some(row)
@@ -71,7 +100,7 @@ fn an_opened_row_is_its_text_and_other_bytes_are_none() {
 /// carries none of it.
 #[test]
 fn a_row_prints_its_length_and_none_of_its_text() {
-    let row = encode(&draft("a secret plan"));
+    let row = row("a secret plan");
     let len = row.as_str().len();
     let printed = format!("{row:?}");
     assert_eq!(printed, format!("DraftRow({len} bytes)"));
@@ -96,17 +125,11 @@ fn a_reload_reads_back_the_users_rows() {
     shelf.put(typed, Some(draft("typed")));
     assert!(log.borrow().is_empty(), "no user, no row");
     let rows = vec![
-        (
-            row_key(me, DraftOf::Channel(channel)),
-            encode(&draft("one")),
-        ),
-        (row_key(me, thread), encode(&draft("two"))),
-        (
-            row_key(other, DraftOf::Channel(channel)),
-            encode(&draft("theirs")),
-        ),
-        (row_key(me, typed), encode(&draft("older"))),
-        (DraftKey::new("junk".to_owned()), encode(&draft("junk"))),
+        (row_key(me, DraftOf::Channel(channel)), row("one")),
+        (row_key(me, thread), row("two")),
+        (row_key(other, DraftOf::Channel(channel)), row("theirs")),
+        (row_key(me, typed), row("older")),
+        (DraftKey::new("junk".to_owned()), row("junk")),
     ];
     shelf.load(me, rows);
     assert_eq!(shelf.get(DraftOf::Channel(channel)), Some(draft("one")));
@@ -118,7 +141,7 @@ fn a_reload_reads_back_the_users_rows() {
     );
     let saved = DraftWrite::Put {
         key: row_key(me, typed),
-        row: encode(&draft("typed")),
+        row: row("typed"),
     };
     assert_eq!(*log.borrow(), [saved]);
 }
@@ -140,7 +163,7 @@ fn a_change_writes_its_row_and_a_send_deletes_it() {
     let expected = [
         DraftWrite::Put {
             key: key.clone(),
-            row: encode(&draft("hi")),
+            row: row("hi"),
         },
         DraftWrite::Delete { key },
     ];

@@ -111,7 +111,7 @@ impl Frame {
         let window = frame.content_window().unwrap();
         let handle = mount_to(inner.body().unwrap(), move || {
             view! {
-                <MurmureShell relay=relay send=send invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone() channel_prefs=Signal::from(prefs) on_setting=on_setting>
+                <MurmureShell relay=relay send=send on_command=Callback::new(|_| {}) invite_link=invite_link cover=RwSignal::new(ambre_client_core::cover::Cover::default()) window=window.clone() channel_prefs=Signal::from(prefs) on_setting=on_setting>
                     <span class="title">"Ambre"</span>
                 </MurmureShell>
             }
@@ -4327,7 +4327,7 @@ async fn a_send_the_cap_refused_lays_its_banner_and_send_reads_retry() {
     assert_eq!(line.get_attribute("role").as_deref(), Some("alert"));
     assert_eq!(
         frame.texts(".murmure-capline-words"),
-        ["Not sent: your storage is full. Delete a document you own to free space."]
+        ["Not sent: your storage is full. Delete a document you own, then empty the trash."]
     );
     assert_eq!(frame.texts(".murmure-capline-act"), ["Free space"]);
     let rect = |selector: &str| frame.query(selector).unwrap().get_bounding_client_rect();
@@ -4484,10 +4484,11 @@ async fn a_file_picked_by_attach_joins_the_files_of_the_draft() {
         }
         two_frames().await;
     }
-    let [file] = taken.as_slice() else {
+    let [(_, file)] = taken.as_slice() else {
         panic!("one file: {}", taken.len());
     };
     assert_eq!(file.name, "notes.txt");
+    assert!(matches!(&file.data, Ok(data) if data.len().get() == 3));
     assert_eq!(field.value(), "", "the field forgets it");
 }
 
@@ -4528,10 +4529,11 @@ async fn a_file_picked_by_the_threads_attach_joins_the_threads_draft() {
         }
         two_frames().await;
     }
-    let [file] = taken.as_slice() else {
+    let [(_, file)] = taken.as_slice() else {
         panic!("one file: {}", taken.len());
     };
     assert_eq!(file.name, "notes.txt");
+    assert!(matches!(&file.data, Ok(data) if data.len().get() == 3));
     assert_eq!(field.value(), "", "the field forgets it");
 }
 

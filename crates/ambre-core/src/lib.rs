@@ -32,6 +32,8 @@ pub mod activity;
 pub mod authorship;
 /// Padded base64 in the standard and the URL-safe alphabet.
 mod base64;
+/// The text of an element: its letters and the looks of its runs and paragraphs.
+pub mod body;
 /// A number held between two bounds: [`Bounded`].
 pub mod bounded;
 /// The year and the month of a date.
@@ -109,6 +111,8 @@ pub mod opaque;
 pub mod order;
 /// A one-based ordinal: [`Ordinal`].
 pub mod ordinal;
+/// The paragraph values Prose and Toile share: alignments, numberings, bullets.
+pub mod paragraph;
 /// Bytes that cross the threads, one generic type over a role marker.
 pub mod payload;
 /// The identity providers a person signs in with.
@@ -167,6 +171,9 @@ pub mod zoom;
 // Re-export the main types for convenient use.
 pub use authorship::{
     IdCounter, OpCounter, PeerEntry, PeerEntryBytes, PeerId, PeerKey, RowTag, SessionNonce,
+};
+pub use body::{
+    Body, BodyLine, BodyParagraph, ListItem, ListKind, ListLevel, ParagraphLook, Run, RunLook,
 };
 pub use bounded::{
     Bounded, BoundedRepr, Bounds, Defaulted, OutOfRange, Refusal, Saturates, UnitFraction,
@@ -238,6 +245,9 @@ pub use name::{
 pub use object_key::ObjectKey;
 pub use opaque::{Opaque, OpaqueKind, OpaqueLength, SealedAtRest, WireOpaque};
 pub use ordinal::{Ordinal, OrdinalKind};
+pub use paragraph::{
+    OrderedStyle, OrderedStyleCode, TextAlign, TextAlignCode, TypedMarker, bullet_at,
+};
 pub use payload::{
     AvatarJpeg, Becomes, ClipboardBytes, ConverterFamily, ConverterModule, DeltaBytes,
     EphemeralBytes, FontBytes, FormatMagic, LoroPayload, LoroPayloadRef, MediaBytes, ModuleDigest,

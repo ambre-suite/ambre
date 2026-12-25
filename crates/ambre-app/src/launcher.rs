@@ -639,6 +639,7 @@ pub fn main() {
     });
 
     // Keyboard: resolve registered chords and dispatch to the routed document.
+    let command_canvas = commands.canvas;
     install_command_keys(keymap, commands.clone());
 
     // The Sync worker seals each row the store keeps and opens it again
@@ -689,6 +690,7 @@ pub fn main() {
         switchboard::Page::Document
     });
     let relay_tx = shell_outbox.clone();
+    let trash_tx = shell_outbox.clone();
     // The chrome of each document application, fed from each event.
     let chrome_mirror = chrome_mirror::ChromeMirror {
         store,
@@ -899,6 +901,9 @@ pub fn main() {
             if !avatar_painter.current(&ev) {
                 continue;
             }
+            // The trash and the copies answer first: a delete names its undo
+            // before the list reads again.
+            home::hear(home_state, toasts, &trash_tx, &ev);
             // The relay decides what a service event calls for, and this
             // closure applies each decision in order.
             let shown = switchboard::Shown {
@@ -1445,6 +1450,9 @@ pub fn main() {
         host::PasteWiring {
             from_button: paste_rx,
             notices: paste_notice_pub,
+            files: Rc::new(move |region, files| {
+                platform::hand_files(murmure_relay, region, files);
+            }),
         },
         // A lazily fetched script face reaches the Logic thread through the
         // launcher's outbox, the way a base face does at boot (`CANVAS-068`).
@@ -1452,6 +1460,7 @@ pub fn main() {
     );
     // Publish the canvas swap handle for the per-frame route poll. The poll
     // reruns every frame, so it binds the routed document as soon as this lands.
+    command_canvas.set_value(Some(switcher.clone()));
     *switcher_slot.borrow_mut() = Some(switcher);
 }
 

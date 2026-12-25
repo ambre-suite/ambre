@@ -1,9 +1,8 @@
 //! Stack VM for evaluating formula bytecode.
 //!
 //! The VM executes a [`CellBytecode`](super::types::CellBytecode) sequence on a value stack. It
-//! detects dynamic cycles through an `eval_stack`: a cycle through a range or a
-//! cross-sheet reference is invisible in the static cell_dag. It memoizes
-//! results in `resolved` to avoid redundant work within one recomputation pass.
+//! finds each loop as it walks the reads, whether it runs through a cell, a
+//! range or another sheet (`TRAME-281`). It memoizes results in `resolved` to avoid redundant work within one recomputation pass.
 //!
 //! References are uid-anchored ([`CellId`] / [`RangeId`]). At evaluation each
 //! reference is resolved against the current per-sheet [`SheetIndex`]. A bound
@@ -115,12 +114,14 @@ pub struct EvalContext<'a> {
     /// Range cells this pass may still read (`MAX_PASS_RANGE_CELLS`). A range
     /// that would overdraw it reads as `#REF!`, like one over `MAX_RANGE_CELLS`.
     pub range_cells_left: Count<Cells>,
-    /// Whether the evaluation in progress met the evaluation stack, through
-    /// any cell it read (`TRAME-281`).
-    met_loop: MetLoop,
-    /// The cells this pass evaluated to `#CIRCULAR!` because they met a loop.
-    /// A later read of one of them meets the loop too.
-    looped: HashSet<CellId>,
+    /// The cells entered whose loop, if any, is not whole yet, each with the
+    /// earliest entry its evaluation reached (`TRAME-281`).
+    open: HashMap<CellId, Count<Cells>>,
+    /// The cells of `open`, in the order the pass entered them.
+    entered: Vec<CellId>,
+    /// The earliest entry the evaluation in progress reached, through a cell
+    /// still open. `None` while it read none, so the cell is on no loop.
+    reached: Option<Count<Cells>>,
     /// The most frames one settle held at once, for the test of its bound.
     peak_frames: Count<SettleFrames>,
 }
@@ -133,9 +134,9 @@ impl ambre_core::NarrowCount for SettleFrames {
         ambre_core::StaticKey::new("SettleFrames");
 }
 
-/// Whether an evaluation met a loop the evaluation stack caught.
+/// Whether a cell is on a loop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum MetLoop {
+enum OnLoop {
     No,
     Yes,
 }
@@ -160,8 +161,9 @@ impl<'a> EvalContext<'a> {
             current_col: None,
             filtered: None,
             range_cells_left: MAX_PASS_RANGE_CELLS,
-            met_loop: MetLoop::No,
-            looped: HashSet::default(),
+            open: HashMap::default(),
+            entered: Vec::new(),
+            reached: None,
             peak_frames: Count::ZERO,
         }
     }
@@ -175,14 +177,16 @@ impl<'a> EvalContext<'a> {
         (cell.row.pos(idx), cell.col.pos(idx))
     }
 
-    /// Evaluate a single cell (already in canonical bound form), detecting
-    /// dynamic cycles and caching results.
+    /// Evaluate a single cell (already in canonical bound form), finding the
+    /// loops it is on and caching results.
     ///
-    /// A cell whose evaluation meets the evaluation stack, itself or through
-    /// any cell it reads, shows `#CIRCULAR!`. Another error the same pass
-    /// meets first never replaces it. Each cell on a loop and each cell
-    /// downstream of one then shows the same error in every pass order, on
-    /// every peer (`TRAME-281`).
+    /// Each cell on a loop shows `#CIRCULAR!`, whatever its own formula
+    /// computes. The pass is a depth-first walk of the reads, so it finds the
+    /// strongly connected components as it goes, as Tarjan's algorithm does.
+    /// A cell that reads one still open is on a loop with it. Which cells
+    /// those are depends on the reads alone, never on the pass order
+    /// (`TRAME-281`). A cell outside the loop reads `#CIRCULAR!` as any other
+    /// error, and `IFERROR` may replace it there.
     ///
     /// A range edge sits outside the cell graph, so the pass order does not
     /// see it. A cell may then read a chain of cells no pass evaluated yet.
@@ -192,25 +196,73 @@ impl<'a> EvalContext<'a> {
     /// length of the chain (`TRAME-314`).
     pub fn eval_cell(&mut self, cell: CellId) -> CellValue {
         if self.eval_stack.contains(&cell) {
-            self.met_loop = MetLoop::Yes;
+            self.reach(cell);
             return CellValue::Error(FormulaError::CircularReference);
         }
         if self.resolved.contains_key(&cell) {
             return self.resolved_value(cell);
         }
         if Count::<Cells>::of(self.eval_stack.len()) >= SETTLE_DEPTH {
+            // The cells a settle walks are not all read by this evaluation.
+            let reached = self.reached;
             self.settle(cell);
+            self.reached = reached;
             return self.resolved_value(cell);
         }
         self.eval_one(cell)
     }
 
-    /// The value this pass resolved for `cell`. A cell that met a loop
-    /// passes the loop on to the cell that reads it (`TRAME-281`).
-    fn resolved_value(&mut self, cell: CellId) -> CellValue {
-        if self.looped.contains(&cell) {
-            self.met_loop = MetLoop::Yes;
+    /// Note that the evaluation in progress reads `cell`. When `cell` is
+    /// still open, the two are on one loop (`TRAME-281`).
+    fn reach(&mut self, cell: CellId) {
+        if let Some(&entry) = self.open.get(&cell) {
+            self.reached = Some(self.reached.map_or(entry, |r| r.min(entry)));
         }
+    }
+
+    /// Put `cell` on the evaluation stack. Its entry is noted once.
+    fn enter(&mut self, cell: CellId) {
+        self.eval_stack.insert(cell);
+        if !self.open.contains_key(&cell) {
+            self.open.insert(cell, Count::of(self.entered.len()));
+            self.entered.push(cell);
+        }
+    }
+
+    /// Take `cell` off the evaluation stack, and say whether it is on a loop.
+    /// `outer` is what the evaluation that reads it had reached.
+    ///
+    /// A cell that reached no earlier entry closes its component: each cell
+    /// entered since is on no loop with a cell still in progress.
+    fn leave(&mut self, cell: CellId, outer: Option<Count<Cells>>) -> OnLoop {
+        self.eval_stack.remove(&cell);
+        let reached = std::mem::replace(&mut self.reached, outer);
+        let entry = self.open.get(&cell).copied().unwrap_or(Count::ZERO);
+        match reached {
+            Some(earliest) if earliest < entry => {
+                self.open.insert(cell, earliest);
+                self.reach(cell);
+            }
+            _ => {
+                while let Some(last) = self.entered.pop() {
+                    self.open.remove(&last);
+                    if last == cell {
+                        break;
+                    }
+                }
+            }
+        }
+        if reached.is_some() {
+            OnLoop::Yes
+        } else {
+            OnLoop::No
+        }
+    }
+
+    /// The value this pass resolved for `cell`, read by the evaluation in
+    /// progress.
+    fn resolved_value(&mut self, cell: CellId) -> CellValue {
+        self.reach(cell);
         self.resolved
             .get(&cell)
             .cloned()
@@ -245,7 +297,7 @@ impl<'a> EvalContext<'a> {
                         self.eval_one(at);
                         continue;
                     };
-                    self.eval_stack.insert(at);
+                    self.enter(at);
                     frames.push(Settle::Close(at));
                     let mut reads = self.reads_of(code);
                     // Reversed, so the first read is the first executed, as
@@ -341,25 +393,25 @@ impl<'a> EvalContext<'a> {
     /// Evaluate `cell`, not yet resolved and not in progress, by recursion
     /// into the cells it reads.
     fn eval_one(&mut self, cell: CellId) -> CellValue {
-        self.eval_stack.insert(cell);
-        let outer = std::mem::replace(&mut self.met_loop, MetLoop::No);
-        let prev = (self.current_row, self.current_col);
-        (self.current_row, self.current_col) = self.grid_pos_of(cell);
-        let mut result = match self.bc.get(&cell) {
-            Some(bc) => self.execute(bc),
-            None => self
+        let bc = self.bc;
+        let Some(code) = bc.get(&cell) else {
+            // A plain cell reads nothing, so it is on no loop.
+            let value = self
                 .formula_cache
                 .get(&cell)
                 .cloned()
-                .unwrap_or(CellValue::Empty),
+                .unwrap_or(CellValue::Empty);
+            self.resolved.insert(cell, value.clone());
+            return value;
         };
-        self.eval_stack.remove(&cell);
+        self.enter(cell);
+        let outer = self.reached.take();
+        let prev = (self.current_row, self.current_col);
+        (self.current_row, self.current_col) = self.grid_pos_of(cell);
+        let mut result = self.execute(code);
         (self.current_row, self.current_col) = prev;
-        if self.met_loop == MetLoop::Yes {
+        if self.leave(cell, outer) == OnLoop::Yes {
             result = CellValue::Error(FormulaError::CircularReference);
-            self.looped.insert(cell);
-        } else {
-            self.met_loop = outer;
         }
         self.resolved.insert(cell, result.clone());
         result

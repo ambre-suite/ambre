@@ -307,6 +307,7 @@ web-sys = { version = "0.3.85", features = [
     "Response",
     "WebSocket",
     "WheelEvent",
+    "WheelEventInit",
     "Window",
     "UrlSearchParams",
     # The on-screen keyboard of a phone, which the Prose text bar rests on

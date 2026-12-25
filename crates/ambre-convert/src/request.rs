@@ -42,6 +42,9 @@ pub enum Conversion {
     /// Read an HTML document into the items a paste writes
     /// (`prose-clipboard`). Answered by [`Converted::Pasted`](crate::Converted::Pasted).
     ReadHtml { html: String },
+    /// Read an HTML document into the body of a text of a board
+    /// (`toile-clipboard`). Answered by [`Converted::Body`](crate::Converted::Body).
+    ReadHtmlBody { html: String },
     /// Read a whole HTML document through the walk a paste runs, onto
     /// Prose's intermediate form (`prose-import-export`).
     /// Answered by [`Converted::Form`](crate::Converted::Form).
@@ -188,6 +191,7 @@ impl Conversion {
             Self::ReadMarkdown { .. }
             | Self::WriteMarkdown { .. }
             | Self::ReadHtml { .. }
+            | Self::ReadHtmlBody { .. }
             | Self::ReadHtmlDocument { .. }
             | Self::WriteHtml { .. } => ConverterFamily::Markup,
             Self::ReadBoard { .. } => ConverterFamily::Boards,

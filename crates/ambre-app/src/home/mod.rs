@@ -26,15 +26,19 @@ use wasm_bindgen::JsCast;
 
 /// What the home shows of a listing that failed or dropped an entry.
 mod failure;
+/// The menu of a row, in the list and in the trash.
+mod menu;
 /// The rail of the home: the Ambre menu, the navigation and the spaces.
 mod rail;
-/// A row of the list: its details, its menu, its rename and its delete.
+/// A row of the list: its details, what its menu does, its rename and its delete.
 mod row;
 /// The home screen: its state, its wiring and its view.
 mod screen;
+/// The trash of the user, and the path of each ask about it.
+mod trash;
 
-pub(crate) use row::DeleteConfirm;
 pub(super) use screen::{HomeProps, HomeState, HomeWiring, Listing, home_view};
+pub(super) use trash::{hear, restore_words, send};
 
 use screen::Network;
 use screen::Place;

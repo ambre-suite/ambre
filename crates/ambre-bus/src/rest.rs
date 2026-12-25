@@ -148,7 +148,7 @@ pub struct TrashStay {
     pub stored: Option<ambre_core::Count<ambre_core::Octets>>,
 }
 
-/// What a user asks of their trash (`SYNC-379`).
+/// What a user asks of their trash (`SYNC-386`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TrashAct {
     /// List it. -> `TrashList`.
@@ -162,7 +162,7 @@ pub enum TrashAct {
 }
 
 /// What became of a document this client may show, by the word of the relay
-/// (`SYNC-380`).
+/// (`SYNC-387`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TrashState {
     /// It waits in the trash of its owner.

@@ -64,6 +64,18 @@ pub const ITALIC: StaticKey<Properties> = StaticKey::new("toile.style.italic");
 pub const UNDERLINE: StaticKey<Properties> = StaticKey::new("toile.style.underline");
 /// The strikethrough of a text.
 pub const STRIKETHROUGH: StaticKey<Properties> = StaticKey::new("toile.style.strikethrough");
+/// The side the lines of a text are set at (`TOILE-UI-515`).
+pub const ALIGN_TEXT: StaticKey<Properties> = StaticKey::new("toile.text.align");
+/// Where a text stands in the height of its element.
+pub const PLACE_TEXT: StaticKey<Properties> = StaticKey::new("toile.text.place");
+/// Whether the paragraphs of a text take a bullet.
+pub const BULLETS: StaticKey<Properties> = StaticKey::new("toile.text.bullets");
+/// Whether the paragraphs of a text take a number.
+pub const NUMBERS: StaticKey<Properties> = StaticKey::new("toile.text.numbers");
+/// One level out, for the items of a list.
+pub const LEVEL_OUT: StaticKey<Properties> = StaticKey::new("toile.text.level_out");
+/// One level in, for the items of a list.
+pub const LEVEL_IN: StaticKey<Properties> = StaticKey::new("toile.text.level_in");
 /// The left edge of a shape, before its rotation.
 pub const X: StaticKey<Properties> = StaticKey::new("toile.place.x");
 /// The top edge of a shape, before its rotation.
@@ -124,6 +136,12 @@ properties! {
     ITALIC: ITALIC, words!("Italic");
     UNDERLINE: UNDERLINE, words!("Underline");
     STRIKETHROUGH: STRIKETHROUGH, words!("Strikethrough");
+    ALIGN_TEXT: ALIGN_TEXT, words!("Alignment");
+    PLACE_TEXT: PLACE_TEXT, words!("Vertical alignment");
+    BULLETS: BULLETS, words!("Bulleted list");
+    NUMBERS: NUMBERS, words!("Numbered list");
+    LEVEL_OUT: LEVEL_OUT, words!("Decrease indent");
+    LEVEL_IN: LEVEL_IN, words!("Increase indent");
     X: X, words!("X");
     Y: Y, words!("Y");
     WIDTH: WIDTH, words!("Width");
@@ -232,7 +250,7 @@ impl Lone {
     }
 
     /// The line under the name: the text in quotes, or one element when the
-    /// element holds no text.
+    /// element holds no text. A text under edit counts as no text here.
     #[must_use]
     pub fn context(&self) -> String {
         if self.text.is_empty() {
@@ -284,21 +302,31 @@ pub enum PanelKind {
     Several,
     /// One arrow.
     Connector,
+    /// The text under edit, which shows its text section alone
+    /// (`TOILE-UI-513`).
+    Text,
 }
 
 impl PanelKind {
     /// Every kind, for a test that walks them all.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Board,
         Self::Shape,
         Self::Placed,
         Self::Several,
         Self::Connector,
+        Self::Text,
     ];
 
     /// The kind of the selection the style model describes.
     #[must_use]
     pub fn of(model: Option<&StyleModel>) -> Self {
+        if model
+            .and_then(|m| m.text)
+            .is_some_and(|text| text.letters.is_some())
+        {
+            return Self::Text;
+        }
         match model.map(|m| (m.kind, m.placement.is_some(), m.lone.is_some())) {
             None => Self::Board,
             Some((Styled::Elements, true, _)) => Self::Placed,
@@ -326,9 +354,9 @@ impl PanelKind {
         match (self, lone, n) {
             (Self::Board, _, _) => ambre_commands::tr!("Board").to_owned(),
             (Self::Connector, _, _) => ambre_commands::tr!("Arrow").to_owned(),
-            (Self::Shape | Self::Placed, Some(lone), _) => lone.name().to_owned(),
+            (Self::Shape | Self::Placed | Self::Text, Some(lone), _) => lone.name().to_owned(),
             (Self::Several, _, Some(n)) => elements(n),
-            (Self::Shape | Self::Placed | Self::Several, _, _) => {
+            (Self::Shape | Self::Placed | Self::Several | Self::Text, _, _) => {
                 ambre_commands::tr!("Selection").to_owned()
             }
         }
@@ -348,13 +376,13 @@ impl PanelKind {
         match (self, lone) {
             (Self::Board, _) => ambre_commands::NOTHING_SELECTED.to_owned(),
             (Self::Connector, _) => "1 connector".to_owned(),
-            (Self::Shape | Self::Placed, Some(lone)) => lone.context(),
+            (Self::Shape | Self::Placed | Self::Text, Some(lone)) => lone.context(),
             (Self::Several, _) if !kinds.is_empty() => kinds
                 .iter()
                 .map(|&k| kind_name(k))
                 .collect::<Vec<_>>()
                 .join(", "),
-            (Self::Shape | Self::Placed | Self::Several, _) => {
+            (Self::Shape | Self::Placed | Self::Several | Self::Text, _) => {
                 count.map_or_else(String::new, elements)
             }
         }
@@ -369,6 +397,7 @@ impl PanelKind {
             Self::Placed => &[SHAPE, TEXT, ARRANGE, POSITION],
             Self::Several => &[SHAPE, TEXT, ALIGN, ARRANGE],
             Self::Connector => &[CONNECTOR],
+            Self::Text => &[TEXT],
         }
     }
 
@@ -397,7 +426,7 @@ impl PanelKind {
         match self {
             Self::Shape | Self::Placed => BAR,
             Self::Several => BAR_SEVERAL,
-            Self::Board | Self::Connector => &[],
+            Self::Board | Self::Connector | Self::Text => &[],
         }
     }
 
@@ -408,7 +437,7 @@ impl PanelKind {
         match self {
             Self::Shape | Self::Placed => BAR_STYLE,
             Self::Several => BAR_STYLE - 1,
-            Self::Board | Self::Connector => 0,
+            Self::Board | Self::Connector | Self::Text => 0,
         }
     }
 

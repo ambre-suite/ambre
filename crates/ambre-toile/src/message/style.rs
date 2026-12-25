@@ -2,9 +2,11 @@
 //! (`toile-styles`).
 
 use super::{ElementKind, ShapeKind};
-use ambre_core::FontFamily;
+use ambre_core::cell::CellVAlign;
 use ambre_core::index::Len;
-use ambre_core::{FontSize, Px, Rgba, Slant, StoredBoard, Strikethrough, Underline};
+use ambre_core::{
+    FontFamily, FontSize, Px, Rgba, Slant, StoredBoard, Strikethrough, TextAlign, Underline,
+};
 use serde::{Deserialize, Serialize};
 
 /// Font attributes for sticky / text bodies. `underline` / `strikethrough` are
@@ -108,6 +110,13 @@ pub struct ElementStyle {
     /// sticky's fixed readable ink, or the theme text colour for a free text
     /// element). Distinct from `fill`, which is the card / shape background.
     pub text_color: Option<Rgba>,
+    /// The alignment of a paragraph that names none. `None` = the one of the
+    /// kind: centred in a shape, at the left elsewhere (`TOILE-UI-503`).
+    pub align: Option<TextAlign>,
+    /// Where the text stands in the height of the element. `None` = the place
+    /// of the kind: the middle of a shape, the top elsewhere
+    /// (`TOILE-UI-504`).
+    pub place: Option<CellVAlign>,
 }
 
 impl Default for ElementStyle {
@@ -121,6 +130,8 @@ impl Default for ElementStyle {
             font: FontSpec::default(),
             shadow: None,
             text_color: None,
+            align: None,
+            place: None,
         }
     }
 }
@@ -239,10 +250,27 @@ ambre_core::define_layout_version! {
     /// A later layout change adds a variant and a migration row, so an older
     /// build's style survives instead of resetting to the default.
     pub enum StyleLayout {
-        /// The postcard value of [`ElementStyle`] behind the version byte.
+        /// The fields of [`ElementStyle`] up to its text colour, in postcard.
         V1 = 1,
+        /// The whole [`ElementStyle`]: the alignment and the place of the
+        /// text come last (`TOILE-329`).
+        V2 = 2,
     }
-    current = V1;
+    current = V2;
+}
+
+impl FontSpec {
+    /// The four switches of the font, as a run states them.
+    #[must_use]
+    pub fn switches(&self) -> ambre_core::RunLook {
+        ambre_core::RunLook {
+            weight: Some(ambre_core::Flag::from_bool(self.weight.is_bold())),
+            slant: Some(self.italic),
+            underline: Some(self.underline),
+            strike: Some(self.strikethrough),
+            ..ambre_core::RunLook::default()
+        }
+    }
 }
 
 impl ElementStyle {
@@ -312,12 +340,16 @@ impl ElementStyle {
     /// does not know is reported, never silently reset. A later layout change
     /// then adds a migration row that decodes the older version.
     pub fn try_from_bytes(bytes: &[u8]) -> Option<Self> {
-        match bytes.split_first() {
-            None => Some(Self::default()),
-            Some((&first, body)) => match StyleLayout::from_byte(first)? {
-                StyleLayout::V1 => postcard::from_bytes::<Self>(body).ok().map(Self::held),
-            },
-        }
+        let Some((&first, body)) = bytes.split_first() else {
+            return Some(Self::default());
+        };
+        // The two fields V2 adds are absent options, one zero byte each, so a
+        // V1 value reads as the same style with neither.
+        let body = match StyleLayout::from_byte(first)? {
+            StyleLayout::V1 => std::borrow::Cow::Owned([body, &[0, 0]].concat()),
+            StyleLayout::V2 => body.into(),
+        };
+        postcard::from_bytes::<Self>(&body).ok().map(Self::held)
     }
 
     /// The style with each length held inside the style bound. A peer writes
@@ -351,20 +383,17 @@ impl ElementStyle {
     }
 
     /// Merge a whole-register restyle value over one element's own style
-    /// (`TOILE-UI-174`). The fields a surface shows come from `sent`. The
-    /// fields no surface shows -- the corner radius, the shadow, a non-bold
-    /// exact weight -- come from `self`. A restyle of a mixed selection then
-    /// cannot square off one member's corner or drop its shadow.
+    /// (`TOILE-UI-174`). The fields a restyle shows come from `sent`. The
+    /// corner radius and the shadow come from `self`, and so does the look of
+    /// the text, which `FormatText` alone writes. A new fill over two texts
+    /// then leaves each one its font and its alignment.
     pub fn merged_over(&self, sent: &Self) -> Self {
-        let mut out = sent.clone();
-        out.corner = self.corner;
-        out.shadow = self.shadow;
-        // The bold toggle writes 700 or 400. A sent non-bold weight must not
-        // collapse an element's own non-bold weight (500, 600), which the
-        // surface folds to "not bold" and never shows exactly.
-        if !sent.font.weight.is_bold() && !self.font.weight.is_bold() {
-            out.font.weight = self.font.weight;
+        Self {
+            fill: sent.fill,
+            stroke: sent.stroke,
+            stroke_w: sent.stroke_w,
+            opacity: sent.opacity,
+            ..self.clone()
         }
-        out
     }
 }

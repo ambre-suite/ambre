@@ -53,9 +53,12 @@ pub enum PasteIntake {
     /// The richest format the clipboard holds.
     #[default]
     Richest,
-    /// The text mirror, whatever else the clipboard holds: a text editor or a
-    /// message composer is open.
+    /// The text mirror, whatever else the clipboard holds: a text editor is
+    /// open.
     TextAlone,
+    /// The text mirror, or the files where no text comes with them: the
+    /// composer of a message attaches what it is given.
+    TextOrFiles,
 }
 
 impl ClipboardBlob {
@@ -228,6 +231,8 @@ const HTML_TOKEN_CLOSE: &str = "-->";
 pub enum CopyOutcome {
     Nothing,
     Text(String),
+    /// The same with its formatting, which the event carries too.
+    Rich(Box<ClipboardBlob>),
     Deferred,
 }
 
@@ -240,6 +245,7 @@ impl std::fmt::Debug for CopyOutcome {
                 .debug_tuple("Text")
                 .field(&ambre_core::RedactedChars::of(text))
                 .finish(),
+            Self::Rich(blob) => f.debug_tuple("Rich").field(blob).finish(),
             Self::Deferred => f.write_str("Deferred"),
         }
     }

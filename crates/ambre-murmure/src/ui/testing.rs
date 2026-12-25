@@ -68,6 +68,8 @@ pub fn channel_of(
         open_link: Rc::new(|_| {}),
         check_link: Rc::new(|_| {}),
         show_target: Rc::new(|_| {}),
+        show_row_bar: Rc::new(|_, _| {}),
+        pointing: Rc::new(|_| crate::ui::view::Pointing::Over),
         drafts: DraftShelf::default(),
         ask_emoji: Rc::new(|_| {}),
         take_emoji: Rc::new(|_| None),

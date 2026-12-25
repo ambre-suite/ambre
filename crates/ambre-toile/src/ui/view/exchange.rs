@@ -160,11 +160,18 @@ impl ToileView {
             let Some(text) = ed.selected_text() else {
                 return ambre_bus::CopyOutcome::Nothing;
             };
+            // The looks travel with the letters (`TOILE-UI-509`).
+            let outcome = match ed.selected_body() {
+                Some(body) => {
+                    ambre_bus::CopyOutcome::Rich(Box::new(crate::ui::text_clip::blob(body)))
+                }
+                None => ambre_bus::CopyOutcome::Text(text),
+            };
             if write == ClipboardWrite::Cut {
                 ed.push(EditIntent::DeleteSelection);
                 self.edit_dirty = true;
             }
-            return ambre_bus::CopyOutcome::Text(text);
+            return outcome;
         }
         if self.selection.is_empty() {
             return ambre_bus::CopyOutcome::Nothing;
@@ -216,9 +223,7 @@ impl ToileView {
         // text field, so route the plain-text mirror through the same insertion
         // path as typing.
         if self.editor.is_some() {
-            if !blob.text.is_empty() {
-                self.push_intent(EditIntent::Insert(blob.text));
-            }
+            self.paste_text(blob);
             return;
         }
         let source = ambre_bus::ClipboardBlob::source(self.copies.kept(), &blob, from);
@@ -232,6 +237,37 @@ impl ToileView {
         };
         let at = self.cam.screen_to_world() * self.last_pointer;
         self.send_edit(ToileCommand::PasteElements { payload, at });
+    }
+
+    /// Paste `blob` into the text under edit. The bytes of a copy made in a
+    /// text land with their looks now (`TOILE-UI-509`). HTML lands its plain
+    /// text now, and its looks once the markup module read them
+    /// (`TOILE-UI-510`).
+    fn paste_text(&mut self, blob: ambre_bus::ClipboardBlob) {
+        let rich = blob.form != ambre_core::PasteForm::Plain;
+        let own = crate::ui::text_clip::body(&blob).filter(|_| rich);
+        let Some(ed) = self.editor.as_mut() else {
+            return;
+        };
+        self.edit_dirty = true;
+        let dressed = ed.dressed().is_some();
+        match (own, blob.html.filter(|_| rich && dressed)) {
+            _ if blob.text.is_empty() => {}
+            (Some(body), _) => ed.paste(body),
+            (None, Some(html)) => {
+                let token = self.next_paste_token;
+                self.next_paste_token = token.next();
+                ed.paste_plain(blob.text, token);
+                self.send_edit(ToileCommand::ReadPastedText { token, html });
+            }
+            (None, None) => ed.push(EditIntent::Insert(blob.text)),
+        }
+    }
+
+    /// Whether the board shows the answer to its first viewport
+    /// (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.accepted_version > ambre_core::Seq::ZERO
     }
 
     /// Swap the active document in place (SPA route change): reset document-scoped
@@ -268,6 +304,7 @@ impl ToileView {
         self.editor = None;
         self.edit_pending_open = None;
         self.edit_open_on_create = None;
+        self.edit_typed.clear();
         self.edit_closing = false;
         self.edit_dirty = false;
         self.edit_pointer_down = false;

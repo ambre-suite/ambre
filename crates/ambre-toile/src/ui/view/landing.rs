@@ -154,6 +154,39 @@ impl ToileView {
         Consumed::Yes
     }
 
+    /// Whether a note or a text was placed and its editor is still to open.
+    /// A creation refused or left unanswered ends the wait.
+    pub(super) fn awaits_editor(&self) -> bool {
+        self.edit_pending_open.is_some()
+            || (self.edit_open_on_create.is_some() && self.landing.is_some())
+    }
+
+    /// Hold `ev` for the editor of the note or the text just placed
+    /// (`TOILE-UI-528`). A character key is left to the browser, which hands
+    /// its text next: consumed here, the letter would exist nowhere. A chord
+    /// and a press are not for the editor.
+    pub(super) fn hold_typed(&mut self, ev: &InputEvent) -> Option<Consumed> {
+        if !self.awaits_editor()
+            || ambre_core::Count::<DeferredInputs>::of(self.edit_typed.len()) >= DEFERRED_MAX
+        {
+            return None;
+        }
+        match ev {
+            InputEvent::Key { mods, .. } if mods.contains(ModifierKeys::PRIMARY) => return None,
+            InputEvent::Key {
+                key: Key::Char(_) | Key::Space,
+                ..
+            } => return Some(Consumed::No),
+            InputEvent::Key { .. }
+            | InputEvent::Text { .. }
+            | InputEvent::CompositionUpdate { .. }
+            | InputEvent::CompositionEnd { .. } => {}
+            _ => return None,
+        }
+        self.edit_typed.push(ev.clone());
+        Some(Consumed::Yes)
+    }
+
     /// Read one Logic-thread event against the creation in flight.
     pub(super) fn landing_heard(&mut self, ev: &ToileEvent) {
         let Some(landing) = self.landing.as_mut() else {

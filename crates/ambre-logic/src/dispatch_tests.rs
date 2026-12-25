@@ -3101,7 +3101,7 @@ fn a_deck_export_over_a_face_the_thread_lacks_answers_with_the_file() {
             kind: ambre_toile::logic::document::values::ElementKind::Text,
             at: kurbo::Point::new(0.0, 0.0),
             size: kurbo::Size::new(300.0, 80.0),
-            content: ambre_toile::message::InitContent::Text("\u{4e2d}\u{6587}".to_owned()),
+            content: ambre_toile::message::InitContent::Text("\u{4e2d}\u{6587}".into()),
             fill: None,
             correlate: None,
         }),

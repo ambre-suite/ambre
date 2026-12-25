@@ -7,8 +7,10 @@
     reason = "a test"
 )]
 
+use ambre_core::PeerId;
 use ambre_core::id::{Id, User};
 use ambre_logic::DocState;
+use ambre_logic::copy_task::{Copied, CopyTarget, CopyTask};
 use ambre_logic::fixtures::{REGISTRY, canonical_dump, load_fixture};
 
 const COPIER: Id<User> = Id::from_bytes([7; 16]);
@@ -34,14 +36,31 @@ fn a_copy_of_every_fixture_reads_as_its_source() {
     for fixture in REGISTRY {
         let name = fixture.name().expect("a fixture name");
         let (_, source) = load_fixture(&name).expect("a committed fixture");
-        let from = source.for_copy().expect("this build reads the fixture");
-        let mut copy = DocState::new(from.doc_type()).expect("a document");
-        assert!(from.write_copy(&mut copy, COPIER, &Default::default()));
+        let doc_type = source.doc_type();
+        // What a reader of the source sees, without what no reader does.
+        let signers = source.signers().clone();
+        let mut from = DocState::new(doc_type).expect("a document");
+        from.import_snapshot(&source.export_snapshot())
+            .expect("this build reads the fixture");
+        from.clean_for_copy(signers.clone());
+        let blank = DocState::new(doc_type).expect("a document");
+        let task = CopyTask {
+            doc_type,
+            source: source.export_snapshot(),
+            signers: signers.entries(),
+            reader: COPIER,
+            pictures: Vec::new(),
+            target: Some(CopyTarget {
+                peer: PeerId::new(77),
+                blank: blank.export_snapshot(),
+            }),
+        };
+        let Some(Copied::Written { snapshot, .. }) = task.run() else {
+            panic!("{name:?} is not copied");
+        };
         // The client reads a copy as it opens it, from its snapshot.
-        let mut opened = DocState::new(from.doc_type()).expect("a document");
-        opened
-            .import_snapshot(&copy.export_snapshot())
-            .expect("the copy opens");
+        let mut opened = DocState::new(doc_type).expect("a document");
+        opened.import_snapshot(&snapshot).expect("the copy opens");
         let (read, wrote) = (
             masked(&canonical_dump(&from)),
             masked(&canonical_dump(&opened)),

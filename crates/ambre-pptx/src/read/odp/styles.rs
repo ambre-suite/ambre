@@ -84,6 +84,16 @@ enum Scope {
     Common,
 }
 
+impl Scope {
+    /// The automatic styles of `doc`.
+    const fn automatic(doc: Doc) -> Self {
+        match doc {
+            Doc::Content => Self::Content,
+            Doc::Styles => Self::Styles,
+        }
+    }
+}
+
 /// A thing of the styles part a name looks up, beside the styles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) enum Named {
@@ -99,6 +109,7 @@ pub(super) enum Named {
 pub(super) struct StyleIndex<'a> {
     styles: BTreeMap<(Scope, Family, &'a str), &'a Element>,
     named: BTreeMap<(Named, &'a str), &'a Element>,
+    lists: BTreeMap<(Scope, &'a str), &'a Element>,
     defaults: BTreeMap<Family, &'a Element>,
 }
 
@@ -107,6 +118,7 @@ impl<'a> StyleIndex<'a> {
         let mut index = Self {
             styles: BTreeMap::new(),
             named: BTreeMap::new(),
+            lists: BTreeMap::new(),
             defaults: BTreeMap::new(),
         };
         let keyed = |scope: Scope, e: &'a Element| {
@@ -114,6 +126,12 @@ impl<'a> StyleIndex<'a> {
             Some(((scope, family, e.attr_in(Ns::Style, "name")?), e))
         };
         let name = |kind: Named, ns: Ns, e: &'a Element| Some(((kind, e.attr_in(ns, "name")?), e));
+        let list = |scope: Scope, e: &'a Element| {
+            let name = e
+                .is(Ns::Text, "list-style")
+                .then(|| e.attr_in(Ns::Style, "name"))??;
+            Some(((scope, name), e))
+        };
         let styles_of = |root: &'a Element, name: &str| -> Vec<&'a Element> {
             root.child(Ns::Office, name)
                 .map(|s| s.elements().collect())
@@ -123,6 +141,7 @@ impl<'a> StyleIndex<'a> {
             if e.is(Ns::Style, "style") {
                 index.styles.extend(keyed(Scope::Content, e));
             }
+            index.lists.extend(list(Scope::Content, e));
         }
         for root in std::iter::once(content).chain(styles) {
             for decl in styles_of(root, "font-face-decls") {
@@ -131,6 +150,7 @@ impl<'a> StyleIndex<'a> {
         }
         if let Some(styles) = styles {
             for e in styles_of(styles, "automatic-styles") {
+                index.lists.extend(list(Scope::Styles, e));
                 if e.is(Ns::Style, "style") {
                     index.styles.extend(keyed(Scope::Styles, e));
                 } else if e.is(Ns::Style, "page-layout") {
@@ -138,6 +158,7 @@ impl<'a> StyleIndex<'a> {
                 }
             }
             for e in styles_of(styles, "styles") {
+                index.lists.extend(list(Scope::Common, e));
                 match (e.ns, e.name()) {
                     (Ns::Style, "style") => index.styles.extend(keyed(Scope::Common, e)),
                     (Ns::Style, "default-style") => {
@@ -164,14 +185,23 @@ impl<'a> StyleIndex<'a> {
     /// The style `name` of `family`, as `doc` sees it: its own automatic
     /// styles first, then the common styles.
     fn style(&self, doc: Doc, family: Family, name: &str) -> Option<&'a Element> {
-        let automatic = match doc {
-            Doc::Content => Scope::Content,
-            Doc::Styles => Scope::Styles,
-        };
         self.styles
-            .get(&(automatic, family, name))
+            .get(&(Scope::automatic(doc), family, name))
             .or_else(|| self.styles.get(&(Scope::Common, family, name)))
             .copied()
+    }
+
+    /// The level of the list style `name` that an item inside `depth` other
+    /// lists takes, as `doc` sees the style.
+    pub(super) fn list_level(&self, doc: Doc, name: &str, depth: u8) -> Option<&'a Element> {
+        let list = self
+            .lists
+            .get(&(Scope::automatic(doc), name))
+            .or_else(|| self.lists.get(&(Scope::Common, name)))?;
+        // The file counts a level from one.
+        let level = (u16::from(depth) + 1).to_string();
+        list.elements()
+            .find(|e| e.attr_in(Ns::Text, "level") == Some(level.as_str()))
     }
 
     /// The value of `prop` that `layer` sets, through its parent styles.

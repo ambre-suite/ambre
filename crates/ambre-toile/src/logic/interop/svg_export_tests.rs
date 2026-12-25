@@ -22,12 +22,15 @@ fn rect_el() -> ExportElement {
 #[test]
 fn an_export_debug_form_prints_no_content() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("acquire rival".to_owned());
+    el.text = Some("acquire rival".into());
     el.path = Some(kurbo::BezPath::from_svg("M 13 17 L 2468.25 31").expect("a path"));
     let element = format!("{el:?}");
     assert!(!element.contains("rival"), "{element}");
     assert!(!element.contains("2468"), "{element}");
-    assert!(element.contains("text: Some(13 chars)"), "{element}");
+    assert!(
+        element.contains("text: Some(Body { text: 13 chars"),
+        "{element}"
+    );
     assert!(element.contains("path: Some(2 path elements)"), "{element}");
     let export = export_svg(&[el]);
     let form = format!("{export:?}");
@@ -54,7 +57,7 @@ fn rect_serializes_with_fixed_attrs() {
 #[test]
 fn text_body_is_escaped() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("a < b & c".to_owned());
+    el.text = Some("a < b & c".into());
     let svg = export_svg(&[el]).document;
     assert!(svg.contains(">a &lt; b &amp; c</text>"));
 }
@@ -189,7 +192,7 @@ fn a_picture_without_pixels_is_reported() {
 #[test]
 fn text_carries_its_size_and_its_ink() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("sized".to_owned());
+    el.text = Some("sized".into());
     el.style.font.size = FontSizeChoice::from_whole_points(Some(24));
     el.style.text_color = Some(Rgba::from_bits(0x1122_33FF));
     let svg = export_svg(&[el]).document;
@@ -199,12 +202,80 @@ fn text_carries_its_size_and_its_ink() {
     );
 }
 
+/// `TOILE-IO-217`: a run set apart leaves in a span of its look, and the text
+/// states the emphasis of its element.
+#[test]
+fn a_run_leaves_in_a_span_of_its_look() {
+    use ambre_core::index::{Pos, Span};
+    let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
+    el.style.font.italic = ambre_core::Slant::Italic;
+    let mut body = Body::from("a <b> c");
+    body.restyle(
+        Span::<ambre_core::Char>::new(Pos::new(2), Pos::new(5)),
+        |look| {
+            look.weight = Some(ambre_core::Weight::Bold);
+            look.strike = Some(ambre_core::Strikethrough::Struck);
+            look.underline = Some(ambre_core::Underline::Underlined);
+            look.ink = Some(Rgba::from_bits(0xCC00_00FF));
+            look.size = ambre_core::FontSize::new(24.0);
+            look.family = Some(ambre_core::FontFamily::Other("A\"B".to_owned()));
+        },
+    );
+    el.text = Some(body);
+    let export = export_svg(&[el]);
+    assert!(
+        export.document.contains(concat!(
+            " style=\"font-style:italic;\">a <tspan style=\"font-weight:bold;",
+            "text-decoration:underline line-through;fill:#cc0000;font-size:24pt;",
+            "font-family:'AB';\">",
+            "&lt;b&gt;</tspan> c</text>"
+        )),
+        "{}",
+        export.document
+    );
+    assert_eq!(export.report.entries(), &[]);
+}
+
+/// `TOILE-IO-218`: what the file loses of a text is named. It drops the label
+/// of a shape, and approximates the alignment, the place and the lists.
+#[test]
+fn what_an_svg_loses_of_a_text_is_named() {
+    let text = |kind, body: Body| {
+        let mut el = ExportElement::new(kind, Rect::new(0.0, 0.0, 50.0, 20.0));
+        el.text = Some(body);
+        el
+    };
+    let mut centred = Body::from("a");
+    centred.realign(
+        ambre_core::index::Span::new(ambre_core::index::Pos::ZERO, ambre_core::index::Pos::ZERO),
+        |look| {
+            look.align = Some(ambre_core::TextAlign::Center);
+        },
+    );
+    let mut placed = text(ElementKind::Text, "a".into());
+    placed.style.place = Some(ambre_core::cell::CellVAlign::Bottom);
+    let report = export_svg(&[
+        text(ElementKind::Text, "a".into()),
+        text(ElementKind::Text, centred),
+        placed,
+        text(ElementKind::Shape(ShapeKind::Rect), "label".into()),
+        text(ElementKind::Shape(ShapeKind::Rect), Body::default()),
+    ])
+    .report;
+    let count = |construct, outcome| report.count(construct, outcome).get();
+    assert_eq!(
+        count(ToileConstruct::TextFormatting, Outcome::Approximated),
+        2
+    );
+    assert_eq!(count(ToileConstruct::Text, Outcome::Dropped), 1);
+}
+
 /// `TOILE-IO-088`: a text whose size is automatic leaves at the size the
 /// board draws it with, the default 12 points, not at its box height.
 #[test]
 fn auto_sized_text_leaves_at_the_size_it_was_drawn_with() {
     let mut el = ExportElement::new(ElementKind::Text, Rect::new(0.0, 0.0, 50.0, 20.0));
-    el.text = Some("auto".to_owned());
+    el.text = Some("auto".into());
     el.style.font.size = FontSizeChoice::AUTO;
     let svg = export_svg(&[el]).document;
     assert!(svg.contains("font-size=\"16\""), "the size drifted: {svg}");

@@ -247,7 +247,7 @@ pub enum LogicEvent {
     },
 
     /// A document entered or left the trash, or its open met one there
-    /// (`SYNC-380`). Sync dropped its session on it.
+    /// (`SYNC-387`). Sync dropped its session on it.
     DocumentTrash {
         document_id: Id<Document>,
         state: crate::rest::TrashState,

@@ -38,16 +38,12 @@ fn board_with_picture(address: &Validated<ContentHash>) -> ToileState {
     board
 }
 
-fn copy_of(
-    source: &ToileState,
-    pictures: &HashMap<Validated<ContentHash>, Validated<ContentHash>>,
-) -> ToileState {
-    let mut copy = ToileState::new();
+fn copy_of(source: &ToileState, pictures: &Pictures) -> ToileState {
+    let copy = ToileState::new();
     source
-        .for_copy()
-        .expect("this build reads it")
-        .write_copy(&mut copy, pictures)
+        .write_copy(&copy.doc, pictures)
         .expect("the copy is written");
+    copy.doc.commit();
     copy
 }
 
@@ -63,7 +59,7 @@ fn the_comments_of_a_board_stay_behind() {
         ts: Instant::<Authored>::new(0),
     });
     assert_eq!(board.comment_thread_ids().len(), 1);
-    let copy = copy_of(&board, &HashMap::default());
+    let copy = copy_of(&board, &Pictures::default());
     assert!(copy.comment_thread_ids().is_empty());
     let bytes = copy
         .doc
@@ -79,7 +75,9 @@ fn a_picture_and_its_entry_take_the_new_address() {
     let (old, new) = (hash_of(0xaa), hash_of(0xbb));
     let board = board_with_picture(&old);
     assert_eq!(board.picture_addresses(), std::slice::from_ref(&old));
-    let copy = copy_of(&board, &[(old.clone(), new.clone())].into_iter().collect());
+    let mut pictures = Pictures::default();
+    pictures.moved(old.clone(), new.clone());
+    let copy = copy_of(&board, &pictures);
     assert_eq!(copy.picture_addresses(), std::slice::from_ref(&new));
     assert!(copy.media_meta(new.as_str()).is_some());
     assert!(copy.media_meta(old.as_str()).is_none());

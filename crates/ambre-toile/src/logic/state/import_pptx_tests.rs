@@ -11,7 +11,7 @@ use kurbo::Point;
 use crate::logic::command::{ToileCommand, ToileEvent, ToileOutcome, ToileRequest};
 use crate::logic::interop::ContentHash;
 use crate::logic::state::ToileState;
-use crate::message::{ToileConstruct, ToileImport, ToileImportFormat, ToileReport};
+use crate::message::{Body, TextEdit, ToileConstruct, ToileImport, ToileImportFormat, ToileReport};
 use ambre_pptx::report::DeckConstruct;
 
 /// The bytes of a fixture of `ambre-pptx` (`fixtures/AUTHORED.md`).
@@ -213,9 +213,9 @@ fn each_frame_holds_what_its_slide_shows() {
     // Slide one: the mark of the master and two placeholders.
     // Slide two: the mark, two placeholders, four shapes, a text box.
     // Slide three: the mark, two pictures, two members and a poster.
-    // Then the four cells of the table and the text of its one written
-    // cell. Last, the box of the chart with the text of its values.
-    assert_eq!(held, [3, 8, 13]);
+    // Then the four cells of the table, one of them with a label. Last, the
+    // box of the chart, whose label lists its values.
+    assert_eq!(held, [3, 8, 11]);
 }
 
 /// The first frame lands where the user dropped the file.
@@ -330,7 +330,7 @@ struct StoredItem {
     rotation: ambre_core::Radians,
     style: crate::message::ElementStyle,
     path: Option<String>,
-    text: Option<String>,
+    text: Option<Body>,
     thumbnail: Option<Vec<u8>>,
 }
 
@@ -479,8 +479,8 @@ fn a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label() {
         .expect("the rectangle is created");
     first.handle_command(ToileCommand::SetText {
         id,
-        base: String::new(),
-        text: "Launch plan".to_owned(),
+        base: String::new().into(),
+        text: "Launch plan".into(),
     });
     let (file, _) = exported_pptx(&mut first);
     let (mut second, _) = imported_bytes(file);
@@ -497,7 +497,7 @@ fn a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label() {
         panic!("the rectangle alone lands: {landed:?}");
     };
     assert_eq!(el.kind, ElementKind::Shape(ShapeKind::Rect));
-    assert_eq!(el.text.as_deref(), Some("Launch plan"));
+    assert_eq!(el.text.as_ref().map(Body::text), Some("Launch plan"));
     assert_eq!(
         el.style.text_color,
         Some(ambre_core::Rgba::from_bits(0x5B34_12FF)),
@@ -515,6 +515,127 @@ fn a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label() {
         _ => None,
     });
     assert_eq!(hits, Some(vec![rect.clone()]));
+}
+
+/// `TOILE-IO-214`, `TOILE-IO-215`, `TOILE-IO-216`. A text and a label
+/// leave in a PowerPoint file and come back as the board stored them. Each
+/// has looks on its runs, an alignment, a place and lists.
+#[test]
+fn the_looks_of_a_text_leave_in_a_deck_and_come_back() {
+    use crate::logic::command::InitContent;
+    use crate::logic::document::values::{ElementKind, ShapeKind};
+    use ambre_core::index::{Pos, Span};
+    use ambre_core::{Bounded, FontSize, ListItem, ListKind, OrderedStyle, TextAlign, Weight};
+    let mut first = ToileState::new();
+    let create = |st: &mut ToileState, kind, at, size, content| {
+        let out = st.handle_command(ToileCommand::CreateElement {
+            kind,
+            at,
+            size,
+            content,
+            fill: None,
+            correlate: None,
+        });
+        out.display
+            .iter()
+            .find_map(|e| match e {
+                ToileEvent::ElementCreated { id, .. } => Some(id.clone()),
+                _ => None,
+            })
+            .expect("a minted id")
+    };
+    let mut body = Body::from("Plan the week\nfirst\u{2028}still first\nsecond\nlast");
+    let letters = |a, b| Span::<ambre_core::Char>::new(Pos::new(a), Pos::new(b));
+    body.restyle(letters(5, 8), |look| {
+        look.weight = Some(Weight::Bold);
+        look.ink = Some(ambre_core::Rgba::from_bits(0xCC00_00FF));
+        look.size = FontSize::new(24.0);
+        look.family = Some(ambre_core::FontFamily::Other("Georgia".to_owned()));
+    });
+    for (at, level) in [(14, 0), (32, 1)] {
+        body.realign(letters(at, at), |look| {
+            look.list = Some(ListItem {
+                kind: ListKind::Ordered(OrderedStyle::Decimal),
+                level: Bounded::new(level).expect("a level"),
+            });
+        });
+    }
+    body.realign(letters(39, 39), |look| look.align = Some(TextAlign::Right));
+    let size = kurbo::Size::new(300.0, 200.0);
+    let deck = create(
+        &mut first,
+        ElementKind::Frame,
+        Point::ZERO,
+        kurbo::Size::new(960.0, 540.0),
+        InitContent::None,
+    );
+    for (kind, x) in [
+        (ElementKind::Text, 20.0),
+        (ElementKind::Shape(ShapeKind::Rect), 400.0),
+    ] {
+        let id = create(
+            &mut first,
+            kind,
+            Point::new(x, 20.0),
+            size,
+            InitContent::None,
+        );
+        let mut style = first.export_element(&id).expect("stored").style;
+        style.fill = Some(ambre_core::Rgba::from_bits(0xFBE7_D2FF));
+        first.handle_command(ToileCommand::RestyleElements {
+            ids: vec![id.clone()],
+            style,
+        });
+        for edit in [
+            TextEdit::Ink(Some(ambre_core::Rgba::from_bits(0x1122_33FF))),
+            TextEdit::Align(TextAlign::Justify),
+            TextEdit::Place(ambre_core::cell::CellVAlign::Bottom),
+        ] {
+            first.handle_command(ToileCommand::FormatText {
+                ids: vec![id.clone()],
+                edit,
+            });
+        }
+        first.handle_command(ToileCommand::SetText {
+            id,
+            base: Body::default(),
+            text: body.clone(),
+        });
+    }
+    let frame = first.frame(&deck).expect("a frame");
+    first.handle_command(ToileCommand::SetSlideOrder { order: vec![frame] });
+    let (file, _) = exported_pptx(&mut first);
+    let (second, report) = imported_bytes(file);
+    let landed: Vec<_> = stored_deck(&second)
+        .remove(0)
+        .items
+        .into_iter()
+        .map(|item| (item.kind, item.text, item.style.align, item.style.place))
+        .collect();
+    let row = |kind| {
+        (
+            kind,
+            Some(body.clone()),
+            Some(TextAlign::Justify),
+            Some(ambre_core::cell::CellVAlign::Bottom),
+        )
+    };
+    assert_eq!(
+        landed,
+        [
+            row(ElementKind::Text),
+            row(ElementKind::Shape(ShapeKind::Rect))
+        ]
+    );
+    assert_eq!(
+        report
+            .count(
+                ToileConstruct::Deck(DeckConstruct::RichText),
+                Outcome::Approximated
+            )
+            .get(),
+        0
+    );
 }
 
 /// `TOILE-IO-172`: each PowerPoint input fixture, imported, exported and

@@ -107,8 +107,13 @@ pub struct ToileView {
     /// so the deferred open claims that element and no other (`TOILE-UI-194`).
     /// `None` when no placement awaits its reply.
     pub(super) edit_open_on_create: Option<ambre_bus::Token<ElementCreation>>,
+    /// What was typed for a new note or text before its editor opened, in
+    /// order (`TOILE-UI-528`).
+    pub(super) edit_typed: Vec<InputEvent>,
     /// The token the next placement's `CreateElement.correlate` carries.
     pub(super) next_create_token: ambre_bus::Token<ElementCreation>,
+    /// The token of the next text pasted with HTML (`TOILE-UI-510`).
+    pub(super) next_paste_token: ambre_bus::Token<TextPaste>,
     /// Deferred close: the editor commits its buffer as `SetText` and closes on
     /// the next paint (so any intents typed since the last paint flush first).
     pub(super) edit_closing: bool,

@@ -2,15 +2,14 @@
 
 use super::rail::{FootPlace, limit_lines, limit_notices};
 use super::rail::{ambre_menu, murmure_path, navigation, spaces};
-use super::row::DeleteConfirm;
 #[cfg(test)]
 use super::row::LONG_PRESS;
-use super::row::LeaveConfirm;
-use super::row::list;
+use super::row::{Confirm, Doubt, list};
 use crate::doc_list::{self, DocItem, ListView, Owners};
 use crate::outbox::ShellOutbox;
+use crate::trash::Trash;
 use ambre_bus::{DocType, MemberInfo, RestCommand};
-use ambre_chrome::{ComposedName, Openness, Show, Toasts};
+use ambre_chrome::{Openness, Show, Toasts};
 use ambre_core::id::{Document, Id, User};
 use ambre_core::{Instant, LinkState, UnixMs, Validated};
 use ambre_logic::app::LogicCommand;
@@ -30,6 +29,9 @@ pub(crate) enum Listing {
     /// The first listing failed: the failure and Retry show (`CHROME-587`).
     Failed(ambre_core::ApiFailure),
 }
+
+/// Opens a document of a kind in place, as a press on its row does.
+pub(crate) type Opener = Callback<(DocType, Id<Document>)>;
 
 /// What the home keeps for the whole session, beside the list. It holds
 /// whether the listing arrived and the names of the owners already asked. It
@@ -55,6 +57,11 @@ pub(crate) struct HomeState {
     pub(crate) devices: crate::devices::Devices,
     /// The deletion of the account, as its dialog runs it (`CHROME-675`).
     pub(crate) deletion: crate::deletion::Deletion,
+    /// The trash of the user, and what the page asked of a document.
+    pub(crate) trash: RwSignal<Trash>,
+    /// Opens a document in place, once the shell mounted its router: the
+    /// toast of a copy offers it (`CHROME-664`).
+    pub(crate) opener: StoredValue<Option<Opener>>,
 }
 
 impl HomeState {
@@ -69,6 +76,8 @@ impl HomeState {
             creating: RwSignal::new(None),
             devices: crate::devices::Devices::new(),
             deletion: crate::deletion::Deletion::new(),
+            trash: RwSignal::new(Trash::default()),
+            opener: StoredValue::new(None),
         }
     }
 }
@@ -99,6 +108,8 @@ pub(crate) struct HomeWiring {
 pub(super) enum Place {
     Documents,
     Shared,
+    /// The documents the user deleted (`CHROME-656`).
+    Trash,
     /// The spaces of Murmure, a tab of the phone alone.
     Murmure,
 }
@@ -107,7 +118,7 @@ impl Place {
     pub(super) fn view(self) -> ListView {
         match self {
             Self::Shared => ListView::SharedWithMe,
-            Self::Documents | Self::Murmure => ListView::Every,
+            Self::Documents | Self::Trash | Self::Murmure => ListView::Every,
         }
     }
 
@@ -115,6 +126,7 @@ impl Place {
         match self {
             Self::Documents => ambre_chrome::commands::tr!("Documents"),
             Self::Shared => ambre_chrome::commands::tr!("Shared with me"),
+            Self::Trash => ambre_chrome::commands::tr!("Trash"),
             Self::Murmure => "Murmure",
         }
     }
@@ -153,9 +165,10 @@ pub(super) struct Rows {
     pub(super) menu_for: RwSignal<Option<Id<Document>>>,
     /// The row whose name is a field.
     pub(super) renaming: RwSignal<Option<Id<Document>>>,
-    pub(super) pending_delete: RwSignal<Option<(Id<Document>, ComposedName)>>,
-    /// The row a member asked to leave, waiting for the confirmation.
-    pub(super) pending_leave: RwSignal<Option<(Id<Document>, ComposedName)>>,
+    /// What waits for a confirmation: a departure, or a final erasure.
+    pub(super) doubt: RwSignal<Option<Doubt>>,
+    /// The trash of the user, and what the page asked of a document.
+    pub(super) trash: RwSignal<Trash>,
     pub(super) booted: DocType,
     pub(super) toasts: Toasts,
     pub(super) to_logic: StoredValue<ShellOutbox, LocalStorage>,
@@ -240,8 +253,8 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         owners: wiring.state.owners,
         menu_for: RwSignal::new(None),
         renaming: RwSignal::new(None),
-        pending_delete: RwSignal::new(None),
-        pending_leave: RwSignal::new(None),
+        doubt: RwSignal::new(None),
+        trash: wiring.state.trash,
         booted,
         toasts,
         to_logic: StoredValue::new_local(to_logic.clone()),
@@ -287,32 +300,6 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
         }
     });
     let sheet = RwSignal::new(Openness::Closed);
-    let confirm_delete = {
-        let to_logic = to_logic.clone();
-        Callback::new(move |document_id: Id<Document>| {
-            let sent = to_logic.send(LogicCommand::Rest {
-                id: ambre_bus::next_request(),
-                cmd: RestCommand::DeleteDocument { document_id },
-            });
-            // Optimistic removal; the relay re-lists on `DocumentDeleted`. A
-            // refused delete leaves the row (`BUS-018`).
-            if sent.accepted() {
-                docs.update(|v| v.retain(|d| d.document_id != document_id));
-            }
-        })
-    };
-    // The Sync worker signs the departure into the membership log, then
-    // answers `DocumentLeft`, which drops the row (`CHROME-540`). Nothing is
-    // removed before: a refused departure leaves the member in.
-    let confirm_leave = {
-        let to_logic = to_logic.clone();
-        Callback::new(move |document_id: Id<Document>| {
-            let _ = to_logic.send(LogicCommand::Rest {
-                id: ambre_bus::next_request(),
-                cmd: RestCommand::LeaveDocument { document_id },
-            });
-        })
-    };
     let sign_out = {
         let to_logic = to_logic.clone();
         Callback::new(move |()| {
@@ -335,13 +322,24 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
     view! {
         <div
             class="ambre-home"
-            data-place=move || match place.get() { Place::Documents => "documents", Place::Shared => "shared", Place::Murmure => "murmure" }
+            data-place=move || match place.get() { Place::Documents => "documents", Place::Shared => "shared", Place::Trash => "trash", Place::Murmure => "murmure" }
             data-searching=move || searching.get().aria()
         >
             <header class="ambre-home-top">
                 // A phone gives its header to the search while it is open.
                 <Show when=move || searching.get() == Openness::Closed>
-                    {ambre_menu(create, open_file, wiring.about_open, shortcuts_open)}
+                    // A phone reaches the trash from the Ambre menu, so its
+                    // header gives the way back (`CHROME-656`).
+                    <Show when=move || place.get() == Place::Trash>
+                        <button
+                            class="ambre-home-back"
+                            aria-label=ambre_chrome::commands::tr!("Back to the documents")
+                            on:click=move |_| place.set(Place::Documents)
+                        >
+                            <Icon icon=icondata::LuArrowLeft />
+                        </button>
+                    </Show>
+                    {ambre_menu(create, open_file, Callback::new(move |()| rows.open_trash()), wiring.about_open, shortcuts_open)}
                     <span class="ambre-home-title">{move || place.get().title()}</span>
                 </Show>
                 <label class="ambre-home-search" role="search">
@@ -417,7 +415,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     {main_column(rows, wiring, create, open_file)}
                 </main>
             </div>
-            <Show when=move || place.get() != Place::Murmure && query.with(String::is_empty)>
+            <Show when=move || !matches!(place.get(), Place::Murmure | Place::Trash) && query.with(String::is_empty)>
                 <button
                     class="ambre-home-fab"
                     aria-label=ambre_chrome::commands::tr!("New")
@@ -433,7 +431,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                     .map(|tab| {
                         let (icon, label) = match tab {
                             Place::Documents => (icondata::LuFileText, Place::Documents.title()),
-                            Place::Shared => (icondata::LuUsers, ambre_chrome::commands::tr!("Shared")),
+                            Place::Shared | Place::Trash => (icondata::LuUsers, ambre_chrome::commands::tr!("Shared")),
                             Place::Murmure => (icondata::LuMessagesSquare, "Murmure"),
                         };
                         view! {
@@ -492,8 +490,7 @@ pub(crate) fn home_view(props: HomeProps, to_logic: ShellOutbox) -> impl IntoVie
                         {open_file_label()}
                     </button>
             </ambre_chrome::Dialog>
-            <DeleteConfirm pending=rows.pending_delete on_confirm=confirm_delete />
-            <LeaveConfirm pending=rows.pending_leave on_confirm=confirm_leave />
+            <Confirm rows=rows />
             <crate::shell::ShortcutsDialog open=shortcuts_open table=wiring.table />
         </div>
     }
@@ -537,6 +534,8 @@ pub(super) fn tile(kind: DocType) -> impl IntoView {
 enum Column {
     /// The spaces of Murmure, on a phone.
     Spaces,
+    /// The documents in the trash of the user (`CHROME-659`).
+    Trash,
     /// The first launch: no document yet (`CHROME-519`).
     Welcome,
     /// The first listing has not arrived (`CHROME-520`).
@@ -567,6 +566,8 @@ fn main_column(
     let column = Memo::new(move |_| {
         if place.get() == Place::Murmure {
             Column::Spaces
+        } else if place.get() == Place::Trash && query.with(String::is_empty) {
+            Column::Trash
         } else if let Listing::Failed(failure) = listed.get() {
             Column::Failed(failure)
         } else if listed.get() == Listing::Waiting {
@@ -604,14 +605,13 @@ fn main_column(
         let shown = column.get();
         let body = match shown {
             Column::Spaces => {
-                return view! { <div class="ambre-home-spaces">{spaces(wiring.murmure)}</div> }.into_any();
+                return view! { <div class="ambre-home-spaces">{spaces(wiring.murmure)}</div> }
+                    .into_any();
             }
+            Column::Trash => return super::trash::trash_place(rows),
             Column::Welcome => return welcome(create, open_file, wiring.murmure).into_any(),
             Column::Failed(failure) => super::failure::list_failed(failure, listed, rows.to_logic),
-            Column::Waiting => (0..7)
-                .map(|_| view! { <div class="ambre-home-skel" aria-hidden="true"><i class="t"></i><i></i><i></i><i></i></div> })
-                .collect_view()
-                .into_any(),
+            Column::Waiting => waiting_rows(),
             Column::List => view! {
                 <Show
                     when=move || searching() && arranged.with(Vec::is_empty)
@@ -649,6 +649,14 @@ fn main_column(
         }
         .into_any()
     }
+}
+
+/// Placeholder rows, which hold the layout until a list arrives.
+pub(super) fn waiting_rows() -> AnyView {
+    (0..7)
+        .map(|_| view! { <div class="ambre-home-skel" aria-hidden="true"><i class="t"></i><i></i><i></i><i></i></div> })
+        .collect_view()
+        .into_any()
 }
 
 /// The words of a query that answers nothing.

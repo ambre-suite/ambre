@@ -136,11 +136,17 @@ pub(crate) fn expiry(expires_at: Instant<Relayed>, now: Instant<UnixMs>) -> Expi
     if left > WARNING_WINDOW {
         return Expiry::Kept(on);
     }
-    let days = (left.get().saturating_add(DAY.get() - 1) / DAY.get()).max(1);
     Expiry::Soon {
-        days: Count::<Days>::new(u32::try_from(days).unwrap_or(u32::MAX)),
+        days: days_until(expires_at, now),
         on,
     }
+}
+
+/// The days from `now` to `at`, rounded up and never fewer than one.
+pub(crate) fn days_until(at: Instant<Relayed>, now: Instant<UnixMs>) -> Count<Days> {
+    let left = at.get().saturating_sub(now.get());
+    let days = (left.saturating_add(DAY.get() - 1) / DAY.get()).max(1);
+    Count::<Days>::new(u32::try_from(days).unwrap_or(u32::MAX))
 }
 
 impl Expiry {
@@ -197,6 +203,8 @@ impl Expiry {
 pub(crate) enum DaysWords {
     /// `Deleted in 3 days`, the chip of a row or of the header.
     Deleted,
+    /// `Erased in 3 days`, a row of the trash.
+    Erased,
     /// `3 days`, the short chip of a phone header.
     Bare,
 }
@@ -206,6 +214,7 @@ pub(crate) fn days_left(days: Count<Days>, words: DaysWords) -> String {
     let n = days.get();
     let lead = match words {
         DaysWords::Deleted => ambre_chrome::commands::tr!("Deleted in "),
+        DaysWords::Erased => ambre_chrome::commands::tr!("Erased in "),
         DaysWords::Bare => "",
     };
     let unit = if n == 1 {
@@ -305,7 +314,7 @@ pub(crate) fn used_line(space: StorageUse) -> String {
 /// is reached.
 pub(crate) fn left_line(space: StorageUse) -> String {
     if space.is_full() {
-        ambre_chrome::commands::tr!("Delete a document you own to free space.").to_owned()
+        ambre_chrome::commands::tr!("Delete a document you own, then empty the trash.").to_owned()
     } else {
         [&size(space.left()), ambre_chrome::commands::tr!(" left.")].concat()
     }

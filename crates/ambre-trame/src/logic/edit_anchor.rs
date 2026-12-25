@@ -104,18 +104,16 @@ impl TrameState {
     /// held (`TRAME-UI-252`). The buffer comes from that text, so to write it
     /// would put an old content back. `None` for any other session.
     ///
-    /// A fill names no session: it leaves while its own is still open.
-    ///
     /// The grid drew the commit ahead, so it reads its window again. A buffer
     /// left as it opened loses nothing, and the user reads no notice.
     pub(super) fn refuse_stale_edit(
         &mut self,
-        session: Option<ambre_bus::Token<crate::EditSession>>,
+        session: ambre_bus::Token<crate::EditSession>,
         text: &str,
     ) -> Option<TrameOutcome> {
         let anchor = self
             .edit_anchor
-            .take_if(|a| a.stale.is_some() && session.is_none_or(|s| s == a.session))?;
+            .take_if(|a| a.stale.is_some() && a.session == session)?;
         let mut display = vec![TrameEvent::DataReset];
         if anchor.stale.as_deref() != Some(text) {
             display.push(TrameEvent::Error {
@@ -152,17 +150,43 @@ impl TrameState {
             // Dropped when its cell went, and the UI was told then.
             return TrameOutcome::display_only(vec![]);
         };
+        self.on_its_sheet(&anchor, |state| state.write_at_anchor(&anchor, text))
+    }
+
+    /// Commit edit session `session` into each of `cells`, on the sheet it
+    /// opened on (`TRAME-UI-281`). A session this state no longer holds writes
+    /// nothing (`TRAME-UI-176`).
+    pub(super) fn fill_cell_edit(
+        &mut self,
+        session: ambre_bus::Token<crate::EditSession>,
+        cells: &[CellPos],
+        text: &str,
+    ) -> TrameOutcome {
+        let Some(anchor) = self.edit_anchor.take_if(|a| a.session == session) else {
+            return TrameOutcome::display_only(vec![]);
+        };
+        let batch = cells.iter().map(|&at| (at, text.to_owned())).collect();
+        self.on_its_sheet(&anchor, |state| state.write_cells(batch))
+    }
+
+    /// Run `write` with the sheet of `anchor` active, or report it gone.
+    fn on_its_sheet(
+        &mut self,
+        anchor: &EditAnchor,
+        write: impl FnOnce(&mut Self) -> TrameOutcome,
+    ) -> TrameOutcome {
         if anchor.sheet == self.active_sheet {
-            return self.write_at_anchor(&anchor, text);
+            return write(self);
         }
         if !self.all_sheet_ids().contains(&anchor.sheet) {
+            let session = anchor.session;
             return TrameOutcome::display_only(vec![TrameEvent::EditTargetGone { session }]);
         }
         // The reader switched tabs before the commit arrived. The text still
         // lands on the session's own sheet, then the reader's tab comes back.
         let reading = std::mem::replace(&mut self.active_sheet, anchor.sheet.clone());
         self.reseed_active_sheet();
-        let mut out = self.write_at_anchor(&anchor, text);
+        let mut out = write(self);
         self.active_sheet = reading;
         out.display.extend(self.reseed_active_sheet());
         out

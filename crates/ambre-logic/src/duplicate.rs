@@ -9,71 +9,53 @@
 //! relay erases it, at once or a day later (`SRV-463`).
 
 use super::*;
+use crate::converter_thread::{Job, JobOwner, Work};
+use crate::copy_task::{Copied, CopyTarget, CopyTask};
 use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_bus::{ApiFailure, ContentHash, DuplicateFailure, RestCommand, RestEvent};
-use ambre_core::{Draft, Name, Octets, Validated};
+use ambre_core::{Draft, Name, Validated};
 use std::collections::VecDeque;
 
-/// The bytes one delta of a copy aims at. The relay takes a delta of 4 MiB
-/// (`ambre-spec-budgets.md` section 8), and the seal adds little to it.
-const DELTA_GOAL: Count<Octets> = Count::<Octets>::new(1024 * 1024);
-
-/// One copy on its way.
+/// One copy on its way. It stays in place from its first step to its last.
 pub(super) struct Duplicate {
-    /// The request the view awaits.
+    /// The request the view awaits, which names the copy here.
     id: Seq<Request>,
     source: Id<Document>,
     doc_type: DocType,
     /// The name of the copy, in the language of the reader.
     name: Validated<Name>,
     step: Step,
-}
-
-/// What a copy waits for.
-enum Step {
-    /// The source holds everything the relay kept.
-    Source,
-    /// The relay holds the draft, the answer to this request.
-    Draft(Seq<Request>),
-    /// The copy has its session and its key.
-    Open(Making),
-    /// The picture at the front of the list, the answer to this request.
-    Pictures(Making, Seq<Request>),
-    /// The relay holds every delta of the copy.
-    Sent(Id<Document>),
-    /// The relay holds the name, the answer to this request.
-    Named(Id<Document>, Seq<Request>),
-}
-
-/// The copy between its creation and its content.
-struct Making {
-    copy: Id<Document>,
-    /// What the source showed.
-    from: DocState,
+    /// The request the step waits for: one of the relay, or a job of the
+    /// converter thread.
+    awaited: Option<Seq<Request>>,
+    /// The draft the relay holds, once it made one.
+    copy: Option<Id<Document>>,
+    /// What the source showed. The converter thread holds it while it runs.
+    task: Option<Box<CopyTask>>,
     /// The pictures not yet sealed again, each under its address in the
     /// source. One is in memory at a time.
     left: VecDeque<Validated<ContentHash>>,
-    /// The address each picture took in the copy.
-    pictures: ambre_core::hash::HashMap<Validated<ContentHash>, Validated<ContentHash>>,
 }
 
-impl Step {
-    /// The draft the relay holds for this copy, if any.
-    fn copy(&self) -> Option<Id<Document>> {
-        match self {
-            Step::Source | Step::Draft(_) => None,
-            Step::Open(making) | Step::Pictures(making, _) => Some(making.copy),
-            Step::Sent(copy) | Step::Named(copy, _) => Some(*copy),
-        }
-    }
-
-    /// The request this step waits for, if any.
-    fn request(&self) -> Option<Seq<Request>> {
-        match self {
-            Step::Draft(id) | Step::Pictures(_, id) | Step::Named(_, id) => Some(*id),
-            Step::Source | Step::Open(_) | Step::Sent(_) => None,
-        }
-    }
+/// What a copy waits for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Step {
+    /// The source holds everything the relay kept.
+    Source,
+    /// The relay holds the draft.
+    Draft,
+    /// The converter thread read the source.
+    Read,
+    /// The copy has its session and its key.
+    Open,
+    /// The picture at the front of the list is sealed again.
+    Pictures,
+    /// The converter thread wrote the content.
+    Written,
+    /// The relay holds every delta of the copy.
+    Sent,
+    /// The relay holds the name.
+    Named,
 }
 
 impl LogicState {
@@ -94,6 +76,10 @@ impl LogicState {
             doc_type,
             name,
             step: Step::Source,
+            awaited: None,
+            copy: None,
+            task: None,
+            left: VecDeque::new(),
         });
         match self.docs.get(&source).map(|doc| doc.ready) {
             Some(Readiness::Ready) if !self.replaying(source) => self.duplicate_ready(source),
@@ -110,38 +96,74 @@ impl LogicState {
         }
     }
 
+    /// The copy the view awaits under `id`.
+    fn copying(&mut self, id: Seq<Request>) -> Option<&mut Duplicate> {
+        self.duplicates.iter_mut().find(|held| held.id == id)
+    }
+
+    /// The copy that waits for the request `awaited`, which it then no longer
+    /// awaits.
+    fn answered(&mut self, awaited: Seq<Request>) -> Option<&mut Duplicate> {
+        let held = self
+            .duplicates
+            .iter_mut()
+            .find(|held| held.awaited == Some(awaited))?;
+        held.awaited = None;
+        Some(held)
+    }
+
+    /// Send `cmd` for the copy `id`, which waits for its answer in `step`.
+    fn ask(&mut self, id: Seq<Request>, step: Step, cmd: RestCommand) {
+        let request = ambre_bus::next_request();
+        if let Some(held) = self.copying(id) {
+            held.step = step;
+            held.awaited = Some(request);
+            self.send_to_sync(SyncCommand::Rest { id: request, cmd });
+        }
+    }
+
+    /// Hand `task` to the converter thread for the copy `id`, which waits for
+    /// its answer in `step`.
+    fn run_copy(&mut self, id: Seq<Request>, step: Step, task: Box<CopyTask>) {
+        let ticket = ambre_bus::next_request();
+        if let Some(held) = self.copying(id) {
+            held.step = step;
+            held.awaited = Some(ticket);
+            self.offload(Job {
+                ticket,
+                owner: JobOwner::Copy,
+                work: Work::Copy(task),
+            });
+        }
+    }
+
     /// `document_id` holds everything the relay kept: a copy of it starts, or
     /// a copy that is this document goes on.
     pub(crate) fn duplicate_ready(&mut self, document_id: Id<Document>) {
-        // The registry entries of the source went to the Sync worker to be
-        // checked just before this. The worker answers in order, so the
-        // answer to the draft comes once each author is known.
-        let mut asked = Vec::new();
-        for held in &mut self.duplicates {
-            if held.source == document_id && matches!(held.step, Step::Source) {
-                let request = ambre_bus::next_request();
-                held.step = Step::Draft(request);
-                asked.push((request, held.doc_type));
+        let ready: Vec<_> = self
+            .duplicates
+            .iter()
+            .filter(|held| match held.step {
+                Step::Source => held.source == document_id,
+                Step::Open => held.copy == Some(document_id),
+                _ => false,
+            })
+            .map(|held| (held.id, held.step, held.doc_type))
+            .collect();
+        for (id, step, doc_type) in ready {
+            if step == Step::Open {
+                self.next_picture(id);
+                continue;
             }
-        }
-        for (id, doc_type) in asked {
-            self.send_to_sync(SyncCommand::Rest {
-                id,
-                cmd: RestCommand::CreateDocument {
-                    doc_type,
-                    name: Validated::default(),
-                    draft: Draft::InTheMaking,
-                },
-            });
-        }
-        let opened = self.duplicates.iter().position(
-            |held| matches!(&held.step, Step::Open(making) if making.copy == document_id),
-        );
-        if let Some(at) = opened {
-            let held = self.duplicates.swap_remove(at);
-            if let Step::Open(making) = held.step {
-                self.next_picture(held.id, held.source, held.doc_type, held.name, making);
-            }
+            // The registry entries of the source went to the Sync worker to be
+            // checked just before this. The worker answers in order, so the
+            // answer to the draft comes once each author is known.
+            let cmd = RestCommand::CreateDocument {
+                doc_type,
+                name: Validated::default(),
+                draft: Draft::InTheMaking,
+            };
+            self.ask(id, Step::Draft, cmd);
         }
     }
 
@@ -149,7 +171,7 @@ impl LogicState {
     /// memory though its view closed.
     pub(crate) fn duplicate_reads(&mut self, document_id: Id<Document>) -> bool {
         let reads = self.duplicates.iter().any(|held| {
-            held.source == document_id && matches!(held.step, Step::Source | Step::Draft(_))
+            held.source == document_id && matches!(held.step, Step::Source | Step::Draft)
         });
         if reads {
             self.unseen.insert(document_id);
@@ -157,225 +179,184 @@ impl LogicState {
         reads
     }
 
-    /// The answer `evt` to the request `id`. Gives it back when no copy
+    /// The answer `evt` to the request `request`. Gives it back when no copy
     /// awaits it.
     pub(crate) fn duplicate_answered(
         &mut self,
-        id: Seq<Request>,
+        request: Seq<Request>,
         evt: RestEvent,
     ) -> Option<RestEvent> {
-        let Some(at) = self
-            .duplicates
-            .iter()
-            .position(|held| held.step.request() == Some(id))
-        else {
+        let Some(held) = self.answered(request) else {
             return Some(evt);
         };
-        let Duplicate {
-            id: ticket,
-            source,
-            doc_type,
-            name,
-            step,
-        } = self.duplicates.swap_remove(at);
-        match (step, evt) {
-            (Step::Draft(_), RestEvent::DocumentCreated { document_id, .. }) => {
-                self.read_source(ticket, source, doc_type, name, document_id);
+        let id = held.id;
+        match (held.step, held.copy, evt) {
+            (Step::Draft, _, RestEvent::DocumentCreated { document_id, .. }) => {
+                held.copy = Some(document_id);
+                self.read_source(id);
             }
-            (Step::Pictures(making, _), RestEvent::MediaDownloaded { data, .. }) => {
-                let request = ambre_bus::next_request();
-                self.send_to_sync(SyncCommand::Rest {
-                    id: request,
-                    cmd: RestCommand::UploadMedia {
-                        document_id: making.copy,
-                        data,
-                    },
-                });
-                self.duplicates.push(Duplicate {
-                    id: ticket,
-                    source,
-                    doc_type,
-                    name,
-                    step: Step::Pictures(making, request),
-                });
+            (Step::Pictures, Some(copy), RestEvent::MediaDownloaded { data, .. }) => {
+                let cmd = RestCommand::UploadMedia {
+                    document_id: copy,
+                    data,
+                };
+                self.ask(id, Step::Pictures, cmd);
             }
-            (Step::Pictures(mut making, _), RestEvent::MediaUploaded { content_hash, .. }) => {
-                if let Some(address) = making.left.pop_front() {
-                    making.pictures.insert(address, content_hash);
+            (Step::Pictures, _, RestEvent::MediaUploaded { content_hash, .. }) => {
+                if let (Some(address), Some(task)) = (held.left.pop_front(), &mut held.task) {
+                    task.pictures.push((address, content_hash));
                 }
-                self.next_picture(ticket, source, doc_type, name, making);
+                self.next_picture(id);
             }
-            (Step::Named(copy, _), RestEvent::DocumentRenamed { .. }) => {
+            (Step::Named, Some(copy), RestEvent::DocumentRenamed { .. }) => {
+                self.duplicates.retain(|held| held.id != id);
                 self.send_to_ui(UiEvent::Duplicated {
-                    id: ticket,
+                    id,
                     outcome: Ok(copy),
                 });
             }
             // An answer of another kind is a fault of this client.
-            (step, _) => {
-                let failure = DuplicateFailure::Unreadable;
-                self.duplicate_failed(ticket, source, step.copy(), failure);
-            }
+            _ => self.duplicate_failed(id, DuplicateFailure::Unreadable),
         }
         None
     }
 
-    /// The relay holds the draft `copy`: read what the source shows, and open
-    /// the copy under a session of its own.
-    fn read_source(
-        &mut self,
-        id: Seq<Request>,
-        source: Id<Document>,
-        doc_type: DocType,
-        name: Validated<Name>,
-        copy: Id<Document>,
-    ) {
-        self.settle_import(source);
-        let from = self
-            .docs
-            .get(&source)
-            .and_then(|held| held.state.for_copy());
-        let state = self.fresh_state(copy, doc_type);
-        let (Some(from), Some(state)) = (from, state) else {
-            return self.duplicate_failed(id, source, Some(copy), DuplicateFailure::Unreadable);
-        };
-        let making = Making {
-            copy,
-            left: from.picture_addresses().into(),
-            from,
-            pictures: Default::default(),
-        };
-        self.duplicates.push(Duplicate {
-            id,
-            source,
-            doc_type,
-            name,
-            step: Step::Open(making),
-        });
-        self.leave_source(source);
-        self.docs.insert(copy, LiveDoc::new(state));
-        self.send_to_sync(SyncCommand::OpenDocument {
-            document_id: copy,
-            doc_type,
-            meta: None,
-        });
-    }
-
-    /// Seal the next picture again under the key of the copy, or write the
-    /// content once each picture has its address there.
-    fn next_picture(
-        &mut self,
-        id: Seq<Request>,
-        source: Id<Document>,
-        doc_type: DocType,
-        name: Validated<Name>,
-        making: Making,
-    ) {
-        if let Some(content_hash) = making.left.front().cloned() {
-            let request = ambre_bus::next_request();
-            self.send_to_sync(SyncCommand::Rest {
-                id: request,
-                cmd: RestCommand::DownloadMedia {
-                    document_id: source,
-                    content_hash,
-                },
-            });
-            self.duplicates.push(Duplicate {
-                id,
-                source,
-                doc_type,
-                name,
-                step: Step::Pictures(making, request),
-            });
+    /// The relay holds the draft: take what the source shows, in one export,
+    /// and have the converter thread read it (`DUP-012`).
+    fn read_source(&mut self, id: Seq<Request>) {
+        let Some((source, doc_type)) = self.copying(id).map(|held| (held.source, held.doc_type))
+        else {
             return;
-        }
-        let Making {
-            copy,
-            from,
-            pictures,
-            ..
-        } = making;
-        if !self.write_copy(copy, &from, &pictures) {
-            return self.duplicate_failed(id, source, Some(copy), DuplicateFailure::Unreadable);
-        }
-        self.duplicates.push(Duplicate {
-            id,
-            source,
+        };
+        // A running import is in the copy whole.
+        self.settle_import(source);
+        let (Some(state), Some(reader)) = (
+            self.docs.get(&source).map(|doc| &doc.state),
+            self.my_user_id,
+        ) else {
+            return self.duplicate_failed(id, DuplicateFailure::Unreadable);
+        };
+        let mut signers = state.signers().entries();
+        // This session signs its own operations, and no delta names it here.
+        signers.push((
+            ambre_core::PeerId::new(state.crdt().peer_id()),
+            Some(reader),
+            FixedBytes::from_array([0; 16]),
+        ));
+        let task = Box::new(CopyTask {
             doc_type,
-            name,
-            step: Step::Sent(copy),
+            source: state.export_snapshot(),
+            signers,
+            reader,
+            pictures: Vec::new(),
+            target: None,
         });
-        // It leaves memory as any closed document does: whole, into the local
-        // store. The Sync worker says when the relay holds each delta
-        // (`RESID-009`).
-        self.evict(copy);
+        self.run_copy(id, Step::Read, task);
+        self.leave_source(source);
     }
 
-    /// Write `from` into the open document `copy`, and send it as deltas of
-    /// its session. `false` when the engine refused.
-    fn write_copy(
+    /// The converter thread answers the job `ticket` of a copy with `copied`,
+    /// and gives `task` back. A copy that failed meanwhile awaits nothing.
+    pub(crate) fn duplicate_copied(
         &mut self,
-        copy: Id<Document>,
-        from: &DocState,
-        pictures: &ambre_core::hash::HashMap<Validated<ContentHash>, Validated<ContentHash>>,
-    ) -> bool {
-        let Some(reader) = self.my_user_id else {
-            return false;
+        ticket: Seq<Request>,
+        task: Box<CopyTask>,
+        copied: Option<Copied>,
+    ) {
+        let Some(held) = self.answered(ticket) else {
+            return;
         };
-        let Some(doc) = self.docs.get_mut(&copy) else {
-            return false;
-        };
-        let Some(peer) = doc.identity else {
-            return false;
-        };
-        if !from.write_copy(&mut doc.state, reader, pictures) {
-            return false;
+        let (id, doc_type) = (held.id, held.doc_type);
+        match (held.copy, copied) {
+            (Some(copy), Some(Copied::Pictures(left))) => {
+                held.task = Some(task);
+                held.left = left.into();
+                held.step = Step::Open;
+                // The state gives the copy its registry entry, and nothing else.
+                if let Some(state) = self.fresh_state(copy, doc_type) {
+                    self.docs.insert(copy, LiveDoc::new(state));
+                }
+                self.send_to_sync(SyncCommand::OpenDocument {
+                    document_id: copy,
+                    doc_type,
+                    meta: None,
+                });
+            }
+            (Some(copy), Some(Copied::Written { snapshot, deltas })) => {
+                held.step = Step::Sent;
+                for payload in deltas {
+                    self.send_to_sync(SyncCommand::SendUpdate {
+                        document_id: copy,
+                        payload,
+                        summary: None,
+                    });
+                }
+                // The Sync worker says when the relay holds each delta
+                // (`RESID-009`). The local copy is the one just written, and
+                // not the blank state that leaves memory.
+                self.evict(copy);
+                self.send_to_persist(copy, PersistWrite::Snapshot(snapshot));
+            }
+            _ => self.duplicate_failed(id, DuplicateFailure::Unreadable),
         }
-        let Some(deltas) = deltas_of(doc.state.crdt(), peer) else {
-            return false;
+    }
+
+    /// Seal the next picture again under the key of the copy, or have the
+    /// content written once each picture has its address there.
+    fn next_picture(&mut self, id: Seq<Request>) {
+        let Some(held) = self.copying(id) else {
+            return;
         };
-        for payload in deltas {
-            self.send_to_sync(SyncCommand::SendUpdate {
-                document_id: copy,
-                payload,
-                summary: None,
-            });
+        if let Some(content_hash) = held.left.front().cloned() {
+            let cmd = RestCommand::DownloadMedia {
+                document_id: held.source,
+                content_hash,
+            };
+            return self.ask(id, Step::Pictures, cmd);
         }
-        true
+        let (task, copy) = (held.task.take(), held.copy);
+        let target = copy.and_then(|copy| self.docs.get(&copy)).and_then(|doc| {
+            Some(CopyTarget {
+                peer: doc.identity?,
+                blank: doc.state.export_snapshot(),
+            })
+        });
+        match task {
+            Some(mut task) if target.is_some() => {
+                task.target = target;
+                self.run_copy(id, Step::Written, task);
+            }
+            _ => self.duplicate_failed(id, DuplicateFailure::Unreadable),
+        }
     }
 
     /// The relay holds every delta of `document_id`: the copy takes its name,
     /// which puts it in the list of its owner (`SRV-462`).
     pub(crate) fn duplicate_sent(&mut self, document_id: Id<Document>) {
-        let request = ambre_bus::next_request();
-        let Some(held) = self
+        let Some((id, name)) = self
             .duplicates
-            .iter_mut()
-            .find(|held| matches!(held.step, Step::Sent(copy) if copy == document_id))
+            .iter()
+            .find(|held| held.step == Step::Sent && held.copy == Some(document_id))
+            .map(|held| (held.id, held.name.clone()))
         else {
             return;
         };
-        held.step = Step::Named(document_id, request);
-        let name = held.name.clone();
-        self.send_to_sync(SyncCommand::Rest {
-            id: request,
-            cmd: RestCommand::RenameDocument { document_id, name },
-        });
+        self.ask(
+            id,
+            Step::Named,
+            RestCommand::RenameDocument { document_id, name },
+        );
     }
 
-    /// The request `id` of a copy failed. `false` when no copy awaits it.
-    pub(crate) fn duplicate_refused(&mut self, id: Seq<Request>, failure: ApiFailure) -> bool {
-        let Some(at) = self
-            .duplicates
-            .iter()
-            .position(|held| held.step.request() == Some(id))
-        else {
+    /// The request `request` of a copy failed. `false` when no copy awaits it.
+    pub(crate) fn duplicate_refused(&mut self, request: Seq<Request>, failure: ApiFailure) -> bool {
+        let Some(held) = self.answered(request) else {
             return false;
         };
-        let mut held = self.duplicates.swap_remove(at);
+        let id = held.id;
         // A picture the relay lost is missing in the source too, and the copy
         // shows the same gap.
-        if let Step::Pictures(making, _) = &mut held.step
+        if held.step == Step::Pictures
             && matches!(
                 failure,
                 ApiFailure::Relay {
@@ -384,15 +365,19 @@ impl LogicState {
                 }
             )
         {
-            making.left.pop_front();
-            if let Step::Pictures(making, _) = held.step {
-                self.next_picture(held.id, held.source, held.doc_type, held.name, making);
-            }
-            return true;
+            held.left.pop_front();
+            self.next_picture(id);
+        } else {
+            self.duplicate_failed(id, DuplicateFailure::Relay(failure));
         }
-        let failure = DuplicateFailure::Relay(failure);
-        self.duplicate_failed(held.id, held.source, held.step.copy(), failure);
         true
+    }
+
+    /// The job `ticket` of a copy got no answer: the converter thread is gone.
+    pub(crate) fn duplicate_unrun(&mut self, ticket: Seq<Request>) {
+        if let Some(id) = self.answered(ticket).map(|held| held.id) {
+            self.duplicate_failed(id, DuplicateFailure::Unreadable);
+        }
     }
 
     /// `document_id` cannot be read any more: every copy that has yet to read
@@ -404,16 +389,17 @@ impl LogicState {
         failure: DuplicateFailure,
     ) -> bool {
         let unseen = self.unseen.contains(&document_id) || self.is_making(document_id);
-        while let Some(at) = self.duplicates.iter().position(|held| {
-            held.step.copy() == Some(document_id)
-                || held.source == document_id
-                    && matches!(
-                        held.step,
-                        Step::Source | Step::Draft(_) | Step::Pictures(..)
-                    )
-        }) {
-            let held = self.duplicates.swap_remove(at);
-            self.duplicate_failed(held.id, held.source, held.step.copy(), failure);
+        while let Some(id) = self
+            .duplicates
+            .iter()
+            .find(|held| {
+                held.copy == Some(document_id)
+                    || held.source == document_id
+                        && matches!(held.step, Step::Source | Step::Draft | Step::Pictures)
+            })
+            .map(|held| held.id)
+        {
+            self.duplicate_failed(id, failure);
         }
         unseen
     }
@@ -442,18 +428,16 @@ impl LogicState {
     fn is_making(&self, document_id: Id<Document>) -> bool {
         self.duplicates
             .iter()
-            .any(|held| held.step.copy() == Some(document_id))
+            .any(|held| held.copy == Some(document_id))
     }
 
-    /// A copy failed: the relay erases its draft with what it holds, and this
-    /// device keeps nothing of it (`DUP-007`).
-    fn duplicate_failed(
-        &mut self,
-        id: Seq<Request>,
-        source: Id<Document>,
-        copy: Option<Id<Document>>,
-        failure: DuplicateFailure,
-    ) {
+    /// The copy `id` failed: the relay erases its draft with what it holds,
+    /// and this device keeps nothing of it (`DUP-007`).
+    fn duplicate_failed(&mut self, id: Seq<Request>, failure: DuplicateFailure) {
+        let Some(at) = self.duplicates.iter().position(|held| held.id == id) else {
+            return;
+        };
+        let Duplicate { source, copy, .. } = self.duplicates.swap_remove(at);
         tracing::warn!("Logic: a copy failed: {failure:?}");
         self.leave_source(source);
         if let Some(copy) = copy {
@@ -486,34 +470,6 @@ impl LogicState {
             self.evict(source);
         }
     }
-}
-
-/// Everything the session `peer` wrote into `doc`, as deltas in their order.
-/// Each one is near [`DELTA_GOAL`] at most, or holds one operation alone.
-/// `None` when the engine cannot export.
-fn deltas_of(
-    doc: &loro::LoroDoc,
-    peer: ambre_core::PeerId,
-) -> Option<Vec<ambre_core::Payload<ambre_core::DeltaBytes>>> {
-    let end = doc.oplog_vv().get(&peer.get()).copied()?;
-    let mut deltas = Vec::new();
-    // The parts not exported yet, the first one last.
-    let mut left = vec![(0, end)];
-    while let Some((from, to)) = left.pop() {
-        let span = loro::IdSpan::new(peer.get(), from, to);
-        let bytes = doc
-            .export(loro::ExportMode::updates_in_range(vec![span]))
-            .ok()?;
-        let whole = Count::<Octets>::of(bytes.len()) <= DELTA_GOAL;
-        let half = from.midpoint(to);
-        if whole || half == from {
-            deltas.push(ambre_core::Payload::new(bytes));
-        } else {
-            left.push((half, to));
-            left.push((from, half));
-        }
-    }
-    Some(deltas)
 }
 
 /// The unit tests of this module.

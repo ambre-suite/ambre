@@ -2926,6 +2926,7 @@ fn styled(kind: ambre_toile::ui::style::Styled) -> StyleModel {
         lone: None,
         kinds: Vec::new(),
         drawn_size: None,
+        text: None,
     }
 }
 
@@ -3017,6 +3018,7 @@ fn mount_toile_panel_full(
             scope,
             on_command,
             restyle: RwSignal::new(None),
+            on_text: Callback::new(|_| {}),
             place,
             board,
             deck,

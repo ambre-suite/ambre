@@ -98,6 +98,18 @@ pub fn keyboard_inset_signal() -> ReadSignal<Px<Css>> {
     inset
 }
 
+/// Take the focus off the element that holds it. A text pipe holds it while
+/// the person types, so the system keyboard hides.
+pub fn hide_keyboard() {
+    let focused = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.active_element())
+        .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
+    if let Some(el) = focused {
+        let _ = el.blur();
+    }
+}
+
 #[cfg(test)]
 #[path = "keyboard_tests.rs"]
 mod tests;

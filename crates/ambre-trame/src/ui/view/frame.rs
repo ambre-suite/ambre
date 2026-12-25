@@ -15,12 +15,17 @@ impl TrameView {
         if self.document_id == document_id {
             return;
         }
+        // A commit the bar asked for belongs to the document that leaves. A
+        // text typed with no commit goes with its editor.
+        self.serve_formula_bar();
+        self.show_formula_text(String::new());
         self.document_id = document_id;
         self.state = TrameUiState::new(self.state.canvas_width, self.state.canvas_height);
         self.editor = None;
         self.seed = None;
         self.edit_dirty = false;
         self.initial_viewport_sent = false;
+        self.window = WindowRead::Stale;
         self.stats_owed = false;
         self.pending_viewport = ViewportQueue::default();
         self.needs_full = true;
@@ -28,10 +33,15 @@ impl TrameView {
         self.data_dirty = false;
         self.prev_top_row = Pos::<Row>::ZERO;
         self.prev_left_col = Pos::<Col>::ZERO;
-        self.cut_pending = false;
+        self.cut_pending = None;
         // Retract any floating-toolbar anchor from the previous document.
         self.last_anchor = None;
         self.anchor.publish(None);
+    }
+
+    /// Whether the grid shows the content of its document (`CHROME-673`).
+    pub fn shows_content(&self) -> bool {
+        self.window == WindowRead::Current
     }
 
     /// The Logic thread now holds the document: the shell sent its open. A
@@ -156,12 +166,8 @@ impl TrameView {
             self.edit_dirty = true;
         }
 
-        // Sync the HTML formula bar with the grid (`trame-cell-editing`). The
-        // browser copies the bar in, the sync runs on plain state, and the
-        // result goes back out.
-        #[cfg(target_arch = "wasm32")]
-        self.read_formula_bar();
-        self.sync_formula_bar();
+        // Sync the HTML formula bar with the grid (`trame-cell-editing`).
+        self.exchange_formula_bar();
         #[cfg(target_arch = "wasm32")]
         {
             if self.formula_ref.get_untracked() != self.formula.reference {
@@ -174,12 +180,6 @@ impl TrameView {
             let bar = self.range_bar_anchor();
             if self.range_bar.get_untracked() != bar {
                 self.range_bar.set(bar);
-            }
-            if self.formula_text.get_untracked() != self.formula.text {
-                self.formula_text.set(self.formula.text.clone());
-            }
-            if self.formula.action.is_none() && self.formula_action.get_untracked().is_some() {
-                self.formula_action.set(None);
             }
         }
     }
@@ -511,14 +511,6 @@ impl TrameView {
         }
     }
 
-    /// Copy in what the formula bar of the page holds.
-    #[cfg(target_arch = "wasm32")]
-    fn read_formula_bar(&mut self) {
-        self.formula.text = self.formula_text.get_untracked();
-        self.formula.action = self.formula_action.get_untracked();
-        self.formula.focused = <BarFocus as ambre_core::Flag>::from_bool(formula_input_focused());
-    }
-
     /// Run the view command the chrome asked for, once (`TRAME-UI-253`).
     ///
     /// A commit that waits for its frame goes first: a command that opens an
@@ -603,6 +595,9 @@ impl TrameView {
         if self.is_busy() {
             return ambre_draw::Consumed::Yes;
         }
+        // The bar asks for a commit the same way. An input that came first
+        // would move the cell under it (`TRAME-UI-278`).
+        self.serve_formula_bar();
         // The chrome asks for a view command at once, and the grid reads it at
         // its next frame. An input that comes first must still follow it, so
         // the grid reads it now (`TRAME-UI-253`).

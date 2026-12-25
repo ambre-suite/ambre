@@ -1,4 +1,6 @@
 use super::*;
+use crate::converter_thread::{ConverterThread, Offload, converter_channels};
+use ambre_bus::conduit::Doorbell;
 use ambre_bus::conduit::Receiver;
 use ambre_bus::sync_warning::SyncWarningCode;
 use ambre_core::RefusalCode;
@@ -14,6 +16,8 @@ struct Bench {
     ui: Receiver<UiEvent>,
     sync: Receiver<SyncCommand>,
     persist: Receiver<(Id<Document>, PersistWrite)>,
+    /// The converter thread, served by hand. `None` once it is gone.
+    converter: Option<ConverterThread>,
 }
 
 fn drain<T>(rx: &Receiver<T>) -> Vec<T> {
@@ -32,12 +36,15 @@ impl Bench {
         let (to_persist, persist) = test_link();
         let mut state = LogicState::new(to_ui, to_sync, to_persist);
         state.set_user(Id::<User>::mint());
+        let (link, ends) = converter_channels(&Doorbell::new());
+        state.offload = Offload::over(link);
         Self {
             state,
             source: Id::<Document>::mint(),
             ui,
             sync,
             persist,
+            converter: Some(ConverterThread::new(ends).0),
         }
     }
 
@@ -69,6 +76,33 @@ impl Bench {
         }
         bench.forget();
         bench
+    }
+
+    /// The converter thread runs what waits, and one pass takes its answers.
+    fn serve(&mut self) {
+        if let Some(converter) = &mut self.converter {
+            converter.serve();
+        }
+        self.state.take_converted();
+    }
+
+    /// Type `text` before what the open source shows.
+    fn type_in_source(&mut self, text: &str) {
+        let doc = self.state.docs.get_mut(&self.source).expect("the source");
+        let DocState::Prose(prose) = &mut doc.state else {
+            panic!("a Prose source");
+        };
+        let block_id = prose.root_blocks()[0];
+        prose.handle_command(ProseCommand::InsertText {
+            block_id,
+            pos: Pos::<DocChar>::ZERO,
+            text: text.to_owned(),
+        });
+    }
+
+    /// The deltas of `copy` the thread sent since the last look.
+    fn deltas(&self, copy: Id<Document>) -> Vec<ambre_core::Payload<ambre_core::DeltaBytes>> {
+        deltas_in(&drain(&self.sync), copy)
     }
 
     fn forget(&self) {
@@ -135,6 +169,19 @@ impl Bench {
             },
         );
         assert!(
+            !drain(&self.sync)
+                .iter()
+                .any(|sent| matches!(sent, SyncCommand::OpenDocument { .. })),
+            "the source is not read yet"
+        );
+        self.open_copy(copy);
+        copy
+    }
+
+    /// The source is read, and the relay opens `copy`.
+    fn open_copy(&mut self, copy: Id<Document>) {
+        self.serve();
+        assert!(
             drain(&self.sync)
                 .iter()
                 .any(|sent| matches!(sent, SyncCommand::OpenDocument { document_id, .. } if *document_id == copy)),
@@ -143,7 +190,6 @@ impl Bench {
         self.state.grant_identity(copy);
         drain(&self.sync);
         self.ready(copy);
-        copy
     }
 
     fn outcomes(&self) -> Vec<Result<Id<Document>, DuplicateFailure>> {
@@ -198,6 +244,23 @@ fn refused(code: RefusalCode) -> ApiFailure {
     }
 }
 
+/// The deltas of `copy` in `sent`, in their order.
+fn deltas_in(
+    sent: &[SyncCommand],
+    copy: Id<Document>,
+) -> Vec<ambre_core::Payload<ambre_core::DeltaBytes>> {
+    sent.iter()
+        .filter_map(|command| match command {
+            SyncCommand::SendUpdate {
+                document_id,
+                payload,
+                ..
+            } if *document_id == copy => Some(payload.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
 /// What a fresh reader of the copy sees once it applied `deltas`.
 fn read_by_another(deltas: &[ambre_core::Payload<ambre_core::DeltaBytes>]) -> DocState {
     let state = DocState::new(DocType::Prose).expect("a document");
@@ -244,18 +307,13 @@ fn a_copy_takes_its_name_last() {
             content_hash: address('b'),
         },
     );
+    assert!(
+        drain(&bench.sync).is_empty(),
+        "the content is not written yet"
+    );
+    bench.serve();
     let sent = drain(&bench.sync);
-    let deltas: Vec<_> = sent
-        .iter()
-        .filter_map(|command| match command {
-            SyncCommand::SendUpdate {
-                document_id,
-                payload,
-                ..
-            } if *document_id == copy => Some(payload.clone()),
-            _ => None,
-        })
-        .collect();
+    let deltas = deltas_in(&sent, copy);
     let read = read_by_another(&deltas);
     assert_eq!(read.picture_addresses(), [address('b')]);
     let shown = format!("{:?}", read.crdt().get_deep_value());
@@ -361,6 +419,7 @@ fn a_failed_copy_leaves_nothing() {
     let mut bench = Bench::opened(&[]);
     bench.duplicate();
     let copy = bench.drafted();
+    bench.serve();
     drain(&bench.sync);
     bench.state.handle_logic_event(LogicEvent::SyncWarning {
         document_id: copy,
@@ -372,6 +431,7 @@ fn a_failed_copy_leaves_nothing() {
     let mut bench = Bench::opened(&[]);
     bench.duplicate();
     let copy = bench.drafted();
+    bench.serve();
     drain(&bench.sync);
     bench
         .state
@@ -392,6 +452,7 @@ fn a_failed_copy_leaves_nothing() {
             doc_type: DocType::Prose,
         },
     );
+    bench.serve();
     drain(&bench.sync);
     bench
         .state
@@ -427,9 +488,8 @@ fn a_lost_picture_does_not_stop_the_copy() {
     let copy = bench.drafted();
     let (id, _) = bench.asked();
     bench.refuse(id, RefusalCode::NotFound);
-    assert!(drain(&bench.sync).iter().any(
-        |sent| matches!(sent, SyncCommand::SendUpdate { document_id, .. } if *document_id == copy)
-    ));
+    bench.serve();
+    assert!(!bench.deltas(copy).is_empty());
     assert!(bench.outcomes().is_empty());
 }
 
@@ -450,32 +510,93 @@ fn a_source_put_in_the_trash_fails_its_copy() {
     assert_eq!(bench.outcomes(), [Err(DuplicateFailure::Unreadable)]);
 }
 
-/// `DUP-009`: a long document leaves in several deltas, each under the goal,
-/// and they carry the whole of it.
+/// `DUP-012`: the source is read once, as the relay makes the draft. An edit
+/// made before is in the copy, and one made after is not, even in part. The
+/// Logic thread waits for neither the read nor the write.
 #[test]
-fn a_long_document_is_cut_into_deltas() {
-    let doc = loro::LoroDoc::new();
-    doc.set_peer_id(5).expect("a peer");
-    let map = doc.get_map("cells");
-    let mut noise: u64 = 1;
-    for at in 0..60_000 {
-        // Text no compression shrinks.
-        noise = noise
-            .wrapping_mul(6_364_136_223_846_793_005)
-            .wrapping_add(1);
-        map.insert(
-            &at.to_string(),
-            format!("{noise:x}{:x}", noise.rotate_left(29)),
-        )
-        .expect("a cell");
+fn an_edit_during_a_copy_is_in_it_whole_or_not_at_all() {
+    let mut bench = Bench::opened(&[]);
+    bench.duplicate();
+    bench.type_in_source("before ");
+    let (id, _) = bench.asked();
+    let copy = Id::<Document>::mint();
+    bench.answer(
+        id,
+        RestEvent::DocumentCreated {
+            document_id: copy,
+            doc_type: DocType::Prose,
+        },
+    );
+    bench.type_in_source("during the read ");
+    bench.open_copy(copy);
+    bench.type_in_source("during the write ");
+    assert!(bench.deltas(copy).is_empty(), "the write waits its turn");
+    bench.serve();
+
+    let deltas = bench.deltas(copy);
+    let shown = format!("{:?}", read_by_another(&deltas).crdt().get_deep_value());
+    assert!(shown.contains("before Hello"), "{shown}");
+    assert!(!shown.contains("during"), "{shown}");
+    let kept = drain(&bench.persist)
+        .into_iter()
+        .rev()
+        .find_map(|(id, write)| match write {
+            PersistWrite::Snapshot(snapshot) if id == copy => Some(snapshot),
+            _ => None,
+        })
+        .expect("a local copy");
+    let mut local = DocState::new(DocType::Prose).expect("a document");
+    local.import_snapshot(&kept).expect("the copy opens");
+    assert_eq!(
+        local.crdt().get_deep_value(),
+        read_by_another(&deltas).crdt().get_deep_value(),
+        "the device keeps what the relay holds"
+    );
+}
+
+/// `DUP-007`: the converter thread goes away with the read, then
+/// with the write. The copy fails as any other step does.
+#[test]
+fn a_copy_fails_with_its_converter_thread() {
+    for written in [false, true] {
+        let mut bench = Bench::opened(&[]);
+        bench.duplicate();
+        let copy = if written {
+            bench.drafted()
+        } else {
+            let (id, _) = bench.asked();
+            let copy = Id::<Document>::mint();
+            bench.answer(
+                id,
+                RestEvent::DocumentCreated {
+                    document_id: copy,
+                    doc_type: DocType::Prose,
+                },
+            );
+            copy
+        };
+        bench.converter = None;
+        bench.serve();
+        bench.assert_undone(copy, DuplicateFailure::Unreadable);
     }
-    doc.commit();
-    let deltas = deltas_of(&doc, ambre_core::PeerId::new(5)).expect("the deltas");
-    assert!(deltas.len() > 1);
-    let read = loro::LoroDoc::new();
-    for delta in &deltas {
-        assert!(Count::<Octets>::of(delta.as_bytes().len()) <= DELTA_GOAL);
-        read.import(delta.as_bytes()).expect("it imports");
-    }
-    assert_eq!(read.get_deep_value(), doc.get_deep_value());
+}
+
+/// `DUP-007`: a copy that failed while the converter thread worked
+/// for it takes nothing of the late answer.
+#[test]
+fn a_late_answer_revives_no_failed_copy() {
+    let mut bench = Bench::opened(&[]);
+    bench.duplicate();
+    let copy = bench.drafted();
+    bench
+        .state
+        .handle_logic_event(LogicEvent::DocumentOpenFailed {
+            document_id: copy,
+            cause: ambre_bus::OpenFailure::Refused { code: None },
+        });
+    bench.assert_undone(copy, DuplicateFailure::Unreadable);
+    bench.serve();
+    assert!(drain(&bench.sync).is_empty());
+    assert!(drain(&bench.persist).is_empty());
+    assert!(!bench.state.docs.contains_key(&copy));
 }

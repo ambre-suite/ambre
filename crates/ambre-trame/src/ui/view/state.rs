@@ -21,6 +21,16 @@ use ambre_draw::Clock;
 #[cfg(target_arch = "wasm32")]
 use leptos::prelude::RwSignal;
 
+ambre_core::define_flag! {
+    /// Whether the grid shows the content the Logic thread holds.
+    pub(super) enum WindowRead {
+        /// The first window, or the one a change owes, has not come.
+        Stale,
+        /// Each window asked for came.
+        Current,
+    }
+}
+
 /// Caret blink half-period: the standard ~530 ms on/off toggle (period ~1.06 s).
 pub(super) const BLINK_PERIOD: TimeSpan<FracMs> = TimeSpan::<FracMs>::new(530.0);
 
@@ -283,6 +293,8 @@ pub struct TrameView {
     /// Per-frame sub-phase breakdown produced by the renderer, shown on the HUD.
     pub(super) draw_stats: DrawStats,
     pub(super) initial_viewport_sent: bool,
+    /// Whether the grid shows the content the Logic thread holds.
+    pub(super) window: WindowRead,
     /// A selection-statistics request the queue refused, still owed to the
     /// band. Each frame offers it again until it leaves (`TRAME-UI-185`).
     pub(super) stats_owed: bool,
@@ -319,8 +331,10 @@ pub struct TrameView {
 
     /// The last grid copy/cut was a cut: the source range
     /// ([`TrameUiState::clipboard_anchor`]) is cleared after the next paste
-    /// (`trame-clipboard`). UI-only view state.
-    pub(super) cut_pending: bool,
+    /// (`trame-clipboard`). It holds the sheet of that range: the clear names
+    /// positions, so it reads right on that sheet alone (`TRAME-UI-277`).
+    /// UI-only view state.
+    pub(super) cut_pending: Option<Id<ambre_core::id::Sheet>>,
 
     /// The copies of this grid. The host drains the last one through
     /// [`poll_clipboard`](TrameView::poll_clipboard) and mirrors it to the OS

@@ -4301,6 +4301,74 @@ fn insert_function_lets_a_waiting_commit_land_first() {
     assert_eq!(grid.commits(), ["42", "=1+1"]);
 }
 
+/// `TRAME-UI-278`: `Enter` in the bar, then a key and a text in the grid, with
+/// no frame between them. The formula lands once, and the text goes to the
+/// cell the key reached.
+#[wasm_bindgen_test]
+fn an_input_right_after_a_commit_of_the_bar_follows_it() {
+    let mut grid = Grid::new();
+    grid.frame();
+    grid.formula_text.set("=1+B$1".to_owned());
+    grid.formula_action
+        .set(Some(ambre_trame::render::FormulaAction::Commit(
+            ambre_trame::render::CommitDirection::Down,
+        )));
+    grid.input(&ambre_canvas::InputEvent::Key {
+        key: ambre_commands::Key::ArrowDown,
+        mods: ambre_commands::ModifierKeys::NONE,
+    });
+    assert!(
+        grid.formula_action.get_untracked().is_none(),
+        "served, so the next frame does not serve it again"
+    );
+    grid.type_text("7");
+    grid.enter();
+    for _ in 0..3 {
+        grid.frame();
+    }
+    assert_eq!(grid.commits(), ["=1+B$1", "7"]);
+}
+
+/// `TRAME-UI-280`: an input method composes in the bar. The keys it takes, such
+/// as the `Enter` that accepts a candidate, ask for no commit and no cancel.
+/// The same keys act once the composition ended.
+#[wasm_bindgen_test]
+async fn a_composition_in_the_bar_keeps_its_keys() {
+    let action = RwSignal::new(None::<ambre_trame::render::FormulaAction>);
+    let container = mount_in_container(move || {
+        view! {
+            <chrome::FormulaBar
+                cell_ref=RwSignal::new(String::new())
+                content=RwSignal::new(String::new())
+                on_action=Callback::new(move |a| action.set(Some(a)))
+                locale=RwSignal::new(None)
+            />
+        }
+    });
+    leptos::task::tick().await;
+    let input = container
+        .query_selector("input")
+        .unwrap()
+        .expect("the content field");
+    // Safari ends the composition before the key, and marks it by code 229.
+    for (composing, code) in [(true, 0), (false, 229), (false, 0)] {
+        for key in ["Enter", "Tab", "Escape"] {
+            action.set(None);
+            let init = web_sys::KeyboardEventInit::new();
+            init.set_key(key);
+            init.set_cancelable(true);
+            init.set_is_composing(composing);
+            init.set_key_code(code);
+            let ev = web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init)
+                .unwrap();
+            input.dispatch_event(&ev).unwrap();
+            let taken = composing || code == 229;
+            assert_eq!(action.get_untracked().is_none(), taken, "{key}, {code}");
+            assert_eq!(ev.default_prevented(), !taken, "{key}, {code}");
+        }
+    }
+}
+
 /// `TRAME-UI-254`: the formula bar holds the focus and a text. The function
 /// puts the sign in front of it, or leaves a formula alone. The focus and the
 /// caret stay, and a commit the bar asked for lands before the function.

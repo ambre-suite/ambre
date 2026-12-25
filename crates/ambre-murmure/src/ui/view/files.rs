@@ -6,7 +6,7 @@ use crate::message::{Attachment, MurmureCommand, MurmureEvent};
 use crate::message::{LogicCommand, UiEvent};
 use crate::ui::list::ListRow;
 use crate::ui::paint::Painted;
-use crate::ui::uploads::Uploaded;
+use crate::ui::uploads::{Unread, Uploaded, refused};
 use crate::{MurmurePane, Region};
 use ambre_bus::{Emoji, RestEvent};
 use ambre_core::index::Pos;
@@ -14,8 +14,8 @@ use ambre_core::index::Pos;
 impl MurmureView {
     /// Take the answer to an upload or a fetch of a file, and give back any
     /// other event. An upload answered joins its draft (`MURMURE-132`). A
-    /// failed one adds nothing, and the page told the user of the error
-    /// (`MURMURE-133`).
+    /// failed one adds nothing, and one warning names the file and the cause
+    /// (`MURMURE-133`, `MURMURE-578`).
     pub(super) fn answer_file(&mut self, ev: UiEvent) -> Option<UiEvent> {
         if self.region == Region::Channel {
             let answers = match &ev {
@@ -39,16 +39,12 @@ impl MurmureView {
                     RestEvent::MediaUploaded {
                         ref content_hash, ..
                     },
-            } => match self.composer.uploads_mut().uploaded(id, content_hash) {
-                None => return Some(ev),
-                Some(Uploaded::Failed { name, .. }) => {
-                    (self.reads.warn)(&ambre_commands::trf!(
-                        "{name} could not be attached",
-                        name = name
-                    ));
+            } => {
+                let upload = self.composer.uploads_mut().uploaded(id, content_hash);
+                if upload.is_none() {
+                    return Some(ev);
                 }
-                Some(Uploaded::Ready(_)) => {}
-            },
+            }
             UiEvent::Rest {
                 id: Some(id),
                 evt: RestEvent::MediaDownloaded { data, .. },
@@ -57,14 +53,18 @@ impl MurmureView {
                     (self.reads.save_file)(&file, data);
                 }
             }
-            UiEvent::ApiError { id: Some(id), .. } => {
+            UiEvent::ApiError {
+                id: Some(id),
+                ref failure,
+                ..
+            } => {
                 let upload = self.composer.uploads_mut().failed(id);
                 let fetch = self.fetching.borrow_mut().remove(&id).is_some();
-                if let Some(Uploaded::Failed { name, .. }) = &upload {
-                    (self.reads.warn)(&ambre_commands::trf!(
-                        "{name} could not be attached",
-                        name = name
-                    ));
+                if let Some(Uploaded::Failed { of, name }) = &upload {
+                    // The message its author saw does not leave without it.
+                    self.composer.stop_waiting(*of);
+                    let reason = ambre_commands::failure::api(failure);
+                    (self.reads.warn)(&refused(name, &reason));
                 }
                 if upload.is_none() && !fetch {
                     return Some(ev);
@@ -138,19 +138,34 @@ impl MurmureView {
         }
     }
 
-    /// Ask the Logic thread to upload each file the page took for this
-    /// region's draft: the channel's, or the thread's (`MURMURE-856`). Each
-    /// one goes under the channel's `meta`, so a reply's file is sealed as a
-    /// message's is (`MURMURE-128`).
+    /// Ask the Logic thread to upload each file the page took for a draft of
+    /// this region: a channel's, or a thread's (`MURMURE-856`). A file joins
+    /// the draft shown when the member handed it over, whatever the region
+    /// shows now (`MURMURE-928`). Each one goes under the channel's `meta`,
+    /// so a reply's file is sealed as a message's is (`MURMURE-128`).
     pub(super) fn upload_files(&mut self) {
-        let files = (self.reads.take_files)(self.region);
-        let Some(of) = self.writes_in() else {
+        // With no composer on screen, the files wait for one.
+        if self.writes_in().is_none() {
             return;
-        };
-        let channel_id = of.channel();
-        for file in files {
+        }
+        for (of, file) in (self.reads.take_files)(self.region) {
+            let channel_id = of.channel();
+            let refusal = match &file.data {
+                // An edit changes the text of a message alone (`MURMURE-929`).
+                _ if self.composer.editing(of) => {
+                    ambre_commands::tr!("an edit takes no file")
+                }
+                Err(Unread::TooLarge) => ambre_commands::tr!("it is larger than 100 MB"),
+                Err(Unread::Refused) => ambre_commands::tr!("the browser could not read it"),
+                Ok(_) => "",
+            };
+            let media_type = file.media_type();
+            let Some(data) = file.data.ok().filter(|_| refusal.is_empty()) else {
+                (self.reads.warn)(&refused(&file.name, refusal));
+                continue;
+            };
             let id = ambre_bus::next_request();
-            let (media_type, size) = (file.media_type(), file.data.len());
+            let size = data.len();
             if !self
                 .composer
                 .uploads_mut()
@@ -163,10 +178,7 @@ impl MurmureView {
             }
             self.send(LogicCommand::Channel {
                 channel_id,
-                command: MurmureCommand::UploadFile {
-                    id,
-                    data: file.data,
-                },
+                command: MurmureCommand::UploadFile { id, data },
             });
             self.dirty = Repaint::Due;
         }

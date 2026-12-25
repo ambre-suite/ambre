@@ -15,19 +15,17 @@
 //
 // The bar's transient hiding is decided by the view at publish time (`None` ==
 // hidden), not here. It hides during a move/resize/rotate gesture, a pan, an open
-// inline editor, or an empty selection. This module only turns a resolved, visible
+// editor of a caption or a title, or an empty selection. This module only turns a resolved, visible
 // selection into an anchored [`FloatBar`].
 // ============================================================================
 
-use crate::message::{
-    DisplayElement, ElementKind, ElementStyle, Elements, FontFamily, FontSizeChoice,
-};
+use crate::message::{DisplayElement, ElementKind, ElementStyle, Elements, TextEdit};
 use ambre_core::id::{Element, Id};
 use ambre_core::{Count, Css, Px, Rgba, StoredBoard, View};
 use ambre_draw::{Point, Rect};
 
 use super::menu::{GroupHeld, LockMix};
-use super::style::{Mix, MixedFlags};
+use super::style::MixedFlags;
 use super::viewport::ViewportTransform;
 
 /// The floating selection toolbar's published model (`toile-styles`): `at` is
@@ -72,8 +70,7 @@ impl FloatBar {
 /// folds the result into a whole-register `RestyleElements` over the live selection
 /// (`TOILE-018`), attaching the ids the DOM bar cannot name.
 ///
-/// Colours are `Option<Rgba>` (`None` == unset / no fill). The font
-/// family is `None` for the picker's "Default" reset, which names no family.
+/// Colours are `Option<Rgba>` (`None` == unset / no fill).
 #[derive(Clone, PartialEq, Debug)]
 pub enum StyleEdit {
     /// Fill colour (`None` == no fill).
@@ -84,21 +81,9 @@ pub enum StyleEdit {
     StrokeWidth(Px<StoredBoard>),
     /// Opacity. The panel alone emits it.
     Opacity(ambre_core::Bounded<ambre_core::Opacity>),
-    /// Text (foreground ink) colour (`None` == the kind default ink).
-    TextColor(Option<Rgba>),
-    /// Font family. The picker's "Default" reset is `None`, so the element
-    /// names no family and draws in the default face.
-    Font(Option<FontFamily>),
-    /// Font size, or automatic: a note's body then tracks its card.
-    Size(FontSizeChoice),
-    /// Bold toggle (maps to `font.weight` 700 / 400).
-    Bold(ambre_core::Weight),
-    /// Italic toggle.
-    Italic(ambre_core::Slant),
-    /// Underline toggle.
-    Underline(ambre_core::Underline),
-    /// Strikethrough toggle.
-    Strikethrough(ambre_core::Strikethrough),
+    /// One change of the look of the text, which the view sends to the text
+    /// under edit or to the whole texts selected (`TOILE-UI-514`).
+    Text(TextEdit),
     /// The corner radius of a rectangle or a sticky, floored at zero. The
     /// panel alone emits it (`CHROME-335`).
     Corner(Px<StoredBoard>),
@@ -117,17 +102,7 @@ impl StyleEdit {
             StyleEdit::Stroke(c) => style.stroke = c,
             StyleEdit::StrokeWidth(w) => style.stroke_w = w.max(Px::<StoredBoard>::ZERO),
             StyleEdit::Opacity(o) => style.opacity = o,
-            StyleEdit::TextColor(c) => style.text_color = c,
-            StyleEdit::Font(f) => style.font.family = f,
-            // The choice holds no negative size, so none reaches the style
-            // (`TOILE-UI-180`).
-            StyleEdit::Size(s) => style.font.size = s,
-            StyleEdit::Bold(b) => {
-                style.font.weight = ambre_core::Bounded::<ambre_core::FontWeight>::of(b)
-            }
-            StyleEdit::Italic(i) => style.font.italic = i,
-            StyleEdit::Underline(u) => style.font.underline = u,
-            StyleEdit::Strikethrough(s) => style.font.strikethrough = s,
+            StyleEdit::Text(edit) => edit.on_element(style),
             StyleEdit::Corner(r) => style.corner = r.max(Px::<StoredBoard>::ZERO),
         }
     }
@@ -193,17 +168,7 @@ pub fn build_floatbar(
         let s = &e.style;
         match base {
             None => base = Some(s),
-            Some(b) => {
-                mixed.fill |= Mix::when(s.fill != b.fill);
-                mixed.stroke |= Mix::when(s.stroke != b.stroke);
-                mixed.text_color |= Mix::when(s.text_color != b.text_color);
-                mixed.font_family |= Mix::when(s.font.family != b.font.family);
-                mixed.font_size |= Mix::when(s.font.size != b.font.size);
-                mixed.bold |= Mix::when(s.font.weight.is_bold() != b.font.weight.is_bold());
-                mixed.italic |= Mix::when(s.font.italic != b.font.italic);
-                mixed.underline |= Mix::when(s.font.underline != b.font.underline);
-                mixed.strikethrough |= Mix::when(s.font.strikethrough != b.font.strikethrough);
-            }
+            Some(b) => mixed.differ(b, s),
         }
     }
 

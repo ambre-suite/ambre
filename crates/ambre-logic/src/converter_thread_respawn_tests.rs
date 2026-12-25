@@ -4,6 +4,7 @@
 use wasm_bindgen_test::wasm_bindgen_test;
 
 use super::*;
+use crate::copy_task::{Copied, CopyTarget, CopyTask};
 
 wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 
@@ -55,7 +56,7 @@ fn job(ticket: u64, conversion: Conversion) -> Job {
     Job {
         ticket: Seq::new(ticket),
         owner: JobOwner::Prose(Id::from_bytes([1; 16])),
-        conversion,
+        work: Work::Convert(conversion),
     }
 }
 
@@ -159,5 +160,111 @@ async fn a_lost_thread_is_spawned_again_from_the_logic_worker_and_lands_the_next
         boot_and_run().await,
         Some((seen, true)),
         "the first thread answers, then is held lost, and the next one answers"
+    );
+}
+
+/// Copy a new document of `doc_type` on the converter thread, step by step as
+/// the Logic worker does. The read comes first, then the write
+/// with the task the read gave back.
+///
+/// # Errors
+/// The step that failed.
+fn copy_over_threads(
+    offload: &mut Offload,
+    waiter: &ambre_bus::conduit::Waiter,
+    doc_type: ambre_core::DocType,
+) -> Result<(), String> {
+    let blank = || crate::DocState::new(doc_type).ok_or("no document");
+    let peer = ambre_core::PeerId::new(7);
+    // A root no schema names travels too. The nodes of a tree take new
+    // identifiers, so two whole documents never read the same.
+    let words = |state: &crate::DocState| state.crdt().get_map("words").get_deep_value();
+    let source = blank()?;
+    source
+        .crdt()
+        .get_map("words")
+        .insert("greeting", "Hello")
+        .map_err(|error| error.to_string())?;
+    source.crdt().commit();
+    let mut task = Box::new(CopyTask {
+        doc_type,
+        source: source.export_snapshot(),
+        signers: Vec::new(),
+        reader: Id::from_bytes([7; 16]),
+        pictures: Vec::new(),
+        target: None,
+    });
+    loop {
+        let job = Job {
+            ticket: Seq::new(9),
+            owner: JobOwner::Copy,
+            work: Work::Copy(task),
+        };
+        offload
+            .send(job)
+            .map_err(|(_, _, failure)| format!("not sent: {failure}"))?;
+        let answer = loop {
+            let at = now();
+            if let Some((_, _, answer)) = offload.take_answers(at).pop() {
+                return Err(format!("not run: {:?}", answer.err()));
+            }
+            if let Some(answer) = offload.take_copied().pop() {
+                break answer;
+            }
+            waiter.wait_at_most(offload.wake_in(at).ok_or("no job in flight")?);
+        };
+        task = answer.task;
+        match answer.copied.ok_or("not copied")? {
+            Copied::Pictures(_) => {
+                task.target = Some(CopyTarget {
+                    peer,
+                    blank: blank()?.export_snapshot(),
+                });
+            }
+            Copied::Written { snapshot, .. } => {
+                let mut copy = blank()?;
+                copy.import_snapshot(&snapshot)
+                    .map_err(|error| format!("not opened: {error}"))?;
+                let same = words(&copy) == words(&source);
+                return same.then_some(()).ok_or_else(|| "not the same".to_owned());
+            }
+        }
+    }
+}
+
+/// Copy a document of each application from one Logic worker. `None` when
+/// that worker did not spawn or did not end.
+async fn copy_each() -> Option<Result<(), String>> {
+    let logic_bell = Doorbell::new();
+    let threads = ConverterThreads::on_demand(ConverterSpawner::over_threads(logic_bell.clone()));
+    let logic = wasm_thread::Builder::new()
+        .name("logic".to_owned())
+        .spawn(move || {
+            let waiter = logic_bell.bind().ok_or("the bell is bound")?;
+            let mut offload = Offload::started(threads);
+            offload.start();
+            [
+                ambre_core::DocType::Prose,
+                ambre_core::DocType::Trame,
+                ambre_core::DocType::Toile,
+            ]
+            .into_iter()
+            .try_for_each(|doc_type| {
+                copy_over_threads(&mut offload, &waiter, doc_type)
+                    .map_err(|step| format!("{doc_type:?}: {step}"))
+            })
+        })
+        .ok()?;
+    logic.join_async().await.ok()
+}
+
+/// `DUP-012`: the CRDT engine runs on the converter thread of a browser. A
+/// document of each application is copied there, and no module is loaded.
+#[wasm_bindgen_test]
+async fn a_document_of_each_application_is_copied_on_a_real_converter_thread() {
+    assert_eq!(
+        copy_each().await,
+        Some(Ok(())),
+        "each copy shows what its source shows"
     );
 }

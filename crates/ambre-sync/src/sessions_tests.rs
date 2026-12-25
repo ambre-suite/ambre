@@ -204,17 +204,24 @@ async fn a_renewal_tells_the_end_of_its_session() {
     assert!(refused_renewal("UNAUTHORIZED").await.is_empty());
 }
 
-/// `SYNC-384`: an ended session leaves no key and no token in the worker, and
-/// the page is told once.
+/// `SYNC-384`: an ended session leaves no key, no token and no held edit in
+/// the worker, and the page is told once.
 #[test]
 fn an_ended_session_leaves_no_key_and_tells_the_page() {
     let (sink, rx) = crate::sink::LogicSink::channel();
     let mut state = SyncState::new(sink, http::Url::<http::RelayHost>::new(String::new()));
     state.master_seed = Some(MasterSeed::from_array([7; 32]));
     *state.tokens.borrow_mut() = session("a", "r").tokens.borrow_mut().take();
+    // An edit held for an open must not leave under the next session.
+    let held = ambre_core::id::Id::mint();
+    state.opening.insert(held, None);
+    let edit = ambre_core::Payload::new(b"edit".to_vec());
+    state.pending_pre_session_updates.push((held, edit, None));
     state.handle_sync_event(crate::SyncEvent::SessionEnded);
     assert!(state.master_seed.is_none());
     assert!(state.tokens.borrow().is_none());
+    assert!(state.opening.is_empty());
+    assert!(state.pending_pre_session_updates.is_empty());
     let told: Vec<LogicEvent> = rx.try_iter().collect();
     assert!(
         matches!(

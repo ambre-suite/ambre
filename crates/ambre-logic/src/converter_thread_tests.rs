@@ -13,12 +13,12 @@ fn decode_job(ticket: u64) -> Job {
     Job {
         ticket: Seq::new(ticket),
         owner: JobOwner::Prose(Id::from_bytes([1; 16])),
-        conversion: Conversion::DecodeJpeg(ambre_convert::jpeg::JpegDecode {
+        work: Work::Convert(Conversion::DecodeJpeg(ambre_convert::jpeg::JpegDecode {
             data: Payload::new(jpeg),
             bound: ambre_core::Size::new(ambre_core::Px::new(8), ambre_core::Px::new(8)),
             size: ambre_core::Size::new(ambre_core::Px::new(4), ambre_core::Px::new(4)),
             turn: ambre_convert::jpeg::JpegTurn::Stored,
-        }),
+        })),
     }
 }
 
@@ -340,9 +340,9 @@ fn pdf_job(ticket: u64) -> Job {
     Job {
         ticket: Seq::new(ticket),
         owner: JobOwner::Prose(Id::from_bytes([1; 16])),
-        conversion: Conversion::WritePdf {
+        work: Work::Convert(Conversion::WritePdf {
             document: ambre_draw::list::PrintDocument::default(),
-        },
+        }),
     }
 }
 
@@ -350,9 +350,9 @@ fn pdf_job(ticket: u64) -> Job {
 #[cfg(not(target_arch = "wasm32"))]
 fn sheet_job(ticket: u64) -> Job {
     Job {
-        conversion: Conversion::ReadXlsx {
+        work: Work::Convert(Conversion::ReadXlsx {
             data: Payload::new(Vec::new()),
-        },
+        }),
         ..pdf_job(ticket)
     }
 }
@@ -435,7 +435,7 @@ fn a_csv_read_runs_under_the_tables_deadline() {
     let (link, _stuck) = converter_channels(&Doorbell::new());
     let mut offload = Offload::over(link);
     let csv = Job {
-        conversion: Conversion::ReadCsv {
+        work: Work::Convert(Conversion::ReadCsv {
             data: Payload::new(Vec::new()),
             delimiter: ambre_convert::CsvDelimiter::COMMA,
             room: ambre_convert::CsvRoom {
@@ -443,7 +443,7 @@ fn a_csv_read_runs_under_the_tables_deadline() {
                 records: ambre_core::index::Len::new(1),
                 fields: ambre_core::index::Len::new(1),
             },
-        },
+        }),
         ..pdf_job(1)
     };
     assert!(offload.send(csv).is_ok());

@@ -1118,7 +1118,7 @@ fn a_removed_member_writes_no_more_of_an_open_document() {
     );
 }
 
-/// `SYNC-380`, `SYNC-381`: an open the trash refuses says so as a push does,
+/// `SYNC-387`, `SYNC-381`: an open the trash refuses says so as a push does,
 /// and an erased document says it is erased. Another failure stays a failed
 /// open.
 #[test]

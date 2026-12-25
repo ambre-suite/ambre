@@ -19,7 +19,7 @@ use ambre_core::{Authored, Instant};
 /// The label of `id`, or `None` when its map holds no body.
 fn label_of(st: &ToileState, id: &Id<Element>) -> Option<String> {
     st.debug_viewport().nodes.into_iter().find_map(|n| match n {
-        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(str::to_owned),
+        DisplayNode::Element(e) if &e.id == id => e.geom.body().map(|body| body.text().to_owned()),
         _ => None,
     })
 }
@@ -60,8 +60,8 @@ fn a_shape_keeps_its_label_through_a_cut_undo_and_a_paste() {
     );
     let wrote = st.handle_command(ToileCommand::SetText {
         id: id.clone(),
-        base: String::new(),
-        text: "Discovery".to_owned(),
+        base: String::new().into(),
+        text: "Discovery".into(),
     });
     assert!(wrote.update.is_some(), "the restored label takes words");
     assert_eq!(label_of(&st, &id).as_deref(), Some("Discovery"));
@@ -507,9 +507,9 @@ fn a_delete_rewrites_no_other_layer_entry() {
     assert!(spent < 10, "one delete costs {spent} operations");
 }
 
-/// `TOILE-UI-174`: a whole-selection restyle overwrites only the fields a
-/// surface shows; each member keeps its own corner radius, shadow and
-/// non-bold weight.
+/// `TOILE-UI-174`: a restyle of a whole selection overwrites the fill, the
+/// border and the opacity. Each member keeps its own corner radius and shadow,
+/// and the look of its text.
 #[test]
 fn a_restyle_preserves_the_fields_no_surface_shows() {
     let mut st = ToileState::new();
@@ -528,8 +528,12 @@ fn a_restyle_preserves_the_fields_no_surface_shows() {
         shadow: Some(shadow),
         font: crate::message::FontSpec {
             weight: ambre_core::Bounded::<ambre_core::FontWeight>::new(600).unwrap(),
+            underline: ambre_core::Underline::Underlined,
             ..Default::default()
         },
+        text_color: Some(Rgba::from_bits(0x1122_33ff)),
+        align: Some(ambre_core::TextAlign::Right),
+        place: Some(ambre_core::cell::CellVAlign::Bottom),
         ..ElementStyle::default()
     };
     let style_b = ElementStyle {
@@ -558,7 +562,13 @@ fn a_restyle_preserves_the_fields_no_surface_shows() {
     // The hidden fields survive; the shown fill changes on both.
     assert_eq!(st.style_of(&a).corner, Px::<StoredBoard>::new(12.0));
     assert!(st.style_of(&a).shadow.is_some());
-    assert_eq!(st.style_of(&a).font.weight.get(), 600);
+    assert_eq!(
+        st.style_of(&a),
+        ElementStyle {
+            fill: Some(Rgba::from_bits(0x0000_ffff)),
+            ..style_a
+        }
+    );
     assert_eq!(st.style_of(&b).corner, Px::<StoredBoard>::ZERO);
     assert!(st.style_of(&b).shadow.is_none());
     assert_eq!(
@@ -599,7 +609,7 @@ fn a_locked_element_refuses_a_text_write() {
             ElementKind::Sticky,
             Point::new(0.0, 0.0),
             Size::new(120.0, 80.0),
-            InitContent::Text("hello".to_owned()),
+            InitContent::Text("hello".into()),
             None,
         )
         .expect("create");
@@ -610,8 +620,8 @@ fn a_locked_element_refuses_a_text_write() {
     });
     st.handle_command(ToileCommand::SetText {
         id: id.clone(),
-        base: "hello".to_owned(),
-        text: "changed".to_owned(),
+        base: "hello".into(),
+        text: "changed".into(),
     });
     let body = st
         .debug_viewport()
@@ -625,5 +635,9 @@ fn a_locked_element_refuses_a_text_write() {
             _ => None,
         })
         .expect("the sticky is on the board");
-    assert_eq!(body, "hello", "the refused write leaves the body unchanged");
+    assert_eq!(
+        body,
+        "hello".into(),
+        "the refused write leaves the body unchanged"
+    );
 }

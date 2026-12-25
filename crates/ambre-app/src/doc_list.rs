@@ -254,6 +254,9 @@ pub enum RowAction {
     Open,
     OpenInNewTab,
     Rename,
+    /// A copy under a new key, for every member (`CHROME-663`).
+    Duplicate,
+    /// To the trash (`CHROME-657`).
     Delete,
     /// The departure of a member who does not own the document (`CHROME-540`).
     Leave,
@@ -270,6 +273,7 @@ pub fn row_actions(role: Role) -> Vec<RowAction> {
         Some(RowAction::Open),
         Some(RowAction::OpenInNewTab),
         renames.then_some(RowAction::Rename),
+        Some(RowAction::Duplicate),
         Some(if deletes {
             RowAction::Delete
         } else {

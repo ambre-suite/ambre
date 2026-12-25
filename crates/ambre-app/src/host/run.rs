@@ -7,9 +7,22 @@
 // ============================================================================
 
 use super::*;
+use crate::input_gate::Typed;
 use ambre_bus::{Instant, PageLoad};
 use ambre_chrome::commands::ModifierFold;
 use ambre_core::Flag as _;
+
+/// Give the text pipe the focus, unless a control of the page holds it
+/// (`CHROME-674`). A press on the loading screen leaves it on the body.
+fn focus_pipe(pipe: &TextInput) {
+    let held = web_sys::window()
+        .and_then(|w| w.document())
+        .and_then(|d| d.active_element())
+        .is_some_and(|e| !matches!(e.tag_name().as_str(), "BODY" | "CANVAS"));
+    if !held {
+        pipe.focus();
+    }
+}
 
 /// How often a hidden page relays, in milliseconds (`CANVAS-075`). The
 /// browser spaces a hidden page's timers to a second at least.
@@ -422,8 +435,34 @@ where
     // (kept alive by the rAF closure regardless), so swapping the active
     // document never touches the GPU surface.
     let opened = Rc::clone(&host);
+    let bar = Rc::clone(&host);
+    let (closed, shown, dropped) = (Rc::clone(&host), Rc::clone(&host), Rc::clone(&host));
     DocSwitcher {
         set: Rc::new(move |id| host.borrow_mut().set_document(id)),
         opened: Rc::new(move || opened.borrow_mut().document_opened()),
+        close_input: Rc::new({
+            let text_input = text_input.clone();
+            move |typed| {
+                closed.borrow_mut().close_input(typed);
+                if typed == Typed::Kept {
+                    focus_pipe(&text_input);
+                }
+            }
+        }),
+        open_input: Rc::new(move || {
+            let opened = shown.borrow_mut().open_input();
+            if opened {
+                focus_pipe(&text_input);
+            }
+            opened
+        }),
+        drop_input: Rc::new(move || dropped.borrow_mut().drop_input()),
+        // A command that leaves inside a frame finds the host taken. That
+        // frame reads the bar itself.
+        serve_bar: Rc::new(move || {
+            if let Ok(mut host) = bar.try_borrow_mut() {
+                host.serve_formula_bar();
+            }
+        }),
     }
 }

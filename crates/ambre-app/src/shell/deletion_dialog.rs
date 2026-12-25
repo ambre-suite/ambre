@@ -113,7 +113,6 @@ pub(crate) fn DeletionDialog(
         murmure,
         spaces: murmure.space_heads(),
     };
-    let deleting = RwSignal::new(None::<(Id<Document>, ComposedName)>);
     let open = RwSignal::new(Openness::Closed);
     Effect::new(move |_| {
         open.set(if deletion.stage.get() == Stage::Closed {
@@ -121,9 +120,6 @@ pub(crate) fn DeletionDialog(
         } else {
             Openness::Open
         });
-    });
-    let on_delete = Callback::new(move |document| {
-        to_logic.with_value(|outbox| deletion.act(|flow| flow.delete(outbox, document)));
     });
     let body = move || {
         match deletion.stage.get() {
@@ -149,7 +145,7 @@ pub(crate) fn DeletionDialog(
             })}
         }
         .into_any(),
-        Stage::Plan => plan_face(deletion, to_logic, names, me, deleting).into_any(),
+        Stage::Plan => plan_face(deletion, to_logic, names, me).into_any(),
         Stage::Confirm => confirm_face(deletion, to_logic).into_any(),
         Stage::Running(progress) => view! {
             <h3>{tr!("Deleting your account")}</h3>
@@ -190,7 +186,6 @@ pub(crate) fn DeletionDialog(
         >
             {body}
         </ambre_chrome::Dialog>
-        <crate::home::DeleteConfirm pending=deleting on_confirm=on_delete />
     }
 }
 
@@ -239,7 +234,6 @@ fn plan_face(
     to_logic: StoredValue<ShellOutbox, LocalStorage>,
     names: Names,
     me: RwSignal<Option<Id<User>>>,
-    deleting: RwSignal<Option<(Id<Document>, ComposedName)>>,
 ) -> impl IntoView {
     let row = move |holding: &Holding, end: AnyView| {
         let (name, used) = names.row(holding);
@@ -258,7 +252,7 @@ fn plan_face(
         let document = holding.id;
         let (name, _) = names.row(holding);
         let transfer = name.clone().accessible_name(tr!("Transfer..."));
-        let delete = name.clone().accessible_name(tr!("Delete"));
+        let delete = name.accessible_name(tr!("Delete"));
         let end = view! {
             <button
                 class="ambre-btn-secondary ambre-delete-transfer"
@@ -275,7 +269,7 @@ fn plan_face(
                 aria-label=delete
                 disabled=move || deletion.settling.get()
                 on:click=move |_| {
-                    deleting.set(Some((document, name.clone())));
+                    to_logic.with_value(|outbox| deletion.act(|flow| flow.delete(outbox, document)));
                 }
             >
                 {tr!("Delete")}

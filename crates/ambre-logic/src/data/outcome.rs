@@ -81,7 +81,7 @@ impl LogicState {
                 self.offload(crate::converter_thread::Job {
                     ticket: id,
                     owner: crate::converter_thread::JobOwner::Toile(document_id),
-                    conversion: request,
+                    work: crate::converter_thread::Work::Convert(request),
                 });
                 continue;
             }

@@ -1,24 +1,28 @@
 //! The text of a shape: its paragraphs and runs, and the run style each
 //! resolves.
 
-use ambre_core::{Count, Octets, PrintLength, Pt, Rgba, Slant, Strikethrough, Underline, Weight};
+use ambre_core::cell::CellVAlign;
+use ambre_core::{
+    Bounded, Count, ListItem, ListKind, ListLevel, Octets, OrderedStyle, PrintLength, Pt, Slant,
+    Strikethrough, TextAlign, Underline, Weight,
+};
 
 use super::Doc;
 use super::state::OdpReader;
 use super::styles::{Family, Layer, Prop, Props};
 use super::values::{colour, length};
 use crate::PptxError;
-use crate::model::{TextAlign, TextAnchor, TextBody};
+use crate::model::TextBody;
+use crate::read::body::{LINE_BREAK, Mark, TextBuilder};
 use crate::read::bounds::MAX_TEXT_BYTES;
-use crate::read::package::{DEFAULT_INSET, DEFAULT_TEXT_SIZE};
+use crate::read::package::DEFAULT_INSET;
 use crate::read::style::RunStyle;
-use crate::read::values::same_look;
 use crate::read::xml::{Element, Ns};
 use crate::report::{DeckConstruct, DeckOutcome};
 
 impl OdpReader<'_, '_> {
-    /// The text `holder` holds, in the style its chain gives its first run.
-    /// `None` for a body with no character to show.
+    /// The text `holder` holds, each run and each paragraph in the look its
+    /// chain gives it. `None` for a body with no character to show.
     ///
     /// # Errors
     ///
@@ -31,11 +35,6 @@ impl OdpReader<'_, '_> {
         layers: &[Layer<'e>],
         doc: Doc,
     ) -> Result<Option<TextBody>, PptxError> {
-        let paragraphs = paragraphs(holder);
-        let text = self.paragraphs_text(&paragraphs)?;
-        if text.trim().is_empty() {
-            return Ok(None);
-        }
         let shape_text = shape
             .attr_in(Ns::Draw, "text-style-name")
             .map(|name| Layer {
@@ -43,84 +42,80 @@ impl OdpReader<'_, '_> {
                 family: Family::Paragraph,
                 name,
             });
-        let paragraph_layers = |p: &'e Element| -> Vec<Layer<'e>> {
-            let own = p.attr_in(Ns::Text, "style-name").map(|name| Layer {
-                doc,
-                family: Family::Paragraph,
-                name,
-            });
-            own.into_iter()
+        let mut room = self.text_room();
+        let mut text = TextBuilder::default();
+        let mut states_more = false;
+        for paragraph in paragraphs(holder) {
+            let own = paragraph
+                .element
+                .attr_in(Ns::Text, "style-name")
+                .map(|name| Layer {
+                    doc,
+                    family: Family::Paragraph,
+                    name,
+                });
+            let under: Vec<Layer<'e>> = own
+                .into_iter()
                 .chain(shape_text)
                 .chain(layers.iter().copied())
-                .collect()
-        };
-        // The text above fit the room, so the runs of the same paragraphs
-        // fit it too.
-        let mut room = self.text_room();
-        let mut read = Vec::with_capacity(paragraphs.len());
-        for p in &paragraphs {
-            read.push((*p, runs(p, &mut room)?));
+                .collect();
+            let align = self
+                .index
+                .first(&under, Prop::new(Props::Paragraph, Ns::Fo, "text-align"));
+            let align = match align {
+                Some("center") => TextAlign::Center,
+                Some("end" | "right") => TextAlign::Right,
+                Some("justify") => TextAlign::Justify,
+                _ => TextAlign::Left,
+            };
+            let list = paragraph.item.and_then(|item| {
+                let level = Bounded::<ListLevel>::new(item.depth)?;
+                let props = item
+                    .style
+                    .and_then(|name| self.index.list_level(doc, name, item.depth));
+                states_more |= props
+                    .and_then(|p| p.attr_in(Ns::Text, "start-value"))
+                    .is_some_and(|at| at != "1");
+                match mark(props) {
+                    Mark::Item(kind) => Some(ListItem { kind, level }),
+                    Mark::Plain => None,
+                }
+            });
+            text.paragraph(align, list);
+            for (span, letters) in trimmed_runs(paragraph.element, &mut room)? {
+                let span = span.map(|name| Layer {
+                    doc,
+                    family: Family::Text,
+                    name,
+                });
+                let all: Vec<Layer<'_>> = span.into_iter().chain(under.iter().copied()).collect();
+                states_more |= self
+                    .index
+                    .first(&all, Prop::new(Props::Text, Ns::Style, "text-position"))
+                    .is_some_and(|at| !at.starts_with("0%"));
+                text.run(&letters, self.run_style(&all));
+            }
+            states_more |= paragraph.element.holds(Ns::Text, "a");
         }
-        let runs: Vec<RunStyle> = read
-            .into_iter()
-            .flat_map(|(p, runs)| {
-                let under = paragraph_layers(p);
-                runs.into_iter()
-                    .filter(|(_, text)| !text.trim().is_empty())
-                    .map(|(span, _)| {
-                        let span = span.map(|name| Layer {
-                            doc,
-                            family: Family::Text,
-                            name,
-                        });
-                        let all: Vec<Layer<'_>> =
-                            span.into_iter().chain(under.iter().copied()).collect();
-                        self.run_style(&all)
-                    })
-                    .collect::<Vec<_>>()
-            })
-            .collect();
-        let first = runs.first().cloned().unwrap_or_default();
-        if runs.iter().skip(1).any(|r| !same_look(r, &first)) {
-            self.report
-                .record(DeckConstruct::RichText, DeckOutcome::Approximated);
-        }
-        let first_paragraph = paragraphs
-            .first()
-            .map(|p| paragraph_layers(p))
-            .unwrap_or_default();
-        let align = match self.index.first(
-            &first_paragraph,
-            Prop::new(Props::Paragraph, Ns::Fo, "text-align"),
-        ) {
-            Some("center") => TextAlign::Centre,
-            _ => TextAlign::Left,
-        };
         let graphic = |ns: Ns, name: &'static str| {
             self.index
                 .first(layers, Prop::new(Props::Graphic, ns, name))
         };
         let anchor = match graphic(Ns::Draw, "textarea-vertical-align") {
-            Some("middle") => TextAnchor::Middle,
-            _ => TextAnchor::Top,
+            Some("middle") => CellVAlign::Middle,
+            Some("bottom") => CellVAlign::Bottom,
+            _ => CellVAlign::Top,
         };
         let inset = graphic(Ns::Fo, "padding-left")
             .or_else(|| graphic(Ns::Fo, "padding"))
             .and_then(length)
             .unwrap_or(DEFAULT_INSET);
-        Ok(Some(TextBody {
-            text,
-            typeface: first.typeface.unwrap_or_default(),
-            size: first.size.unwrap_or(DEFAULT_TEXT_SIZE),
-            colour: first.colour.unwrap_or(Rgba::from_bits(0x0000_00FF)),
-            weight: first.weight.unwrap_or(Weight::Regular),
-            slant: first.slant.unwrap_or(Slant::Upright),
-            underline: first.underline.unwrap_or(Underline::Plain),
-            strikethrough: first.strikethrough.unwrap_or(Strikethrough::Plain),
-            anchor,
-            align,
-            inset,
-        }))
+        let text = text.finish(anchor, inset, 1.0);
+        if text.is_some() && states_more {
+            self.report
+                .record(DeckConstruct::RichText, DeckOutcome::Approximated);
+        }
+        Ok(text)
     }
 
     /// The bytes of text the deck may still hold.
@@ -134,11 +129,19 @@ impl OdpReader<'_, '_> {
     /// # Errors
     ///
     /// [`PptxError::TooLarge`] once the text passes that room.
-    pub(super) fn paragraphs_text(&self, paragraphs: &[&Element]) -> Result<String, PptxError> {
+    pub(super) fn paragraphs_text(
+        &self,
+        paragraphs: &[Paragraph<'_>],
+    ) -> Result<String, PptxError> {
         let mut room = self.text_room();
         let mut lines = Vec::with_capacity(paragraphs.len());
         for p in paragraphs {
-            lines.push(paragraph_text(p, &mut room)?);
+            let line: String = trimmed_runs(p.element, &mut room)?
+                .into_iter()
+                .map(|(_, t)| t)
+                .collect();
+            // A plain text has no break inside a paragraph.
+            lines.push(line.replace(LINE_BREAK, "\n"));
         }
         Ok(lines.join("\n"))
     }
@@ -186,22 +189,117 @@ impl OdpReader<'_, '_> {
     }
 }
 
+/// A paragraph of a text, and the item it opens.
+#[derive(Clone, Copy)]
+pub(super) struct Paragraph<'a> {
+    element: &'a Element,
+    /// The item whose marker stands before the paragraph. The first paragraph
+    /// of an item has one, and a header of a list has none.
+    item: Option<Item<'a>>,
+}
+
+/// An item of a list, as its lists place it.
+#[derive(Clone, Copy)]
+struct Item<'a> {
+    /// The lists around the list of the item.
+    depth: u8,
+    /// The list style of the nearest list that names one.
+    style: Option<&'a str>,
+}
+
+/// The marker the level `props` of a list style draws. A bullet stands for a
+/// style the file does not hold.
+fn mark(props: Option<&Element>) -> Mark {
+    let Some(props) = props else {
+        return Mark::Item(ListKind::Bullet);
+    };
+    let blank = |v: Option<&str>| v.is_some_and(|v| v.trim().is_empty());
+    match props.name() {
+        "list-level-style-number" => match props.attr_in(Ns::Style, "num-format") {
+            None | Some("") => Mark::Plain,
+            Some("a") => Mark::Item(ListKind::Ordered(OrderedStyle::LowerAlpha)),
+            Some("A") => Mark::Item(ListKind::Ordered(OrderedStyle::UpperAlpha)),
+            Some("i") => Mark::Item(ListKind::Ordered(OrderedStyle::LowerRoman)),
+            Some("I") => Mark::Item(ListKind::Ordered(OrderedStyle::UpperRoman)),
+            Some(_) => Mark::Item(ListKind::Ordered(OrderedStyle::Decimal)),
+        },
+        _ if blank(props.attr_in(Ns::Text, "bullet-char")) => Mark::Plain,
+        _ => Mark::Item(ListKind::Bullet),
+    }
+}
+
 /// The paragraphs and headings `holder` holds, a list item's included, in
 /// order.
-pub(super) fn paragraphs(holder: &Element) -> Vec<&Element> {
+pub(super) fn paragraphs(holder: &Element) -> Vec<Paragraph<'_>> {
     let mut out = Vec::new();
-    let mut stack: Vec<&Element> = holder.elements().collect();
+    // Each element with the list it sits in, and the item it would open.
+    let mut stack: Vec<(&Element, Option<Item<'_>>, Option<Item<'_>>)> =
+        holder.elements().map(|e| (e, None, None)).collect();
     stack.reverse();
-    while let Some(e) = stack.pop() {
-        match (e.ns, e.name()) {
-            (Ns::Text, "p" | "h") => out.push(e),
-            (Ns::Text, "list" | "list-item" | "list-header") => {
-                stack.extend(e.elements().collect::<Vec<_>>().into_iter().rev());
-            }
-            _ => {}
+    while let Some((element, list, item)) = stack.pop() {
+        if element.ns != Ns::Text {
+            continue;
         }
+        let mut children: Vec<_> = match element.name() {
+            "p" | "h" => {
+                out.push(Paragraph { element, item });
+                continue;
+            }
+            "list" => {
+                let inner = Item {
+                    depth: list.map_or(0, |l| l.depth.saturating_add(1)),
+                    style: element
+                        .attr_in(Ns::Text, "style-name")
+                        .or(list.and_then(|l| l.style)),
+                };
+                element.elements().map(|e| (e, Some(inner), None)).collect()
+            }
+            "list-item" => {
+                let first = element
+                    .elements()
+                    .position(|e| e.is(Ns::Text, "p") || e.is(Ns::Text, "h"));
+                element
+                    .elements()
+                    .enumerate()
+                    .map(|(i, e)| (e, list, list.filter(|_| Some(i) == first)))
+                    .collect()
+            }
+            "list-header" => element.elements().map(|e| (e, list, None)).collect(),
+            _ => continue,
+        };
+        children.reverse();
+        stack.append(&mut children);
     }
     out
+}
+
+/// The runs of a paragraph, a space at either end dropped as ODF section
+/// 6.1.2 states.
+///
+/// # Errors
+///
+/// [`PptxError::TooLarge`] once the text passes `room`.
+fn trimmed_runs<'a>(
+    paragraph: &'a Element,
+    room: &mut Count<Octets>,
+) -> Result<Vec<(Option<&'a str>, String)>, PptxError> {
+    let mut runs = runs(paragraph, room)?;
+    let lead = runs
+        .iter()
+        .take_while(|(_, t)| t.trim_start_matches(' ').is_empty())
+        .count();
+    runs.drain(..lead);
+    if let Some((_, first)) = runs.first_mut() {
+        *first = first.trim_start_matches(' ').to_owned();
+    }
+    while let Some((_, last)) = runs.last_mut() {
+        last.truncate(last.trim_end_matches(' ').len());
+        if !last.is_empty() {
+            break;
+        }
+        runs.pop();
+    }
+    Ok(runs)
 }
 
 /// The runs of a paragraph: the style of the span each one sits in, and
@@ -269,7 +367,7 @@ fn runs<'a>(
                     push(&" ".repeat(spaces), &mut out, room)?;
                 }
                 "tab" => push("\t", &mut out, room)?,
-                "line-break" => push("\n", &mut out, room)?,
+                "line-break" => push(LINE_BREAK, &mut out, room)?,
                 // A field, a date or a page number, shows the text it holds.
                 "page-number" | "date" | "time" | "title" | "file-name" | "author-name"
                 | "sender-name" | "page-count" => push(&child.text(), &mut out, room)?,
@@ -279,15 +377,4 @@ fn runs<'a>(
         }
     }
     Ok(out)
-}
-
-/// The text of one paragraph, its runs joined, a space at either end
-/// dropped as ODF section 6.1.2 states. A space `text:s` spells stays.
-///
-/// # Errors
-///
-/// [`PptxError::TooLarge`] once the text passes `room`.
-fn paragraph_text(paragraph: &Element, room: &mut Count<Octets>) -> Result<String, PptxError> {
-    let joined: String = runs(paragraph, room)?.into_iter().map(|(_, t)| t).collect();
-    Ok(joined.trim_matches(' ').to_owned())
 }

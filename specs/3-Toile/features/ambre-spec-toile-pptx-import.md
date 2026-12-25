@@ -46,9 +46,11 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
 | `TOILE-IO-160` | `POST` | Each construct the reader names MUST reach the report the user reads. | this spec section 3; `TOILE-IO-022` | `ambre_toile::logic::interop::deck_import::tests::the_report_of_the_reader_joins_the_report_of_the_map` | none | verified |
 | `TOILE-IO-168` | `FAIL` | Given a picture the board cannot decode, the import MUST land nothing in its place and name it in the report. | this spec section 3; `INTEROP-003` | `ambre_pptx::read::tests::a_picture_of_another_encoding_is_named_as_dropped`; `ambre_toile::logic::interop::deck_import::tests::a_jpeg_without_its_thumbnail_is_named_as_dropped` | none | verified |
 | `TOILE-IO-169` | `POST` | A connector with a free end MUST land as a line between its two ends, named as approximated. | this spec section 3 | `ambre_toile::logic::interop::deck_import::tests::a_connector_with_a_free_end_lands_as_a_line` | none | verified |
-| `TOILE-IO-170` | `POST` | A text that lands as a text element, centred in its box or anchored below its top, MUST be named as approximated. | this spec section 3 | `ambre_toile::logic::interop::deck_import::tests::a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements` -- a text centred across alone in a rectangle, and a centred text box | none | verified |
-| `TOILE-IO-203` | `POST` | The text of a rectangle, an ellipse or a triangle that a fill or a line paints MUST land as its label when it is centred across and down, with its size, its ink and its emphasis. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-309`, `TOILE-310` | `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_takes_its_text_as_its_label` -- the label, its size, its ink and its weight, no text element, and no report entry; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- through the reader, from a file the writer wrote | none | verified |
-| `TOILE-IO-204` | `POST` | Any other text of a painted shape MUST land as a text element above the shape, in the box its file gives it. | this spec section 3; `TOILE-IO-203` | `ambre_toile::logic::interop::deck_import::tests::a_text_off_the_centre_and_the_text_of_a_line_stay_text_elements` -- a text at the top left and one centred across alone in a rectangle, and the text of a line | none | verified |
+| `TOILE-IO-170` | `POST` | A text that lands as a text element MUST keep its alignment and its place in height. | this spec section 3; `TOILE-IO-215` | `ambre_toile::logic::interop::deck_import::tests::a_text_keeps_its_side_and_its_place_wherever_it_lands` -- a centred text box and the text of a line at the bottom | none | verified |
+| `TOILE-IO-203` | `POST` | The text of a rectangle, an ellipse or a triangle that a fill or a line paints MUST land as its label, with its size, its ink, its emphasis, its alignment and its place in height. | this spec section 3; `features/ambre-spec-toile-elements.md`, `TOILE-309`, `TOILE-310` | `ambre_toile::logic::interop::deck_import::tests::a_painted_shape_takes_its_text_as_its_label` -- the label, its size, its ink and its weight, no text element, and no report entry; `::a_text_keeps_its_side_and_its_place_wherever_it_lands` -- a label at the top left; `ambre_toile::logic::state::import::pptx_tests::a_shape_label_leaves_in_its_shape_and_comes_back_as_its_label` -- through the reader, from a file the writer wrote | none | verified |
+| `TOILE-IO-204` | `POST` | The text of a shape with no area to hold a label, and of a box no paint draws, MUST land as a text element, in the box its file gives it. | this spec section 3; `TOILE-IO-203` | `ambre_toile::logic::interop::deck_import::tests::a_text_keeps_its_side_and_its_place_wherever_it_lands` -- the text of a line and a centred text box | none | verified |
+| `TOILE-IO-220` | `POST` | Each run and each paragraph of a file MUST land in the look its chain gives it: its own, then the list style of its level, up to the master. | this spec section 3 | `ambre_pptx::read::text::tests::a_paragraph_takes_its_marker_and_its_look_from_the_chain`; `ambre_pptx::fixtures::a_body_placeholder_keeps_its_bold_line_and_its_bullets` -- two real writers; `ambre_pptx::read::odp::tests::the_looks_of_a_text_read_run_by_run_and_paragraph_by_paragraph` -- the OpenDocument reader | none | verified |
+| `TOILE-IO-221` | `POST` | A link, a highlight, a superscript and a list that starts past one MUST be named as approximated, once a text. | this spec section 3; `INTEROP-003` | `ambre_pptx::read::text::tests::a_link_and_a_list_that_starts_past_one_are_named`; `ambre_pptx::read::odp::tests::what_the_deck_cannot_hold_is_named_as_the_powerpoint_reader_names_it` | none | verified |
 | `TOILE-IO-164` | `POST` | The whole deck MUST be one undo step. | this spec section 3; `TOILE-IO-001` | `ambre_toile::logic::state::import::pptx_tests::one_undo_takes_the_whole_deck_back` | none | verified |
 | `TOILE-IO-165` | `POST` | The deck MUST land where the user dropped the file. | this spec section 4; `TOILE-IO-023` | `ambre_toile::logic::state::import::pptx_tests::the_deck_lands_on_the_drop_point` | none | verified |
 | `TOILE-IO-167` | `POST` | The import picker and a drop MUST accept a PowerPoint file. | this spec section 4; `TOILE-IO-098` | `ambre_toile::ui::interop::tests::every_format_a_converter_reads_is_accepted`; `::the_picker_offers_only_what_the_gate_accepts` | none | verified |
@@ -68,7 +70,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `TOILE-IO
   joins the Office module, held to its row of `ambre-spec-budgets.md section 5`.
 * **Boundary.** none of its own. The reader runs in the Office module, which imports no
   capability (`ARCH-079`), and each picture leaves as ciphertext (`TOILE-IO-068`).
-* **Verification.** 39 `verified`. Two real writers hold the PowerPoint reader, and the board holds
+* **Verification.** 41 `verified`. Two real writers hold the PowerPoint reader, and the board holds
   the deck through the Office engine the host links in place. The OpenDocument reader is held to its
   PowerPoint twin by packages a test writes in the markup of LibreOffice Impress. No file Impress
   saved holds it yet.
@@ -118,13 +120,14 @@ pub fn import_deck(read: &ImportedDeck, thumbs: &[Option<Pixels>], format: FileF
 | a shape of the master or the layout | the same shape on each slide that shows it | carried |
 | a rectangle, an ellipse, a triangle, a line, a rounded rectangle | the shape of the same name | carried |
 | a custom geometry | a vector path | carried |
-| the text of a painted rectangle, ellipse or triangle, centred across and down | the label of the shape | carried |
+| the text of a painted rectangle, ellipse or triangle | the label of the shape | carried |
 | the text of any other shape | a text element above the shape | carried |
 | a picture, PNG or JPEG | a picture, one blob per distinct picture | carried |
 | a connector bound to two shapes | a connector between them | carried |
 | a group | its members, ungrouped | approximated |
-| a text of several styles | the style of its first run | approximated |
-| a centred or a middle text that lands as a text element | a text at the top left | approximated |
+| the runs of a text, the alignment of each paragraph, its bullet or its number, the place in height | the same | carried |
+| a line break inside a paragraph | a break that opens no paragraph | carried |
+| a link, a highlight, a superscript, a list that starts past one | the text without it | approximated |
 | a gradient, a pattern or a picture fill | its first colour | approximated |
 | a preset outline the model lacks | its box | approximated |
 | a video, an embedded object | its poster frame, its preview | approximated |

@@ -330,6 +330,21 @@ pub fn message_actions(target: &MessageTarget, me: Option<Id<User>>) -> Vec<Stat
     ids
 }
 
+/// The main actions, in the order of the bar over a message.
+const BAR_ACTIONS: [StaticKey<Commands>; 3] = [REACT, REPLY, EDIT];
+
+/// The actions of `target` that its bar shows to the member `me`: the main
+/// ones the menu offers there too.
+pub fn bar_actions(
+    target: &MessageTarget,
+    me: Option<Id<User>>,
+) -> impl Iterator<Item = StaticKey<Commands>> + use<> {
+    let offered = message_actions(target, me);
+    BAR_ACTIONS
+        .into_iter()
+        .filter(move |id| offered.contains(id))
+}
+
 /// What the action `id` does on `target` for the member `me`. `None` for an
 /// id it does not offer there.
 pub fn message_action(

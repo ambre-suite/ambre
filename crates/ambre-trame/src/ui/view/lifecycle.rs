@@ -132,6 +132,7 @@ impl TrameView {
             text_pass: TextPass::WithText,
             draw_stats: DrawStats::default(),
             initial_viewport_sent: false,
+            window: WindowRead::Stale,
             stats_owed: false,
             pending_viewport: ViewportQueue::default(),
             fatal: false,
@@ -143,7 +144,7 @@ impl TrameView {
             scroll: Default::default(),
             drag_point: None,
             pointer: None,
-            cut_pending: false,
+            cut_pending: None,
             copies: ambre_bus::KeptCopy::default(),
         }
     }

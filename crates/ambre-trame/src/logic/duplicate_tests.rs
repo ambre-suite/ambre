@@ -2,7 +2,7 @@ use super::*;
 use crate::TrameCommand;
 use ambre_bus::{Col, Row};
 use ambre_core::index::Pos;
-use ambre_core::{Authored, DisplayName, Instant, PeerId, Validated};
+use ambre_core::{Authored, DisplayName, FixedBytes, Instant, PeerId, Validated};
 
 const ALICE: Id<User> = Id::from_bytes([1; 16]);
 const CAROL: Id<User> = Id::from_bytes([3; 16]);
@@ -40,12 +40,20 @@ fn read(state: &mut TrameState, row: u32) -> String {
 }
 
 fn copy_of(source: &TrameState) -> TrameState {
-    let mut copy = signed_in(3, CAROL, "Carol");
-    source
-        .for_copy()
-        .expect("this build reads it")
-        .write_copy(&mut copy, CAROL)
+    let copy = signed_in(3, CAROL, "Carol");
+    let mut read = TrameState::new();
+    read.import_snapshot(&source.export_snapshot())
+        .expect("this build reads it");
+    let mut signers = source.signers.clone();
+    signers.admit(
+        PeerId::new(source.doc.peer_id()),
+        source.my_user_id,
+        FixedBytes::from_array([0; 16]),
+    );
+    read.clean_for_copy(signers);
+    read.write_copy(&copy.doc, CAROL)
         .expect("the copy is written");
+    copy.doc.commit();
     // A client shows the copy as it opens it, from its snapshot.
     let mut opened = signed_in(4, CAROL, "Carol");
     opened

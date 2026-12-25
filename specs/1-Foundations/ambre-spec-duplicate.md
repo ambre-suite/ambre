@@ -20,7 +20,8 @@ prefix is `DUP`, and it belongs to this document alone.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `DUP-009` | `INV` | Each delta of a copy MUST hold one operation alone, or stay within the goal of `ambre-spec-budgets.md section 8`. | this spec section 3, the content; `ambre-spec-budgets.md section 8` | `ambre_logic::duplicate::tests::a_long_document_is_cut_into_deltas` -- 60 000 cells leave in several deltas under the goal, and a reader that applies them holds each cell | none | verified |
+| `DUP-009` | `INV` | Each delta of a copy MUST hold one operation alone, or stay within the goal of `ambre-spec-budgets.md section 8`. | this spec section 3, the content; `ambre-spec-budgets.md section 8` | `ambre_logic::copy_task::tests::a_long_document_is_cut_into_deltas` -- 60 000 cells leave in several deltas under the goal, and a reader that applies them holds each cell | none | verified |
+| `DUP-012` | `INV` | The read of the source and the write of the content MUST run on the converter thread, over one snapshot of the source. An edit of the source MUST be in the copy whole or not at all. | this spec section 3, the threads; `ARCH-098`; `ambre-spec-budgets.md section 1` | `ambre_logic::duplicate::tests::an_edit_during_a_copy_is_in_it_whole_or_not_at_all` -- the copy waits on that thread twice. It holds the edit made before the read, and none made after; `ambre_logic::converter_thread::respawn_tests::a_document_of_each_application_is_copied_on_a_real_converter_thread` -- run by `just test-wasm` in the browser | none | verified |
 
 ### 1.2 A member copies a document
 
@@ -34,14 +35,14 @@ prefix is `DUP`, and it belongs to this document alone.
 | `DUP-005` | `FAIL` | In Prose and Trame, given a reply or a suggestion that binds to no user, the copy MUST leave it out. | this spec section 3, the review; `DUP-004` | Prose `ambre_prose::logic::duplicate::tests::an_unbound_review_stays_out_of_the_copy`; Trame `ambre_trame::logic::duplicate::tests::an_unbound_reply_stays_out_of_the_copy` -- the session of its author is unknown, and its text is in no byte of the copy | none | verified |
 | `DUP-006` | `POST` | In Toile, a copy MUST hold no comment and no reaction. | this spec section 3, the review | Toile `ambre_toile::logic::state::duplicate::tests::the_comments_of_a_board_stay_behind` -- a board with a thread, and a copy with none | none | verified |
 | `DUP-008` | `POST` | In Prose and Toile, each picture of a copy MUST be sealed under the key of the copy, at an address of its own. | this spec section 3, the pictures; `ambre-spec-media.md` | `ambre_logic::duplicate::tests::a_copy_takes_its_name_last` -- the bytes read from the source go up under the copy, and the content names the new address; `::a_lost_picture_does_not_stop_the_copy`; Prose `ambre_prose::logic::duplicate::tests::a_picture_takes_its_new_address`; Toile `ambre_toile::logic::state::duplicate::tests::a_picture_and_its_entry_take_the_new_address`; `ambre_crdt::replant::tests::the_texts_under_a_key_are_read_at_any_depth` | none | verified |
-| `DUP-007` | `FAIL` | Given a step that fails, the client MUST ask the relay to erase the draft, keep nothing of it on the device and report one failure. | this spec section 3, a failure; `ambre-spec-server.md`, `SRV-463` | `ambre_logic::duplicate::tests::a_failed_copy_leaves_nothing` -- the picture, the storage cap, the name and the open each fail in turn; `::a_refused_draft_deletes_nothing`; `::a_source_put_in_the_trash_fails_its_copy` | none | verified |
+| `DUP-007` | `FAIL` | Given a step that fails, the client MUST ask the relay to erase the draft, keep nothing of it on the device and report one failure. | this spec section 3, a failure; `ambre-spec-server.md`, `SRV-463` | `ambre_logic::duplicate::tests::a_failed_copy_leaves_nothing` -- the picture, the storage cap, the name and the open each fail in turn; `::a_copy_fails_with_its_converter_thread`; `::a_late_answer_revives_no_failed_copy`; `::a_refused_draft_deletes_nothing`; `::a_source_put_in_the_trash_fails_its_copy` | none | verified |
 | `DUP-010` | `FRAME` | A copy MUST NOT write to its source. | this spec section 3, the steps; `DUP-001` | `ambre_prose::logic::duplicate::tests::what_was_hidden_is_not_copied` -- the version of the source is the same before and after, though the copy swept what it hides | none | verified |
 
-* **Budget.** two rows of `ambre-spec-budgets.md section 8`: the bytes of one delta of a copy, and
-  the time the relay keeps a draft.
+* **Budget.** three rows of `ambre-spec-budgets.md section 8`: one delta of a copy, the answer
+  deadline of a run, and the life of a draft.
 * **Boundary.** the relay learns that an account made a document. It may guess the source from the
   number and the sizes of the pictures read just before the uploads.
-* **Verification.** 11 `verified`, by host tests of the CRDT walk, of each application and of the
+* **Verification.** 12 `verified`, by host tests of the CRDT walk, of each application and of the
   Logic thread.
 
 ---
@@ -61,15 +62,19 @@ prefix is `DUP`, and it belongs to this document alone.
 
 **CRDT containers.** none of its own. A copy holds the containers of its application.
 
-**The steps.** The Logic thread runs them, whatever page the user is on:
+**The steps.** The Logic thread leads them, whatever page the user is on:
 
 1. Open the source, and wait until the relay has sent all of it.
 2. Create a document with no name, which the relay holds as a draft (`SRV-462`).
-3. Read the source into a second state, without what ended sessions hid.
+3. Take one snapshot of the source, and list its pictures (`DUP-012`).
 4. Open the copy, which gives it a session.
 5. Seal each picture again, one at a time.
 6. Write the content, send its deltas, and close the copy.
 7. Once the relay holds each delta, send the name (`DUP-001`).
+
+**The threads.** The read and the write of a long document run on the converter thread, as `CopyTask`
+(`DUP-012`). Bytes cross and no state does. Both runs read one snapshot of the source, and leave out
+what ended sessions hid. When that thread is gone, the copy fails (`DUP-007`).
 
 **The content.** A snapshot carries each operation of its document. So a copy imports none, and
 writes what the source shows anew, as one session of the copier (`DUP-011`). The copier is the
@@ -92,7 +97,7 @@ address, and the copy shows the gap the source shows.
 relay erases the draft on its own (`SRV-463`).
 
 **Code.** `ambre_crdt::replant` holds the walk, and `duplicate.rs` in each application what changes
-on the way. `ambre_logic::duplicate` holds the steps.
+on the way. `ambre_logic::duplicate` holds the steps, and `ambre_logic::copy_task` the two runs.
 
 ---
 
@@ -115,13 +120,16 @@ on the way. `ambre_logic::duplicate` holds the steps.
 | The name goes last | a flag that a second request clears | the rename is that second request already, so no new route and no half state between the two |
 | The relay erases a draft after a delay | the client cleans at its next start | a user may never come back on that device, and the bytes count against their cap |
 | The copier signs the review | leave each comment of Prose and Trame behind | a review often is the reason to copy a document, and an imported file keeps it too |
-| The copy runs on the Logic thread | the relay copies the document | the relay holds no key, so it cannot seal a picture again or drop the history |
+| The code of the walk stays in Main | a converter module of its own | the module needs the CRDT engine, 403 KB of brotli, to take less than 25 KB out of Main. It also needs a source of random numbers, and a module may import none (`ARCH-079`) |
+| The client copies the document | the relay copies the document | the relay holds no key, so it cannot seal a picture again or drop the history |
 
 ---
 
 ## 6. NOT BUILT, AND NOT YET RULED
 
 * **An edit made after step 3 is not in the copy.** The copy holds the source as it read it.
+* **The snapshot is one piece.** The Logic thread exports it past its slice of 4 ms
+  (`ambre-spec-budgets.md section 8`).
 * **A row, a column and an element keep their identifiers.** Each holds the PeerID of the session that
   made it, a pseudonym. A member of the copy who is no member of the source reads it, and no name.
 * **A copy waits while the relay is away.** A lost link in step 6 delays the copy until it is back. No
