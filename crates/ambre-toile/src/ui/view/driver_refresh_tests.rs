@@ -154,8 +154,8 @@ fn board() -> (ToileState, Ids) {
         },
         ToileCommand::SetText {
             id: note.clone(),
-            base: String::new(),
-            text: "first".to_owned(),
+            base: String::new().into(),
+            text: "first".into(),
         },
         ToileCommand::EditNotes {
             frame: Id::<Frame>::from_text(frame.as_str().to_owned()),
@@ -494,7 +494,9 @@ impl Member {
 fn plain(e: &DisplayElement) -> String {
     match &e.geom {
         crate::message::DisplayGeom::Frame(title) => title.clone(),
-        geom => geom.body().unwrap_or_default().to_owned(),
+        geom => geom
+            .body()
+            .map_or_else(String::new, |body| body.text().to_owned()),
     }
 }
 
@@ -562,13 +564,17 @@ writes! { ids;
             ..ElementStyle::default()
         },
     },
+    FormatText => ToileCommand::FormatText {
+        ids: vec![ids.left.clone()],
+        edit: crate::message::TextEdit::Weight(ambre_core::Weight::Bold),
+    },
     DeleteElements => ToileCommand::DeleteElements {
         ids: vec![ids.left.clone(), ids.frame.clone()],
     },
     SetText => ToileCommand::SetText {
         id: ids.note.clone(),
-        base: "first".to_owned(),
-        text: "other".to_owned(),
+        base: "first".into(),
+        text: "other".into(),
     },
     LockElements => ToileCommand::LockElements {
         ids: vec![ids.left.clone()],
@@ -744,6 +750,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::ResizeElement { .. } => Write::ResizeElement,
         C::RotateElement { .. } => Write::RotateElement,
         C::RestyleElements { .. } => Write::RestyleElements,
+        C::FormatText { .. } => Write::FormatText,
         C::DeleteElements { .. } => Write::DeleteElements,
         C::SetText { .. } => Write::SetText,
         C::LockElements { .. } => Write::LockElements,
@@ -804,6 +811,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         | C::RequestSelectionData { .. }
         | C::RequestBoardIds
         | C::SetViewport(_)
+        | C::ReadPastedText { .. }
         | C::Presence { .. } => return Kind::Reads,
     })
 }

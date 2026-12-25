@@ -98,6 +98,17 @@ pub(crate) fn button_paste<H: PipeHost + ?Sized>(host: &mut H, paste: ClipboardP
     host.paste_clipboard(paste.blob, source);
 }
 
+/// Write each half `blob` holds into the data of a copy event.
+fn write_blob(data: &web_sys::DataTransfer, blob: &ambre_bus::ClipboardBlob) {
+    let _ = data.set_data(ClipboardFormat::PlainText.mime(), &blob.text);
+    if let Some(html) = &blob.html {
+        let _ = data.set_data(ClipboardFormat::Html.mime(), html);
+    }
+    if let Some(ambre) = &blob.ambre {
+        let _ = data.set_data(ClipboardFormat::Ambre.mime(), &base64_encode(ambre));
+    }
+}
+
 /// Wire every listener the pipe needs. Keys are heard on `document`, so a
 /// navigation key reaches the view while the pipe holds focus. The buffer, the
 /// input method and the clipboard are heard on the pipe itself.
@@ -247,6 +258,14 @@ pub(crate) fn wire_pipe<H: PipeHost + 'static>(
                         ambre_bus::CopyOutcome::Text(text) => {
                             if let Some(data) = event.clipboard_data() {
                                 let _ = data.set_data(ClipboardFormat::PlainText.mime(), &text);
+                                event.prevent_default();
+                            }
+                        }
+                        // An inline selection with its formatting. Everything is
+                        // here, so the event carries it whole.
+                        ambre_bus::CopyOutcome::Rich(blob) => {
+                            if let Some(data) = event.clipboard_data() {
+                                write_blob(&data, &blob);
                                 event.prevent_default();
                             }
                         }

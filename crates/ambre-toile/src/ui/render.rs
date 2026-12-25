@@ -761,4 +761,4 @@ fn draw_hollow_handle<S: DrawSurface>(surface: &mut S, p: Point, palette: &Palet
 /// The unit tests of this module.
 #[cfg(test)]
 #[path = "render_tests.rs"]
-mod tests;
+pub(crate) mod tests;

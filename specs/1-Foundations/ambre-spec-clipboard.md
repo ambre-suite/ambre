@@ -93,7 +93,7 @@ shape is serialized onto the operating system clipboard.
 ```rust
 /// `text` is the plain-text mirror every other application can read; `ambre` is
 /// the active application's own bytes, opaque to the host. `html` is the formatted half
-/// other editors read and write; Prose and Trame fill it. `form` is `Plain` when the
+/// other editors read and write; each of the three fills it. `form` is `Plain` when the
 /// user asked for the plain text alone, and a view then ignores every richer half.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClipboardBlob {
@@ -124,7 +124,8 @@ writes.
 1. the browser raises `copy` or `cut` on the transparent input, and the host asks the active view
    for an outcome;
 2. `Text` means an inline text selection the view already holds: the host writes it now and
-   prevents the default;
+   prevents the default.
+   `Rich` is the same selection with its HTML and its private bytes, all written on the event;
 3. `Deferred` means the view sent the authoritative command to the Logic thread. The host writes
    the ownership token, prevents the default and writes nothing else (`UI-THREAD-008`);
 4. `Nothing` means no selection: the browser default proceeds;

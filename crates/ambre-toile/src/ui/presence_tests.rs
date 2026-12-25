@@ -18,7 +18,7 @@ fn elem(id: &str, bounds: Rect) -> DisplayNode {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: ElementStyle::default(),
-        geom: DisplayGeom::Rect(String::new()),
+        geom: DisplayGeom::Rect(String::new().into()),
         link: None,
         group: None,
     })

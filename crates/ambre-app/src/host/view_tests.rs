@@ -72,7 +72,7 @@ fn mockup_note(family: FontFamily) -> DisplayNode {
         bounds: CARD,
         locked: LockState::Unlocked,
         style,
-        geom: DisplayGeom::Sticky(WORDS.to_owned()),
+        geom: DisplayGeom::Sticky(WORDS.into()),
         link: None,
         group: None,
     })

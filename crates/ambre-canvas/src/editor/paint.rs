@@ -108,9 +108,12 @@ impl TextEditor {
                     // Pinned decorations from the host's own style
                     // (`TOILE-UI-187`): the committed body's underline and
                     // strikethrough, drawn in the body ink. Entering edit does
-                    // not drop them.
-                    let underlined = self.style.underline == ambre_core::Underline::Underlined;
-                    let struck = self.style.strikethrough == ambre_core::Strikethrough::Struck;
+                    // not drop them. Pinned spans state their own.
+                    let pinned = self.spans.is_empty();
+                    let underlined =
+                        pinned && self.style.underline == ambre_core::Underline::Underlined;
+                    let struck =
+                        pinned && self.style.strikethrough == ambre_core::Strikethrough::Struck;
                     if underlined || struck {
                         let adv = run.advance() as f64;
                         let font_size = run.run().font_size() as f64;

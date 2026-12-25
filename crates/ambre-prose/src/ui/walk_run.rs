@@ -19,8 +19,8 @@ const BAND: Px<Surface> = Px::<Surface>::new(1.0e7);
 ///
 /// A line that carries insertions is drawn in slices, each clipped at an
 /// insertion point and moved right by the widths before it (`PROSE-UI-199`).
-pub(super) fn draw_run<S: DrawSurface>(
-    surface: &mut S,
+pub(super) fn draw_run(
+    surface: &mut dyn DrawSurface,
     cache: &mut RunCache,
     key: RunKey,
     run: &ShapedRun,
@@ -72,7 +72,7 @@ pub(super) fn draw_run<S: DrawSurface>(
             }
             let band = BAND.get();
             let (mut from, mut shift) = (-band, 0.0);
-            let slice = |surface: &mut S, from: f64, to: f64, shift: f64| {
+            let slice = |surface: &mut dyn DrawSurface, from: f64, to: f64, shift: f64| {
                 let left = origin.x + from + shift;
                 let right = origin.x + to + shift;
                 surface.push_clip(Rect::new(left, -band, right, band));
@@ -96,12 +96,7 @@ pub(super) fn draw_run<S: DrawSurface>(
 
 /// Draw the letter of a drop cap with the first line of its paragraph
 /// (`PROSE-FEAT-385`): a page that shows that line shows the letter.
-fn draw_letter<S: DrawSurface>(
-    surface: &mut S,
-    data: &ParleyRunData,
-    placed: &Placed,
-    color: Color,
-) {
+fn draw_letter(surface: &mut dyn DrawSurface, data: &ParleyRunData, placed: &Placed, color: Color) {
     let Some(letter) = data.letter() else {
         return;
     };
@@ -126,12 +121,7 @@ fn draw_letter<S: DrawSurface>(
 
 /// Draw the leaders the tabs of a run carry, on the baseline of their line
 /// (`PROSE-FEAT-347`). A leader is a row of dots, a row of dashes or a line.
-fn draw_leaders<S: DrawSurface>(
-    surface: &mut S,
-    data: &ParleyRunData,
-    origin: Point,
-    color: Color,
-) {
+fn draw_leaders(surface: &mut dyn DrawSurface, data: &ParleyRunData, origin: Point, color: Color) {
     use crate::message::TabLeader;
     let width = ambre_core::Px::<ambre_core::Surface>::new(LEADER_STROKE);
     for mark in data.tab_leaders() {
@@ -189,8 +179,8 @@ fn run_at(glyphs: &parley::GlyphRun<'_, ambre_draw::ParleyBrush>, origin: Point)
 /// Draw the underline and the strike-through a glyph run carries, at the
 /// offsets and thicknesses its font gives (`PROSE-UI-209`). The run's line
 /// is drawn from `origin`.
-fn draw_lines<S: DrawSurface>(
-    surface: &mut S,
+fn draw_lines(
+    surface: &mut dyn DrawSurface,
     glyphs: &parley::GlyphRun<'_, ambre_draw::ParleyBrush>,
     origin: Point,
     color: Color,
@@ -227,8 +217,8 @@ fn draw_lines<S: DrawSurface>(
 }
 
 /// Draw every glyph of a shaped text from `at`, its top-left corner.
-pub(crate) fn draw_shape<S: DrawSurface>(
-    surface: &mut S,
+pub(crate) fn draw_shape(
+    surface: &mut dyn DrawSurface,
     shape: &ShapedRun,
     at: Point,
     color: Color,
@@ -242,8 +232,8 @@ pub(crate) fn draw_shape<S: DrawSurface>(
 /// Draw the lines of a run its page shows (`PROSE-IO-131`), with no drawing
 /// state kept. A print draws each page once, so a state built for it would
 /// read the glyphs of the run a second time.
-pub(super) fn draw_once<S: DrawSurface>(
-    surface: &mut S,
+pub(super) fn draw_once(
+    surface: &mut dyn DrawSurface,
     run: &ShapedRun,
     placed: &Placed,
     color: Color,
@@ -262,8 +252,8 @@ pub(super) fn draw_once<S: DrawSurface>(
 }
 
 /// Draw the glyphs of one line of a run drawn from `at`.
-fn draw_line<S: DrawSurface>(
-    surface: &mut S,
+fn draw_line(
+    surface: &mut dyn DrawSurface,
     data: &ParleyRunData,
     index: Pos<RunLine>,
     at: Point,

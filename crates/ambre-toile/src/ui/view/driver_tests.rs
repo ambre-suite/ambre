@@ -297,7 +297,7 @@ fn sticky(id: &str, bounds: Rect) -> DisplayElement {
         bounds,
         locked: crate::message::LockState::Unlocked,
         style: Default::default(),
-        geom: crate::message::DisplayGeom::Text("hi".to_owned()),
+        geom: crate::message::DisplayGeom::Text("hi".into()),
         link: None,
         group: None,
     }
@@ -394,7 +394,11 @@ fn a_double_click_keeps_the_body_and_a_close_writes_it_once() {
     let mut rig = Rig::with_stickies(&[("a", A)]);
     rig.click(50.0, 50.0);
     rig.double_click(50.0, 50.0);
-    let opened = rig.view.editor.as_ref().map(|e| e.opened_text().to_owned());
+    let opened = rig
+        .view
+        .editor
+        .as_ref()
+        .map(|e| e.opened().text().to_owned());
     assert_eq!(opened.as_deref(), Some("hi"), "the body is kept");
     rig.input(InputEvent::Text {
         text: "!".to_owned(),
@@ -410,7 +414,7 @@ fn a_double_click_keeps_the_body_and_a_close_writes_it_once() {
     assert!(matches!(
         rig.sent().as_slice(),
         [ToileCommand::SetText { id, base, text }]
-            if id == &eid("a") && base == "hi" && text == "hi!?"
+            if id == &eid("a") && base.text() == "hi" && text.text() == "hi!?"
     ));
 }
 
@@ -1007,7 +1011,7 @@ fn a_paste_into_an_open_editor_inserts_the_text() {
     rig.paint();
     assert!(matches!(
         rig.sent().as_slice(),
-        [ToileCommand::SetText { text, .. }] if text == "himirror"
+        [ToileCommand::SetText { text, .. }] if text.text() == "himirror"
     ));
 }
 
@@ -1120,7 +1124,10 @@ fn a_press_reaches_the_editor_in_its_own_frame() {
     rig.type_text("X");
     rig.paint();
     let ed = rig.view.editor.as_ref().expect("still open");
-    assert_eq!(ed.committed_text().as_deref(), Some("Xhi"));
+    assert_eq!(
+        ed.committed().as_ref().map(crate::message::Body::text),
+        Some("Xhi")
+    );
 }
 
 /// The board's editor reimplements no caret motion and no selection. A gesture
@@ -1219,10 +1226,8 @@ fn the_board_editor_drives_the_shared_core() {
             ambre_core::Scale::<ambre_core::Doc, ambre_core::View>::ONE,
         );
         let ed = rig.view.editor.as_ref().expect("still open");
-        let board_text = ed
-            .committed_text()
-            .unwrap_or_else(|| ed.opened_text().to_owned());
-        assert_eq!(board_text, core.text(), "text after step {step}");
+        let board_text = ed.committed().unwrap_or_else(|| ed.opened().clone());
+        assert_eq!(board_text.text(), core.text(), "text after step {step}");
         assert_eq!(
             ed.selected_text(),
             core.selected_text(),
@@ -1455,7 +1460,7 @@ fn a_double_click_on_an_arrow_opens_its_caption_editor() {
     rig.double_click(200.0, 300.0);
     let ed = rig.view.editor.as_ref().expect("the editor opened");
     assert_eq!(ed.target().connector(), Some(&cid("c")));
-    assert_eq!(ed.opened_text(), "yes");
+    assert_eq!(ed.opened().text(), "yes");
 }
 
 /// `TOILE-UI-345`: leaving the caption editor sends the caption once.
@@ -1648,7 +1653,7 @@ fn picture(id: &str, bounds: Rect) -> DisplayElement {
 fn labelled(id: &str, bounds: Rect, label: &str) -> DisplayElement {
     DisplayElement {
         kind: ElementKind::Shape(crate::message::ShapeKind::Rect),
-        geom: crate::message::DisplayGeom::Rect(label.to_owned()),
+        geom: crate::message::DisplayGeom::Rect(label.into()),
         ..sticky(id, bounds)
     }
 }
@@ -1657,7 +1662,7 @@ fn labelled(id: &str, bounds: Rect, label: &str) -> DisplayElement {
 fn shape(id: &str, bounds: Rect) -> DisplayElement {
     DisplayElement {
         kind: ElementKind::Shape(crate::message::ShapeKind::Rect),
-        geom: crate::message::DisplayGeom::Rect(String::new()),
+        geom: crate::message::DisplayGeom::Rect(String::new().into()),
         ..sticky(id, bounds)
     }
 }
@@ -1707,7 +1712,11 @@ fn a_second_click_on_the_sole_selection_opens_its_editor() {
     rig.paint();
     assert!(writes(rig.sent()).is_empty(), "entering is not editing");
     assert_eq!((rig.view.cam.zoom, rig.view.cam.world_to_screen()), cam);
-    let opened = rig.view.editor.as_ref().map(|e| e.opened_text().to_owned());
+    let opened = rig
+        .view
+        .editor
+        .as_ref()
+        .map(|e| e.opened().text().to_owned());
     assert_eq!(opened.as_deref(), Some("hi"));
     assert_eq!(shown_bounds(&rig, "a"), Some(A));
 }
@@ -1767,7 +1776,7 @@ fn a_typed_character_opens_the_editor_and_replaces_the_body() {
     assert!(matches!(
         writes(rig.sent()).as_slice(),
         [ToileCommand::SetText { id, base, text }]
-            if id == &eid("a") && base == "hi" && text == "x"
+            if id == &eid("a") && base.text() == "hi" && text.text() == "x"
     ));
 }
 
@@ -1820,7 +1829,7 @@ fn a_shape_opens_its_label_like_a_note() {
         rig.view
             .editor
             .as_ref()
-            .map(|ed| ed.opened_text().to_owned()),
+            .map(|ed| ed.opened().text().to_owned()),
         Some("Discovery".to_owned()),
         "the label is kept"
     );
@@ -1830,7 +1839,7 @@ fn a_shape_opens_its_label_like_a_note() {
     assert!(matches!(
         writes(rig.sent()).as_slice(),
         [ToileCommand::SetText { id, base, text }]
-            if id == &eid("r") && base == "Discovery" && text == "Discovery!"
+            if id == &eid("r") && base.text() == "Discovery" && text.text() == "Discovery!"
     ));
     assert_eq!(rig.view.selection, [eid("r")]);
     assert!(rig.key(Key::Enter, ModifierKeys::NONE), "Enter opens it");
@@ -1862,7 +1871,7 @@ fn a_close_writes_the_body_once_and_keeps_the_element_selected() {
     assert!(rig.view.editor.is_none());
     assert!(matches!(
         writes(rig.sent()).as_slice(),
-        [ToileCommand::SetText { text, .. }] if text == "hiabc"
+        [ToileCommand::SetText { text, .. }] if text.text() == "hiabc"
     ));
     assert_eq!(rig.view.selection, [eid("a")]);
     assert_eq!((rig.view.cam.zoom, rig.view.cam.world_to_screen()), cam);
@@ -3134,7 +3143,7 @@ fn two_bar_edits_compose_and_keep_the_selection() {
     });
     rig.sent();
     rig.view
-        .apply_quick_style(StyleEdit::Bold(ambre_core::Weight::Bold));
+        .apply_quick_style(StyleEdit::Stroke(Some(Rgba::from_bits(0x4455_66ff))));
     match rig.sent().as_slice() {
         [ToileCommand::RestyleElements { ids, style }] => {
             assert_eq!(ids, &[eid("a")]);
@@ -3143,10 +3152,7 @@ fn two_bar_edits_compose_and_keep_the_selection() {
                 Some(Rgba::from_bits(0x1122_33ff)),
                 "the first edit is kept"
             );
-            assert_eq!(
-                style.font.weight,
-                ambre_core::Bounded::<ambre_core::FontWeight>::BOLD
-            );
+            assert_eq!(style.stroke, Some(Rgba::from_bits(0x4455_66ff)));
         }
         other => panic!("one restyle expected, got {other:?}"),
     }
@@ -3517,7 +3523,7 @@ fn a_presentation_closes_the_open_editor() {
     assert!(rig.view.editor.is_none(), "the editor closed");
     assert!(matches!(
         rig.sent().as_slice(),
-        [ToileCommand::SetText { text, .. }] if text == "hi!"
+        [ToileCommand::SetText { text, .. }] if text.text() == "hi!"
     ));
 }
 
@@ -4254,7 +4260,7 @@ fn a_note_under_edit_shrinks_its_body_as_it_is_typed() {
             font_cx: &mut font_cx,
             text_cache: &mut tc,
         },
-        &format!("hi{typed}"),
+        &format!("hi{typed}").into(),
         crate::ui::walk::TextHost::Sticky,
         &crate::message::ElementStyle::for_kind(ElementKind::Sticky),
         A,
@@ -4834,3 +4840,7 @@ fn a_switch_of_the_theme_pictures_the_slides_in_it() {
 /// Every write of the board against a full refresh of the view.
 #[path = "driver_refresh_tests.rs"]
 mod refresh;
+
+/// The formatting of a text under edit.
+#[path = "driver_text_tests.rs"]
+mod text;

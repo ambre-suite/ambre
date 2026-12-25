@@ -1,8 +1,9 @@
 //! The sections of the context panel and the fields of each.
 
 use super::super::icon_of;
+use super::super::text_controls::{MARKS, TextControls};
 use super::board::{css_of, grid_select, grounds};
-use crate::message::{ElementStyle, FontFamily, FontSizeChoice};
+use crate::message::{ElementStyle, FontFamily, TextEdit};
 use crate::ui::commands as registry;
 use crate::ui::deck::{DeckIntent, DeckSignals};
 use crate::ui::floatbar::StyleEdit;
@@ -13,9 +14,8 @@ use crate::ui::style::{Mix, StyleModel};
 use ambre_chrome::commands::Reading;
 use ambre_chrome::{
     ActionButton, ActionFace, ActionFlow, ColourField, Debouncer, Field, FontField, FontSizeSelect,
-    JoinedGroup, LengthField, PanelContent, PanelSection, Pressed, PropertyToggle,
+    JoinedGroup, LengthField, PanelContent, PanelSection, Pressed,
 };
-use ambre_core::Flag as _;
 use ambre_core::{Board, Bounded, Commands, FontSize, Px, Radians, Rgba, StaticKey, StoredBoard};
 use leptos::prelude::*;
 use std::time::Duration;
@@ -43,6 +43,9 @@ pub struct ToilePanelSignals {
     pub on_command: Callback<StaticKey<Commands>>,
     /// The whole-style edit the view turns into `RestyleElements`.
     pub restyle: RwSignal<Option<ElementStyle>>,
+    /// One change of the look of a text, which the view turns into one
+    /// `FormatText`, or gives to the text under edit (`TOILE-UI-514`).
+    pub on_text: Callback<TextEdit>,
     /// The write of the position section the view turns into its one
     /// command (`CHROME-248`).
     pub place: RwSignal<Option<PlaceEdit>>,
@@ -65,15 +68,6 @@ fn reading<T>(value: T, mix: Mix) -> Reading<T> {
     }
 }
 
-/// The state of a toggle of one field.
-fn pressed(on: bool, mix: Mix) -> Pressed {
-    if mix.is_mixed() {
-        Pressed::Mixed
-    } else {
-        Pressed::from_bool(on)
-    }
-}
-
 /// The title and the sections of the board's context panel.
 pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     let ToilePanelSignals {
@@ -81,6 +75,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         scope,
         on_command,
         restyle,
+        on_text,
         place,
         board: look,
         deck,
@@ -102,6 +97,25 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         let style = working.get_untracked();
         debouncer.call(RESTYLE_DEBOUNCE, move || restyle.set(Some(style)));
     };
+
+    // A text control writes one change, at once: two presses in a row are two
+    // changes, and none waits in the working copy.
+    let write = Callback::new(move |edit: TextEdit| {
+        working.update(|s| edit.on_element(s));
+        on_text.run(edit);
+    });
+    let controls = TextControls { model, write };
+    // A drag in the colour picker over whole texts is one command. Under edit
+    // the letters follow it.
+    let ink_wait = Debouncer::new();
+    let on_ink = Callback::new(move |ink: Option<Rgba>| {
+        let edit = TextEdit::Ink(ink);
+        if kind.get_untracked() == PanelKind::Text {
+            write.run(edit);
+        } else {
+            ink_wait.call(RESTYLE_DEBOUNCE, move || write.run(edit));
+        }
+    });
 
     let base = move || model.get().map(|m| (m.base, m.mixed));
     let colour = move |field: fn(&ElementStyle) -> Option<Rgba>,
@@ -322,30 +336,20 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                 )
             })
         });
-        let size = Signal::derive(move || base().and_then(|(b, _)| b.font.size.as_fixed()));
+        let size = Signal::derive(move || {
+            base()
+                .filter(|(_, m)| !m.font_size.is_mixed())
+                .and_then(|(b, _)| b.font.size.as_fixed())
+        });
         // The size an automatic entry draws, which the closed field shows
         // (`TOILE-UI-397`).
-        let drawn = Signal::derive(move || model.with(|m| m.as_ref().and_then(|m| m.drawn_size)));
-        let toggle = move |prop_id,
-                           icon,
-                           on: fn(&ElementStyle) -> bool,
-                           mix: fn(&crate::ui::style::MixedFlags) -> Mix,
-                           edit: fn(bool) -> StyleEdit| {
-            let state = Signal::derive(move || {
-                base().map_or(Pressed::Off, |(b, m)| pressed(on(&b), mix(&m)))
-            });
-            view! {
-                <PropertyToggle
-                    property=prop(prop_id)
-                    icon=icon
-                    pressed=state
-                    on_toggle=Callback::new(move |()| {
-                        let next = state.get_untracked() != Pressed::On;
-                        commit(edit(next));
-                    })
-                />
-            }
-        };
+        let drawn = Signal::derive(move || {
+            model.with(|m| {
+                m.as_ref()
+                    .filter(|m| !m.mixed.font_size.is_mixed())
+                    .and_then(|m| m.drawn_size)
+            })
+        });
         view! {
             // The family and the size share the one field of the mockup
             // (`CHROME-493`).
@@ -356,13 +360,13 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                         default_label=crate::message::default_face_label()
                         default_name=crate::message::default_face_name()
                         value=font
-                        on_write=Callback::new(move |f: Option<FontFamily>| commit(StyleEdit::Font(f)))
+                        on_write=Callback::new(move |f: Option<FontFamily>| write.run(TextEdit::Family(f)))
                     />
                     <span data-reach=ambre_chrome::commands::Reach::Property(panel::SIZE).marker()>
                         <FontSizeSelect
                             current=size
                             on_pick=Callback::new(move |p: Option<FontSize>| {
-                                commit(StyleEdit::Size(FontSizeChoice::picked(p)))
+                                write.run(TextEdit::Size(p))
                             })
                             auto_label=ambre_commands::tr!("Auto")
                             drawn=drawn
@@ -377,20 +381,14 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     value=colour(|s| s.text_color, |m| m.text_color)
                     default=Signal::derive(|| Rgba::from_bits(0x1a1a_1aff))
                     reset_label=ambre_commands::tr!("Default")
-                    on_write=Callback::new(move |c| commit(StyleEdit::TextColor(c)))
+                    on_write=on_ink
                     layout=ambre_chrome::ColourLayout::Current
                 />
             </Field>
             <Field label=ambre_commands::tr!("Style")>
-                {toggle(panel::BOLD, icondata::LuBold, |s| s.font.weight.is_bold(), |m| m.bold,
-                    |on| StyleEdit::Bold(ambre_core::Weight::from_bool(on)))}
-                {toggle(panel::ITALIC, icondata::LuItalic, |s| s.font.italic.as_bool(), |m| m.italic,
-                    |on| StyleEdit::Italic(ambre_core::Slant::from_bool(on)))}
-                {toggle(panel::UNDERLINE, icondata::LuUnderline, |s| s.font.underline.as_bool(), |m| m.underline,
-                    |on| StyleEdit::Underline(ambre_core::Underline::from_bool(on)))}
-                {toggle(panel::STRIKETHROUGH, icondata::LuStrikethrough, |s| s.font.strikethrough.as_bool(), |m| m.strikethrough,
-                    |on| StyleEdit::Strikethrough(ambre_core::Strikethrough::from_bool(on)))}
+                {controls.buttons(&MARKS)}
             </Field>
+            {controls.paragraph_rows()}
             // The Text entry of the context bar has its home here, for one
             // element alone (`CHROME-208`, `CHROME-340`, `CHROME-433`).
             // The panel names it `Edit the text`, the bar `Text`, as the
@@ -566,10 +564,11 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
         subtitle: Signal::derive(move || {
             let count = count();
             model.with(|m| {
-                let (lone, kinds) = m
-                    .as_ref()
-                    .map_or((None, &[][..]), |m| (m.lone.as_ref(), &m.kinds[..]));
-                kind.get().subtitle(lone, kinds, count)
+                let m = m.as_ref();
+                let (lone, kinds) = m.map_or((None, &[][..]), |m| (m.lone.as_ref(), &m.kinds[..]));
+                m.and_then(|m| m.text)
+                    .and_then(|text| text.selected())
+                    .unwrap_or_else(|| kind.get().subtitle(lone, kinds, count))
             })
         }),
         sections,

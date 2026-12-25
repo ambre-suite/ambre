@@ -1452,6 +1452,14 @@
 * **The generic code widens the WebGPU estimate.** The code that names those crates in a generic
   weighs 1 209 098 bytes with that half of `wgpu`. At the brotli ratio of Main, 0.269, the range
   reads about 289 KB to 325 KB of brotli.
+* **The walk of a Prose page is compiled once since 2026-12-25.** Its surface is a table of calls, so
+  the screen and the PDF recorder share one copy. An unstripped build of Main loses 6 438 bytes. The
+  native counts of `just instructions` rise by 0.02 % for a print slice and by 0.20 % for a slice
+  with a picture. A dense slice counts 0.05 % more, and the shaping of a paragraph 0.01 %. The PDF
+  keeps its bytes.
+* **The walk of a Trame sheet stays generic.** The same change made its paint count 3.80 % more, past
+  the 2 % the story allowed. The paint of a Toile board counts 0.14 % more through the table, and
+  keeps it.
 
 **The Main instance, per contribution.** Estimates, and why the lazy-loading rule above exists.
 

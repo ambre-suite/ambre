@@ -36,9 +36,11 @@ use ambre_core::schema::verdict;
 use kurbo::ParamCurve;
 use loro::LoroValue;
 
+use crate::message::Body;
+
 use super::schema_shape::{
-    ANY, KEY_SOURCES, board_of_every_key, declared_keys, keys_are_schema_words, schema_names,
-    section_of,
+    ANY, KEY_SOURCES, board_of_every_key, declared_keys, keys_are_schema_words, marks_of,
+    schema_names, section_of,
 };
 use super::{
     BoardKey, ConfigKey, ConnectorKey, ElementKey, MediaKey, MessageKey, Root, ThreadKey,
@@ -46,6 +48,7 @@ use super::{
 };
 use crate::logic::autolayout::AutoLayout;
 use crate::logic::command::{CommentAnchor, DisplayGeom};
+use crate::logic::document::body_marks::MarkKey;
 use crate::logic::document::schema::SCHEMA_VERSION;
 use crate::logic::document::values::{ElementStyle, FontSpec, LinkTarget, NodeId, Shadow};
 use ambre_core::Flag as _;
@@ -116,6 +119,33 @@ fn stored_values(value: &LoroValue) -> Vec<Stored> {
     };
     for (root, value) in roots.iter() {
         walk(root, Vec::new(), value, &mut found);
+    }
+    found
+}
+
+/// The marks laid over the bodies, each stored under the body it is on.
+fn stored_marks(state: &ToileState) -> Vec<Stored> {
+    let mut found = Vec::new();
+    for id in state.debug_viewport().nodes.iter().filter_map(|n| match n {
+        crate::logic::command::DisplayNode::Element(e) => Some(&e.id),
+        crate::logic::command::DisplayNode::Connector(_) => None,
+    }) {
+        let Some(text) = state
+            .element_map(id)
+            .and_then(|em| super::codec::body_text_or_seed(&em))
+        else {
+            continue;
+        };
+        for (key, value) in marks_of(&text) {
+            let segments = [id.as_str(), ElementKey::Body.as_str(), &format!("@{key}")]
+                .map(|key| Segment::Key(key.to_owned()))
+                .to_vec();
+            found.push(Stored {
+                root: Root::Elements.as_str().to_owned(),
+                segments,
+                value,
+            });
+        }
     }
     found
 }
@@ -198,6 +228,8 @@ fn style_reading(style: &ElementStyle) -> String {
         font,
         shadow,
         text_color,
+        align,
+        place,
     } = style;
     let FontSpec {
         family,
@@ -245,6 +277,12 @@ fn style_reading(style: &ElementStyle) -> String {
         ));
     }
     parts.push(format!("ink {}", maybe_colour(*text_color)));
+    if let Some(align) = align {
+        parts.push(format!("aligned {align:?}"));
+    }
+    if let Some(place) = place {
+        parts.push(format!("text at the {place:?}"));
+    }
     parts.join(", ")
 }
 
@@ -389,8 +427,28 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
             }
             .to_owned(),
         ),
+        (ElementKey::Body, geom) if stored.key(2).is_some() => {
+            let key = MarkKey::parse(stored.key(2)?.strip_prefix('@')?)?;
+            let body = geom.body()?;
+            let run = body.run_at(ambre_core::index::Pos::ZERO).0;
+            let paragraph = body.paragraph(ambre_core::index::Pos::ZERO);
+            Some(match key {
+                MarkKey::Bold => format!("a run {:?}", run.weight?),
+                MarkKey::Italic => format!("a run {:?}", run.slant?),
+                MarkKey::Underline => format!("a run {:?}", run.underline?),
+                MarkKey::Strike => format!("a run {:?}", run.strike?),
+                MarkKey::Ink => format!("a run in {}", colour(run.ink?)),
+                MarkKey::Size => format!("a run at {} pt", run.size?.points()),
+                MarkKey::Family => format!("a run in {:?}", run.family.as_ref()?.label()),
+                MarkKey::Align => format!("a paragraph aligned {:?}", paragraph.align?),
+                MarkKey::List => {
+                    let item = paragraph.list?;
+                    format!("an item {:?} at level {}", item.kind, item.level)
+                }
+            })
+        }
         (ElementKey::Body, geom) if geom.body().is_some() => {
-            Some(format!("shows {:?}", geom.body().unwrap_or_default()))
+            Some(format!("shows {:?}", geom.body().map_or("", Body::text)))
         }
         (ElementKey::Name, DisplayGeom::Frame(name)) => Some(format!("titled {name:?}")),
         (ElementKey::Hash, DisplayGeom::Image(Some(hash))) => {
@@ -536,7 +594,9 @@ struct Readings {
 /// The readings of a board as `reader` reads it.
 fn readings_of(state: &ToileState, reader: &ToileState) -> Readings {
     let mut readings = Readings::default();
-    for stored in stored_values(&state.doc.get_deep_value()) {
+    let mut stored = stored_values(&state.doc.get_deep_value());
+    stored.extend(stored_marks(state));
+    for stored in stored {
         let path = frozen_path(&stored);
         let value = stored_text(&stored.value);
         match reading(reader, &stored) {

@@ -323,6 +323,9 @@ impl ToileState {
     /// The board over `doc` as it stands, with every cache empty: the part of
     /// [`from_doc`](Self::from_doc) that writes nothing.
     pub(super) fn assemble(doc: LoroDoc) -> Self {
+        // A mark needs its rule before the first write, and the rules are no
+        // part of the document (`TOILE-327`).
+        crate::logic::document::body_marks::configure(&doc);
         let peer = doc.peer_id();
         // Open the history AFTER the initial commit. The board scaffolding is
         // document setup, not a user edit, so it must not sit on the stack.

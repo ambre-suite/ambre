@@ -59,7 +59,7 @@
 | `object-store` | Everything too large for a wire message lives in object storage, sealed. | partial | 28 |  |
 | `organizations` | A company that loses an employee must not lose that employee's documents. | partial | 16 |  |
 | `presence` | Where the other collaborators are, right now: a position in each peer's colour, their name beside it, and what they hold selected. | partial | 18 |  |
-| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 37 |  |
+| `render-assets` | What the renderer loads before it can draw anything: the fonts a script needs, the glyphs rasterized from them, the icons, the embedded images. | partial | 39 |  |
 | `server` | The one process every client talks to. | partial | 210 | 1 |
 | `shell` | Where each command of a document page lives. | partial | 333 | 2 |
 | `sync` | The one part of the client that talks to the network. | partial | 105 |  |
@@ -68,4 +68,4 @@
 | `machine-access` | A program reads or writes a sheet, a board, a text or a conversation only as a sealed client. | design-only | 34 |  |
 | `macros` | A user adds a small program to a sheet, a board, a text or a conversation, and a button runs it. | design-only | 54 |  |
 
-**52 features: 29 implemented, 21 partial, 2 design-only. 2702 contract rows, 18 loose.**
+**52 features: 29 implemented, 21 partial, 2 design-only. 2704 contract rows, 18 loose.**

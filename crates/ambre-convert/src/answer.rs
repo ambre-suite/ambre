@@ -25,6 +25,8 @@ pub enum Converted {
     /// The items the HTML half of a paste reads into: blocks in the shape
     /// this application's own copy writes, and the tables between them.
     Pasted(Vec<ambre_prose_form::clip::ClipItem>),
+    /// The body the HTML half of a paste reads into, for a text of a board.
+    Body(ambre_core::Body),
     /// The drawing of an SVG file.
     Svg(images::SvgTree),
     /// The bytes of the board of a Figma or a Miro export, a

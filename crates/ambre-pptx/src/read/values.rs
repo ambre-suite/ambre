@@ -4,7 +4,7 @@
 use ambre_core::{Payload, PrintLength, Pt};
 
 use super::package::length;
-use super::style::{Palette, RunStyle};
+use super::style::Palette;
 use super::xml::{Element, Ns};
 use crate::model::{Geometry, Line, PictureFormat, Site};
 use crate::opc::PartBytes;
@@ -43,17 +43,6 @@ pub(super) fn alternate_holds(root: &Element, name: &str) -> bool {
     root.elements()
         .filter(|e| e.is(Ns::Mc, "AlternateContent"))
         .any(|e| e.holds(Ns::P, name))
-}
-
-/// Whether two runs look alike: the properties the deck keeps per text.
-pub(super) fn same_look(a: &RunStyle, b: &RunStyle) -> bool {
-    a.size == b.size
-        && a.weight == b.weight
-        && a.slant == b.slant
-        && a.underline == b.underline
-        && a.strikethrough == b.strikethrough
-        && a.colour == b.colour
-        && a.typeface == b.typeface
 }
 
 /// The text of each paragraph of a text body: its runs, its fields, and a

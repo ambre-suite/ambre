@@ -6309,10 +6309,6 @@ msgstr "Texte"
 msgid "text"
 msgstr "texte"
 
-#: crates/ambre-toile/src/message/interop.rs
-msgid "text alignment"
-msgstr "alignement du texte"
-
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-toile/src/ui/panel.rs crates/ambre-trame/src/chrome/data_panel.rs crates/ambre-trame/src/ui/panel.rs
 msgid "Text colour"
 msgstr "Couleur du texte"
@@ -6328,10 +6324,6 @@ msgstr "mise en forme du texte"
 #: crates/ambre-trame/src/ui/data_tools.rs
 msgid "Text length between"
 msgstr "Longueur du texte comprise entre"
-
-#: crates/ambre-toile/src/message/interop.rs
-msgid "text of several styles"
-msgstr "texte de plusieurs styles"
 
 #: crates/ambre-trame/src/message/event/construct.rs
 msgid "text rotation or indent"
@@ -7634,6 +7626,12 @@ msgstr "{at}, vide"
 #: crates/ambre-murmure/src/ui/uploads.rs
 msgid "{bytes} B"
 msgstr "{bytes} o"
+
+#: crates/ambre-toile/src/ui/text_shown.rs
+msgid "{count} character selected"
+msgid_plural "{count} characters selected"
+msgstr[0] "{count} caractère sélectionné"
+msgstr[1] "{count} caractères sélectionnés"
 
 #: crates/ambre-app/src/home/screen.rs
 msgid "{count} document"
