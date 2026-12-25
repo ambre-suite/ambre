@@ -826,7 +826,7 @@ async fn label_shape(page: &Page, item: &Item, kind: &str, words: &str, hex: &st
     page.wait_announced(kind).await;
     page.focus_canvas().await;
     // `Enter` opens the editor of the label, which takes the key right
-    // behind it (`TOILE-UI-528`).
+    // behind it.
     press(page, &[ENTER]).await;
     type_text(page, words).await;
     press(page, &[ESCAPE]).await;

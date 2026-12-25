@@ -4542,6 +4542,42 @@ fn letters_typed_before_the_editor_opens_land_in_the_new_note() {
     );
 }
 
+/// `TOILE-UI-528`: a Logic thread slower than the wait of the board still
+/// gets the letters into the note. The board takes a press meanwhile.
+#[test]
+fn a_late_answer_loses_no_letter_of_a_new_note() {
+    let mut rig = Rig::new();
+    rig.sent();
+    rig.view
+        .set_tool(Tool::Sticky(ambre_core::Rgba::from_bits(0xFFEE_AAFF)));
+    rig.click(160.0, 140.0);
+    let token = created_token(&mut rig).expect("the press places a note");
+    for ms in [1_000.0, 1_001.0 + super::super::landing::LANDING_WAIT.get()] {
+        rig.view
+            .plan_repaint(Instant::<PageLoad>::new(ms), ambre_canvas::HudTick::Idle);
+    }
+    let letter = InputEvent::Key {
+        key: Key::Char(KeyChar::R),
+        mods: ModifierKeys::NONE,
+    };
+    assert_eq!(rig.view.handle_input(&letter), Consumed::No);
+    rig.type_text("r");
+    rig.answer(ToileEvent::ElementCreated {
+        id: eid("t"),
+        correlate: Some(token),
+    });
+    rig.show(vec![DisplayNode::Element(sticky(
+        "t",
+        Rect::new(100.0, 100.0, 300.0, 300.0),
+    ))]);
+    rig.key(Key::Escape, ModifierKeys::NONE);
+    rig.paint();
+    assert!(rig.sent().iter().any(|cmd| matches!(
+        cmd,
+        ToileCommand::SetText { text, .. } if text.text() == "hir"
+    )));
+}
+
 /// `TOILE-UI-528`: `Enter` and a double-click open the editor of a note that
 /// exists, and the next key is text at once, before any frame.
 #[test]

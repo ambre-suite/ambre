@@ -179,10 +179,22 @@ impl RouteBinding {
             self.raf.set_cover(route::cover(&cur_route));
             self.prev = Some(cur_route);
         }
-        if cur_doc.is_some() {
+        // A gate closed for a document the page still goes to stays closed:
+        // the view shows the one that leaves.
+        let shown = cur_doc.map(|(_, id)| id);
+        if shown.is_some() && (self.gate == Gate::Open || self.gate == Gate::Closed(shown)) {
             self.settle();
         }
         cur_doc
+    }
+
+    /// A document was just created, and the page goes to it. Its letters are
+    /// held from now on (`CHROME-676`): the address changes before the next
+    /// poll reads it.
+    pub(crate) fn expect_new(&mut self, doc_type: DocType, document_id: Id<Document>) {
+        if creating::typed_into(doc_type, document_id) == Typed::Kept {
+            self.close_gate(Some((doc_type, document_id)));
+        }
     }
 
     /// Close the input gate of the view, once per document that opens. A

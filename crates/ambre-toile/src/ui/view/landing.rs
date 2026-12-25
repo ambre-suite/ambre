@@ -164,14 +164,14 @@ impl ToileView {
     }
 
     /// Whether an editor is still to open: that of a note or a text just
-    /// placed, or the one a deferred `Enter` or double-click opens. A
-    /// creation refused or left unanswered ends the wait.
+    /// placed, or the one a deferred `Enter` or double-click opens. The
+    /// first waits for the answer of the Logic thread, however late: past
+    /// [`LANDING_WAIT`] the board takes a press again, and a letter still has
+    /// one place to go. A refusal ends it.
     pub(super) fn awaits_editor(&self) -> bool {
-        self.edit_pending_open.is_some()
-            || self
-                .landing
-                .as_ref()
-                .is_some_and(|l| self.edit_open_on_create.is_some() || l.opens_editor())
+        self.edit_open_on_create.is_some()
+            || self.edit_pending_open.is_some()
+            || self.landing.as_ref().is_some_and(Landing::opens_editor)
     }
 
     /// Hold `ev` for the editor of the note or the text just placed
@@ -206,6 +206,10 @@ impl ToileView {
 
     /// Read one Logic-thread event against the creation in flight.
     pub(super) fn landing_heard(&mut self, ev: &ToileEvent) {
+        // A refused note or text opens no editor, early or late.
+        if matches!(ev, ToileEvent::Error(_)) {
+            self.edit_open_on_create = None;
+        }
         let Some(landing) = self.landing.as_mut() else {
             return;
         };
