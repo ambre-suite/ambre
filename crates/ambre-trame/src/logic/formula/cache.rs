@@ -147,6 +147,11 @@ impl BytecodeCache {
         !self.cyclic.is_empty()
     }
 
+    /// Whether `cell` holds a formula, compiled or refused for a cycle.
+    pub fn holds_formula(&self, cell: CellId) -> bool {
+        self.entries.contains_key(&cell) || self.cyclic.contains(&cell)
+    }
+
     /// Mark a cell as needing recompilation (its raw text changed).
     pub fn invalidate(&mut self, cell: CellId) {
         self.stale.insert(cell);

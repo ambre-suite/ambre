@@ -3086,7 +3086,6 @@ ambre-trame | src/ui/view/formula_bar.rs | crate::ui::view::formula_bar | Formul
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | EditSeed.held | field | Option<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | EditSeed.seen | field | String	free-text	the text the grid held as the editor opened
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.caret_on | field | bool	generic	independent state or style flag, not a mode selector
-ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.cut_pending | field | bool	generic	independent state or style flag, not a mode selector
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.data_dirty | field | bool	generic	independent state or style flag, not a mode selector
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.edit_dirty | field | bool	generic	independent state or style flag, not a mode selector
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.editor_text_drag | field | bool	generic	independent state or style flag, not a mode selector
@@ -3734,6 +3733,7 @@ ambre-bus | src/lossy.rs | crate::lossy | lossy() | ret | bool	generic	predicate
 ambre-murmure | src/message/command.rs | crate::message::command | <MurmureCommand as ambre_bus::Mutation>::is_mutating() | ret | bool	generic	predicate
 ambre-murmure | src/ui/view/outbox.rs | crate::ui::view::outbox | MurmureView::busy() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::has_cyclic() | ret | bool	generic	predicate
+ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::holds_formula() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::has_cyclic() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::knows() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | NamedCell::placed_in() | ret | bool	generic	predicate
