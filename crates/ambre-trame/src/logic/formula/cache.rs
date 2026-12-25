@@ -34,9 +34,6 @@ pub struct BytecodeCache {
     /// The formulas a structural edit re-reads whatever lines it edits: each
     /// one that reads positions ([`lines_it_names`] is `None`).
     positional: HashSet<CellId>,
-    /// The formulas refused for a static cycle. A refused formula keeps no
-    /// edge, so the graph cannot say what it reads.
-    cyclic: HashSet<CellId>,
     /// The formulas that read a cell by a virtual axis: a position past the
     /// used range. A write that adds the line at that position binds it on
     /// the next compile, so such a formula compiles again (`TRAME-289`).
@@ -70,7 +67,6 @@ impl BytecodeCache {
             sources: HashMap::default(),
             compiles: 0,
             positional: HashSet::default(),
-            cyclic: HashSet::default(),
             unbound: HashSet::default(),
             parked: HashMap::default(),
         }
@@ -79,13 +75,9 @@ impl BytecodeCache {
     /// Park the bytecode and the source of `cell`, which a local line removal
     /// is about to clear (`TRAME-300`). Some bytecode depends on more than
     /// the lines it names, and the cache parks none of it. That covers a
-    /// formula that reads positions or a virtual axis, and one refused for a
-    /// cycle.
+    /// formula that reads positions or a virtual axis.
     pub fn park(&mut self, cell: CellId) {
-        if self.positional.contains(&cell)
-            || self.unbound.contains(&cell)
-            || self.cyclic.contains(&cell)
-        {
+        if self.positional.contains(&cell) || self.unbound.contains(&cell) {
             return;
         }
         let (Some(compiled), Some(source)) =
@@ -142,16 +134,6 @@ impl BytecodeCache {
         self.unbound.iter()
     }
 
-    /// Whether a formula is refused for a static cycle.
-    pub fn has_cyclic(&self) -> bool {
-        !self.cyclic.is_empty()
-    }
-
-    /// Whether `cell` holds a formula, compiled or refused for a cycle.
-    pub fn holds_formula(&self, cell: CellId) -> bool {
-        self.entries.contains_key(&cell) || self.cyclic.contains(&cell)
-    }
-
     /// Mark a cell as needing recompilation (its raw text changed).
     pub fn invalidate(&mut self, cell: CellId) {
         self.stale.insert(cell);
@@ -195,9 +177,8 @@ impl BytecodeCache {
 
     /// Recompile `cell` if its raw text changed (`stale`).
     ///
-    /// Returns `Some(error_value)` when the formula is rejected (cycle / parse
-    /// error), `None` when it compiled cleanly, was already up-to-date, or is no
-    /// longer a formula.
+    /// Returns `Some(error_value)` when the formula does not parse, `None` when
+    /// it compiled cleanly, was already up-to-date, or is no longer a formula.
     pub fn recompile_if_stale(
         &mut self,
         cell: CellId,
@@ -210,7 +191,6 @@ impl BytecodeCache {
             return None;
         }
         self.positional.remove(&cell);
-        self.cyclic.remove(&cell);
         self.unbound.remove(&cell);
 
         let Some(formula_text) = raw.formula_body() else {
@@ -227,7 +207,8 @@ impl BytecodeCache {
             && parked.source == raw
             && parked.compiled.lines_back(indices)
         {
-            return self.install(cell, raw, parked.compiled, deps);
+            self.install(cell, raw, parked.compiled, deps);
+            return None;
         }
         // Parse (context-free), then give each stored line its position in
         // today's layout (`TRAME-228`). Then resolve sheet-qualified refs and
@@ -257,11 +238,11 @@ impl BytecodeCache {
                     bytecode: compile(&ast, indices),
                     lines: lines.unwrap_or_default().into_boxed_slice(),
                 };
-                let rejected = self.install(cell, raw, compiled, deps);
-                if !follows && rejected.is_none() {
+                self.install(cell, raw, compiled, deps);
+                if !follows {
                     self.positional.insert(cell);
                 }
-                rejected
+                None
             }
             Err(msg) => {
                 // A formula that no longer parses reads nothing: drop its old
@@ -274,31 +255,21 @@ impl BytecodeCache {
     }
 
     /// Take `compiled`, compiled from `raw` or parked from it, as the
-    /// bytecode of `cell`, and its dependencies into the graph. Returns the
-    /// error value of a formula refused for a cycle.
+    /// bytecode of `cell`, and its dependencies into the graph.
     fn install(
         &mut self,
         cell: CellId,
         raw: CellText<StoredForm>,
         compiled: Compiled,
         deps: &mut DependencyGraph,
-    ) -> Option<CellValue> {
+    ) {
         let bc = &compiled.bytecode;
-        match deps.update(cell, bc.cell_deps.clone(), bc.range_deps.clone()) {
-            Ok(()) => {
-                if bc.cell_deps.iter().any(CellId::reads_a_virtual_axis) {
-                    self.unbound.insert(cell);
-                }
-                self.entries.insert(cell, compiled);
-                self.sources.insert(cell, raw);
-                None // No error -- caller evaluates normally.
-            }
-            Err(_cycle_err) => {
-                self.entries.remove(&cell);
-                self.cyclic.insert(cell);
-                Some(CellValue::Error(FormulaError::CircularReference))
-            }
+        deps.update(cell, bc.cell_deps.clone(), bc.range_deps.clone());
+        if bc.cell_deps.iter().any(CellId::reads_a_virtual_axis) {
+            self.unbound.insert(cell);
         }
+        self.entries.insert(cell, compiled);
+        self.sources.insert(cell, raw);
     }
 
     pub fn is_empty(&self) -> bool {

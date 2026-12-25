@@ -21,8 +21,7 @@
 // imports it pending, and applies it with the batch that brings that past.
 //
 // After every step the two receivers must agree on what the document stores.
-// They must agree on each value, each edge, each range a formula reads, and
-// each formula a cycle refused.
+// They must agree on each value, each edge and each range a formula reads.
 // ============================================================================
 
 use crate::logic::hash::HashMap;
@@ -356,8 +355,7 @@ proptest! {
 
     /// A receiver that carries its engine across each remote batch holds what
     /// a receiver that reseeds after each batch holds (`TRAME-282`). That is
-    /// the stored text, each value, each dependency, each error and each
-    /// cycle refusal.
+    /// the stored text, each value, each dependency and each error.
     #[test]
     fn a_carried_remote_apply_equals_a_full_rebuild(program in proptest::collection::vec(step(), 1..24)) {
         run(&program)?;
