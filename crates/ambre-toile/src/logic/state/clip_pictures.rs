@@ -78,7 +78,7 @@ impl BoardCopy {
     /// did: the first answer stands.
     #[must_use]
     pub fn completed(self) -> Option<ToileEvent> {
-        (self.held > Len::<Byte>::ZERO).then(|| ToileEvent::Clipboard(self.ticket, self.payload))
+        (self.held > Len::<Byte>::ZERO).then_some(ToileEvent::Clipboard(self.ticket, self.payload))
     }
 }
 
