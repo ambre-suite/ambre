@@ -86,7 +86,7 @@ pub use table::{
     CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,
     MOST_TABLE_ROWS, MergeMode, TableBorders, TablePlace, VAlign,
 };
-pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
+pub use toc::{HeadingEntry, HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
     ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, ParagraphKind, SelectionValues,
     StyleChoice, StyleLook, TriState,

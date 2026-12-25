@@ -21,6 +21,9 @@ pub(crate) fn ProseFigures(
     signals: crate::host::ProseSignals,
 ) -> impl IntoView {
     view! {
+        // The headings list of this user, view state alone, at the end of the
+        // band the list opens on (`PROSE-UI-552`).
+        <ambre_prose::chrome::ProseHeadingsToggle signals=signals />
         <ambre_chrome::StatusLabel label="Prose" />
         <span class="statusbar-stats">
             {move || {

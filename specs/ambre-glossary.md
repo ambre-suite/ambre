@@ -202,6 +202,8 @@
 | reader locale | the locale a reader holds on their own device | | `1-Foundations/ambre-spec-locale.md` |
 | neutral forms | how a number and a date are written when no locale resolves | | `1-Foundations/ambre-spec-locale.md` |
 | heading number | the counters drawn in front of a heading | | `4-Prose/features/ambre-spec-prose-headings.md` |
+| headings list | the headings of a document by level, which a reader moves by | | `4-Prose/features/ambre-spec-prose-headings.md` |
+| heading in view | the heading of the section at the top of the canvas | | `4-Prose/features/ambre-spec-prose-viewport.md` |
 | drop cap | the first letter of a paragraph drawn across several of its lines | lettrine | `4-Prose/features/ambre-spec-prose-drop-caps.md` |
 | formatting mark | a sign drawn on screen for a character that shows nothing | | `4-Prose/features/ambre-spec-prose-formatting-marks.md` |
 

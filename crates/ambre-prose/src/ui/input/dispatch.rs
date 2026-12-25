@@ -65,6 +65,9 @@ pub enum ProseInput {
     /// A formatting id a control, a menu or the palette left. It resolves at
     /// the caret once its turn comes (`PROSE-UI-502`).
     Format(ambre_core::StaticKey<ambre_core::Commands>),
+    /// A heading pressed in the headings list. It moves the caret, so it waits
+    /// its turn (`PROSE-UI-557`).
+    Heading(crate::message::BlockId),
     /// A command a control built already, over the scope of its press.
     Command(Box<ProseCommand>),
     /// The input method's text in progress, replacing the previous one. It
@@ -116,6 +119,7 @@ impl std::fmt::Debug for ProseInput {
             Self::SlashPick(choice) => f.debug_tuple("SlashPick").field(choice).finish(),
             Self::TablePick(pick) => f.debug_tuple("TablePick").field(pick).finish(),
             Self::Format(id) => f.debug_tuple("Format").field(id).finish(),
+            Self::Heading(heading) => f.debug_tuple("Heading").field(heading).finish(),
             Self::Command(command) => f.debug_tuple("Command").field(command).finish(),
             Self::Compose(text) => f
                 .debug_tuple("Compose")
@@ -438,6 +442,10 @@ impl ProseUiState {
                 } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
+                Consumed::Yes
+            }
+            ProseInput::Heading(heading) => {
+                self.caret_to_heading(*heading);
                 Consumed::Yes
             }
             ProseInput::Command(command) => {

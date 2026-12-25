@@ -359,7 +359,7 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
     // labelled, shows the ruler hidden by default, and a press shows the
     // ruler of this user alone.
     let ruler: web_sys::HtmlElement = slot
-        .query_selector(".statusbar-toggle")
+        .query_selector(".statusbar-toggle[aria-label='Ruler']")
         .ok()
         .flatten()
         .and_then(|el| el.dyn_into().ok())
@@ -388,7 +388,7 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
         .query_selector_all(".statusbar-toggle")
         .expect("a query");
     let breaks: web_sys::HtmlElement = toggles
-        .item(1)
+        .item(2)
         .and_then(|n| n.dyn_into().ok())
         .expect("a page breaks toggle");
     assert_eq!(
@@ -417,7 +417,7 @@ async fn the_zoom_chip_closes_the_band_and_zooms_the_page() {
     // Page breaks, shows the marks hidden by default, and a press shows them
     // for this user alone.
     let marks: web_sys::HtmlElement = toggles
-        .item(2)
+        .item(3)
         .and_then(|n| n.dyn_into().ok())
         .expect("a formatting marks toggle");
     assert_eq!(

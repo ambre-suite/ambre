@@ -614,6 +614,8 @@ pub enum ProseEvent {
     CommentsUpdated    { threads: Vec<CommentThread> },
     SuggestionsUpdated { mode: EditMode, suggestions: Vec<Suggestion> },
     LinksUpdated       { links: Vec<LinkSpan> },
+    /// The headings list, after a pause (`PROSE-FEAT-483`).
+    HeadingsUpdated    { headings: Vec<HeadingEntry> },
     CrossRefsUpdated   { refs: Vec<ResolvedCrossRef> },
     BandsUpdated       { bands: BandSet },
     /// A concurrent edit left a cell covered by a merge while it still holds content: masked,
@@ -799,6 +801,9 @@ pub struct ProseUiState {
     /// Every run of a link mark and its target, from `LinksUpdated`
     /// (`features/ambre-spec-prose-selection.md`).
     links:           Vec<LinkSpan>,
+    /// The headings list, and the heading in view
+    /// (`features/ambre-spec-prose-viewport.md`).
+    headings:        Headings,
     cross_refs:      Vec<ResolvedCrossRef>,
     /// A file the Logic thread wrote, until the host hands it to the browser (`PROSE-IO-056`).
     pending_export:  Option<ExportFile>,

@@ -125,6 +125,8 @@ pub struct ProseUiState {
     pub word_count: WordCount,
     /// The entries of every table of contents, as last answered, by block.
     pub tocs: Vec<(BlockId, TableOfContents)>,
+    /// The headings of the navigation list, and the one the reader is in.
+    pub headings: super::headings::Headings,
     /// The matches of this peer's own search, to highlight, and the current
     /// one. Empty once the search closes (`PROSE-FEAT-289`).
     pub find_matches: Vec<FindMatch>,
@@ -546,6 +548,7 @@ impl ProseUiState {
             }
             ProseEvent::FootnotesUpdated { notes } => self.footnotes.clone_from(notes),
             ProseEvent::CrossRefsUpdated { refs } => self.cross_refs.clone_from(refs),
+            ProseEvent::HeadingsUpdated { headings } => self.headings.entries.clone_from(headings),
             ProseEvent::LinksUpdated { links } => self.links.clone_from(links),
             ProseEvent::CommentsUpdated { threads } => {
                 self.comments.clone_from(threads);
@@ -661,7 +664,7 @@ impl ProseUiState {
     }
 
     /// A caret the document placed: no selection, no column kept.
-    fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
+    pub(super) fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
         self.cursor = Some(CursorPosition {
             block_id,
             offset,
