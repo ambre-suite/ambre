@@ -142,7 +142,6 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
-| `[ ]` A write lands on the line its author saw | MVP | a command of the grid names a row and a column by position. When a peer inserts a row above before the command reaches the Logic thread, the text lands one row off, with no warning. Each send says which layout of the lines the view showed, and Logic translates the position, or refuses it aloud when the line is gone. Done when a row binding each reads `verified` |
 | `[ ]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
 | `[ ]` Bold, italic and unmerge answer where a user asks | MVP | `Ctrl+B` and `Ctrl+I` do nothing in a sheet, although the page shows them. A press on a merged cell disables the control that takes the merge apart. The two keys toggle the style, and the menu and the panel offer the unmerge on the merged cell alone. Done when a row binding each reads `verified` |
 
