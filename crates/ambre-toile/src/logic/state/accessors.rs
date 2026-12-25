@@ -2,7 +2,7 @@
 
 use ambre_core::Count;
 use ambre_core::crdt::CrdtName as _;
-#[cfg(all(test, not(target_arch = "wasm32")))]
+#[cfg(test)]
 use ambre_core::hash::HashMap;
 use ambre_core::id::{Connector, Element, Id};
 use kurbo::Rect;
