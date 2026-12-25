@@ -723,6 +723,19 @@ impl Switchboard {
                     });
                 }
             }
+            // The relay tells a removed member alone. The open document takes
+            // no more edits, so the page says so at once (`CHROME-655`).
+            UiEvent::MemberRevoked { document_id, .. } => {
+                if shown.current == Some(*document_id) {
+                    effects.push(Effect::Notice(Notice::new(
+                        ToastKind::Error,
+                        ambre_chrome::commands::tr!(
+                            "You no longer have access to this document. It takes no more changes."
+                        ),
+                    )));
+                }
+                effects.push(Effect::Send(list_documents()));
+            }
             // A document was shared with us: refresh the landing list so it
             // appears without a manual reload, and notify the user.
             UiEvent::DocumentShared { .. } => {

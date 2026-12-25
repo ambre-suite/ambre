@@ -869,6 +869,7 @@ impl LogicState {
                 if Some(revoked_user_id) == self.my_user_id {
                     self.route(|m| m.channel_revoked(document_id));
                     self.route(|m| m.space_revoked(document_id));
+                    self.document_lost(document_id);
                 }
                 self.send_to_ui(UiEvent::MemberRevoked {
                     document_id,

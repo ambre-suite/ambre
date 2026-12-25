@@ -7997,3 +7997,7 @@ msgstr "Fermer les autres"
 #: crates/ambre-app/src/shell/devices_section.rs
 msgid "A device that is offline is signed out at its next connection. A request it was already allowed to make can still work for up to 15 minutes. Its copies of your documents stay on its disk, sealed. If it was stolen, also end its session with Google or your organization."
 msgstr "Un appareil hors ligne est déconnecté à sa prochaine connexion. Une requête qu’il avait déjà le droit de faire peut encore aboutir pendant 15 minutes au plus. Ses copies de vos documents restent sur son disque, chiffrées. S’il a été volé, fermez aussi sa session chez Google ou dans votre organisation."
+
+#: crates/ambre-app/src/switchboard.rs
+msgid "You no longer have access to this document. It takes no more changes."
+msgstr "Vous n’avez plus accès à ce document. Il n’accepte plus de modifications."

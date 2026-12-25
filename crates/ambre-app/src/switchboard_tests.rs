@@ -1468,6 +1468,33 @@ fn the_landing_takes_each_list_and_a_change_asks_it_again() {
     );
 }
 
+/// `CHROME-655`: the page of a removed member says so at once, and the list is
+/// read again. A document the page does not show leaves the list alone.
+#[test]
+fn a_member_removed_from_the_open_document_is_told() {
+    let mut switchboard = Switchboard::new(Page::Document);
+    let routed = Id::<Document>::mint();
+    let removed = |document_id| UiEvent::MemberRevoked {
+        document_id,
+        revoked_user_id: Id::<User>::mint(),
+    };
+    let ev = removed(routed);
+    let effects = switchboard.service(&ev, on(Some(routed)), &nobody());
+    assert_eq!(
+        effects.first().and_then(notice),
+        Some((
+            Tone::Error,
+            "You no longer have access to this document. It takes no more changes."
+        ))
+    );
+    assert!(effects.last().is_some_and(asks_documents));
+
+    let ev = removed(Id::<Document>::mint());
+    let effects = switchboard.service(&ev, on(Some(routed)), &nobody());
+    assert_eq!(effects.len(), 1);
+    assert!(effects.first().is_some_and(asks_documents));
+}
+
 /// The session's exits and the warnings each reach the wiring as their
 /// own decision, and a provider's address keeps its state.
 #[test]
