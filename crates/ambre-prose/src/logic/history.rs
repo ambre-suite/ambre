@@ -84,10 +84,15 @@ pub(super) fn edit_point(
 
 /// The offset one text diff leaves the caret at. That is after the first
 /// insertion, at the first deletion, or at the start of the first restyled run.
+/// A run put back in place of another reads as a deletion, then an insertion
+/// at one offset: the caret goes after the insertion.
 fn text_point(deltas: &[TextDelta]) -> Option<Pos<DocChar>> {
     let mut at: usize = 0;
-    for delta in deltas {
+    let mut deltas = deltas.iter().peekable();
+    while let Some(delta) = deltas.next() {
         match delta {
+            TextDelta::Delete { .. } if matches!(deltas.peek(), Some(TextDelta::Insert { .. })) => {
+            }
             TextDelta::Retain { retain, attributes } => {
                 if attributes.is_some() {
                     return Pos::<DocChar>::from_index(at);

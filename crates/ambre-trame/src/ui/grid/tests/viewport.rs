@@ -7,7 +7,7 @@ use crate::TrameCommand;
 use ambre_client_core::cover::Clearance;
 use ambre_core::Flag as _;
 use ambre_core::index::{Delta, Len, Pos};
-use ambre_core::{Css, Px, Surface};
+use ambre_core::{Css, Doc, Px, Surface};
 
 /// A cell at `(row, col)`, hidden by the filter when `filtered`.
 fn cell(row: u32, col: u32, filtered: crate::message::RowFilter) -> DisplayCell {
@@ -519,4 +519,97 @@ fn the_row_strip_fits_its_lowest_number_and_keeps_its_floor() {
         (b.x0 - six * 2.0).abs() < 1e-9,
         "the cells start past the strip"
     );
+}
+
+/// An answer that gives the rows from `first` these heights.
+fn heights(version: u64, first: u32, row_heights: Vec<f32>) -> TrameEvent {
+    TrameEvent::ViewportData {
+        version: ambre_core::Seq::nth(version),
+        row_start: Pos::<Row>::new(first),
+        col_start: Pos::<Col>::new(0),
+        col_widths: vec![],
+        row_heights: row_heights.into_iter().map(Px::<Doc>::new).collect(),
+        frozen: crate::message::FrozenView::default(),
+        filtered: None,
+        cells: vec![],
+    }
+}
+
+/// Whether `row` shows whole between the header strip and the bottom edge.
+fn shows_whole(state: &TrameUiState, row: Pos<Row>) -> bool {
+    state.row_y(row) >= state.header_h()
+        && state.row_y(row) + state.row_height_of(row) <= state.grid_bottom()
+}
+
+/// `TRAME-UI-274`: a step and a page keep the active cell on screen under
+/// tall rows, and a page skips none of them.
+#[test]
+fn a_move_keeps_the_active_cell_on_screen_under_tall_rows() {
+    let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    state.on_viewport_data(heights(0, 0, vec![100.0; 120]));
+    for _ in 0..12 {
+        state.move_cursor(
+            Delta::<Row>::new(1),
+            Delta::<Col>::ZERO,
+            ambre_commands::SelectionMode::Move,
+        );
+        assert!(shows_whole(&state, state.active_cell().row));
+    }
+    let from = state.active_cell().row;
+    let page = state.page_from(from, ambre_core::StepDirection::Forward);
+    assert_eq!(page.get(), 5, "six hundred pixels less the strip");
+    assert_eq!(
+        state.page_from(from, ambre_core::StepDirection::Backward),
+        page
+    );
+    // A uniform grid keeps the page it had.
+    let far = Pos::<Row>::new(500);
+    assert_eq!(
+        state.page_from(far, ambre_core::StepDirection::Forward),
+        state.viewport_rows
+    );
+}
+
+/// `TRAME-UI-274`: a jump lands on rows whose heights are not known yet.
+/// Their answer follows the cell once. Later heights leave the scroll where
+/// the reader has it, and so does an answer after a scroll by hand.
+#[test]
+fn a_late_height_follows_a_jump_and_nothing_else() {
+    let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    let target = CellPos::new(Pos::<Row>::new(500), Pos::<Col>::ZERO);
+    let moved = state.move_to(target, ambre_commands::SelectionMode::Move);
+    assert!(moved.is_some_and(|m| m.scroll.is_some()));
+    let follow = state.on_viewport_data(heights(9, 440, vec![100.0; 100]));
+    assert!(follow.is_some(), "the scroll follows the cell");
+    assert!(shows_whole(&state, target.row));
+    // The same heights again: the jump is over.
+    assert!(
+        state
+            .on_viewport_data(heights(9, 440, vec![100.0; 100]))
+            .is_none()
+    );
+    // A peer edits a row above the screen, then one on it: the top row stays
+    // at the top edge.
+    let (top, y) = (state.top_row, state.row_y(state.top_row));
+    assert!(
+        state
+            .on_viewport_data(heights(10, 440, vec![300.0; 100]))
+            .is_none()
+    );
+    assert_eq!((state.top_row, state.row_y(top)), (top, y));
+}
+
+/// `TRAME-UI-264`: the heights kept stay bounded over a long sheet of tall
+/// rows, and those of the window stay among them.
+#[test]
+fn the_kept_heights_stay_bounded_over_a_long_scroll() {
+    let mut state = TrameUiState::new(Px::<Surface>::new(800.0), Px::<Surface>::new(600.0));
+    for screen in 0..100 {
+        state.show_from(Pos::<Row>::new(screen * 60), Pos::<Col>::ZERO);
+        state.scroll_viewport_cmd();
+        let first = (screen * 60).saturating_sub(30);
+        state.on_viewport_data(heights(u64::from(screen) + 1, first, vec![100.0; 90]));
+    }
+    assert!(state.row_heights.len() <= 2_048 + 90);
+    assert!(state.row_heights.contains_key(&state.top_row));
 }

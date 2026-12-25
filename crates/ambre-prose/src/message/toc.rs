@@ -40,6 +40,31 @@ impl fmt::Display for HeadingNumber {
     }
 }
 
+/// One heading of the navigation list. Nothing here is persisted
+/// (`features/ambre-spec-prose-headings.md section 3`).
+#[derive(Clone, PartialEq, Eq)]
+pub struct HeadingEntry {
+    pub block_id: BlockId,
+    /// The block a layout places for it: the table that holds the heading,
+    /// else the heading itself.
+    pub placed: BlockId,
+    pub level: HeadingLevel,
+    /// The heading's own text on one line, never empty.
+    pub text: String,
+}
+
+// The heading's text is the author's: a log carries its length alone.
+impl fmt::Debug for HeadingEntry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HeadingEntry")
+            .field("block_id", &self.block_id)
+            .field("placed", &self.placed)
+            .field("level", &self.level)
+            .field("text", &ambre_core::RedactedChars::of(&self.text))
+            .finish()
+    }
+}
+
 /// One line of a table of contents. Nothing here is persisted
 /// (`features/ambre-spec-prose-table-of-contents.md`).
 #[derive(Clone, PartialEq, Eq)]

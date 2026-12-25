@@ -1,7 +1,6 @@
 //! The keys and the inputs the host hands in, and the command each sends.
 
-use crate::message::DocChar;
-use crate::message::ProseCommand;
+use crate::message::{DocChar, ProseCommand};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
 use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
@@ -66,6 +65,9 @@ pub enum ProseInput {
     /// A formatting id a control, a menu or the palette left. It resolves at
     /// the caret once its turn comes (`PROSE-UI-502`).
     Format(ambre_core::StaticKey<ambre_core::Commands>),
+    /// A heading pressed in the headings list. It moves the caret, so it waits
+    /// its turn (`PROSE-UI-557`).
+    Heading(crate::message::BlockId),
     /// A command a control built already, over the scope of its press.
     Command(Box<ProseCommand>),
     /// The input method's text in progress, replacing the previous one. It
@@ -117,6 +119,7 @@ impl std::fmt::Debug for ProseInput {
             Self::SlashPick(choice) => f.debug_tuple("SlashPick").field(choice).finish(),
             Self::TablePick(pick) => f.debug_tuple("TablePick").field(pick).finish(),
             Self::Format(id) => f.debug_tuple("Format").field(id).finish(),
+            Self::Heading(heading) => f.debug_tuple("Heading").field(heading).finish(),
             Self::Command(command) => f.debug_tuple("Command").field(command).finish(),
             Self::Compose(text) => f
                 .debug_tuple("Compose")
@@ -239,6 +242,8 @@ impl ProseUiState {
         let (seen, mut sent_seen) = (self.seen, self.sent_seen);
         let mut synced = false;
         let mut sent: Vec<Sent> = Vec::new();
+        let before = self.cursor;
+        self.forget_colon();
         let consumed = {
             let mut tracked = |command: ProseCommand| {
                 let note = Sent::of(&command);
@@ -259,6 +264,7 @@ impl ProseUiState {
             };
             self.act(input, &mut tracked)
         };
+        self.settle_whole(before, input);
         self.settle_bar_dismissal();
         self.sent_seen = sent_seen;
         if synced {
@@ -267,23 +273,12 @@ impl ProseUiState {
         let (mut barrier, mut kind) = (false, false);
         for note in sent {
             match note {
-                Sent::Text(edit, text) => {
-                    // The number the Logic thread will acknowledge it by: one
-                    // past the last taken, and past each command in flight.
-                    let seq = self
-                        .inflight
-                        .iter()
-                        .fold(self.popped.next(), |seq, _| seq.next());
-                    match text {
-                        Some(text) => self.draft.push_str(seq, &text, &edit.block_id, edit.at),
-                        None => {
-                            let len = edit.delta.magnitude();
-                            self.draft
-                                .push_delete(seq, &edit.block_id, edit.at, edit.at + len);
-                        }
-                    }
-                    self.inflight.push_back(edit);
+                Sent::Form(typeset) => {
+                    let [put, taken] = typeset.edits();
+                    self.draw_ahead(put, Some(typeset.form));
+                    self.draw_ahead(taken, None);
                 }
+                Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),
                 Sent::Barrier => {
                     barrier = true;
                     self.kinds = KindsShown::Late;
@@ -449,6 +444,10 @@ impl ProseUiState {
                 }
                 Consumed::Yes
             }
+            ProseInput::Heading(heading) => {
+                self.caret_to_heading(*heading);
+                Consumed::Yes
+            }
             ProseInput::Command(command) => {
                 send(command.as_ref().clone());
                 Consumed::Yes
@@ -589,9 +588,10 @@ impl ProseUiState {
         &mut self,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> bool {
-        let Some((start, end)) = self.selection() else {
+        let Some((start, end)) = self.taken() else {
             return true;
         };
+        let caret = self.taken_caret();
         let command = if start.0 == end.0 {
             ProseCommand::DeleteText {
                 block_id: start.0,
@@ -606,7 +606,7 @@ impl ProseUiState {
         if !send(command).accepted() {
             return false;
         }
-        self.set_caret(start);
+        self.set_caret(caret.unwrap_or(start));
         self.reveal_caret();
         true
     }
@@ -687,7 +687,7 @@ impl ProseUiState {
             let _ = send(command);
             return Consumed::Yes;
         }
-        if self.selection().is_some() {
+        if self.taken().is_some() {
             self.take_selection(send);
             return Consumed::Yes;
         }
@@ -768,6 +768,7 @@ impl ProseUiState {
         if !self.take_selection(send) {
             return Consumed::Yes;
         }
+        self.form_at_break(send);
         let Some(cursor) = self.cursor else {
             return Consumed::Yes;
         };

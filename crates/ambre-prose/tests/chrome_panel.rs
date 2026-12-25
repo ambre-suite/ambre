@@ -245,6 +245,7 @@ fn a_paste_that_lost_a_picture_reaches_the_user() {
             ProseRefusal::PicturesLeftOut(ambre_core::Count::new(3)),
         ),
         (paste, ProseRefusal::PictureOfAnotherDocument),
+        (paste, ProseRefusal::PictureAtAnAddress),
         (
             RefusedAction::Command(ProseCommand::REPLY_TO_COMMENT_NAME),
             ProseRefusal::PictureNotStored,
@@ -262,6 +263,7 @@ fn a_paste_that_lost_a_picture_reaches_the_user() {
     let text = root.text_content().unwrap_or_default();
     assert!(text.contains("3 pictures were left out"), "{text}");
     assert!(text.contains("Copy it again"), "{text}");
+    assert!(text.contains("Copy the picture alone"), "{text}");
     assert!(!text.contains("could not be saved"), "{text}");
     root.remove();
 }
@@ -1171,6 +1173,7 @@ async fn page_setup_shows_the_page_over_the_caret_and_writes_nothing() {
         intent: signals.intent,
         page_setup: signals.page_setup,
         style_ask: signals.style_ask,
+        headings_list: signals.headings_list,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1369,6 +1372,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         intent: signals.intent,
         page_setup: signals.page_setup,
         style_ask: signals.style_ask,
+        headings_list: signals.headings_list,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -1403,6 +1407,7 @@ fn the_alignment_chords_take_the_key_from_the_browser() {
         intent: signals.intent,
         page_setup: signals.page_setup,
         style_ask: signals.style_ask,
+        headings_list: signals.headings_list,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -2030,6 +2035,7 @@ fn the_comment_of_the_creation_bar_reaches_the_view() {
         intent: signals.intent,
         page_setup: signals.page_setup,
         style_ask: signals.style_ask,
+        headings_list: signals.headings_list,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };
@@ -2052,6 +2058,7 @@ fn import_and_its_chord_open_one_picker_and_the_bytes_name_the_reader() {
         intent: signals.intent,
         page_setup: signals.page_setup,
         style_ask: signals.style_ask,
+        headings_list: signals.headings_list,
         now: || Instant::<Authored>::new(0),
         zone: ambre_prose::message::TimeZone::default,
     };

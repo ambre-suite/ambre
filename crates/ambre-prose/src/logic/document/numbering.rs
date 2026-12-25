@@ -21,8 +21,8 @@ use std::ops::ControlFlow;
 
 use loro::{LoroTree, TreeID};
 
-use crate::logic::document;
-use crate::message::{HeadingLevel, HeadingNumber, ListStyle, OrderedStyle};
+use crate::logic::document::{self, Live};
+use crate::message::{BlockType, HeadingLevel, HeadingNumber, ListStyle, OrderedStyle};
 
 /// The number an ordered list item is drawn with, one for the first item
 /// of its run. It is counted, never stored.
@@ -70,13 +70,47 @@ impl Counters {
 /// an empty vector.
 #[must_use]
 pub fn heading_numbers(tree: &LoroTree) -> Vec<(TreeID, HeadingNumber)> {
+    numbered(tree)
+        .into_iter()
+        .map(|heading| (heading.place.block.id(), heading.number))
+        .collect()
+}
+
+/// Where a walk stands: a live block, and what holds it.
+///
+/// The walk carries both holders down. A reader that climbed the parents of
+/// each block would pay the depth of the tree for each one.
+#[derive(Clone, Copy)]
+pub(super) struct Place {
+    pub(super) block: Live,
+    /// The root block above it, or itself.
+    pub(super) root: Live,
+    /// The outermost table that holds it.
+    pub(super) table: Option<Live>,
+}
+
+/// A live heading, the level it is numbered at and its number.
+pub(super) struct Numbered {
+    pub(super) place: Place,
+    pub(super) level: HeadingLevel,
+    pub(super) number: HeadingNumber,
+}
+
+/// Every live heading in document order. The same walk as
+/// [`heading_numbers`].
+pub(super) fn numbered(tree: &LoroTree) -> Vec<Numbered> {
     let mut counters = Counters::new();
     let mut out = Vec::new();
-    walk(tree, &mut |tree, id| {
-        if let Some(stored) = document::heading_level_of(tree, id)
-            && let Some(number) = counters.bump(stored.clamped())
+    walk(tree, &mut |tree, place| {
+        if let Some(stored) = document::heading_level_of(tree, &place.block)
+            && let level = stored.clamped()
+            && let Some(number) = counters.bump(level)
         {
-            out.push((*id, number));
+            out.push(Numbered {
+                place,
+                level,
+                number,
+            });
         }
         ControlFlow::Continue(())
     });
@@ -93,12 +127,12 @@ pub fn heading_numbers(tree: &LoroTree) -> Vec<(TreeID, HeadingNumber)> {
 pub fn compute_heading_number(tree: &LoroTree, heading_id: &TreeID) -> Option<HeadingNumber> {
     let mut counters = Counters::new();
     let mut found = None;
-    walk(tree, &mut |tree, id| {
-        let Some(stored) = document::heading_level_of(tree, id) else {
+    walk(tree, &mut |tree, place| {
+        let Some(stored) = document::heading_level_of(tree, &place.block) else {
             return ControlFlow::Continue(());
         };
         let number = counters.bump(stored.clamped());
-        if id == heading_id {
+        if place.block.id() == *heading_id {
             found = number;
             return ControlFlow::Break(());
         }
@@ -183,15 +217,35 @@ impl ambre_core::NarrowCount for ListDepth {
 /// holds, so no reader sorts anything.
 ///
 /// A peer writes the tree, and nothing bounds its depth. So the walk holds
-/// the blocks still to visit on a stack of its own (`PROSE-140`).
-fn walk(tree: &LoroTree, visit: &mut impl FnMut(&LoroTree, &TreeID) -> ControlFlow<()>) {
-    let mut pending: Vec<TreeID> = document::children_of(tree, None);
-    pending.reverse();
-    while let Some(id) = pending.pop() {
-        if visit(tree, &id).is_break() {
+/// the blocks still to visit on a stack of its own (`PROSE-140`). Each block it
+/// reaches is live, so a visit reads its fields in one lookup.
+fn walk(tree: &LoroTree, visit: &mut impl FnMut(&LoroTree, Place) -> ControlFlow<()>) {
+    let mut pending: Vec<Place> = document::live_children(tree, None)
+        .into_iter()
+        .rev()
+        .map(|root| Place {
+            block: root,
+            root,
+            table: None,
+        })
+        .collect();
+    while let Some(place) = pending.pop() {
+        if visit(tree, place).is_break() {
             return;
         }
-        pending.extend(document::children_of(tree, Some(id)).into_iter().rev());
+        let children = document::live_children(tree, Some(place.block));
+        if children.is_empty() {
+            continue;
+        }
+        let table = place.table.or_else(|| {
+            let holds = document::block_type_of(tree, &place.block) == Some(BlockType::Table);
+            holds.then_some(place.block)
+        });
+        pending.extend(children.into_iter().rev().map(|block| Place {
+            block,
+            table,
+            ..place
+        }));
     }
 }
 

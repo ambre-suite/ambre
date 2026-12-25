@@ -57,6 +57,9 @@ pub(crate) struct PageCut {
     pub(crate) title: Option<Pos<Row>>,
 }
 
+/// The rows one slice of an export measures before the pages are cut.
+const MEASURED_ROWS: ambre_core::index::Len<Row> = ambre_core::index::Len::<Row>::new(512);
+
 /// A range cut into pages, and the zoom every page draws at.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Pagination {
@@ -260,6 +263,27 @@ impl PrintCells {
         }
         Self(map)
     }
+
+    /// The heights of `all` the page `cut` lays out on: its rows, its title
+    /// row, and the rows a merged block crosses to reach it. A position sums
+    /// every height it is given, so a page is given its own alone.
+    fn heights(
+        &self,
+        cut: &PageCut,
+        all: &HashMap<Pos<Row>, Px<Doc>>,
+    ) -> HashMap<Pos<Row>, Px<Doc>> {
+        let masters = self
+            .0
+            .iter()
+            .filter(|(_, cell)| cell.merge_span.is_some())
+            .map(|(at, _)| at.row);
+        let first = masters.fold(cut.rows.start, Pos::min);
+        cut.title
+            .into_iter()
+            .chain(Span::new(first, cut.rows.end))
+            .filter_map(|row| Some((row, *all.get(&row)?)))
+            .collect()
+    }
 }
 
 impl SheetCells for PrintCells {
@@ -335,6 +359,14 @@ pub(crate) fn paint_page<S: DrawSurface>(
 /// A PDF export between two slices: the pages left to draw, the recorded
 /// file so far, and the caches the walk keeps between pages.
 pub(super) struct PrintJob {
+    /// The rows whose height is not measured yet. The pages are cut once
+    /// none is left.
+    unmeasured: Span<Row>,
+    /// The height of each measured row that differs from the default.
+    row_heights: HashMap<Pos<Row>, Px<Doc>>,
+    /// The printed range, and what the user asked of it.
+    range: CellRect,
+    options: PdfExport,
     /// The pages left, in print order.
     pages: VecDeque<PageCut>,
     /// The zoom every page draws at.
@@ -363,8 +395,9 @@ impl TrameState {
         self.print_job.is_some()
     }
 
-    /// Start a PDF export of the active sheet under `options`. The pages are
-    /// cut now, and [`print_slice`](Self::print_slice) draws them.
+    /// Start a PDF export of the active sheet under `options`.
+    /// [`print_slice`](Self::print_slice) measures its rows, cuts its pages and
+    /// draws them.
     ///
     /// # Errors
     ///
@@ -407,19 +440,26 @@ impl TrameState {
             .patched(options.page)
             .printable();
         let paper = setup.sheet();
-        let Pagination { zoom, pages } = paginate(range, &axes, PrintArea::of(setup), options);
-        if pages.is_empty() {
+        // The text can only make a row taller, so a range past the page bound
+        // at these heights is refused before a row is measured.
+        if paginate(range, &axes, PrintArea::of(setup), options)
+            .pages
+            .is_empty()
+        {
             return Err(StopCause::PastBound);
         }
-        let total = Count::<Steps>::of(pages.len());
         let filename = ambre_client_core::ExportFilename::from_title(
             self.sheet_title(&self.active_sheet).as_str(),
             "sheet",
             ambre_client_core::ExportExtension::Pdf,
         );
         self.print_job = Some(Box::new(PrintJob {
-            pages: pages.into(),
-            zoom,
+            unmeasured: range.rows(),
+            row_heights: self.row_heights.clone(),
+            range,
+            options,
+            pages: VecDeque::new(),
+            zoom: Scale::<Doc, View>::positive(1.0),
             setup,
             hidden_rows,
             document: PrintDocument::new(PrintPage {
@@ -430,9 +470,39 @@ impl TrameState {
             text_cache: TextCache::new(),
             filename,
             printed: Count::ZERO,
-            total,
+            total: Count::ZERO,
         }));
         Ok(())
+    }
+
+    /// Measure the next rows of `job`: as many as one pass shapes, and at most
+    /// [`MEASURED_ROWS`]. Cut the pages once none is left (`TRAME-UI-264`). No
+    /// page when the measured heights cut past the page bound (`TRAME-IO-108`).
+    fn measure_print(&mut self, job: &mut PrintJob) {
+        let start = job.unmeasured.start;
+        let end = (start + MEASURED_ROWS).min(job.unmeasured.end);
+        let asked = self.asked_heights(Span::new(start, end));
+        job.row_heights.extend(
+            asked
+                .rows
+                .into_iter()
+                .filter_map(|(row, h)| Some((row, h?))),
+        );
+        job.unmeasured = Span::new(asked.rest.start, job.unmeasured.end);
+        if !job.unmeasured.is_empty() {
+            return;
+        }
+        let axes = SheetAxes {
+            col_width: COL_WIDTH,
+            row_height: ROW_HEIGHT,
+            col_widths: &self.col_widths,
+            row_heights: &job.row_heights,
+            hidden_rows: &job.hidden_rows,
+        };
+        let cut = paginate(job.range, &axes, PrintArea::of(job.setup), job.options);
+        job.zoom = cut.zoom;
+        job.total = Count::<Steps>::of(cut.pages.len());
+        job.pages = cut.pages.into();
     }
 
     /// The cells of the active sheet a print covers. They run from the first
@@ -461,16 +531,31 @@ impl TrameState {
         };
         let indices = self.engine_indices();
         self.engine.compute_all_dirty(&indices);
+        while !job.unmeasured.is_empty() {
+            self.measure_print(&mut job);
+            if job.unmeasured.is_empty() {
+                break;
+            }
+            if pace == PrintPace::Slice {
+                self.print_job = Some(job);
+                return TrameOutcome::display_only(Vec::new());
+            }
+        }
+        if job.total == Count::ZERO {
+            self.print_job = Some(job);
+            return self.print_stop(StopCause::PastBound);
+        }
         let palette = Theme::Light.palette();
         while let Some(cut) = job.pages.pop_front() {
             let cells = PrintCells::new(self.pack_page(&cut));
+            let row_heights = cells.heights(&cut, &job.row_heights);
             let view = SheetView {
                 cells: &cells,
                 axes: SheetAxes {
                     col_width: COL_WIDTH,
                     row_height: ROW_HEIGHT,
                     col_widths: &self.col_widths,
-                    row_heights: &self.row_heights,
+                    row_heights: &row_heights,
                     hidden_rows: &job.hidden_rows,
                 },
                 palette,

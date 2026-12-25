@@ -447,3 +447,14 @@ fn the_formatting_marks_home_in_the_status_bar_under_ctrl_shift_8() {
     assert!(!CONTEXT_MENU.contains(&FORMATTING_MARKS));
     assert!(!BAR_MARKS.iter().any(|(id, _)| *id == FORMATTING_MARKS));
 }
+
+/// `PROSE-UI-561`: the headings list is declared once, homed in the status
+/// bar, and holds no chord.
+#[test]
+fn the_headings_list_homes_in_the_status_bar_with_no_chord() {
+    let declared: Vec<&Command> = COMMANDS.iter().filter(|c| c.id == HEADINGS).collect();
+    assert_eq!(declared.len(), 1);
+    assert_eq!(declared[0].home, Home::StatusBar);
+    assert!(declared[0].keybindings.is_empty());
+    assert!(!CONTEXT_MENU.contains(&HEADINGS));
+}

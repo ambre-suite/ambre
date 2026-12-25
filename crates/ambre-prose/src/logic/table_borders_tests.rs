@@ -13,13 +13,15 @@ fn draw(
     preset: BorderPreset,
     pen: BorderPen,
 ) -> ProseOutcome {
-    state.handle_command(ProseCommand::DrawTableBorders {
-        table_id: block_id(table),
-        start: pos(start),
-        end: pos(end),
-        preset,
-        pen,
-    })
+    state.handle_command(ProseCommand::DrawTableBorders(
+        crate::message::TableBorders {
+            table_id: block_id(table),
+            start: pos(start),
+            end: pos(end),
+            preset,
+            pen,
+        },
+    ))
 }
 
 fn edges(state: &ProseState, table: TreeID, row: usize, col: usize) -> CellEdges {

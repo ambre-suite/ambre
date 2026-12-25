@@ -2928,6 +2928,86 @@ fn a_cut_copies_before_it_deletes_the_selection() {
     );
 }
 
+/// A document that opens and ends on a picture, `text` between them.
+fn between_pictures(text: &str) -> Rig {
+    let mut rig = Rig::new(&[text]);
+    // A new document opens on a paragraph of its own.
+    let (gone, only) = (rig.logic.root_blocks()[0], rig.blocks()[0]);
+    for (after, digit) in [(gone, "a"), (only, "b")] {
+        rig.logic.handle_command(ProseCommand::InsertImage {
+            parent_id: None,
+            after_id: Some(after),
+            content_hash: ambre_core::Validated::parse(digit.repeat(64)).expect("a hash"),
+            alt: ambre_core::Validated::default(),
+            size: ambre_core::Size::new(Px::<Doc>::new(60.0), Px::<Doc>::new(40.0)),
+        });
+    }
+    rig.logic
+        .handle_command(ProseCommand::DeleteBlock { block_id: gone });
+    rig.lay();
+    assert_eq!(rig.logic.root_blocks()[1], only, "a picture on each side");
+    rig.ui.set_caret((only, Pos::<DocChar>::ZERO));
+    rig
+}
+
+/// `PROSE-UI-544`: after a Select all, a copy and a deletion take the pictures
+/// at the two edges, over a text or an empty paragraph. One undo gives them
+/// all back.
+#[test]
+fn select_all_takes_the_pictures_at_the_edges() {
+    for text in ["hello", ""] {
+        let mut rig = between_pictures(text);
+        let before = rig.logic.root_blocks();
+        rig.key(ProseKey::SelectAll, false, true);
+        assert!(rig.input(ProseInput::Copy(ClipboardWrite::Copy)));
+        rig.deliver();
+        let mut waiting = rig.logic.take_copied_pictures().expect("two pictures");
+        let mut asked = 0;
+        while waiting.next_file().is_some() {
+            waiting.take_file(None);
+            asked += 1;
+        }
+        assert_eq!(asked, 2, "over {text:?}");
+
+        assert!(rig.key(ProseKey::Delete, false, false));
+        rig.deliver();
+        assert_eq!(rig.logic.root_blocks(), [before[1]], "over {text:?}");
+        assert_eq!(rig.logic.text_of(&before[1]).as_deref(), Some(""));
+        assert_eq!(rig.caret().block_id, before[1]);
+        rig.logic.handle_command(ProseCommand::Undo);
+        assert_eq!(rig.logic.root_blocks(), before, "over {text:?}");
+        assert_eq!(rig.logic.text_of(&before[1]).as_deref(), Some(text));
+    }
+}
+
+/// `PROSE-UI-545`: the same text selected in any other way leaves the pictures
+/// beside it, and so does a caret placed after a Select all.
+#[test]
+fn a_selection_of_the_whole_text_leaves_the_pictures_beside_it() {
+    let mut rig = between_pictures("hello");
+    let before = rig.logic.root_blocks();
+    rig.key(ProseKey::SelectAll, false, true);
+    rig.key(ProseKey::Home, false, false);
+    rig.key(ProseKey::End, true, false);
+    assert!(rig.key(ProseKey::Delete, false, false));
+    rig.deliver();
+    assert_eq!(rig.logic.text_of(&before[1]).as_deref(), Some(""));
+    assert_eq!(rig.logic.root_blocks(), before);
+
+    let mut rig = between_pictures("");
+    let before = rig.logic.root_blocks();
+    let at = rig.point_of(before[1], 0);
+    rig.key(ProseKey::SelectAll, false, true);
+    rig.press(at, false, Instant::<PageLoad>::new(10_000.0));
+    rig.key(ProseKey::Delete, false, false);
+    rig.deliver();
+    assert_eq!(
+        rig.logic.root_blocks(),
+        before,
+        "a press ends the Select all"
+    );
+}
+
 /// `PROSE-UI-110`: a cut whose copy found no room deletes nothing.
 #[test]
 fn a_refused_copy_deletes_nothing() {
@@ -3390,6 +3470,56 @@ fn a_press_stops_a_flick_and_the_motion_writes_nothing() {
             .iter()
             .all(|c| matches!(c, ProseCommand::Sync { .. }))
     );
+}
+
+/// `PROSE-UI-550`: a jump to a heading stops the motion a flick left, so the
+/// column rests at the heading.
+#[test]
+fn a_jump_to_a_heading_stops_a_flick() {
+    let mut rig = long_rig();
+    let block_id = rig.blocks()[2];
+    rig.ui.headings.entries = vec![crate::message::HeadingEntry {
+        block_id,
+        placed: block_id,
+        level: crate::message::HeadingLevel::H1,
+        text: "One".to_owned(),
+    }];
+    flick_up(&mut rig);
+    rig.ui.go_to_heading(block_id);
+    assert_eq!(rig.ui.fling_speed(), None);
+}
+
+/// `PROSE-UI-557`, `PROSE-UI-563`: a heading pressed while a split is
+/// unanswered keeps its turn. The letter typed before the press lands in the
+/// paragraph the split opened. The caret then stands at the start of the
+/// heading, and the press sends nothing.
+#[test]
+fn a_pressed_heading_takes_the_caret_in_its_turn() {
+    let mut rig = long_rig();
+    let (first, heading) = (rig.blocks()[0], rig.blocks()[60]);
+    rig.ui.headings.entries = vec![crate::message::HeadingEntry {
+        block_id: heading,
+        placed: heading,
+        level: crate::message::HeadingLevel::H1,
+        text: "line 60".to_owned(),
+    }];
+    rig.ui.set_caret((first, Pos::<DocChar>::new(6)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.type_text("x");
+    rig.input(ProseInput::Heading(heading));
+    rig.deliver();
+    rig.lay();
+    let opened = rig.blocks()[1];
+    assert_eq!(rig.logic.text_of(&opened).as_deref(), Some("x"));
+    let caret = rig.ui.cursor.expect("a caret");
+    assert_eq!(
+        (caret.block_id, caret.offset, caret.anchor),
+        (heading, Pos::<DocChar>::ZERO, None)
+    );
+    // The split moved the heading down by a line, so the press comes again.
+    rig.input(ProseInput::Heading(heading));
+    assert_eq!(rig.ui.heading_in_view(), Some(heading));
+    assert_eq!(rig.sent.len(), 2, "the split and the letter alone");
 }
 
 /// A pixel delta of `dy`, as a trackpad glide sends it.
@@ -4165,6 +4295,13 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             rig.deliver();
             rig.lay();
             assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            viewed.push(id);
+            continue;
+        } else if id == crate::ui::commands::HEADINGS {
+            // `CHROME-149`, `PROSE-UI-563`: the list is chrome beside the
+            // canvas, and the command reaches no view and no Logic thread.
+            // `the_palette_enters_the_list` of `ambre-app` runs it.
+            assert!(rig.ui.view_command(id).is_none());
             viewed.push(id);
             continue;
         } else if command.home == ambre_commands::Home::StatusBar {
@@ -5315,6 +5452,10 @@ fn a_press_on_a_picture_sets_the_caret_on_the_side_pressed() {
 /// The marker typed at the start of a paragraph.
 #[path = "typed_list_tests.rs"]
 mod typed_list;
+
+/// The typographic form of typed punctuation.
+#[path = "typeset_tests.rs"]
+mod typeset;
 
 /// The copy of a format from one text to another.
 #[path = "format_copy_tests.rs"]

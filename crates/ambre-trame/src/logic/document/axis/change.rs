@@ -50,8 +50,9 @@ pub fn slot_edits(diff: &[loro::event::ListDiffItem]) -> Option<Vec<SlotEdit>> {
 pub struct AxisChange<L: Axis> {
     pub gone: Vec<Uid>,
     pub added: Vec<Uid>,
-    /// The elements the diffs removed for good. A key under one of them
-    /// places on no cell any more.
+    /// The elements the diffs removed for good, and those a dropped register
+    /// named once the list had lost them. A key under one of them places on no
+    /// cell any more.
     pub removed: Vec<Element>,
     /// The first line an edit reached, or `None` for an axis no diff
     /// reached.

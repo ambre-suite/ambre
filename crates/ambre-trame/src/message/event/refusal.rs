@@ -30,6 +30,9 @@ pub enum TrameRefusal {
     NotFormattedBeyondCap(Count<ambre_core::Cells>),
     /// The sheet refused a new row or column, so the write was dropped.
     LineRefused,
+    /// An insert of more lines than one write adds, or than the grid has
+    /// room for (`TRAME-376`).
+    TooManyLines,
     /// A fill series runs past the largest number and stops there.
     PastLargestNumber,
     /// A formula names a sheet the workbook does not hold, so it was not
@@ -99,6 +102,9 @@ impl std::fmt::Display for TrameRefusal {
             )),
             Self::LineRefused => f.write_str(ambre_commands::tr!(
                 "the sheet refused a new row or column; the write was dropped"
+            )),
+            Self::TooManyLines => f.write_str(ambre_commands::tr!(
+                "the sheet has no room for that many new rows or columns; nothing was inserted"
             )),
             Self::PastLargestNumber => f.write_str(ambre_commands::tr!(
                 "the series runs past the largest number; the fill stops there"

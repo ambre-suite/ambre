@@ -28,6 +28,7 @@ status values are normative in `ambre-spec-template.md`.
 | `TRAME-106` | `OBS` | A fraction MUST keep the sign of a value below one. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the sign half. It calls the renderer directly, not through a packed cell | none | verified |
 | `TRAME-223` | `OBS` | A fraction MUST NOT print a whole as sixteenths. | this spec section 2 | `ambre_trame::logic::packing::tests::fraction_format_keeps_the_sign_and_carries` -- the carry half, on the same direct call | none | verified |
 | `TRAME-107` | `OBS` | A date-formatted cell MUST show a calendar date, never the day serial behind it. | this spec section 5 | `ambre_trame::logic::tests::group1::date_and_time_cells_show_the_calendar`; `ambre_trame::logic::number_format::tests::date_and_time_render_the_calendar` | none | verified |
+| `TRAME-379` | `OBS` | A number outside the years 1 to 9999 MUST show a row of `#` under a date format, and never a date. | this spec section 5; `TRAME-107` | `ambre_trame::logic::tests::group27::a_number_past_the_calendar_shows_marks_under_a_date` -- the Date family and a custom pattern, past either end, and the last day that shows | none | verified |
 | `TRAME-108` | `OBS` | A formatted value MUST read the same everywhere it is shown as text. | this spec section 5 | `ambre_trame::logic::tests::group7::find_matches_the_formatted_value`; `ambre_trame::logic::tests::group7::csv_export_writes_the_formatted_value` | none | verified |
 | `TRAME-109` | `OBS` | A cell carrying a custom pattern MUST show that pattern applied. | this spec section 5 | `ambre_trame::logic::tests::group1::custom_pattern_is_applied`; `ambre_trame::logic::number_format::tests::custom_numeric_patterns`; `::custom_literals_and_interleaved_digits`; `::custom_sections_choose_by_sign`; `::custom_date_and_time_tokens` | none | verified |
 | `TRAME-110` | `OBS` | A currency and a date MUST follow the document's locale, not the machine's. | this spec section 5; `1-Foundations/ambre-spec-locale.md` section 3 | `ambre_trame::logic::tests::group15::a_currency_and_a_date_follow_the_document_locale`; `ambre_trame::logic::number_format::tests::a_pattern_prints_the_marks_and_names_of_its_locale` -- the forms come from the CLDR table `just locale-table-check` holds | none | verified |
@@ -68,7 +69,7 @@ mark of the forms the reader sees it in, and the cell keeps the same value.
   displayed cell inside the frame phases of `ambre-spec-budgets.md section 2`.
 * **Boundary.** none of its own: a format is a document write, and `ZK-001` seals every payload
   before it leaves the client.
-* **Verification.** 21 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
+* **Verification.** 22 `verified`, 1 `unimplemented` on 2026-12-09, counted from the rows above.
   What holds is the pair at the root of the area. A type-level argument gives what a cell holds
   (`TRAME-102`), and one test that packs a formatted cell gives what it shows (`TRAME-157`). The
   decimal step, the grouping, the calendar, the custom pattern and the reach past the grid each have
@@ -218,8 +219,3 @@ format edit is a restyle -- one undo item, one delta, whole-cell last-writer-win
   Percent, and on a word under five families (`TRAME-103`). The three pass-through families and the
   fraction path through the pack loop are unread. The fraction test calls the renderer directly,
   so nothing proves the loop hands it the value the cell holds.
-* **A number too wide for its column is not abbreviated.** A spreadsheet shows `#####` rather than a
-  truncated number, because a truncated number is a wrong number. Trame spills or clips it like any
-  other text (`features/ambre-spec-trame-cell-rendering.md section 3`), so a reader can misread a
-  clipped figure. See the
-  `A number too wide for its column shows marks` Story (`ambre-roadmap.md`).

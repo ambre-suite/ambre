@@ -2,6 +2,7 @@
 // Spreadsheet builtin implementations dispatched by `call_builtin`. Cross-refs
 // resolve through the module glob mesh.
 
+use super::builtins_b::{counts_on, dated};
 use super::*;
 use crate::logic::formula::text::BoundedText;
 use crate::logic::formula::types::Arg;
@@ -734,38 +735,34 @@ pub(crate) fn weekday(args: &[CellValue]) -> CellValue {
     CellValue::Number(value as f64)
 }
 
+/// The date `months` away from a start date: the two arguments `EDATE` and
+/// `EOMONTH` share. `#NUM!` when either is past the calendar (`TRAME-380`).
+fn months_away(args: &[CellValue]) -> Result<DateParts, FormulaError> {
+    if args.len() < 2 {
+        return Err(FormulaError::NaError);
+    }
+    let (Ok(serial), Ok(months)) = (
+        arg(args, Pos::<Arg>::new(0)).as_number(),
+        arg(args, Pos::<Arg>::new(1)).as_number(),
+    ) else {
+        return Err(FormulaError::TypeError);
+    };
+    DateParts::at(Instant::<SheetDateTime>::new(serial))
+        .filter(|_| counts_on(months))
+        .map(|date| date.plus_months(TimeSpan::<Months>::new(months as i64)))
+        .ok_or(FormulaError::NumError)
+}
+
 /// EDATE(start, months) -- same day-of-month `months` away (clamped to the
 /// target month length).
 pub(crate) fn edate(args: &[CellValue]) -> CellValue {
-    if args.len() < 2 {
-        return CellValue::Error(FormulaError::NaError);
-    }
-    let (serial, months) = match (
-        arg(args, Pos::<Arg>::new(0)).as_number(),
-        arg(args, Pos::<Arg>::new(1)).as_number(),
-    ) {
-        (Ok(s), Ok(m)) => (s.floor() as i64, m as i64),
-        _ => return CellValue::Error(FormulaError::TypeError),
-    };
-    let date = DateParts::of_day(Instant::<SheetDay>::new(serial))
-        .plus_months(TimeSpan::<Months>::new(months));
-    CellValue::Number(date.serial().get() as f64)
+    months_away(args).map_or_else(CellValue::Error, |date| dated(date.serial()))
 }
 
 /// EOMONTH(start, months) -- last day of the month `months` away.
 pub(crate) fn eomonth(args: &[CellValue]) -> CellValue {
-    if args.len() < 2 {
-        return CellValue::Error(FormulaError::NaError);
-    }
-    let (serial, months) = match (
-        arg(args, Pos::<Arg>::new(0)).as_number(),
-        arg(args, Pos::<Arg>::new(1)).as_number(),
-    ) {
-        (Ok(s), Ok(m)) => (s.floor() as i64, m as i64),
-        _ => return CellValue::Error(FormulaError::TypeError),
-    };
-    let shifted = DateParts::of_day(Instant::<SheetDay>::new(serial))
-        .plus_months(TimeSpan::<Months>::new(months));
-    let day = shifted.last_day();
-    CellValue::Number(DateParts { day, ..shifted }.serial().get() as f64)
+    months_away(args).map_or_else(CellValue::Error, |date| {
+        let day = date.last_day();
+        dated(DateParts { day, ..date }.serial())
+    })
 }

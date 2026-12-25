@@ -57,6 +57,10 @@ pub use slash::{ProseSlashMenu, ProseSlashMenuProps};
 /// The ruler above the page and its handles.
 mod ruler;
 pub use ruler::{ProseRuler, ProseRulerProps};
+/// The headings list beside the canvas, and its button on a phone.
+mod headings;
+pub use headings::{HeadingsColumn, ProseHeadingsButton, ProseHeadingsButtonProps};
+pub use headings::{ProseHeadingsToggle, ProseHeadingsToggleProps};
 /// The scroll bar over the right edge of the canvas.
 mod scroll_bar;
 pub use scroll_bar::{BAR_WIDTH, ProseScrollBar, ProseScrollBarProps};

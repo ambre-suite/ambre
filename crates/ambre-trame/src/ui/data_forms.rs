@@ -94,7 +94,9 @@ impl SelectionRules {
 pub fn form_texts(kind: &ValidationKind) -> [String; 2] {
     let date = |day: Option<ambre_core::Instant<ambre_core::SheetDateTime>>| {
         day.map(|d| {
-            let p = crate::message::DateParts::of_day(d.day());
+            let Some(p) = crate::message::DateParts::at(d) else {
+                return d.get().to_string();
+            };
             format!(
                 "{:04}-{:02}-{:02}",
                 p.year.get(),

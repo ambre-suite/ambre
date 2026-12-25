@@ -159,6 +159,7 @@ impl ProseUiState {
     /// A vertical move keeps the column the run of them started from
     /// (`PROSE-UI-034`); any other move ends the run.
     pub fn move_cursor(&mut self, direction: Direction, mode: SelectionMode) {
+        self.whole = crate::ui::input::clipboard::Whole::No;
         let Some(cursor) = self.cursor else {
             return;
         };
@@ -606,6 +607,7 @@ impl ProseUiState {
             offset: end,
             anchor: Some((first, Pos::<DocChar>::ZERO)).filter(|anchor| *anchor != (last, end)),
         });
+        self.whole = crate::ui::input::clipboard::Whole::Yes;
         self.caret_affinity = Affinity::Downstream;
         self.x_goal = None;
     }

@@ -32,6 +32,7 @@ impl fmt::Debug for ProseCommand {
                 text,
             } => texts!("InsertText", block_id, pos; text),
             Self::DeleteText { block_id, range } => fields!("DeleteText", block_id, range),
+            Self::Typeset(typeset) => typeset.fmt(f),
             Self::DeleteRange { anchor, focus } => fields!("DeleteRange", anchor, focus),
             Self::SplitBlock { block_id, pos } => fields!("SplitBlock", block_id, pos),
             Self::ApplyMark {
@@ -118,13 +119,9 @@ impl fmt::Debug for ProseCommand {
                 border,
                 padding,
             } => fields!("SetCellStyle", cell_id, bg, valign, border, padding),
-            Self::DrawTableBorders {
-                table_id,
-                start,
-                end,
-                preset,
-                pen,
-            } => fields!("DrawTableBorders", table_id, start, end, preset, pen),
+            Self::DrawTableBorders(borders) => {
+                f.debug_tuple("DrawTableBorders").field(borders).finish()
+            }
             Self::FormatTableCells {
                 table_id,
                 start,
@@ -416,6 +413,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
             | Self::DeleteText { .. }
+            | Self::Typeset(_)
             | Self::DeleteRange { .. }
             | Self::SplitBlock { .. }
             | Self::ApplyMark { .. }
@@ -442,7 +440,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::MergeTableCells { .. }
             | Self::UnmergeTableCell { .. }
             | Self::SetCellStyle { .. }
-            | Self::DrawTableBorders { .. }
+            | Self::DrawTableBorders(_)
             | Self::FormatTableCells { .. }
             | Self::InsertTableLines { .. }
             | Self::DeleteTableLines { .. }
@@ -597,7 +595,7 @@ impl ProseCommand {
         StaticKey::new(match self {
             Self::Noop => "nothing",
             Self::Sync { .. } => "catching up",
-            Self::InsertText { .. } => "typing",
+            Self::InsertText { .. } | Self::Typeset(_) => "typing",
             Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
             Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",
@@ -627,7 +625,7 @@ impl ProseCommand {
             Self::MergeTableCells { .. } => "merging the cells",
             Self::UnmergeTableCell { .. } => "unmerging the cells",
             Self::SetCellStyle { .. } => "styling the cell",
-            Self::DrawTableBorders { .. } => "drawing the borders",
+            Self::DrawTableBorders(_) => "drawing the borders",
             Self::FormatTableCells { .. } => "formatting the cells",
             Self::InsertTableLines { .. } => "inserting the lines",
             Self::DeleteTableLines { .. } => "deleting the lines",

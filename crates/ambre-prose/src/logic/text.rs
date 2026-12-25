@@ -145,7 +145,8 @@ impl ProseState {
     }
 
     /// [`Self::delete_range`], uncommitted. Answers where the deletion
-    /// collapsed: the head block, at the start of the range.
+    /// collapsed: the head block, at the start of the range. An end that names
+    /// a block of no text covers it whole (`PROSE-UI-544`).
     pub(super) fn take_range(
         &mut self,
         anchor: (TreeID, Pos<DocChar>),
@@ -164,16 +165,31 @@ impl ProseState {
                 &focus.0
             }));
         };
-        let ((head, head_off), (tail, tail_off)) = if anchor_at <= focus_at {
+        let (start, end) = if anchor_at <= focus_at {
             (anchor, focus)
         } else {
             (focus, anchor)
         };
-        let (Some(head_body), Some(tail_body)) = (self.body_of(&head), self.body_of(&tail)) else {
-            return Err(Self::err_no_block(&head));
+        let covered = order
+            .get(anchor_at.min(focus_at)..=anchor_at.max(focus_at))
+            .unwrap_or_default();
+        let mut texts = covered
+            .iter()
+            .filter_map(|id| Some((*id, self.body_of(id)?)));
+        let Some((head, head_body)) = texts.next() else {
+            return Err(Self::err_no_block(&start.0));
         };
+        let (tail, tail_body) = texts
+            .next_back()
+            .unwrap_or_else(|| (head, head_body.clone()));
         let head_len = Len::<DocChar>::of(head_body.len_unicode()).as_end();
         let tail_len = Len::<DocChar>::of(tail_body.len_unicode()).as_end();
+        let head_off = if head == start.0 {
+            start.1
+        } else {
+            Pos::<DocChar>::ZERO
+        };
+        let tail_off = if tail == end.0 { end.1 } else { tail_len };
         if head_off > head_len || tail_off > tail_len {
             return Err(Self::err_bad_range());
         }
@@ -210,12 +226,8 @@ impl ProseState {
         // Nor does a block whose subtree reaches past the selection go, because
         // deleting it would take the blocks beyond the focus with it.
         let tree = document::blocks(&self.doc);
-        let (first, last) = (anchor_at.min(focus_at), anchor_at.max(focus_at));
-        // Both endpoints index `order`, so neither range comes back empty.
-        let beyond = order.get(last + 1..).unwrap_or_default();
-        let emptied: Vec<TreeID> = order
-            .get(first..=last)
-            .unwrap_or_default()
+        let beyond = order.get(anchor_at.max(focus_at) + 1..).unwrap_or_default();
+        let emptied: Vec<TreeID> = covered
             .iter()
             .copied()
             .filter(|id| *id != head)

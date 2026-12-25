@@ -228,6 +228,10 @@ pub enum TrameCommand {
         row: Pos<Row>,
         height: ambre_core::Px<ambre_core::Doc>,
     },
+    /// Give row `row` of `sheet_id` back to the height its text asks for: a
+    /// double press on its border. It removes the entry of the row from
+    /// `row_heights_{sheet}` (`TRAME-UI-263`).
+    FitRow { sheet_id: Id<Sheet>, row: Pos<Row> },
 
     // -- Parameterless structural intents (grid context menu,
     // `trame-context-menu`).

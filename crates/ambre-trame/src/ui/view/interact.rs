@@ -107,52 +107,16 @@ impl TrameView {
         }
     }
 
-    pub(crate) fn auto_fit_row(&mut self, r: Pos<Row>) {
-        self.pending_autofit = Some(HeaderHit::RowBorder(r));
-        self.edit_dirty = true;
-    }
-
-    /// Measure a row's cached cells and emit a resize sized to its content
-    /// (`trame-resize`). UI-side over the viewport cache: the parley layouts of every
-    /// cached cell of the row are measured. The max natural extent, plus padding and
-    /// clamped to the minimum, becomes the new height.
-    pub(crate) fn resolve_autofit(
-        &mut self,
-        hit: HeaderHit,
-        font_cx: &mut FontContext,
-        text_cache: &mut TextCache,
-    ) {
-        match hit {
-            // A column auto-fit measures the whole column the Logic thread
-            // returns (`auto_fit_col`), never this cache.
-            HeaderHit::ColBorder(_) => {}
-            HeaderHit::RowBorder(r) => {
-                let mut max_h = 0.0f32;
-                for (at, data) in self.state.cell_cache.iter() {
-                    if at.row != r || data.text.is_empty() {
-                        continue;
-                    }
-                    let size = crate::render::cell_font_size(data.size);
-                    let lyt = text_cache.get_or_build(
-                        font_cx,
-                        &data.text,
-                        ambre_canvas::Look {
-                            weight: data.bold.into(),
-                            slant: data.italic,
-                            family: data.font.as_ref(),
-                            ..ambre_canvas::Look::body(size, Px::<Doc>::new(f32::MAX))
-                        },
-                    );
-                    max_h = max_h.max(lyt.height());
-                }
-                let height = if max_h > 0.0 {
-                    Px::<Doc>::new(max_h + 4.0).max(crate::ui::grid::MIN_ROW_HEIGHT)
-                } else {
-                    crate::ui::grid::ROW_HEIGHT
-                };
-                self.send_resize_row(r, height);
-            }
-            _ => {}
+    /// Give a row back to the height its text asks for (double-click on the
+    /// border, `trame-resize`). The Logic thread measures it, as it measures
+    /// every row nobody sized (`TRAME-UI-263`).
+    pub(crate) fn auto_fit_row(&mut self, row: Pos<Row>) {
+        let sheet_id = self.state.active_sheet.clone();
+        if self
+            .send_command_lossless(TrameCommand::FitRow { sheet_id, row })
+            .is_err()
+        {
+            tracing::error!("Trame: the fit was dropped, the row keeps its height");
         }
     }
 

@@ -176,6 +176,17 @@ impl CellFormat {
         self.default_decimals().is_some()
     }
 
+    /// What a cell of this format shows when its room cannot hold its text. A
+    /// number typed as text is a name, a phone number or a reference: it is
+    /// cut as a text is.
+    pub fn overwide(&self, kind: super::CellValueKind) -> super::Overwide {
+        match (kind, self) {
+            (super::CellValueKind::Text, _) | (_, CellFormat::Text) => super::Overwide::Cut,
+            (_, CellFormat::General) => super::Overwide::Round,
+            _ => super::Overwide::Marks,
+        }
+    }
+
     /// Whether this format can group the digits of a number's whole part:
     /// the families Excel spells with `#,##0`.
     pub fn has_grouping(&self) -> bool {

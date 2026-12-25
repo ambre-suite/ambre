@@ -57,6 +57,9 @@ impl Reader {
                         continue;
                     }
                     self.note(tag, attrs);
+                    if tag == "img" {
+                        self.picture(id, attrs, &style);
+                    }
                     // A block that holds blocks is a page's theme, not formatting an
                     // author chose for this text: its style sets no mark.
                     let themed = BLOCKS.contains(&tag)
@@ -88,8 +91,9 @@ impl Reader {
     /// keep. Its text, if any, is kept.
     fn note(&mut self, tag: &str, attrs: &[HtmlAttr]) {
         match tag {
-            // A picture lands nowhere. One that names an address is never
-            // fetched, so it stays unresolved (`PROSE-IO-023`, `PROSE-IO-054`).
+            // A picture lands nowhere in an import. One that names an address
+            // is never fetched, so it stays unresolved (`PROSE-IO-023`,
+            // `PROSE-IO-054`).
             "img" => self.lose_element(match attr(attrs, "src").map(str::trim) {
                 Some(src)
                     if !src.is_empty()
@@ -197,7 +201,12 @@ impl Reader {
                 } else {
                     // A break outside any block ends a line, and makes no
                     // empty paragraph of its own.
-                    self.flush(if self.open.is_empty() {
+                    // So does the break that ends the line of a picture.
+                    let ended = match self.open.last() {
+                        None => true,
+                        Some(open) => open.touched == Touched::Written && self.ends_on_picture(),
+                    };
+                    self.flush(if ended {
                         EmptyBlock::Drop
                     } else {
                         EmptyBlock::Keep
@@ -401,15 +410,21 @@ impl Reader {
             return false;
         }
         let runs = std::mem::take(&mut self.runs);
-        self.blocks.push(ClipBlock {
+        self.write(ClipBlock {
             kind: self.kind(),
             runs,
         });
+        self.write_pictures();
+        true
+    }
+
+    /// Write `block` after the last one.
+    pub(super) fn write(&mut self, block: ClipBlock) {
+        self.blocks.push(block);
         self.nesting.push(Count::of(self.lists.len()));
         if let Some(open) = self.open.last_mut() {
             open.touched = Touched::Written;
         }
-        true
     }
 }
 

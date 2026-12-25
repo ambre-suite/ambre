@@ -102,13 +102,15 @@ impl TableWrite {
         };
         Some(match self.edit {
             TableEdit::Fill(fill) => format(CellFormat::Fill(fill)),
-            TableEdit::Borders { preset, pen } => ProseCommand::DrawTableBorders {
-                table_id,
-                start,
-                end,
-                preset,
-                pen,
-            },
+            TableEdit::Borders { preset, pen } => {
+                ProseCommand::DrawTableBorders(crate::message::TableBorders {
+                    table_id,
+                    start,
+                    end,
+                    preset,
+                    pen,
+                })
+            }
             TableEdit::HAlign(align) => format(CellFormat::HAlign(align_of(align))),
             TableEdit::VAlign(align) => format(CellFormat::VAlign(valign_of(align))),
             TableEdit::Padding(padding) => format(CellFormat::Padding(padding)),

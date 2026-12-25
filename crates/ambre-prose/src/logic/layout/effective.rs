@@ -2,11 +2,13 @@
 //! the block's own paragraph settings
 //! (`features/ambre-spec-prose-pagination.md section 2`).
 
+use super::marked::TextKind;
 use super::measure::at_least_floor_of;
 use crate::logic::document;
 use crate::message::{
     Align, KeepTogether, KeepWithNext, LineHeight as StoredLineHeight, LoneLines, ParagraphStyle,
 };
+use ambre_core::Flag as _;
 use ambre_core::{Doc, Px};
 use ambre_core::{PrintLength, Pt, Weight};
 use loro::LoroTree;
@@ -34,6 +36,8 @@ pub struct EffectiveStyle {
     /// Whether the block's text is drawn in capitals, before its marks
     /// (`PROSE-IO-164`).
     pub casing: ambre_core::Casing,
+    /// Whether the block's text is code, before its marks.
+    pub text_kind: TextKind,
     pub align: Align,
     pub indent_first: Px<Doc>,
     /// Where a list item's marker starts, from the left edge of its text.
@@ -76,6 +80,11 @@ impl EffectiveStyle {
                 .unwrap_or_default(),
         );
         let mut style = Self::from_parts(defaults, &paragraph, weight);
+        let built_in = document::style_of(tree, id).and_then(|s| document::BuiltInStyle::of(&s));
+        style.text_kind = TextKind::from_bool(
+            built_in == Some(document::BuiltInStyle::Code)
+                || document::block_type_of(tree, id) == Some(crate::message::BlockType::CodeBlock),
+        );
         style.tab_stops = document::read_tab_stops(tree, id);
         style.drop_cap = document::read_drop_cap(tree, id);
         // A heading takes the heading font, and the body font while the
@@ -93,9 +102,7 @@ impl EffectiveStyle {
         }
         // The built-in quote: italic, and set in from the left unless the
         // paragraph names its own indent (`PROSE-UI-263`).
-        if document::style_of(tree, id).and_then(|s| document::BuiltInStyle::of(&s))
-            == Some(document::BuiltInStyle::Quote)
-        {
+        if built_in == Some(document::BuiltInStyle::Quote) {
             style.slant = ambre_core::Slant::Italic;
             if paragraph.indent_left.is_none() {
                 style.indent_left = document::QUOTE_INDENT.to_doc_px();
@@ -158,6 +165,9 @@ impl EffectiveStyle {
         if get(MarkRoot::Caps).is_some() {
             self.casing = ambre_core::Casing::Capitals;
         }
+        if get(MarkRoot::Code).is_some() {
+            self.text_kind = TextKind::Code;
+        }
     }
 
     /// The height one line of this style stands at, as the shaper sets it:
@@ -195,6 +205,7 @@ impl EffectiveStyle {
             weight,
             slant: ambre_core::Slant::Upright,
             casing: ambre_core::Casing::AsTyped,
+            text_kind: TextKind::Prose,
             align: paragraph.align.unwrap_or(Align::Left),
             indent_first: paragraph
                 .indent_first

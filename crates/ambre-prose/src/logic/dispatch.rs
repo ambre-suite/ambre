@@ -7,7 +7,7 @@ use super::{bands, catchup, conversion, suggestions};
 use crate::logic::document::mark;
 use crate::logic::outcome::{ProseOutcome, tree_id};
 use crate::message::ProseImport;
-use crate::message::{ProseCommand, ProseEvent, ProseRefusal};
+use crate::message::{ProseCommand, ProseEvent, ProseRefusal, TableBorders};
 use ambre_bus::interop::InteropRequest;
 use ambre_core::{HistoryStep, StepDirection};
 
@@ -135,6 +135,7 @@ impl ProseState {
             ProseCommand::DeleteRange { anchor, focus } => {
                 self.delete_range((tree_id(anchor.0), anchor.1), (tree_id(focus.0), focus.1))
             }
+            ProseCommand::Typeset(typeset) => self.typeset(&typeset),
             ProseCommand::SplitBlock { block_id, pos } => self.split_block(&tree_id(block_id), pos),
             ProseCommand::ApplyMark {
                 block_id,
@@ -283,13 +284,13 @@ impl ProseState {
             ProseCommand::RepeatHeaderRows { table_id, through } => {
                 self.repeat_header_rows(&tree_id(table_id), through)
             }
-            ProseCommand::DrawTableBorders {
+            ProseCommand::DrawTableBorders(TableBorders {
                 table_id,
                 start,
                 end,
                 preset,
                 pen,
-            } => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
+            }) => self.draw_table_borders(&tree_id(table_id), start, end, preset, pen),
             ProseCommand::SetCellStyle {
                 cell_id,
                 bg,

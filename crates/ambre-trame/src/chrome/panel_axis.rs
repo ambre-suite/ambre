@@ -13,6 +13,7 @@ use crate::ui::panel;
 /// the toolkit (`CHROME-643`).
 pub(super) fn axis_group(
     group: panel::AxisGroup,
+    counted: ambre_chrome::CountedTitleOf,
     on_command: Callback<StaticKey<Commands>>,
 ) -> AnyView {
     let find = |id| ambre_chrome::commands::find(registry::COMMANDS, id);
@@ -28,6 +29,7 @@ pub(super) fn axis_group(
             delete=delete
             icon_of=crate::chrome::icons::of
             on_command=on_command
+            counted=Some(counted)
         />
     }
     .into_any()

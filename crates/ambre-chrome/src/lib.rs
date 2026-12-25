@@ -161,5 +161,5 @@ pub use popover::{PREVIEW_LIST_CLASS, close_outside, focus_on_open, list_arrow};
 pub use shortcut::Kbd;
 pub use show::Show;
 pub use status::{Build, PerfChip, PerfDetail, StatusLabel, ViewToggle, ZoomChip, ZoomFoot};
-pub use tip::{CommandTip, untipped_icons};
+pub use tip::{CommandTip, CountedTitleOf, untipped_icons};
 pub use toast::{ToastAction, ToastHost, ToastKind, ToastVoice, Toasts};

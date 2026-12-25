@@ -19,6 +19,7 @@ status values are normative in `ambre-spec-template.md`. The shared rules are `a
 |---|---|---|---|---|---|---|
 | `TRAME-IO-021` | `INV` | The drawing primitives MUST hold no screen-only state. | this spec section 3; `ambre-spec-drawing-surface.md section 2` | type-level -- the seven primitives under `crates/ambre-trame/src/render/` are generic over `DrawSurface`, and none names a scroll offset or a dirty rect; `ambre_trame::render::tests::draw_cells_on_fills_each_and_counts_nonempty_text`; `::draw_grid_lines_on_strokes_with_grid_color`; `::col_headers_draw_bg_separator_and_active_tint` -- three of them run through a recording surface that is neither screen nor page, and the `TextCache` they take is a shaping cache, not screen state | none | verified |
 | `TRAME-IO-023` | `OBS` | Text too wide for its room MUST be cut on the page exactly as on screen: its longest head that fits, then an ellipsis at the edge of that room (`TRAME-UI-204`). | this spec section 3; `features/ambre-spec-trame-cell-rendering.md section 4` | `ambre_trame::logic::print::tests::a_page_draws_the_walk_the_screen_draws` -- a label too wide for its column, beside a filled neighbour, draws its head and an ellipsis inside a clip that ends at the column edge, and the page holds the screen's walk call for call | none | verified |
+| `TRAME-IO-130` | `OBS` | A number too wide for its room MUST show on the page the row of `#` or the rounded number the screen shows (`TRAME-UI-266`, `TRAME-UI-267`). | this spec section 3; `features/ambre-spec-trame-cell-rendering.md` section 3 | `ambre_trame::logic::print::tests::a_number_too_wide_for_its_column_prints_marks` | none | verified |
 | `TRAME-IO-085` | `INV` | A page setup MUST leave at least 25.4 mm to print on along each axis. A change that leaves less MUST be refused and write nothing, and a stored blend that leaves less MUST read with the default margins. | this spec section 3, the printable floor | `ambre_trame::logic::print::tests::margins_that_leave_no_printable_area_are_refused_and_read_as_default` | none | verified |
 | `TRAME-IO-086` | `CONC` | Two peers that change two different fields of one sheet's page setup at once MUST both keep both changes. | this spec section 3; `ambre-spec-trame-schema.md section 3` | `ambre_trame::logic::print::tests::two_peers_changing_two_fields_keep_both` -- A3 against landscape, crossed deltas, both read A3 landscape; `ambre_trame::ui::commands::tests::each_page_entry_patches_one_field_of_the_active_sheet` -- each palette entry writes one field | none | verified |
 
@@ -50,6 +51,7 @@ format the export prints on (`TRAME-IO-022`).
 | `TRAME-IO-079` | `FRAME` | An export MUST NOT move the selection or change the sheet shown. | this spec section 3 | `ambre_trame::logic::print::tests::a_print_leaves_the_selection_and_the_sheet_shown` | none | verified |
 | `TRAME-IO-074` | `POST` | With the first row repeated, each page whose rows start below the first row of the range MUST print that row above its own rows. | this spec section 3 | `ambre_trame::logic::print::tests::the_title_row_heads_every_page_below_the_first`; `::the_repeated_row_heads_each_printed_page` -- read back from the written file | none | verified |
 | `TRAME-IO-075` | `POST` | An export MUST print the used range of the active sheet, or the selection cut to that range when the gesture asks for it. A range with no cell to print MUST stop with its reason and write no file. | this spec section 3 | `ambre_trame::logic::print::tests::the_selection_prints_alone_and_an_empty_sheet_stops` | none | verified |
+| `TRAME-IO-129` | `POST` | An export MUST cut its pages on the height each row takes from its text, a row no window showed included. | this spec section 3; `TRAME-UI-272` | `ambre_trame::logic::auto_height::tests::an_export_cuts_its_pages_on_the_heights_of_the_text` -- sixty wrapped rows, and a range measured in three slices | none | verified |
 | `TRAME-IO-108` | `FAIL` | Given a range that would cut into more pages than the page bound, an export MUST stop with its reason before it builds a page. | this spec section 3; `ambre-spec-budgets.md section 6`; `TRAME-IO-075` | `ambre_trame::logic::print::tests::an_export_past_the_page_bound_stops_and_builds_no_page` -- one far cell of a sheet past the bound, and a range of sixteen pages under it | none | verified |
 | `TRAME-IO-076` | `POST` | An export MUST draw one page per slice of the Logic thread. It MUST land whole before a command other than a scroll or a selection, before a remote delta and before a close. | this spec section 3; `ambre-spec-architecture.md` | `ambre_trame::logic::print::tests::the_repeated_row_heads_each_printed_page` -- three pages in three slices; `ambre_logic::dispatch::tests::a_sheet_pdf_export_answers_with_the_file_and_sends_no_delta` -- one pass of the loop per page; `::an_edit_lands_a_running_sheet_export_first` -- a scroll leaves it running, and an edit lands the file first; structural -- `LogicState::settle_board_import`, which a remote delta and a close run first (`ARCH-031`), lands the export through `settle_trame_print` | none | verified |
 | `TRAME-IO-077` | `POST` | The pages MUST run down the rows of a band of columns first, then across to the next band. | this spec section 3 | `ambre_trame::logic::print::tests::breaks_fall_on_row_and_column_edges`; `::a_wide_row_breaks_at_a_column_edge` | none | verified |
@@ -60,7 +62,7 @@ format the export prints on (`TRAME-IO-022`).
   writer's weight is `ambre-spec-pdf-export.md`.
 * **Boundary.** the finished file reaches the browser and nothing else, on the shared export path
   (`ambre-spec-pdf-export.md`, `PDF-002`, `PDF-003`).
-* **Verification.** 20 `verified`. The pagination holds whole: a page and its merged blocks, the
+* **Verification.** 22 `verified`. The pagination holds whole: a page and its merged blocks, the
   fit, the repeated row, the range, the slices and the view. The stored page format reads its paper
   size back from the written file, and converges over two crossed deltas. `PDF-001` binds the walk
   that draws a page, and `TRAME-IO-021` binds that walk's primitives, which carry no screen state.
@@ -150,7 +152,9 @@ page format and the pagination, steps 0 to 3):
    merged block;
 2. compute the zoom (`TRAME-IO-073`, `TRAME-IO-078`). It is 1, unless the gesture fits to width
    and the range is wider than the printable area;
-3. cut the range into bands of whole columns, then each band into bands of whole rows. A band takes
+3. measure the rows of the range by slices of 512 (`TRAME-IO-129`), then cut it. A range past the
+   page bound at the heights set by hand stops before the measure: a text only makes a row taller.
+   The range is cut into bands of whole columns, then each band into bands of whole rows. A band takes
    positions while they fit, and always takes one. A hidden row takes no height. After the first
    row band, the repeated row takes its height from each page (`TRAME-IO-072`, `TRAME-IO-074`);
 4. each slice packs the cells of one page through the viewport's packer (`TRAME-IO-076`). The pack
