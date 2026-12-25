@@ -483,7 +483,7 @@ impl TrameView {
                     // Escape clears the marching-ants clipboard marquee (`trame-clipboard`),
                     // if any; otherwise it is not ours.
                     Key::Escape if self.state.clipboard_anchor.take().is_some() => {
-                        self.cut_pending = false;
+                        self.cut_pending = None;
                         self.edit_dirty = true;
                         Consumed::Yes
                     }

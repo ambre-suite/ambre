@@ -143,7 +143,7 @@ impl TrameView {
             scroll: Default::default(),
             drag_point: None,
             pointer: None,
-            cut_pending: false,
+            cut_pending: None,
             copies: ambre_bus::KeptCopy::default(),
         }
     }
