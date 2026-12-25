@@ -35,6 +35,9 @@ pub struct ToolbarState {
     /// The picture the alignment controls act on, while one is selected
     /// (`PROSE-UI-494`).
     pub picture: Option<crate::ui::picture_handles::SelectedPicture>,
+    /// The mode the control of the format copy and the pointer show
+    /// (`PROSE-UI-529`).
+    pub copying: crate::ui::format_copy::FormatCopy,
 }
 
 impl ToolbarState {
@@ -108,6 +111,7 @@ impl ProseUiState {
                 active,
                 held: crate::ui::panel::TextSelected::Empty,
                 picture: self.selected_picture(),
+                copying: self.format_copy,
             };
         };
         let active = self
@@ -126,6 +130,7 @@ impl ProseUiState {
             active,
             held: crate::ui::panel::TextSelected::Held,
             picture: self.selected_picture(),
+            copying: self.format_copy,
         }
     }
 
@@ -237,7 +242,7 @@ impl ProseUiState {
 
     /// The span whose marks the panel shows: the selection, or the caret
     /// read as an empty span.
-    fn marks_spots(&self) -> Option<(Spot, Spot)> {
+    pub(super) fn marks_spots(&self) -> Option<(Spot, Spot)> {
         self.selection()
             .or_else(|| self.caret_spot().map(|spot| (spot, spot)))
     }

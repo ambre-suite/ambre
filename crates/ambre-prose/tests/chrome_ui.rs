@@ -207,6 +207,7 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
     assert!(one(&root, ".ambre-format-bar").is_some());
@@ -222,6 +223,7 @@ async fn the_format_bar_follows_its_anchor_and_reports_each_mark() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
     assert_eq!(pressed(&root), ["true", "mixed", "false", "false"]);
@@ -244,6 +246,7 @@ async fn a_control_press_hands_its_command_back_and_keeps_the_focus() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -745,8 +748,7 @@ async fn the_go_chip_sits_under_its_target_and_hands_back_go() {
 }
 
 /// `PROSE-UI-262`: the bar shows, in order, bold, italic, underline, the
-/// link and the paragraph style list, and no comment, which the creation bar
-/// homes. The list hands its pick to the view. The comment and the link
+/// link, the paragraph style list, the comment and the copy of a format. The list hands its pick to the view. The comment and the link
 /// open a field whose Enter hands its text to the view.
 #[wasm_bindgen_test]
 async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
@@ -760,6 +762,7 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(move || {
         view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
@@ -882,6 +885,40 @@ async fn the_format_bar_follows_the_mockup_and_opens_its_fields() {
     root.remove();
 }
 
+/// `PROSE-UI-262`, `PROSE-UI-529`: the copy of a format is the last control
+/// of the bar. A press hands its id to the view, and the control and the
+/// pointer over the page show the mode, over a link too.
+#[wasm_bindgen_test]
+async fn the_format_copy_shows_its_mode_in_the_bar_and_in_the_pointer() {
+    use ambre_prose::chrome::{LinkHover, PageCursor};
+    use ambre_prose::ui::commands::COPY_FORMAT;
+    use ambre_prose::ui::format_copy::FormatCopy;
+    let signals = ProseSignals::new();
+    signals.toolbar.set(a_selection(None));
+    let root = mount_in_container(move || {
+        view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> }
+    });
+    leptos::task::tick().await;
+    let control = |root: &web_sys::Element| {
+        let reach = ambre_chrome::commands::Reach::Command(COPY_FORMAT).marker();
+        one(root, &format!(".ambre-format-bar [data-reach=\"{reach}\"]"))
+            .expect("the bar holds the control")
+    };
+    let pressed = |root: &web_sys::Element| control(root).get_attribute("aria-pressed");
+    assert_eq!(pressed(&root).as_deref(), Some("false"));
+    assert_eq!(signals.page_cursor(), PageCursor::Text);
+    signals.over_link.set(LinkHover::OverLink);
+    assert_eq!(signals.page_cursor(), PageCursor::Link);
+    control(&root).click();
+    assert_eq!(signals.format.get_untracked(), Some(COPY_FORMAT));
+
+    signals.toolbar.update(|bar| bar.copying = FormatCopy::Kept);
+    leptos::task::tick().await;
+    assert_eq!(pressed(&root).as_deref(), Some("true"));
+    assert_eq!(signals.page_cursor(), PageCursor::CopyFormat);
+    root.remove();
+}
+
 /// The buttons of the phone text bar under `root`, in their order.
 fn text_bar_buttons(root: &web_sys::Element) -> Vec<web_sys::HtmlElement> {
     all(root, ".ambre-prose-text-bar > button")
@@ -930,6 +967,7 @@ fn a_selection(active: Option<ActiveMarks>) -> ToolbarState {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     }
 }
 

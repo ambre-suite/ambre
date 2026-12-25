@@ -23,7 +23,7 @@ use crate::ui::commands::{
     COPY, CUT, EXPORT_HTML, EXPORT_HTML_REVIEWED, EXPORT_MARKDOWN, EXPORT_ODT, EXPORT_ODT_REVIEWED,
     EXPORT_PDF, EXPORT_WORD, EXPORT_WORD_REVIEWED, FIT_WINDOW, IMPORT, IMPORT_HTML,
     IMPORT_MARKDOWN, IMPORT_ODT, IMPORT_WORD, INSERT_PICTURE, PALETTE, PASTE, PASTE_PLAIN, REDO,
-    SAVE_FILE, UNDO, formats_selection, mark_key, paragraph_align,
+    SAVE_FILE, UNDO, copies_format, formats_selection, mark_key, paragraph_align,
 };
 
 /// The signal Prose's chords act through. `Copy`, so the handler is too.
@@ -251,7 +251,8 @@ impl CommandHandler for ProseHandler {
         // reloads the page on `Ctrl+Shift+R` and opens a console on
         // `Ctrl+Shift+J`. A chrome field has no paragraph, so it aligns
         // nothing (`CHROME-455`, `CHROME-456`).
-        if paragraph_align(id).is_some() {
+        // The chords of the format copy take the key the same way.
+        if paragraph_align(id).is_some() || copies_format(id) {
             if target == ambre_chrome::KeyTarget::Canvas {
                 self.format.set(Some(id));
             }

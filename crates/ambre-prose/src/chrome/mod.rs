@@ -40,7 +40,7 @@ pub use panel::prose_panel;
 pub use text_bar::ProseTextBar;
 /// The signals the chrome and the shell share with the view.
 mod signals;
-pub use signals::{History, LinkHover, ProseSignals};
+pub use signals::{History, LinkHover, PageCursor, ProseSignals};
 /// The comment panel and the suggestion popover.
 mod annotations;
 pub use annotations::{ProseCommentsPanel, ProseCommentsPanelProps};

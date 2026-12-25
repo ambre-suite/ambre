@@ -119,6 +119,7 @@ pub fn ProseFormatBar(
                         |m| m.values.clone(),
                     ))}
                     {bar_comment(signals)}
+                    {bar_format_copy(signals, bar.copying)}
                     {bar_prompt(signals, draft, bar.active.as_ref().and_then(|m| m.link.clone()))}
                 </FormatBar>
                 </div>
@@ -211,6 +212,30 @@ fn bar_comment(signals: ProseSignals) -> impl IntoView {
                 })
                 size=ambre_chrome::ControlSize::Large
                 look=ambre_chrome::IconLook::Ghost
+            />
+        }
+    })
+}
+
+/// The control of the format copy, last in the bar. It reads pressed while
+/// the mode is on (`PROSE-UI-529`).
+fn bar_format_copy(
+    signals: ProseSignals,
+    copying: crate::ui::format_copy::FormatCopy,
+) -> impl IntoView {
+    let command = ambre_commands::find(
+        crate::ui::commands::COMMANDS,
+        crate::ui::commands::COPY_FORMAT,
+    );
+    command.map(|command| {
+        view! {
+            <ambre_chrome::CommandButton
+                command=command
+                icon=icon_of(command)
+                on_command=Callback::new(move |id| signals.format.set(Some(id)))
+                size=ambre_chrome::ControlSize::Large
+                look=ambre_chrome::IconLook::Ghost
+                pressed=Some(Signal::stored(Pressed::from_bool(copying.is_on())))
             />
         }
     })
@@ -334,6 +359,8 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "format-superscript" => icondata::LuSuperscript,
         "format-subscript" => icondata::LuSubscript,
         "format-clear" => icondata::LuRemoveFormatting,
+        "format-paint" => icondata::LuPaintbrush,
+        "format-paint-lay" => icondata::LuPaintRoller,
         "format-align-left" => icondata::LuAlignLeft,
         "format-align-center" => icondata::LuAlignCenter,
         "format-align-right" => icondata::LuAlignRight,

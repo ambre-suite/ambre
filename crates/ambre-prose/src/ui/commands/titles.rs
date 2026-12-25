@@ -11,6 +11,12 @@ pub(super) const SUBSCRIPT_TITLE: ambre_commands::TitleWords = ambre_commands::w
 pub(super) const CLEAR_FORMATTING_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Clear formatting");
 
+pub(super) const COPY_FORMAT_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Copy formatting");
+
+pub(super) const PASTE_FORMAT_TITLE: ambre_commands::TitleWords =
+    ambre_commands::words!("Paste formatting");
+
 pub(super) const ALIGN_LEFT_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Align left");
 

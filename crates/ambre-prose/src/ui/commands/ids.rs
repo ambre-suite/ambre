@@ -194,6 +194,11 @@ pub const SUBSCRIPT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.for
 /// Remove every formatting mark of the selection (`PROSE-UI-191`,
 /// `PROSE-UI-254`).
 pub const CLEAR_FORMATTING: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.clear");
+/// Take the format of the selection, for the next one made with the pointer.
+/// A second press keeps the mode (`PROSE-UI-527`, `PROSE-UI-528`).
+pub const COPY_FORMAT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.copy");
+/// Lay the format taken last over the selection (`PROSE-UI-531`).
+pub const PASTE_FORMAT: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.paste");
 /// Link the selection to an address, or take its link off
 /// (`PROSE-UI-188`). The press opens the address field of the bar.
 pub const LINK: StaticKey<Commands> = StaticKey::<Commands>::new("prose.format.link");
@@ -304,13 +309,20 @@ pub fn mark_key(id: StaticKey<Commands>) -> Option<MarkRoot> {
         .map(|(_, key)| *key)
 }
 
-/// Whether `id` formats the selection: a mark, clearing every mark, or an
-/// alignment of its paragraphs. The view drains such an id from the one
+/// Whether `id` copies the format of a text or lays it.
+#[must_use]
+pub fn copies_format(id: StaticKey<Commands>) -> bool {
+    matches!(id, COPY_FORMAT | PASTE_FORMAT)
+}
+
+/// Whether `id` formats the selection: a mark, clearing every mark, the
+/// format copied, or an alignment of its paragraphs. The view drains such an id from the one
 /// signal a control, a chord and a menu entry each set (`PROSE-UI-056`,
 /// `CHROME-214`, `CHROME-455`).
 #[must_use]
 pub fn formats_selection(id: StaticKey<Commands>) -> bool {
     id == CLEAR_FORMATTING
+        || copies_format(id)
         || id == DROP_CAP
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()

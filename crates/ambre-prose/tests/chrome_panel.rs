@@ -358,6 +358,7 @@ async fn the_format_bar_announces_the_registry_labels() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_in_container(
         move || view! { <chrome::ProseFormatBar signals=signals cover=RwSignal::new(ambre_client_core::cover::Cover::default()) /> },
@@ -599,6 +600,7 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -647,12 +649,12 @@ async fn superscript_subscript_and_clearing_reach_a_control_of_the_panel() {
 /// `PROSE-UI-293`, `PROSE-UI-311` to `PROSE-UI-316`,
 /// `PROSE-UI-330`, `PROSE-UI-331`). The test reads the order of the
 /// sections, the style row, the size row and the four swatches. It reads the
-/// alignment and the list icons, the indents, and the three actions.
+/// alignment and the list icons, the indents, and the five actions.
 #[wasm_bindgen_test]
 async fn the_sections_of_a_selection_follow_the_mockup() {
     use ambre_prose::ui::commands::{
-        BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, ITALIC, LINK, STRIKETHROUGH, SUBSCRIPT,
-        SUPERSCRIPT, UNDERLINE,
+        BOLD, CLEAR_FORMATTING, CODE, COMMENT_SELECTION, COPY_FORMAT, ITALIC, LINK, PASTE_FORMAT,
+        STRIKETHROUGH, SUBSCRIPT, SUPERSCRIPT, UNDERLINE,
     };
     use ambre_prose::ui::panel::{self, TextValue};
     let signals = ProseSignals::new();
@@ -662,6 +664,7 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let root = mount_prose_panel(signals);
     leptos::task::tick().await;
@@ -817,7 +820,8 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         .dyn_into()
         .unwrap();
     assert_eq!(left.value(), "0.5");
-    // The actions: the link, the comment and clearing, each a text action
+    // The actions: the link, the comment and clearing, then the copy and
+    // the paste of a format. Each is a text action
     // that leads with its icon, its chord in the tooltip alone.
     let actions = root
         .query_selector_all(&format!(
@@ -832,15 +836,36 @@ async fn the_sections_of_a_selection_follow_the_mockup() {
         .iter()
         .filter_map(|e| e.get_attribute("data-reach"))
         .collect();
-    let expected: Vec<String> = [LINK, COMMENT_SELECTION, CLEAR_FORMATTING]
-        .into_iter()
-        .map(|id| {
-            ambre_chrome::commands::Reach::Command(id)
-                .marker()
-                .to_string()
-        })
-        .collect();
+    let expected: Vec<String> = [
+        LINK,
+        COMMENT_SELECTION,
+        CLEAR_FORMATTING,
+        COPY_FORMAT,
+        PASTE_FORMAT,
+    ]
+    .into_iter()
+    .map(|id| {
+        ambre_chrome::commands::Reach::Command(id)
+            .marker()
+            .to_string()
+    })
+    .collect();
     assert_eq!(named, expected);
+    // The copy alone is a toggle: it reads pressed while the mode is on
+    // (`PROSE-UI-529`).
+    let states = || -> Vec<Option<String>> {
+        actions
+            .iter()
+            .map(|e| e.get_attribute("aria-pressed"))
+            .collect()
+    };
+    let shown = |on: &str| vec![None, None, None, Some(on.to_owned()), None];
+    assert_eq!(states(), shown("false"));
+    signals
+        .toolbar
+        .update(|bar| bar.copying = ambre_prose::ui::format_copy::FormatCopy::Kept);
+    leptos::task::tick().await;
+    assert_eq!(states(), shown("true"));
     for action in &actions {
         assert!(action.class_list().contains("ambre-action-text"));
         assert!(
@@ -1193,6 +1218,7 @@ async fn a_command_shows_one_icon_in_the_panel_the_bar_and_the_menu() {
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     let panel = mount_prose_panel(signals);
     let bar = mount_in_container(
@@ -1276,6 +1302,7 @@ async fn the_suggestion_mode_leaves_the_panel_for_the_chip_the_chord_and_the_pal
         values: None,
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
     leptos::task::tick().await;
     assert!(!in_panel(), "a selection");
@@ -1415,6 +1442,7 @@ fn selection_with(signals: ProseSignals, values: ambre_prose::message::Selection
         }),
         held: ambre_prose::ui::panel::TextSelected::Held,
         picture: None,
+        copying: ambre_prose::ui::format_copy::FormatCopy::Off,
     });
 }
 

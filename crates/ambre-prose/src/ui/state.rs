@@ -213,6 +213,9 @@ pub struct ProseUiState {
     /// (`PROSE-UI-148`).
     pub hovered: Option<crate::ui::annotate::HoveredSuggestion>,
     pub cursor: Option<CursorPosition>,
+    /// Whether the next selection made with the pointer takes the format
+    /// copied (`PROSE-UI-527`).
+    pub(crate) format_copy: crate::ui::format_copy::FormatCopy,
     /// The cells Select row, column or table picked, while the caret stays.
     pub cell_pick: Option<crate::ui::cell_selection::CellPick>,
     /// The size picker of a new table, open under the caret.

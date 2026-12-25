@@ -29,6 +29,17 @@ ambre_core::define_flag! {
     }
 }
 
+/// What the pointer shows over the page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PageCursor {
+    /// A press places the caret.
+    Text,
+    /// A press with the modifier follows the link (`PROSE-UI-153`).
+    Link,
+    /// The next selection takes the format copied (`PROSE-UI-529`).
+    CopyFormat,
+}
+
 /// The signals the chrome and the shell share with the view.
 ///
 /// The view publishes its positions in pixels of the view, from the canvas's
@@ -285,6 +296,19 @@ impl ProseSignals {
         let write = self.text_write.get_untracked()?;
         self.text_write.set(None);
         view.text_write(write)
+    }
+
+    /// What the pointer shows over the page. The copy of a format wins over
+    /// a link, since a selection takes the format over a link too.
+    #[must_use]
+    pub fn page_cursor(&self) -> PageCursor {
+        if self.toolbar.with(|bar| bar.copying.is_on()) {
+            PageCursor::CopyFormat
+        } else if self.over_link.get() == LinkHover::OverLink {
+            PageCursor::Link
+        } else {
+            PageCursor::Text
+        }
     }
 
     /// Open the field of the format bar a command id names: the link or

@@ -466,6 +466,11 @@ impl ProseState {
                 let outcome = self.edit_style(&style, &edit);
                 self.with_style_values(outcome, &style)
             }
+            ProseCommand::CopyFormat {
+                anchor,
+                focus,
+                step,
+            } => self.copy_format(anchor, focus, step),
             ProseCommand::UpdateStyleToMatch { anchor, focus } => {
                 self.update_style_to_match(anchor, focus)
             }

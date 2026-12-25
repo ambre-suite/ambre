@@ -148,8 +148,15 @@ impl ProseUiState {
                 self.set_caret(spot);
                 self.start_drag(spot);
             }
-            Clicks::Double => self.select_around(spot, SelectUnit::Word),
-            Clicks::Triple => self.select_around(spot, SelectUnit::Paragraph),
+            Clicks::Double | Clicks::Triple => {
+                let unit = if clicks == Clicks::Double {
+                    SelectUnit::Word
+                } else {
+                    SelectUnit::Paragraph
+                };
+                self.select_around(spot, unit);
+                self.lay_on_pointer(send);
+            }
         }
         Consumed::Yes
     }
