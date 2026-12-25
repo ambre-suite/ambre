@@ -602,6 +602,7 @@ ambre-odt | src/xml.rs | crate::xml | predefined_entity(name) | param | &str	for
 ambre-odt | src/xml.rs | crate::xml | push_text(text) | param | &str	foreign-api	the bytes or the text of an XML part, around quick-xml
 ambre-prose-form | src/kinds.rs | crate::kinds | <MarkKey as From<&str>>::from(text) | param | &str	newtype-inner	the &str the constructor of MarkKey copies into its text
 ambre-prose-form | src/kinds.rs | crate::kinds | <MarkKey as std::borrow::Borrow<str>>::borrow() | ret | &str	newtype-inner	the inner text of MarkKey, lent through Borrow
+ambre-prose | src/logic/document/headings.rs | crate::logic::document::headings | title() | ret | Option<String>	free-text	the text of a heading on one line, in the words of the author
 ambre-prose | src/message/event.rs | crate::message::event | <SharedLayout as PartialEq>::eq() | ret | bool	generic	predicate
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | Align::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/message/paragraph.rs | crate::message::paragraph | Align::from_code(code) | param | u8	newtype-inner	closed-set enum codec
@@ -642,6 +643,7 @@ ambre-prose | src/message/event.rs | crate::message::event | ProseEvent::Clipboa
 ambre-prose | src/message/event.rs | crate::message::event | ProseEvent::Clipboard.text | field | String	free-text	user content
 ambre-prose | src/message/refusal.rs | crate::message::refusal | ProseRefusal::BadMarkValue.value | field | String	generic	the raw value validate_value refused, echoed to the UI; a refused value is by definition no MarkValue
 ambre-prose | src/message/annotation.rs | crate::message::annotation | ResolvedCrossRef.shown | field | Option<String>	free-text	cross-reference display text
+ambre-prose | src/message/toc.rs | crate::message::toc | HeadingEntry.text | field | String	free-text	the text of a heading, in the words of the author
 ambre-prose | src/message/toc.rs | crate::message::toc | TocEntry.text | field | String	free-text	user content
 ambre-prose | src/message/table.rs | crate::message::table | VAlign::code() | ret | u8	newtype-inner	closed-set enum codec
 ambre-prose | src/message/table.rs | crate::message::table | VAlign::from_code(code) | param | u8	newtype-inner	closed-set enum codec
@@ -1811,6 +1813,9 @@ ambre-prose | src/logic/document/band.rs | crate::logic::document::band | months
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | resolve() | ret | String	free-text	the text of a band as drawn on one page, its fields filled in
 ambre-prose | src/chrome/signals.rs | crate::chrome::signals | ProseSignals.drafts | field | RwSignal<HashMap<Id<Comment>,String>>	free-text	the reply the user is typing in each thread's field, keyed by its thread
 ambre-prose | src/chrome/format_bar.rs | crate::chrome::format_bar | bar_prompt(draft) | param | RwSignal<Option<String>>	free-text	the address or the comment the user is typing in the field of the format bar
+ambre-prose | src/chrome/headings.rs | crate::chrome::headings | Act::Press.0 | field | usize	local	the place of the pressed row among its siblings, read back by the same file alone
+ambre-prose | src/chrome/headings.rs | crate::chrome::headings | PARTS | const | &str	foreign-api	the markup of the fixed parts of the headings list, which the browser parses
+ambre-prose | src/ui/headings.rs | crate::ui::headings | HeadingsDock::as_str() | ret | &'static str	newtype-inner	the value of the data-dock attribute, which the stylesheet matches
 ambre-prose | src/chrome/notify.rs | crate::chrome::notify | is_refused_reply() | ret | bool	generic	whether a refusal turned down a reply because its thread is gone
 ambre-prose | src/logic/document/comment.rs | crate::logic::document::comment | thread_of_key(key) | param | &str	foreign-api	a mark key as the Loro attribute map yields it, parsed with no copy
 ambre-prose | src/logic/document/count.rs | crate::logic::document::count | add_block(text) | param | &str	free-text	one block's text, added to the running word and character counts
@@ -3081,7 +3086,6 @@ ambre-trame | src/ui/view/formula_bar.rs | crate::ui::view::formula_bar | Formul
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | EditSeed.held | field | Option<String>	free-text	free text: user content, label, message or display string
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | EditSeed.seen | field | String	free-text	the text the grid held as the editor opened
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.caret_on | field | bool	generic	independent state or style flag, not a mode selector
-ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.cut_pending | field | bool	generic	independent state or style flag, not a mode selector
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.data_dirty | field | bool	generic	independent state or style flag, not a mode selector
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.edit_dirty | field | bool	generic	independent state or style flag, not a mode selector
 ambre-trame | src/ui/view/state.rs | crate::ui::view::state | TrameView.editor_text_drag | field | bool	generic	independent state or style flag, not a mode selector

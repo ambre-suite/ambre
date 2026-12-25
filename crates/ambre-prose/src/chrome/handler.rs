@@ -42,6 +42,8 @@ pub struct ProseHandler {
     /// Where the palette leaves a style command, which the panel resolves
     /// (`PROSE-STYLE-023`).
     pub style_ask: RwSignal<Option<StaticKey<Commands>>>,
+    /// Whether the headings list shows (`PROSE-UI-561`).
+    pub headings_list: RwSignal<crate::ui::headings::HeadingsList>,
     /// The page's clock: an import dates a reply the file leaves undated at
     /// the moment the user chose the file.
     pub now: fn() -> ambre_core::Instant<ambre_core::Authored>,
@@ -120,6 +122,13 @@ impl CommandHandler for ProseHandler {
         if crate::ui::commands::STYLE_COMMANDS.contains(&id) {
             self.style_ask.set(Some(id));
             ambre_chrome::show_panel();
+            return Vec::new();
+        }
+        // The palette opens the headings list, or goes back into an open one,
+        // with the keyboard focus in it (`PROSE-UI-561`).
+        if id == crate::ui::commands::HEADINGS {
+            self.headings_list
+                .set(crate::ui::headings::HeadingsList::Entered);
             return Vec::new();
         }
         if id == crate::ui::commands::PAGE_SETUP {

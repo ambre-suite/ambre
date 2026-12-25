@@ -36,6 +36,8 @@ pub mod flow;
 pub mod format_copy;
 /// The words of the rows of the Format source section.
 pub mod format_source;
+/// The headings of the navigation list, and the one the reader is in.
+pub mod headings;
 /// The inline highlights a block paint carries.
 mod highlight;
 /// From a point on the canvas to a place in the text.

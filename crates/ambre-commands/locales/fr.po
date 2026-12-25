@@ -2084,7 +2084,7 @@ msgstr "note de fin"
 msgid "endnotes"
 msgstr "notes de fin"
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "English"
 msgstr "Anglais"
 
@@ -2170,7 +2170,7 @@ msgstr "Exporter une page vitrine (.html, non chiffrée, lisible par tous)"
 msgid "Export as a PNG image"
 msgstr "Exporter en image PNG"
 
-#: crates/ambre-prose/src/ui/commands/table.rs crates/ambre-toile/src/ui/menu_bar.rs crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs crates/ambre-toile/src/ui/menu_bar.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Export as PDF"
 msgstr "Exporter en PDF"
 
@@ -2612,7 +2612,7 @@ msgstr "Figer jusqu'à cette colonne"
 msgid "Freeze up to this row"
 msgstr "Figer jusqu'à cette ligne"
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "French"
 msgstr "Français"
 
@@ -2827,6 +2827,22 @@ msgstr "Titre"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "heading"
 msgstr "titre"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "Show the headings"
+msgstr "Afficher les titres"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "No headings yet"
+msgstr "Aucun titre pour l'instant"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "A line in the style Heading 1 shows here."
+msgstr "Une ligne au style Titre 1 s'affiche ici."
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "{}, level {}"
+msgstr "{}, niveau {}"
 
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/slash.rs
 msgid "Heading 1"
@@ -3329,7 +3345,7 @@ msgstr "Langue"
 msgid "Language of the browser ({language})"
 msgstr "Langue du navigateur ({language})"
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "Language of the file"
 msgstr "Langue du fichier"
 
@@ -6497,7 +6513,7 @@ msgstr "Le fichier contient une page par diapositive, dans l'ordre de la présen
 msgid "The file holds the active sheet."
 msgstr "Le fichier contient la feuille active."
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "The file holds the pages the screen shows, on the paper of the document."
 msgstr "Le fichier contient les pages que l'écran montre, sur le papier du document."
 
@@ -6549,7 +6565,7 @@ msgstr "la clé de {user} n'est pas celle que vous avez vérifiée"
 msgid "the keys for these messages have not reached this device."
 msgstr "les clés de ces messages ne sont pas encore arrivées sur cet appareil."
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "The language of the document"
 msgstr "La langue du document"
 

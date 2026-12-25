@@ -132,12 +132,12 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 | :--- | :--- | :--- |
 | `[ ]` The first release of the relay images and chart | MVP | the images and the chart build on each push, but no tag has published them, and no cluster has installed the chart from the registry. Done when one release tag publishes the images and the chart, and the chart test installs that release on a cluster of its own. The `chart-test-release` job reaches `/api/auth/config` through the published web image, and finds the key of its Secret in the served client (`SRV-365`). The release notes, `deploy/RELEASE_NOTES.md`, name `networkPolicy.nodeCidrs`, a new value that an upgrade of an existing install must set (`SRV-362`). They also name the thread link seed of the relay, `thread-link-seed` in the Secret and `THREAD_LINK_SEED` in the compose `.env`, that an existing install must add before the relay starts (`SRV-363`). They name its public key as well, `thread-link-key` in the Secret and `THREAD_LINK_KEY` in the `.env`, which the relay checks against its seed (`SRV-364`). They also name the patch step: the web pod of the chart, or the `link-key` service of the compose file, writes that key into a copy of the client before the web server starts (`SRV-365`, `SRV-369`), and a reader zeroes it before a check against the manifest (`ZK-059`). Once the `chart-test` job of `release.yml` passes on that tag, `SRV-357` reads `verified` and a reader ticks the provenance story |
 | `[ ]` The relay images carry their provenance | MVP | an operator pulls the images of the relay and cannot prove which commit and which workflow built them. Done when each released image carries a signed provenance attestation that a check verifies before the chart test installs it |
-| `[ ]` The Rust caches of CI fit the free budget of GitHub | MVP | each Rust job of `ci.yml` saves its whole `target/`, `std` included, under a key of its own. The free cache of a repository holds 10 GB and drops an entry unread for seven days, so a job that misses its entry compiles cold: 21 min 40 s on `af519a8f`. The fix stays within the free GitHub plan, with no service or account outside GitHub. Done when the jobs that compile the same crates for the same target share one entry, and no CI profile writes debug info. The entries `main` saves must measure under 10 GB in all, a scheduled run must read each of them within seven days, and two consecutive pushes of `main` must restore every Rust cache |
 
 ### Trame
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` A write lands on the line its author saw | MVP | a command of the grid names a row and a column by position. When a peer inserts a row above before the command reaches the Logic thread, the text lands one row off, with no warning. Each send says which layout of the lines the view showed, and Logic translates the position, or refuses it aloud when the line is gone. Done when a row binding each reads `verified` |
 | `[ ]` A moved formula keeps its references | MVP | a cut and a paste write the formula as a copy does, so its references shift and the formulas that read the moved cells read the cells left empty. The numbers go wrong with no warning. A cut and a paste move the cells as Excel does: a moved formula keeps what it reads outside the block, and every formula that reads a moved cell follows it. A formula that reads a cell the block overwrites shows `#REF!`. One undo puts all back. Done when a row binding each reads `verified` |
 
 ### Toile
@@ -157,9 +157,7 @@ Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Prose
 
-| Story | Milestone | Touches |
-| :--- | :--- | :--- |
-| `[ ]` The headings of a document open a navigation list | MVP | a reader of a long document has the scroll and the search alone. A list shows the headings by level, marks the one the reader is in, follows each edit of the team, and a press goes to its heading, on a desktop and on a phone. The owner reviews a mockup first. Done when a row binding each reads `verified` |
+Every story of this area has shipped; `ambre-roadmap-journal.md` holds them.
 
 ### Murmure
 
@@ -233,6 +231,7 @@ row reads `V1`.
 
 | Story | Milestone | Touches |
 | :--- | :--- | :--- |
+| `[ ]` An account goes without its passphrase | V1 | a deletion is signed, so a user who lost their passphrase, or never set up their keys, asks the operator of the instance to erase the account. The sign-in alone opens a request that waits several days, with a warning by e-mail and in each open session, and any of them cancels it. A stolen token then erases nothing unseen. Done when a row binding each reads `verified` |
 | `[ ]` A trust anchor carries a hybrid signature | V1 | Ed25519 alone signs the log entries, the key links, the snapshot confirmations, the author signature of a snapshot, the registry entries and the re-seal proofs, so a quantum computer forges each. A confirmation over a forged snapshot launders it, and an Ed25519 half sent alone is a valid classical object. A log entry carries no version byte (audit `PQ-05`, `PQ-06`, `PQ-08`, `R-03`, `R-04`). Done when each carries a composite signature of ML-DSA-65 and Ed25519 under `draft-ietf-lamps-pq-composite-sigs` and is refused when either half fails, each opens with a version byte, a frame names its log entry by digest and never carries a half signature, and the frame rows of `ambre-spec-budgets.md` section 1 hold |
 | `[ ]` Each author chains its deltas under a hybrid signature | V1 | a delta carries Ed25519 alone, so after a quantum computer exists any holder of the document key, a reader included, writes as any writer, and a confirmation then vouches for the forgery (`SYNC-211`, `AUTHOR-016`; audit `R-03`). Done when each delta names the hash of the previous delta of its author, the head of that chain takes a composite signature at each flush and each idle, an open refuses a delta that no signed head covers once its head is due, and a row binding it reads `verified` |
 | `[ ]` The published client digest holds for a deployment that names embed sites | V1 | `client_digest.py` hashes a page built with no embed sites, and a deployment that names sites writes them into the page policy, so a user who checks the page against the published digest sees a mismatch. Done when the digest leaves the deployment policy out or the deployment publishes its own digest, and a row binding it reads `verified` |

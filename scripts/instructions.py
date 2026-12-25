@@ -367,6 +367,16 @@ CEILINGS = [
         row="Text layout (Parley, dirty paragraph), a key moving every break of 500 characters (< 2 ms)",
         ceiling=2 * PER_MS,
     ),
+    # The read of the headings of a document of 300 pages, once per pause of
+    # the author, never per keystroke (`PROSE-FEAT-484`).
+    Ceiling(
+        crate="ambre-prose",
+        bench="instructions",
+        operation="headings_list",
+        symbol="ambre_budget_prose_headings_list",
+        row="Prose headings list, 300 pages (< 6 ms)",
+        ceiling=6 * PER_MS,
+    ),
     # One slice of a running Prose import, and one of a running export: what
     # a key typed in another document waits behind (`PROSE-IO-099`).
     Ceiling(

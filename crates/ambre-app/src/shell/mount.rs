@@ -297,6 +297,7 @@ pub(crate) fn mount_shell(wiring: ShellWiring) {
                 intent: prose_signals.intent,
                 page_setup: prose_signals.page_setup,
                 style_ask: prose_signals.style_ask,
+                headings_list: prose_signals.headings_list,
                 now: || ambre_core::Instant::<ambre_core::Authored>::new(js_sys::Date::now() as u64),
                 // The session's zone, by its IANA name, as the browser
                 // resolves it. A name the browser does not give reads as UTC.

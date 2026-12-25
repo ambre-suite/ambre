@@ -530,7 +530,7 @@ fn a_cut_whose_copy_went_nowhere_arms_nothing() {
         view.clipboard_write(ClipboardWrite::Cut),
         ambre_bus::CopyOutcome::Nothing
     );
-    assert!(!view.cut_pending, "no cut is armed");
+    assert!(view.cut_pending.is_none(), "no cut is armed");
     assert_eq!(view.state.clipboard_anchor, None, "no range is marked");
 }
 
@@ -968,6 +968,27 @@ fn a_cut_clears_its_source_behind_the_paste() {
     assert!(
         matches!(rig.sent().as_slice(), [TrameCommand::PasteRange { .. }]),
         "a second paste clears nothing"
+    );
+}
+
+/// `TRAME-UI-277`: a cut pasted on another sheet clears no cell there.
+#[test]
+fn a_cut_pasted_on_another_sheet_clears_nothing_there() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.view.state.select_rect(rect(0, 0, 1, 1));
+    assert_eq!(
+        rig.view.clipboard_write(ClipboardWrite::Cut),
+        ambre_bus::CopyOutcome::Deferred
+    );
+    rig.sent();
+    rig.view.state.active_sheet =
+        ambre_core::id::Id::<ambre_core::id::Sheet>::from_text("s9".to_owned());
+    rig.view.paste_clipboard(clip(0, "x"), PasteSource::Foreign);
+    let sent = rig.sent();
+    assert!(
+        matches!(sent.as_slice(), [TrameCommand::PasteRange { .. }]),
+        "sent {sent:?}"
     );
 }
 
@@ -2384,7 +2405,7 @@ fn a_refused_source_clear_keeps_the_cut_range() {
     let mut rig = Rig::new();
     rig.store((0, 0), "a", "a");
     rig.frame();
-    rig.view.cut_pending = true;
+    rig.view.cut_pending = Some(rig.view.state.active_sheet.clone());
     rig.view.state.clipboard_anchor = Some(rect(0, 0, 0, 0));
     rig.lose_logic();
     let logged = errors_in(|| rig.view.finish_paste());

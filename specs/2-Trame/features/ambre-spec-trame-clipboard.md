@@ -33,6 +33,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-064` | `POST` | A cut MUST clear its source only once the paste lands. | this spec section 4 | `ambre_trame::ui::view::view_tests::a_cut_clears_its_source_behind_the_paste` -- the copy writes nothing, and the paste goes out before the clear | none | verified |
 | `TRAME-UI-125` | `FRAME` | A cut MUST NOT clear its source when the paste did not reach the document. | this spec section 5; derived | `ambre_trame::ui::view::view_tests::a_refused_paste_leaves_the_cut_source`; `ambre_trame::ui::view::view_tests::a_refused_source_clear_keeps_the_cut_range` | none | verified |
+| `TRAME-UI-277` | `FRAME` | A cut pasted on another sheet MUST NOT clear a cell of that sheet. | this spec section 5; derived | `ambre_trame::ui::view::view_tests::a_cut_pasted_on_another_sheet_clears_nothing_there` | none | verified |
 
 ### 1.4 Paste
 
@@ -49,7 +50,7 @@ status values are normative in `ambre-spec-template.md`.
 * **Boundary.** the OS clipboard carries the selection out of the application, in plaintext, by the
   user's own gesture. `ambre-spec-clipboard.md` fixes what it may hold and the window it may be
   written in. Nothing here reaches the relay or holds a key.
-* **Verification.** 9 `verified`, 1 `unimplemented`. What holds is the rules that live in the Logic
+* **Verification.** 10 `verified`, 1 `unimplemented`. What holds is the rules that live in the Logic
   thread, and two peers that paste and cut over each other's edits converge. Above the seam, a
   native test drives the view. The kept copy answers on the token, and a cut clears its source only
   behind its paste. The token itself is browser state, held in the browser tier.

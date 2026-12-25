@@ -158,14 +158,21 @@ impl ProseUiState {
     /// A block the layout in force does not carry is asked for, and shown
     /// once a layout carries it (`PROSE-UI-212`).
     pub(crate) fn reveal_block(&mut self, block: BlockId) {
-        let Some(layout) = self.block_layout(block) else {
-            self.awaited_reveal = Some(block);
-            return;
-        };
+        match self.block_offset(block) {
+            Some(offset) => self.viewport.scroll_y = offset,
+            None => self.awaited_reveal = Some(block),
+        }
+    }
+
+    /// The offset that shows a block's top at the top of the canvas, as far
+    /// as the ends of the column let it. `None` for a block the layout in
+    /// force does not carry.
+    pub(super) fn block_offset(&self, block: BlockId) -> Option<Px<Doc>> {
+        let layout = self.block_layout(block)?;
         let top = self.column.page_top_y(layout.page_start)
             + self.shaped.layout.body_top()
             + layout.y_in_page;
-        self.viewport.scroll_y = self.column.clamp_scroll(&self.viewport, top);
+        Some(self.column.clamp_scroll(&self.viewport, top))
     }
 
     /// Where a block sits in the layout in force.

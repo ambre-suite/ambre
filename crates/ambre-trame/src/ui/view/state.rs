@@ -319,8 +319,10 @@ pub struct TrameView {
 
     /// The last grid copy/cut was a cut: the source range
     /// ([`TrameUiState::clipboard_anchor`]) is cleared after the next paste
-    /// (`trame-clipboard`). UI-only view state.
-    pub(super) cut_pending: bool,
+    /// (`trame-clipboard`). It holds the sheet of that range: the clear names
+    /// positions, so it reads right on that sheet alone (`TRAME-UI-277`).
+    /// UI-only view state.
+    pub(super) cut_pending: Option<Id<ambre_core::id::Sheet>>,
 
     /// The copies of this grid. The host drains the last one through
     /// [`poll_clipboard`](TrameView::poll_clipboard) and mirrors it to the OS
