@@ -152,9 +152,14 @@ fn paragraph_shape() {
 /// of paragraphs of `PARAGRAPH_CHARS` characters each.
 const PAGE_BLOCKS: usize = 300;
 
-/// A document of `PAGE_BLOCKS` paragraphs, each inserted and typed by its own
-/// commands. One key typed into the middle one is the edit an undo takes back.
-fn typed_document() -> ambre_prose::logic::ProseState {
+/// The text of the body paragraph at `i`, about 500 characters.
+fn body_text(i: usize) -> String {
+    paragraph(WORDS.get(i % WORDS.len()).copied().unwrap_or("flowing"))
+}
+
+/// A document of `paragraphs`, each inserted and typed by its own commands.
+/// `text` answers the text of each one.
+fn document_of(paragraphs: usize, text: fn(usize) -> String) -> ambre_prose::logic::ProseState {
     use ambre_core::index::Pos;
     use ambre_prose::message::{BlockInit, DocChar, ProseCommand};
     let Some(mut state) = ambre_prose::logic::ProseState::with_peer(ambre_core::PeerId::new(1))
@@ -162,7 +167,7 @@ fn typed_document() -> ambre_prose::logic::ProseState {
         panic!("a fresh document builds");
     };
     let mut last = state.root_blocks().first().copied();
-    for i in 0..PAGE_BLOCKS {
+    for i in 0..paragraphs {
         let before = state.root_blocks();
         state.handle_command(ProseCommand::InsertBlock {
             parent_id: None,
@@ -180,10 +185,19 @@ fn typed_document() -> ambre_prose::logic::ProseState {
         state.handle_command(ProseCommand::InsertText {
             block_id: block,
             pos: Pos::<DocChar>::ZERO,
-            text: paragraph(WORDS.get(i % WORDS.len()).copied().unwrap_or("flowing")),
+            text: text(i),
         });
         last = Some(block);
     }
+    state
+}
+
+/// A document of `PAGE_BLOCKS` paragraphs. One key typed into the middle one is
+/// the edit an undo takes back.
+fn typed_document() -> ambre_prose::logic::ProseState {
+    use ambre_core::index::Pos;
+    use ambre_prose::message::{DocChar, ProseCommand};
+    let mut state = document_of(PAGE_BLOCKS, body_text);
     let Some(middle) = state.root_blocks().get(PAGE_BLOCKS / 2).copied() else {
         panic!("the document holds its paragraphs");
     };
@@ -1049,12 +1063,59 @@ fn style_pick() {
     ambre_budget_prose_style_pick(&mut state, middle);
 }
 
+/// The paragraphs of a document of about three hundred pages, and how many of
+/// them stand under one heading.
+const BOOK_BLOCKS: usize = 3 * PAGE_BLOCKS;
+const SECTION_BLOCKS: usize = 9;
+
+/// The read of every heading for the navigation list, once per pause of the
+/// author. Counted alone by `callgrind`.
+#[inline(never)]
+fn ambre_budget_prose_headings_list(state: &ambre_prose::logic::ProseState) {
+    let headings = black_box(state).headings();
+    assert_eq!(headings.len(), BOOK_BLOCKS / SECTION_BLOCKS);
+    black_box(headings);
+}
+
+/// The headings of a document of three hundred pages, one for each nine
+/// paragraphs. This is the "Prose headings list" row of
+/// `ambre-spec-budgets.md section 1`.
+fn headings_list() {
+    use ambre_prose::message::{HeadingLevel, ProseCommand};
+    let mut state = document_of(BOOK_BLOCKS, |i| {
+        if i % SECTION_BLOCKS == 0 {
+            format!("The section {i}, under a title of usual length")
+        } else {
+            body_text(i)
+        }
+    });
+    let headings: Vec<_> = state
+        .root_blocks()
+        .into_iter()
+        .skip(1)
+        .step_by(SECTION_BLOCKS)
+        .collect();
+    for (at, block_id) in headings.into_iter().enumerate() {
+        let level = match at % 3 {
+            0 => HeadingLevel::H1,
+            1 => HeadingLevel::H2,
+            _ => HeadingLevel::H3,
+        };
+        state.handle_command(ProseCommand::SetHeadingLevel {
+            block_id,
+            level: Some(level),
+        });
+    }
+    ambre_budget_prose_headings_list(&state);
+}
+
 /// Each operation, by the name `scripts/instructions.py` passes.
-const OPERATIONS: [(&str, fn()); 14] = [
+const OPERATIONS: [(&str, fn()); 15] = [
     ("paragraph_shape", paragraph_shape),
     ("key_undo", key_undo),
     ("key_redo", key_redo),
     ("style_pick", style_pick),
+    ("headings_list", headings_list),
     ("import_slice", import_slice),
     ("export_slice", export_slice),
     ("print_slice", print_slice),

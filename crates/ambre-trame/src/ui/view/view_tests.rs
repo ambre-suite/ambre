@@ -371,6 +371,79 @@ fn a_text_typed_before_the_commit_frame_reaches_the_next_cell() {
     assert_eq!(rig.active(), (1, 1));
 }
 
+/// `TRAME-UI-183`: a chord of the grid pressed after `Tab` or `Enter`, before
+/// the frame that commits, acts on the grid once the commit landed.
+#[test]
+fn a_grid_chord_pressed_before_the_commit_frame_follows_the_commit() {
+    let primary = ModifierKeys::PRIMARY;
+    for commit in [Key::Tab, Key::Enter] {
+        for (chord, wanted) in [
+            (Key::Home, (0, 0)),
+            (
+                Key::ArrowUp,
+                if commit == Key::Tab { (1, 3) } else { (2, 2) },
+            ),
+            (
+                Key::ArrowLeft,
+                if commit == Key::Tab { (2, 2) } else { (3, 1) },
+            ),
+        ] {
+            let mut rig = Rig::new();
+            rig.view.select_cell(CellPos::new(Pos::new(2), Pos::new(2)));
+            rig.frame();
+            rig.sent();
+            rig.type_text("21");
+            rig.key(commit);
+            assert!(rig.chord(chord, primary), "{chord:?} is the grid's");
+            rig.frame();
+            assert_eq!(committed(&rig.sent()), Some("21"));
+            assert_eq!(rig.active(), wanted, "{commit:?} then {chord:?}");
+        }
+        // The fill is no longer the answer to a session that ends.
+        let mut rig = Rig::new();
+        rig.frame();
+        rig.type_text("21");
+        rig.key(commit);
+        rig.chord(Key::Enter, primary);
+        rig.frame();
+        assert_ne!(rig.active(), (0, 0), "the commit still moves");
+        // A chord of the chrome keymap passes at once.
+        let mut rig = Rig::new();
+        rig.frame();
+        rig.type_text("21");
+        rig.key(commit);
+        assert!(!rig.chord(Key::Char(KeyChar::Z), primary));
+    }
+}
+
+/// `TRAME-UI-276`: a row above the edited cell grows, and the input pipe
+/// follows its cell.
+#[test]
+fn the_input_pipe_follows_its_cell_when_a_row_above_grows() {
+    let mut rig = Rig::new();
+    rig.view.select_cell(CellPos::new(Pos::new(2), Pos::new(1)));
+    rig.frame();
+    rig.type_text("a");
+    rig.frame();
+    let before = rig.view.text_input.caret();
+    let tall = ambre_core::Px::<ambre_core::Doc>::new(ROW_HEIGHT.get() + 60.0);
+    rig.answer(TrameEvent::ViewportData {
+        version: ambre_core::Seq::ZERO,
+        row_start: Pos::<Row>::new(0),
+        col_start: Pos::<Col>::new(0),
+        col_widths: vec![],
+        row_heights: vec![tall],
+        frozen: crate::message::FrozenView::default(),
+        filtered: None,
+        cells: vec![],
+    });
+    rig.frame();
+    let after = rig.view.text_input.caret();
+    assert_eq!(after.x, before.x);
+    assert_eq!(after.y.get() - before.y.get(), 60.0);
+    assert!(rig.view.editor.is_some(), "the session stays open");
+}
+
 /// The caret blinks on the clock the view was handed, not on the browser's.
 #[test]
 fn the_caret_blinks_on_the_clock_the_view_is_handed() {
@@ -984,6 +1057,57 @@ fn the_panel_header_names_the_selection() {
         rig.view.selection_ref().subtitle("Sheet1"),
         "B2:D5 \u{b7} 12 cells"
     );
+}
+
+/// `TRAME-UI-271`: the number the insert entries name is the number of lines
+/// the Logic thread adds for the selection the view reports.
+#[test]
+fn the_number_an_insert_names_is_the_number_it_adds() {
+    use crate::ui::grid::{AxisPos, Selection};
+    let mut range = Selection::single(CellPos::new(Pos::new(3), Pos::new(2)));
+    range.extend_to(CellPos::new(Pos::new(1), Pos::new(1)));
+    let mut disjoint = range.clone();
+    disjoint.add_disjoint(CellPos::new(Pos::new(1), Pos::new(0)));
+    let rows = Selection::axis(AxisPos::Row(Pos::new(1)), AxisPos::Row(Pos::new(3)));
+    let all = Selection::axis(AxisPos::Col(Pos::ZERO), AxisPos::Col(crate::LAST_COL));
+    for (selection, (n_rows, n_cols)) in [
+        (range, (3, 2)),
+        (disjoint, (1, 1)),
+        (rows, (3, 1)),
+        (all, (1, 1)),
+    ] {
+        let mut rig = Rig::new();
+        rig.view.state.selection = selection.clone();
+        let named = rig.view.selection_ref();
+        assert_eq!(
+            (named.insert_rows.get(), named.insert_cols.get()),
+            (n_rows, n_cols)
+        );
+        for (command, n) in [
+            (TrameCommand::InsertRowAbove, n_rows),
+            (TrameCommand::InsertColRight, n_cols),
+        ] {
+            let mut logic = crate::logic::TrameState::new();
+            logic.handle_command(TrameCommand::SetCellText {
+                row: Pos::new(5),
+                col: Pos::new(5),
+                text: "last".to_owned(),
+            });
+            logic.handle_command(selection.report());
+            logic.handle_command(command);
+            let used = logic
+                .handle_command(TrameCommand::RequestUsedRange)
+                .display
+                .into_iter()
+                .find_map(|event| match event {
+                    crate::TrameEvent::UsedRange { range } => range,
+                    _ => None,
+                })
+                .expect("the sheet holds a cell");
+            let last = used.bottom_right;
+            assert_eq!(last.row.get() + last.col.get(), 10 + n);
+        }
+    }
 }
 
 /// `CHROME-246`: the range bar shows over two cells or more, centred on the
@@ -1642,6 +1766,27 @@ fn a_double_click_fits_the_column_to_its_whole_content() {
         "sent {sent:?}"
     );
     assert!(expected > crate::ui::grid::COL_WIDTH);
+}
+
+/// `TRAME-UI-263`: a double-click on a row boundary gives the row back to its
+/// text. The view sends no height of its own.
+#[test]
+fn a_double_click_gives_the_row_back_to_its_text() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.sent();
+    let row = Pos::<Row>::new(3);
+    let y = rig.view.state.row_y(row).get() + rig.view.state.row_height_of(row).get();
+    let x = rig.view.state.header_w().get() * 0.8;
+    let _ = rig
+        .view
+        .handle_input(&InputEvent::DoubleClick { at: pointer(x, y) });
+    rig.frame();
+    let sent = rig.sent();
+    assert!(
+        matches!(sent.as_slice(), [TrameCommand::FitRow { row: at, .. }] if *at == row),
+        "sent {sent:?}"
+    );
 }
 
 /// A drag from a merged source previews whole blocks: a 2-row merge grows two

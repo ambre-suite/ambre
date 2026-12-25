@@ -263,6 +263,10 @@ pub enum ProseRefusal {
     /// (`PROSE-UI-513`).
     #[error("the copied picture is not loaded: copy it again in its document")]
     PictureOfAnotherDocument,
+    /// A picture of a page that the clipboard holds the address of alone
+    /// (`PROSE-UI-541`).
+    #[error("the clipboard holds the address of the picture and not its file")]
+    PictureAtAnAddress,
     /// A picture of another document whose file is past what a copy carries
     /// (`PROSE-UI-526`).
     #[error("the copied picture is too large to paste here: insert it from its file")]
@@ -327,6 +331,7 @@ impl fmt::Debug for ProseRefusal {
             Self::PictureUnreadable => f.write_str("PictureUnreadable"),
             Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::PictureOfAnotherDocument => f.write_str("PictureOfAnotherDocument"),
+            Self::PictureAtAnAddress => f.write_str("PictureAtAnAddress"),
             Self::CopiedPictureTooLarge => f.write_str("CopiedPictureTooLarge"),
             Self::PicturesLeftOut(count) => tuple!("PicturesLeftOut", count),
             Self::PasteTargetGone => f.write_str("PasteTargetGone"),

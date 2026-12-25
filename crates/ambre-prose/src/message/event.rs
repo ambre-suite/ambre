@@ -98,6 +98,9 @@ pub enum ProseEvent {
         block_id: BlockId,
         toc: TableOfContents,
     },
+    /// Every heading of the body that holds text, in document order, after a
+    /// pause (`PROSE-FEAT-482`, `PROSE-FEAT-484`).
+    HeadingsUpdated { headings: Vec<super::HeadingEntry> },
     /// The five figures, after a recount or a new layout.
     WordCountUpdated { count: WordCount },
     /// The marks of the selection a [`ProseCommand::ReadMarks`] named, with
@@ -257,6 +260,7 @@ impl fmt::Debug for ProseEvent {
             Self::DocumentRefused { refusal } => fields!("DocumentRefused", refusal),
             Self::Interop(event) => f.debug_tuple("Interop").field(event).finish(),
             Self::TocUpdated { block_id, toc } => fields!("TocUpdated", block_id, toc),
+            Self::HeadingsUpdated { headings } => fields!("HeadingsUpdated", headings),
             Self::WordCountUpdated { count } => fields!("WordCountUpdated", count),
             Self::SelectionMarks {
                 anchor,

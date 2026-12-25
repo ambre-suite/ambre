@@ -103,6 +103,10 @@ pub(crate) mod tables;
 mod text;
 /// The blocks an edit touched, whoever made it.
 mod touched;
+/// The typographic form that takes the place of characters just typed.
+mod typeset;
+/// The form a typed character takes, by the language of the document.
+pub(crate) mod typography;
 /// The cross-reference commands.
 mod xrefs;
 use state::Greeting;

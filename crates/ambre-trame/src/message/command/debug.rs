@@ -102,6 +102,7 @@ impl std::fmt::Debug for TrameCommand {
                 row,
                 height,
             } => fields!("ResizeRow", version, sheet_id, row, height),
+            Self::FitRow { sheet_id, row } => fields!("FitRow", sheet_id, row),
             Self::InsertRowAbove => f.write_str("InsertRowAbove"),
             Self::InsertRowBelow => f.write_str("InsertRowBelow"),
             Self::InsertColLeft => f.write_str("InsertColLeft"),

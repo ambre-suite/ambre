@@ -36,6 +36,7 @@ impl ambre_bus::Mutation for TrameCommand {
             | Self::UnmergeCells { .. }
             | Self::ResizeCol { .. }
             | Self::ResizeRow { .. }
+            | Self::FitRow { .. }
             | Self::InsertRowAbove
             | Self::InsertRowBelow
             | Self::InsertColLeft

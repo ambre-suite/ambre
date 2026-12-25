@@ -66,16 +66,18 @@ fn drawn_table() -> ProseState {
     let (mut state, table): (ProseState, TreeID) =
         document_with_table(ambre_core::PeerId::new(1), 2, 2);
     let mut draw = |preset, line, colour| {
-        state.handle_command(ProseCommand::DrawTableBorders {
-            table_id: block_id(table),
-            start: pos((0, 0)),
-            end: pos((1, 1)),
-            preset,
-            pen: BorderPen {
-                line,
-                colour: Some(Rgb::from_bits(colour)),
+        state.handle_command(ProseCommand::DrawTableBorders(
+            crate::message::TableBorders {
+                table_id: block_id(table),
+                start: pos((0, 0)),
+                end: pos((1, 1)),
+                preset,
+                pen: BorderPen {
+                    line,
+                    colour: Some(Rgb::from_bits(colour)),
+                },
             },
-        });
+        ));
     };
     draw(BorderPreset::Outline, BorderLine::Dashed, 0x00ff_0000);
     draw(

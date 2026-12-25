@@ -221,7 +221,7 @@ table are the same shape with one corner at an edge of the grid.
 | Shape | Behaviour |
 |---|---|
 | `FormatTableCells { table_id, start, end, format }` | a fill, a vertical alignment, a padding or a horizontal alignment, on each cell of the rectangle |
-| `DrawTableBorders { table_id, start, end, preset, pen }` | each edge the shared resolver names (`CHROME-637`), on both cells of an inner edge |
+| `DrawTableBorders(TableBorders { table_id, start, end, preset, pen })` | each edge the shared resolver names (`CHROME-637`), on both cells of an inner edge |
 | `MergeTableCells { table_id, start, end, mode }` | `mode` reads All, Across or Down; All is the merge of `features/ambre-spec-prose-tables.md` |
 | `SizeTableCols { table_id, first, last, size }` | one width on each column, or the mean of their widths |
 | `ResizeTableRows { table_id, first, last, height }` | the height each row keeps at least |

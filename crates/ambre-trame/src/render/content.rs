@@ -29,6 +29,8 @@ pub struct CellContent<'a> {
     pub h_align: crate::message::CellHAlign,
     /// What the computed value is: what [`CellHAlign::Auto`](crate::message::CellHAlign::Auto) resolves on.
     pub numeric: CellValueKind,
+    /// What the cell shows when its room cannot hold its text.
+    pub overwide: Overwide,
     /// Vertical alignment within the cell (or the span rect for a merge master).
     pub v_align: crate::message::CellVAlign,
     /// Text colour, packed `0xRRGGBB` (`None` = the palette default).
@@ -48,9 +50,20 @@ pub struct CellContent<'a> {
 }
 
 impl<'a> CellContent<'a> {
+    /// The content as a pass lays it out. A number breaks into no lines and
+    /// spills over no neighbour, whatever its wrapping: it stays on one line
+    /// in its own box (`TRAME-UI-266`).
+    pub(super) fn laid_out(mut self) -> Self {
+        if self.overwide != Overwide::Cut {
+            self.wrap = Wrapping::Clip;
+        }
+        self
+    }
+
     /// A plain cell view, with no style: the common case for tests. A caller
     /// that styles the text sets the fields over it.
     pub fn plain(text: &'a str) -> Self {
+        let is_number = crate::logic::formula::types::finite_number(text).is_some();
         Self {
             text,
             bold: Weight::Regular,
@@ -58,9 +71,12 @@ impl<'a> CellContent<'a> {
             underline: Underline::Plain,
             strikethrough: Strikethrough::Plain,
             h_align: crate::message::CellHAlign::Auto,
-            numeric: CellValueKind::from_bool(
-                crate::logic::formula::types::finite_number(text).is_some(),
-            ),
+            numeric: CellValueKind::from_bool(is_number),
+            overwide: if is_number {
+                Overwide::Round
+            } else {
+                Overwide::Cut
+            },
             v_align: crate::message::CellVAlign::Bottom,
             fg: None,
             bg: None,
@@ -80,7 +96,7 @@ pub struct Decoration {
     pub strikethrough: Strikethrough,
 }
 
-use crate::message::CellValueKind;
+use crate::message::{CellValueKind, Overwide};
 use ambre_core::{Px, Surface};
 use ambre_core::{Slant, Weight, Wrapping};
 pub use ambre_core::{Strikethrough, Underline};

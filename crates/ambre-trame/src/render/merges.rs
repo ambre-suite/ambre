@@ -5,7 +5,10 @@
 // the `use super::*` glob (the parent re-exports every renderer item).
 
 use super::content::{TextFit, cell_alignment, cell_v_offset, rgb};
+use super::narrow::{FIT_SLACK, narrow_number};
 use super::*;
+use crate::message::Overwide;
+use ambre_core::Surface;
 
 // -----------------------------------------------------------------------------
 // draw_merges_on -- merge masters spanning their covered area
@@ -45,6 +48,7 @@ where
     let mut drawn = ambre_core::Count::<ambre_canvas::CellsDrawn>::ZERO;
 
     for (master, span, content) in merges {
+        let content = content.laid_out();
         let rect = layout.merge_rect(master, span);
 
         // 1. Fill the whole span with the master's fill (or the themed bg),
@@ -76,17 +80,25 @@ where
             } else {
                 f32::MAX
             };
-            let layout_text: &Layout<ParleyBrush> = text_cache.get_or_build(
-                font_cx,
-                content.text,
-                ambre_canvas::Look {
-                    weight: content.bold.into(),
-                    slant: content.italic,
-                    family: content.font,
-                    word_break: content.wrap.word_break(),
-                    ..ambre_canvas::Look::body(font_size, Px::<View>::new(max_w))
-                },
-            );
+            let look = ambre_canvas::Look {
+                weight: content.bold.into(),
+                slant: content.italic,
+                family: content.font,
+                word_break: content.wrap.word_break(),
+                ..ambre_canvas::Look::body(font_size, Px::<View>::new(max_w))
+            };
+            let mut measure = |t: &str| {
+                Px::<Surface>::new(f64::from(text_cache.get_or_build(font_cx, t, look).width()))
+            };
+            // A number the block cannot hold is rounded or marked, as in a
+            // plain cell (`TRAME-UI-266`).
+            let narrow = (content.overwide != Overwide::Cut
+                && measure(content.text).get() > avail + FIT_SLACK.get())
+            .then(|| narrow_number(&content, Px::<Surface>::new(avail), &mut measure));
+            let text = narrow
+                .as_ref()
+                .map_or(content.text, |line| line.text.as_str());
+            let layout_text: &Layout<ParleyBrush> = text_cache.get_or_build(font_cx, text, look);
             let text_h = layout_text.height() as f64;
             let text_w = layout_text.width() as f64;
             let fit = TextFit {
@@ -105,7 +117,7 @@ where
             draw_layout_runs_decorated(
                 surface,
                 layout_text,
-                content.text,
+                text,
                 Point::new(origin_x, rect.y0 + y_off),
                 fg,
                 font_size,

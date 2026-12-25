@@ -13,7 +13,7 @@
 // The year and the month live in `ambre-core`, which Prose shares. The day
 // stays here: it runs past either end of its month, as `DATE` reads it.
 
-use ambre_core::{Bounded, Day, Instant, Months, SheetDay, TimeSpan};
+use ambre_core::{Bounded, Day, Instant, Months, SheetDateTime, SheetDay, TimeSpan};
 pub use ambre_core::{Month, Year};
 
 /// A day of a month, counted from 1 on the first.
@@ -55,6 +55,19 @@ pub struct DateParts {
 }
 
 impl DateParts {
+    /// The first day a sheet names: 1 January of the year 1.
+    const FIRST: Instant<SheetDay> = Instant::<SheetDay>::new(-693_593);
+    /// The last day a sheet names: 31 December 9999, the bound of Excel.
+    const LAST: Instant<SheetDay> = Instant::<SheetDay>::new(2_958_465);
+
+    /// The date `at` falls on, or `None` outside the years 1 to 9999. A cell
+    /// holds any number, and the arithmetic of a far one overflows
+    /// (`TRAME-379`).
+    pub fn at(at: Instant<SheetDateTime>) -> Option<Self> {
+        let day = at.day();
+        (Self::FIRST <= day && day <= Self::LAST).then(|| Self::of_day(day))
+    }
+
     /// The proleptic-Gregorian date of the day `day`. The inverse of
     /// [`DateParts::serial`], after Howard Hinnant's `civil_from_days`.
     pub const fn of_day(day: Instant<SheetDay>) -> Self {

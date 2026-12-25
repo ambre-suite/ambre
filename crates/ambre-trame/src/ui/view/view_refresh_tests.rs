@@ -171,6 +171,13 @@ fn workbook() -> (TrameState, Ids) {
     cells.push(put(19, 9, "end"));
     st.handle_command(TrameCommand::SetCellsBatch { cells });
     let data = tabs(&st).remove(0);
+    // A row sized by hand, for the write that gives it back to its text.
+    st.handle_command(TrameCommand::ResizeRow {
+        version: ambre_core::Seq::ZERO,
+        sheet_id: data.clone(),
+        row: ROW_4,
+        height: Px::<Doc>::new(44.0),
+    });
     for name in ["Other", "Third"] {
         st.handle_command(TrameCommand::CreateSheet {
             name: SheetName::new(name).expect("a sheet name"),
@@ -761,6 +768,7 @@ writes! { ids;
         row: ROW_1,
         height: Px::<Doc>::new(60.0),
     },
+    FitRow => TrameCommand::FitRow { sheet_id: ids.data.clone(), row: ROW_4 },
     InsertRowAbove => TrameCommand::InsertRowAbove,
     InsertRowBelow => TrameCommand::InsertRowBelow,
     InsertColLeft => TrameCommand::InsertColLeft,
@@ -978,6 +986,7 @@ fn kind_of(cmd: &TrameCommand) -> Kind {
         C::UnmergeCells { .. } => Case::UnmergeCells,
         C::ResizeCol { .. } => Case::ResizeCol,
         C::ResizeRow { .. } => Case::ResizeRow,
+        C::FitRow { .. } => Case::FitRow,
         C::InsertRowAbove => Case::InsertRowAbove,
         C::InsertRowBelow => Case::InsertRowBelow,
         C::InsertColLeft => Case::InsertColLeft,

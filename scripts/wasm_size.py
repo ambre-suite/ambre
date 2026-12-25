@@ -47,8 +47,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # The first download, Main plus Sync, under 4 MB brotli: one wasm for the
 # whole suite (`ambre-spec-budgets.md section 5`). It rises only through a
-# story row (`ARCH-095`).
-BUDGET = 4_000_000
+# story row (`ARCH-095`). It held 4,000,000 until the owner's ruling of
+# 2026-12-25, which covers the last stories of the MVP.
+BUDGET = 4_080_000
 
 # The raw wasm bytes of the first download, the two raw ceilings that fail a
 # build. Main sits at least 2 % above the measure of `main`, rounded up to
@@ -66,7 +67,7 @@ BUDGET = 4_000_000
 # join under X-Wing and ML-DSA-65 put it at 1,518,771 the same day. It now
 # held 1,550,000: 2 % above that measure, rounded up to 10,000. The wrap of
 # version 2 at every site links the same encapsulation, and the two merged
-# measure 1,522,316. It now holds 1,575,000 by the owner's ruling of
+# measure 1,522,316. It held 1,575,000 by the owner's ruling of
 # 2026-12-22, for the avatars and the push notifications: two MVP features of
 # the network worker, the one worker that runs browser promises, so the
 # picture encoder of the avatars lives there too. Main held 11,330,000 by the owner's
@@ -81,11 +82,12 @@ BUDGET = 4_000_000
 # of 2026-12-22, for the MVP batch of that day, with a story to bring it back
 # under 11,960,000 (`ambre-spec-budgets.md` section 5). The lanes of that batch
 # measured 12,628,006, and the end of the presentation of Toile 12,703,253. It
-# now holds 12,750,000 by the owner's ruling of 2026-12-23, and the same story
-# owes the return.
+# held 12,750,000 by the owner's ruling of 2026-12-23. By the owner's ruling of
+# 2026-12-25, Main now holds 13,050,000 and Sync 1,600,000, once for every
+# story left in the MVP. A trim at the end of the MVP follows.
 CEILINGS = {
-    "Main": 12_750_000,
-    "Sync": 1_575_000,
+    "Main": 13_050_000,
+    "Sync": 1_600_000,
 }
 
 # The brotli budget of each lazy artefact, its row of `ambre-spec-budgets.md

@@ -160,12 +160,13 @@ pub fn LineGroup(
     delete: &'static Command,
     icon_of: IconOf,
     on_command: Callback<StaticKey<Commands>>,
+    #[prop(optional_no_strip)] counted: Option<crate::CountedTitleOf>,
 ) -> impl IntoView {
     let inserts = inserts
         .into_iter()
         .map(|(command, words)| {
             view! {
-                <ActionButton command=command icon_of=icon_of on_command=on_command label=Some(words) />
+                <ActionButton command=command icon_of=icon_of on_command=on_command label=Some(words) counted=counted />
             }
         })
         .collect_view();

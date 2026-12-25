@@ -48,6 +48,8 @@ mod table;
 mod toc;
 /// The values the toolbar shows for a selection.
 mod toolbar;
+/// The typographic form that replaces characters just typed.
+mod typeset;
 
 pub use annotation::{
     AnchorState, CommentReply, CommentThread, CrossRefKind, FootnoteEntry, LinkSpan,
@@ -82,13 +84,14 @@ pub use style::{ParagraphField, StyleEdit, StyleGone, StyleRefusal, StyleShown};
 pub use suggestion::SuggestionVerdict;
 pub use table::{
     CellBorder, CellEdge, CellEdges, CellFormat, ColSize, LineAxis, LineSide, MOST_TABLE_COLS,
-    MOST_TABLE_ROWS, MergeMode, TablePlace, VAlign,
+    MOST_TABLE_ROWS, MergeMode, TableBorders, TablePlace, VAlign,
 };
-pub use toc::{HeadingNumber, TableOfContents, TocEntry, TocNumbering};
+pub use toc::{HeadingEntry, HeadingNumber, TableOfContents, TocEntry, TocNumbering};
 pub use toolbar::{
     ActiveMarks, DefaultFont, FormatStep, IndentStep, MarkAction, ParagraphKind, SelectionValues,
     StyleChoice, StyleLook, TriState,
 };
+pub use typeset::Typeset;
 // The kinds the intermediate form names live in its own crate, so the Office
 // module can link the form (`features/ambre-spec-prose-import-export.md`).
 pub use ambre_prose_form::{

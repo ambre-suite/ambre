@@ -671,6 +671,10 @@ msgstr "Flèche"
 msgid "As the page setup of the sheet"
 msgstr "Selon la mise en page de la feuille"
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "As typed"
+msgstr "Telle que saisie"
+
 #: crates/ambre-trame/src/chrome/sort_dialog.rs
 msgid "Ascending"
 msgstr "Croissant"
@@ -2080,7 +2084,7 @@ msgstr "note de fin"
 msgid "endnotes"
 msgstr "notes de fin"
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "English"
 msgstr "Anglais"
 
@@ -2166,7 +2170,7 @@ msgstr "Exporter une page vitrine (.html, non chiffrée, lisible par tous)"
 msgid "Export as a PNG image"
 msgstr "Exporter en image PNG"
 
-#: crates/ambre-prose/src/ui/commands/table.rs crates/ambre-toile/src/ui/menu_bar.rs crates/ambre-trame/src/ui/commands.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs crates/ambre-toile/src/ui/menu_bar.rs crates/ambre-trame/src/ui/commands.rs
 msgid "Export as PDF"
 msgstr "Exporter en PDF"
 
@@ -2608,7 +2612,7 @@ msgstr "Figer jusqu'à cette colonne"
 msgid "Freeze up to this row"
 msgstr "Figer jusqu'à cette ligne"
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "French"
 msgstr "Français"
 
@@ -2823,6 +2827,22 @@ msgstr "Titre"
 #: crates/ambre-prose/src/message/interop.rs
 msgid "heading"
 msgstr "titre"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "Show the headings"
+msgstr "Afficher les titres"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "No headings yet"
+msgstr "Aucun titre pour l'instant"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "A line in the style Heading 1 shows here."
+msgstr "Une ligne au style Titre 1 s'affiche ici."
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "{}, level {}"
+msgstr "{}, niveau {}"
 
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/slash.rs
 msgid "Heading 1"
@@ -3325,7 +3345,7 @@ msgstr "Langue"
 msgid "Language of the browser ({language})"
 msgstr "Langue du navigateur ({language})"
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "Language of the file"
 msgstr "Langue du fichier"
 
@@ -4929,6 +4949,10 @@ msgstr "protection"
 msgid "Protection violated by a collaborator: {description}"
 msgstr "Protection enfreinte par un collaborateur : {description}"
 
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Punctuation typed in Prose"
+msgstr "Ponctuation saisie dans Prose"
+
 #: crates/ambre-chrome/src/color.rs
 msgid "Purple"
 msgstr "Violet"
@@ -6489,7 +6513,7 @@ msgstr "Le fichier contient une page par diapositive, dans l'ordre de la présen
 msgid "The file holds the active sheet."
 msgstr "Le fichier contient la feuille active."
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "The file holds the pages the screen shows, on the paper of the document."
 msgstr "Le fichier contient les pages que l'écran montre, sur le papier du document."
 
@@ -6541,7 +6565,7 @@ msgstr "la clé de {user} n'est pas celle que vous avez vérifiée"
 msgid "the keys for these messages have not reached this device."
 msgstr "les clés de ces messages ne sont pas encore arrivées sur cet appareil."
 
-#: crates/ambre-prose/src/ui/commands/table.rs
+#: crates/ambre-prose/src/ui/commands/pdf.rs
 msgid "The language of the document"
 msgstr "La langue du document"
 
@@ -6748,6 +6772,10 @@ msgstr "la session est verrouillée"
 #: crates/ambre-app/src/switchboard.rs
 msgid "the share dialog"
 msgstr "la fenêtre de partage"
+
+#: crates/ambre-trame/src/message/event/refusal.rs
+msgid "the sheet has no room for that many new rows or columns; nothing was inserted"
+msgstr "la feuille n'a pas la place pour autant de nouvelles lignes ou colonnes ; rien n'a été inséré"
 
 #: crates/ambre-trame/src/message/event/refusal.rs
 msgid "the sheet refused a new row or column; the write was dropped"
@@ -7085,6 +7113,10 @@ msgstr "Saisissez votre phrase de passe actuelle, puis choisissez-en une nouvell
 #: crates/ambre-app/src/keys_gate/view.rs
 msgid "Type your passphrase. It opens your keys on this device, and never leaves it."
 msgstr "Saisissez votre phrase de passe. Elle ouvre vos clés sur cet appareil, et ne le quitte jamais."
+
+#: crates/ambre-app/src/shell/settings_dialog.rs
+msgid "Typographic"
+msgstr "Typographique"
 
 #: crates/ambre-trame/src/ui/view/lifecycle.rs
 msgid "UI->Logic channel disconnected"
@@ -7791,9 +7823,37 @@ msgstr " Ko"
 msgid " MB"
 msgstr " Mo"
 
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} row above"
+msgid_plural "Insert {count} rows above"
+msgstr[0] "Insérer {count} ligne au-dessus"
+msgstr[1] "Insérer {count} lignes au-dessus"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} row below"
+msgid_plural "Insert {count} rows below"
+msgstr[0] "Insérer {count} ligne en dessous"
+msgstr[1] "Insérer {count} lignes en dessous"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} column to the left"
+msgid_plural "Insert {count} columns to the left"
+msgstr[0] "Insérer {count} colonne à gauche"
+msgstr[1] "Insérer {count} colonnes à gauche"
+
+#: crates/ambre-trame/src/ui/panel.rs
+msgid "Insert {count} column to the right"
+msgid_plural "Insert {count} columns to the right"
+msgstr[0] "Insérer {count} colonne à droite"
+msgstr[1] "Insérer {count} colonnes à droite"
+
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "The copied picture was not loaded yet. Copy it again."
 msgstr "L’image copiée n’était pas encore chargée. Copiez-la de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "Only the address of this picture was copied. Copy the picture alone."
+msgstr "Seule l’adresse de cette image a été copiée. Copiez l’image seule."
 
 #: crates/ambre-prose/src/chrome/notify.rs
 msgid "This picture cannot be pasted. Insert it from its file."

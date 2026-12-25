@@ -22,7 +22,11 @@ impl TrameView {
             // scroll happens the same frame the strip path reads the refreshed
             // cache; otherwise plan_repaint promotes data_dirty to a Full repaint.
             TrameEvent::ViewportData { .. } => {
-                self.state.on_viewport_data(te);
+                if let Some(follow) = self.state.on_viewport_data(te) {
+                    self.pending_viewport.coalesce(follow);
+                    self.viewport_changed = true;
+                    self.needs_full = true;
+                }
                 #[cfg(target_arch = "wasm32")]
                 self.publish_filter();
                 self.data_dirty = true;

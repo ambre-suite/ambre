@@ -7,7 +7,6 @@
 use super::ProseInput;
 use crate::message::{ProseCommand, TypedMarker};
 use crate::ui::state::{ProseUiState, SendResult};
-use ambre_core::index::Pos;
 use ambre_draw::Consumed;
 
 impl ProseUiState {
@@ -25,7 +24,7 @@ impl ProseUiState {
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) -> Consumed {
         let Some((marker, typed, rest)) = self.completed_marker(text) else {
-            return self.type_into_menu(text, send);
+            return self.type_formed(text, send);
         };
         let consumed = self.type_into_menu(typed, send);
         let started = self.cursor.is_some_and(|cursor| {
@@ -42,7 +41,7 @@ impl ProseUiState {
             self.queued.push_front(ProseInput::Text(rest.to_owned()));
             return consumed;
         }
-        self.type_into_menu(rest, send)
+        self.type_formed(rest, send)
     }
 
     /// The marker `text` completes at the start of its block, the part of
@@ -57,17 +56,7 @@ impl ProseUiState {
         if longest.into_iter().all(|len| at.to_usize() >= len) {
             return None;
         }
-        let before: String = if at == Pos::ZERO {
-            String::new()
-        } else {
-            // A block a split just opened is in no layout: the draft holds
-            // all that was typed into it.
-            self.shown_text(block)
-                .unwrap_or_else(|| self.draft.text_of(block, ""))
-                .chars()
-                .take(at.to_usize())
-                .collect()
-        };
+        let before = self.text_before((block, at));
         TypedMarker::ALL.into_iter().find_map(|marker| {
             let missing = marker.text().strip_prefix(before.as_str())?;
             let rest = text.strip_prefix(missing)?;

@@ -740,6 +740,7 @@ fn cell_menu_has_clipboard_and_merge() {
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        &|_| None,
     );
     let cmds = item_commands(&entries);
     for expected in [
@@ -783,6 +784,7 @@ fn column_menu_keeps_column_ops_drops_cell_and_row_ops() {
         chrome::CtxScope::Column,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        &|_| None,
     );
     let cmds = item_commands(&entries);
     // Column-axis structural + sort/filter survive...
@@ -815,6 +817,7 @@ fn row_menu_keeps_row_ops_drops_column_inserts() {
         chrome::CtxScope::Row,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        &|_| None,
     );
     let cmds = item_commands(&entries);
     for expected in [
@@ -836,6 +839,7 @@ fn corner_menu_has_sheet_sort_only() {
         chrome::CtxScope::Corner,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        &|_| None,
     );
     let cmds = item_commands(&entries);
     assert!(cmds.contains(&chrome::SORT_SHEET_ASC));
@@ -850,6 +854,37 @@ fn corner_menu_has_sheet_sort_only() {
     }
 }
 
+/// `TRAME-UI-271`: over three rows and two columns, the inserts of the menu
+/// name the lines they add, and the deletes keep their name.
+#[wasm_bindgen_test]
+fn the_inserts_of_the_menu_name_the_lines_they_add() {
+    use ambre_chrome::MenuEntry;
+    let selection = ambre_trame::ui::panel::PanelSelection {
+        insert_rows: ambre_core::index::Len::new(3),
+        insert_cols: ambre_core::index::Len::new(2),
+        ..Default::default()
+    };
+    let entries = chrome::context_entries_for(
+        chrome::CtxScope::Cell,
+        chrome::SheetFilter::Unfiltered,
+        chrome::MenuLink::None,
+        &|id| selection.counted_title(id),
+    );
+    let label = |command| {
+        entries.iter().find_map(|entry| match entry {
+            MenuEntry::Item(item) if item.command() == command => Some(item.label()),
+            _ => None,
+        })
+    };
+    assert_eq!(label(chrome::INSERT_ROW_ABOVE), Some("Insert 3 rows above"));
+    assert_eq!(label(chrome::INSERT_ROW_BELOW), Some("Insert 3 rows below"));
+    assert_eq!(
+        label(chrome::INSERT_COL_LEFT),
+        Some("Insert 2 columns to the left")
+    );
+    assert_eq!(label(chrome::DELETE_ROWS), Some("Delete row"));
+}
+
 #[wasm_bindgen_test]
 fn filter_entry_toggles_with_filter_state() {
     // No active filter -> "Filter by column" offered, "Clear filter" absent.
@@ -857,6 +892,7 @@ fn filter_entry_toggles_with_filter_state() {
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Unfiltered,
         chrome::MenuLink::None,
+        &|_| None,
     ));
     assert!(none.contains(&chrome::FILTER_COLUMN));
     assert!(!none.contains(&chrome::CLEAR_FILTER));
@@ -865,6 +901,7 @@ fn filter_entry_toggles_with_filter_state() {
         chrome::CtxScope::Cell,
         chrome::SheetFilter::Filtered,
         chrome::MenuLink::None,
+        &|_| None,
     ));
     assert!(active.contains(&chrome::CLEAR_FILTER));
     assert!(!active.contains(&chrome::FILTER_COLUMN));
@@ -1283,6 +1320,22 @@ async fn the_panel_announces_the_registry_labels() {
         assert!(declared, "{marker} is declared");
     }
     container.remove();
+    // `TRAME-UI-271`: over three rows, the insert names the three it adds,
+    // and its face still reads its direction alone.
+    selection.update(|now| now.insert_rows = ambre_core::index::Len::new(3));
+    leptos::task::tick().await;
+    let above = container
+        .query_selector("button.ambre-action[aria-label=\"Insert 3 rows above\"]")
+        .unwrap()
+        .expect("the insert names three rows");
+    assert_eq!(
+        above
+            .query_selector(".ambre-action-label")
+            .unwrap()
+            .and_then(|l| l.text_content())
+            .as_deref(),
+        Some("Above")
+    );
 }
 
 /// A cell with no stored alignment shows Bottom pressed in the Vertical

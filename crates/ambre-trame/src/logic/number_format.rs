@@ -44,15 +44,22 @@ const DAYS: [&str; 7] = [
     "Friday",
 ];
 
+/// What a date format shows for a number the calendar holds no day for: the
+/// marks, as many as a date has characters (`TRAME-379`).
+const NO_DATE: &str = "##########";
+
 /// A day serial as a calendar date in `forms` (`TRAME-107`, `TRAME-110`):
 /// `29/09/2026` in French. The neutral forms write the ISO date, the order no
 /// locale misreads.
 pub(crate) fn format_date(serial: Instant<SheetDateTime>, forms: &NumberForms) -> String {
-    let DateParts {
+    let Some(DateParts {
         year: y,
         month: m,
         day: d,
-    } = DateParts::of_day(serial.day());
+    }) = DateParts::at(serial)
+    else {
+        return NO_DATE.to_owned();
+    };
     match u8::try_from(d.get())
         .ok()
         .and_then(Bounded::<MonthDay>::new)
@@ -520,11 +527,14 @@ fn place_fraction(tokens: &[Token], digits: &str, marks: Marks) -> String {
 
 /// Render a date or time section.
 fn render_date(tokens: &[Token], serial: Instant<SheetDateTime>, forms: &NumberForms) -> String {
-    let DateParts {
+    let Some(DateParts {
         year: y,
         month: mo,
         day: d,
-    } = DateParts::of_day(serial.day());
+    }) = DateParts::at(serial)
+    else {
+        return NO_DATE.to_owned();
+    };
     let month_of = mo;
     let (y, mo, d) = (y.get(), mo.get(), d.get());
     let TimeOfDay {

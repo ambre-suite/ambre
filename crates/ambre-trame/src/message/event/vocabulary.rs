@@ -509,6 +509,8 @@ pub struct DisplayCell {
     /// once, and the toolbar reads the same test (`TRAME-UI-093`, `TRAME-186`).
     /// The formatted `text` of a currency or a fraction no longer parses as one.
     pub numeric: CellValueKind,
+    /// What the cell shows when its room cannot hold its text.
+    pub overwide: Overwide,
     /// Vertical text alignment.
     pub v_align: super::super::CellVAlign,
     /// Whether a line wider than the cell overflows, wraps or is clipped.
@@ -557,6 +559,7 @@ impl Default for DisplayCell {
             strikethrough: Default::default(),
             h_align: super::super::CellHAlign::Auto,
             numeric: Default::default(),
+            overwide: Default::default(),
             v_align: super::super::CellVAlign::Bottom,
             wrap: Default::default(),
             fg: Default::default(),
@@ -572,6 +575,23 @@ impl Default for DisplayCell {
     }
 }
 
+/// What a cell shows when its room cannot hold its text on one line. The Logic
+/// thread decides it, since the formatted text alone no longer says whether
+/// the cell holds a number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Overwide {
+    /// A text, a boolean, an error, or a number in the `Text` format. It
+    /// spills, wraps or is cut, as its wrapping asks.
+    #[default]
+    Cut,
+    /// The number loses decimals until it fits, then shows marks: a number in
+    /// `General` (`TRAME-UI-267`).
+    Round,
+    /// The room fills with marks: a number in any other format
+    /// (`TRAME-UI-266`).
+    Marks,
+}
+
 impl std::fmt::Debug for DisplayCell {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("DisplayCell")
@@ -585,6 +605,7 @@ impl std::fmt::Debug for DisplayCell {
             .field("strikethrough", &self.strikethrough)
             .field("h_align", &self.h_align)
             .field("numeric", &self.numeric)
+            .field("overwide", &self.overwide)
             .field("v_align", &self.v_align)
             .field("wrap", &self.wrap)
             .field("fg", &self.fg)

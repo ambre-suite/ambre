@@ -18,6 +18,8 @@
 mod catalogue;
 /// A command of the registry, its runtime state and the checks of a table.
 mod command;
+/// The title that counts what a command would act on.
+mod counted;
 /// The words of a failure, in the interface language.
 pub mod failure;
 /// The File menu and its check against a command table.
@@ -43,6 +45,7 @@ pub use command::{
     CallVerb, Chip, Command, CommandDescription, CommandSource, CommandState, CommandTitle, Home,
     Listing, RegionName, TableDefect, Trigger, find, subject_home, table_defects,
 };
+pub use counted::CountedTitle;
 pub use file_menu::{
     ExportGlyph, ExportGroups, ExportRow, FileMenu, FileMenuDefect, file_menu_defects,
 };
