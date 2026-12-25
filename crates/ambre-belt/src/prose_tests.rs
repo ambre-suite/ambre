@@ -487,25 +487,31 @@ async fn a_format_copied_from_the_bar_lands_on_the_next_drag() {
 }
 
 /// `PROSE-UI-539`: the letter a Polish keyboard types with `AltGr+C` reaches
-/// the document. Windows reports that press as `Ctrl` with `Alt`, as here,
-/// and the copy of a format does not start.
+/// the document, and the copy of a format does not start. The press is the one
+/// Windows reports: `Ctrl`, `Alt` and `AltGraph`. A browser on Linux types
+/// nothing under `Ctrl`, even in a plain text area. So the script types the
+/// letter as Windows would, and only if no listener of the page took the key.
 #[tokio::test(flavor = "multi_thread")]
 #[cfg_attr(
-    any(not(feature = "browser"), feature = "firefox"),
-    ignore = "needs a build and chromedriver, and the DevTools Protocol types the letter"
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
 )]
 async fn a_letter_typed_with_altgr_reaches_the_document() {
     let page = Page::new_document("prose").await;
     write(&page, "by").await;
     wait_counted(&page, "2 characters").await;
-    // The bits of the protocol: Alt is 1, Ctrl is 2.
-    let key = |kind: &str, text: &str| json!({ "type": kind, "modifiers": 3, "key": "\u{107}", "code": "KeyC", "text": text });
-    page.browser
-        .cdp("Input.dispatchKeyEvent", key("keyDown", "\u{107}"))
+    let typed = page
+        .browser
+        .script(
+            "const press = new KeyboardEvent('keydown', { key: '\\u0107', code: 'KeyC', \
+             ctrlKey: true, altKey: true, modifierAltGraph: true, bubbles: true, \
+             cancelable: true }); \
+             return document.activeElement.dispatchEvent(press) \
+             && document.execCommand('insertText', false, '\\u0107');",
+            json!([]),
+        )
         .await;
-    page.browser
-        .cdp("Input.dispatchKeyEvent", key("keyUp", ""))
-        .await;
+    assert_eq!(typed, json!(true), "a listener took the key");
     let text = wait_markdown(&page, &["by\u{107}"]).await;
     assert_eq!(text.trim(), "by\u{107}", "{text}");
     wait_cursor(&page, "text").await;
