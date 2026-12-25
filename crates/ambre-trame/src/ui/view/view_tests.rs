@@ -416,6 +416,34 @@ fn a_grid_chord_pressed_before_the_commit_frame_follows_the_commit() {
     }
 }
 
+/// `TRAME-UI-276`: a row above the edited cell grows, and the input pipe
+/// follows its cell.
+#[test]
+fn the_input_pipe_follows_its_cell_when_a_row_above_grows() {
+    let mut rig = Rig::new();
+    rig.view.select_cell(CellPos::new(Pos::new(2), Pos::new(1)));
+    rig.frame();
+    rig.type_text("a");
+    rig.frame();
+    let before = rig.view.text_input.caret();
+    let tall = ambre_core::Px::<ambre_core::Doc>::new(ROW_HEIGHT.get() + 60.0);
+    rig.answer(TrameEvent::ViewportData {
+        version: ambre_core::Seq::ZERO,
+        row_start: Pos::<Row>::new(0),
+        col_start: Pos::<Col>::new(0),
+        col_widths: vec![],
+        row_heights: vec![tall],
+        frozen: crate::message::FrozenView::default(),
+        filtered: None,
+        cells: vec![],
+    });
+    rig.frame();
+    let after = rig.view.text_input.caret();
+    assert_eq!(after.x, before.x);
+    assert_eq!(after.y.get() - before.y.get(), 60.0);
+    assert!(rig.view.editor.is_some(), "the session stays open");
+}
+
 /// The caret blinks on the clock the view was handed, not on the browser's.
 #[test]
 fn the_caret_blinks_on_the_clock_the_view_is_handed() {

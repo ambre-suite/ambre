@@ -107,6 +107,9 @@ pub struct TextInput {
     /// How many times a view asked for the focus. A host test reads it to state
     /// that a gesture left the focus where it was.
     focus_requests: Rc<Cell<ambre_core::Count<FocusRequests>>>,
+    /// Where the last [`set_caret`](Self::set_caret) placed the pipe. A host
+    /// test reads it to state that the pipe follows its cell.
+    caret: Rc<Cell<Point<Px<View>>>>,
     /// Whether a key on the pipe is typed text. Mirrored on the element as
     /// [`TYPING_ATTR`], which the keymap listener reads off the key's target.
     typing: Rc<Cell<Typing>>,
@@ -164,6 +167,10 @@ impl TextInput {
             dom: None,
             composing: Rc::new(Cell::new(Composition::Idle)),
             focus_requests: Rc::new(Cell::new(ambre_core::Count::ZERO)),
+            caret: Rc::new(Cell::new(Point::new(
+                Px::<View>::new(0.0),
+                Px::<View>::new(0.0),
+            ))),
             typing: Rc::new(Cell::new(Typing::Text)),
         }
     }
@@ -228,6 +235,10 @@ impl TextInput {
             dom: Some(Pipe { textarea, live }),
             composing: Rc::new(Cell::new(Composition::Idle)),
             focus_requests: Rc::new(Cell::new(ambre_core::Count::ZERO)),
+            caret: Rc::new(Cell::new(Point::new(
+                Px::<View>::new(0.0),
+                Px::<View>::new(0.0),
+            ))),
             typing: Rc::new(Cell::new(Typing::Text)),
         }
     }
@@ -258,11 +269,17 @@ impl TextInput {
     /// container, and size it to one text line. `transform` (never `top/left`)
     /// keeps it off the layout/paint path and is where the IME popup anchors.
     pub fn set_caret(&self, at: Point<Px<View>>, line_height: Px<View>) {
+        self.caret.set(at);
         let Some(dom) = &self.dom else { return };
         let style = dom.textarea.style();
         let (x, y, tall) = (at.x.get(), at.y.get(), line_height.get());
         let _ = style.set_property("height", &format!("{tall}px"));
         let _ = style.set_property("transform", &format!("translate({x}px, {y}px)"));
+    }
+
+    /// Where the pipe was last placed, the origin before any call.
+    pub fn caret(&self) -> Point<Px<View>> {
+        self.caret.get()
     }
 
     /// Give the pipe keyboard focus so typing and IME land here. Called from the
