@@ -41,6 +41,8 @@ mod input;
 mod palette;
 /// The Prose view and its wiring.
 mod view;
+/// The headings list: what it shows, and what a press of it asks for.
+mod view_headings;
 
 pub(crate) use view::canvas_origin;
 pub use view::{ProseView, ProseWiring};

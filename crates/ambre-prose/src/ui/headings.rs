@@ -7,10 +7,68 @@
 
 use crate::logic::layout::run::Flow;
 use crate::logic::outcome::tree_id;
-use crate::message::{BlockId, HeadingEntry};
+use crate::message::{BlockId, DocChar, HeadingEntry};
+use crate::ui::column::FIT_GROUND;
 use crate::ui::state::ProseUiState;
 use ambre_core::index::Pos;
-use ambre_core::{Doc, Px};
+use ambre_core::{Doc, Px, View};
+
+/// How wide the column of the headings list is. The stylesheet writes the
+/// same width (`PROSE-UI-535`).
+pub const LIST_WIDTH: Px<View> = Px::<View>::new(248.0);
+
+/// Whether the headings list shows, for this reader alone (`PROSE-UI-531`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HeadingsList {
+    #[default]
+    Closed,
+    Open,
+    /// Open, and the keyboard focus is on its way into it.
+    Entered,
+}
+
+impl HeadingsList {
+    /// What a press of the status bar toggle makes of it.
+    #[must_use]
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Closed => Self::Open,
+            Self::Open | Self::Entered => Self::Closed,
+        }
+    }
+}
+
+/// Where the headings list goes (`PROSE-UI-535`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum HeadingsDock {
+    /// Over the canvas, which keeps its width.
+    #[default]
+    Floating,
+    /// In a column of its own, beside the canvas.
+    Docked,
+}
+
+impl HeadingsDock {
+    /// The word the stylesheet reads.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Floating => "floating",
+            Self::Docked => "docked",
+        }
+    }
+}
+
+/// What the headings list asks of the view.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeadingAsk {
+    /// Show a heading. The caret stays, so a phone keeps its keyboard down.
+    Show(BlockId),
+    /// Show a heading, and put the caret at its start.
+    Go(BlockId),
+    /// Give the keyboard focus back to the page.
+    Page,
+}
 
 /// The part of a block that must show for the reader to be in it. The offset
 /// of a block is a sum of rounded lengths. The block above it can then keep a
@@ -46,6 +104,38 @@ impl ProseUiState {
         self.stop_fling();
         self.headings.held = Some(heading);
         self.reveal_block(placed);
+    }
+
+    /// Show a heading and put the caret at its start (`PROSE-UI-536`). One the
+    /// list no longer holds moves nothing.
+    pub(super) fn caret_to_heading(&mut self, heading: BlockId) {
+        if self.placed_block(heading).is_none() {
+            return;
+        }
+        self.go_to_heading(heading);
+        self.slash = None;
+        self.place_caret(heading, Pos::<DocChar>::ZERO);
+    }
+
+    /// Where the headings list goes beside a canvas of the present width
+    /// (`PROSE-UI-535`). `beside` is where it stands now: a docked list
+    /// already took its width from the canvas.
+    ///
+    /// The list docks when the page still shows at its printed size next to
+    /// it. A narrower canvas would lay the text out again as a flow.
+    #[must_use]
+    pub fn headings_dock(&self, beside: HeadingsDock) -> HeadingsDock {
+        let sheet = self.shaped.layout.sheet_width().get();
+        let taken = match beside {
+            HeadingsDock::Floating => LIST_WIDTH,
+            HeadingsDock::Docked => Px::<View>::ZERO,
+        };
+        let left = self.viewport.width - taken - FIT_GROUND * 2.0;
+        if sheet > 0.0 && sheet <= left.get() {
+            HeadingsDock::Docked
+        } else {
+            HeadingsDock::Floating
+        }
     }
 
     /// The heading the reader is in: the last one at or before the first

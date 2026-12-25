@@ -33,7 +33,6 @@ pub fn list(document: &LoroDoc, roots: &Roots) -> Vec<HeadingEntry> {
                 block_id: block_id(id),
                 placed: block_id(placed(&tree, heading.place)?.id()),
                 level: heading.level,
-                number: heading.number,
                 text: title(document, &id)?,
             })
         })

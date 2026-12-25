@@ -99,6 +99,8 @@ pub struct ProseSignals {
     /// A move of the column the scroll bar asked for, until the view drains
     /// it (`PROSE-UI-401`, `PROSE-UI-402`).
     pub bar_jump: RwSignal<Option<BarJump>>,
+    /// Whether the headings list shows, view state alone.
+    pub headings_list: RwSignal<crate::ui::headings::HeadingsList>,
     /// Whether the local history holds a step to undo, and one to redo, as
     /// the Logic thread last reported it. The chrome counts nothing
     /// (`UNDO-006`).
@@ -222,6 +224,7 @@ impl ProseSignals {
             scroll_bar: RwSignal::new(None),
             page_label: RwSignal::new(None),
             bar_jump: RwSignal::new(None),
+            headings_list: RwSignal::new(crate::ui::headings::HeadingsList::Closed),
             history: RwSignal::new(History::default()),
             page: RwSignal::new(None),
             page_write: RwSignal::new(None),

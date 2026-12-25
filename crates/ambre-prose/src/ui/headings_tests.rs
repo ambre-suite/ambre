@@ -143,3 +143,33 @@ fn a_jump_to_a_deleted_heading_moves_nothing_and_blocks_no_page() {
     let page = Pos::<Page>::new(12);
     assert!(ui.shaped.pages().contains(page) && ui.shaped.pages().len() > Len::<Page>::ZERO);
 }
+
+/// `PROSE-UI-535`: the list docks from the width at which the page keeps its
+/// printed size beside it, and floats one pixel under. A docked list stands
+/// once the canvas gave its width up, and the text is not laid out again.
+#[test]
+fn the_list_docks_only_where_the_page_keeps_its_printed_size() {
+    use super::{HeadingsDock, LIST_WIDTH};
+    let blank = ProseUiState::default();
+    assert_eq!(
+        blank.headings_dock(HeadingsDock::Floating),
+        HeadingsDock::Floating,
+        "no layout yet"
+    );
+    let (_, mut ui, _) = book();
+    let portrait = ui.shaped.layout.sheet_width();
+    for sheet in [portrait, portrait * 1.5] {
+        let shaped = std::sync::Arc::make_mut(&mut ui.shaped);
+        std::sync::Arc::make_mut(&mut shaped.layout).page_width = sheet;
+        let page = Px::<View>::new(sheet.get() + 32.0);
+        let height = Px::<View>::new(900.0);
+        ui.resize(page + LIST_WIDTH, height);
+        let floating = HeadingsDock::Floating;
+        assert_eq!(ui.headings_dock(floating), HeadingsDock::Docked);
+        ui.resize(page, height);
+        assert_eq!(ui.headings_dock(HeadingsDock::Docked), HeadingsDock::Docked);
+        assert_eq!(ui.wanted_flow(), None, "the page keeps its printed size");
+        ui.resize(page + LIST_WIDTH - Px::<View>::new(1.0), height);
+        assert_eq!(ui.headings_dock(floating), floating);
+    }
+}

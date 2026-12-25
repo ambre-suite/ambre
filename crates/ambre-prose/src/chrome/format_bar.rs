@@ -365,6 +365,7 @@ pub fn icon_of(command: &ambre_commands::Command) -> Option<icondata::Icon> {
         "comment-outline" => icondata::LuMessageSquare,
         "page-setup" => icondata::LuSlidersVertical,
         "pilcrow" => icondata::LuPilcrow,
+        "headings" => icondata::LuTableOfContents,
         "suggestion-accept" => icondata::LuCheck,
         "suggestion-reject" => icondata::LuX,
         "content-cut" => icondata::LuScissors,

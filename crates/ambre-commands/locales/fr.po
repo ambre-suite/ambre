@@ -2824,6 +2824,22 @@ msgstr "Titre"
 msgid "heading"
 msgstr "titre"
 
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "Show the headings"
+msgstr "Afficher les titres"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "No headings yet"
+msgstr "Aucun titre pour l'instant"
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "A line in the style Heading 1 shows here."
+msgstr "Une ligne au style Titre 1 s'affiche ici."
+
+#: crates/ambre-prose/src/chrome/headings.rs
+msgid "{}, level {}"
+msgstr "{}, niveau {}"
+
 #: crates/ambre-prose/src/ui/panel.rs crates/ambre-prose/src/ui/slash.rs
 msgid "Heading 1"
 msgstr "Titre 1"

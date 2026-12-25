@@ -293,6 +293,10 @@ web-sys = { version = "0.3.85", features = [
     "Performance",
     "PointerEvent",
     "PointerEventInit",
+    # The Prose headings list keeps the heading in view in sight
+    # (`PROSE-UI-533`).
+    "ScrollIntoViewOptions",
+    "ScrollLogicalPosition",
     "Request",
     # A same-origin asset fetch sends no referrer, so the relay never reads the
     # address of the document that asked for a face (`CANVAS-105`).

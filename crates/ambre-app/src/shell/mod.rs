@@ -42,6 +42,10 @@ mod panel;
 #[cfg(test)]
 #[path = "phone_sheets_tests.rs"]
 mod phone_sheets;
+/// The browser-tier tests of the headings list of Prose.
+#[cfg(test)]
+#[path = "prose_headings_tests.rs"]
+mod prose_headings;
 /// The browser-tier tests of the Prose page on a phone.
 #[cfg(test)]
 #[path = "prose_phone_tests.rs"]

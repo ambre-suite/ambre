@@ -21,6 +21,7 @@ fn handler() -> ProseHandler {
         intent: RwSignal::new(None),
         page_setup: RwSignal::new(ambre_prose::ui::panel::PageSetup::Closed),
         style_ask: RwSignal::new(None),
+        headings_list: RwSignal::new(ambre_prose::ui::headings::HeadingsList::Closed),
         now: || ambre_core::Instant::<ambre_core::Authored>::new(0),
         zone: || ambre_prose::message::TimeZone::UTC,
     }

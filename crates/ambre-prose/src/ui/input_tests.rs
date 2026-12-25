@@ -3402,12 +3402,44 @@ fn a_jump_to_a_heading_stops_a_flick() {
         block_id,
         placed: block_id,
         level: crate::message::HeadingLevel::H1,
-        number: crate::message::HeadingNumber::new(vec![1]).expect("one part"),
         text: "One".to_owned(),
     }];
     flick_up(&mut rig);
     rig.ui.go_to_heading(block_id);
     assert_eq!(rig.ui.fling_speed(), None);
+}
+
+/// `PROSE-UI-536`, `PROSE-UI-542`: a heading pressed while a split is
+/// unanswered keeps its turn. The letter typed before the press lands in the
+/// paragraph the split opened. The caret then stands at the start of the
+/// heading, and the press sends nothing.
+#[test]
+fn a_pressed_heading_takes_the_caret_in_its_turn() {
+    let mut rig = long_rig();
+    let (first, heading) = (rig.blocks()[0], rig.blocks()[60]);
+    rig.ui.headings.entries = vec![crate::message::HeadingEntry {
+        block_id: heading,
+        placed: heading,
+        level: crate::message::HeadingLevel::H1,
+        text: "line 60".to_owned(),
+    }];
+    rig.ui.set_caret((first, Pos::<DocChar>::new(6)));
+    rig.key(ProseKey::Enter, false, false);
+    rig.type_text("x");
+    rig.input(ProseInput::Heading(heading));
+    rig.deliver();
+    rig.lay();
+    let opened = rig.blocks()[1];
+    assert_eq!(rig.logic.text_of(&opened).as_deref(), Some("x"));
+    let caret = rig.ui.cursor.expect("a caret");
+    assert_eq!(
+        (caret.block_id, caret.offset, caret.anchor),
+        (heading, Pos::<DocChar>::ZERO, None)
+    );
+    // The split moved the heading down by a line, so the press comes again.
+    rig.input(ProseInput::Heading(heading));
+    assert_eq!(rig.ui.heading_in_view(), Some(heading));
+    assert_eq!(rig.sent.len(), 2, "the split and the letter alone");
 }
 
 /// A pixel delta of `dy`, as a trackpad glide sends it.
@@ -4183,6 +4215,13 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             rig.deliver();
             rig.lay();
             assert_eq!(snapshot(&rig), before, "{id:?} writes nothing");
+            viewed.push(id);
+            continue;
+        } else if id == crate::ui::commands::HEADINGS {
+            // `CHROME-149`, `PROSE-UI-542`: the list is chrome beside the
+            // canvas, and the command reaches no view and no Logic thread.
+            // `the_palette_enters_the_list` of `ambre-app` runs it.
+            assert!(rig.ui.view_command(id).is_none());
             viewed.push(id);
             continue;
         } else if command.home == ambre_commands::Home::StatusBar {

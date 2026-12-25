@@ -83,6 +83,8 @@ pub struct ProseView {
     /// from it holds a factor the chip asked for.
     zoom_shown: ambre_core::Scale<ambre_core::Doc, View>,
     pub(super) annotations: ProseSignals,
+    /// The headings list beside the canvas, while the reader keeps it open.
+    pub(super) headings: ambre_prose::chrome::HeadingsColumn,
     /// The layout context the draft is shaped with.
     layout_cx: LayoutContext<ParleyBrush>,
     /// The clock of the last frame, to count presses in place.
@@ -169,6 +171,7 @@ impl ProseView {
             zoom,
             zoom_shown,
             annotations,
+            headings: ambre_prose::chrome::HeadingsColumn::default(),
             layout_cx: LayoutContext::new(),
             now: Instant::<PageLoad>::new(0.0),
             probe: KeyProbe::default(),
@@ -227,6 +230,7 @@ impl ProseView {
         self.drop_lost_drafts();
         self.take_asked();
         self.take_bar_jump();
+        self.sync_headings();
         self.sync_page_breaks();
         self.sync_ruler_shown();
         self.sync_formatting_marks();

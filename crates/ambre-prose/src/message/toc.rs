@@ -49,7 +49,6 @@ pub struct HeadingEntry {
     /// else the heading itself.
     pub placed: BlockId,
     pub level: HeadingLevel,
-    pub number: HeadingNumber,
     /// The heading's own text on one line, never empty.
     pub text: String,
 }
@@ -61,7 +60,6 @@ impl fmt::Debug for HeadingEntry {
             .field("block_id", &self.block_id)
             .field("placed", &self.placed)
             .field("level", &self.level)
-            .field("number", &self.number)
             .field("text", &ambre_core::RedactedChars::of(&self.text))
             .finish()
     }

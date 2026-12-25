@@ -69,6 +69,8 @@ pub(super) const FIT_WINDOW_TITLE: ambre_commands::TitleWords =
 pub(super) const FORMATTING_MARKS_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Formatting marks");
 
+pub(super) const HEADINGS_TITLE: ambre_commands::TitleWords = ambre_commands::words!("Headings");
+
 pub(super) const ZOOM_TO_SELECTION_TITLE: ambre_commands::TitleWords =
     ambre_commands::words!("Zoom to selection");
 

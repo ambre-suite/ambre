@@ -1810,6 +1810,9 @@ ambre-prose | src/logic/document/band.rs | crate::logic::document::band | months
 ambre-prose | src/logic/document/band.rs | crate::logic::document::band | resolve() | ret | String	free-text	the text of a band as drawn on one page, its fields filled in
 ambre-prose | src/chrome/signals.rs | crate::chrome::signals | ProseSignals.drafts | field | RwSignal<HashMap<Id<Comment>,String>>	free-text	the reply the user is typing in each thread's field, keyed by its thread
 ambre-prose | src/chrome/format_bar.rs | crate::chrome::format_bar | bar_prompt(draft) | param | RwSignal<Option<String>>	free-text	the address or the comment the user is typing in the field of the format bar
+ambre-prose | src/chrome/headings.rs | crate::chrome::headings | Act::Press.0 | field | usize	local	the place of the pressed row among its siblings, read back by the same file alone
+ambre-prose | src/chrome/headings.rs | crate::chrome::headings | PARTS | const | &str	foreign-api	the markup of the fixed parts of the headings list, which the browser parses
+ambre-prose | src/ui/headings.rs | crate::ui::headings | HeadingsDock::as_str() | ret | &'static str	newtype-inner	the value of the data-dock attribute, which the stylesheet matches
 ambre-prose | src/chrome/notify.rs | crate::chrome::notify | is_refused_reply() | ret | bool	generic	whether a refusal turned down a reply because its thread is gone
 ambre-prose | src/logic/document/comment.rs | crate::logic::document::comment | thread_of_key(key) | param | &str	foreign-api	a mark key as the Loro attribute map yields it, parsed with no copy
 ambre-prose | src/logic/document/count.rs | crate::logic::document::count | add_block(text) | param | &str	free-text	one block's text, added to the running word and character counts

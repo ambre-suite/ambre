@@ -655,7 +655,7 @@ impl ProseUiState {
     }
 
     /// A caret the document placed: no selection, no column kept.
-    fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
+    pub(super) fn place_caret(&mut self, block_id: BlockId, offset: Pos<DocChar>) {
         self.cursor = Some(CursorPosition {
             block_id,
             offset,

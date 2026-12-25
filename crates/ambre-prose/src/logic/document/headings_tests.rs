@@ -46,19 +46,19 @@ fn paused(state: &mut ProseState) -> Vec<HeadingEntry> {
     listed(&out.display).expect("a pause lists the headings")
 }
 
-/// Each entry as its number and its text, the way a test reads a list.
+/// Each entry as its level and its text, the way a test reads a list.
 fn lines(headings: &[HeadingEntry]) -> Vec<String> {
     headings
         .iter()
-        .map(|entry| format!("{} {}", entry.number, entry.text))
+        .map(|entry| format!("{} {}", entry.level.get(), entry.text))
         .collect()
 }
 
 /// `PROSE-FEAT-461`: the list holds each heading that holds text, in
-/// document order, with its level, its number and its block. An empty one
-/// is left out and still counts in the numbers. A paragraph is no entry.
+/// document order, with its level and its block. An empty one
+/// is left out. A paragraph is no entry.
 #[test]
-fn the_list_holds_each_heading_with_its_level_its_number_and_its_block() {
+fn the_list_holds_each_heading_with_its_level_and_its_block() {
     let mut state = fresh(1);
     assert!(paused(&mut state).is_empty(), "a document with no heading");
     let title = append(&mut state, Some(HeadingLevel::H1), "Plan");
@@ -66,7 +66,7 @@ fn the_list_holds_each_heading_with_its_level_its_number_and_its_block() {
     append(&mut state, Some(HeadingLevel::H2), "  ");
     let budget = append(&mut state, Some(HeadingLevel::H2), " The\n budget ");
     let headings = paused(&mut state);
-    assert_eq!(lines(&headings), ["1 Plan", "1.2 The budget"]);
+    assert_eq!(lines(&headings), ["1 Plan", "2 The budget"]);
     let read: Vec<_> = headings.iter().map(|e| (e.block_id, e.level)).collect();
     assert_eq!(
         read,
@@ -84,7 +84,7 @@ fn the_list_follows_local_edits_undo_redo_and_a_peer() {
     let mut bob = fresh(2);
     bob.import_snapshot(&alice.export_snapshot())
         .expect("the document opens");
-    assert_eq!(lines(&paused(&mut bob)), ["1 One", "2 Two"], "just opened");
+    assert_eq!(lines(&paused(&mut bob)), ["1 One", "1 Two"], "just opened");
 
     let to_paragraph = ProseCommand::SetHeadingLevel {
         block_id: first,
@@ -92,7 +92,7 @@ fn the_list_follows_local_edits_undo_redo_and_a_peer() {
     };
     let mut steps = [
         (to_paragraph, vec!["1 Two"]),
-        (ProseCommand::Undo, vec!["1 One", "2 Two"]),
+        (ProseCommand::Undo, vec!["1 One", "1 Two"]),
         (ProseCommand::Redo, vec!["1 Two"]),
     ]
     .into_iter();

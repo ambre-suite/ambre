@@ -584,6 +584,16 @@ pub const COMMANDS: &[Command] = &[
         description: None,
     },
     Command {
+        id: HEADINGS,
+        title: HEADINGS_TITLE,
+        icon: Some(StaticKey::<Icons>::new("headings")),
+        trigger: ambre_commands::Trigger::Chords,
+        keybindings: &[],
+        category: VIEW,
+        home: Home::StatusBar,
+        description: None,
+    },
+    Command {
         id: PALETTE,
         title: PALETTE_TITLE,
         icon: None,

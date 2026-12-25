@@ -1101,6 +1101,56 @@ async fn a_reopened_table_of_contents_prints_its_page_numbers() {
     wait_glyphs(&page, 4).await;
 }
 
+/// Presses the middle of the element `selector` names, once it shows.
+async fn press_element(page: &Page, selector: &str) {
+    let at = page
+        .browser
+        .wait_for(
+            selector,
+            &format!(
+                "const el = document.querySelector({selector:?}); if (!el) return null;\
+                 const box = el.getBoundingClientRect(); if (!box.width) return null;\
+                 return [box.x + box.width / 2, box.y + box.height / 2];"
+            ),
+            STEP,
+        )
+        .await;
+    let p = (
+        at[0].as_f64().expect("a place across"),
+        at[1].as_f64().expect("a place down"),
+    );
+    page.browser.perform(json!([drag(p, p, 0)])).await;
+}
+
+/// `PROSE-UI-531`, `PROSE-UI-536`: the toggle of the status bar opens the
+/// headings the page holds. A press on one puts the caret at its start, and
+/// the next key types there.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_heading_pressed_in_the_list_takes_the_next_key() {
+    let page = Page::new_document("prose").await;
+    click_page(&page).await;
+    pick_from_menu(&page, "Heading 1").await;
+    type_text(&page, "One").await;
+    press(&page, &[ENTER]).await;
+    pick_from_menu(&page, "Heading 2").await;
+    type_text(&page, "Two").await;
+    press_element(&page, ".statusbar-toggle[aria-label='Headings']").await;
+    let step = "const left = [...document.querySelectorAll('nav li span')]\
+                .map(el => el.getBoundingClientRect().left); return left[1] - left[0] === 14;";
+    page.browser
+        .wait_for("one step in under One", step, STEP)
+        .await;
+    press_element(&page, "nav button[aria-label='Two, level 2']").await;
+    let focus = "return document.activeElement.matches('.ambre-input');";
+    page.browser.wait_for("the page focus", focus, STEP).await;
+    type_text(&page, "x").await;
+    wait_markdown(&page, &["# One", "## xTwo"]).await;
+}
+
 /// The box of the magenta picture on the canvas: its left, top, right and
 /// bottom edges. `None` while the page draws none.
 async fn picture_drawn(page: &Page) -> Option<[u32; 4]> {

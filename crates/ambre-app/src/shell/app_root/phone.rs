@@ -54,6 +54,7 @@ pub(crate) fn phone_surfaces(p: PhoneSurfaces) -> ViewFn {
             on_command,
             Some(ViewFn::from(move || {
                 view! {
+                    <ambre_prose::chrome::ProseHeadingsButton signals=prose />
                     <ambre_prose::chrome::ProseModeChip signals=prose />
                     <ambre_chrome::PinchZoom zoom=prose_zoom />
                 }
