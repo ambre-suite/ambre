@@ -16,8 +16,10 @@ mod block;
 mod cells;
 /// The block of the last cut, and where it stands today.
 mod held;
-/// The merges, the rules, the names and the threads of a move.
+/// The merges, the rules and the names of a move.
 mod marks;
+/// What a move writes, read before the first write.
+mod writes;
 
 pub(super) use held::HeldCut;
 

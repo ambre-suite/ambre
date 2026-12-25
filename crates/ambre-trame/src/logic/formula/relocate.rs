@@ -83,11 +83,9 @@ impl<'a> Reader<'a> {
 enum Fate {
     /// It reads the cells it read.
     Stays,
-    /// It lies wholly in the block and lands with it.
-    Follows,
     /// The paste wrote over every cell it read.
     Breaks,
-    /// A range that reads this rectangle from now on.
+    /// It reads this rectangle of the sheet the block lands on.
     Reads(CellRect),
 }
 
@@ -134,6 +132,7 @@ pub fn covers(outer: CellRect, inner: CellRect) -> bool {
 
 /// What is left of `run` once `taken` goes from one end of it. `None` when
 /// `taken` reaches no end, or all of it.
+#[inline(never)]
 fn without<L: Line>(run: Run<L>, taken: Run<L>) -> Option<Run<L>> {
     let (first, last) = (
         taken.0 <= run.0 && run.0 <= taken.1,
@@ -149,6 +148,7 @@ fn without<L: Line>(run: Run<L>, taken: Run<L>) -> Option<Run<L>> {
 /// `run` once the end `taken` holds moved by `by`: the smallest run that
 /// reads both what stayed and what moved. So no value the range read leaves
 /// it (`TRAME-384`).
+#[inline(never)]
 fn carried<L: Line>(run: Run<L>, taken: Run<L>, by: Delta<L>) -> Option<Run<L>> {
     let rest = without(run, taken)?;
     let first = run.0.max(taken.0).checked_offset(by)?;
@@ -162,7 +162,15 @@ fn fate(read: &Read<'_>, by: &Relocation<'_>) -> Fate {
     let from_here = read.sheet == by.from_sheet;
     let to_here = read.sheet == by.to_sheet;
     if from_here && covers(by.from, read.served) {
-        return Fate::Follows;
+        // It lies wholly in the block and lands with it.
+        let ends = (
+            by.landing(read.named.top_left),
+            by.landing(read.named.bottom_right),
+        );
+        let (Some(first), Some(last)) = ends else {
+            return Fate::Stays;
+        };
+        return Fate::Reads(CellRect::spanning(first, last));
     }
     let meets_source = from_here && by.from.overlaps(read.served);
     if !meets_source && to_here && covers(by.to, read.served) {
@@ -204,6 +212,7 @@ fn fate(read: &Read<'_>, by: &Relocation<'_>) -> Fate {
 
 /// The lines two corners span on one axis: those the text names, then those
 /// it reads for the `serves` lines it stands for. `None` once a line is gone.
+#[inline(never)]
 fn spanned<L: CellAxis>(
     index: &SheetIndex,
     corners: (&StoredCell, &StoredCell),
@@ -228,32 +237,28 @@ fn spanned<L: CellAxis>(
     Some((named, (named.0, a.1.max(b.1)), Extent::Named))
 }
 
-/// Move one axis of a corner by `by`, and name the line now there.
-fn shift<L: CellAxis>(
-    cell: &mut StoredCell,
-    from: &SheetIndex,
-    to: &SheetIndex,
-    by: Delta<L>,
-) -> Option<()> {
-    if L::get(cell) != StoredAxis::Whole {
-        let landed = position::<L>(from, L::get(cell))?.checked_offset(by)?;
-        L::set(cell, bind_at(to, landed));
-    }
-    Some(())
-}
-
-/// Put one axis of both corners on `run`, each with its anchor. The corners
-/// change places when a peer's edit crossed them.
-fn put<L: CellAxis>(index: &SheetIndex, start: &mut StoredCell, end: &mut StoredCell, run: Run<L>) {
+/// Put one axis of both corners on `run` of the layout `to`, each with its
+/// anchor. The corners change places when a peer's edit crossed them in
+/// `from`, the layout they read.
+#[inline(never)]
+fn put<L: CellAxis>(
+    (from, to): (&SheetIndex, &SheetIndex),
+    start: &mut StoredCell,
+    end: &mut StoredCell,
+    run: Run<L>,
+) {
     if L::get(start) == StoredAxis::Whole {
         return;
     }
-    if position::<L>(index, L::get(start)) > position::<L>(index, L::get(end)) {
+    if position::<L>(from, L::get(start)) > position::<L>(from, L::get(end)) {
         std::mem::swap(L::anchor(start), L::anchor(end));
     }
-    L::set(start, bind_at(index, run.0));
-    L::set(end, bind_at(index, run.1));
+    L::set(start, bind_at(to, run.0));
+    L::set(end, bind_at(to, run.1));
 }
+
+/// A sheet a qualifier reads, with its layout.
+type SheetRead<'i> = (&'i Id<Sheet>, &'i SheetIndex);
 
 /// Rewrite the references of `expr`, the text `reader` places, for the move
 /// `by`. `index_of` answers the sheet a qualifier reads, with its layout.
@@ -262,7 +267,7 @@ pub fn relocate<'i>(
     expr: Expr,
     by: &Relocation<'_>,
     reader: Reader<'_>,
-    index_of: &dyn Fn(Option<&SheetQualifier>) -> Option<(&'i Id<Sheet>, &'i SheetIndex)>,
+    index_of: &dyn Fn(Option<&SheetQualifier>) -> Option<SheetRead<'i>>,
 ) -> Option<Expr> {
     let changed = Cell::new(Changed::No);
     let after = map_nodes(expr, &|qualifier, node| {
@@ -349,16 +354,9 @@ fn relocate_node(
     match fate(&read, by) {
         Fate::Stays => None,
         Fate::Breaks => Some(broken()),
-        Fate::Follows => {
-            for corner in [&mut start, &mut end] {
-                shift::<Row>(corner, index, by.to_index, by.by_rows())?;
-                shift::<Col>(corner, index, by.to_index, by.by_cols())?;
-            }
-            Some(stored_node(start, end, shape))
-        }
         Fate::Reads(after) => {
-            put::<Row>(by.to_index, &mut start, &mut end, rows_of(after));
-            put::<Col>(by.to_index, &mut start, &mut end, cols_of(after));
+            put::<Row>((index, by.to_index), &mut start, &mut end, rows_of(after));
+            put::<Col>((index, by.to_index), &mut start, &mut end, cols_of(after));
             Some(stored_node(start, end, shape))
         }
     }

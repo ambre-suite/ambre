@@ -2,6 +2,7 @@
 
 use ambre_bus::CopyTicket;
 use ambre_core::Count;
+use loro::LoroValue;
 
 use super::super::cells::SheetLines;
 use super::super::formula::relocate::{Relocation, covers};
@@ -9,6 +10,7 @@ use super::super::validations::Verdict;
 use super::super::*;
 use super::cells::used_part;
 use super::held::Placed;
+use super::writes::Writes;
 use crate::message::{SelectionKind, TrameRefusal};
 
 impl TrameState {
@@ -96,25 +98,19 @@ impl TrameState {
         self.after_move(&written)
     }
 
-    /// Write the move `by`, uncommitted. Each half reads the layouts and the
-    /// texts from before the move, so it reads before it writes.
+    /// Write the move `by`, uncommitted. Every part reads the layouts and the
+    /// texts from before the move, so all of them read before one writes.
     fn write_move(&self, by: &Relocation<'_>, lines: &SheetLines<'_>) {
         let Some(from_index) = lines.of(by.from_sheet, None) else {
             return;
         };
-        let readers = self.relocated_readers(by, from_index, lines);
-        self.move_cells(by, from_index, lines);
-        for (sheet, key, text) in readers {
-            let _ = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Cells, &sheet).as_str())
-                .insert(key.as_str(), text.as_str());
-        }
-        self.move_merges(by, from_index);
-        self.move_rules(by, lines);
-        self.move_cond_formats(by, lines);
-        self.move_names(by, lines);
-        self.move_threads(by, from_index);
+        let mut writes = Writes::default();
+        self.move_readers(by, from_index, lines, &mut writes);
+        self.move_cells(by, from_index, lines, &mut writes);
+        self.move_marks(by, lines, &mut writes);
+        self.move_names(by, lines, &mut writes);
+        writes.apply();
+        self.move_threads(by);
     }
 
     /// Why the move from `from` to `to` cannot land, answered before
@@ -134,15 +130,16 @@ impl TrameState {
             // rectangle cuts can do neither.
             let cut_by =
                 |edge: CellRect, block: CellRect| edge.overlaps(block) && !covers(edge, block);
-            let splits = self
-                .resolved_merges(&placed.sheet, from_index)
-                .into_iter()
-                .any(|block| cut_by(from, block))
-                || self
-                    .resolved_merges(&to_sheet, &self.index)
+            let splits = [
+                (&placed.sheet, from_index, from),
+                (&to_sheet, &self.index, to),
+            ]
+            .into_iter()
+            .any(|(sheet, index, edge)| {
+                self.resolved_merges(sheet, index)
                     .into_iter()
-                    .filter(|&block| !(within && covers(from, block)))
-                    .any(|block| cut_by(to, block));
+                    .any(|block| cut_by(edge, block) && !(within && covers(from, block)))
+            });
             if splits {
                 return Some(refused(TrameRefusal::MoveSplitsMerge));
             }
@@ -155,14 +152,14 @@ impl TrameState {
                 None
             } else {
                 let mut warning = None;
-                let offset = |at: CellPos| {
-                    CellPos::new(
+                for (at, value) in self.held_in(SheetRoot::Cells, &placed.sheet, from_index, from) {
+                    let LoroValue::String(text) = value else {
+                        continue;
+                    };
+                    let at = CellPos::new(
                         to.top_left.row + at.row.len_from(from.top_left.row),
                         to.top_left.col + at.col.len_from(from.top_left.col),
-                    )
-                };
-                for (at, text) in self.texts_in(&placed.sheet, from_index, from) {
-                    let at = offset(at);
+                    );
                     match self.judge(&gate, at, &text) {
                         Verdict::Pass => {}
                         Verdict::Reject(message) => return Some(self.refuse_write(at, message)),

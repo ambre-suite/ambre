@@ -1,5 +1,5 @@
 //! What a move carries beside the cells: the merges, the data rules, the
-//! conditional formats, the defined names and the comment threads.
+//! conditional formats and the defined names.
 //!
 //! Each one that lies wholly in the block moves with it. One the block takes
 //! a part of stays where it is, and only what its text reads follows.
@@ -9,218 +9,197 @@ use loro::LoroValue;
 
 use super::super::cells::SheetLines;
 use super::super::*;
+use super::writes::{Step, Writes};
 use crate::logic::cond_formats::{CondFormatRecord, StoredCondRule};
-use crate::logic::document::CellKey;
 use crate::logic::formula::identity;
 use crate::logic::formula::relocate::{Reader, Relocation, covers};
 use crate::logic::formula::types::SheetQualifier;
 use crate::logic::validations::{StoredRule, ValidationRecord};
 
-/// The rectangle of a record of `rows` by `cols` lines whose top-left cell is
-/// `at`.
-fn extent_at(at: CellPos, rows: Len<Row>, cols: Len<Col>) -> CellRect {
-    MergeSpan::new(rows.max(Len::ONE), cols.max(Len::ONE)).block_at(at)
+/// What an entry of a sheet lays over a rectangle of cells.
+enum Mark {
+    /// A merge, by the key of its last cell.
+    Merge(String),
+    Rule(ValidationRecord),
+    Format(CondFormatRecord),
+}
+
+/// The extent of a record of `rows` by `cols` lines, one cell at least: a
+/// peer may store none.
+fn extent(rows: Len<Row>, cols: Len<Col>) -> MergeSpan {
+    MergeSpan::new(rows.max(Len::ONE), cols.max(Len::ONE))
+}
+
+impl Mark {
+    /// The mark `value` stores in the map `root`.
+    fn read(root: SheetRoot, value: &LoroValue) -> Option<Self> {
+        match (root, value) {
+            (SheetRoot::Merges, LoroValue::String(end)) => Some(Self::Merge(end.to_string())),
+            (SheetRoot::Validations, LoroValue::Binary(bytes)) => {
+                postcard::from_bytes(bytes).ok().map(Self::Rule)
+            }
+            (SheetRoot::CondFormats, LoroValue::Binary(bytes)) => {
+                postcard::from_bytes(bytes).ok().map(Self::Format)
+            }
+            _ => None,
+        }
+    }
+
+    /// Its value as its map stores it.
+    fn stored(self) -> Option<LoroValue> {
+        let bytes = match self {
+            Self::Merge(end) => return Some(end.into()),
+            Self::Rule(record) => postcard::to_allocvec(&record),
+            Self::Format(record) => postcard::to_allocvec(&record),
+        };
+        Some(LoroValue::Binary(bytes.ok()?.into()))
+    }
+
+    /// The rectangle it covers under `key` in the layout `index`. `None` once
+    /// a line of a corner went.
+    fn block(&self, key: &str, index: &SheetIndex) -> Option<CellRect> {
+        let place = |key: &str| index.place(key).map(|(at, _)| at);
+        match self {
+            Self::Merge(end) => Some(CellRect::spanning(place(key)?, place(end)?)),
+            Self::Rule(record) => Some(extent(record.rows, record.cols).block_at(place(key)?)),
+            Self::Format(record) => {
+                let span = extent(record.rows, record.cols);
+                Some(span.block_at(place(&record.top_left)?))
+            }
+        }
+    }
+
+    /// The formulas and the literals it reads.
+    fn operands(&mut self) -> Vec<&mut String> {
+        match self {
+            Self::Rule(ValidationRecord {
+                rule: StoredRule::ListRange { source },
+                ..
+            }) => vec![source],
+            Self::Format(record) => operands(&mut record.rule),
+            Self::Merge(_) | Self::Rule(_) => Vec::new(),
+        }
+    }
 }
 
 impl TrameState {
-    /// The entries of the map `root` of `sheet`.
-    fn entries_of(&self, root: SheetRoot, sheet: &Id<Sheet>) -> Vec<(String, LoroValue)> {
-        let map = self.doc.get_map(SheetContainer::of(root, sheet).as_str());
-        let LoroValue::Map(entries) = map.get_value() else {
-            return Vec::new();
-        };
-        entries
-            .iter()
-            .map(|(key, value)| (key.clone(), value.clone()))
-            .collect()
-    }
-
-    /// The key of the cell where `at` of the block lands.
-    fn landing_key(by: &Relocation<'_>, at: CellPos) -> Option<CellKey> {
-        by.to_index.key_at(by.landing(at)?)
-    }
-
-    /// Move each merge of the block, and split each one the paste covers.
-    pub(super) fn move_merges(&self, by: &Relocation<'_>, from_index: &SheetIndex) {
-        let mut landed = Vec::new();
-        let places = [
-            (by.from_sheet, from_index, by.from),
-            (by.to_sheet, by.to_index, by.to),
-        ];
-        for (n, (sheet, index, rect)) in places.into_iter().enumerate() {
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Merges, sheet).as_str());
-            for (key, value) in self.entries_of(SheetRoot::Merges, sheet) {
-                let LoroValue::String(extent) = &value else {
-                    continue;
-                };
-                let (Some((master, _)), Some((end, _))) = (index.place(&key), index.place(extent))
-                else {
-                    continue;
-                };
-                if !covers(rect, CellRect::spanning(master, end)) {
-                    continue;
-                }
-                if n == 0 {
-                    landed.extend(Self::landing_key(by, master).zip(Self::landing_key(by, end)));
-                }
-                let _ = map.delete(&key);
-            }
-        }
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Merges, by.to_sheet).as_str());
-        for (master, end) in landed {
-            let _ = map.insert(master.as_str(), end.as_str());
-        }
-    }
-
-    /// Move each data rule of the block, and carry the range each list of the
-    /// workbook reads its values from.
+    /// Read where each merge, each data rule and each conditional format of
+    /// the block lands, and what the text of every other one becomes.
     ///
-    /// A rule that lands replaces the rules the paste covers. A wider one at
-    /// the target stays: it still rules the cells around.
-    pub(super) fn move_rules(&self, by: &Relocation<'_>, lines: &SheetLines<'_>) {
-        let mut landed = Vec::new();
+    /// The paste splits the merges it covers. A rule that lands replaces the
+    /// rules the paste covers. A wider one at the target stays: it still
+    /// rules the cells around.
+    pub(super) fn move_marks(
+        &self,
+        by: &Relocation<'_>,
+        lines: &SheetLines<'_>,
+        writes: &mut Writes,
+    ) {
+        let landing_key = |at: CellPos| {
+            let key = by.to_index.key_at(by.landing(at)?)?;
+            Some(key.as_str().to_owned())
+        };
+        // The rules the paste covers, which go once a rule lands.
+        let mut covered = Writes::default();
+        let mut rule_lands = false;
         for sheet in &self.sheets_by_idx {
             let Some(index) = lines.of(sheet, None) else {
                 continue;
             };
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::Validations, sheet).as_str());
-            for (key, value) in self.entries_of(SheetRoot::Validations, sheet) {
-                let LoroValue::Binary(bytes) = &value else {
+            for root in [
+                SheetRoot::Merges,
+                SheetRoot::Validations,
+                SheetRoot::CondFormats,
+            ] {
+                let map = self.sheet_map(root, sheet);
+                let LoroValue::Map(entries) = map.get_value() else {
                     continue;
                 };
-                let Ok(mut record) = postcard::from_bytes::<ValidationRecord>(bytes) else {
-                    continue;
-                };
-                let reader = Reader {
-                    before: None,
-                    after: None,
-                    serves: MergeSpan::CELL,
-                };
-                let follows = match &mut record.rule {
-                    StoredRule::ListRange { source } => self
-                        .relocated(source, by, reader, lines)
-                        .map(|after| *source = after)
-                        .is_some(),
-                    _ => false,
-                };
-                let to = index
-                    .place(&key)
-                    .map(|(at, _)| at)
-                    .filter(|&at| {
-                        sheet == by.from_sheet
-                            && covers(by.from, extent_at(at, record.rows, record.cols))
-                    })
-                    .and_then(|at| Self::landing_key(by, at));
-                let Some(value) = encoded(&record) else {
-                    continue;
-                };
-                match to {
-                    Some(to) => {
-                        let _ = map.delete(&key);
-                        landed.push((to, value));
+                for (key, value) in entries.iter() {
+                    let Some(mut mark) = Mark::read(root, value) else {
+                        continue;
+                    };
+                    let block = mark.block(key, index);
+                    let within = |rect| block.is_some_and(|block| covers(rect, block));
+                    let to = block
+                        .filter(|_| sheet == by.from_sheet && within(by.from))
+                        .and_then(|block| {
+                            landing_key(block.top_left).zip(landing_key(block.bottom_right))
+                        });
+                    let reader = Reader {
+                        before: Some(sheet),
+                        after: match (&mark, &to) {
+                            (Mark::Format(_), Some(_)) => Some(by.to_sheet),
+                            (Mark::Format(_), None) => Some(sheet),
+                            // The range of a list always names its sheet.
+                            _ => None,
+                        },
+                        serves: match &mark {
+                            Mark::Format(record) => extent(record.rows, record.cols),
+                            _ => MergeSpan::CELL,
+                        },
+                    };
+                    let mut follows = false;
+                    for operand in mark.operands() {
+                        if let Some(after) = self.relocated(operand, by, reader, lines) {
+                            *operand = after;
+                            follows = true;
+                        }
                     }
-                    None if follows => {
-                        let _ = map.insert(&key, value);
-                    }
-                    None => {}
-                }
-            }
-        }
-        if landed.is_empty() {
-            return;
-        }
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Validations, by.to_sheet).as_str());
-        for (key, value) in self.entries_of(SheetRoot::Validations, by.to_sheet) {
-            let covered = match &value {
-                LoroValue::Binary(bytes) => postcard::from_bytes::<ValidationRecord>(bytes).ok(),
-                _ => None,
-            }
-            .zip(by.to_index.place(&key))
-            .is_some_and(|(record, (at, _))| {
-                covers(by.to, extent_at(at, record.rows, record.cols))
-            });
-            if covered {
-                let _ = map.delete(&key);
-            }
-        }
-        for (key, value) in landed {
-            // A wider rule that opens on the same cell holds the key. It
-            // rules more cells than the one that lands, so it stays.
-            if map.get(key.as_str()).is_none() {
-                let _ = map.insert(key.as_str(), value);
-            }
-        }
-    }
-
-    /// Move each conditional format of the block, and carry what the operands
-    /// of every other one read.
-    pub(super) fn move_cond_formats(&self, by: &Relocation<'_>, lines: &SheetLines<'_>) {
-        let target = SheetContainer::of(SheetRoot::CondFormats, by.to_sheet);
-        for sheet in &self.sheets_by_idx {
-            let Some(index) = lines.of(sheet, None) else {
-                continue;
-            };
-            let map = self
-                .doc
-                .get_map(SheetContainer::of(SheetRoot::CondFormats, sheet).as_str());
-            for (id, value) in self.entries_of(SheetRoot::CondFormats, sheet) {
-                let LoroValue::Binary(bytes) = &value else {
-                    continue;
-                };
-                let Ok(mut record) = postcard::from_bytes::<CondFormatRecord>(bytes) else {
-                    continue;
-                };
-                let to = index
-                    .place(&record.top_left)
-                    .map(|(at, _)| at)
-                    .filter(|&at| {
-                        sheet == by.from_sheet
-                            && covers(by.from, extent_at(at, record.rows, record.cols))
-                    })
-                    .and_then(|at| Self::landing_key(by, at));
-                let reader = Reader {
-                    before: Some(sheet),
-                    after: Some(if to.is_some() { by.to_sheet } else { sheet }),
-                    serves: MergeSpan::new(record.rows, record.cols),
-                };
-                let mut follows = false;
-                for operand in operands(&mut record.rule) {
-                    if let Some(after) = self.relocated(operand, by, reader, lines) {
-                        *operand = after;
-                        follows = true;
+                    let Some((first, last)) = to else {
+                        if follows && let Some(value) = mark.stored() {
+                            writes.add(Step::Put, &map, key, value);
+                        }
+                        if sheet == by.to_sheet && within(by.to) {
+                            match root {
+                                SheetRoot::Merges => &mut *writes,
+                                SheetRoot::Validations => &mut covered,
+                                _ => continue,
+                            }
+                            .add(
+                                Step::Clear,
+                                &map,
+                                key,
+                                LoroValue::Null,
+                            );
+                        }
+                        continue;
+                    };
+                    let landed = match &mut mark {
+                        Mark::Merge(end) => {
+                            *end = last;
+                            first
+                        }
+                        Mark::Rule(_) => {
+                            rule_lands = true;
+                            first
+                        }
+                        Mark::Format(record) => {
+                            record.top_left = first;
+                            key.clone()
+                        }
+                    };
+                    if let Some(value) = mark.stored() {
+                        writes.add(Step::Clear, &map, key, LoroValue::Null);
+                        let map = self.sheet_map(root, by.to_sheet);
+                        writes.add(Step::Land, &map, &landed, value);
                     }
                 }
-                let moves = to.is_some();
-                if let Some(to) = to {
-                    record.top_left = to.as_str().to_owned();
-                }
-                if !moves && !follows {
-                    continue;
-                }
-                let Some(value) = encoded(&record) else {
-                    continue;
-                };
-                if moves && by.from_sheet != by.to_sheet {
-                    let _ = map.delete(&id);
-                    let _ = self.doc.get_map(target.as_str()).insert(&id, value);
-                } else {
-                    let _ = map.insert(&id, value);
-                }
             }
+        }
+        if rule_lands {
+            writes.append(covered);
         }
     }
 
     /// Carry the target of each defined name. A name stores positions, so its
     /// new target is written as positions too (`TRAME-062`).
-    pub(super) fn move_names(&self, by: &Relocation<'_>, lines: &SheetLines<'_>) {
+    pub(super) fn move_names(
+        &self,
+        by: &Relocation<'_>,
+        lines: &SheetLines<'_>,
+        writes: &mut Writes,
+    ) {
         let map = self.doc.get_map(Root::NamedRanges.as_str());
         let LoroValue::Map(names) = map.get_value() else {
             return;
@@ -249,7 +228,7 @@ impl TrameState {
                 .and_then(|target| self.relocated_expr(target, by, reader, lines));
             if let Some(after) = after {
                 let target = render::render(&identity::unbind(after, &index_of));
-                let _ = map.insert(name, target.as_str());
+                writes.add(Step::Put, &map, name, target.into());
             }
         }
     }
@@ -269,10 +248,4 @@ fn operands(rule: &mut StoredCondRule) -> Vec<&mut String> {
             Vec::new()
         }
     }
-}
-
-/// `record` as its register stores it.
-fn encoded(record: &impl serde::Serialize) -> Option<LoroValue> {
-    let bytes = postcard::to_allocvec(record).ok()?;
-    Some(LoroValue::Binary(bytes.into()))
 }

@@ -209,9 +209,5 @@ pub(super) fn shown_text(
 
 /// The text the key `key` holds, or the empty text when it holds no string.
 pub(super) fn text_under(map: &loro::LoroMap, key: &CellKey) -> CellText<StoredForm> {
-    let text = match map.get(key.as_str()).map(|value| value.get_deep_value()) {
-        Some(LoroValue::String(text)) => text.to_string(),
-        _ => String::new(),
-    };
-    CellText::<StoredForm>::new(text)
+    CellText::<StoredForm>::new(super::super::cells::text_at(map, key).unwrap_or_default())
 }

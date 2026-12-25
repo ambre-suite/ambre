@@ -3,69 +3,33 @@
 
 use loro::LoroValue;
 
-use super::super::cells::{SheetLines, cell_value};
-use super::super::sheets::is_formula;
+use super::super::cells::{SheetLines, cell_value, text_at};
 use super::super::*;
+use super::writes::{Step, Writes};
 use crate::logic::document::CellKey;
 use crate::logic::formula::relocate::{Reader, Relocation, relocate};
 use crate::logic::formula::{SheetQualifier, render};
 
-/// One stored formula to write: its sheet, its key and its new text.
-type Rewritten = (Id<Sheet>, CellKey, String);
-
 impl TrameState {
-    /// The cells of `rect` that hold a text on `sheet`, each with its text,
-    /// row by row.
-    pub(super) fn texts_in(
-        &self,
-        sheet: &Id<Sheet>,
-        index: &SheetIndex,
-        rect: CellRect,
-    ) -> Vec<(CellPos, String)> {
-        self.held_in(SheetRoot::Cells, sheet, index, rect)
-            .into_iter()
-            .filter_map(|(at, value)| match value {
-                LoroValue::String(text) => Some((at, text.to_string())),
-                _ => None,
-            })
-            .collect()
-    }
-
-    /// What each cell of `rect` holds in the map `root` of `sheet`.
-    fn held_in(
+    /// What each cell of `rect` holds in the map `root` of `sheet`, row by
+    /// row.
+    pub(super) fn held_in(
         &self,
         root: SheetRoot,
         sheet: &Id<Sheet>,
         index: &SheetIndex,
         rect: CellRect,
     ) -> Vec<(CellPos, LoroValue)> {
-        let map = self.doc.get_map(SheetContainer::of(root, sheet).as_str());
-        if map.is_empty() {
-            return Vec::new();
-        }
+        let map = self.sheet_map(root, sheet);
         let mut held = Vec::new();
-        for at in used_cells(index, rect) {
-            if let Some(value) = cell_value(&map, index, at) {
-                held.push((at, value));
+        if !map.is_empty() {
+            for at in used_cells(index, rect) {
+                if let Some(value) = cell_value(&map, index, at) {
+                    held.push((at, value));
+                }
             }
         }
         held
-    }
-
-    /// What each cell of `rect` stores, by the uids of its two lines.
-    pub(super) fn texts_by_line(
-        &self,
-        sheet: &Id<Sheet>,
-        index: &SheetIndex,
-        rect: CellRect,
-    ) -> Vec<(Uid, Uid, LoroValue)> {
-        self.held_in(SheetRoot::Cells, sheet, index, rect)
-            .into_iter()
-            .filter_map(|(at, value)| {
-                let (row, col) = index.resolve(at)?;
-                Some((row, col, value))
-            })
-            .collect()
     }
 
     /// `text`, a stored formula `reader` places, rewritten for the move `by`.
@@ -109,8 +73,7 @@ impl TrameState {
         self.sheets_by_idx.get(idx.to_usize())
     }
 
-    /// Every formula outside both rectangles whose text the move changes,
-    /// with its new text (`TRAME-384`).
+    /// Read what the formulas outside both rectangles become (`TRAME-384`).
     ///
     /// The engine names the formulas that read a cell of either rectangle,
     /// and those that read positions, a range among them. So the walk costs
@@ -118,22 +81,20 @@ impl TrameState {
     /// removed line is one the engine does not hold: it is read too, since an
     /// undo may bring the line back. An engine that left a cell out names
     /// too few, and every formula is read.
-    pub(super) fn relocated_readers(
+    pub(super) fn move_readers(
         &self,
         by: &Relocation<'_>,
         from_index: &SheetIndex,
         lines: &SheetLines<'_>,
-    ) -> Vec<Rewritten> {
-        let mut texts: Vec<Rewritten> = Vec::new();
+        writes: &mut Writes,
+    ) {
         #[cfg(test)]
         let narrowed = self.structural_path == structural::StructuralPath::Carry;
         #[cfg(not(test))]
         let narrowed = true;
-        if !narrowed || self.engine_holds_a_skip() {
-            for sheet in &self.sheets_by_idx {
-                texts.extend(self.formulas_of(sheet));
-            }
-        } else {
+        let narrowed = narrowed && !self.engine_holds_a_skip();
+        let mut reach = Vec::new();
+        if narrowed {
             let mut cells: HashSet<CellId> = HashSet::default();
             for (sheet, index, rect) in [
                 (by.from_sheet, from_index, by.from),
@@ -148,105 +109,49 @@ impl TrameState {
                     }
                 }
             }
-            texts.extend(
-                self.engine
-                    .structural_reach(&cells)
-                    .into_iter()
-                    .filter_map(|cell| self.engine_cell_text(cell, lines)),
-            );
-            for sheet in &self.sheets_by_idx {
-                let mut keys: Vec<CellKey> = self
-                    .unplaced
-                    .get(sheet)
-                    .into_iter()
-                    .flatten()
-                    .cloned()
-                    .collect();
-                if let Some(index) = lines.of(sheet, None) {
-                    for axis in [document::schema::Axis::Row, document::schema::Axis::Col] {
-                        let held = index.held_elements(axis);
-                        if !held.is_empty() {
-                            let by_line = line_cells::read(&self.lines);
-                            keys.extend(by_line.keys_on(SheetRoot::Cells, sheet, axis, &held));
-                        }
+            reach = self.engine.structural_reach(&cells);
+        }
+        for (n, sheet) in self.sheets_by_idx.iter().enumerate() {
+            let Some(index) = lines.of(sheet, None) else {
+                continue;
+            };
+            let map = self.sheet_map(SheetRoot::Cells, sheet);
+            let mut keys: Vec<CellKey> = Vec::new();
+            if narrowed {
+                for cell in reach.iter().filter(|cell| cell.sheet.to_usize() == n) {
+                    keys.extend(self.fed_text(*cell, sheet, index).map(|(key, _)| key));
+                }
+                keys.extend(self.unplaced.get(sheet).into_iter().flatten().cloned());
+                for axis in [document::schema::Axis::Row, document::schema::Axis::Col] {
+                    let held = index.held_elements(axis);
+                    if !held.is_empty() {
+                        let by_line = line_cells::read(&self.lines);
+                        keys.extend(by_line.keys_on(SheetRoot::Cells, sheet, axis, &held));
                     }
                 }
-                if keys.is_empty() {
+            } else {
+                keys.extend(map.keys().filter_map(|key| CellKey::read(&key)));
+            }
+            let reader = Reader::cell(sheet, sheet);
+            for key in keys {
+                // A cell of either rectangle is the move's own to write.
+                if index.place(key.as_str()).is_some_and(|(at, _)| {
+                    (sheet == by.from_sheet && by.from.contains(at))
+                        || (sheet == by.to_sheet && by.to.contains(at))
+                }) {
                     continue;
                 }
-                let map = self
-                    .doc
-                    .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
-                texts.extend(keys.into_iter().filter_map(|key| {
-                    match map.get(key.as_str()).map(|v| v.get_deep_value()) {
-                        Some(LoroValue::String(text)) => {
-                            Some((sheet.clone(), key, text.to_string()))
-                        }
-                        _ => None,
-                    }
-                }));
+                let after =
+                    text_at(&map, &key).and_then(|text| self.relocated(&text, by, reader, lines));
+                if let Some(after) = after {
+                    writes.add(Step::Put, &map, key.as_str(), after.into());
+                }
             }
         }
-        // A text met twice is rewritten twice from what it read before the
-        // move, to the same end.
-        texts
-            .into_iter()
-            .filter_map(|(sheet, key, text)| {
-                // A cell of either rectangle is the move's own to write.
-                let at = lines
-                    .of(&sheet, None)
-                    .and_then(|index| index.place(key.as_str()));
-                if let Some((at, _)) = at
-                    && ((sheet == *by.from_sheet && by.from.contains(at))
-                        || (sheet == *by.to_sheet && by.to.contains(at)))
-                {
-                    return None;
-                }
-                let after = self.relocated(&text, by, Reader::cell(&sheet, &sheet), lines)?;
-                Some((sheet, key, after))
-            })
-            .collect()
     }
 
-    /// Every stored formula of `sheet`.
-    fn formulas_of(&self, sheet: &Id<Sheet>) -> Vec<Rewritten> {
-        let LoroValue::Map(cells) = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str())
-            .get_value()
-        else {
-            return Vec::new();
-        };
-        cells
-            .iter()
-            .filter(|(_, value)| is_formula(value))
-            .filter_map(|(key, value)| match value {
-                LoroValue::String(text) => {
-                    Some((sheet.clone(), CellKey::read(key)?, text.to_string()))
-                }
-                _ => None,
-            })
-            .collect()
-    }
-
-    /// Where the document holds the cell the engine names `cell`, and its
-    /// text. Every reader takes the first key the map holds (`TRAME-279`).
-    fn engine_cell_text(&self, cell: CellId, lines: &SheetLines<'_>) -> Option<Rewritten> {
-        let sheet = self.sheets_by_idx.get(cell.sheet.to_usize())?;
-        let index = lines.of(sheet, None)?;
-        let at = index.pos_of(&cell.row_uid()?, &cell.col_uid()?)?;
-        let map = self
-            .doc
-            .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
-        index.keys_at(at).into_iter().find_map(|key| {
-            match map.get(key.as_str()).map(|v| v.get_deep_value()) {
-                Some(LoroValue::String(text)) => Some((sheet.clone(), key, text.to_string())),
-                _ => None,
-            }
-        })
-    }
-
-    /// Write the cells of the block at the target and clear the source.
+    /// Read what the cells of the block write at the target, and what both
+    /// places lose.
     ///
     /// A moved formula keeps what it reads (`TRAME-391`). A blank of the
     /// block empties its target: a reference that follows it would otherwise
@@ -257,72 +162,53 @@ impl TrameState {
         by: &Relocation<'_>,
         from_index: &SheetIndex,
         lines: &SheetLines<'_>,
+        writes: &mut Writes,
     ) {
         let reader = Reader::cell(by.from_sheet, by.to_sheet);
-        let texts: Vec<(CellPos, String)> = self
-            .texts_in(by.from_sheet, from_index, by.from)
-            .into_iter()
-            .filter_map(|(at, text)| {
-                let after = self.relocated(&text, by, reader, lines).unwrap_or(text);
-                Some((by.landing(at)?, after))
-            })
-            .collect();
-        // Row by row, as `held_in` reads them, so a search finds each one.
-        let styles: Vec<(CellPos, LoroValue)> = self
-            .held_in(SheetRoot::CellStyle, by.from_sheet, from_index, by.from)
-            .into_iter()
-            .filter_map(|(at, style)| Some((by.landing(at)?, style)))
-            .collect();
-        let links: Vec<(CellPos, LoroValue)> = self
-            .held_in(SheetRoot::Links, by.from_sheet, from_index, by.from)
-            .into_iter()
-            .filter_map(|(at, link)| Some((by.landing(at)?, link)))
-            .collect();
-
-        for root in [SheetRoot::Cells, SheetRoot::Links] {
-            self.clear_cells(root, by.from_sheet, from_index, by.from);
-            self.clear_cells(root, by.to_sheet, by.to_index, by.to);
-        }
-        let target = |root| {
-            self.doc
-                .get_map(SheetContainer::of(root, by.to_sheet).as_str())
-        };
-        let (cells, styled) = (target(SheetRoot::Cells), target(SheetRoot::CellStyle));
-        for (at, text) in texts {
-            let Some(key) = by.to_index.key_at(at) else {
-                continue;
-            };
-            let _ = cells.insert(key.as_str(), text.as_str());
-            self.clear_cells(
-                SheetRoot::CellStyle,
-                by.to_sheet,
-                by.to_index,
-                CellRect::cell(at),
-            );
-            if let Ok(n) =
-                styles.binary_search_by_key(&(at.row, at.col), |(at, _)| (at.row, at.col))
-            {
-                let _ = styled.insert(key.as_str(), styles[n].1.clone());
+        // The cells of the target that take a text.
+        let mut texts: HashSet<CellPos> = HashSet::default();
+        for root in [SheetRoot::Cells, SheetRoot::Links, SheetRoot::CellStyle] {
+            let styles = root == SheetRoot::CellStyle;
+            let map = self.sheet_map(root, by.to_sheet);
+            for (at, mut value) in self.held_in(root, by.from_sheet, from_index, by.from) {
+                let Some(at) = by.landing(at) else {
+                    continue;
+                };
+                let Some(key) = by.to_index.key_at(at) else {
+                    continue;
+                };
+                if root == SheetRoot::Cells {
+                    texts.insert(at);
+                    if let LoroValue::String(text) = &value
+                        && let Some(after) = self.relocated(text, by, reader, lines)
+                    {
+                        value = after.into();
+                    }
+                } else if styles && !texts.contains(&at) {
+                    continue;
+                }
+                writes.add(Step::Land, &map, key.as_str(), value);
             }
-        }
-        for (at, link) in links {
-            if let Some(key) = by.to_index.key_at(at) {
-                let _ = target(SheetRoot::Links).insert(key.as_str(), link);
-            }
-        }
-    }
-
-    /// Take every key of `rect` out of the map `root` of `sheet`, under each
-    /// live element of its lines (`TRAME-279`).
-    fn clear_cells(&self, root: SheetRoot, sheet: &Id<Sheet>, index: &SheetIndex, rect: CellRect) {
-        let map = self.doc.get_map(SheetContainer::of(root, sheet).as_str());
-        if map.is_empty() {
-            return;
-        }
-        for at in used_cells(index, rect) {
-            for key in index.keys_at(at) {
-                if map.get(key.as_str()).is_some() {
-                    let _ = map.delete(key.as_str());
+            for (sheet, index, rect) in [
+                (by.to_sheet, by.to_index, by.to),
+                (by.from_sheet, from_index, by.from),
+            ] {
+                let map = self.sheet_map(root, sheet);
+                if map.is_empty() {
+                    continue;
+                }
+                for at in used_cells(index, rect) {
+                    if styles && !texts.contains(&at) {
+                        continue;
+                    }
+                    for key in index.keys_at(at) {
+                        if map.get(key.as_str()).is_some() {
+                            writes.add(Step::Clear, &map, key.as_str(), LoroValue::Null);
+                        }
+                    }
+                }
+                if styles {
+                    break;
                 }
             }
         }
@@ -330,24 +216,19 @@ impl TrameState {
 }
 
 /// The cells of [`used_part`], row by row.
-fn used_cells(index: &SheetIndex, rect: CellRect) -> Vec<CellPos> {
-    let mut cells = Vec::new();
-    if let Some(part) = used_part(index, rect) {
-        cells.extend(part.cells());
-    }
-    cells
+fn used_cells(index: &SheetIndex, rect: CellRect) -> impl Iterator<Item = CellPos> {
+    used_part(index, rect)
+        .into_iter()
+        .flat_map(|part| part.cells())
 }
 
 /// The part of `rect` inside the used range of `index`, the only cells that
-/// can hold anything.
+/// can hold anything. The used range opens on the first cell of the sheet.
 pub(super) fn used_part(index: &SheetIndex, rect: CellRect) -> Option<CellRect> {
     let used = index.used_range()?;
-    used.overlaps(rect).then(|| {
+    used.contains(rect.top_left).then(|| {
         CellRect::spanning(
-            CellPos::new(
-                rect.top_left.row.max(used.top_left.row),
-                rect.top_left.col.max(used.top_left.col),
-            ),
+            rect.top_left,
             CellPos::new(
                 rect.bottom_right.row.min(used.bottom_right.row),
                 rect.bottom_right.col.min(used.bottom_right.col),

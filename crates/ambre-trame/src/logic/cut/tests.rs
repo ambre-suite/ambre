@@ -392,16 +392,20 @@ fn a_merge_moves_whole_or_refuses_the_move() {
     assert_reopens_alike(&mut st, 7, 3);
 }
 
+/// The rule that admits a number from 0 to `max`.
+fn upto(max: f64) -> ValidationKind {
+    ValidationKind::NumberRange {
+        limits: NumberBounds::new(finite(0.0), finite(max)).expect("lowest first"),
+        bounds: RangeBounds::Inclusive,
+    }
+}
+
 /// `TRAME-387`: a data rule the block lands on judges each value, and refuses
 /// the whole move. The rules of the block move with it.
 #[test]
 fn a_data_rule_judges_the_move_and_moves_with_its_block() {
     let mut st = book(&[(at(0, 0), "1"), (at(1, 0), "50")]);
     let sheet_id = st.active_sheet.clone();
-    let upto = |max: f64| ValidationKind::NumberRange {
-        limits: NumberBounds::new(finite(0.0), finite(max)).expect("lowest first"),
-        bounds: RangeBounds::Inclusive,
-    };
     st.handle_command(TrameCommand::AddValidation {
         sheet_id: sheet_id.clone(),
         range: rect(4, 0, 6, 0),
@@ -431,6 +435,54 @@ fn a_data_rule_judges_the_move_and_moves_with_its_block() {
     let rules: Vec<CellRect> = st.validations().iter().map(|r| r.rect).collect();
     assert!(rules.contains(&rect(0, 3, 1, 3)), "{rules:?}");
     assert!(!rules.contains(&rect(0, 0, 1, 0)), "{rules:?}");
+}
+
+/// `TRAME-387`: the rule of a block never judges it, not even where the block
+/// lands on a part of its own old place.
+#[test]
+fn the_rule_of_a_block_does_not_judge_its_own_move() {
+    let mut st = book(&[(at(0, 0), "100"), (at(1, 0), "50")]);
+    let sheet_id = st.active_sheet.clone();
+    st.handle_command(TrameCommand::AddValidation {
+        sheet_id,
+        range: rect(0, 0, 1, 0),
+        kind: upto(60.0),
+        on_invalid: ValidationOnInvalid::Reject,
+        message: String::new(),
+    });
+    shift(&mut st, rect(0, 0, 1, 0), at(1, 0));
+    assert_eq!(shows(&mut st, at(1, 0)).0, "100");
+    assert_eq!(shows(&mut st, at(2, 0)).0, "50");
+    let rules: Vec<CellRect> = st.validations().iter().map(|r| r.rect).collect();
+    assert_eq!(rules, vec![rect(1, 0, 2, 0)]);
+}
+
+/// `TRAME-388`: a rule that lands replaces the ones the paste covers, and a
+/// wider one that opens on the same cell stays. A block with no rule leaves
+/// the rules of its target.
+#[test]
+fn a_landing_rule_replaces_the_rules_it_covers() {
+    let ruled = |target: CellRect, own: Option<CellRect>| {
+        let mut st = book(&[(at(0, 0), "1"), (at(1, 0), "2")]);
+        for range in own.into_iter().chain([target]) {
+            let sheet_id = st.active_sheet.clone();
+            st.handle_command(TrameCommand::AddValidation {
+                sheet_id,
+                range,
+                kind: upto(60.0),
+                on_invalid: ValidationOnInvalid::Reject,
+                message: String::new(),
+            });
+        }
+        shift(&mut st, rect(0, 0, 1, 0), at(4, 0));
+        let mut rules: Vec<CellRect> = st.validations().iter().map(|r| r.rect).collect();
+        rules.sort_by_key(|r| (r.top_left.row, r.bottom_right.row));
+        rules
+    };
+    let own = Some(rect(0, 0, 1, 0));
+    assert_eq!(ruled(rect(5, 0, 5, 0), own), vec![rect(4, 0, 5, 0)]);
+    assert_eq!(ruled(rect(4, 0, 8, 0), own), vec![rect(4, 0, 8, 0)]);
+    assert_eq!(ruled(rect(5, 0, 5, 0), None), vec![rect(5, 0, 5, 0)]);
 }
 
 /// `TRAME-388`: a defined name follows its cells, and reads `#REF!` once the
