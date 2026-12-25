@@ -26,6 +26,15 @@ impl ambre_bus::token::TokenKind for ElementCreation {
         ambre_core::StaticKey::new("CorrelationToken");
 }
 
+/// The family of the token a [`ToileCommand::ReadPastedText`] carries and its
+/// answer echoes, so the formatting lands on the letters of its own paste.
+pub enum TextPaste {}
+
+impl ambre_bus::token::TokenKind for TextPaste {
+    const NAME: ambre_core::StaticKey<ambre_core::DebugNames> =
+        ambre_core::StaticKey::new("TextPaste");
+}
+
 /// Whether an element refuses every write (`TOILE-033`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum LockState {
@@ -432,6 +441,15 @@ pub enum ToileCommand {
         ids: Vec<Id<Element>>,
         ticket: Option<ambre_bus::CopyTicket>,
     },
+    /// Read the formatted half of a text pasted into a text under edit. The
+    /// markup module reads it, and [`ToileEvent::PastedText`] answers. The
+    /// board does not change.
+    ///
+    /// [`ToileEvent::PastedText`]: crate::message::ToileEvent::PastedText
+    ReadPastedText {
+        token: ambre_bus::Token<TextPaste>,
+        html: String,
+    },
     /// Re-mint every node in `payload`, offset so `payload.origin` lands at `at`,
     /// and insert above the current top of the z-order. One undo item.
     PasteElements {
@@ -573,6 +591,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SetConnectorLabel { .. }
             | Self::CommitStroke { .. }
             | Self::CopyElements { .. }
+            | Self::ReadPastedText { .. }
             | Self::PasteElements { .. }
             | Self::DuplicateElements { .. }
             | Self::Find { .. }
@@ -634,6 +653,7 @@ impl ToileCommand {
                 | Self::RequestSelectionData { .. }
                 | Self::RequestBoardIds
                 | Self::CopyElements { .. }
+                | Self::ReadPastedText { .. }
                 | Self::ReadComments { .. }
                 | Self::ReadDeck
                 | Self::WatchNotes(_)

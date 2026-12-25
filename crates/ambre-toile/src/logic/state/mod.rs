@@ -60,6 +60,8 @@ mod import;
 mod import_apply;
 /// The names a board is addressed by: its roots and its keys.
 mod names;
+/// The formatted half of a text pasted into a text under edit.
+mod pasted_text;
 /// The board walk of the PowerPoint export.
 mod pptx_export;
 /// The ephemeral presence of the users.

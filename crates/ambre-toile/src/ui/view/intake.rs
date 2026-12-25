@@ -85,6 +85,14 @@ impl ToileView {
                     self.copies.answered(ticket, blob);
                 }
             }
+            // The looks of a text pasted into the editor. One that closed
+            // meanwhile kept the plain letters.
+            ToileEvent::PastedText(token, body) => {
+                if let Some(ed) = self.editor.as_mut() {
+                    ed.pasted_looks(token, body);
+                    self.edit_dirty = true;
+                }
+            }
             // A Sticky / Text tool just created an element: capture its id so the
             // inline editor opens on it once its `DisplayViewport` lands
             // (`toile-text-editing`).

@@ -370,6 +370,27 @@ fn a_deferred_copy_writes_the_token_alone_and_prevents_the_default() {
     assert!(!rig.clip("copy", &transfer(&[])).default_prevented());
 }
 
+/// A formatted copy made in a text writes its three halves on
+/// the event, and the paste of that event hands them back whole.
+#[wasm_bindgen_test]
+fn a_formatted_copy_writes_its_halves_on_the_event() {
+    let rig = Rig::new();
+    let blob = ambre_bus::ClipboardBlob {
+        text: "bold".to_owned(),
+        html: Some("<p><b>bold</b></p>".to_owned()),
+        ambre: Some(ambre_core::Payload::new(vec![1, 2, 250])),
+        form: ambre_core::PasteForm::Rich,
+    };
+    rig.host.borrow_mut().outcome = Some(ambre_bus::CopyOutcome::Rich(Box::new(blob.clone())));
+    let data = transfer(&[]);
+    assert!(rig.clip("copy", &data).default_prevented());
+    assert!(rig.clip("paste", &data).default_prevented());
+    let host = rig.host.borrow();
+    let (pasted, source) = host.pastes.last().expect("one paste");
+    assert_eq!(pasted, &blob);
+    assert_eq!(*source, PasteSource::Foreign);
+}
+
 /// `UI-THREAD-024` and `UI-THREAD-025`: a paste event and a Paste-button
 /// read of the same clipboard end in one call, with the same answer to
 /// rung 2. Neither names an application: the host trait has no such

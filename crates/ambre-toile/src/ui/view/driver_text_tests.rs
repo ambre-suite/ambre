@@ -147,3 +147,125 @@ fn tab_outside_a_list_is_not_taken() {
     let body = closed(&mut rig).expect("the item left its list");
     assert!(body.paragraphs().all(|(_, _, look)| look.list.is_none()));
 }
+
+/// `TOILE-UI-509`: a copy inside a text keeps the looks of its letters, and a
+/// paste into another text lands them with the letters. A plain paste lands
+/// the letters alone.
+#[test]
+fn a_copy_inside_a_text_pastes_with_its_looks() {
+    let mut rig = editing_rig(dressed());
+    rig.key(Key::Char(KeyChar::A), ModifierKeys::PRIMARY);
+    rig.paint();
+    let ambre_bus::CopyOutcome::Rich(blob) = rig.view.clipboard_write(ClipboardWrite::Copy) else {
+        panic!("a formatted copy");
+    };
+    assert_eq!(blob.text, "one two\nmilk");
+    assert!(blob.html.as_ref().is_some_and(|html| html.contains("<ol")));
+    let blob = *blob;
+
+    let mut rig = editing_rig("".into());
+    rig.view.paste_clipboard(blob.clone(), PasteSource::Foreign);
+    rig.paint();
+    assert_eq!(closed(&mut rig), Some(dressed()));
+
+    let mut rig = editing_rig("".into());
+    let plain = ambre_bus::ClipboardBlob {
+        form: ambre_core::PasteForm::Plain,
+        ..blob
+    };
+    rig.view.paste_clipboard(plain, PasteSource::Foreign);
+    rig.paint();
+    assert_eq!(closed(&mut rig), Some("one two\nmilk".into()));
+}
+
+/// `TOILE-UI-509`: a word pasted into a paragraph takes its own looks there,
+/// and leaves the look of the paragraph alone.
+#[test]
+fn a_word_pasted_into_a_paragraph_keeps_that_paragraph() {
+    let mut word = Body::from("X");
+    word.restyle(Span::new(Pos::new(0), Pos::new(1)), |look| {
+        look.weight = Some(Weight::Bold);
+    });
+    let mut rig = editing_rig(dressed());
+    rig.key(Key::Home, ModifierKeys::NONE);
+    rig.view
+        .paste_clipboard(crate::ui::text_clip::blob(word), PasteSource::Foreign);
+    rig.paint();
+    let after = closed(&mut rig).expect("a change");
+    let items = |body: &Body| body.paragraphs().map(|(.., look)| look).collect::<Vec<_>>();
+    assert_eq!(items(&after), items(&dressed()));
+    let at = after.text().chars().position(|c| c == 'X').expect("pasted");
+    let (look, end) = after.run_at(Pos::from_usize(at));
+    assert_eq!(look.weight, Some(Weight::Bold));
+    assert_eq!(end, Some(Pos::from_usize(at + 1)));
+}
+
+/// The clipboard of a page: its plain text, and HTML.
+fn page(text: &str) -> ambre_bus::ClipboardBlob {
+    ambre_bus::ClipboardBlob {
+        text: text.to_owned(),
+        html: Some("<p>any</p>".to_owned()),
+        ..ambre_bus::ClipboardBlob::default()
+    }
+}
+
+/// The token of the read the last paste asked for.
+fn asked(rig: &mut Rig) -> ambre_bus::Token<crate::message::TextPaste> {
+    rig.sent()
+        .into_iter()
+        .find_map(|command| match command {
+            ToileCommand::ReadPastedText { token, .. } => Some(token),
+            _ => None,
+        })
+        .expect("the HTML goes to be read")
+}
+
+/// `TOILE-UI-510`: a page pasted into a text shows its letters at once. Its
+/// looks land on those letters when they are read, wherever typing moved
+/// them.
+#[test]
+fn the_looks_of_a_page_land_on_the_letters_already_pasted() {
+    let mut rig = editing_rig("".into());
+    rig.view
+        .paste_clipboard(page("one two\nmilk"), PasteSource::Foreign);
+    rig.paint();
+    let token = asked(&mut rig);
+    rig.type_text("!");
+    rig.paint();
+    rig.answer(ToileEvent::PastedText(token, dressed()));
+    rig.paint();
+    let after = closed(&mut rig).expect("a change");
+    assert_eq!(after.text(), "one two\nmilk!");
+    let letters = Span::new(Pos::new(0), Pos::new(12));
+    assert_eq!(after.slice(letters), dressed());
+}
+
+/// `TOILE-UI-510`: a word processor spells its bullets out in the plain text.
+/// The read of the HTML replaces them.
+#[test]
+fn a_spelled_out_bullet_leaves_when_its_item_is_read() {
+    let mut rig = editing_rig("".into());
+    rig.view
+        .paste_clipboard(page("one two\n1.\tmilk"), PasteSource::Foreign);
+    rig.paint();
+    let token = asked(&mut rig);
+    rig.answer(ToileEvent::PastedText(token, dressed()));
+    rig.paint();
+    assert_eq!(closed(&mut rig), Some(dressed()));
+}
+
+/// `TOILE-UI-511`: looks that come after the pasted letters changed land
+/// nowhere, and no letter the user typed moves.
+#[test]
+fn looks_that_come_too_late_change_nothing() {
+    let mut rig = editing_rig("".into());
+    rig.view
+        .paste_clipboard(page("one two\nmilk"), PasteSource::Foreign);
+    rig.paint();
+    let token = asked(&mut rig);
+    rig.key(Key::Backspace, ModifierKeys::NONE);
+    rig.paint();
+    rig.answer(ToileEvent::PastedText(token, dressed()));
+    rig.paint();
+    assert_eq!(closed(&mut rig), Some("one two\nmil".into()));
+}

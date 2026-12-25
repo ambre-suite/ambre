@@ -1,9 +1,9 @@
 //! The events from `ToileState` to the UI thread.
 
 use super::{
-    Broadcast, ClipboardPayload, CommentSummary, CommentThread, DeckView, DisplayElement,
+    Body, Broadcast, ClipboardPayload, CommentSummary, CommentThread, DeckView, DisplayElement,
     DisplayViewport, ElementCreation, FindResults, PresenceUpdate, PresentMode, SlideChange,
-    ToileConstruct, ToileError,
+    TextPaste, ToileConstruct, ToileError,
 };
 use ambre_core::Count;
 use ambre_core::Elements;
@@ -78,6 +78,9 @@ pub enum ToileEvent {
     /// Result of `CopyElements`: the UI stashes it and may mirror it to the OS
     /// clipboard for cross-tab paste (`toile-clipboard`). It echoes the ticket.
     Clipboard(Option<ambre_bus::CopyTicket>, ClipboardPayload),
+    /// The answer to `ReadPastedText`: the text its HTML held, with the looks
+    /// a body keeps (`TOILE-UI-510`).
+    PastedText(ambre_bus::Token<TextPaste>, Body),
     SelectionStats(SelectionStats),
     /// The board's content changed, by a local write or a peer's. It carries
     /// nothing: a surface holding data it fetched by request asks again. A
@@ -245,6 +248,11 @@ impl fmt::Debug for ToileEvent {
                 .debug_tuple("Clipboard")
                 .field(ticket)
                 .field(payload)
+                .finish(),
+            Self::PastedText(token, body) => f
+                .debug_tuple("PastedText")
+                .field(token)
+                .field(body)
                 .finish(),
             Self::SelectionStats(stats) => tuple!("SelectionStats", stats),
             Self::BoardChanged => f.write_str("BoardChanged"),

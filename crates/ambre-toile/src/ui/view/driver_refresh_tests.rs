@@ -811,6 +811,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         | C::RequestSelectionData { .. }
         | C::RequestBoardIds
         | C::SetViewport(_)
+        | C::ReadPastedText { .. }
         | C::Presence { .. } => return Kind::Reads,
     })
 }

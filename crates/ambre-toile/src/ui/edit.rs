@@ -11,11 +11,12 @@
 // in `render.rs`. Every editing operation delegates to the core.
 // ============================================================================
 
-use crate::message::{Body, DisplayElement, ElementStyle, TextEdit};
+use crate::message::{Body, DisplayElement, ElementStyle, TextEdit, TextPaste};
+use ambre_bus::Token;
 use ambre_canvas::{Palette, TextEditor, TextEditorStyle, TextSpan};
 use ambre_core::id::{Connector, Element, Id};
 use ambre_core::index::{Pos, Span};
-use ambre_core::{Char, Px, Rgba, View};
+use ambre_core::{Char, Px, Rgba, View, char_len};
 use ambre_draw::{Alignment, BoundingBox, Color, DrawSurface, FontContext, Point};
 
 // Re-export the shared intent type so the view keeps its `super::edit::EditIntent`
@@ -97,6 +98,12 @@ enum Step {
     Letters(EditIntent),
     /// A change of a look.
     Look(TextEdit),
+    /// A text with its looks, over the selection.
+    Paste(Body),
+    /// A plain text over the selection, whose looks the token answers.
+    PlainPaste(String, Token<TextPaste>),
+    /// The looks of an earlier paste.
+    PastedLooks(Token<TextPaste>, Body),
 }
 
 impl InlineEditor {
@@ -271,6 +278,30 @@ impl InlineEditor {
         self.steps.push(Step::Look(edit));
     }
 
+    /// Paste a text with its looks over the selection (`TOILE-UI-509`).
+    pub(super) fn paste(&mut self, body: Body) {
+        self.steps.push(Step::Paste(body));
+    }
+
+    /// Paste a plain text whose looks come later, under `token`
+    /// (`TOILE-UI-510`).
+    pub(super) fn paste_plain(&mut self, text: String, token: Token<TextPaste>) {
+        self.steps.push(Step::PlainPaste(text, token));
+    }
+
+    /// Give the paste of `token` its looks.
+    pub(super) fn pasted_looks(&mut self, token: Token<TextPaste>, body: Body) {
+        self.steps.push(Step::PastedLooks(token, body));
+    }
+
+    /// The selected text with its looks, `None` when nothing is selected. A
+    /// caption and a title hold no look, so they answer none either.
+    pub(super) fn selected_body(&self) -> Option<Body> {
+        self.dressed.as_ref()?;
+        self.core.selection()?;
+        Some(self.text.body().slice(self.held()))
+    }
+
     /// The committed body, or `None` when it is unchanged from open (no-op
     /// commit). IME preedit is excluded. Requires no font context.
     pub fn committed(&self) -> Option<Body> {
@@ -309,10 +340,46 @@ impl InlineEditor {
                         self.text.format(held, &edit, &style.font);
                     }
                 }
+                Step::Paste(body) => {
+                    let at = self.held().start;
+                    let text = body.text().to_owned();
+                    self.apply(font_cx, EditIntent::Insert(text), wrap_w, zoom);
+                    self.land(at, &body);
+                }
+                Step::PlainPaste(text, token) => {
+                    let span = Span::<Char>::from_len(self.held().start, char_len(&text));
+                    self.apply(font_cx, EditIntent::Insert(text), wrap_w, zoom);
+                    self.text.await_looks(token, span);
+                }
+                Step::PastedLooks(token, body) => {
+                    let Some(span) = self.text.awaited(token) else {
+                        continue;
+                    };
+                    // The mirror of a word processor spells its bullets out,
+                    // so its letters are not those of the formatted half. They
+                    // are replaced while the caret still stands after them.
+                    if self.caret() == Some(span.end) && !body.text().is_empty() {
+                        let bytes = ambre_core::char_span_to_bytes(&self.core.text(), span);
+                        let replace = EditIntent::Replace {
+                            start: bytes.start,
+                            end: bytes.end,
+                            text: body.text().to_owned(),
+                        };
+                        self.apply(font_cx, replace, wrap_w, zoom);
+                    }
+                    self.land(span.start, &body);
+                }
             }
         }
         self.core.flush(font_cx, wrap_w, zoom);
         self.dress(font_cx);
+    }
+
+    /// Give the letters pasted at `at` their looks.
+    fn land(&mut self, at: Pos<Char>, body: &Body) {
+        if let Some((_, style)) = &self.dressed {
+            self.text.land(at, body, &style.font);
+        }
     }
 
     /// Apply one action on the letters, and move the looks with them.

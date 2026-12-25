@@ -100,7 +100,10 @@ editor and not restated here.
 |---|---|---|---|---|---|---|
 | `TOILE-UI-502` | `POST` | A change of the look of a whole text MUST reach every letter of it, and be one undo item. | this spec section 3; `TOILE-014` | `ambre_toile::logic::state::bodies::tests::a_change_of_a_whole_text_reaches_every_letter` -- a run that set the field otherwise gives it up, keeps its other fields, and one undo brings both back | none | verified |
 | `TOILE-UI-505` | `POST` | A duplicate and a paste of an element MUST keep every look of its text. | this spec section 3; `features/ambre-spec-toile-clipboard.md` | `ambre_toile::logic::state::bodies::tests::a_copy_keeps_the_looks_of_its_text` -- a duplicate, and a paste into another board | none | verified |
+| `TOILE-UI-509` | `POST` | A copy inside a text under edit MUST carry the looks of its letters, for a board and as HTML. A paste of it into a text MUST land them with the letters, except a plain paste. | this spec section 4; `UI-THREAD-006` | `ambre_toile::ui::view::driver::view_tests::text::a_copy_inside_a_text_pastes_with_its_looks`; `::a_word_pasted_into_a_paragraph_keeps_that_paragraph`; `ambre_app::host::pipe::tests::a_formatted_copy_writes_its_halves_on_the_event` -- a real `copy` event, and the paste of what it wrote | none | verified |
+| `TOILE-UI-510` | `POST` | HTML pasted into a text under edit MUST land its letters at once, then the looks a body holds once they are read. | this spec section 4; `ARCH-130` | `ambre_toile::ui::view::driver::view_tests::text::the_looks_of_a_page_land_on_the_letters_already_pasted`; `::a_spelled_out_bullet_leaves_when_its_item_is_read`; `ambre_toile::logic::state::pasted_text::tests::a_formatted_page_reads_into_runs_and_items` -- through the markup engine that reads a Prose paste | none | verified |
 | `TOILE-UI-507` | `POST` | In a text under edit, a typed `- `, `* ` or `1. ` at the start of a plain paragraph MUST start a list. `Tab` MUST move the level of an item. `Enter` on an empty item, and `Backspace` at the start of one, MUST take it one level out. | this spec section 4; `PROSE-FEAT-454` | `ambre_toile::ui::view::driver::view_tests::text::a_list_is_typed_from_the_keyboard`; `::text::tab_outside_a_list_is_not_taken` -- through the view; `ambre_toile::ui::edit_body::tests::a_typed_marker_starts_a_list`; `::a_marker_elsewhere_stays_text`; `::a_new_line_of_an_item_is_an_item`; `::an_item_is_left_one_level_at_a_time` -- each marker and each key | none | verified |
+| `TOILE-UI-511` | `FAIL` | Looks read after the user changed the pasted letters MUST change nothing. | this spec section 4; `TOILE-UI-510` | `ambre_toile::ui::view::driver::view_tests::text::looks_that_come_too_late_change_nothing` | none | verified |
 | `TOILE-UI-508` | `FRAME` | A change of a look MUST NOT change a letter of the text, nor any other element. | this spec section 3 | `ambre_toile::logic::state::bodies::tests::a_change_of_a_look_touches_no_letter_and_no_other_text` -- one note of two is formatted, and the other reads back whole | none | verified |
 
 * **Budget.** a keystroke to a draft under 2 ms and text layout of a dirty paragraph under 2 ms
@@ -109,7 +112,7 @@ editor and not restated here.
   No figure has a bench.
 * **Boundary.** none: the editor is view state on the UI thread, where `UI-THREAD-004` bans a
   network, crypto or persistence path. The committed body leaves sealed (`ZK-001`).
-* **Verification.** 54 `verified`, 1 `unimplemented`. View tests drive every entry and every
+* **Verification.** 57 `verified`, 1 `unimplemented`. View tests drive every entry and every
   refusal. A close is read back as one body write, and one undo restores the body. Paint tests show
   the body under edit replaces the committed one in place. A text with looks is drawn under edit
   where the board draws it (`TOILE-UI-501`).
@@ -249,7 +252,7 @@ text, then the typed one. Past 256 edit steps a side becomes one run between its
 | a peer deletes the arrow whose caption is under edit | closes with no write and the same notice (`TOILE-UI-388`) |
 | the board refuses the closing write because its target is gone | the same notice, once (`TOILE-UI-389`) |
 | a pan that carries the element off screen | keeps the editor open (`TOILE-UI-210`), a frame's title included (`TOILE-UI-390`) |
-| copy, cut and paste with an editor open | act on the characters, not the elements (`features/ambre-spec-toile-clipboard.md`) |
+| copy, cut and paste with an editor open | act on the letters and their looks, not the elements (`TOILE-UI-509`, `TOILE-UI-510`) |
 | a double-click on a connector | opens the same editor on its caption (`TOILE-UI-035`) |
 
 **What the user sees.** A caret blinks on a one-second cycle, so the field reads as editable

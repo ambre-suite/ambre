@@ -20,7 +20,9 @@ use super::ToileState;
 use super::import::{ConvertedFile, ReadDeck};
 use super::pptx_export::{PPTX_MEDIA_TYPE, PPTX_STEM};
 use crate::logic::command::{Request, ToileEvent, ToileOutcome};
-use crate::message::{ToileCommand, ToileExport, ToileImport, ToileImportFormat, ToileReport};
+use crate::message::{
+    TextPaste, ToileCommand, ToileExport, ToileImport, ToileImportFormat, ToileReport,
+};
 
 /// A file conversion the converter thread runs for this board, until its
 /// answer lands. Each variant holds what the answer needs and the module call
@@ -35,13 +37,16 @@ pub(super) enum ToileFileJob {
     /// The module writes the deck as a PowerPoint package. `report` holds
     /// what the board walk approximated and dropped.
     WritePptx { report: Box<ToileReport> },
+    /// The module reads the HTML of a text pasted under the token.
+    PastedText(ambre_bus::Token<TextPaste>),
 }
 
 impl ambre_convert::FileJob for ToileFileJob {
     fn work(&self) -> FileWork {
         match self {
             Self::Read { .. } => FileWork::Read,
-            Self::WritePptx { .. } => FileWork::Write,
+            // The board does not change under it.
+            Self::WritePptx { .. } | Self::PastedText(_) => FileWork::Write,
         }
     }
 }
@@ -139,6 +144,7 @@ impl ToileState {
             ToileCommand::Interop(InteropRequest::Export(ToileExport::Pptx)) => {
                 Some(ambre_core::ConverterFamily::Office)
             }
+            ToileCommand::ReadPastedText { .. } => Some(ambre_core::ConverterFamily::Markup),
             _ => None,
         }
     }
@@ -153,6 +159,14 @@ impl ToileState {
         match cmd {
             ToileCommand::Interop(InteropRequest::Export(ToileExport::Pptx)) => {
                 self.ask_pptx_write()
+            }
+            ToileCommand::ReadPastedText { token, html } => {
+                self.file_jobs.ask(
+                    ambre_bus::next_request(),
+                    Conversion::ReadHtml { html },
+                    ToileFileJob::PastedText(token),
+                );
+                ToileOutcome::display_only(Vec::new())
             }
             ToileCommand::Interop(InteropRequest::Import(ToileImport { format, data, at }))
                 if data.len() <= ambre_convert::FILE_MAX_SIZE =>
@@ -213,6 +227,7 @@ impl ToileState {
                 outcome
             }
             ToileFileJob::WritePptx { report } => pptx_written(answer, *report),
+            ToileFileJob::PastedText(token) => Self::pasted_text(token, answer),
         })
     }
 

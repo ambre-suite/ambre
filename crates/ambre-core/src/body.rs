@@ -445,6 +445,32 @@ impl Body {
         self.settle();
     }
 
+    /// The letters of `span` with their looks, and the looks of the paragraphs
+    /// it touches.
+    #[must_use]
+    pub fn slice(&self, span: Span<Char>) -> Self {
+        let within = |at: Pos<Char>| at.max(span.start).min(span.end);
+        let mut end = Pos::<Char>::ZERO;
+        let runs = self.runs.iter().map(|run| {
+            let start = end;
+            end += run.len;
+            Run {
+                len: within(end).len_from(within(start)),
+                look: run.look.clone(),
+            }
+        });
+        let first = self.paragraph_at(span.start).to_usize();
+        Self::from_parts(
+            self.text
+                .chars()
+                .skip(span.start.to_usize())
+                .take(span.len().to_usize())
+                .collect(),
+            runs.collect(),
+            self.paragraphs.iter().copied().skip(first).collect(),
+        )
+    }
+
     /// Put `insert` in the place of the letters of `span`, in the look
     /// `look`. A break it brings opens a paragraph with the look of the one
     /// it splits. A break it takes out joins two paragraphs under the look of

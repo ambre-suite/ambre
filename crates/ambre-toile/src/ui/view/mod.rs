@@ -48,7 +48,8 @@ use crate::message::CommentAnchor;
 use crate::message::{
     Body, ClipboardPayload as ToileClipboardPayload, DisplayConnector, DisplayElement, DisplayGeom,
     DisplayNode, DisplayViewport, ElementCreation, ElementKind, End, LinkTarget, MediaResolution,
-    PresencePayload, PresentMode, StatsRequestKind, ToileCommand, ToileError, ToileEvent, Viewport,
+    PresencePayload, PresentMode, StatsRequestKind, TextPaste, ToileCommand, ToileError,
+    ToileEvent, Viewport,
 };
 use ambre_bus::interop::InteropAnswer;
 use ambre_bus::{Feed, LogicCommand, LossyOutcome, Outbox, Port, SendOutcome, UiEvent};

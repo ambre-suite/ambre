@@ -43,8 +43,8 @@
 | `toile-reactions` | A user drops an emoji on a note and everyone sees it, with a count. | partial | 36 |  |
 | `toile-selection` | A user clicks an element and gets it, not the one behind it. | partial | 35 |  |
 | `toile-styles` | A user picks a colour, a border, a thickness, a font, and the selection takes it. | partial | 36 |  |
-| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 55 |  |
+| `toile-text-editing` | A user double-clicks a note and types into it, where it sits, at the size it will keep. | partial | 58 |  |
 | `toile-vector-paths` | A user clicks a sequence of points and gets a shape of their own making, straight or curved. | partial | 14 |  |
 | `toile-viewport` | A user pans and zooms an endless plane. | partial | 51 |  |
 
-**31 features: 13 implemented, 18 partial, 0 design-only. 1137 contract rows, 0 loose.**
+**31 features: 13 implemented, 18 partial, 0 design-only. 1140 contract rows, 0 loose.**

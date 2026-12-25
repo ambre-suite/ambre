@@ -75,6 +75,8 @@ pub mod stage;
 pub mod status;
 /// The pure model of the style inspector.
 pub mod style;
+/// The clipboard of a copy inside a text under edit.
+mod text_clip;
 /// The tool state machine.
 pub mod tool;
 /// `ToileView`, the view state and the bridge to the Logic thread.

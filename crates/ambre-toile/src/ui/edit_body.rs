@@ -7,7 +7,9 @@
 use ambre_core::index::{Pos, Span};
 use ambre_core::{Char, TypedMarker, char_len};
 
-use crate::message::{Body, FontSpec, ListKind, ParagraphLook, RunLook, TextEdit};
+use ambre_bus::Token;
+
+use crate::message::{Body, FontSpec, ListKind, ParagraphLook, RunLook, TextEdit, TextPaste};
 
 /// What the controls of a text show: the look of the letters selected, or of
 /// the next one typed.
@@ -37,6 +39,9 @@ pub(super) struct BodyEdit {
     body: Body,
     /// The look a control set for the next letter typed at this place.
     typing: Option<(Pos<Char>, RunLook)>,
+    /// The letters of each paste whose formatted half is still being read
+    /// (`TOILE-UI-510`). A change inside them ends the wait.
+    pastes: Vec<(Token<TextPaste>, Span<Char>)>,
 }
 
 impl BodyEdit {
@@ -45,6 +50,7 @@ impl BodyEdit {
             opened: body.clone(),
             body,
             typing: None,
+            pastes: Vec::new(),
         }
     }
 
@@ -77,6 +83,14 @@ impl BodyEdit {
             return Followed::Done;
         }
         let (gone, insert) = change(self.body.text(), text, caret);
+        self.pastes.retain_mut(|(_, held)| {
+            if gone.end <= held.start {
+                let start = held.start - gone.len() + char_len(&insert);
+                *held = Span::<Char>::from_len(start, held.len());
+                return true;
+            }
+            gone.start >= held.end
+        });
         let look = match self.typing.take() {
             Some((at, look)) if at == gone.start => look,
             _ => self.look_typed_over(gone),
@@ -156,6 +170,46 @@ impl BodyEdit {
             });
         }
         leaves
+    }
+
+    /// The letters of `at` are a paste, and `token` answers for its looks.
+    pub(super) fn await_looks(&mut self, token: Token<TextPaste>, at: Span<Char>) {
+        self.pastes.push((token, at));
+    }
+
+    /// Where the paste of `token` stands, once: `None` when a later change
+    /// went through it.
+    pub(super) fn awaited(&mut self, token: Token<TextPaste>) -> Option<Span<Char>> {
+        let index = self.pastes.iter().position(|(held, _)| *held == token)?;
+        Some(self.pastes.swap_remove(index).1)
+    }
+
+    /// Give the letters pasted at `at` the looks `pasted` holds. Nothing
+    /// changes when the buffer holds other letters there. The first paragraph
+    /// keeps its own look when the paste joins letters that were in it.
+    pub(super) fn land(&mut self, at: Pos<Char>, pasted: &Body, font: &FontSpec) {
+        let whole = Span::<Char>::from_len(at, char_len(pasted.text()));
+        if whole.is_empty() || self.body.slice(whole).text() != pasted.text() {
+            return;
+        }
+        self.body.restyle(whole, |look| *look = RunLook::default());
+        for (span, look) in pasted.runs() {
+            let mut look = look.clone();
+            look.drop_same(&font.switches());
+            let span = Span::<Char>::from_len(at + span.start.len_from(Pos::ZERO), span.len());
+            self.body.restyle(span, |held| *held = look.clone());
+        }
+        for (span, _, look) in pasted.paragraphs() {
+            let start = at + span.start.len_from(Pos::ZERO);
+            let index = self.body.paragraph_at(start).to_usize();
+            let joins = self.body.paragraphs().nth(index).is_some_and(|(held, ..)| {
+                held.start != start || (start == at && whole.end < held.end)
+            });
+            if !joins {
+                self.body
+                    .realign(Span::new(start, start), |held| *held = look);
+            }
+        }
     }
 
     /// Whether the paragraph at the start of `at` is an item, so `Tab` moves

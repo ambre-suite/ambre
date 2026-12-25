@@ -137,6 +137,11 @@ impl fmt::Debug for ToileCommand {
                 .finish(),
             Self::CommitStroke { points, style } => fields!("CommitStroke", points, style),
             Self::CopyElements { ids, ticket } => fields!("CopyElements", ids, ticket),
+            Self::ReadPastedText { token, html } => f
+                .debug_struct("ReadPastedText")
+                .field("token", token)
+                .field("html", &ambre_core::RedactedChars::of(html))
+                .finish(),
             Self::PasteElements { payload, at } => fields!("PasteElements", payload, at),
             Self::DuplicateElements { ids, delta } => fields!("DuplicateElements", ids, delta),
             Self::Find {

@@ -215,6 +215,9 @@ impl ToileState {
             }
             ToileCommand::CommitStroke { points, style } => self.commit_stroke(points, style),
             ToileCommand::CopyElements { ids, ticket } => self.copy_elements(&ids, ticket),
+            // The markup module reads it, so the file jobs serve it. A module
+            // that did not load leaves the plain letters.
+            ToileCommand::ReadPastedText { .. } => ToileOutcome::display_only(Vec::new()),
             ToileCommand::PasteElements { payload, at } => self.paste_elements(&payload, at),
             ToileCommand::DuplicateElements { ids, delta } => self.duplicate_elements(&ids, delta),
             ToileCommand::Find {

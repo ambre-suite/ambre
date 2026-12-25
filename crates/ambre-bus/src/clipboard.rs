@@ -228,6 +228,8 @@ const HTML_TOKEN_CLOSE: &str = "-->";
 pub enum CopyOutcome {
     Nothing,
     Text(String),
+    /// The same with its formatting, which the event carries too.
+    Rich(Box<ClipboardBlob>),
     Deferred,
 }
 
@@ -240,6 +242,7 @@ impl std::fmt::Debug for CopyOutcome {
                 .debug_tuple("Text")
                 .field(&ambre_core::RedactedChars::of(text))
                 .finish(),
+            Self::Rich(blob) => f.debug_tuple("Rich").field(blob).finish(),
             Self::Deferred => f.write_str("Deferred"),
         }
     }

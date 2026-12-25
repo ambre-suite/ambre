@@ -63,7 +63,7 @@ pub use clipboard::{
     ClipBytes, ClipConnector, ClipElement, ClipMembership, ClipSlot, ClipValue, ClipboardPayload,
     ConnectorKey, ElementKey, ThreadMessage,
 };
-pub use command::{ElementCreation, LockState, ToileCommand};
+pub use command::{ElementCreation, LockState, TextPaste, ToileCommand};
 pub use comments::{CommentAnchor, CommentMessage, CommentPin, CommentSummary, CommentThread};
 pub use display::{
     BoardEdit, BoardGround, DisplayConnector, DisplayElement, DisplayGeom, DisplayNode,

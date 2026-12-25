@@ -130,6 +130,11 @@ proptest! {
             let whole: Vec<Vec<(char, RunLook)>> =
                 letters.split(|(c, _)| *c == '\n').map(<[_]>::to_vec).collect();
             prop_assert_eq!(cut, whole);
+            let part = spelled(&body.slice(at));
+            prop_assert_eq!(&part.0[..], &spelled(&body).0[at.start.to_usize()..][..part.0.len()]);
+            prop_assert_eq!(part.0.len(), char_len(&body.text).as_end().min(at.end).len_from(at.start.min(char_len(&body.text).as_end())).to_usize());
+            let from = body.paragraph_at(at.start).to_usize();
+            prop_assert_eq!(&part.1[..], &spelled(&body).1[from..][..part.1.len()]);
             let again = Body::from_parts(body.text.clone(), body.runs.clone(), body.paragraphs.clone());
             prop_assert_eq!(&again, &body);
         }
