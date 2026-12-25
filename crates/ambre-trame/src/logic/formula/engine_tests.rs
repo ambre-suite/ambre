@@ -121,7 +121,7 @@ fn sum_over_plain_literal_cells() {
 }
 
 #[test]
-fn static_cycle_rejected() {
+fn a_loop_of_two_cells_shows_circular() {
     let idx = indices_with(10, 10);
     let mut engine = FormulaEngine::new();
 
@@ -136,7 +136,7 @@ fn static_cycle_rejected() {
 }
 
 #[test]
-fn self_reference_rejected() {
+fn a_cell_that_reads_itself_shows_circular() {
     let idx = indices_with(10, 10);
     let mut engine = FormulaEngine::new();
 
@@ -266,7 +266,7 @@ fn range_dependency_propagates_through_a_chain() {
 #[test]
 fn cycle_replaces_the_stale_value_with_an_error() {
     // B1 holds a good value, then A1 is edited into a cycle with it. The
-    // rejected formula must surface `#CIRCULAR!`, not keep displaying the
+    // new formula must surface `#CIRCULAR!`, not keep displaying the
     // result its previous text produced.
     let idx = indices_with(10, 10);
     let mut engine = FormulaEngine::new();
@@ -346,8 +346,8 @@ fn ref_follows_data_through_index_remap() {
     );
 }
 
-/// A loop closed through a range shows `#CIRCULAR!` on each of its cells
-/// and on each cell downstream of it, whatever order the pass takes. The
+/// A loop closed through a range shows `#CIRCULAR!` on each of its cells,
+/// whatever order the pass takes. A sum that reads one passes it on. The
 /// range also holds `#DIV/0!`, which a pass entering from outside the loop
 /// meets first (`TRAME-281`).
 #[test]

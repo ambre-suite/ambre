@@ -328,6 +328,11 @@ pub struct SyncState {
         Option<ActivitySummary>,
     )>,
 
+    /// Each open the relay has not answered yet, and the horizon of a release
+    /// asked in the meantime. An edit of such a document waits for the answer
+    /// (`SYNC-379`), and so does its release (`RESID-009`).
+    pub(super) opening: HashMap<Id<Document>, Option<Seq<Relay>>>,
+
     /// The session nonce of each open document, drawn when it opens and dropped
     /// when it closes (`AUTHOR-002`). Every update this session seals for the
     /// document carries it (`SYNC-112`).
@@ -426,6 +431,7 @@ impl SyncState {
             murmure_roots: HashSet::new(),
             typed_opens: HashSet::new(),
             pending_pre_session_updates: Vec::new(),
+            opening: HashMap::new(),
             session_nonces: HashMap::new(),
             light: HashMap::new(),
             resumed_clocks: HashMap::new(),

@@ -3732,9 +3732,6 @@ ambre-logic | src/app.rs | crate::app | <AppCommand as Mutation>::is_mutating() 
 ambre-bus | src/lossy.rs | crate::lossy | lossy() | ret | bool	generic	predicate
 ambre-murmure | src/message/command.rs | crate::message::command | <MurmureCommand as ambre_bus::Mutation>::is_mutating() | ret | bool	generic	predicate
 ambre-murmure | src/ui/view/outbox.rs | crate::ui::view::outbox | MurmureView::busy() | ret | bool	generic	predicate
-ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::has_cyclic() | ret | bool	generic	predicate
-ambre-trame | src/logic/formula/cache.rs | crate::logic::formula::cache | BytecodeCache::holds_formula() | ret | bool	generic	predicate
-ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::has_cyclic() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/engine.rs | crate::logic::formula::engine | FormulaEngine::knows() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | NamedCell::placed_in() | ret | bool	generic	predicate
 ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | follows_on() | ret | bool	generic	predicate
@@ -6366,6 +6363,7 @@ ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | DataSignals
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | field_names() | ret | [&'static str;2]	free-text	the labels of the two fields of a kind of rule
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(name) | param | String	free-text	the accessible name of a text field
 ambre-trame | src/chrome/data_panel.rs | crate::chrome::data_panel | text_field(value) | param | RwSignal<String>	free-text	the text a person types into the field
+ambre-trame | src/chrome/formula_bar.rs | crate::chrome::formula_bar | INPUT_METHOD_KEY | const | u32	foreign-api	key code the DOM reports for a key an input method took
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | EditAnchor.stale | field | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::begin_cell_edit(seen) | param | Option<String>	free-text	the text the grid held as the editor opened
 ambre-trame | src/logic/edit_anchor.rs | crate::logic::edit_anchor | TrameState::refuse_stale_edit(text) | param | &str	free-text	free text: user content, label, message or display string

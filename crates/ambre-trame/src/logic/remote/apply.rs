@@ -771,9 +771,7 @@ impl TrameState {
 
     /// Run the engine step: clear what went, compile again what the batch
     /// moved or wrote, and recompute the dirty closure. The active sheet's
-    /// layout is lent to the engine for the call, not copied. A step that
-    /// meets a cycle reseeds after all, so the feed order decides which cell
-    /// of it is refused.
+    /// layout is lent to the engine for the call, not copied.
     fn carry_remote(&mut self, step: RemoteStep, removal: Removal) -> Repaint {
         for (sheet, key) in &step.placed {
             if let Some(keys) = self.unplaced.get_mut(sheet) {
@@ -791,7 +789,7 @@ impl TrameState {
             engine_sheet_by_id: &self.engine_sheet_by_id,
             named: &self.named,
         };
-        let carried = self.engine.apply_remote(
+        self.engine.apply_remote(
             &step.removed,
             &step.reread,
             &step.written,
@@ -801,10 +799,6 @@ impl TrameState {
         );
         if let Some(index) = indices.remove(&ACTIVE_SHEET) {
             self.index = index;
-        }
-        if carried == crate::logic::formula::engine::Carry::CycleMet {
-            self.reseed_engine();
-            return Repaint::Whole;
         }
         Repaint::Cells(None)
     }
