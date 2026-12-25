@@ -918,6 +918,7 @@ fn writes(sent: &[TrameCommand]) -> bool {
             c,
             TrameCommand::SetCellText { .. }
                 | TrameCommand::CommitCellEdit { .. }
+                | TrameCommand::FillCellEdit { .. }
                 | TrameCommand::SetCellsBatch { .. }
                 | TrameCommand::PasteRange { .. }
         )
@@ -1509,16 +1510,16 @@ fn a_filled_formula_reaches_each_selected_cell_as_typed() {
     rig.chord(Key::Enter, ModifierKeys::PRIMARY);
     rig.frame();
     let sent = rig.sent();
-    let Some(cells) = sent.iter().find_map(|c| match c {
-        TrameCommand::SetCellsBatch { cells } => Some(cells),
+    let Some((cells, text)) = sent.iter().find_map(|c| match c {
+        TrameCommand::FillCellEdit { cells, text, .. } => Some((cells, text)),
         _ => None,
     }) else {
         panic!("no batch in {sent:?}");
     };
-    let mut placed: Vec<CellPos> = cells.iter().map(|(at, _)| *at).collect();
+    let mut placed: Vec<CellPos> = cells.clone();
     placed.sort_unstable();
     assert_eq!(placed, vec![at(0, 0), at(0, 1), at(1, 0), at(1, 1)]);
-    assert!(cells.iter().all(|(_, t)| t == "=A1+1"), "{cells:?}");
+    assert_eq!(text, "=A1+1");
     assert_eq!(rig.active(), (0, 0));
     assert_eq!(rig.view.state.selection.bounds(), rect(0, 0, 1, 1));
 }
