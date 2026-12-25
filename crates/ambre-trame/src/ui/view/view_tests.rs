@@ -1063,6 +1063,25 @@ fn only_a_text_typed_in_the_bar_opens_a_session() {
     );
 }
 
+/// `TRAME-UI-169`: a commit from the bar writes the bar's text when the focus
+/// left the bar before the frame that reads it. The buffer of the cell is
+/// still behind there.
+#[test]
+fn a_commit_whose_bar_lost_the_focus_writes_the_text_of_the_bar() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.view.formula.focused = BarFocus::Focused;
+    rig.view.formula.text = "=A".to_owned();
+    rig.frame();
+    rig.sent();
+    rig.view.formula.text = "=A1+B$1".to_owned();
+    rig.view.formula.action = Some(FormulaAction::Commit(CommitDirection::Down));
+    rig.view.formula.focused = BarFocus::Blurred;
+    rig.frame();
+    let sent = rig.sent();
+    assert_eq!(committed(&sent), Some("=A1+B$1"), "sent {sent:?}");
+}
+
 /// `CHROME-102`: a press on a cell gives the keyboard focus to the pipe.
 #[test]
 fn a_press_on_a_cell_focuses_the_pipe() {
@@ -1209,6 +1228,39 @@ fn an_arrow_commits_after_a_typed_entry_and_moves_the_caret_after_f2() {
     rig.frame();
     assert!(rig.view.editor.is_some(), "a typed formula committed");
     assert_eq!(rig.active(), (1, 1));
+}
+
+/// `TRAME-UI-255`: F4 turns the reference at the caret through its four
+/// forms, and the commit writes the form it shows. It opens no session, and
+/// a text that is no formula keeps its letters.
+#[test]
+fn f4_turns_the_reference_at_the_caret_of_the_editor() {
+    const F4: Key = Key::F(FunctionKey::F4);
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.key(F4);
+    rig.frame();
+    assert!(rig.view.editor.is_none(), "F4 opened a session");
+    rig.type_text("=A1+b2");
+    for turned in ["=A1+$B$2", "=A1+B$2", "=A1+$B2", "=A1+B2", "=A1+$B$2"] {
+        assert!(rig.key(F4));
+        rig.frame();
+        let open = rig.view.editor.as_ref().map(|ed| ed.text());
+        assert_eq!(open.as_deref(), Some(turned));
+    }
+    // Two presses before one frame turn it twice.
+    rig.key(F4);
+    rig.key(F4);
+    rig.type_text("*2");
+    rig.key(Key::Enter);
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("=A1+$B2*2"));
+
+    rig.type_text("A1");
+    rig.key(F4);
+    rig.key(Key::Enter);
+    rig.frame();
+    assert_eq!(committed(&rig.sent()), Some("A1"));
 }
 
 /// `TRAME-UI-051`: a commit by key reads the buffer at the paint flush. At

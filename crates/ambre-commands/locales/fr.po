@@ -339,10 +339,6 @@ msgstr "À propos d'Ambre"
 msgid "Above"
 msgstr "Au-dessus"
 
-#: crates/ambre-trame/src/message/event/construct.rs
-msgid "absolute reference"
-msgstr "référence absolue"
-
 #: crates/ambre-murmure/src/chrome/channel_list.rs crates/ambre-prose/src/chrome/annotations.rs
 msgid "Accept"
 msgstr "Accepter"

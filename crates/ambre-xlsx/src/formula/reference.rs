@@ -3,7 +3,8 @@
 
 use std::fmt::Write as _;
 
-use ambre_core::index::{Delta, Pos};
+use ambre_core::index::{Delta, Pos, Span};
+use ambre_core::text_offset::Byte;
 
 use crate::cellref::{self, Col, LAST_COL, LAST_ROW, Row};
 use crate::formula::{Kind, Token, tokenize};
@@ -80,16 +81,6 @@ pub(crate) fn parse_cell(text: &str) -> Option<RefPart> {
 }
 
 impl RefPart {
-    pub(super) fn has_anchor(self) -> bool {
-        match self {
-            Self::Cell { col, row } => {
-                col.anchor == Anchor::Absolute || row.anchor == Anchor::Absolute
-            }
-            Self::Col(col) => col.anchor == Anchor::Absolute,
-            Self::Row(row) => row.anchor == Anchor::Absolute,
-        }
-    }
-
     /// The part moved by `rows` and `cols`, its anchored positions kept, or
     /// `None` when a moved position leaves the grid.
     fn shifted(self, rows: Delta<Row>, cols: Delta<Col>) -> Option<Self> {
@@ -117,12 +108,46 @@ impl RefPart {
         })
     }
 
-    /// The text of the part, its anchors written when `anchors` keeps them.
-    pub(super) fn write(self, out: &mut String, anchors: Anchors) {
-        let sign = |a: Anchor| match anchors {
-            Anchors::Kept => a.sign(),
-            Anchors::Dropped => "",
+    /// The anchors, column then row, that follow the part's own.
+    fn next_form(self) -> (Anchor, Anchor) {
+        use Anchor::{Absolute, Relative};
+        match self {
+            Self::Cell { col, row } => match (col.anchor, row.anchor) {
+                (Relative, Relative) => (Absolute, Absolute),
+                (Absolute, Absolute) => (Relative, Absolute),
+                (Relative, Absolute) => (Absolute, Relative),
+                (Absolute, Relative) => (Relative, Relative),
+            },
+            Self::Col(Anchored { anchor, .. }) | Self::Row(Anchored { anchor, .. }) => match anchor
+            {
+                Relative => (Absolute, Absolute),
+                Absolute => (Relative, Relative),
+            },
+        }
+    }
+
+    /// The part behind the anchors of `form`, column then row.
+    fn anchored(self, form: (Anchor, Anchor)) -> Self {
+        let on_col = |col: Anchored<Col>| Anchored {
+            anchor: form.0,
+            ..col
         };
+        let on_row = |row: Anchored<Row>| Anchored {
+            anchor: form.1,
+            ..row
+        };
+        match self {
+            Self::Cell { col, row } => Self::Cell {
+                col: on_col(col),
+                row: on_row(row),
+            },
+            Self::Col(col) => Self::Col(on_col(col)),
+            Self::Row(row) => Self::Row(on_row(row)),
+        }
+    }
+
+    /// The text of the part, its anchors included.
+    pub(super) fn write(self, out: &mut String) {
         let mut letters = String::new();
         match self {
             Self::Cell { col, row } => {
@@ -130,27 +155,20 @@ impl RefPart {
                 let _ = write!(
                     out,
                     "{}{letters}{}{}",
-                    sign(col.anchor),
-                    sign(row.anchor),
+                    col.anchor.sign(),
+                    row.anchor.sign(),
                     u64::from(row.pos.get()) + 1
                 );
             }
             Self::Col(col) => {
                 let _ = cellref::write_col_letters(&mut letters, col.pos);
-                let _ = write!(out, "{}{letters}", sign(col.anchor));
+                let _ = write!(out, "{}{letters}", col.anchor.sign());
             }
             Self::Row(row) => {
-                let _ = write!(out, "{}{}", sign(row.anchor), u64::from(row.pos.get()) + 1);
+                let _ = write!(out, "{}{}", row.anchor.sign(), u64::from(row.pos.get()) + 1);
             }
         }
     }
-}
-
-/// Whether a written reference keeps its `$` anchors.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Anchors {
-    Dropped,
-    Kept,
 }
 
 /// The reference parts of `tokens`, by token index. A word followed by `(`
@@ -213,11 +231,56 @@ pub fn shift(master: &str, rows: Delta<Row>, cols: Delta<Col>) -> String {
     for (token, part) in tokens.iter().zip(parts) {
         match part {
             Some(part) => match part.shifted(rows, cols) {
-                Some(moved) => moved.write(&mut out, Anchors::Kept),
+                Some(moved) => moved.write(&mut out),
                 None => out.push_str("#REF!"),
             },
             None => out.push_str(token.text),
         }
     }
     out
+}
+
+/// Turn the references `selection` touches in the typed `formula` to the next
+/// of the four forms: `A1`, `$A$1`, `A$1`, `$A1`, then `A1` again. A line
+/// alone, one end of `A:C`, has two.
+///
+/// Each reference takes the form that follows the first one's, so a sweep
+/// over several leaves them alike. A caret comes back at the end of its
+/// reference. A sweep comes back over the references it touched, so the next
+/// call turns the same ones. `None` for a text that is no formula, a
+/// text that does not lex, and a place with no reference.
+#[must_use]
+pub fn cycle_anchors(formula: &str, selection: Span<Byte>) -> Option<(String, Span<Byte>)> {
+    let tokens = tokenize(formula.strip_prefix('=')?)?;
+    let parts = reference_parts(&tokens);
+    let (from, to) = (selection.start.to_usize(), selection.end.to_usize());
+    let mut out = String::with_capacity(formula.len() + 4);
+    out.push('=');
+    let mut read = 1;
+    // A caret on the sheet prefix is on the reference after it.
+    let mut start = read;
+    let mut form = None;
+    let mut first = 0;
+    let mut last = 0;
+    for (token, part) in tokens.iter().zip(parts) {
+        let end = read + token.text.len();
+        match part {
+            Some(part) if start <= to && from <= end => {
+                let next = *form.get_or_insert_with(|| {
+                    first = out.len();
+                    part.next_form()
+                });
+                part.anchored(next).write(&mut out);
+                last = out.len();
+            }
+            _ => out.push_str(token.text),
+        }
+        read = end;
+        if token.kind != Kind::Sheet {
+            start = read;
+        }
+    }
+    form?;
+    let first = if selection.is_empty() { last } else { first };
+    Some((out, Span::from_usize_range(first..last)))
 }

@@ -204,6 +204,39 @@ fn a_replace_swaps_its_range_and_puts_the_caret_after_it() {
     assert_eq!(ed.caret(), None, "a selection is no caret");
 }
 
+/// A rewrite reads the buffer and its selection, and sets both. A
+/// composition that holds keeps its text whole (`CANVAS-111`).
+#[test]
+fn a_rewrite_sets_the_text_and_the_selection() {
+    let mut fcx = FontContext::default();
+    let mut ed = TextEditor::new("h\u{e9} b", style());
+    let mut flush = |ed: &mut TextEditor| {
+        ed.flush(&mut fcx, Px::<View>::new(1000.0), Scale::<Doc, View>::ONE);
+    };
+    flush(&mut ed);
+    // The caret is at the end: the text before it doubles, and is selected.
+    ed.rewrite(|text, held| {
+        let head = text.get(..held.start.to_usize())?;
+        let len = head.len();
+        Some((
+            format!("{head}{text}"),
+            Span::from_usize_range(len..len * 2),
+        ))
+    });
+    flush(&mut ed);
+    assert_eq!(ed.text(), "h\u{e9} bh\u{e9} b");
+    assert_eq!(ed.selected_text().as_deref(), Some("h\u{e9} b"));
+    assert_eq!(ed.selection().map(Span::to_usize_range), Some(5..10));
+    ed.rewrite(|_, _| None);
+    flush(&mut ed);
+    assert_eq!(ed.selection().map(Span::to_usize_range), Some(5..10));
+    ed.set_compose("x");
+    ed.rewrite(|_, held| Some((String::new(), held)));
+    ed.commit_compose("x");
+    flush(&mut ed);
+    assert_eq!(ed.text(), "h\u{e9} bx", "a composition was rewritten");
+}
+
 /// The flush drains the queue: nothing is left behind, and a second flush
 /// with no new action changes nothing (`CANVAS-050`).
 #[test]

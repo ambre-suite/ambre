@@ -27,7 +27,7 @@
 
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::hash::HashMap;
-use ambre_core::index::{Len, Pos};
+use ambre_core::index::{Delta, Len, Pos};
 
 use proptest::prelude::*;
 
@@ -36,9 +36,11 @@ use super::compile::compile;
 use super::functions::{FnCtx, call_builtin};
 use super::parser::parse_formula;
 use super::render::render;
+use super::shift::shift_expr;
 use super::test_index::{function, indices_with, stored};
 use super::types::{
-    BinOpKind, CellId, CellRef, CellValue, Expr, Op, RangeDep, RangeValue, UnaryOpKind,
+    Anchor, Anchors, AxisSpan, BinOpKind, CellId, CellRef, CellValue, Expr, Op, RangeDep,
+    RangeValue, UnaryOpKind,
 };
 use super::vm::EvalContext;
 use crate::logic::document::Uid;
@@ -102,22 +104,32 @@ fn num_leaf() -> impl Strategy<Value = f64> {
     ]
 }
 
-/// Cell references inside a generous positional window.
+fn anchor() -> impl Strategy<Value = Anchor> {
+    prop_oneof![Just(Anchor::Relative), Just(Anchor::Absolute)]
+}
+
+/// Cell references inside a generous positional window, in the four forms.
 fn cellref() -> impl Strategy<Value = CellRef> {
-    (0u32..1_000, 0u32..1_000)
-        .prop_map(|(r, c)| CellRef::new(Pos::<Row>::new(r), Pos::<Col>::new(c)))
+    (0u32..1_000, 0u32..1_000, anchor(), anchor()).prop_map(|(r, c, row, col)| CellRef {
+        anchors: Anchors { row, col },
+        ..CellRef::new(Pos::<Row>::new(r), Pos::<Col>::new(c))
+    })
 }
 
 /// Normalized ranges (`start <= end` on both axes), as the parser emits.
 fn rangedep() -> impl Strategy<Value = RangeDep> {
-    (0u32..500, 0u32..500, 0u32..500, 0u32..500).prop_map(|(a, b, c, d)| {
-        RangeDep::new(
-            Pos::<Row>::new(a.min(b)),
-            Pos::<Row>::new(a.max(b)),
-            Pos::<Col>::new(c.min(d)),
-            Pos::<Col>::new(c.max(d)),
-        )
-    })
+    (cellref(), cellref()).prop_map(|(a, b)| RangeDep::between(a, b))
+}
+
+/// Ranges of whole lines on either axis, an anchor per end.
+fn axisspan() -> impl Strategy<Value = AxisSpan> {
+    let end = || (0u32..1_000, anchor());
+    prop_oneof![
+        (end(), end())
+            .prop_map(|((a, x), (b, y))| AxisSpan::rows((Pos::new(a), x), (Pos::new(b), y))),
+        (end(), end())
+            .prop_map(|((a, x), (b, y))| AxisSpan::cols((Pos::new(a), x), (Pos::new(b), y))),
+    ]
 }
 
 /// Text literals over a quote-free, exponent-free charset (escaping has its own
@@ -169,6 +181,7 @@ fn expr_strategy() -> impl Strategy<Value = Expr> {
         any::<bool>().prop_map(|b| Expr::Literal(CellValue::Boolean(b))),
         cellref().prop_map(Expr::CellRef),
         rangedep().prop_map(Expr::Range),
+        axisspan().prop_map(Expr::AxisSpan),
     ];
     leaf.prop_recursive(5, 48, 3, |inner| {
         prop_oneof![
@@ -291,9 +304,47 @@ proptest! {
     /// strings drawn from the operator/identifier/quote alphabet.
     #[test]
     fn parser_never_panics_on_formula_noise(
-        s in proptest::string::string_regex("[-+*/^()=<>&,:A-Za-z0-9 .\"']{0,24}").unwrap()
+        s in proptest::string::string_regex("[-+*/^()=<>&,:$#!{|}_A-Za-z0-9 .\"']{0,24}").unwrap()
     ) {
         let _ = parse_formula(&s);
+    }
+
+    /// A copy moves each relative axis by the offset and leaves each anchored
+    /// one (`TRAME-367`). The oracle moves the letters and the digits apart
+    /// from the shift: it writes the reference it expects as text.
+    #[test]
+    fn a_copy_moves_the_relative_axes_alone(
+        cell in cellref(), dr in -50i64..50, dc in -50i64..50
+    ) {
+        let axis = |at: u32, anchor: Anchor, by: i64| match anchor {
+            Anchor::Absolute => Some(at),
+            Anchor::Relative => u32::try_from(i64::from(at) + by).ok(),
+        };
+        let row = axis(cell.row.get(), cell.anchors.row, dr);
+        let col = axis(cell.col.get(), cell.anchors.col, dc);
+        let expected = match (row, col) {
+            (Some(row), Some(col)) => {
+                let sign = |a: Anchor| if a == Anchor::Absolute { "$" } else { "" };
+                let letters = crate::render::col_label(Pos::new(col));
+                format!("{}{letters}{}{}", sign(cell.anchors.col), sign(cell.anchors.row), row + 1)
+            }
+            _ => "#REF!".to_owned(),
+        };
+        let moved = shift_expr(Expr::CellRef(cell), Delta::new(dr), Delta::new(dc));
+        prop_assert_eq!(render(&moved), expected);
+    }
+
+    /// Two copies in a row land where one copy of the whole offset lands,
+    /// whatever corner crossed the other on the way (`TRAME-368`).
+    #[test]
+    fn two_copies_of_a_range_equal_one(
+        range in rangedep(), r1 in 0i64..600, r2 in 0i64..600, c1 in 0i64..600, c2 in 0i64..600
+    ) {
+        let start = Expr::Range(range);
+        let once = shift_expr(start.clone(), Delta::new(r1 + r2), Delta::new(c1 + c2));
+        let first = shift_expr(start, Delta::new(r1), Delta::new(c1));
+        let twice = shift_expr(first, Delta::new(r2), Delta::new(c2));
+        prop_assert_eq!(render(&once), render(&twice));
     }
 
     /// The compiler emits stack-balanced bytecode for any AST: the VM can never

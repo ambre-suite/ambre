@@ -52,10 +52,10 @@ enum Span {
     Stored,
 }
 
-/// Whether `c` can stand inside a stored reference: a line identity, a
-/// position, the `|` between the axes or the `*` of a whole axis.
+/// Whether `c` can stand inside a stored reference. It holds line identities,
+/// positions, their `$`, the `|` between the axes and the `*` of a whole axis.
 fn in_stored(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '_' | '#' | '|' | '*')
+    c.is_ascii_alphanumeric() || matches!(c, '_' | '#' | '|' | '*' | '$')
 }
 
 /// Refuse, before any recursion, a formula that could nest deeper than the

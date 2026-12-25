@@ -23,8 +23,8 @@ use ambre_core::index::Pos;
 use crate::logic::document::{Element, Line, SheetIndex};
 
 use super::types::{
-    AxisSpan, CellRef, CellValue, EngineSheet, Expr, FormulaError, RangeDep, SheetQualifier,
-    SpanLines, StoredAxis, StoredCell,
+    Anchor, Anchors, AxisSpan, CellValue, EngineSheet, Expr, FormulaError, RangeDep,
+    SheetQualifier, SpanLines, StoredAxis, StoredCell,
 };
 
 /// The structural edit a [`reanchor`] follows on one axis, in positions of the
@@ -84,24 +84,32 @@ fn map_refs(expr: Expr, f: &impl Fn(Option<&SheetQualifier>, Expr) -> Expr) -> E
 fn corners(node: &Expr) -> Option<(StoredCell, StoredCell)> {
     match node {
         Expr::CellRef(r) => Some((StoredCell::at(*r), StoredCell::at(*r))),
-        Expr::Range(r) => Some((
-            StoredCell::at(CellRef::new(r.row_start, r.col_start)),
-            StoredCell::at(CellRef::new(r.row_end, r.col_end)),
-        )),
+        Expr::Range(r) => {
+            let (start, end) = r.corners();
+            Some((StoredCell::at(start), StoredCell::at(end)))
+        }
         Expr::AxisSpan(s) => Some(match s.lines {
             SpanLines::Cols { first, last } => {
-                let corner = |col| StoredCell {
+                let corner = |col, anchor| StoredCell {
                     row: StoredAxis::Whole,
                     col: StoredAxis::At(col),
+                    anchors: Anchors {
+                        col: anchor,
+                        ..Anchors::NONE
+                    },
                 };
-                (corner(first), corner(last))
+                (corner(first, s.first_anchor), corner(last, s.last_anchor))
             }
             SpanLines::Rows { first, last } => {
-                let corner = |row| StoredCell {
+                let corner = |row, anchor| StoredCell {
                     row: StoredAxis::At(row),
                     col: StoredAxis::Whole,
+                    anchors: Anchors {
+                        row: anchor,
+                        ..Anchors::NONE
+                    },
                 };
-                (corner(first), corner(last))
+                (corner(first, s.first_anchor), corner(last, s.last_anchor))
             }
         }),
         Expr::StoredCell(c) => Some((*c, *c)),
@@ -114,8 +122,12 @@ fn corners(node: &Expr) -> Option<(StoredCell, StoredCell)> {
 fn span_of(start: StoredCell, end: StoredCell) -> Option<AxisSpan> {
     use StoredAxis::{At, Whole};
     match (start.row, start.col, end.row, end.col) {
-        (Whole, At(a), Whole, At(b)) => Some(AxisSpan::cols(a, b)),
-        (At(a), Whole, At(b), Whole) => Some(AxisSpan::rows(a, b)),
+        (Whole, At(a), Whole, At(b)) => {
+            Some(AxisSpan::cols((a, start.anchors.col), (b, end.anchors.col)))
+        }
+        (At(a), Whole, At(b), Whole) => {
+            Some(AxisSpan::rows((a, start.anchors.row), (b, end.anchors.row)))
+        }
         _ => None,
     }
 }
@@ -130,12 +142,7 @@ fn stored_node(start: StoredCell, end: StoredCell, shape: NodeShape) -> Expr {
         };
     }
     match (start.as_position(), end.as_position()) {
-        (Some(a), Some(b)) => Expr::Range(RangeDep::new(
-            a.row.min(b.row),
-            a.row.max(b.row),
-            a.col.min(b.col),
-            a.col.max(b.col),
-        )),
+        (Some(a), Some(b)) => Expr::Range(RangeDep::between(a, b)),
         _ => span_of(start, end).map_or(Expr::StoredRange(start, end), Expr::AxisSpan),
     }
 }
@@ -165,6 +172,7 @@ trait CellAxis: Line {
     type Other: CellAxis;
     fn get(cell: &StoredCell) -> StoredAxis<Pos<Self>>;
     fn set(cell: &mut StoredCell, value: StoredAxis<Pos<Self>>);
+    fn anchor(cell: &mut StoredCell) -> &mut Anchor;
 }
 
 impl CellAxis for Row {
@@ -175,6 +183,9 @@ impl CellAxis for Row {
     fn set(cell: &mut StoredCell, value: StoredAxis<Pos<Self>>) {
         cell.row = value;
     }
+    fn anchor(cell: &mut StoredCell) -> &mut Anchor {
+        &mut cell.anchors.row
+    }
 }
 
 impl CellAxis for Col {
@@ -184,6 +195,9 @@ impl CellAxis for Col {
     }
     fn set(cell: &mut StoredCell, value: StoredAxis<Pos<Self>>) {
         cell.col = value;
+    }
+    fn anchor(cell: &mut StoredCell) -> &mut Anchor {
+        &mut cell.anchors.col
     }
 }
 
@@ -262,6 +276,7 @@ pub fn unbind<'a>(
             Some(StoredCell {
                 row: place(index, c.row)?,
                 col: place(index, c.col)?,
+                ..c
             })
         };
         let (Some(a), Some(b)) = (at(start), at(end)) else {
@@ -482,6 +497,11 @@ fn reanchor_node<L: CellAxis>(
             // A corner whose line was gone before this edit freezes too.
             return broken();
         };
+        // The corners change places when a peer's edit crossed them, and each
+        // takes its anchor along.
+        if a > b {
+            std::mem::swap(L::anchor(&mut start), L::anchor(&mut end));
+        }
         let (lo, hi) = (a.min(b), a.max(b));
         let (Some(lo), Some(hi)) = (
             moved(edit, lo, Survivor::After),

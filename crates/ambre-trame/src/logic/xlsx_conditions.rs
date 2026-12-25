@@ -38,8 +38,8 @@ pub(super) struct ImportedCondition {
 /// one per range of its `sqref`, clipped to the grid, its formulas moved to
 /// that range's top-left cell. A range that starts past the grid is dropped,
 /// and so is every range of a rule whose formula Trame cannot run. The
-/// report counts each one (`TRAME-IO-122`). A `$` anchor is dropped, as a
-/// cell's is, and counted once per rule.
+/// report counts each one (`TRAME-IO-122`). A `$` anchor is kept, so the
+/// reference it holds stays put from cell to cell (`TRAME-IO-124`).
 pub(super) fn sheet_conditions(
     rules: &[ConditionalFormat],
     report: &mut TrameReport,
@@ -55,21 +55,14 @@ pub(super) fn sheet_conditions(
             bold: rule.highlight.weight,
         };
         let priority = Rank::new(i64::from(rule.priority));
-        let anchored = std::cell::Cell::new(Outcome::Carried);
         placed.extend(rule.ranges.iter().filter_map(|range| {
             Some(ImportedCondition {
                 rect: clipped(*range)?,
-                rule: trame_kind(&rule.test, origin, range.first(), &anchored)?,
+                rule: trame_kind(&rule.test, origin, range.first())?,
                 style,
                 priority,
             })
         }));
-        if anchored.get() == Outcome::Approximated {
-            report.record(
-                TrameConstruct::Excel(XlsxConstruct::AbsoluteReference),
-                Outcome::Approximated,
-            );
-        }
     }
     let ranges = Count::<Occurrences>::of(rules.iter().map(|rule| rule.ranges.len()).sum());
     report.record_count(
@@ -82,14 +75,8 @@ pub(super) fn sheet_conditions(
 
 /// The Trame kind of the Excel test `test`, written for `origin` and moved
 /// to `at`. An operator Trame has no kind for becomes the formula it
-/// stands for. `None` when a formula is one Trame cannot run. `anchored`
-/// turns approximated when a formula lost a `$` anchor.
-fn trame_kind(
-    test: &Condition,
-    origin: CellRef,
-    at: CellRef,
-    anchored: &std::cell::Cell<Outcome>,
-) -> Option<CondFormatKind> {
+/// stands for. `None` when a formula is one Trame cannot run.
+fn trame_kind(test: &Condition, origin: CellRef, at: CellRef) -> Option<CondFormatKind> {
     let moved = |formula: &str| {
         shift(
             formula,
@@ -103,12 +90,12 @@ fn trame_kind(
         }
         match unquoted(formula) {
             Some(text) => Some(literal(&text)),
-            None => trame_formula(&moved(formula), anchored),
+            None => trame_formula(&moved(formula)),
         }
     };
     let expression = |excel: String| {
         Some(CondFormatKind::Formula(CellText::<SourceForm>::new(
-            trame_formula(&moved(&excel), anchored)?,
+            trame_formula(&moved(&excel))?,
         )))
     };
     Some(match test {
@@ -137,20 +124,10 @@ fn trame_kind(
 }
 
 /// The Trame text of the Excel formula `excel`, `=` first, or `None` for a
-/// formula Trame cannot run. `anchored` turns approximated when a `$`
-/// anchor was dropped on the way.
-fn trame_formula(excel: &str, anchored: &std::cell::Cell<Outcome>) -> Option<String> {
+/// formula Trame cannot run.
+fn trame_formula(excel: &str) -> Option<String> {
     let mut scratch = ambre_xlsx::Report::default();
     let formula = Formula::from_excel(excel, None, &mut scratch).ok()?;
-    let lost = scratch
-        .count(
-            XlsxConstruct::AbsoluteReference,
-            ambre_xlsx::report::Outcome::Approximated,
-        )
-        .get();
-    if lost > 0 {
-        anchored.set(Outcome::Approximated);
-    }
     formula.ambre().map(str::to_owned)
 }
 

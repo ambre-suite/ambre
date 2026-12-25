@@ -81,8 +81,8 @@ impl TrameState {
     /// tiling/copying the source values per fill line. A fill line is a column
     /// for a vertical fill, a row for a horizontal one.
     ///
-    /// A copied formula's relative references reindex by its tile offset; every
-    /// reference is relative, as AMBRE has no `$` syntax. Each source cell's
+    /// A copied formula's relative references reindex by its tile offset, and
+    /// an anchored axis stays (`TRAME-367`). Each source cell's
     /// style is carried verbatim. The whole fill is a single undo group. Returns
     /// a `DataReset` so the UI re-fetches the filled region, plus the CRDT delta.
     pub(super) fn fill_range(

@@ -4465,7 +4465,6 @@ ambre-xlsx | src/formula/text.rs | crate::formula::text | Formula::from_ambre(am
 ambre-xlsx | src/formula/text.rs | crate::formula::text | Formula::from_excel(excel) | param | &str	generic	the text of an f element of a worksheet part
 ambre-xlsx | src/formula/text.rs | crate::formula::text | Formula::verbatim(excel) | param | &str	generic	the Excel text of a formula Trame could not run, written back as it came
 ambre-xlsx | src/formula/text.rs | crate::formula::text | MAX_FORMULA_CHARS | const | usize	local	the most characters a formula holds, the cap the two rules of this file compare against
-ambre-xlsx | src/formula/reference.rs | crate::formula::reference | RefPart::has_anchor() | ret | bool	generic	predicate result
 ambre-xlsx | src/formula/reference.rs | crate::formula::reference | RefPart::write(out) | param | &mut String	generic	the formula text being written, one reference appended
 ambre-xlsx | src/formula/functions.rs | crate::formula::functions | SHARED_ERRORS | const | &[(&str,&str)]	generic	each error literal in the spelling of each dialect: the codec between the two
 ambre-xlsx | src/formula/tokens.rs | crate::formula::tokens | Token.text | field | &'a str	generic	the slice of the formula one token covers
@@ -6361,3 +6360,11 @@ ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | Pros
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::completed_marker(text) | param | &'t str	free-text	text the user typed, which the list marker is read from
 ambre-prose | src/ui/input/list_marker.rs | crate::ui::input::list_marker | ProseUiState::type_run(text) | param | &str	free-text	text the user typed at the caret, which may complete a list marker
 ambre-prose | src/message/suggestion.rs | crate::message::suggestion | SuggestionVerdict::doing() | ret | &'static str	generic	what a decision on a suggestion does, as a refusal names it
+ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | EditIntent::Rewrite.0 | field | Rewrite	free-text	the function that takes the text the user edits and gives the next one
+ambre-canvas | src/editor/kinds.rs | crate::editor::kinds | Rewrite | alias | fn(&str,Span<Byte>)->Option<(String,Span<Byte>)>	free-text	the text the user edits, before and after a rewrite
+ambre-canvas | src/editor/state.rs | crate::editor::state | TextEditor::rewrite(change) | param | super::Rewrite	free-text	the function that takes the text the user edits and gives the next one
+ambre-trame | src/logic/document/schema_steps.rs | crate::logic::document::schema_steps | absolute_references_v17() | ret | Result<(),String>	free-text	step failure reason, wrapped into MigrationFailed
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor() | ret | nom::IResult<&str,Anchor>	generic	the nom parser of a dollar sign: the rest of the input it hands back, and the anchor it read
+ambre-trame | src/logic/formula/parser/references.rs | crate::logic::formula::parser::references | anchor(input) | param | &str	generic	the formula text a nom parser reads
+ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors() | ret | Option<(String,Span<Byte>)>	free-text	the formula the user edits, with its references turned
+ambre-xlsx | src/formula/reference.rs | crate::formula::reference | cycle_anchors(formula) | param | &str	free-text	the formula the user edits, in any state of typing

@@ -96,7 +96,15 @@ pub enum EditIntent {
     /// on it. The caret, the selection and a composition stay on the letters
     /// they were on.
     Lead(String),
+    /// Hand the buffer and its selection to a function, and take the text and
+    /// the selection it gives back. `None` changes nothing, and neither does
+    /// a function met while a composition holds.
+    Rewrite(Rewrite),
 }
+
+/// What [`EditIntent::Rewrite`] runs: the text and its selection, in bytes,
+/// to the new text and its own.
+pub type Rewrite = fn(&str, Span<Byte>) -> Option<(String, Span<Byte>)>;
 
 /// The pinned visual style of an edit, captured by the host at open and re-applied
 /// to the editor's default style each frame. The in-edit body then matches the

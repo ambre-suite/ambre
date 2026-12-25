@@ -52,3 +52,27 @@ fn a_stored_reference_reparses_to_itself() {
     let text = stored("SUM(A1:B3)*C2", &index);
     assert_eq!(render(&parse_formula(&text).unwrap()), text);
 }
+
+/// The stored form holds the anchor of each axis beside the line it names, and
+/// reads back as typed (`TRAME-370`).
+#[test]
+fn a_stored_reference_keeps_its_anchors() {
+    let index = index_with(5, 3);
+    for typed in [
+        "$A$1",
+        "$A1",
+        "A$1",
+        "SUM($A$1:B3)",
+        "SUM(A$1:$B3)",
+        "SUM($A:B)",
+        "SUM(2:$3)",
+        "$A$99",
+        "SUM($A$1:A$99)",
+    ] {
+        let text = stored(typed, &index);
+        assert_eq!(render(&parse_formula(&text).unwrap()), text, "{typed}");
+        assert_eq!(shown(&text, &index), typed, "{text}");
+    }
+    let text = stored("$A1", &index);
+    assert!(text.starts_with('{') && text.contains("|$"), "{text}");
+}

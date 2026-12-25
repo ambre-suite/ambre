@@ -133,7 +133,7 @@ a cut deletes it. The grid range is only consulted in navigation mode.
 | The OS write happens one frame later | holding a promise in the clipboard item | the async clipboard API needs the user activation the key opened, and a promise outlives it. One frame is inside that window. Rejected in `ambre-spec-clipboard.md`. |
 | A cut clears its source on the paste | clearing at cut time | it is what a delete already does: a cut that clears at once and is never pasted destroys data with no gesture to blame. |
 | The typed payload is opaque bytes under a private MIME type | one interchange format shared by every app | it is the cross-app follow-up, not this. Each app owns its own shape, and the plain-text mirror is what crosses to other applications. |
-| A pasted formula shifts, a pasted literal does not | keeping the source references, matching an absolute-only model | Ambre has no absolute reference syntax, so every reference is relative and a paste that did not shift would break every formula it moved. |
+| A pasted formula shifts, a pasted literal does not | keeping the source references as they are | a reference is relative unless a `$` anchors it (`TRAME-367`), as in Excel and Sheets. A paste that shifted nothing would break every formula it moved, and leave the `$` with nothing to say. |
 
 ---
 
