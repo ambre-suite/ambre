@@ -191,8 +191,32 @@ impl TrameView {
             self.lost_edits.push((session, text));
         } else if self.editor.as_ref().is_none_or(|e| e.session != session) {
             return;
+        } else {
+            self.gone_session = Some(session);
         }
         self.edit_dirty = true;
+        self.announce_lost_edit();
+    }
+
+    /// Close the editor to write its text. An editor whose cell is gone has
+    /// nowhere to write, so it stays open with its text (`TRAME-UI-176`). With
+    /// no text in it, it closes as an `Escape` does.
+    fn take_editor(&mut self) -> Option<CellEditor> {
+        let gone = self.gone_session;
+        if self.editor.as_ref().is_none_or(|e| Some(e.session) != gone) {
+            return self.editor.take();
+        }
+        if self.editor.as_ref().is_some_and(|e| e.text().is_empty()) {
+            self.cancel_edit();
+        } else {
+            self.edit_dirty = true;
+            self.announce_lost_edit();
+        }
+        None
+    }
+
+    /// Say that the text of the editor has no cell.
+    fn announce_lost_edit(&self) {
         self.text_input.announce(ambre_commands::tr!(
             "A collaborator deleted the cell you were editing. Your text is still in the editor: copy it, or press Escape."
         ));
@@ -200,8 +224,8 @@ impl TrameView {
 
     /// Open the editor again on a text no cell took, once no other editor is
     /// open. It keeps the token of its session, which holds no cell any more.
-    /// So Enter writes on no other cell: the text comes back until the user
-    /// copies it and presses Escape.
+    /// So Enter writes on no other cell, until the user copies the text and
+    /// presses Escape.
     pub(crate) fn reopen_lost_edit(&mut self) {
         if self.is_editing() || self.lost_edits.is_empty() {
             return;
@@ -209,6 +233,7 @@ impl TrameView {
         let (session, text) = self.lost_edits.remove(0);
         let at = self.state.active_cell();
         self.editor = Some(CellEditor::new(at, session, text.clone()));
+        self.gone_session = Some(session);
         self.seed = None;
         self.edit_dirty = true;
         self.show_formula_text(text);
@@ -280,7 +305,7 @@ impl TrameView {
     /// Commit the current edit into the CRDT (via Logic) and update the local
     /// cache optimistically, then leave edit mode. No-op if not editing.
     pub(crate) fn commit_edit(&mut self) {
-        let Some(editor) = self.editor.take() else {
+        let Some(editor) = self.take_editor() else {
             return;
         };
         let text = editor.text();
@@ -333,7 +358,7 @@ impl TrameView {
     /// references as typed. There is no per-cell relative reindexing; that lives
     /// in the Logic thread's paste/fill path, not the UI.
     pub(crate) fn commit_edit_filled(&mut self) {
-        let Some(editor) = self.editor.take() else {
+        let Some(editor) = self.take_editor() else {
             return;
         };
         let text = editor.text();
@@ -463,6 +488,11 @@ impl TrameView {
                     ed.set_text(&self.formula.text);
                 }
                 self.commit_edit();
+                // An editor whose cell is gone keeps its text, in the bar too.
+                if self.is_editing() {
+                    self.text_input.focus();
+                    return;
+                }
                 match dir {
                     CommitDirection::Down => {
                         self.nav_move(
@@ -495,6 +525,10 @@ impl TrameView {
                     ed.set_text(&self.formula.text);
                 }
                 self.commit_edit_filled();
+                if self.is_editing() {
+                    self.text_input.focus();
+                    return;
+                }
                 self.text_input.focus();
                 self.show_formula_text(self.cell_seed(self.state.active_cell()));
             }

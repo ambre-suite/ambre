@@ -655,6 +655,46 @@ fn a_text_whose_row_is_gone_stays_in_the_editor() {
     }
 }
 
+/// `TRAME-UI-176`: the view knows the cell is gone, so `Enter` closes nothing
+/// and sends nothing. An `Escape` right behind it closes the editor for good,
+/// and the arrows move the selection again.
+#[test]
+fn enter_then_escape_close_an_editor_whose_cell_is_gone() {
+    let mut table = Table::new();
+    table.rig.view.select_cell(at(3, 2));
+    table.rig.type_text("new");
+    table.settle();
+    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.settle();
+    for _ in 0..2 {
+        table.rig.key(Key::Enter);
+        table.frame();
+        assert!(table.rig.view.is_editing(), "the text is on screen");
+        assert_eq!(table.rig.view.state.active_cell(), at(3, 2));
+    }
+    for action in [
+        FormulaAction::Commit(CommitDirection::Down),
+        FormulaAction::CommitFill,
+    ] {
+        table.rig.view.formula.focused = BarFocus::Focused;
+        table.rig.frame();
+        table.rig.view.formula.action = Some(action);
+        table.rig.frame();
+        table.rig.frame();
+        table.rig.view.formula.focused = BarFocus::Blurred;
+        table.settle();
+        let open = table.rig.view.editor.as_ref().map(|e| e.text());
+        assert_eq!(open.as_deref(), Some("new"), "the bar keeps the text");
+    }
+    table.rig.key(Key::Escape);
+    table.frame();
+    table.settle();
+    assert!(!table.rig.view.is_editing());
+    table.rig.key(Key::ArrowDown);
+    table.settle();
+    assert_eq!(table.rig.view.state.active_cell(), at(4, 2));
+}
+
 /// `TRAME-UI-282`: the editor and the cells on screen follow their row in the
 /// frame that hears of the change, before any answer.
 #[test]

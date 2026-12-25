@@ -209,6 +209,8 @@ pub struct TrameView {
     /// The texts no cell took, each with the session it was typed in. The
     /// editor opens on them again, one after the other (`TRAME-UI-176`).
     pub(super) lost_edits: Vec<(ambre_bus::Token<crate::EditSession>, String)>,
+    /// The session whose cell is gone, while its editor is open.
+    pub(super) gone_session: Option<ambre_bus::Token<crate::EditSession>>,
     /// The layout of the lines the grid shows, once a peer moved them
     /// (`TRAME-UI-282`).
     pub(super) layout: Option<ambre_core::Seq<crate::message::LineLayout>>,

@@ -24,6 +24,7 @@ impl TrameView {
         self.editor = None;
         self.seed = None;
         self.lost_edits.clear();
+        self.gone_session = None;
         self.layout = None;
         self.edit_dirty = false;
         self.initial_viewport_sent = false;
@@ -422,7 +423,10 @@ impl TrameView {
                 PendingCommit::Stay => self.commit_edit(),
                 PendingCommit::Nav(dr, dc) => {
                     self.commit_edit();
-                    self.nav_move(dr, dc, ambre_commands::SelectionMode::Move);
+                    // An editor whose cell is gone stays where it is.
+                    if !self.is_editing() {
+                        self.nav_move(dr, dc, ambre_commands::SelectionMode::Move);
+                    }
                 }
             }
         }

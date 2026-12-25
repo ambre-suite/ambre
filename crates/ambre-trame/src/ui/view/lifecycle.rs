@@ -114,6 +114,7 @@ impl TrameView {
             pending_commit: None,
             seed: None,
             lost_edits: Vec::new(),
+            gone_session: None,
             layout: None,
             deferred_input: Vec::new(),
             editor_text_drag: false,
