@@ -16,35 +16,49 @@ pub struct Placed {
     pub turn: Radians,
 }
 
+/// Which side of a frame's edge an element belongs on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Inside,
+    Outside,
+}
+
 impl Placed {
-    /// Whether the point `p` of the board lies in this turned box, its edges
-    /// included.
-    fn holds(&self, p: Point) -> bool {
+    /// Where the points lie for this turned box, its edges included: inside
+    /// when each one is.
+    fn side_of(&self, points: impl IntoIterator<Item = Point>) -> Side {
         let b = self.bounds;
-        let p = Affine::rotate_about(-self.turn.get(), b.center()) * p;
-        b.x0 <= p.x && p.x <= b.x1 && b.y0 <= p.y && p.y <= b.y1
+        let unturn = Affine::rotate_about(-self.turn.get(), b.center());
+        let inside = points.into_iter().all(|p| {
+            let p = unturn * p;
+            b.x0 <= p.x && p.x <= b.x1 && b.y0 <= p.y && p.y <= b.y1
+        });
+        if inside { Side::Inside } else { Side::Outside }
     }
 
-    /// Whether this turned box holds the whole of `other`.
-    fn covers(&self, other: &Self) -> bool {
-        let b = other.bounds;
-        let turn = Affine::rotate_about(other.turn.get(), b.center());
-        [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)]
-            .into_iter()
-            .all(|corner| self.holds(turn * Point::from(corner)))
+    /// The four corners of this box, turned.
+    fn corners(&self) -> [Point; 4] {
+        let b = self.bounds;
+        let turn = Affine::rotate_about(self.turn.get(), b.center());
+        [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)].map(|c| turn * Point::from(c))
     }
 
-    /// Whether the frame lying here takes `item`, an element of kind `kind`.
+    /// Where `item`, an element of kind `kind`, belongs for the frame lying
+    /// here: the frame takes what is inside.
     ///
     /// An element is taken by its centre. A frame is taken only whole: two
     /// slides side by side overlap by an edge more often than one nests in the
     /// other. Nothing larger than the frame on every side is taken, or a
     /// backdrop would rise above the frame it lies under.
-    pub fn takes(&self, item: &Self, kind: ElementKind) -> bool {
-        if self.covers(item) {
-            return true;
+    pub fn takes(&self, item: &Self, kind: ElementKind) -> Side {
+        let whole = self.side_of(item.corners());
+        if whole == Side::Inside
+            || kind == ElementKind::Frame
+            || item.side_of(self.corners()) == Side::Inside
+        {
+            return whole;
         }
-        kind != ElementKind::Frame && self.holds(item.bounds.center()) && !item.covers(self)
+        self.side_of([item.bounds.center()])
     }
 }
 

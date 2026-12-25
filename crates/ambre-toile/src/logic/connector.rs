@@ -4,7 +4,7 @@
 //! element move. This keeps drags to a single register write and makes
 //! connectors free of merge conflicts.
 
-use ambre_core::hash::{HashMap, HashSet};
+use ambre_core::hash::HashMap;
 
 use ambre_core::{Board, Px};
 use kurbo::{BezPath, Point, Rect};
@@ -58,11 +58,6 @@ impl Connector {
 }
 
 impl Connector {
-    /// Whether either end holds one of `ids`.
-    pub fn touches(&self, ids: &HashSet<Id<Element>>) -> bool {
-        ids.contains(&self.from) || ids.contains(&self.to)
-    }
-
     /// A box the routed path never leaves, without routing it: the endpoints,
     /// and for a curve its two control points too. `None` when an endpoint
     /// element was deleted, like [`route`](Self::route).

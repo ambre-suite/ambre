@@ -10,7 +10,7 @@ use super::{
     element_bounds, element_rotation, resize_rect_rotated, resolve_group_target, selection_bounds,
     selection_handle_at, unrotate_point, world_rect_to_screen,
 };
-use crate::message::{DisplayNode, DisplayViewport, ElementKind, ToileCommand};
+use crate::message::{DisplayNode, DisplayViewport, ElementKind, Side, ToileCommand};
 use crate::ui::hit::{hit_topmost, marquee_hits};
 use crate::ui::viewport::ViewportTransform;
 
@@ -536,7 +536,7 @@ impl SelectTool {
                 DisplayNode::Element(f)
                     if f.kind == ElementKind::Frame
                         && !carried.moved.contains(&f.id)
-                        && placed_at(f, kurbo::Vec2::ZERO).takes(&item, e.kind) =>
+                        && placed_at(f, kurbo::Vec2::ZERO).takes(&item, e.kind) == Side::Inside =>
                 {
                     Some(&f.id)
                 }

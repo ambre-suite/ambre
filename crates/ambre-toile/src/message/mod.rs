@@ -78,7 +78,7 @@ pub use interop::{
 };
 pub use layout::{Align, AlignOp, AutoLayout, Direction, Padding, Sizing};
 pub use link::{AddressError, LinkTarget, WebAddress, link_url};
-pub use placement::Placed;
+pub use placement::{Placed, Side};
 pub use presence::{PresencePayload, PresenceUpdate};
 pub use present::{
     Broadcast, DeckFrame, DeckView, FrameSnapshot, PageTheme, PlaybackState, PresentFocus,

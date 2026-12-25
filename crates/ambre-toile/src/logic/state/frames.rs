@@ -254,7 +254,9 @@ impl ToileState {
         let wires = self.wires();
         below.retain(|(_, node)| match node {
             NodeId::Element(e) => lifted.contains(e),
-            NodeId::Connector(c) => wires.get(c).is_some_and(|w| w.conn.touches(&lifted)),
+            NodeId::Connector(c) => wires
+                .get(c)
+                .is_some_and(|w| lifted.contains(&w.conn.from) || lifted.contains(&w.conn.to)),
         });
         // The highest goes first. Each one lands right above the frame, so
         // below those already lifted, and takes the frame one place down.

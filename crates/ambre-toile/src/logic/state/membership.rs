@@ -8,7 +8,7 @@ use kurbo::Vec2;
 use super::ToileState;
 use super::codec::{has_type, kind_of, locked, rotation_of, store_corner, stored_rect};
 use crate::logic::document::values::{ElementKind, NodeId};
-use crate::message::Placed;
+use crate::message::{Placed, Side};
 
 impl ToileState {
     /// The one container that holds `id`: its enclosing group, else a frame.
@@ -129,7 +129,10 @@ impl ToileState {
                 .index
                 .query_point(item.bounds.center())
                 .filter(|f| f != root && !moved.contains(f) && self.is_frame(f))
-                .filter(|f| self.placed(f).is_some_and(|(f, _)| f.takes(&item, kind)))
+                .filter(|f| {
+                    self.placed(f)
+                        .is_some_and(|(f, _)| f.takes(&item, kind) == Side::Inside)
+                })
                 .collect();
             takers.sort_unstable();
             found.push((root, takers));
