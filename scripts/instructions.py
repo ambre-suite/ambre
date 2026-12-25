@@ -368,7 +368,7 @@ CEILINGS = [
         ceiling=2 * PER_MS,
     ),
     # The read of the headings of a document of 300 pages, once per pause of
-    # the author, never per keystroke (`PROSE-FEAT-471`).
+    # the author, never per keystroke (`PROSE-FEAT-484`).
     Ceiling(
         crate="ambre-prose",
         bench="instructions",

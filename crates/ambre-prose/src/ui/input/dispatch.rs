@@ -67,7 +67,7 @@ pub enum ProseInput {
     /// the caret once its turn comes (`PROSE-UI-502`).
     Format(ambre_core::StaticKey<ambre_core::Commands>),
     /// A heading pressed in the headings list. It moves the caret, so it waits
-    /// its turn (`PROSE-UI-550`).
+    /// its turn (`PROSE-UI-557`).
     Heading(crate::message::BlockId),
     /// A command a control built already, over the scope of its press.
     Command(Box<ProseCommand>),

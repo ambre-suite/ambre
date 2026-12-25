@@ -14,10 +14,10 @@ use ambre_core::index::Pos;
 use ambre_core::{Doc, Px, View};
 
 /// How wide the column of the headings list is. The stylesheet writes the
-/// same width (`PROSE-UI-549`).
+/// same width (`PROSE-UI-556`).
 pub const LIST_WIDTH: Px<View> = Px::<View>::new(248.0);
 
-/// Whether the headings list shows, for this reader alone (`PROSE-UI-545`).
+/// Whether the headings list shows, for this reader alone (`PROSE-UI-552`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum HeadingsList {
     #[default]
@@ -38,7 +38,7 @@ impl HeadingsList {
     }
 }
 
-/// Where the headings list goes (`PROSE-UI-549`).
+/// Where the headings list goes (`PROSE-UI-556`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum HeadingsDock {
     /// Over the canvas, which keeps its width.
@@ -79,7 +79,7 @@ const SLIVER: Px<Doc> = Px::<Doc>::new(1.0);
 /// of the reader's place among them.
 #[derive(Clone, Debug, Default)]
 pub struct Headings {
-    /// Every heading that holds text, in document order (`PROSE-FEAT-469`).
+    /// Every heading that holds text, in document order (`PROSE-FEAT-482`).
     pub entries: Vec<HeadingEntry>,
     /// The heading the reader last jumped to.
     held: Option<BlockId>,
@@ -88,9 +88,9 @@ pub struct Headings {
 }
 
 impl ProseUiState {
-    /// Bring a heading to the top of the canvas (`PROSE-UI-543`).
+    /// Bring a heading to the top of the canvas (`PROSE-UI-550`).
     ///
-    /// Nothing is written and the caret stays (`PROSE-UI-544`). A heading the
+    /// Nothing is written and the caret stays (`PROSE-UI-551`). A heading the
     /// list or the layout no longer holds moves nothing: a block that never
     /// comes would hold back every later request for pages. The motion a flick
     /// left stops, or it would carry the column off the heading.
@@ -106,7 +106,7 @@ impl ProseUiState {
         self.reveal_block(placed);
     }
 
-    /// Show a heading and put the caret at its start (`PROSE-UI-550`). One the
+    /// Show a heading and put the caret at its start (`PROSE-UI-557`). One the
     /// list no longer holds moves nothing.
     pub(super) fn caret_to_heading(&mut self, heading: BlockId) {
         if self.placed_block(heading).is_none() {
@@ -118,7 +118,7 @@ impl ProseUiState {
     }
 
     /// Where the headings list goes beside a canvas of the present width
-    /// (`PROSE-UI-549`). `beside` is where it stands now: a docked list
+    /// (`PROSE-UI-556`). `beside` is where it stands now: a docked list
     /// already took its width from the canvas.
     ///
     /// The list docks when the page still shows at its printed size next to
@@ -140,11 +140,11 @@ impl ProseUiState {
 
     /// The heading the reader is in: the last one at or before the first
     /// block the canvas shows. `None` before the first heading
-    /// (`PROSE-UI-541`).
+    /// (`PROSE-UI-548`).
     ///
     /// A heading near the end cannot reach the top of the canvas. So the one
     /// the reader jumped to stays the answer until the column moves
-    /// (`PROSE-UI-542`). It reads the headings and the pages on the canvas,
+    /// (`PROSE-UI-549`). It reads the headings and the pages on the canvas,
     /// never the document.
     pub fn heading_in_view(&mut self) -> Option<BlockId> {
         self.headings.held = self.still_held();

@@ -64,7 +64,7 @@ pub const FORMATTING_MARKS: StaticKey<Commands> =
 /// another character under it keeps the chord.
 pub const FORMATTING_MARKS_CHORD: KeyBinding = KeyBinding::primary_shift(KeyChar::new('8'));
 
-/// Open the headings list with the keyboard focus in it (`PROSE-UI-554`).
+/// Open the headings list with the keyboard focus in it (`PROSE-UI-561`).
 /// Its home is the status bar. It declares no chord: `Ctrl+Alt+H` types a
 /// character on some keyboards and hides the other applications on a Mac.
 pub const HEADINGS: StaticKey<Commands> = StaticKey::<Commands>::new("prose.view.headings");

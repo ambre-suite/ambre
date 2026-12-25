@@ -11,7 +11,7 @@ use ambre_prose::ui::headings::HeadingsList;
 use leptos::prelude::*;
 use wasm_bindgen_test::wasm_bindgen_test;
 
-/// `PROSE-UI-545`, `PROSE-UI-550`, `PROSE-UI-553`, `PROSE-UI-555`: the view
+/// `PROSE-UI-552`, `PROSE-UI-557`, `PROSE-UI-560`, `PROSE-UI-562`: the view
 /// shows the headings it holds, beside the canvas. A press that asks for the
 /// caret gives the page the keyboard focus, and one that shows a heading alone
 /// leaves the focus.

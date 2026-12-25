@@ -63,7 +63,7 @@ fn focus(el: Option<Element>) {
 }
 
 /// Read a click or a key in the list. The arrows, Home and End move the focus
-/// at once (`PROSE-UI-555`); the rest waits for the frame.
+/// at once (`PROSE-UI-562`); the rest waits for the frame.
 fn heard(ev: &web_sys::Event, act: &Cell<Option<Act>>) -> Option<()> {
     let el: Element = ev.target()?.unchecked_into();
     let row = el.closest("li").ok()?;
@@ -159,7 +159,7 @@ impl Panel {
         self.rows.query_selector("[tabindex='0']").ok().flatten()
     }
 
-    /// Show `entries`, and mark the one the reader is in (`PROSE-UI-546`). A
+    /// Show `entries`, and mark the one the reader is in (`PROSE-UI-553`). A
     /// row keeps its element, so it keeps the keyboard focus too.
     fn show(&mut self, entries: &[HeadingEntry], here: Option<BlockId>) -> Option<()> {
         if self.entries == entries && self.here == here {
@@ -203,7 +203,7 @@ impl Panel {
             }
             next = row.next_element_sibling();
         }
-        // A long list keeps the heading in view in sight (`PROSE-UI-547`). An
+        // A long list keeps the heading in view in sight (`PROSE-UI-554`). An
         // edit alone leaves the list where the reader scrolled it.
         if (self.here != here || self.entries.is_empty())
             && let Some(row) = self.stop()
@@ -223,7 +223,7 @@ impl Panel {
 #[derive(Default)]
 pub struct HeadingsColumn {
     panel: Option<Panel>,
-    /// Where the list stands (`PROSE-UI-549`). A closed one takes no width
+    /// Where the list stands (`PROSE-UI-556`). A closed one takes no width
     /// from the canvas.
     pub dock: HeadingsDock,
     /// What the last press asks of the view.
@@ -282,7 +282,7 @@ impl HeadingsColumn {
             let _ = panel.nav.set_attribute("data-dock", dock.as_str());
         }
         panel.show(entries, here);
-        // The palette asks for the keyboard focus too (`PROSE-UI-554`).
+        // The palette asks for the keyboard focus too (`PROSE-UI-561`).
         if state == HeadingsList::Entered {
             let button = || panel.nav.query_selector("button").ok().flatten();
             focus(panel.stop().or_else(button));
@@ -292,7 +292,7 @@ impl HeadingsColumn {
 }
 
 /// The toggle of the headings list in the status bar. A press leaves the
-/// keyboard focus where it is (`PROSE-UI-545`).
+/// keyboard focus where it is (`PROSE-UI-552`).
 #[component]
 pub fn ProseHeadingsToggle(signals: ProseSignals) -> impl IntoView {
     let list = signals.headings_list;
@@ -311,7 +311,7 @@ pub fn ProseHeadingsToggle(signals: ProseSignals) -> impl IntoView {
 }
 
 /// The button of the headings list on a phone, in the chip of the zoom
-/// (`PROSE-UI-552`).
+/// (`PROSE-UI-559`).
 #[component]
 pub fn ProseHeadingsButton(signals: ProseSignals) -> impl IntoView {
     view! {

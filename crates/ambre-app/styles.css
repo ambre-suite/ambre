@@ -4107,7 +4107,7 @@ body {
     }
 }
 
-/* The headings list of Prose (`PROSE-UI-545` to `PROSE-UI-556`), beside the
+/* The headings list of Prose (`PROSE-UI-552` to `PROSE-UI-563`), beside the
    content cell. The narrow layout is the base: a sheet from the bottom edge.
    A wider window floats it over the canvas, or docks it in a column the
    canvas gives up. */
@@ -4249,7 +4249,7 @@ body {
         margin-left: 248px;
     }
 
-    /* The list stands opposite the context panel (`PROSE-UI-548`). */
+    /* The list stands opposite the context panel (`PROSE-UI-555`). */
     .ambre-body:has(> [data-side="left"]) > .ambre-headings {
         justify-self: end;
     }
@@ -5781,7 +5781,7 @@ body {
     }
 
     /* The headings button fills the end of the pinch chip, as tall as a
-       finger (`PROSE-UI-552`). */
+       finger (`PROSE-UI-559`). */
     .ambre-pinch > .ambre-icon-button.ambre-headings-open[data-look] {
         width: 44px;
         height: 44px;

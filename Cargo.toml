@@ -294,7 +294,7 @@ web-sys = { version = "0.3.85", features = [
     "PointerEvent",
     "PointerEventInit",
     # The Prose headings list keeps the heading in view in sight
-    # (`PROSE-UI-547`).
+    # (`PROSE-UI-554`).
     "ScrollIntoViewOptions",
     "ScrollLogicalPosition",
     "Request",

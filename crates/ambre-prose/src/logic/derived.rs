@@ -146,7 +146,7 @@ impl ProseState {
     }
 
     /// Every heading the navigation list shows, read off the document
-    /// (`PROSE-FEAT-469`).
+    /// (`PROSE-FEAT-482`).
     #[must_use]
     pub fn headings(&self) -> Vec<crate::message::HeadingEntry> {
         document::headings::list(&self.doc, &self.roots)

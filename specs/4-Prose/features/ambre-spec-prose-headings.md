@@ -34,9 +34,9 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-FEAT-469` | `OBS` | The headings list MUST hold each heading of the body that holds text, in document order, with its level and its text on one line. A heading in a band or a note, and an empty one, MUST be left out. | this spec section 3, the headings list | `ambre_prose::logic::document::headings::tests::the_list_holds_each_heading_with_its_level_and_its_block` -- an empty heading left out, and a document with none; `ambre_prose::logic::document::headings::tests::a_heading_in_a_cell_names_its_table`; `ambre_prose::logic::document::headings::tests::a_heading_in_a_note_is_left_out` | none | verified |
-| `PROSE-FEAT-470` | `OBS` | After a pause of the edits, the headings list MUST be the one of the document as it stands. That holds after an edit of this user, an undo, a redo, an edit of a peer and an open. | this spec section 3, the headings list | `ambre_prose::logic::document::headings::tests::the_list_follows_local_edits_undo_redo_and_a_peer` -- two converged peers read the same list after each step | none | verified |
-| `PROSE-FEAT-471` | `INV` | A keystroke and a delta of a peer MUST NOT read the headings of the document again. | this spec section 3, the headings list; `PROSE-FEAT-124` | `ambre_prose::logic::document::headings::tests::a_key_and_a_remote_change_list_nothing` -- neither answers a list, and the pause after them does | none | verified |
+| `PROSE-FEAT-482` | `OBS` | The headings list MUST hold each heading of the body that holds text, in document order, with its level and its text on one line. A heading in a band or a note, and an empty one, MUST be left out. | this spec section 3, the headings list | `ambre_prose::logic::document::headings::tests::the_list_holds_each_heading_with_its_level_and_its_block` -- an empty heading left out, and a document with none; `ambre_prose::logic::document::headings::tests::a_heading_in_a_cell_names_its_table`; `ambre_prose::logic::document::headings::tests::a_heading_in_a_note_is_left_out` | none | verified |
+| `PROSE-FEAT-483` | `OBS` | After a pause of the edits, the headings list MUST be the one of the document as it stands. That holds after an edit of this user, an undo, a redo, an edit of a peer and an open. | this spec section 3, the headings list | `ambre_prose::logic::document::headings::tests::the_list_follows_local_edits_undo_redo_and_a_peer` -- two converged peers read the same list after each step | none | verified |
+| `PROSE-FEAT-484` | `INV` | A keystroke and a delta of a peer MUST NOT read the headings of the document again. | this spec section 3, the headings list; `PROSE-FEAT-124` | `ambre_prose::logic::document::headings::tests::a_key_and_a_remote_change_list_nothing` -- neither answers a list, and the pause after them does | none | verified |
 
 * **Budget.** the heading numbering, shared with the list ordinals in one row of
   `ambre-spec-budgets.md section 1`: both walk the block tree once per layout. The headings list
@@ -113,7 +113,7 @@ carries both directions rather than a second one that undoes the first. What eac
 paragraph nor a heading is refused.
 
 **The headings list** is every heading of the body, for a reader who moves by section
-(`PROSE-FEAT-469`). It is derived, and the document never holds it (`PROSE-FEAT-090`).
+(`PROSE-FEAT-482`). It is derived, and the document never holds it (`PROSE-FEAT-090`).
 
 ```rust
 /// One heading of the navigation list. Nothing here is persisted.
@@ -129,11 +129,11 @@ pub struct HeadingEntry {
 ```
 
 The Logic thread reads the list at the pause that recounts the words, and sends it as
-`HeadingsUpdated` (`PROSE-FEAT-470`). The path of a keystroke reads nothing, so a long document
-types as fast as a short one (`PROSE-FEAT-471`). The view says which heading the reader is in, and
+`HeadingsUpdated` (`PROSE-FEAT-483`). The path of a keystroke reads nothing, so a long document
+types as fast as a short one (`PROSE-FEAT-484`). The view says which heading the reader is in, and
 jumps to one (`features/ambre-spec-prose-viewport.md section 2`).
 
-The list carries no heading number (`PROSE-UI-545`), and leaves out a heading with no text. A
+The list carries no heading number (`PROSE-UI-552`), and leaves out a heading with no text. A
 heading in a cell names its outermost table, since a layout places the table and not the cell.
 
 **What reads this feature.** The table of contents reads the outline

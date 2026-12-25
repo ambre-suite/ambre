@@ -102,37 +102,37 @@ status values are normative in `ambre-spec-template.md`.
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-541` | `INV` | The heading in view MUST be the last heading of the headings list at or before the first block the canvas shows, and none before the first heading. While the pages at the top of the canvas are on their way, the last answer MUST stand. | this spec section 2, the heading in view; `PROSE-FEAT-469` | `ambre_prose::ui::headings::tests::the_heading_in_view_is_the_last_one_at_or_above_the_top` -- each heading at the top of the canvas, then its text; `ambre_prose::ui::headings::tests::the_heading_in_view_stands_while_its_pages_are_on_their_way` | none | verified |
-| `PROSE-UI-542` | `OBS` | After a jump to a heading too near the end to reach the top of the canvas, that heading MUST be the heading in view until the column moves. | this spec section 2, the heading in view | `ambre_prose::ui::headings::tests::a_heading_near_the_end_stays_in_view_until_the_column_moves` | none | verified |
+| `PROSE-UI-548` | `INV` | The heading in view MUST be the last heading of the headings list at or before the first block the canvas shows, and none before the first heading. While the pages at the top of the canvas are on their way, the last answer MUST stand. | this spec section 2, the heading in view; `PROSE-FEAT-482` | `ambre_prose::ui::headings::tests::the_heading_in_view_is_the_last_one_at_or_above_the_top` -- each heading at the top of the canvas, then its text; `ambre_prose::ui::headings::tests::the_heading_in_view_stands_while_its_pages_are_on_their_way` | none | verified |
+| `PROSE-UI-549` | `OBS` | After a jump to a heading too near the end to reach the top of the canvas, that heading MUST be the heading in view until the column moves. | this spec section 2, the heading in view | `ambre_prose::ui::headings::tests::a_heading_near_the_end_stays_in_view_until_the_column_moves` | none | verified |
 
 ### 1.11 Jump to a heading
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-543` | `POST` | A jump to a heading MUST bring its block to the top of the canvas, up to the clamp of `PROSE-UI-025`, and stop the motion a flick left. A jump to a heading the document no longer holds MUST move nothing. | this spec section 2, the heading in view; `PROSE-UI-212` | `ambre_prose::ui::headings::tests::a_jump_shows_the_heading_at_the_top_and_writes_nothing` -- a page the layout did not carry; `ambre_prose::ui::headings::tests::a_jump_to_a_deleted_heading_moves_nothing_and_blocks_no_page`; `ambre_prose::ui::input_tests::a_jump_to_a_heading_stops_a_flick` | none | verified |
-| `PROSE-UI-544` | `FRAME` | A jump to a heading MUST NOT change the zoom and MUST NOT write to the document. | derived | `ambre_prose::ui::headings::tests::a_jump_shows_the_heading_at_the_top_and_writes_nothing` -- the zoom and the whole document before and after | none | verified |
+| `PROSE-UI-550` | `POST` | A jump to a heading MUST bring its block to the top of the canvas, up to the clamp of `PROSE-UI-025`, and stop the motion a flick left. A jump to a heading the document no longer holds MUST move nothing. | this spec section 2, the heading in view; `PROSE-UI-212` | `ambre_prose::ui::headings::tests::a_jump_shows_the_heading_at_the_top_and_writes_nothing` -- a page the layout did not carry; `ambre_prose::ui::headings::tests::a_jump_to_a_deleted_heading_moves_nothing_and_blocks_no_page`; `ambre_prose::ui::input_tests::a_jump_to_a_heading_stops_a_flick` | none | verified |
+| `PROSE-UI-551` | `FRAME` | A jump to a heading MUST NOT change the zoom and MUST NOT write to the document. | derived | `ambre_prose::ui::headings::tests::a_jump_shows_the_heading_at_the_top_and_writes_nothing` -- the zoom and the whole document before and after | none | verified |
 
 ### 1.12 Show the headings list
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-545` | `OBS` | The headings list on screen MUST show one row per heading of the headings list, in its order, with the text alone, one step in per level from the highest level used. | this spec section 2, the headings list on screen; `PROSE-FEAT-469`; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::the_list_shows_the_headings_by_level_and_marks_the_one_in_view` -- wasm tier, a renamed heading, a removed one and an empty list too; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier; `ambre_belt::prose::tests::a_heading_pressed_in_the_list_takes_the_next_key` -- browser tier, from the toggle of the status bar | none | verified |
-| `PROSE-UI-546` | `OBS` | The row of the heading in view MUST read as the current location of the list, and no other row. | this spec section 2, the headings list on screen; `PROSE-UI-541` | `ambre_app::shell::prose_headings::the_list_shows_the_headings_by_level_and_marks_the_one_in_view` -- wasm tier, each row in turn, and none above the first heading | none | verified |
-| `PROSE-UI-547` | `INV` | While the headings list is open, the row of the heading in view MUST stay in sight. | this spec section 2, the headings list on screen | `ambre_app::shell::prose_headings::a_long_list_keeps_the_heading_in_view_in_sight` -- wasm tier | none | verified |
-| `PROSE-UI-548` | `INV` | The headings list MUST stand on the side opposite the context panel. | this spec section 2, the headings list on screen; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::the_list_stands_opposite_the_panel_and_docks_beside_the_canvas` -- wasm tier, on both sides, docked and floating | none | verified |
-| `PROSE-UI-549` | `INV` | The headings list MUST take a column from the canvas only where the page keeps its printed size beside it. Elsewhere it floats over the canvas. | this spec section 2, the headings list on screen; `PROSE-UI-354`; this spec section 2, the values the owner ruled | `ambre_prose::ui::headings::tests::the_list_docks_only_where_the_page_keeps_its_printed_size` -- a portrait page and a wider one; `ambre_app::shell::prose_headings::the_list_stands_opposite_the_panel_and_docks_beside_the_canvas` -- wasm tier | none | verified |
+| `PROSE-UI-552` | `OBS` | The headings list on screen MUST show one row per heading of the headings list, in its order, with the text alone, one step in per level from the highest level used. | this spec section 2, the headings list on screen; `PROSE-FEAT-482`; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::the_list_shows_the_headings_by_level_and_marks_the_one_in_view` -- wasm tier, a renamed heading, a removed one and an empty list too; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier; `ambre_belt::prose::tests::a_heading_pressed_in_the_list_takes_the_next_key` -- browser tier, from the toggle of the status bar | none | verified |
+| `PROSE-UI-553` | `OBS` | The row of the heading in view MUST read as the current location of the list, and no other row. | this spec section 2, the headings list on screen; `PROSE-UI-548` | `ambre_app::shell::prose_headings::the_list_shows_the_headings_by_level_and_marks_the_one_in_view` -- wasm tier, each row in turn, and none above the first heading | none | verified |
+| `PROSE-UI-554` | `INV` | While the headings list is open, the row of the heading in view MUST stay in sight. | this spec section 2, the headings list on screen | `ambre_app::shell::prose_headings::a_long_list_keeps_the_heading_in_view_in_sight` -- wasm tier | none | verified |
+| `PROSE-UI-555` | `INV` | The headings list MUST stand on the side opposite the context panel. | this spec section 2, the headings list on screen; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::the_list_stands_opposite_the_panel_and_docks_beside_the_canvas` -- wasm tier, on both sides, docked and floating | none | verified |
+| `PROSE-UI-556` | `INV` | The headings list MUST take a column from the canvas only where the page keeps its printed size beside it. Elsewhere it floats over the canvas. | this spec section 2, the headings list on screen; `PROSE-UI-354`; this spec section 2, the values the owner ruled | `ambre_prose::ui::headings::tests::the_list_docks_only_where_the_page_keeps_its_printed_size` -- a portrait page and a wider one; `ambre_app::shell::prose_headings::the_list_stands_opposite_the_panel_and_docks_beside_the_canvas` -- wasm tier | none | verified |
 
 ### 1.13 Press a heading of the list
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `PROSE-UI-550` | `POST` | On a desktop, a press on a heading of the list MUST jump to it and put the caret at its start, after the input made before the press. | this spec section 2, the headings list on screen; `PROSE-UI-543`; `PROSE-UI-502`; this spec section 2, the values the owner ruled | `ambre_prose::ui::input_tests::a_pressed_heading_takes_the_caret_in_its_turn`; `ambre_app::shell::prose_headings::a_press_goes_to_the_heading_and_a_floating_list_closes` -- wasm tier; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier, the page takes the keyboard focus; `ambre_belt::prose::tests::a_heading_pressed_in_the_list_takes_the_next_key` -- browser tier | none | verified |
-| `PROSE-UI-551` | `POST` | A press on a heading MUST close a floating list and keep a docked one open. | this spec section 2, the headings list on screen | `ambre_app::shell::prose_headings::a_press_goes_to_the_heading_and_a_floating_list_closes` -- wasm tier | none | verified |
-| `PROSE-UI-552` | `POST` | On a phone, the button of the headings list MUST open it as a sheet on the bottom edge. | this spec section 2, the headings list on screen; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::a_phone_opens_a_sheet_and_a_press_moves_the_view_alone` -- wasm tier, the rows and the button 44 px tall | none | verified |
-| `PROSE-UI-553` | `POST` | On a phone, a press on a heading MUST close the sheet and move the view alone. The caret stays, so no keyboard rises. | this spec section 2, the headings list on screen; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::a_phone_opens_a_sheet_and_a_press_moves_the_view_alone` -- wasm tier; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier | none | verified |
-| `PROSE-UI-554` | `POST` | The Headings command of the palette MUST open the list with the keyboard focus on the heading in view, or on the first one above it. | this spec section 2, the headings list on screen; `ambre-spec-accessibility.md` | `ambre_app::shell::prose_headings::the_palette_enters_the_list` -- wasm tier, a second opening too; `ambre_prose::ui::commands::tests::the_headings_list_homes_in_the_status_bar_with_no_chord` | none | verified |
-| `PROSE-UI-555` | `POST` | In the list, the arrows, Home and End MUST move the focus along the rows. Escape closes the list and gives the focus back to the page. | this spec section 2, the headings list on screen; `ambre-spec-accessibility.md` | `ambre_app::shell::prose_headings::the_palette_enters_the_list` -- wasm tier; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier | none | verified |
-| `PROSE-UI-556` | `FRAME` | Neither the headings list nor a press on it MUST write to the document. | derived; `CHROME-149` | `ambre_prose::ui::input_tests::a_pressed_heading_takes_the_caret_in_its_turn` -- the press sends no command; `ambre_app::shell::prose_headings::the_palette_enters_the_list` -- wasm tier, the command sends nothing | none | verified |
+| `PROSE-UI-557` | `POST` | On a desktop, a press on a heading of the list MUST jump to it and put the caret at its start, after the input made before the press. | this spec section 2, the headings list on screen; `PROSE-UI-550`; `PROSE-UI-502`; this spec section 2, the values the owner ruled | `ambre_prose::ui::input_tests::a_pressed_heading_takes_the_caret_in_its_turn`; `ambre_app::shell::prose_headings::a_press_goes_to_the_heading_and_a_floating_list_closes` -- wasm tier; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier, the page takes the keyboard focus; `ambre_belt::prose::tests::a_heading_pressed_in_the_list_takes_the_next_key` -- browser tier | none | verified |
+| `PROSE-UI-558` | `POST` | A press on a heading MUST close a floating list and keep a docked one open. | this spec section 2, the headings list on screen | `ambre_app::shell::prose_headings::a_press_goes_to_the_heading_and_a_floating_list_closes` -- wasm tier | none | verified |
+| `PROSE-UI-559` | `POST` | On a phone, the button of the headings list MUST open it as a sheet on the bottom edge. | this spec section 2, the headings list on screen; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::a_phone_opens_a_sheet_and_a_press_moves_the_view_alone` -- wasm tier, the rows and the button 44 px tall | none | verified |
+| `PROSE-UI-560` | `POST` | On a phone, a press on a heading MUST close the sheet and move the view alone. The caret stays, so no keyboard rises. | this spec section 2, the headings list on screen; this spec section 2, the values the owner ruled | `ambre_app::shell::prose_headings::a_phone_opens_a_sheet_and_a_press_moves_the_view_alone` -- wasm tier; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier | none | verified |
+| `PROSE-UI-561` | `POST` | The Headings command of the palette MUST open the list with the keyboard focus on the heading in view, or on the first one above it. | this spec section 2, the headings list on screen; `ambre-spec-accessibility.md` | `ambre_app::shell::prose_headings::the_palette_enters_the_list` -- wasm tier, a second opening too; `ambre_prose::ui::commands::tests::the_headings_list_homes_in_the_status_bar_with_no_chord` | none | verified |
+| `PROSE-UI-562` | `POST` | In the list, the arrows, Home and End MUST move the focus along the rows. Escape closes the list and gives the focus back to the page. | this spec section 2, the headings list on screen; `ambre-spec-accessibility.md` | `ambre_app::shell::prose_headings::the_palette_enters_the_list` -- wasm tier; `ambre_app::host::prose::view_headings::tests::the_view_shows_the_headings_and_takes_the_focus_for_the_caret_alone` -- wasm tier | none | verified |
+| `PROSE-UI-563` | `FRAME` | Neither the headings list nor a press on it MUST write to the document. | derived; `CHROME-149` | `ambre_prose::ui::input_tests::a_pressed_heading_takes_the_caret_in_its_turn` -- the press sends no command; `ambre_app::shell::prose_headings::the_palette_enters_the_list` -- wasm tier, the command sends nothing | none | verified |
 
 * **Budget.** the scroll of one page, a row of `ambre-spec-budgets.md section 1`. The culling costs
   nothing worth a row: the visible range is arithmetic over a uniform page height, not a search.
@@ -319,16 +319,16 @@ impl ProseUiState {
 ```
 
 **The heading in view.** The reader is in the section whose heading last passed the top of the
-canvas (`PROSE-UI-541`). The view finds the first block that shows, then the last heading of the
+canvas (`PROSE-UI-548`). The view finds the first block that shows, then the last heading of the
 headings list at or before it in the flow. The flow order holds every block of the document, so a
 heading off the window is found too. The search reads the headings alone, never the document.
 
 A block counts as shown from one pixel on. The offset of a block is a sum of rounded lengths.
 The block above a heading at the top can then keep a fraction of a pixel on the canvas.
 
-A jump to a heading is a reveal of its block (`PROSE-UI-543`). A heading of the last page cannot
+A jump to a heading is a reveal of its block (`PROSE-UI-550`). A heading of the last page cannot
 reach the top, so an earlier one stands there after the jump. The heading the reader asked for
-stays the heading in view until the column moves (`PROSE-UI-542`).
+stays the heading in view until the column moves (`PROSE-UI-549`).
 
 ```rust
 impl ProseUiState {
@@ -340,16 +340,16 @@ impl ProseUiState {
 ```
 
 **The headings list on screen.** Each reader opens it for themselves, a viewer too. It is view
-state, so it starts closed on each visit and reaches no collaborator (`PROSE-UI-556`). A row shows
+state, so it starts closed on each visit and reaches no collaborator (`PROSE-UI-563`). A row shows
 the text of its heading, on two lines at most, and its tooltip gives the whole of it. A screen
 reader hears the text and the level. The heading in view is the current location of the list.
 
 The list docks where the canvas keeps the width of the page and the ground of Fit to window beside
-it (`PROSE-UI-549`). A narrower canvas would read a flow, and each opening would lay the text out
-again. There the list floats, and closes after a press, since it covers the page (`PROSE-UI-551`).
+it (`PROSE-UI-556`). A narrower canvas would read a flow, and each opening would lay the text out
+again. There the list floats, and closes after a press, since it covers the page (`PROSE-UI-558`).
 
 A press that moves the caret takes the input path. It then waits behind the text typed before it
-(`PROSE-UI-550`). A press on a phone moves the view alone, so no keyboard rises over the page.
+(`PROSE-UI-557`). A press on a phone moves the view alone, so no keyboard rises over the page.
 
 ```rust
 impl ProseUiState {
@@ -376,9 +376,9 @@ the others on 2026-12-25, on a mockup. Each row it names cites the reason the ta
 | Row | Value | Reason |
 | :--- | :--- | :--- |
 | `PROSE-UI-298` | Fit to window leaves 16 px of ground on each side | a page edge needs ground to read as paper, and the same value drives the switch to a flow |
-| `PROSE-UI-548`, `PROSE-UI-549`, `PROSE-UI-552` | a column opposite the context panel, opened from the status bar; a sheet on a phone; it floats where a column would lay the text out again | an open column also tells the reader where they are |
-| `PROSE-UI-545` | no heading number in the list | the page draws none |
-| `PROSE-UI-550`, `PROSE-UI-553` | a press moves the caret too on a desktop, and the view alone on a phone | the next key types at the heading; on a phone the keyboard would cover it |
+| `PROSE-UI-555`, `PROSE-UI-556`, `PROSE-UI-559` | a column opposite the context panel, opened from the status bar; a sheet on a phone; it floats where a column would lay the text out again | an open column also tells the reader where they are |
+| `PROSE-UI-552` | no heading number in the list | the page draws none |
+| `PROSE-UI-557`, `PROSE-UI-560` | a press moves the caret too on a desktop, and the view alone on a phone | the next key types at the heading; on a phone the keyboard would cover it |
 
 ---
 
@@ -403,10 +403,10 @@ the others on 2026-12-25, on a mockup. Each row it names cites the reason the ta
 | a press on the track of the scroll bar | brings the top of the next page toward the press to the top of the canvas (`PROSE-UI-402`) |
 | a scroll, a caret move, a new layout | the label at the bottom right of the canvas shows the bare number of the page in view, as `3` (`PROSE-UI-428`); a screen reader hears `Page 3 of 12` when the page changes (`PROSE-UI-429`) |
 | the Page breaks toggle, hiding the breaks; a flow | the label leaves: the sheets read as one, and no page is in view (`PROSE-UI-428`) |
-| the Headings toggle of the status bar; its button in the zoom chip of a phone | opens and closes the headings list (`PROSE-UI-545`, `PROSE-UI-552`) |
-| Headings, in the command palette | opens the list with the keyboard focus on the heading in view (`PROSE-UI-554`) |
-| a press on a heading of the list, `Enter` too | shows the heading, and moves the caret to it on a desktop (`PROSE-UI-550`) |
-| `Escape` in the list | closes it, and the page takes the focus back (`PROSE-UI-555`) |
+| the Headings toggle of the status bar; its button in the zoom chip of a phone | opens and closes the headings list (`PROSE-UI-552`, `PROSE-UI-559`) |
+| Headings, in the command palette | opens the list with the keyboard focus on the heading in view (`PROSE-UI-561`) |
+| a press on a heading of the list, `Enter` too | shows the heading, and moves the caret to it on a desktop (`PROSE-UI-557`) |
+| `Escape` in the list | closes it, and the page takes the focus back (`PROSE-UI-562`) |
 
 The label is not a region of `1-Foundations/ambre-spec-shell.md`: it homes no command and takes
 no press. It sits over the canvas, as the scroll bar does, left of the bar and above the foot of

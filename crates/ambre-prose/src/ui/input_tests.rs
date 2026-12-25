@@ -3392,7 +3392,7 @@ fn a_press_stops_a_flick_and_the_motion_writes_nothing() {
     );
 }
 
-/// `PROSE-UI-543`: a jump to a heading stops the motion a flick left, so the
+/// `PROSE-UI-550`: a jump to a heading stops the motion a flick left, so the
 /// column rests at the heading.
 #[test]
 fn a_jump_to_a_heading_stops_a_flick() {
@@ -3409,7 +3409,7 @@ fn a_jump_to_a_heading_stops_a_flick() {
     assert_eq!(rig.ui.fling_speed(), None);
 }
 
-/// `PROSE-UI-550`, `PROSE-UI-556`: a heading pressed while a split is
+/// `PROSE-UI-557`, `PROSE-UI-563`: a heading pressed while a split is
 /// unanswered keeps its turn. The letter typed before the press lands in the
 /// paragraph the split opened. The caret then stands at the start of the
 /// heading, and the press sends nothing.
@@ -4218,7 +4218,7 @@ fn each_command_the_view_runs_keeps_the_zoom_and_is_one_undo_item() {
             viewed.push(id);
             continue;
         } else if id == crate::ui::commands::HEADINGS {
-            // `CHROME-149`, `PROSE-UI-556`: the list is chrome beside the
+            // `CHROME-149`, `PROSE-UI-563`: the list is chrome beside the
             // canvas, and the command reaches no view and no Logic thread.
             // `the_palette_enters_the_list` of `ambre-app` runs it.
             assert!(rig.ui.view_command(id).is_none());

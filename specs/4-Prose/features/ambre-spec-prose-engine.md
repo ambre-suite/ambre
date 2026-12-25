@@ -611,7 +611,7 @@ pub enum ProseEvent {
     CommentsUpdated    { threads: Vec<CommentThread> },
     SuggestionsUpdated { mode: EditMode, suggestions: Vec<Suggestion> },
     LinksUpdated       { links: Vec<LinkSpan> },
-    /// The headings list, after a pause (`PROSE-FEAT-470`).
+    /// The headings list, after a pause (`PROSE-FEAT-483`).
     HeadingsUpdated    { headings: Vec<HeadingEntry> },
     CrossRefsUpdated   { refs: Vec<ResolvedCrossRef> },
     BandsUpdated       { bands: BandSet },

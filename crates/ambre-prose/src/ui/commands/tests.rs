@@ -448,7 +448,7 @@ fn the_formatting_marks_home_in_the_status_bar_under_ctrl_shift_8() {
     assert!(!BAR_MARKS.iter().any(|(id, _)| *id == FORMATTING_MARKS));
 }
 
-/// `PROSE-UI-554`: the headings list is declared once, homed in the status
+/// `PROSE-UI-561`: the headings list is declared once, homed in the status
 /// bar, and holds no chord.
 #[test]
 fn the_headings_list_homes_in_the_status_bar_with_no_chord() {
