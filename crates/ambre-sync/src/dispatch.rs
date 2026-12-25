@@ -460,7 +460,6 @@ impl SyncState {
             }
 
             // -- Users ---------------------------------------------------------
-            RestCommand::SearchUsers { query } => self.handle_search_users(id, query),
 
             // -- Avatar --------------------------------------------------------
             RestCommand::SetAvatar { file } => {
@@ -517,20 +516,6 @@ impl SyncState {
             RestCommand::SubscribePush { endpoint } => self.handle_subscribe_push(id, endpoint),
             RestCommand::SetPushLevel { channel_id, level } => {
                 self.handle_set_push_level(id, channel_id, level);
-            }
-
-            // -- Meetings ------------------------------------------------------
-            RestCommand::CreateMeeting { name } => {
-                crate::log::info!("Sync: CreateMeeting {name:?}")
-            }
-            RestCommand::JoinMeeting { meeting_id } => {
-                crate::log::info!("Sync: JoinMeeting {meeting_id:?}");
-            }
-            RestCommand::LeaveMeeting { meeting_id } => {
-                crate::log::info!("Sync: LeaveMeeting {meeting_id:?}");
-            }
-            RestCommand::EndMeeting { meeting_id } => {
-                crate::log::info!("Sync: EndMeeting {meeting_id:?}");
             }
         }
     }

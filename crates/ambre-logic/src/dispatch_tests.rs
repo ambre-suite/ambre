@@ -2578,10 +2578,9 @@ fn logout_clears_docs_and_forwards() {
 fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
     use ambre_bus::Role;
     use ambre_bus::rest::{Confidential, Plaintext, RecoveryWords};
-    use ambre_core::id::Meeting;
     let secret = || Confidential::<Plaintext>::new(b"pass".to_vec());
     let typed = || ambre_core::Confidential::<ambre_core::Passphrase>::new("pass".to_owned());
-    let (user, meeting) = (Id::<User>::mint(), Id::<Meeting>::mint());
+    let user = Id::<User>::mint();
     let all = vec![
         RestCommand::Unlock {
             passphrase: typed(),
@@ -2634,10 +2633,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             user_id: user,
             role: Role::Viewer,
         },
-        RestCommand::SearchUsers {
-            query: ambre_core::Validated::<ambre_core::UserSearch>::parse("ab")
-                .expect("two characters"),
-        },
         RestCommand::UploadMedia {
             document_id: doc,
             data: vec![1].into(),
@@ -2672,18 +2667,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
         },
         RestCommand::TagLocalRows {
             labels: vec![ambre_bus::RowLabel::User],
-        },
-        RestCommand::CreateMeeting {
-            name: ambre_core::Validated::<ambre_core::Name>::parse("m").unwrap(),
-        },
-        RestCommand::JoinMeeting {
-            meeting_id: meeting,
-        },
-        RestCommand::LeaveMeeting {
-            meeting_id: meeting,
-        },
-        RestCommand::EndMeeting {
-            meeting_id: meeting,
         },
         RestCommand::ProviderSignIn {
             provider: ambre_core::OidcProvider::Google,
@@ -2733,7 +2716,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SetAvatar { .. }
             | RestCommand::RemoveAvatar
             | RestCommand::FetchAvatar { .. }
-            | RestCommand::SearchUsers { .. }
             | RestCommand::UploadMedia { .. }
             | RestCommand::DownloadMedia { .. }
             | RestCommand::EraseMedia { .. }
@@ -2744,10 +2726,6 @@ fn relayed_requests(doc: Id<Document>) -> Vec<RestCommand> {
             | RestCommand::SealLocalRow { .. }
             | RestCommand::OpenLocalRows { .. }
             | RestCommand::TagLocalRows { .. }
-            | RestCommand::CreateMeeting { .. }
-            | RestCommand::JoinMeeting { .. }
-            | RestCommand::LeaveMeeting { .. }
-            | RestCommand::EndMeeting { .. }
             | RestCommand::ProviderSignIn { .. }
             | RestCommand::ProviderReturn { .. }
             | RestCommand::ResumeSession

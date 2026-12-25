@@ -508,18 +508,6 @@ pub enum LogicEvent {
         metas: Vec<crate::ChannelMeta>,
     },
 
-    // -- Meetings (Rendez-Vous) -- participant push -----------------------------
-    /// Another participant joined the meeting.
-    MeetingParticipantJoined {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
-    },
-    /// Another participant left the meeting.
-    MeetingParticipantLeft {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
-    },
-
     // -- Errors ----------------------------------------------------------------
     /// A document could not open: its wrapped key did not unwrap, or the
     /// session was not ready. Nothing of it is held. The Logic thread ends

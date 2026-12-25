@@ -532,11 +532,6 @@ pub(super) enum SyncEvent {
         /// lists it (`SYNC-231`).
         root: membership_log::Root,
     },
-    /// User search results from the server (decoded, plaintext).
-    UserSearchReady {
-        id: Seq<Request>,
-        users: Vec<UserInfo>,
-    },
     /// A document member's role was updated server-side.
     MemberRoleUpdatedEvent {
         id: Seq<Request>,

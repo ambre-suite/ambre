@@ -1081,26 +1081,6 @@ impl LogicState {
                 });
             }
 
-            // -- Meetings (participant push) -----------------------------------
-            LogicEvent::MeetingParticipantJoined {
-                meeting_id,
-                user_id,
-            } => {
-                self.send_to_ui(UiEvent::MeetingParticipantJoined {
-                    meeting_id,
-                    user_id,
-                });
-            }
-            LogicEvent::MeetingParticipantLeft {
-                meeting_id,
-                user_id,
-            } => {
-                self.send_to_ui(UiEvent::MeetingParticipantLeft {
-                    meeting_id,
-                    user_id,
-                });
-            }
-
             // -- Errors --------------------------------------------------------
             LogicEvent::DocumentOpenFailed { document_id, cause } => {
                 if self.duplicate_lost(document_id, ambre_bus::DuplicateFailure::Unreadable) {

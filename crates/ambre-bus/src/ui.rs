@@ -16,7 +16,7 @@
 //! - **Service** ([`UiEvent::Rest`]): a [`RestEvent`] response forwarded from
 //!   [`crate::LogicEvent::Rest`], echoing the originating [`Request`].
 //! - **Push & status** (`ConnectionStatus`, `SyncWarning`, `MemberRevoked`,
-//!   channel/meeting push, `AuthError`, `ApiError`, `FatalError`, `SetupRequired`,
+//!   channel push, `AuthError`, `ApiError`, `FatalError`, `SetupRequired`,
 //!   `UpdateRequired`): unsolicited.
 
 use crate::sync_warning::SyncWarningCode;
@@ -24,7 +24,7 @@ use crate::{
     ChannelActivity, ChannelPlane, DocType, Embed, MemberChannel, NoChannels, PlaneOf, Request,
     RestEvent, Role,
 };
-use ambre_core::id::{Channel, Document, Id, Meeting, Message, Segment, Space, User};
+use ambre_core::id::{Channel, Document, Id, Message, Segment, Space, User};
 use std::convert::Infallible;
 
 // -----------------------------------------------------------------------------
@@ -208,19 +208,6 @@ pub enum UiEvent<E = Infallible, P: ChannelPlane = NoChannels> {
         event: P::DirectEvent,
     },
 
-    // -- Meetings (Rendez-Vous) -- participant push -----------------------------
-    /// A participant joined the meeting.
-    MeetingParticipantJoined {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
-    },
-
-    /// A participant left the meeting.
-    MeetingParticipantLeft {
-        meeting_id: Id<Meeting>,
-        user_id: Id<User>,
-    },
-
     // -- Errors & warnings -----------------------------------------------------
     /// A document could not open, and nothing of it is held. The UI ends its
     /// loading screen and tells the user (`ambre-spec-message-bus.md`,
@@ -316,7 +303,7 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
     /// `doc_embed` needs (`architecture` / `toile-embeds`). A Toile embedding another
     /// document owns a child view, whose Logic->UI stream must be demultiplexed out of the
     /// single shared queue. Only the variants a *view* consumes carry a routing id.
-    /// Service-plane and app-global events (`Rest`, `DocumentShared`, channel/meeting push,
+    /// Service-plane and app-global events (`Rest`, `DocumentShared`, channel push,
     /// errors, `FatalError`) return `None` and stay on the top-level path.
     pub fn routed_document_id(&self) -> Option<Id<Document>> {
         match self {
@@ -464,20 +451,6 @@ impl<E, P: ChannelPlane> UiEvent<E, P> {
             Self::DirectMessage { requested, event } => UiEvent::DirectMessage {
                 requested,
                 event: direct(event)?,
-            },
-            Self::MeetingParticipantJoined {
-                meeting_id,
-                user_id,
-            } => UiEvent::MeetingParticipantJoined {
-                meeting_id,
-                user_id,
-            },
-            Self::MeetingParticipantLeft {
-                meeting_id,
-                user_id,
-            } => UiEvent::MeetingParticipantLeft {
-                meeting_id,
-                user_id,
             },
             Self::DocumentOpenFailed { document_id, cause } => {
                 UiEvent::DocumentOpenFailed { document_id, cause }

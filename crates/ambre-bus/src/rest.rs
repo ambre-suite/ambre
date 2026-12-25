@@ -29,8 +29,7 @@
 //!   `CloseChannel`): fire-and-forget, no single response to correlate -- kept
 //!   as explicit envelope variants.
 //! - **Server push** (`Remote*`, `ConnectionStatus`, `SyncWarning`,
-//!   `MemberRevoked`, `*ParticipantJoined/Left`): unsolicited, no originating
-//!   request -- kept explicit.
+//!   `MemberRevoked`): unsolicited, no originating request -- kept explicit.
 //! - **Errors** (`AuthError`, `ApiError`): may be either a response or a
 //!   spontaneous server error; kept explicit for now (correlating errors by
 //!   request is a later refinement).
@@ -38,7 +37,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{Authored, DocType, Instant, Role};
-use ambre_core::id::{Avatar, Channel, Document, Id, Meeting, User};
+use ambre_core::id::{Avatar, Channel, Document, Id, User};
 
 pub use crate::rest_rows::{DocumentRow, RecordRow, RowLabel, RowPlace, SealedRow};
 pub use crate::rest_values::{AvatarFace, DraftKey, FetchedAvatar, PushOutcome};
@@ -242,14 +241,6 @@ pub enum MemberStanding {
     Revoked,
 }
 
-/// User (search result).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UserInfo {
-    pub user_id: Id<User>,
-    pub display_name: ambre_core::Validated<ambre_core::DisplayName>,
-    pub email: ambre_core::Email,
-}
-
 // -----------------------------------------------------------------------------
 // RestCommand -- relayed service request (UI -> Logic -> Sync)
 // -----------------------------------------------------------------------------
@@ -376,10 +367,6 @@ pub enum RestCommand {
     },
 
     // -- Users -------------------------------------------------------------------
-    /// Search users by email prefix. -> `UserSearchResults`.
-    SearchUsers {
-        query: ambre_core::Validated<ambre_core::UserSearch>,
-    },
 
     // -- Avatar ------------------------------------------------------------------
     /// Make the picture of `file` the avatar of this user. -> `AvatarSet`.
@@ -460,18 +447,6 @@ pub enum RestCommand {
     /// Tag what each label names, for the row keys of the store. ->
     /// `LocalRowsTagged` / `LocalStoreLocked`.
     TagLocalRows { labels: Vec<RowLabel> },
-
-    // -- Meetings (Rendez-Vous) --------------------------------------------------
-    /// Create an ephemeral meeting room. -> `MeetingCreated`.
-    CreateMeeting {
-        name: ambre_core::Validated<ambre_core::Name>,
-    },
-    /// Join a meeting. -> `MeetingJoined`.
-    JoinMeeting { meeting_id: Id<Meeting> },
-    /// Leave a meeting. -> `MeetingLeft`.
-    LeaveMeeting { meeting_id: Id<Meeting> },
-    /// End a meeting for all participants. -> `MeetingEnded`.
-    EndMeeting { meeting_id: Id<Meeting> },
 
     // -- Provider sign-in ----------------------------------------------------------
     /// Ask the relay for the address of `provider`'s authorization page.
@@ -637,11 +612,6 @@ pub enum RestEvent {
         role: Role,
     },
 
-    // -- Users -------------------------------------------------------------------
-    UserSearchResults {
-        users: Vec<UserInfo>,
-    },
-
     // -- Avatar ------------------------------------------------------------------
     /// The avatar of this user changed: the id of its picture, or `None` for
     /// the initials.
@@ -715,20 +685,6 @@ pub enum RestEvent {
     },
     /// No session holds a key yet, so nothing was sealed or opened.
     LocalStoreLocked,
-
-    // -- Meetings (Rendez-Vous) --------------------------------------------------
-    MeetingCreated {
-        meeting_id: Id<Meeting>,
-    },
-    MeetingJoined {
-        meeting_id: Id<Meeting>,
-    },
-    MeetingLeft {
-        meeting_id: Id<Meeting>,
-    },
-    MeetingEnded {
-        meeting_id: Id<Meeting>,
-    },
 
     // -- Provider sign-in ----------------------------------------------------------
     /// The provider's authorization address, and the `state` the relay bound to it.
