@@ -2449,9 +2449,15 @@ fn a_picture_uploads_without_its_metadata() {
     noted.extend_from_slice(&[0; 4]);
     noted.extend_from_slice(&bare[header..]);
     let cut = noted[..header + 6].to_vec();
+    let webp = |len: u8, note: &[u8]| {
+        let mut file = [b"RIFF", &[len, 0, 0, 0], &b"WEBPVP8 \x02\0\0\0px"[..]].concat();
+        file.extend_from_slice(note);
+        file
+    };
     for (n, (given, sent)) in [
         (noted, bare),
         (cut.clone(), cut),
+        (webp(28, b"XMP \x06\0\0\0Paris\0"), webp(14, b"")),
         (b"notes".to_vec(), b"notes".to_vec()),
     ]
     .into_iter()

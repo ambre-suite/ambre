@@ -56,6 +56,8 @@ pub mod toc;
 mod tree;
 /// The typed reads of a field, and the reads of the document register.
 mod values;
+/// The metadata a WebP file loses before a message carries it.
+pub mod webp;
 /// The stored record of a cross reference and the value it shows.
 pub mod xref;
 

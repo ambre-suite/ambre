@@ -5111,6 +5111,7 @@ ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | 
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | SOS | const | u8	foreign-api	a marker or signature of the JPEG or PNG file format
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | is_metadata() | ret | bool	generic	predicate
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | is_metadata(marker) | param | u8	foreign-api	a JPEG segment marker
+ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | exif_orientation(tiff) | param | &[u8]	local	the EXIF block a private walk found in a file; the walk's public caller takes Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment() | ret | Option<(u8,&[u8],usize)>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment(at) | param | usize	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | jpeg_segment(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
@@ -5120,6 +5121,11 @@ ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | 
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_png() | ret | Result<Vec<u8>,MediaFailure>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-prose | src/logic/document/picture.rs | crate::logic::document::picture | stripped_png(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | ANNOUNCED | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | CHUNKS | const | usize	local	a bit or an offset the WebP format fixes, read by that private walk alone
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | EXIF | const | u8	local	a bit or an offset the WebP format fixes, read by that private walk alone
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in() | ret | Option<Vec<u8>>	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
+ambre-prose | src/logic/document/webp.rs | crate::logic::document::webp | stripped_in(bytes) | param | &[u8]	local	the private walk over a file's segments or chunks; its public caller takes and returns Payload<MediaBytes>
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::of_exif(value) | param | u16	newtype-inner	the EXIF value of the orientation tag, which the constructor of the fieldless enum reads
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::exif() | ret | u16	newtype-inner	the EXIF value of the orientation tag, 1 to 8, the fieldless enum's own spelling, which a stored file carries
 ambre-convert | src/jpeg.rs | crate::jpeg | Orientation::swaps_sides() | ret | bool	generic	predicate: whether the turn trades the width and the height

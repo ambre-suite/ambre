@@ -47,8 +47,9 @@ impl LogicState {
                     id,
                     cmd: RestCommand::UploadMedia { document_id, data },
                 }) => {
-                    let data =
-                        ambre_prose::logic::document::picture::stripped(&data).unwrap_or(data);
+                    use ambre_prose::logic::document::{picture, webp};
+                    let bare = picture::stripped(&data).ok();
+                    let data = bare.or_else(|| webp::stripped(&data)).unwrap_or(data);
                     self.send_to_sync(SyncCommand::Rest {
                         id,
                         cmd: RestCommand::UploadMedia { document_id, data },

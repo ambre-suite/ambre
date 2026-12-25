@@ -88,7 +88,7 @@ key.
 | `MURMURE-928` | `POST` | A file MUST join the draft its composer showed when the user gave the file, even when another channel shows once the file is read or uploaded. | this spec section 3, a pasted file | `ambre_app::platform::message_files::tests::a_dropped_file_joins_the_draft_of_the_region_under_it` -- wasm tier: the pane changes while the page reads; `ambre_murmure::ui::view::state::tests::a_file_joins_the_draft_it_was_given_to_after_a_change_of_channel` -- the file lands in the first channel, and the second holds none | none | verified |
 | `MURMURE-929` | `FRAME` | A file given while a sent message is edited MUST NOT be uploaded, and the user MUST read its name and the cause. | this spec section 3, a pasted file; `MURMURE-203` | `ambre_murmure::ui::view::state::tests::a_file_no_draft_takes_is_named_with_its_cause` -- one warning per file, and no upload leaves | none | verified |
 | `MURMURE-930` | `POST` | A send asked while a file of the draft uploads MUST leave once the last file landed, with every file. It MUST NOT leave when the draft changed since, or when an upload failed. | this spec section 3, a send during an upload; `MURMURE-132`; `MURMURE-133` | `ambre_murmure::ui::view::state::tests::a_send_during_an_upload_leaves_once_its_files_landed` -- one message with both files, said when asked, and none after a change or a failure | none | verified |
-| `MURMURE-932` | `POST` | A JPEG or a PNG MUST be uploaded without the place, the device and the dates its file holds. | this spec section 3, a pasted file; `PROSE-FEAT-326` | `ambre_logic::channels::tests::a_picture_uploads_without_its_metadata` -- the text of a PNG is gone and its pixels stay, and a file of another kind uploads whole | none | verified |
+| `MURMURE-932` | `POST` | A JPEG, a PNG or a WebP MUST be uploaded without the place, the device and the dates its file holds. | this spec section 3, a pasted file; `PROSE-FEAT-326` | `ambre_logic::channels::tests::a_picture_uploads_without_its_metadata` -- the text of a PNG is gone and its pixels stay, and a file of another kind uploads whole; `ambre_prose::logic::document::webp::tests::a_webp_leaves_without_its_place`; `ambre_prose::logic::document::webp::tests::a_turned_webp_keeps_its_turn_alone` | none | verified |
 | `MURMURE-933` | `FAIL` | Given a file past the attached file bound, the client MUST refuse it before it reads a byte, and MUST name the file and the cause. | this spec section 3, a pasted file; `ambre-spec-budgets.md section 6` | `ambre_app::platform::message_files::tests::a_file_over_the_bound_is_not_read` -- wasm tier: a file one byte past is handed over unread; `ambre_murmure::ui::view::state::tests::a_file_no_draft_takes_is_named_with_its_cause` -- the user reads the name and the bound | none | verified |
 
 * **Budget.** the frame budget of `ambre-spec-budgets.md section 2` bounds the animation, and the
@@ -134,7 +134,8 @@ the upload fails and the user reads the cause once (`MURMURE-578`). An edit of a
 changes its text alone, so it takes no file (`MURMURE-929`).
 
 The Logic thread strips a JPEG and a PNG through the function of Prose, before the bytes leave for
-the Sync worker (`MURMURE-932`). The size of the reference stays that of the file given.
+the Sync worker (`MURMURE-932`). A WebP loses its EXIF and XMP chunks, save the turn of the
+picture. The size of the reference stays that of the file given.
 
 **A send during an upload** waits (`MURMURE-930`). The composer keeps the text as it stood at
 Enter. When the last file lands, the send leaves if the text is the same. A change of the text, an
@@ -230,7 +231,8 @@ carries stays until that copy goes too.
 
 * **The erase queue lives in memory.** A reload before the retry leaves the blob.
 * **A message copies as text alone.** Its picture does not follow a paste into another channel.
-* **Only a JPEG and a PNG lose their metadata.** A GIF, a WebP, a HEIC and a video upload whole.
+* **A HEIC, a GIF and a video keep their metadata.** They upload whole. A HEIC of a phone can hold
+  the place it was taken, and the page does not say so.
 * **An address no message holds stays on the relay.** A file taken off a draft, or a draft deleted
   with its channel, erases no blob.
 * **Only PNG, JPEG and GIF preview.** Any other image shows as its chip alone.
