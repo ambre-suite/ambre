@@ -4260,6 +4260,11 @@ body {
 }
 
 @media (min-width: 600px) {
+    /* The width of the docked list, which the canvas gives up. */
+    .ambre-body {
+        --headings-width: 248px;
+    }
+
     .ambre-body > .ambre-headings {
         position: relative;
         inset: auto;
@@ -4274,7 +4279,7 @@ body {
     }
 
     .ambre-body > .ambre-headings[data-dock="docked"] {
-        width: 248px;
+        width: var(--headings-width);
         margin: 0;
         border-width: 0 1px 0 0;
         border-radius: 0;
@@ -4282,7 +4287,7 @@ body {
     }
 
     .ambre-body:has(> .ambre-headings[data-dock="docked"]) > .ambre-content {
-        margin-left: 248px;
+        margin-left: var(--headings-width);
     }
 
     /* The list stands opposite the context panel (`PROSE-UI-555`). */
@@ -4295,7 +4300,7 @@ body {
     }
 
     .ambre-body:has(> [data-side="left"]):has(> .ambre-headings[data-dock="docked"]) > .ambre-content {
-        margin-right: 248px;
+        margin-right: var(--headings-width);
         margin-left: 0;
     }
 
