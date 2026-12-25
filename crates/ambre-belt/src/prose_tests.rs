@@ -327,6 +327,30 @@ async fn a_typed_marker_starts_a_list_and_one_undo_gives_it_back() {
     assert_eq!(text.trim(), "\\- milk", "{text}");
 }
 
+/// `PROSE-FEAT-463`, `PROSE-FEAT-466`: the quotes and the apostrophe of an
+/// English document turn curly as they are typed. One `Ctrl+Z` right after
+/// gives the straight one back, and the text goes on with it.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn typed_quotes_turn_curly_and_one_undo_gives_the_key_back() {
+    let page = Page::new_document("prose").await;
+    write(&page, "Say \"don't\" ").await;
+    wait_counted(&page, "12 characters").await;
+    let text = export_markdown(&page).await;
+    assert_eq!(text.trim(), "Say \u{201c}don\u{2019}t\u{201d}", "{text}");
+
+    let page = Page::new_document("prose").await;
+    write(&page, "don'").await;
+    chord(&page, &[CONTROL], "z").await;
+    type_text(&page, "t go").await;
+    wait_counted(&page, "8 characters").await;
+    let text = export_markdown(&page).await;
+    assert_eq!(text.trim(), "don't go", "{text}");
+}
+
 /// `UNDO-010`, `UNDO-011`: `Ctrl+Z` takes the last key typed back,
 /// `Ctrl+Shift+Z` and `Ctrl+Y` both bring it again. Each step is read off
 /// the count the Logic thread reports, so each one reached the document.

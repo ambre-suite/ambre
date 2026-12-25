@@ -207,10 +207,12 @@ impl ProseState {
                 layout
             })
             .unwrap_or_default();
+        let locale = crate::logic::document::read_locale(&self.doc, &self.roots);
+        layout.typography = locale
+            .as_ref()
+            .and_then(crate::logic::typography::Typography::of_language);
         layout.measure = ambre_client_core::DocumentLocale::from_register(
-            crate::logic::document::read_locale(&self.doc, &self.roots)
-                .as_ref()
-                .map(ambre_core::Validated::as_str),
+            locale.as_ref().map(ambre_core::Validated::as_str),
         )
         .measure_system();
         layout

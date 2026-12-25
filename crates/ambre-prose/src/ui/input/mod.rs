@@ -26,6 +26,8 @@ mod press;
 pub(in crate::ui) mod sent;
 /// The Tab key: a tab in the text, a nesting step in a list, and the way out.
 mod tab;
+/// The punctuation that takes its typographic form as it is typed.
+mod typeset;
 
 pub use dispatch::{ProseInput, ProseKey};
 pub(crate) use tab::TabKey;

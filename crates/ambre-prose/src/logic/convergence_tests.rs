@@ -507,6 +507,44 @@ fn a_typed_list_and_a_concurrent_edit_converge() {
     }
 }
 
+/// `PROSE-FEAT-470`: Alice's quote takes its form while Bob types beside it.
+/// Bob's text keeps his characters, and both read one text.
+#[test]
+fn a_form_and_a_concurrent_edit_converge() {
+    for (at, expected) in [
+        (0, "Bob' l\u{2019}or"),
+        (2, "l\u{2019}Bob' or"),
+        (4, "l\u{2019}orBob' "),
+    ] {
+        let (mut alice, mut bob, block) = two_peers();
+        seed(&mut alice, &mut bob, block, "l'or");
+        let from_alice = alice
+            .handle_command(ProseCommand::Typeset(crate::message::Typeset {
+                block_id: block,
+                at: Pos::<DocChar>::new(1),
+                typed: "'".to_owned(),
+                form: "\u{2019}".to_owned(),
+            }))
+            .update
+            .expect("a delta");
+        let from_bob = bob
+            .handle_command(ProseCommand::InsertText {
+                block_id: block,
+                pos: Pos::<DocChar>::new(at),
+                text: "Bob' ".to_owned(),
+            })
+            .update
+            .expect("a delta");
+        exchange(&mut alice, &mut bob, &from_alice, &from_bob);
+        let read = rendered(&alice);
+        assert_eq!(read, rendered(&bob));
+        if at != 2 {
+            assert_eq!(read, [expected]);
+        }
+        assert_eq!(read.concat().matches('\'').count(), 1);
+    }
+}
+
 /// The ordinal of every live root block, in document order.
 fn ordinals(state: &ProseState) -> Vec<Option<u32>> {
     let tree = crate::logic::document::blocks(state.document());

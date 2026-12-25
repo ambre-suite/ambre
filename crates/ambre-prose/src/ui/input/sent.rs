@@ -4,13 +4,15 @@
 
 use ambre_core::index::Delta;
 
-use crate::message::{DocChar, ProseCommand, TextEdit};
+use crate::message::{DocChar, ProseCommand, TextEdit, Typeset};
 
 /// A command sent, as the view keeps track of it.
 pub(in crate::ui) enum Sent {
     /// An insertion or a deletion inside one block, in the text the view
     /// shows, with the text an insertion carries.
     Text(TextEdit, Option<String>),
+    /// Typed characters replaced by their typographic form.
+    Form(Typeset),
     /// A command that adds or removes a block, or puts the caret elsewhere.
     Barrier,
     /// A command that turns a block into another kind and moves nothing. The
@@ -52,6 +54,7 @@ impl Sent {
                     None,
                 )
             }
+            ProseCommand::Typeset(typeset) => Self::Form(typeset.clone()),
             // It takes characters out before the caret, and the catch-up
             // moves no position of a paste through that (`PROSE-UI-504`).
             ProseCommand::StartTypedList { .. } => Self::Barrier,

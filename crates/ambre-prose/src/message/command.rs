@@ -17,6 +17,7 @@ use super::table::{
 };
 use super::toc::TocNumbering;
 use super::toolbar::{DefaultFont, IndentStep, MarkAction, ParagraphKind};
+use super::typeset::Typeset;
 use super::{CodeLang, HeadingLevel, MarkKey};
 use ambre_bus::app::grid::{CellPos, Col, Row};
 use ambre_core::id::{Comment, Footnote, Id, Reply};
@@ -69,6 +70,9 @@ pub enum ProseCommand {
         block_id: BlockId,
         pos: Pos<DocChar>,
     },
+
+    /// Characters just typed, and the form that replaces them.
+    Typeset(Typeset),
 
     // -- Inline marks (`features/ambre-spec-prose-inline-styles.md`) --
     /// `value` is the mark's payload, checked by the grammar of the

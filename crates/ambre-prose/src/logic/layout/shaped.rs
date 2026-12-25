@@ -80,6 +80,9 @@ pub struct ShapedLayout {
     /// The system the lengths of the document read in, by its locale: the
     /// unit of the ruler (`PROSE-UI-375`).
     pub measure: ambre_client_core::MeasureSystem,
+    /// The forms typed punctuation takes, by the language of the document
+    /// (`PROSE-FEAT-465`).
+    pub typography: Option<crate::logic::typography::Typography>,
 }
 
 /// A page of the window a layout carries, its first page being zero.

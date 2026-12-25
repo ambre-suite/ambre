@@ -63,6 +63,32 @@ fn texts(state: &ProseState, ids: &[BlockId]) -> Vec<String> {
         .collect()
 }
 
+/// `PROSE-FEAT-469`: what a keyboard types finds the typographic form, and
+/// the form finds itself alone.
+#[test]
+fn a_typed_search_finds_the_typographic_form() {
+    for (hay, typed, want) in [
+        ("l\u{2019}or", "l'or", vec![(0, 4)]),
+        ("say \u{201c}a\u{201d}", "\"a\"", vec![(4, 7)]),
+        ("\u{ab}\u{a0}or\u{a0}\u{bb}", "\"or\"", vec![(0, 6)]),
+        (
+            "\u{ab}\u{a0}or\u{a0}\u{bb}",
+            "\u{ab} or \u{bb}",
+            vec![(0, 6)],
+        ),
+        ("oui\u{202f}! non", "oui !", vec![(0, 5)]),
+        ("oui\u{202f}! non", "oui!", vec![(0, 5)]),
+        ("oui\u{a0}:", "oui", vec![(0, 3)]),
+        ("10\u{a0}km", "10 km", vec![(0, 5)]),
+        ("10\u{a0}km", "10km", vec![]),
+        ("l'or", "l\u{2019}or", vec![]),
+        ("oui !", "oui\u{202f}!", vec![]),
+        ("oui", "ouil", vec![]),
+    ] {
+        assert_eq!(pairs(match_offsets(hay, &needle(typed))), want, "{typed:?}");
+    }
+}
+
 #[test]
 fn matches_never_overlap_and_resume_past_the_end() {
     assert_eq!(

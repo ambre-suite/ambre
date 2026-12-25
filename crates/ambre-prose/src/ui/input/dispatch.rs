@@ -1,7 +1,6 @@
 //! The keys and the inputs the host hands in, and the command each sends.
 
-use crate::message::DocChar;
-use crate::message::ProseCommand;
+use crate::message::{DocChar, ProseCommand, TextEdit};
 use crate::ui::caret::{Direction, Spot};
 use crate::ui::state::{KindsShown, ProseUiState, SendResult, SyncHold};
 use ambre_commands::{ClipboardWrite, ModifierKeys, SelectionMode};
@@ -267,23 +266,12 @@ impl ProseUiState {
         let (mut barrier, mut kind) = (false, false);
         for note in sent {
             match note {
-                Sent::Text(edit, text) => {
-                    // The number the Logic thread will acknowledge it by: one
-                    // past the last taken, and past each command in flight.
-                    let seq = self
-                        .inflight
-                        .iter()
-                        .fold(self.popped.next(), |seq, _| seq.next());
-                    match text {
-                        Some(text) => self.draft.push_str(seq, &text, &edit.block_id, edit.at),
-                        None => {
-                            let len = edit.delta.magnitude();
-                            self.draft
-                                .push_delete(seq, &edit.block_id, edit.at, edit.at + len);
-                        }
-                    }
-                    self.inflight.push_back(edit);
+                Sent::Form(typeset) => {
+                    let [put, taken] = typeset.edits();
+                    self.draw_ahead(put, Some(&typeset.form));
+                    self.draw_ahead(taken, None);
                 }
+                Sent::Text(edit, text) => self.draw_ahead(edit, text.as_deref()),
                 Sent::Barrier => {
                     barrier = true;
                     self.kinds = KindsShown::Late;
@@ -306,6 +294,26 @@ impl ProseUiState {
             });
         }
         consumed
+    }
+
+    /// Draw a text edit in the draft, before the Logic thread answers it.
+    /// `text` is what an insertion carries.
+    fn draw_ahead(&mut self, edit: TextEdit, text: Option<&str>) {
+        // The number the Logic thread will acknowledge it by: one past the
+        // last taken, and past each command in flight.
+        let seq = self
+            .inflight
+            .iter()
+            .fold(self.popped.next(), |seq, _| seq.next());
+        match text {
+            Some(text) => self.draft.push_str(seq, text, &edit.block_id, edit.at),
+            None => {
+                let len = edit.delta.magnitude();
+                self.draft
+                    .push_delete(seq, &edit.block_id, edit.at, edit.at + len);
+            }
+        }
+        self.inflight.push_back(edit);
     }
 
     /// Hold an input until the structural command is answered.
@@ -757,6 +765,7 @@ impl ProseUiState {
         if !self.take_selection(send) {
             return Consumed::Yes;
         }
+        self.form_at_break(send);
         let Some(cursor) = self.cursor else {
             return Consumed::Yes;
         };

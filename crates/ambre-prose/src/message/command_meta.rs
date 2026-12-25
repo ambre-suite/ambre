@@ -32,6 +32,7 @@ impl fmt::Debug for ProseCommand {
                 text,
             } => texts!("InsertText", block_id, pos; text),
             Self::DeleteText { block_id, range } => fields!("DeleteText", block_id, range),
+            Self::Typeset(typeset) => typeset.fmt(f),
             Self::DeleteRange { anchor, focus } => fields!("DeleteRange", anchor, focus),
             Self::SplitBlock { block_id, pos } => fields!("SplitBlock", block_id, pos),
             Self::ApplyMark {
@@ -411,6 +412,7 @@ impl ambre_bus::Mutation for ProseCommand {
             | Self::ReadBlockKind { .. }
             | Self::InsertText { .. }
             | Self::DeleteText { .. }
+            | Self::Typeset(_)
             | Self::DeleteRange { .. }
             | Self::SplitBlock { .. }
             | Self::ApplyMark { .. }
@@ -587,7 +589,7 @@ impl ProseCommand {
         StaticKey::new(match self {
             Self::Noop => "nothing",
             Self::Sync { .. } => "catching up",
-            Self::InsertText { .. } => "typing",
+            Self::InsertText { .. } | Self::Typeset(_) => "typing",
             Self::CopyRange { .. } | Self::CopyPicture(..) => "copying",
             Self::Paste { .. } => return Self::PASTE_NAME,
             Self::DeleteText { .. } => "deleting text",

@@ -135,6 +135,7 @@ impl ProseState {
             ProseCommand::DeleteRange { anchor, focus } => {
                 self.delete_range((tree_id(anchor.0), anchor.1), (tree_id(focus.0), focus.1))
             }
+            ProseCommand::Typeset(typeset) => self.typeset(&typeset),
             ProseCommand::SplitBlock { block_id, pos } => self.split_block(&tree_id(block_id), pos),
             ProseCommand::ApplyMark {
                 block_id,

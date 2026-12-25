@@ -1850,6 +1850,20 @@ ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiS
 ambre-prose | src/ui/input/clipboard.rs | crate::ui::input::clipboard | ProseUiState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, sent on as a command
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::take_selection() | ret | bool	generic	whether the caller may go on: no selection, or its deletion reached the channel
 ambre-prose | src/ui/input/menu.rs | crate::ui::input::menu | ProseUiState::type_into_menu(text) | param | &str	free-text	text the user typed, which the slash menu watches on its way in
+ambre-prose | src/logic/suggestions.rs | crate::logic::suggestions | ProseState::propose_insert(text) | param | &str	free-text	the text the user typed while suggesting, written as a suggested insertion
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before.0 | field | String	newtype-inner	the text before the caret, as the paragraph holds it
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before::as_str() | ret | &str	free-text	the text before the caret, which the typed list marker is read off
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before::new(text) | param | String	free-text	the text before the caret, taken from what the view shows
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before::push(c) | param | char	free-text	one character the user typed, added to the text before the caret
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Before::then(text) | param | String	free-text	the characters of a typographic form, which enter the body as text
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Form.text | field | String	free-text	the characters of a typographic form, which enter the body as text
+ambre-prose | src/logic/typography.rs | crate::logic::typography | Key::of(c) | param | char	free-text	one character the user typed, parsed into the key it is
+ambre-prose | src/logic/typography.rs | crate::logic::typography | NARROW | const | char	generic	the narrow no-break space, a character of Unicode the forms write and read back
+ambre-prose | src/logic/typography.rs | crate::logic::typography | WIDE | const | char	generic	the no-break space, a character of Unicode the forms write and read back
+ambre-prose | src/message/typeset.rs | crate::message::typeset | Typeset.form | field | String	free-text	the typographic form that replaces what the user typed; Debug prints its length alone
+ambre-prose | src/message/typeset.rs | crate::message::typeset | Typeset.typed | field | String	free-text	the characters the user typed, compared with the body; Debug prints their length alone
+ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::draw_ahead(text) | param | Option<&str>	free-text	the text an insertion carries, drawn in the draft; None draws a deletion
+ambre-prose | src/ui/input/typeset.rs | crate::ui::input::typeset | ProseUiState::type_formed(text) | param | &str	free-text	text the user typed, whose punctuation takes its typographic form
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::type_text(text) | param | &str	free-text	text the user typed at the caret, sent as one insertion
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | ProseUiState::waiting() | ret | bool	generic	whether a structural command is still unanswered, so input is held
 ambre-prose | src/ui/input/dispatch.rs | crate::ui::input::dispatch | QUEUED_INPUTS | const | usize	local	the most inputs the queue holds, compared with the length of that queue alone

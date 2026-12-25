@@ -843,6 +843,12 @@ writes! { ids;
     SetBlockStyle => ProseCommand::SetBlockStyle {
         block_id: ids.first, style_id: ids.style.clone(),
     },
+    Typeset => ProseCommand::Typeset(crate::message::Typeset {
+        block_id: ids.first,
+        at: Pos::ZERO,
+        typed: "'".to_owned(),
+        form: "\u{2019}".to_owned(),
+    }),
     SetHeadingLevel => ProseCommand::SetHeadingLevel {
         block_id: ids.first, level: Some(HeadingLevel::H2),
     },
@@ -1117,6 +1123,11 @@ fn ground(write: Case, ids: &Ids) -> Vec<ProseCommand> {
         action: MarkAction::Apply
     );
     match write {
+        Case::Typeset => vec![ProseCommand::InsertText {
+            block_id: ids.first,
+            pos: Pos::ZERO,
+            text: "'".to_owned(),
+        }],
         Case::StartTypedList => vec![ProseCommand::InsertText {
             block_id: ids.first,
             pos: Pos::ZERO,
@@ -1171,6 +1182,7 @@ fn kind_of(command: &ProseCommand) -> Kind {
         C::SetCodeLang { .. } => Case::SetCodeLang,
         C::SetListStyle { .. } => Case::SetListStyle,
         C::StartTypedList { .. } => Case::StartTypedList,
+        C::Typeset(_) => Case::Typeset,
         C::IndentList { .. } => Case::IndentList,
         C::UnindentList { .. } => Case::UnindentList,
         C::SetParagraphStyle { .. } => Case::SetParagraphStyle,
