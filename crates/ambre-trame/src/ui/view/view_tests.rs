@@ -371,6 +371,51 @@ fn a_text_typed_before_the_commit_frame_reaches_the_next_cell() {
     assert_eq!(rig.active(), (1, 1));
 }
 
+/// `TRAME-UI-183`: a chord of the grid pressed after `Tab` or `Enter`, before
+/// the frame that commits, acts on the grid once the commit landed.
+#[test]
+fn a_grid_chord_pressed_before_the_commit_frame_follows_the_commit() {
+    let primary = ModifierKeys::PRIMARY;
+    for commit in [Key::Tab, Key::Enter] {
+        for (chord, wanted) in [
+            (Key::Home, (0, 0)),
+            (
+                Key::ArrowUp,
+                if commit == Key::Tab { (1, 3) } else { (2, 2) },
+            ),
+            (
+                Key::ArrowLeft,
+                if commit == Key::Tab { (2, 2) } else { (3, 1) },
+            ),
+        ] {
+            let mut rig = Rig::new();
+            rig.view.select_cell(CellPos::new(Pos::new(2), Pos::new(2)));
+            rig.frame();
+            rig.sent();
+            rig.type_text("21");
+            rig.key(commit);
+            assert!(rig.chord(chord, primary), "{chord:?} is the grid's");
+            rig.frame();
+            assert_eq!(committed(&rig.sent()), Some("21"));
+            assert_eq!(rig.active(), wanted, "{commit:?} then {chord:?}");
+        }
+        // The fill is no longer the answer to a session that ends.
+        let mut rig = Rig::new();
+        rig.frame();
+        rig.type_text("21");
+        rig.key(commit);
+        rig.chord(Key::Enter, primary);
+        rig.frame();
+        assert_ne!(rig.active(), (0, 0), "the commit still moves");
+        // A chord of the chrome keymap passes at once.
+        let mut rig = Rig::new();
+        rig.frame();
+        rig.type_text("21");
+        rig.key(commit);
+        assert!(!rig.chord(Key::Char(KeyChar::Z), primary));
+    }
+}
+
 /// The caret blinks on the clock the view was handed, not on the browser's.
 #[test]
 fn the_caret_blinks_on_the_clock_the_view_is_handed() {

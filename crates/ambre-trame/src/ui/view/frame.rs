@@ -638,7 +638,8 @@ impl TrameView {
 
 /// Whether `ev` waits behind a pending commit. Three keys pass. A printable
 /// key leaves its text to the `Text` event. A chord with the primary modifier
-/// goes to the chrome keymap. The browser serves `Shift+Delete` as a cut.
+/// goes to the chrome keymap, unless the grid or the editor owns it. The
+/// browser serves `Shift+Delete` as a cut.
 fn waits_for_commit(ev: &InputEvent) -> bool {
     use ambre_commands::{Key, ModifierKeys};
     match ev {
@@ -646,11 +647,35 @@ fn waits_for_commit(ev: &InputEvent) -> bool {
         | InputEvent::CompositionUpdate { .. }
         | InputEvent::CompositionEnd { .. } => true,
         InputEvent::Key { key, mods } => {
-            let passes = mods.contains(ModifierKeys::PRIMARY)
-                || matches!(key, Key::Char(_) | Key::Space)
-                || (*key == Key::Delete && mods.contains(ModifierKeys::SHIFT));
-            !passes
+            let cut = *key == Key::Delete && mods.contains(ModifierKeys::SHIFT);
+            let passes = if mods.contains(ModifierKeys::PRIMARY) {
+                !takes_primary(*key)
+            } else {
+                matches!(key, Key::Char(_) | Key::Space)
+            };
+            !(passes || cut)
         }
         _ => false,
     }
+}
+
+/// Whether the grid or the editor answers `key` with the primary modifier.
+fn takes_primary(key: ambre_commands::Key) -> bool {
+    use ambre_commands::{FunctionKey, Key, KeyChar};
+    matches!(
+        key,
+        Key::ArrowUp
+            | Key::ArrowDown
+            | Key::ArrowLeft
+            | Key::ArrowRight
+            | Key::PageUp
+            | Key::PageDown
+            | Key::Home
+            | Key::End
+            | Key::Enter
+            | Key::Backspace
+            | Key::Delete
+            | Key::F(FunctionKey::F2)
+            | Key::Char(KeyChar::A)
+    )
 }
