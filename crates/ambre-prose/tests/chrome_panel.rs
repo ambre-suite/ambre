@@ -230,6 +230,42 @@ fn a_reply_refused_for_its_thread_reaches_the_user() {
     root.remove();
 }
 
+/// `PROSE-UI-532`: a paste that left pictures out, or was refused for one,
+/// tells the author on screen. The same refusal of another command does not.
+#[wasm_bindgen_test]
+fn a_paste_that_lost_a_picture_reaches_the_user() {
+    use ambre_prose::message::{ProseCommand, RefusedAction};
+    let owner = Owner::new();
+    owner.set();
+    let toasts = ambre_chrome::Toasts::new();
+    let paste = RefusedAction::Command(ProseCommand::PASTE_NAME);
+    for (refused, reason) in [
+        (
+            paste,
+            ProseRefusal::PicturesLeftOut(ambre_core::Count::new(3)),
+        ),
+        (paste, ProseRefusal::PictureOfAnotherDocument),
+        (
+            RefusedAction::Command(ProseCommand::REPLY_TO_COMMENT_NAME),
+            ProseRefusal::PictureNotStored,
+        ),
+    ] {
+        chrome::notify_event(
+            &toasts,
+            &Event::Viewport {
+                document_id: Id::<Document>::mint(),
+                event: ProseEvent::Error(ProseError::new(refused, reason)),
+            },
+        );
+    }
+    let root = mount_in_container(move || view! { <ambre_chrome::ToastHost toasts=toasts /> });
+    let text = root.text_content().unwrap_or_default();
+    assert!(text.contains("3 pictures were left out"), "{text}");
+    assert!(text.contains("Copy it again"), "{text}");
+    assert!(!text.contains("could not be saved"), "{text}");
+    root.remove();
+}
+
 /// `INTEROP-007`: what an export lost reaches the user as the shared
 /// sentence, on screen and not in the log alone.
 #[wasm_bindgen_test]

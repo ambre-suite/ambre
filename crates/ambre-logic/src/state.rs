@@ -58,7 +58,7 @@ pub(super) struct LogicState {
     /// with the channel whose view asked.
     pub(super) picturing:
         HashMap<Seq<Request>, (Id<Channel>, ambre_core::Validated<ambre_bus::ContentHash>)>,
-    /// The copied pictures whose file is on its way, each with its document.
+    /// The copies with a file on its way, each with its document.
     /// They outlive it: a paste may come once it closed.
     pub(super) copying:
         HashMap<Seq<Request>, (Id<Document>, ambre_prose::logic::clipboard::PictureCopy)>,

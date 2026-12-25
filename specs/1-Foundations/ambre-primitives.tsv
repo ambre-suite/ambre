@@ -1447,6 +1447,7 @@ ambre-logic | src/dispatch.rs | crate::dispatch | LogicState::murmure_peer_uncla
 ambre-logic | src/data/pending.rs | crate::data::pending | LogicState::has_pending_work() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-logic | src/data/remote.rs | crate::data::remote | LogicState::peer_unclaimed() | ret | bool	generic	yes/no fact or predicate answer: whether no other session holds the PeerID of a delta, selects no mode
 ambre-logic | src/data/export.rs | crate::data::export | LogicState::resolve_pending_seal() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-logic | src/data/media.rs | crate::data::media | LogicState::copy_failed() | ret | bool	generic	yes/no fact or predicate answer: whether the failed request was a file of a copy, selects no mode
 ambre-logic | src/data/lifecycle.rs | crate::data::lifecycle | LogicState::restore_local() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/direct.rs | crate::logic::runtime::direct | Runtime<D>::announce_before_invite() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
 ambre-murmure | src/logic/runtime/erasing.rs | crate::logic::runtime::erasing | Runtime<D>::erase_failed() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
@@ -1976,7 +1977,6 @@ ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | ink() | ret | bool	generic	whether a pasted colour reads as the page's body ink, so it sets no mark
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | ordered_style(kind) | param | Option<&str>	foreign-api	the type attribute of a pasted ordered list as html5ever yields it; the match returns an OrderedStyle
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | set(raw) | param | &str	generic	a candidate mark value read off pasted HTML; pasted turns it into a MarkValue or drops it
-ambre-prose | src/logic/clipboard/blocks.rs | crate::logic::clipboard::blocks | clip_text(text) | param | &str	free-text	the caption or the alternative text a copied picture leaves as text
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ELEMENTS | const | [(MarkRoot,&str);7]	generic	each flag mark with the HTML element name a copy writes for it, in nesting order
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::close() | ret | &'static str	generic	the closing tag of a list element, spelled from the enum that carries its style
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::open() | ret | &'static str	generic	the opening tag of a list element, spelled from the enum that carries its style
@@ -1992,8 +1992,10 @@ ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Bool.0 | field | bool	
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Float.0 | field | f64	generic	a number mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Int.0 | field | i64	generic	an integer mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
 ambre-prose-form | src/clip.rs | crate::clip | ClipValue::Text.0 | field | String	generic	a mark value as untrusted clipboard bytes carry it, checked under its key before a paste writes it
+ambre-prose-form | src/clip.rs | crate::clip | ClipPicture::words() | ret | &str	free-text	the caption, or the alternative text, that stands for a picture where none can land
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste(text) | param | &str	free-text	the plain-text half of the clipboard, read when no richer half is usable
-ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste_over(text) | param | &str	free-text	the plain-text half of the clipboard, pasted over a selection when no richer half is usable
+ambre-prose | src/logic/clipboard/picture.rs | crate::logic::clipboard::picture | retain_pictures(keep) | param | impl FnMut(&mut ClipPicture)->bool	generic	predicate result: whether a paste keeps a picture, as Vec::retain_mut asks it
+ambre-prose | src/chrome/notify.rs | crate::chrome::notify | refused_paste() | ret | Option<String>	free-text	the translated sentence of a toast
 ambre-prose | src/logic/clipboard/commands.rs | crate::logic::clipboard::commands | ProseState::paste_text(text) | param | &str	free-text	pasted plain text of several lines, one paragraph per line
 ambre-prose | src/logic/clipboard/payload.rs | crate::logic::clipboard::payload | pasted(raw) | param | Option<&str>	generic	a candidate mark value from either half of a paste, None for a flag; the one that passes becomes a MarkValue
 ambre-prose-form | src/clip.rs | crate::clip | safe_family() | ret | bool	generic	whether a paste keeps a family name: not empty, short enough, no control or closing character

@@ -133,11 +133,10 @@ pub struct ProseState {
     pub(super) my_user_id: Option<Id<User>>,
     /// The document this state holds, which a copied picture names.
     pub(super) document: Option<Id<ambre_core::id::Document>>,
-    /// The copied picture whose file the Logic dispatcher owes a fetch.
+    /// The copy whose files the Logic dispatcher owes a fetch.
     pub(super) copied: Option<super::clipboard::PictureCopy>,
-    /// The pasted pictures whose upload has not answered.
-    pub(super) pasting:
-        HashMap<ambre_core::Seq<ambre_bus::rest::Request>, super::clipboard::PendingPaste>,
+    /// The pastes whose pictures are being stored.
+    pub(super) pasting: Vec<super::clipboard::PendingPaste>,
     /// The signer of each PeerID whose delta the Logic thread accepted
     /// (`AUTHOR-040`). A reply
     /// and a suggestion bind to the user these resolve (`PROSE-FEAT-358`).
@@ -374,7 +373,7 @@ impl ProseState {
             my_user_id: None,
             document: None,
             copied: None,
-            pasting: HashMap::new(),
+            pasting: Vec::new(),
             signers: ambre_crdt::authored::Signers::default(),
             container_writers: ambre_crdt::authored::ContainerWriters::default(),
             my_name: None,

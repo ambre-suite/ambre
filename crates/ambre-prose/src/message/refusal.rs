@@ -57,6 +57,14 @@ impl fmt::Display for RefusedAction {
     }
 }
 
+/// The pictures a paste left out (`PROSE-UI-528`).
+#[derive(Debug)]
+pub enum LeftOut {}
+
+impl ambre_core::NarrowCount for LeftOut {
+    const NAME: StaticKey<ambre_core::DebugNames> = StaticKey::new("LeftOutCount");
+}
+
 /// One refusal, as the author is told about it.
 ///
 /// A number and a message named neither the command nor a reason, so a view
@@ -259,6 +267,9 @@ pub enum ProseRefusal {
     /// (`PROSE-UI-526`).
     #[error("the copied picture is too large to paste here: insert it from its file")]
     CopiedPictureTooLarge,
+    /// A paste that landed without some of its pictures (`PROSE-UI-528`).
+    #[error("the paste left out {} of its pictures", .0.get())]
+    PicturesLeftOut(ambre_core::Count<LeftOut>),
     /// A picture stored after a peer removed the text it was pasted in.
     #[error("the paragraph it was pasted in is gone")]
     PasteTargetGone,
@@ -317,6 +328,7 @@ impl fmt::Debug for ProseRefusal {
             Self::PictureNotStored => f.write_str("PictureNotStored"),
             Self::PictureOfAnotherDocument => f.write_str("PictureOfAnotherDocument"),
             Self::CopiedPictureTooLarge => f.write_str("CopiedPictureTooLarge"),
+            Self::PicturesLeftOut(count) => tuple!("PicturesLeftOut", count),
             Self::PasteTargetGone => f.write_str("PasteTargetGone"),
             Self::WriteFailed => f.write_str("WriteFailed"),
             Self::Style(refusal) => tuple!("Style", refusal),

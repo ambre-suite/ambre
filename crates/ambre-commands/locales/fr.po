@@ -7782,3 +7782,29 @@ msgstr " Ko"
 #: crates/ambre-app/src/limits.rs
 msgid " MB"
 msgstr " Mo"
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "The copied picture was not loaded yet. Copy it again."
+msgstr "L’image copiée n’était pas encore chargée. Copiez-la de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "This picture cannot be pasted. Insert it from its file."
+msgstr "Cette image ne peut pas être collée. Insérez-la depuis son fichier."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "The picture could not be saved. Paste it again."
+msgstr "L’image n’a pas pu être enregistrée. Collez-la de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "The paragraph you pasted into was deleted. Paste again."
+msgstr "Le paragraphe où vous colliez a été supprimé. Collez de nouveau."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "A header, a footer or a note takes one line of text, and no picture."
+msgstr "Un en-tête, un pied de page ou une note accepte une seule ligne de texte, sans image."
+
+#: crates/ambre-prose/src/chrome/notify.rs
+msgid "{count} picture was left out of the paste. Insert it from its file."
+msgid_plural "{count} pictures were left out of the paste. Insert them from their files."
+msgstr[0] "{count} image n’a pas été collée. Insérez-la depuis son fichier."
+msgstr[1] "{count} images n’ont pas été collées. Insérez-les depuis leurs fichiers."
