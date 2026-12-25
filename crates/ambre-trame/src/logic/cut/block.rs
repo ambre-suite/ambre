@@ -49,7 +49,8 @@ impl TrameState {
         }
         let to = from.extent().block_at(target);
         if to.bottom_right.row > crate::LAST_ROW || to.bottom_right.col > crate::LAST_COL {
-            let cells = from.cells().count();
+            let held = placed.used.extent();
+            let cells = held.rows.to_usize() * held.cols.to_usize();
             return refused(TrameRefusal::BeyondCap(Count::of(cells)));
         }
         let to_sheet = self.active_sheet.clone();

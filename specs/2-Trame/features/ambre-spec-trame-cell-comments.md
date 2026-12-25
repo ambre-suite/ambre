@@ -99,8 +99,8 @@ the text (`4-Prose/features/ambre-spec-prose-comments.md section 3`).
 **The anchor is the key of the cell**, the pair of line elements `cells_{sheet}` keys a value with.
 A sort and a move change the order of the lines, never their elements, so the comment follows its
 cell (`TRAME-FEAT-051`). A cut and its paste put the cell under another key, so the move writes the
-anchor again (`features/ambre-spec-trame-clipboard.md`, `TRAME-389`). A deleted row leaves a key no line places. The thread stays, listed
-without a cell (`TRAME-FEAT-052`).
+anchor again (`features/ambre-spec-trame-clipboard.md`, `TRAME-389`). A deleted row leaves a key no
+line places. The thread stays, listed without a cell (`TRAME-FEAT-052`).
 
 **The author.** The engine stamps each reply with the user and the display name of the session,
 never with the command's payload (`TRAME-FEAT-053`). A reader shows a reply only when every write to

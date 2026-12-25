@@ -628,6 +628,29 @@ fn the_undo_of_a_move_keeps_a_later_write_of_a_peer() {
     assert_eq!(shows(&mut bob, at(0, 1)), shown("30", "=A2*10"));
 }
 
+/// `TRAME-387`: a move that would pass the last row writes nothing, and the
+/// cut still waits for a paste.
+#[test]
+fn a_move_past_the_grid_writes_nothing() {
+    let mut st = book(&[(at(0, 0), "1"), (at(1, 0), "2")]);
+    let before = content(&st);
+    let held = cut(&mut st, rect(0, 0, 1, 0));
+    let last = CellPos::new(crate::LAST_ROW, Pos::ZERO);
+    let out = paste(&mut st, last, held.clone());
+    assert!(
+        out.display.iter().any(|event| matches!(
+            event,
+            TrameEvent::Error {
+                refusal: TrameRefusal::BeyondCap(cells)
+            } if cells.get() == 2
+        )),
+        "the move names what it could not place"
+    );
+    assert_eq!(content(&st), before);
+    paste(&mut st, at(4, 4), held);
+    assert_eq!(shows(&mut st, at(5, 4)).0, "2");
+}
+
 /// `TRAME-388`: the list of a data rule follows the range it reads its values
 /// from.
 #[test]
