@@ -33,6 +33,7 @@ mod row;
 /// The home screen: its state, its wiring and its view.
 mod screen;
 
+pub(crate) use row::DeleteConfirm;
 pub(super) use screen::{HomeProps, HomeState, HomeWiring, Listing, home_view};
 
 use screen::Network;

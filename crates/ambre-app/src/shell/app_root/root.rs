@@ -991,6 +991,8 @@ pub(crate) fn AppRoot() -> impl IntoView {
 
         <super::super::settings_dialog::SettingsDialog open=settings_open theme_sig=theme_sig to_logic=to_logic.clone() panel_side=panel_prefs.map(|prefs| prefs.side) account=account_settings />
 
+        <super::super::deletion_dialog::DeletionDialog to_logic=to_logic.clone() me=me docs=docs murmure=murmure_relay />
+
         // A row of Export whose label ends on an ellipsis asks its options
         // here first (`CHROME-303`).
         <ambre_chrome::OptionsDialog

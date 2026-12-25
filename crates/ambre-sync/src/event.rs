@@ -79,6 +79,9 @@ pub(super) enum SyncEvent {
     /// A renewal was refused because the user ended this session on another
     /// device (`SYNC-384`).
     SessionEnded,
+    /// The account of this session is deleted, here or from another device
+    /// (`SYNC-386`).
+    AccountDeleted,
     /// The relay named the settings document of the account (`SETTINGS-007`).
     SettingsDocumentFound {
         document_id: Id<Document>,

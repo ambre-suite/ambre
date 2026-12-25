@@ -143,6 +143,23 @@ pub(crate) async fn get_json_auth_via<T: serde::de::DeserializeOwned>(
     read_json(&request, &resp)
 }
 
+/// An authenticated GET of the plan of a deletion, in the codec of the socket.
+pub(crate) async fn get_deletion_plan_via(
+    transport: &impl Transport,
+    url: &Url<Route>,
+    auth: &AuthContext,
+) -> Result<ambre_bus::DeletionPlan, HttpError> {
+    let mut request = Outgoing::new(Method::Get, url.into());
+    let resp = exchange_auth(transport, auth, &mut request).await?;
+    expect_ok(&request, &resp)?;
+    postcard::from_bytes(resp.body.as_bytes()).map_err(|e| HttpError::Unreadable {
+        method: request.method,
+        url: request.url.shown(),
+        cause: UnreadableCause::Malformed,
+        reason: e.to_string(),
+    })
+}
+
 /// A GET of JSON under the access token `access` alone, with no renewal on a
 /// refusal. The caller minted the pair a moment before, and orders its own
 /// retries (`SRV-329`).

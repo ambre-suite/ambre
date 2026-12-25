@@ -49,7 +49,7 @@ pub use locale::{
     ReaderLocale, TypedDate, currency_symbol_of, resolve,
 };
 pub use settings::{
-    BootHint, BootHintText, FormattingMarks, PanelApplication, PanelFold, PanelSide, RulerShown,
-    Setting, SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection, SidebarFold,
-    SnapToGrid, ThemeChoice, TypedPunctuation, UserSettings,
+    AccountEnd, BootHint, BootHintText, FormattingMarks, PanelApplication, PanelFold, PanelSide,
+    RulerShown, Setting, SettingChange, SettingEntry, SettingValue, SettingWord, SettingsSection,
+    SidebarFold, SnapToGrid, ThemeChoice, TypedPunctuation, UserSettings,
 };

@@ -122,6 +122,9 @@ mod console_trace;
 /// The create the launcher asked the Logic thread for.
 #[cfg(target_arch = "wasm32")]
 mod creating;
+/// What the page holds of the deletion of the account.
+#[cfg(target_arch = "wasm32")]
+mod deletion;
 /// The development sign-in, behind the `dev-login` feature (`ZK-045`).
 #[cfg(target_arch = "wasm32")]
 mod dev_login;

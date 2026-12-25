@@ -62,6 +62,17 @@ impl Device {
         uri: &str,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
+        let (status, bytes) = self.send_raw(method, uri, body).await;
+        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+
+    /// [`Self::send`], for an answer that is no JSON.
+    pub(crate) async fn send_raw(
+        &self,
+        method: Method,
+        uri: &str,
+        body: Option<Value>,
+    ) -> (StatusCode, axum::body::Bytes) {
         let mut request = Request::builder()
             .method(method)
             .uri(uri)
@@ -80,7 +91,7 @@ impl Device {
         let bytes = axum::body::to_bytes(answer.into_body(), 1 << 16)
             .await
             .unwrap();
-        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+        (status, bytes)
     }
 
     /// Renews the pair, and answers the status and the refusal code.

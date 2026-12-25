@@ -10,7 +10,8 @@
 //
 // The personal dictionary follows: the words a person added from the
 // spelling menu, each with its remove button (`SETTINGS-073`). The
-// signed-in devices close it (`CHROME-657`).
+// signed-in devices come next (`CHROME-657`), and the deletion of the
+// account closes it (`CHROME-659`).
 // `Ctrl+,` opens the dialog on every page of the shell (`CHROME-314`).
 // ============================================================================
 
@@ -299,6 +300,7 @@ pub(crate) fn SettingsDialog(
                     {dictionary}
                 </section>
                 <super::devices_section::DevicesSection open=open to_logic=to_logic asked=ending />
+                <super::deletion_dialog::AccountSection open=open to_logic=to_logic />
                 <div class="ambre-dialog-actions">
                     <button on:click=move |_| open.set(ambre_chrome::Openness::Closed)>{ambre_chrome::commands::tr!("Close")}</button>
                 </div>

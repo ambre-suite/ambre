@@ -11430,6 +11430,57 @@ body {
     color: var(--text);
 }
 
+/* The deletion of the account: its lists scroll, its buttons stay in sight
+   (CHROME-659). */
+.ambre-dialog.ambre-delete-account {
+    max-width: 520px;
+}
+
+.ambre-delete-lists {
+    align-items: stretch;
+    max-height: 50vh;
+    margin: 0 0 var(--space-6);
+    overflow-y: auto;
+}
+
+.ambre-delete-lists h4 {
+    margin: var(--space-3) 0 0;
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-delete-heirs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-3);
+    color: var(--text-dim);
+    font-size: var(--font-small);
+}
+
+.ambre-confirm-dialog .ambre-delete-refusal {
+    color: var(--danger);
+}
+
+.ambre-delete-passphrase label {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+    font-size: var(--font-small);
+    font-weight: 600;
+}
+
+.ambre-delete-passphrase input {
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 400;
+}
+
 /* The pill of a phone tints hang up darker on its green ground, as the
    phone mockup does; the bubble paints it red (MURMURE-836, MURMURE-796). */
 .murmure-float-controls .ambre-icon-button.murmure-call-hang-up {

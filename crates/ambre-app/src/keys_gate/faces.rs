@@ -50,6 +50,9 @@ pub(crate) enum Exit {
     SignedOut,
     /// The person ended the session on another device (`CHROME-656`).
     EndedElsewhere,
+    /// The account is deleted, and this device erased its copies
+    /// (`CHROME-661`).
+    AccountDeleted,
 }
 
 impl Exit {
@@ -58,12 +61,13 @@ impl Exit {
         match self {
             Self::SignedOut => "signed-out",
             Self::EndedElsewhere => "ended-elsewhere",
+            Self::AccountDeleted => "account-deleted",
         }
     }
 
     /// The exit `word` names, `None` for a word no tab of this build sends.
     pub(crate) fn of(word: &str) -> Option<Self> {
-        [Self::SignedOut, Self::EndedElsewhere]
+        [Self::SignedOut, Self::EndedElsewhere, Self::AccountDeleted]
             .into_iter()
             .find(|exit| exit.word() == word)
     }
@@ -89,6 +93,9 @@ pub(crate) enum Arrival {
     /// The person ended the session of this page on another device, and the
     /// page booted again (`CHROME-656`).
     EndedElsewhere,
+    /// The account of this page was deleted, and the page booted again
+    /// (`CHROME-661`).
+    AccountDeleted,
     /// The relay was out of reach at boot (`CHROME-562`).
     Unreachable,
     /// A sign-in from the panel, or the development name of the boot, failed
@@ -110,6 +117,7 @@ impl Arrival {
             | Self::Unfinished
             | Self::Ended
             | Self::EndedElsewhere
+            | Self::AccountDeleted
             | Self::Failed(_) => Self::Failed(cause),
         }
     }
@@ -120,6 +128,7 @@ impl Arrival {
     pub(crate) const fn after(self, exit: Option<Exit>) -> Self {
         match (self, exit) {
             (Self::SignedOut, Some(Exit::EndedElsewhere)) => Self::EndedElsewhere,
+            (Self::SignedOut, Some(Exit::AccountDeleted)) => Self::AccountDeleted,
             (arrived, _) => arrived,
         }
     }

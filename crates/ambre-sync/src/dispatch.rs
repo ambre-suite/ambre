@@ -517,6 +517,7 @@ impl SyncState {
             RestCommand::PushKey => self.handle_push_key(id),
             RestCommand::SubscribePush { endpoint } => self.handle_subscribe_push(id, endpoint),
             RestCommand::Sessions { ask } => self.handle_sessions(id, ask),
+            RestCommand::Deletion { ask } => self.handle_deletion(id, ask),
             RestCommand::SetPushLevel { channel_id, level } => {
                 self.handle_set_push_level(id, channel_id, level);
             }

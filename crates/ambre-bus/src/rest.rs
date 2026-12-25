@@ -497,6 +497,9 @@ pub enum RestCommand {
     /// List the open sessions of the account -> `Sessions`, or end some ->
     /// `SessionsChanged`.
     Sessions { ask: crate::SessionAsk },
+    /// Read what the deletion of the account takes, or run it ->
+    /// `Deletion` for each step, then `AccountDeleted`.
+    Deletion { ask: crate::DeletionAsk },
 }
 
 // -----------------------------------------------------------------------------
@@ -769,4 +772,9 @@ pub enum RestEvent {
     /// The user ended this session on another device (`SYNC-384`). The keys
     /// left the memory of the worker, and the page locks.
     SessionEnded,
+    /// How far the deletion of the account went.
+    Deletion(crate::DeletionStep),
+    /// The account is deleted, from this device or another one. The page
+    /// erases what the device holds of it (`SRV-479`).
+    AccountDeleted,
 }

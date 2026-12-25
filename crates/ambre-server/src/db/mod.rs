@@ -58,8 +58,8 @@ mod trash;
 mod users;
 
 pub use account::{
-    account_deleted, delete_account, due_account_erasures, end_account_erasure, holdings,
-    sole_owned_orgs,
+    Asked, SharedDocuments, account_deleted, delete_account, due_account_erasures,
+    end_account_erasure, holdings, sole_owned_orgs,
 };
 pub use avatar::{avatar_of, readable_avatar, set_avatar};
 pub use calls::is_channel_member;

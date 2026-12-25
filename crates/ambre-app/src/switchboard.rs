@@ -830,6 +830,9 @@ impl Switchboard {
             RestEvent::LoggedOut => {
                 effects.push(Effect::LeaveSession(crate::keys_gate::Exit::SignedOut));
             }
+            RestEvent::AccountDeleted => {
+                effects.push(Effect::LeaveSession(crate::keys_gate::Exit::AccountDeleted));
+            }
             RestEvent::SessionEnded => {
                 effects.push(Effect::LeaveSession(crate::keys_gate::Exit::EndedElsewhere));
             }

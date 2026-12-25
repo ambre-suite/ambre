@@ -53,6 +53,8 @@ pub(crate) struct HomeState {
     pub(crate) creating: RwSignal<Option<DocType>>,
     /// The signed-in devices the settings list (`CHROME-657`).
     pub(crate) devices: crate::devices::Devices,
+    /// The deletion of the account, as its dialog runs it (`CHROME-659`).
+    pub(crate) deletion: crate::deletion::Deletion,
 }
 
 impl HomeState {
@@ -66,6 +68,7 @@ impl HomeState {
             gone: RwSignal::new(None),
             creating: RwSignal::new(None),
             devices: crate::devices::Devices::new(),
+            deletion: crate::deletion::Deletion::new(),
         }
     }
 }

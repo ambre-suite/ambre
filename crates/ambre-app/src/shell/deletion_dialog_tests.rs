@@ -1,0 +1,302 @@
+use super::*;
+use ambre_bus::{
+    AuthFailure, Consent, DeletionAsk, DeletionStep, Request, RestCommand, RestEvent, Role,
+};
+use ambre_client_core::{AccountEnd, SettingChange};
+use ambre_core::{Count, Seq};
+use ambre_logic::app::{LogicCommand, UiEvent};
+use wasm_bindgen::JsCast as _;
+use wasm_bindgen_test::wasm_bindgen_test;
+
+/// The dialog on a page, over a queue the test reads.
+struct Bench {
+    page: web_sys::Element,
+    deletion: Deletion,
+    outbox: ShellOutbox,
+    sent: ambre_bus::conduit::Receiver<LogicCommand>,
+    _mounted: super::super::test_mount::Mounted,
+}
+
+impl Bench {
+    async fn open(me: Id<User>) -> Self {
+        let document = web_sys::window().unwrap().document().unwrap();
+        let page = document.create_element("div").unwrap();
+        document.body().unwrap().append_child(&page).unwrap();
+        let (to_logic, sent) = ambre_bus::conduit::local::<LogicCommand>(ambre_core::Bounded::<
+            ambre_bus::conduit::ChannelSlots,
+        >::of::<8>());
+        let outbox = ShellOutbox::new(to_logic);
+        let deletion = Deletion::new();
+        let mounted = super::super::test_mount::mount_owned(page.clone().unchecked_into(), {
+            let outbox = outbox.clone();
+            move || {
+                provide_context(deletion);
+                view! {
+                    <DeletionDialog
+                        to_logic=outbox
+                        me=RwSignal::new(Some(me))
+                        docs=RwSignal::new(Vec::new())
+                        murmure=MurmureRelay::new()
+                    />
+                }
+            }
+        });
+        leptos::task::tick().await;
+        Self {
+            page,
+            deletion,
+            outbox,
+            sent,
+            _mounted: mounted,
+        }
+    }
+
+    /// Opens the dialog on `plan`.
+    async fn planned(&self, plan: DeletionPlan) {
+        self.deletion.act(|flow| flow.begin(&self.outbox));
+        let (id, cmd) = self.request();
+        assert!(matches!(
+            cmd,
+            RestCommand::Deletion {
+                ask: DeletionAsk::Plan
+            }
+        ));
+        self.step(id, DeletionStep::Plan(plan)).await;
+    }
+
+    /// The next command the page sent.
+    fn next(&self) -> LogicCommand {
+        self.sent.try_recv().expect("the page sent a command")
+    }
+
+    fn request(&self) -> (Seq<Request>, RestCommand) {
+        match self.next() {
+            LogicCommand::Rest { id, cmd } => (id, cmd),
+            other => panic!("not a request: {other:?}"),
+        }
+    }
+
+    async fn hear(&self, id: Seq<Request>, evt: RestEvent) -> bool {
+        let ev = UiEvent::Rest { id: Some(id), evt };
+        let heard = self.deletion.hear(&ev, &self.outbox);
+        leptos::task::tick().await;
+        heard
+    }
+
+    async fn step(&self, id: Seq<Request>, step: DeletionStep) {
+        assert!(self.hear(id, RestEvent::Deletion(step)).await);
+    }
+
+    async fn press(&self, selector: &str) {
+        self.element(selector).click();
+        leptos::task::tick().await;
+    }
+
+    fn element(&self, selector: &str) -> web_sys::HtmlElement {
+        self.page
+            .query_selector(selector)
+            .unwrap()
+            .unwrap_or_else(|| panic!("no {selector}"))
+            .unchecked_into()
+    }
+
+    /// Types `passphrase` and sends the form.
+    async fn submit(&self, passphrase: &str) -> Seq<Request> {
+        let field: web_sys::HtmlInputElement =
+            self.element("input[type=password]").unchecked_into();
+        field.set_value(passphrase);
+        self.press("button[type=submit]").await;
+        assert_eq!(field.value(), "", "the field empties at each try");
+        let (id, cmd) = self.request();
+        assert!(matches!(
+            cmd,
+            RestCommand::Deletion {
+                ask: DeletionAsk::Run(_)
+            }
+        ));
+        id
+    }
+
+    fn text(&self) -> String {
+        self.page.text_content().unwrap_or_default()
+    }
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        self.page.remove();
+    }
+}
+
+fn holding(standing: DeletionStanding) -> Holding {
+    Holding {
+        id: Id::mint(),
+        doc_type: DocType::Prose,
+        standing,
+        channel: None,
+    }
+}
+
+fn plan(documents: Vec<Holding>) -> DeletionPlan {
+    DeletionPlan {
+        documents,
+        organizations: Vec::new(),
+    }
+}
+
+fn member(user_id: Id<User>, name: &str, consent: Consent) -> MemberInfo {
+    MemberInfo {
+        user_id,
+        display_name: serde_json::from_value(serde_json::json!(name)).unwrap(),
+        email: serde_json::from_value(serde_json::json!("someone@example.org")).unwrap(),
+        role: Role::Editor,
+        standing: MemberStanding::Verified,
+        consent,
+        avatar: None,
+    }
+}
+
+fn at(left: usize, total: usize) -> DeletionStep {
+    DeletionStep::Leaving {
+        left: Count::of(left),
+        total: Count::of(total),
+    }
+}
+
+/// `CHROME-659`: a document the user owns and shares holds the deletion
+/// until it has another owner. The members offered leave out the user and
+/// whoever never answered.
+#[wasm_bindgen_test]
+async fn a_shared_document_goes_to_another_owner_first() {
+    let (me, bob) = (Id::mint(), Id::mint());
+    let bench = Bench::open(me).await;
+    let shared = holding(DeletionStanding::Settle);
+    bench.planned(plan(vec![shared.clone()])).await;
+    let go_on: web_sys::HtmlButtonElement =
+        bench.element(".ambre-delete-continue").unchecked_into();
+    assert!(go_on.disabled(), "nothing goes before it is settled");
+
+    bench.press(".ambre-delete-transfer").await;
+    let (id, cmd) = bench.request();
+    assert!(
+        matches!(cmd, RestCommand::ListDocumentMembers { document_id } if document_id == shared.id)
+    );
+    let members = vec![
+        member(me, "Alice", Consent::Accepted),
+        member(bob, "Bob", Consent::Accepted),
+        member(Id::mint(), "Carol", Consent::Pending),
+    ];
+    let listed = RestEvent::DocumentMembers {
+        document_id: shared.id,
+        members,
+    };
+    assert!(bench.hear(id, listed).await, "no other view reads it");
+    let offered = bench
+        .page
+        .query_selector_all(".ambre-delete-heirs button")
+        .unwrap();
+    assert_eq!(offered.length(), 1);
+    bench.press(".ambre-delete-heirs button").await;
+    let (id, cmd) = bench.request();
+    assert!(matches!(
+        cmd,
+        RestCommand::UpdateDocumentMemberRole { document_id, user_id, role: Role::Owner }
+            if document_id == shared.id && user_id == bob
+    ));
+
+    let done = RestEvent::MemberRoleUpdated {
+        document_id: shared.id,
+        user_id: bob,
+        role: Role::Owner,
+    };
+    bench.hear(id, done).await;
+    // The relay says what is left, never the page.
+    let (id, _) = bench.request();
+    let left = Holding {
+        standing: DeletionStanding::Leave,
+        ..shared
+    };
+    bench.step(id, DeletionStep::Plan(plan(vec![left]))).await;
+    assert!(bench.text().contains("Bob"));
+    bench.press(".ambre-delete-continue").await;
+    assert_eq!(bench.deletion.stage.get_untracked(), Stage::Confirm);
+}
+
+/// `CHROME-659`: a transfer the device cannot sign says how to unblock it.
+#[wasm_bindgen_test]
+async fn a_refused_transfer_says_what_to_do() {
+    ambre_chrome::set_language(ambre_chrome::commands::Locale::En);
+    let (me, bob) = (Id::mint(), Id::mint());
+    let bench = Bench::open(me).await;
+    let shared = holding(DeletionStanding::Settle);
+    bench.planned(plan(vec![shared.clone()])).await;
+    bench
+        .deletion
+        .act(|flow| flow.transfer_to(&bench.outbox, shared.id, bob, "Bob".to_owned()));
+    let (id, _) = bench.request();
+    let refused = UiEvent::ApiError {
+        id: Some(id),
+        request: ambre_bus::ApiRequest::UpdateDocumentMemberRole,
+        failure: ApiFailure::Local(LocalFailure::DocumentNotOpen),
+    };
+    assert!(bench.deletion.hear(&refused, &bench.outbox));
+    leptos::task::tick().await;
+    assert!(bench.text().contains("Open this document once"));
+}
+
+/// `CHROME-660`: a wrong passphrase leaves the question open. The first
+/// departure marks the account, so any device can finish the deletion.
+#[wasm_bindgen_test]
+async fn a_run_marks_the_account_at_its_first_departure() {
+    let bench = Bench::open(Id::mint()).await;
+    bench
+        .planned(plan(vec![holding(DeletionStanding::Leave)]))
+        .await;
+    bench.press(".ambre-delete-continue").await;
+    let id = bench.submit("wrong").await;
+    bench
+        .step(id, DeletionStep::Stopped(AuthFailure::BadPassphrase))
+        .await;
+    assert_eq!(bench.deletion.stage.get_untracked(), Stage::Confirm);
+    assert!(bench.sent.try_recv().is_err(), "nothing began");
+
+    let id = bench.submit("right").await;
+    bench.step(id, at(0, 1)).await;
+    assert!(matches!(
+        bench.next(),
+        LogicCommand::ChangeSetting {
+            change: SettingChange::AccountEnd(AccountEnd::Begun)
+        }
+    ));
+    bench.deletion.act(Flow::close);
+    assert!(matches!(
+        bench.deletion.stage.get_untracked(),
+        Stage::Running(Some(_))
+    ));
+    let failure = AuthFailure::Api(ApiFailure::NoAnswer);
+    bench.step(id, DeletionStep::Stopped(failure)).await;
+    assert!(matches!(
+        bench.deletion.stage.get_untracked(),
+        Stage::Stopped(Some(_))
+    ));
+}
+
+/// `CHROME-660`: a page that reads the mark offers to finish the deletion,
+/// or to keep the account.
+#[wasm_bindgen_test]
+async fn a_deletion_that_began_elsewhere_is_finished_or_given_up() {
+    let bench = Bench::open(Id::mint()).await;
+    bench.deletion.act(|flow| flow.marked(AccountEnd::Begun));
+    leptos::task::tick().await;
+    let run = bench.submit("right").await;
+    let cut = AuthFailure::Api(ApiFailure::NoAnswer);
+    bench.step(run, DeletionStep::Stopped(cut)).await;
+    bench.press("form .ambre-btn-secondary").await;
+    assert!(matches!(
+        bench.next(),
+        LogicCommand::ChangeSetting {
+            change: SettingChange::AccountEnd(AccountEnd::Kept)
+        }
+    ));
+    assert_eq!(bench.deletion.stage.get_untracked(), Stage::Closed);
+}

@@ -6037,7 +6037,6 @@ ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appe
 ambre-murmure | src/logic/delta/placing.rs | crate::logic::delta::placing | appended(placed) | param | &dyn Fn(&VersionVector)->usize	foreign-api	a count of loro list items a loro version vector holds
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_REQUEST | const | usize	foreign-api	the batch size `slice::chunks` takes, and the bound the relay compares a list length with
 ambre-protocol | src/thread_erasure.rs | crate::thread_erasure | ERASURES_MAX_PER_CHANNEL | const | usize	math	a count of erasures, the bound of a budget row
-ambre-app | src/tab_signal.rs | crate::tab_signal | SIGNED_OUT | const | &str	local	the one word a tab posts on the session channel
 ambre-core | src/authorship.rs | crate::authorship | <RowTag as FixedRole>::Array | assoc | [u8;16]	newtype-inner	the storage of FixedBytes<RowTag>, which states its width
 ambre-crypto | src/keys/hierarchy.rs | crate::keys::hierarchy | STORE_TAG_DOMAIN | const | &[u8]	generic	generic byte/text API or codec
 ambre-crypto | src/keys/seed.rs | crate::keys::seed | StoreTagKey.0 | field | Secret<[u8;32]>	newtype-inner	newtype field, constructor or accessor
@@ -6475,3 +6474,23 @@ ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula:
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | NO_DATE | const | &str	free-text	the marks a date format shows for a number no calendar names
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return
+ambre-app | src/deletion.rs | crate::deletion | Deletion.settling | field | Memo<bool>	generic	predicate result: whether a settling step waits for the relay
+ambre-app | src/deletion.rs | crate::deletion | Deletion::hear() | ret | bool	generic	predicate result: whether the dialog took the event
+ambre-app | src/deletion.rs | crate::deletion | Flow::hear() | ret | bool	generic	predicate result: whether the dialog took the event
+ambre-app | src/deletion.rs | crate::deletion | Flow::is_settled() | ret | bool	generic	predicate result
+ambre-app | src/deletion.rs | crate::deletion | Flow::is_settling() | ret | bool	generic	predicate result
+ambre-app | src/deletion.rs | crate::deletion | Flow::transfer_to(name) | param | String	free-text	the name of the next owner, which a person reads
+ambre-app | src/deletion.rs | crate::deletion | Settled::Owner.0 | field | String	free-text	the name of the next owner, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | Names::row() | ret | (ComposedName,String)	free-text	the count of members in words, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | PassphraseForm(confirm) | param | &'static str	free-text	the words of a button, which a person reads
+ambre-app | src/shell/deletion_dialog.rs | crate::shell::deletion_dialog | leaving() | ret | String	free-text	how far the departures went, in words a person reads
+ambre-protocol | src/account_deletion.rs | crate::account_deletion | DeletionPlan.organizations | field | Vec<String>	free-text	the row's name text: a legacy row may hold a name OrgName refuses (SRV-233)
+ambre-protocol | src/account_deletion.rs | crate::account_deletion | DeletionPlan::is_settled() | ret | bool	generic	predicate result
+ambre-server | src/db/account.rs | crate::db::account | Holding.alone | field | bool	generic	yes/no fact: whether no one else is in the private channel
+ambre-server | src/operator.rs | crate::operator | Command::DeleteAccount.account | field | String	free-text	the address or the identifier the operator typed, read later
+ambre-server | src/operator.rs | crate::operator | Command::of() | ret | Result<Option<Self>,String>	free-text	the usage, which the operator reads
+ambre-server | src/operator.rs | crate::operator | Command::of(args) | param | impl Iterator<Item=String>	foreign-api	the words std::env::args gives
+ambre-server | src/operator.rs | crate::operator | USAGE | const | &str	free-text	the usage, which the operator reads
+ambre-server | src/operator.rs | crate::operator | find(named) | param | &str	free-text	the address or the identifier the operator typed
+ambre-server | src/operator.rs | crate::operator | plan() | ret | Result<String,AppError>	free-text	the report the operator reads
+ambre-server | src/operator.rs | crate::operator | run() | ret | Result<String,String>	free-text	the report or the refusal the operator reads

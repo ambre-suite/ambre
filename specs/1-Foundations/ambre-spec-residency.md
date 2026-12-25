@@ -101,6 +101,7 @@ A browser profile may serve several accounts in turn.
 | `RESID-042` | `FRAME` | A page whose session names no user MUST NOT open the local store. | this spec section 3; `RESID-037` | structural -- `PersistLink::open` holds no store, and only `PersistLink::signed_in` starts the open of a user's database | none | verified |
 | `RESID-045` | `FAIL` | Given a second account that signs in on a page whose store is open for another, the page MUST write nothing to any database until it loads again. | this spec section 3; `RESID-040` | structural -- `PersistLink::signed_in` drops the store of the page and closes it for good at a second user, so every write waiting for it goes | none | verified |
 | `RESID-043` | `POST` | A sign-out MUST remove from the device store each key that names an account or a contact. | this spec section 3; `RESID-036` | `ambre_app::signin::tests::a_sign_out_forgets_the_user_and_boots_home_afresh` -- an embed choice keyed by an account and a host, and the volumes of a call keyed by member, are gone after the sign-out | none | verified |
+| `RESID-051` | `POST` | A device that learns its account is deleted MUST erase the database of that user, and no other one. | this spec section 3; `RESID-037`; `ambre-spec-session.md`, `SRV-479` | `store_wasm_tests::the_store_of_a_deleted_account_is_erased` -- wasm tier, two users and an open connection; `ambre_belt::deletion::tests::an_account_goes_once_its_shared_document_has_another_owner` -- browser tier, two devices | none | verified |
 
 ### 1.8 Follow a document through the trash
 
@@ -118,7 +119,7 @@ An owner may delete a document that this device shows, holds or edited while off
   store, and one light subscription. All three wait on a measure.
 * **Boundary.** the summary rides inside the ciphertext (`SYNC-113`), so the relay learns nothing
   of it. The local store stays on the device, owned by the launcher (`ambre-spec-launcher.md`).
-* **Verification.** 50 `verified`, by host tests on the Logic, Sync and ledger states. The browser
+* **Verification.** 51 `verified`, by host tests on the Logic, Sync and ledger states. The browser
   tier holds the quota refusal, the persistent storage request and the database of each user.
 
 ---
@@ -265,6 +266,11 @@ under the tag of its document. Its key holds that tag and the tag of the session
 **Pins.** The keys pinned for a contact sit under the tag of that contact, sealed (`RESID-038`).
 The seal binds the kind of the record and its tag. A pin served under another contact, or as an
 inviter, does not open. A row planted in the profile opens as nothing (audit `W415`).
+
+**A deleted account.** Its copies open under no later sign-in, so the device erases the database of
+that user (`RESID-051`). It empties each store first, then deletes the database. Another tab can hold
+the database open and block the delete, so the next boot deletes it again. A device that is offline
+erases nothing before it learns of the deletion.
 
 **Sign-out, and a second account.** A sign-out closes the user's database and keeps it, so the
 next sign-in of that user resumes its copies, pins, records and drafts (`RESID-041`,

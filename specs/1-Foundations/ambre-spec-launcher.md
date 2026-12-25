@@ -200,6 +200,9 @@ The session ends where it was opened: on this screen. So does a change of the ac
 | `CHROME-656` | `POST` | Given a session the user ended on another device, the sign-in panel MUST say so, and say that the edits not sent stay sealed on this device. | this spec section 3; `ambre-spec-session.md`, `SRV-466`; `ambre-spec-sync.md`, `SYNC-384`; `CHROME-561` | `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier; `ambre_app::switchboard::tests::the_boot_after_an_end_from_another_device_says_so`; `ambre_app::tab_signal::tests::a_sign_out_in_one_tab_reaches_each_other_tab` -- the other tabs hear why; `ambre_belt::sessions::tests::a_device_ended_from_another_locks_and_says_why` -- browser tier, two browsers | none | verified |
 | `CHROME-657` | `POST` | The settings dialog MUST list the signed-in devices, this one first, each with its name, the day of its sign-in and the day of its last use. | this spec section 3; `ambre-spec-session.md`, `SRV-465`; `ambre-spec-sync.md`, `SYNC-382`; `CHROME-313` | `ambre_app::shell::devices_section::tests::the_settings_list_each_signed_in_device`; `::a_list_that_is_not_read_says_so_and_asks_again`; `::a_lone_device_can_still_end_the_sessions_no_row_shows` -- wasm tier; `ambre_belt::sessions::tests::a_device_ended_from_another_locks_and_says_why` -- browser tier, two browsers | none | verified |
 | `CHROME-658` | `FAIL` | An end of a session MUST NOT leave before a question that names the device and says what the end does not do. | this spec section 3; `ambre-spec-session.md`, `SRV-466`; `SYNC-385` | `ambre_app::shell::devices_section::tests::an_end_passes_through_its_question_and_waits_for_the_relay` -- wasm tier, a cancel sends nothing, the confirmed end names its session, and the row stays until the relay answers | none | verified |
+| `CHROME-659` | `FAIL` | The deletion dialog MUST list what is left to settle, with a transfer and a delete on each one, and MUST NOT go on before the list is empty. | this spec section 3; `ambre-spec-session.md`, `SRV-474`; `SYNC-389` | `ambre_app::shell::deletion_dialog::tests::a_shared_document_goes_to_another_owner_first`; `::a_refused_transfer_says_what_to_do` -- wasm tier; `ambre_belt::deletion::tests::an_account_goes_once_its_shared_document_has_another_owner` -- browser tier, two people | none | verified |
+| `CHROME-660` | `POST` | A deletion that began and did not end MUST show on each device of the account, with a way to finish it and a way to keep the account. | this spec section 3; `ambre-spec-session.md`, `SRV-475`; `SETTINGS-083` | `ambre_app::shell::deletion_dialog::tests::a_run_marks_the_account_at_its_first_departure`; `::a_deletion_that_began_elsewhere_is_finished_or_given_up`; `ambre_app::deletion::tests::a_request_that_fails_leaves_no_face_waiting` -- wasm tier | none | verified |
+| `CHROME-661` | `POST` | A page that learns its account is deleted MUST lock and say so on the sign-in panel. | this spec section 3; `ambre-spec-session.md`, `SRV-479`; `SYNC-386`; `ambre-spec-residency.md`, `RESID-051` | `ambre_app::before_home::tests::the_panel_says_why_a_sign_in_did_not_finish_or_ended` -- wasm tier; `ambre_app::switchboard::tests::the_boot_after_an_end_from_another_device_says_so`; `ambre_belt::deletion::tests::an_account_goes_once_its_shared_document_has_another_owner` -- browser tier, two devices | none | verified |
 | `CHROME-145` | `POST` | The passphrase form of the account settings MUST send the current and the new passphrase to the Sync worker. | this spec section 2; `ambre-spec-sync.md`, `SYNC-251`; `CHROME-129` | `ambre_app::account::tests::the_passphrase_change_sends_both_passphrases_and_shows_each_refusal` -- wasm tier, one change carries both passphrases and empties the three fields, and refused fields send nothing; `ambre_app::switchboard::tests::a_passphrase_change_closes_its_form_or_reads_its_refusal` -- the answer closes the form with a notice | none | verified |
 | `CHROME-595` | `POST` | A form that offers a passphrase MUST send the passphrase the person types over the offer. | this spec section 2, the screens before the home; `CHROME-594` | `ambre_app::keys_gate::view::tests::the_setup_offers_the_drawn_words_and_takes_typed_ones` -- wasm tier, the setup sends the passphrase typed over the offer; `ambre_app::account::tests::the_change_and_the_recovery_offer_the_drawn_words_and_take_typed_ones` -- wasm tier, the same on the passphrase form and the recovery form | none | verified |
 
@@ -254,7 +257,7 @@ The first listing of the session failed, and the person asks it again.
   is not: it arrives decrypted from the Sync thread (`CHROME-044`). The launcher opens one
   unauthenticated same-origin read of the sign-in configuration, keeps the sign-in's own state and
   owns the local store. Each is an exception `UI-THREAD-004` names.
-* **Verification.** 160 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
+* **Verification.** 163 `verified`, 1 `human-review`, 1 `unimplemented`. What holds is what a pure
   function or one mounted control carries, and what a scan of the source refuses. Creation is held
   by the gate that keeps the named command off the page. A composed name is held by its type, which
   converts to no `String` (`CHROME-080`).
@@ -416,6 +419,16 @@ its next connection. It says that a request already allowed may still pass for f
 that the copies stay on the disk. A page whose session ended elsewhere boots afresh, as at a sign-out.
 It leaves one word in the storage of the tab, and the boot reads it once to say why
 (`CHROME-656`).
+
+**The deletion of the account.** The settings dialog opens it, in a dialog of its own. The relay says
+what the account holds, and the page asks again after each step, so it never works the list out
+(`CHROME-659`). A transfer makes another member an owner. A document this device never opened has no
+log to sign on, so its line asks the user to open it once.
+
+The last question says what is erased and what stays, then asks for the passphrase. It names the
+operator of the instance for a lost one. The first departure marks the account in its settings, so
+another page or another device offers to finish or to stop (`CHROME-660`). A stop brings back no
+document already left. A page whose account is deleted boots afresh and says so (`CHROME-661`).
 
 **The home, part by part.** `research/mockups/launcher.html` draws each part, in each state, on a
 desktop and a phone. `research/ambre-launcher-study.md` gives the evidence and the comparison
@@ -667,6 +680,7 @@ holds the kinds, their monograms, their generic labels and the creatable list. T
 | a return that carries an error, or one this tab did not start | the sign-in panel says that the sign-in did not finish (`CHROME-560`) |
 | a kept session the relay refuses at boot | the sign-in panel says that the session on this device ended (`CHROME-561`) |
 | a session the user ended on another device | the page locks, and the sign-in panel says who ended it and what stays (`CHROME-656`) |
+| an account deleted here or on another device | the page locks, and the sign-in panel says that the account is deleted (`CHROME-661`) |
 | a relay out of reach at boot | the home says that it cannot reach the relay and tries again (`CHROME-562`) |
 | a sign-in the relay refuses or does not answer | the panel names the failure, and its control shows idle (`CHROME-589`) |
 | a provider account holds its keys | a passphrase field opens them, then the list appears (`CHROME-097`) |

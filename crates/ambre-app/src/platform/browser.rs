@@ -197,7 +197,7 @@ pub(crate) fn forget_volumes() {
 }
 
 /// Remove the entry under `key` from this browser. A refused removal keeps it.
-fn forget_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>) {
+pub(crate) fn forget_word(key: ambre_core::StaticKey<ambre_core::StorageKeys>) {
     if let Some(storage) =
         web_sys::window().and_then(|window| window.local_storage().ok().flatten())
     {

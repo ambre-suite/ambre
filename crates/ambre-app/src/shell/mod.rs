@@ -20,6 +20,8 @@ mod call_bar;
 mod commands;
 /// The controls of the composer of a channel.
 mod composer_bar;
+/// The deletion of the account: its section of the settings, and its dialog.
+mod deletion_dialog;
 /// The signed-in devices, a section of the settings dialog.
 mod devices_section;
 /// The rows the two header menus take from the command tables.

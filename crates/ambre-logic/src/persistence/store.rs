@@ -171,6 +171,45 @@ impl PersistenceStore {
         opened
     }
 
+    /// Erases the database of the user tagged `user`: every row in one
+    /// transaction, then the database itself (`RESID-051`). Another tab that
+    /// still holds it delays the delete, never the rows.
+    pub async fn erase(user: &FixedBytes<RowTag>) {
+        let name = format!("ambre-store-{}", user.to_hex());
+        if let Ok(Ok(store)) = Self::open_named(DbName(&name)).await {
+            let _ = store.clear().await;
+            store.db.close();
+        }
+        drop_database(DbName(&name));
+    }
+
+    /// Deletes every row of every store. The answer comes once the
+    /// transaction ended.
+    fn clear(&self) -> oneshot::Receiver<()> {
+        let (tx, rx) = answer();
+        let names: js_sys::Array = IdbStore::ALL
+            .iter()
+            .map(|store| JsValue::from_str(store.name()))
+            .collect();
+        let Ok(txn) = self
+            .db
+            .transaction_with_str_sequence_and_mode(&names, IdbTransactionMode::Readwrite)
+        else {
+            tx.send(());
+            return rx;
+        };
+        for store in IdbStore::ALL {
+            if let Ok(store) = txn.object_store(store.name()) {
+                let _ = store.clear();
+            }
+        }
+        let ended = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| tx.send(()));
+        txn.set_oncomplete(Some(ended.as_ref().unchecked_ref()));
+        txn.set_onabort(Some(ended.as_ref().unchecked_ref()));
+        ended.forget();
+        rx
+    }
+
     /// Open a named database at [`DB_VERSION`], running the shared upgrade path.
     /// [`open`](Self::open) names the user's database; tests pass a unique
     /// name so each runs against an isolated database.

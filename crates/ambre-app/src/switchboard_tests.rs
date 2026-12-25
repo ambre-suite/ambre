@@ -1509,6 +1509,11 @@ fn the_session_exits_and_the_warnings_each_reach_the_wiring() {
             RestEvent::SessionEnded,
             crate::keys_gate::Exit::EndedElsewhere,
         ),
+        // Here or on another device (`SYNC-386`).
+        (
+            RestEvent::AccountDeleted,
+            crate::keys_gate::Exit::AccountDeleted,
+        ),
     ] {
         assert!(matches!(
             switchboard
@@ -1867,6 +1872,12 @@ fn the_boot_after_an_end_from_another_device_says_so() {
             Some(Exit::EndedElsewhere),
             Arrival::EndedElsewhere,
         ),
+        // `CHROME-661`: and so does the boot after the account went.
+        (
+            Arrival::SignedOut,
+            Some(Exit::AccountDeleted),
+            Arrival::AccountDeleted,
+        ),
         (
             Arrival::SignedOut,
             Some(Exit::SignedOut),
@@ -1881,7 +1892,7 @@ fn the_boot_after_an_end_from_another_device_says_so() {
     ] {
         assert_eq!(arrived.after(exit), shown, "{arrived:?} {exit:?}");
     }
-    for exit in [Exit::SignedOut, Exit::EndedElsewhere] {
+    for exit in [Exit::SignedOut, Exit::EndedElsewhere, Exit::AccountDeleted] {
         assert_eq!(Exit::of(exit.word()), Some(exit));
     }
 }

@@ -675,6 +675,14 @@ impl SyncState {
         }
     }
 
+    /// The head a role change of `document_id` walks from: the log the open
+    /// accepted (audit `P26`). With the document closed, it is the head this
+    /// device kept of its last open (`SYNC-389`).
+    fn role_footing(&self, document_id: Id<Document>) -> Option<crate::key_vouch::Footing> {
+        self.footing(document_id)
+            .or_else(|| self.log_footings.get(&document_id).copied())
+    }
+
     /// Updates a member's role via `PATCH /api/documents/{id}/members/{uid}`,
     /// with the entry this owner signs for it (`SYNC-132`). Replies with
     /// [`RestEvent::MemberRoleUpdated`] on success.
@@ -689,16 +697,15 @@ impl SyncState {
         if let Some(tx) = self.event_tx.clone() {
             let Some(author) = self.author() else {
                 let _ = logic_tx.send(LogicEvent::ApiError {
-                    id: None,
+                    id: Some(id),
                     request: ApiRequest::UpdateDocumentMemberRole,
                     failure: ApiFailure::Local(ambre_core::LocalFailure::NotSignedIn),
                 });
                 return;
             };
-            // The change walks from the log the open accepted (audit `P26`).
-            let Some(footing) = self.footing(document_id) else {
+            let Some(footing) = self.role_footing(document_id) else {
                 let _ = logic_tx.send(LogicEvent::ApiError {
-                    id: None,
+                    id: Some(id),
                     request: ApiRequest::UpdateDocumentMemberRole,
                     failure: ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
                 });
@@ -883,6 +890,40 @@ mod tests {
             "a log cut before the kept head installs nothing"
         );
         assert!(walk(&texts).is_ok());
+    }
+
+    /// `SYNC-389`: a role change of a closed document walks from the head this
+    /// device kept. With none kept, it is refused under its own request.
+    #[test]
+    fn a_role_change_of_a_closed_document_walks_from_the_kept_head() {
+        use crate::membership_log::tests::{DOC, Person, created};
+        let (mut state, rx) = bare_state();
+        let (tx, _events) = ambre_bus::conduit::unbounded();
+        state.event_tx = Some(tx);
+        state.user_id = Some(Id::mint());
+        state.signing_key = Some(ed25519_dalek::SigningKey::from_bytes(&[1; 32]));
+        state.member_keys = Some(crate::sharing::test_member_keys(
+            &ambre_core::FixedBytes::from_array([0; 32]),
+        ));
+        let id = ambre_bus::next_request();
+        state.handle_update_document_member_role(id, DOC, Id::mint(), Role::Owner);
+        let told: Vec<_> = rx.try_iter().collect();
+        assert!(
+            matches!(
+                told.as_slice(),
+                [LogicEvent::ApiError {
+                    id: Some(refused),
+                    failure: ApiFailure::Local(ambre_core::LocalFailure::DocumentNotOpen),
+                    ..
+                }] if *refused == id
+            ),
+            "{told:?}"
+        );
+        let entries = created(&Person::new(1), &Person::new(2));
+        let anchor = crate::membership_log::digest(&entries[0]).expect("an anchor");
+        let kept = crate::key_vouch::Footing::sealed_in_catalogue(DOC, anchor);
+        state.log_footings.insert(DOC, kept);
+        assert_eq!(state.role_footing(DOC), Some(kept));
     }
 
     /// Holds `SYNC-335`. A log this client walked in an earlier session
