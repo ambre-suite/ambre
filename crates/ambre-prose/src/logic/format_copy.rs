@@ -163,7 +163,7 @@ impl ProseState {
         let mut block_type = document::block_type_of(tree, id).unwrap_or(BlockType::Paragraph);
         if block_type == BlockType::CodeBlock {
             // The code mark brings the font of a code text with it.
-            put(&mut look, MarkRoot::Code, "");
+            put(&mut look, MarkRoot::Code, Opaque::new(String::new()));
             block_type = BlockType::Paragraph;
         }
         let context = BlockContext {
@@ -180,10 +180,14 @@ impl ProseState {
         put(
             &mut look,
             MarkRoot::FontSize,
-            &mark::canonical_number(shown.font_size),
+            Opaque::new(mark::canonical_number(shown.font_size)),
         );
         if let Some(family) = &shown.font_family {
-            put(&mut look, MarkRoot::FontFamily, family.label());
+            put(
+                &mut look,
+                MarkRoot::FontFamily,
+                Opaque::new(family.label().to_owned()),
+            );
         }
         Look {
             marks: look,
@@ -233,7 +237,7 @@ impl ProseState {
             .map(|style| Opaque::new(style.as_str().to_owned()));
         let mut styled = StyleMarks::new();
         if let Some(style) = &character {
-            styled.insert(MarkRoot::CharStyle.key(), style.clone());
+            put(&mut styled, MarkRoot::CharStyle, style.clone());
         }
         let on = Opaque::new(String::new());
         for (id, span) in targets {
@@ -263,8 +267,8 @@ impl ProseState {
 }
 
 /// Name `value` under `root` in a look.
-fn put(look: &mut StyleMarks, root: MarkRoot, value: &str) {
-    look.insert(root.key(), Opaque::new(value.to_owned()));
+fn put(look: &mut StyleMarks, root: MarkRoot, value: Opaque<StoredMarkValues>) {
+    look.insert(root.key(), value);
 }
 
 /// Give block `id` the settings and the tab stops of `paragraph`, and take

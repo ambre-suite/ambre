@@ -217,6 +217,11 @@ fn bar_comment(signals: ProseSignals) -> impl IntoView {
     })
 }
 
+/// What a control of the format copy shows (`PROSE-UI-529`).
+pub(super) fn copy_pressed(copying: crate::ui::format_copy::FormatCopy) -> Pressed {
+    Pressed::from_bool(copying != crate::ui::format_copy::FormatCopy::Off)
+}
+
 /// The control of the format copy, last in the bar. It reads pressed while
 /// the mode is on (`PROSE-UI-529`).
 fn bar_format_copy(
@@ -235,7 +240,7 @@ fn bar_format_copy(
                 on_command=Callback::new(move |id| signals.format.set(Some(id)))
                 size=ambre_chrome::ControlSize::Large
                 look=ambre_chrome::IconLook::Ghost
-                pressed=Some(Signal::stored(Pressed::from_bool(copying.is_on())))
+                pressed=Some(Signal::stored(copy_pressed(copying)))
             />
         }
     })

@@ -2,6 +2,7 @@
 //! them, and the mark each format control sets (`ambre-spec-commands.md`).
 
 use crate::logic::document::mark::MarkRoot;
+use crate::message::FormatStep;
 use ambre_commands::{KeyBinding, KeyChar};
 use ambre_core::{Categories, Commands, StaticKey};
 
@@ -309,20 +310,24 @@ pub fn mark_key(id: StaticKey<Commands>) -> Option<MarkRoot> {
         .map(|(_, key)| *key)
 }
 
-/// Whether `id` copies the format of a text or lays it.
+/// The step of the format copy a command takes, or `None` for any other id.
 #[must_use]
-pub fn copies_format(id: StaticKey<Commands>) -> bool {
-    matches!(id, COPY_FORMAT | PASTE_FORMAT)
+pub fn format_step(id: StaticKey<Commands>) -> Option<FormatStep> {
+    match id {
+        COPY_FORMAT => Some(FormatStep::Take),
+        PASTE_FORMAT => Some(FormatStep::Lay),
+        _ => None,
+    }
 }
 
 /// Whether `id` formats the selection: a mark, clearing every mark, the
-/// format copied, or an alignment of its paragraphs. The view drains such an id from the one
-/// signal a control, a chord and a menu entry each set (`PROSE-UI-056`,
-/// `CHROME-214`, `CHROME-455`).
+/// format copied, or an alignment of its paragraphs. The view drains such an
+/// id from the one signal a control, a chord and a menu entry each set
+/// (`PROSE-UI-056`, `CHROME-214`, `CHROME-455`).
 #[must_use]
 pub fn formats_selection(id: StaticKey<Commands>) -> bool {
     id == CLEAR_FORMATTING
-        || copies_format(id)
+        || format_step(id).is_some()
         || id == DROP_CAP
         || mark_key(id).is_some()
         || paragraph_align(id).is_some()

@@ -14,6 +14,7 @@ use ambre_prose::chrome::ProseSignals;
 use ambre_prose::message::BlockId;
 use ambre_prose::message::{ProseCommand, ProseEvent, WordCount};
 use ambre_prose::ui::annotate::PageCursor;
+use ambre_prose::ui::format_copy::FormatCopy;
 use ambre_prose::ui::input::ProseInput;
 use ambre_prose::ui::probe::{Answer, KeyProbe, Measure, ProbeName};
 use ambre_prose::ui::state::{ProseUiState, send_edit, send_request, status_figures};
@@ -509,8 +510,8 @@ impl ProseView {
         let bar = self.state.toolbar();
         // A command turns the copy of a format on and off with no move of the
         // pointer. A link under it shows again on the next move.
-        let copies = self.annotations.cursor.get_untracked() == PageCursor::CopyFormat;
-        if bar.copying.is_on() != copies {
+        let shown = self.annotations.cursor.get_untracked() == PageCursor::CopyFormat;
+        if (bar.copying != FormatCopy::Off) != shown {
             self.publish_cursor(None);
         }
         if self

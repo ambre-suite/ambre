@@ -605,9 +605,7 @@ pub fn prose_panel(signals: ProseSignals) -> PanelContent {
                 // of the format copy (`PROSE-UI-529`).
                 let pressed = (id == crate::ui::commands::COPY_FORMAT).then(|| {
                     Signal::derive(move || {
-                        ambre_chrome::Pressed::from_bool(
-                            signals.toolbar.with(|bar| bar.copying.is_on()),
-                        )
+                        super::format_bar::copy_pressed(signals.toolbar.with(|bar| bar.copying))
                     })
                 });
                 Some(view! { <ActionButton command=command icon_of=super::icon_of on_command=on_command pressed=pressed /> })

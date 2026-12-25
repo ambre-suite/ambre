@@ -6,10 +6,9 @@
 
 use crate::message::{FormatStep, ProseCommand};
 use crate::ui::caret::Spot;
-use crate::ui::commands::COPY_FORMAT;
 use crate::ui::panel::PickedSelection;
 use crate::ui::state::{ProseUiState, SendResult};
-use ambre_core::{Commands, StaticKey};
+use ambre_draw::Consumed;
 
 /// Whether the next selection made with the pointer takes the format copied.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -24,13 +23,6 @@ pub enum FormatCopy {
     Kept,
 }
 
-impl FormatCopy {
-    #[must_use]
-    pub fn is_on(self) -> bool {
-        self != Self::Off
-    }
-}
-
 impl ProseUiState {
     /// Act on one of the two commands of the format copy.
     ///
@@ -41,10 +33,10 @@ impl ProseUiState {
     /// (`PROSE-UI-531`).
     pub(crate) fn copy_format(
         &mut self,
-        id: StaticKey<Commands>,
+        step: FormatStep,
         send: &mut dyn FnMut(ProseCommand) -> SendResult,
     ) {
-        if id != COPY_FORMAT {
+        if step == FormatStep::Lay {
             if let Some(PickedSelection { anchor, focus }) = self.picked_selection() {
                 self.lay_over((anchor, focus), send);
             }
@@ -68,7 +60,7 @@ impl ProseUiState {
         let taken = send(ProseCommand::CopyFormat {
             anchor: source.0,
             focus: source.1,
-            step: FormatStep::Take,
+            step,
         });
         if taken.accepted() {
             self.format_copy = FormatCopy::Once(source);
@@ -78,7 +70,7 @@ impl ProseUiState {
     /// The pointer made a selection: it takes the format while the mode is
     /// on (`PROSE-UI-527`).
     pub(crate) fn lay_on_pointer(&mut self, send: &mut dyn FnMut(ProseCommand) -> SendResult) {
-        if self.format_copy.is_on()
+        if self.format_copy != FormatCopy::Off
             && let Some(selection) = self.selection()
         {
             self.lay_over(selection, send);
@@ -105,9 +97,9 @@ impl ProseUiState {
         }
     }
 
-    /// End the mode. Answers whether it was on: an Escape that ends it does
-    /// nothing else (`PROSE-UI-530`).
-    pub(crate) fn end_format_copy(&mut self) -> bool {
-        std::mem::take(&mut self.format_copy).is_on()
+    /// End the mode. An Escape that ends it is consumed, and does nothing
+    /// else (`PROSE-UI-530`).
+    pub(crate) fn end_format_copy(&mut self) -> Consumed {
+        Consumed::yes_if(std::mem::take(&mut self.format_copy) != FormatCopy::Off)
     }
 }

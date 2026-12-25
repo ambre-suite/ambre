@@ -63,11 +63,14 @@ impl Rig {
 fn one_press_formats_the_next_selection_of_the_pointer_once() {
     let (mut rig, _, second) = bold_source();
     rig.control(COPY_FORMAT);
-    assert!(rig.ui.toolbar().copying.is_on());
+    assert!(rig.ui.toolbar().copying != FormatCopy::Off);
     let caret = rig.point_of(second, 2);
     rig.press(caret, false, now(0.0));
     rig.input(ProseInput::Release);
-    assert!(rig.ui.toolbar().copying.is_on(), "a caret takes nothing");
+    assert!(
+        rig.ui.toolbar().copying != FormatCopy::Off,
+        "a caret takes nothing"
+    );
     assert_eq!(rig.steps(FormatStep::Lay), 0);
     rig.drag(second, 0, 6, 5_000.0);
     assert_eq!(rig.bold(second), "second");
@@ -224,5 +227,5 @@ fn a_selection_of_cells_takes_no_format() {
     rig.ui.cursor = over_cells;
     rig.control(PASTE_FORMAT);
     assert_eq!(rig.steps(FormatStep::Lay), 0);
-    assert!(rig.ui.toolbar().copying.is_on());
+    assert!(rig.ui.toolbar().copying != FormatCopy::Off);
 }

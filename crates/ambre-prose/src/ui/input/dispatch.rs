@@ -442,8 +442,8 @@ impl ProseUiState {
                 Consumed::Yes
             }
             ProseInput::Format(id) => {
-                if crate::ui::commands::copies_format(*id) {
-                    self.copy_format(*id, send);
+                if let Some(step) = crate::ui::commands::format_step(*id) {
+                    self.copy_format(step, send);
                 } else if let Some(command) = self.format(*id) {
                     send(command);
                 }
@@ -630,7 +630,7 @@ impl ProseUiState {
             });
             return Consumed::Yes;
         }
-        if key == ProseKey::Escape && self.end_format_copy() {
+        if key == ProseKey::Escape && self.end_format_copy().is_yes() {
             return Consumed::Yes;
         }
         if self.cursor.is_none() {

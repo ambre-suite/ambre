@@ -19,6 +19,7 @@ use crate::message::{
 };
 use crate::ui::answered_span;
 use crate::ui::column::DocPos;
+use crate::ui::format_copy::FormatCopy;
 use crate::ui::hit::{Fragment, fragment};
 use crate::ui::state::ProseUiState;
 use ambre_core::{Authored, Instant};
@@ -453,7 +454,7 @@ impl ProseUiState {
     /// over a link, since a selection takes the format over a link too.
     #[must_use]
     pub fn page_cursor(&self, at: Option<Point<Px<View>>>) -> PageCursor {
-        if self.format_copy.is_on() {
+        if self.format_copy != FormatCopy::Off {
             PageCursor::CopyFormat
         } else if at.is_some_and(|at| self.link_at(at).is_some()) {
             PageCursor::Link
