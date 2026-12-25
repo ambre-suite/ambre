@@ -970,7 +970,7 @@ fn a_cut_and_its_paste_send_one_write() {
     }
 }
 
-/// `TRAME-UI-279`: a paste is a move while the clipboard holds the cut of this
+/// `TRAME-386`: a paste is a move while the clipboard holds the cut of this
 /// grid. It is a copy after another copy, after Escape, as text alone, or from
 /// another source.
 #[test]

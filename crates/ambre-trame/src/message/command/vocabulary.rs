@@ -345,9 +345,8 @@ pub enum TrameCommand {
     /// [`TrameEvent::ColumnContent`](super::super::TrameEvent::ColumnContent). A
     /// read-only query: no CRDT delta.
     RequestColumnContent { col: Pos<Col> },
-    /// Build the clipboard payload for the tracked selection (`trame-clipboard`). The
-    /// Logic thread alone holds the document data, so it serializes the selected cells
-    /// (never culled to a viewport) into a [`ClipboardPayload`]. It replies with
+    /// Build the [`ClipboardPayload`] of the tracked selection from the document
+    /// (`trame-clipboard`). It replies with
     /// [`TrameEvent::Clipboard`](super::super::TrameEvent::Clipboard), which echoes the
     /// ticket. Non-mutating.
     CopyRange(ambre_bus::CopyTicket),
@@ -375,12 +374,10 @@ pub enum TrameCommand {
     /// Paste a clipboard [`ClipboardPayload`] with its top-left landing on `(target_row,
     /// target_col)` (`trame-clipboard`). A formula's relative references shift by
     /// `(target_row - src_row, target_col - src_col)`, and the carried
-    /// [`CellStyle`] (plus bold/italic) is written verbatim. The
-    /// whole paste is a single undo group. Replies with a [`DataReset`] so the UI
-    /// re-fetches the pasted region; a paste blocked by a protected range (Post-MVP)
-    /// replies [`TrameEvent::PasteRejected`](super::super::TrameEvent::PasteRejected).
-    ///
-    /// [`DataReset`]: super::super::TrameEvent::DataReset
+    /// [`CellStyle`] (plus bold/italic) is written verbatim. The whole paste is
+    /// one undo group. Replies with a
+    /// [`DataReset`](super::super::TrameEvent::DataReset). A paste a protected range blocks
+    /// (Post-MVP) replies [`TrameEvent::PasteRejected`](super::super::TrameEvent::PasteRejected).
     PasteRange {
         target_row: Pos<Row>,
         target_col: Pos<Col>,
@@ -388,10 +385,8 @@ pub enum TrameCommand {
     },
 
     /// Move the block of the cut `ticket` with its top-left on `target`
-    /// (`TRAME-391`). The references of the workbook follow, and the whole move
-    /// is one undo item. `payload` is the copy the cut answered with. It is
-    /// pasted as a copy when the block is no longer there to move
-    /// (`TRAME-386`).
+    /// (`TRAME-391`), as one undo item. `payload` is the copy the cut answered
+    /// with, pasted once the block is no longer there to move (`TRAME-386`).
     PasteCut {
         ticket: ambre_bus::CopyTicket,
         target: CellPos,

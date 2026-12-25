@@ -168,8 +168,8 @@ impl TrameState {
         }
     }
 
-    /// The key and the text the engine was fed for `cell`, on `sheet` laid out
-    /// as `index`: the first key the map holds, as every reader takes it
+    /// The key and the text the engine was fed for `cell` of `sheet`, laid out
+    /// as `index`. It is the first key the map holds, as every reader takes it
     /// (`TRAME-279`).
     pub(super) fn fed_text(
         &self,
