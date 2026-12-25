@@ -151,8 +151,13 @@ impl OrderedStyle {
     /// `number` in this style, with no text around it.
     #[must_use]
     pub fn spell<K: OrdinalKind>(self, number: Ordinal<K>) -> String {
+        self.spell_digits(number.get())
+    }
+
+    /// [`spell`](Self::spell), once for the ordinals of every axis.
+    fn spell_digits(self, number: u32) -> String {
         match self {
-            Self::Decimal => number.get().to_string(),
+            Self::Decimal => number.to_string(),
             Self::LowerAlpha => alpha(number),
             Self::UpperAlpha => alpha(number).to_uppercase(),
             Self::LowerRoman => roman(number),
@@ -189,8 +194,7 @@ impl From<OrderedStyle> for u8 {
 }
 
 /// `a` to `z`, then `aa`, `ab`, as a spreadsheet names its columns.
-fn alpha<K: OrdinalKind>(number: Ordinal<K>) -> String {
-    let mut n = number.get();
+fn alpha(mut n: u32) -> String {
     let mut out = Vec::new();
     while n > 0 {
         n -= 1;
@@ -202,7 +206,7 @@ fn alpha<K: OrdinalKind>(number: Ordinal<K>) -> String {
 
 /// A roman numeral, in lower case. Past 3999 the number is spelled in
 /// digits, as no numeral writes it.
-fn roman<K: OrdinalKind>(number: Ordinal<K>) -> String {
+fn roman(mut n: u32) -> String {
     const NUMERALS: [(u32, &str); 13] = [
         (1000, "m"),
         (900, "cm"),
@@ -218,7 +222,6 @@ fn roman<K: OrdinalKind>(number: Ordinal<K>) -> String {
         (4, "iv"),
         (1, "i"),
     ];
-    let mut n = number.get();
     if n > 3999 {
         return n.to_string();
     }

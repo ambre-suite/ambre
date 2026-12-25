@@ -353,15 +353,15 @@ impl Body {
     /// The look at letter `at`, and where the run that holds it ends. A run
     /// with no end reaches past the last letter.
     #[must_use]
-    pub fn run_at(&self, at: Pos<Char>) -> (RunLook, Option<Pos<Char>>) {
+    pub fn run_at(&self, at: Pos<Char>) -> (&RunLook, Option<Pos<Char>>) {
         let mut end = Pos::<Char>::ZERO;
         for run in &self.runs {
             end += run.len;
             if at < end {
-                return (run.look.clone(), Some(end));
+                return (&run.look, Some(end));
             }
         }
-        (RunLook::default(), None)
+        (&PLAIN, None)
     }
 
     /// The paragraph that holds letter `at`. A break belongs to the paragraph
@@ -395,42 +395,60 @@ impl Body {
         self.settle();
     }
 
+    /// Cut the runs at letter `at`, and answer the index of the run that
+    /// starts there. Past the last run, a plain one fills the gap.
+    fn cut(&mut self, at: Pos<Char>) -> usize {
+        let mut start = Pos::<Char>::ZERO;
+        for (index, run) in self.runs.iter_mut().enumerate() {
+            if at <= start {
+                return index;
+            }
+            let end = start + run.len;
+            if at < end {
+                let rest = Run {
+                    len: end.len_from(at),
+                    look: run.look.clone(),
+                };
+                run.len = at.len_from(start);
+                self.runs.insert(index + 1, rest);
+                return index + 1;
+            }
+            start = end;
+        }
+        if at > start {
+            self.runs.push(Run {
+                len: at.len_from(start),
+                look: RunLook::default(),
+            });
+        }
+        self.runs.len()
+    }
+
     /// Change the look of the letters of `span` with `change`.
     pub fn restyle(&mut self, span: Span<Char>, mut change: impl FnMut(&mut RunLook)) {
-        let span = Span::<Char>::new(span.start, span.end.min(char_len(&self.text).as_end()));
-        let mut runs = Vec::with_capacity(self.runs.len() + 2);
-        let mut at = Pos::<Char>::ZERO;
-        let mut push = |to: Pos<Char>, look: RunLook| {
-            if at < to {
-                runs.push(Run {
-                    len: to.len_from(at),
-                    look,
-                });
-                at = to;
-            }
-        };
-        let end = char_len(&self.text).as_end();
-        let mut from = Pos::<Char>::ZERO;
-        while from < end {
-            let (look, to) = self.run_at(from);
-            let to = to.unwrap_or(end).min(end);
-            push(span.start.min(to), look.clone());
-            let held = span.end.min(to);
-            if from.max(span.start) < held {
-                let mut changed = look.clone();
-                change(&mut changed);
-                push(held, changed);
-            }
-            push(to, look);
-            from = to;
+        self.restyle_with(span, &mut change);
+    }
+
+    fn restyle_with(&mut self, span: Span<Char>, change: &mut dyn FnMut(&mut RunLook)) {
+        let end = span.end.min(char_len(&self.text).as_end());
+        if span.start >= end {
+            return;
         }
-        self.runs = runs;
+        let first = self.cut(span.start);
+        let last = self.cut(end);
+        for run in self.runs.iter_mut().take(last).skip(first) {
+            change(&mut run.look);
+        }
         self.settle();
     }
 
     /// Change the look of every paragraph `span` touches with `change`. A
     /// span with no letter touches the paragraph it stands in.
     pub fn realign(&mut self, span: Span<Char>, mut change: impl FnMut(&mut ParagraphLook)) {
+        self.realign_with(span, &mut change);
+    }
+
+    fn realign_with(&mut self, span: Span<Char>, change: &mut dyn FnMut(&mut ParagraphLook)) {
         let first = self.paragraph_at(span.start).to_usize();
         let last = match span.last() {
             Some(last) if !span.is_empty() => self.paragraph_at(last).to_usize(),
@@ -445,30 +463,22 @@ impl Body {
         self.settle();
     }
 
+    /// The bytes of the letters of `span`.
+    fn bytes(&self, span: Span<Char>) -> std::ops::Range<usize> {
+        crate::char_span_to_bytes(&self.text, span).to_usize_range()
+    }
+
     /// The letters of `span` with their looks, and the looks of the paragraphs
     /// it touches.
     #[must_use]
     pub fn slice(&self, span: Span<Char>) -> Self {
-        let within = |at: Pos<Char>| at.max(span.start).min(span.end);
-        let mut end = Pos::<Char>::ZERO;
-        let runs = self.runs.iter().map(|run| {
-            let start = end;
-            end += run.len;
-            Run {
-                len: within(end).len_from(within(start)),
-                look: run.look.clone(),
-            }
-        });
         let first = self.paragraph_at(span.start).to_usize();
-        Self::from_parts(
-            self.text
-                .chars()
-                .skip(span.start.to_usize())
-                .take(span.len().to_usize())
-                .collect(),
-            runs.collect(),
-            self.paragraphs.iter().copied().skip(first).collect(),
-        )
+        let text = self.text.get(self.bytes(span)).unwrap_or_default().into();
+        let mut held = self.clone();
+        let start = held.cut(span.start);
+        held.runs.drain(..start);
+        held.paragraphs.drain(..first.min(self.paragraphs.len()));
+        Self::from_parts(text, held.runs, held.paragraphs)
     }
 
     /// Put `insert` in the place of the letters of `span`, in the look
@@ -476,57 +486,47 @@ impl Body {
     /// it splits. A break it takes out joins two paragraphs under the look of
     /// the first.
     pub fn splice(&mut self, span: Span<Char>, insert: &str, look: RunLook) {
-        let first = self.paragraph_at(span.start);
-        let joined = self.paragraph_at(span.end).to_usize() - first.to_usize();
-        let opened = insert.matches('\n').count();
-        if self.paragraphs.len() > first.to_usize() {
-            let held = self.paragraph(first);
-            let from = first.to_usize() + 1;
+        let first = self.paragraph_at(span.start).to_usize();
+        if let Some(held) = self.paragraphs.get(first).copied() {
+            let joined = self.paragraph_at(span.end).to_usize() - first;
+            let from = first + 1;
             let to = (from + joined).min(self.paragraphs.len());
-            self.paragraphs
-                .splice(from..to, std::iter::repeat_n(held, opened));
-        }
-
-        let old = std::mem::take(&mut self.runs);
-        let end = char_len(&self.text).as_end();
-        let mut runs = Vec::with_capacity(old.len() + 2);
-        let mut placed = Some(Run {
-            len: char_len(insert),
-            look,
-        });
-        let mut at = Pos::<Char>::ZERO;
-        let tail = Run {
-            len: end
-                .saturating_sub(old.iter().fold(Len::ZERO, |sum, run| sum + run.len))
-                .len_from(Pos::ZERO),
-            look: RunLook::default(),
-        };
-        for run in old.into_iter().chain(std::iter::once(tail)) {
-            let to = at + run.len;
-            runs.push(Run {
-                len: to.min(span.start).len_from(at.min(span.start)),
-                look: run.look.clone(),
-            });
-            if to >= span.start {
-                runs.extend(placed.take());
+            self.paragraphs.drain(from..to);
+            for _ in insert.matches('\n') {
+                self.paragraphs.insert(from, held);
             }
-            runs.push(Run {
-                len: to.max(span.end).len_from(at.max(span.end)),
-                look: run.look,
-            });
-            at = to;
         }
-        self.runs = runs;
-
-        let byte = |at: Pos<Char>| {
-            self.text
-                .char_indices()
-                .nth(at.to_usize())
-                .map_or(self.text.len(), |(byte, _)| byte)
-        };
-        let range = byte(span.start)..byte(span.end);
-        self.text.replace_range(range, insert);
+        let start = self.cut(span.start);
+        let end = self.cut(span.end);
+        self.runs.drain(start..end);
+        let len = char_len(insert);
+        self.runs.insert(start, Run { len, look });
+        self.text.replace_range(self.bytes(span), insert);
         self.settle();
+    }
+
+    /// The runs of `len` letters of this body from `at`, beside those of
+    /// `other` from `beside`. Each piece holds letters of this body that have
+    /// one look on either side.
+    #[must_use]
+    pub fn beside<'a>(
+        &'a self,
+        at: Pos<Char>,
+        (other, beside): (&'a Self, Pos<Char>),
+        len: Len<Char>,
+    ) -> Vec<(Span<Char>, &'a RunLook, &'a RunLook)> {
+        let end = at + len;
+        let mut pieces = Vec::new();
+        let mut from = at;
+        while from < end {
+            let there = beside + from.len_from(at);
+            let ((look, to), (other_look, other_to)) = (self.run_at(from), other.run_at(there));
+            let to = to.unwrap_or(end).min(end);
+            let to = other_to.map_or(to, |other_to| to.min(from + other_to.len_from(there)));
+            pieces.push((Span::new(from, to), look, other_look));
+            from = to;
+        }
+        pieces
     }
 }
 

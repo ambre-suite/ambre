@@ -439,7 +439,7 @@ fn element_reading(reader: &ToileState, stored: &Stored) -> Option<String> {
                 MarkKey::Strike => format!("a run {:?}", run.strike?),
                 MarkKey::Ink => format!("a run in {}", colour(run.ink?)),
                 MarkKey::Size => format!("a run at {} pt", run.size?.points()),
-                MarkKey::Family => format!("a run in {:?}", run.family?.label()),
+                MarkKey::Family => format!("a run in {:?}", run.family.as_ref()?.label()),
                 MarkKey::Align => format!("a paragraph aligned {:?}", paragraph.align?),
                 MarkKey::List => {
                     let item = paragraph.list?;

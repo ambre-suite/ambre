@@ -299,7 +299,8 @@ fn a_change_of_a_whole_text_reaches_every_letter() {
     });
     let before = body(&st, &id);
     format(&mut st, &id, TextEdit::Weight(Weight::Regular));
-    let run = body(&st, &id).run_at(Pos::ZERO).0;
+    let held = body(&st, &id);
+    let run = held.run_at(Pos::ZERO).0;
     assert_eq!((run.weight, run.slant), (None, Some(Slant::Italic)));
     st.handle_command(ToileCommand::Undo);
     assert_eq!(body(&st, &id), before);

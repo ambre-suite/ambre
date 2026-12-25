@@ -64,7 +64,7 @@ fn a_letter_typed_beside_the_same_letter_of_a_peer_keeps_its_own_look() {
     bold(&mut typed, 0, 1);
     let (merged, _) = merge_body(&base, &Body::from("ax"), &typed);
     assert_eq!(merged.text(), "aabx");
-    assert_eq!(merged.run_at(Pos::ZERO).0, RunLook::default());
+    assert!(merged.run_at(Pos::ZERO).0.is_plain());
     assert_eq!(bold_letters(&merged), "a");
 }
 
@@ -146,7 +146,7 @@ proptest! {
         typed.splice(Span::new(at, at), &word, look.clone());
         let (merged, _) = merge_body(&base, &stored, &typed);
         let kept: String = merged.text().chars().enumerate()
-            .filter(|(i, c)| "xyz".contains(*c) && merged.run_at(Pos::from_usize(*i)).0 == look)
+            .filter(|(i, c)| "xyz".contains(*c) && *merged.run_at(Pos::from_usize(*i)).0 == look)
             .map(|(_, c)| c).collect();
         prop_assert_eq!(kept, word);
     }

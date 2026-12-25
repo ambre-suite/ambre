@@ -114,7 +114,7 @@ impl BodyEdit {
             Some((at, letter)) if letter != '\n' || matches!(next, None | Some('\n')) => at,
             _ => gone.start,
         };
-        self.body.run_at(at).0
+        self.body.run_at(at).0.clone()
     }
 
     /// Whether `insert` ended a marker at the start of a plain paragraph. The
@@ -248,7 +248,8 @@ impl BodyEdit {
             };
             return TextState { run, paragraph };
         }
-        let (mut run, mut next) = self.body.run_at(at.start);
+        let (first, mut next) = self.body.run_at(at.start);
+        let mut run = first.clone();
         while let Some(from) = next.filter(|from| *from < at.end) {
             let (other, end) = self.body.run_at(from);
             // One letter without a switch reads the switch off.

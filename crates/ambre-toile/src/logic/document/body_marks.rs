@@ -211,62 +211,50 @@ pub(crate) fn write(text: &LoroText, target: &Body) -> LoroResult<()> {
     if held == *target {
         return Ok(());
     }
-    let end = char_len(target.text()).as_end();
-    // The runs of both bodies cut the letters into spans of one look each.
-    let mut cuts = Vec::new();
-    let mut at = Pos::<Char>::ZERO;
-    while at < end {
-        let (old, old_end) = held.run_at(at);
-        let (new, new_end) = target.run_at(at);
-        let to = [old_end, new_end].into_iter().flatten().fold(end, Pos::min);
-        cuts.push((Span::new(at, to), old, new));
-        at = to;
-    }
+    let len = char_len(target.text());
+    let runs = target.beside(Pos::ZERO, (&held, Pos::ZERO), len);
     for key in MarkKey::RUN {
-        let changes = cuts
+        let changes = runs
             .iter()
-            .map(|(span, old, new)| (*span, run_value(old, key), run_value(new, key)));
+            .map(|(span, new, old)| (*span, run_value(old, key), run_value(new, key)))
+            .collect();
         write_field(text, key, changes)?;
     }
-    let looks = || {
-        held.paragraphs()
+    for key in MarkKey::PARAGRAPH {
+        let changes = held
+            .paragraphs()
             .zip(target.paragraphs())
             .map(|((span, _, old), (_, _, new))| {
-                (Span::new(span.start, span.end.next().min(end)), old, new)
+                let span = Span::new(span.start, span.end.next().min(len.as_end()));
+                (span, paragraph_value(old, key), paragraph_value(new, key))
             })
-            .filter(|(span, _, _)| !span.is_empty())
-    };
-    for key in MarkKey::PARAGRAPH {
-        let changes = looks()
-            .map(|(span, old, new)| (span, paragraph_value(old, key), paragraph_value(new, key)));
+            .collect();
         write_field(text, key, changes)?;
     }
     Ok(())
 }
 
+/// A span, the value a field has over it, and the one it is to have.
+type Change = (Span<Char>, Option<LoroValue>, Option<LoroValue>);
+
 /// Write field `key` over each span whose old value is not its new one.
 /// Neighbours that take one value share one mark.
-fn write_field(
-    text: &LoroText,
-    key: MarkKey,
-    changes: impl Iterator<Item = (Span<Char>, Option<LoroValue>, Option<LoroValue>)>,
-) -> LoroResult<()> {
-    let mut open: Option<(Span<Char>, Option<LoroValue>)> = None;
-    let put = |(span, value): (Span<Char>, Option<LoroValue>)| match value {
-        Some(value) => text.mark(span.to_usize_range(), key.as_str(), value),
-        None => text.unmark(span.to_usize_range(), key.as_str()),
-    };
-    for (span, _, new) in changes.filter(|(_, old, new)| old != new) {
-        match &mut open {
-            Some((held, value)) if held.end == span.start && *value == new => held.end = span.end,
-            _ => {
-                if let Some(done) = open.replace((span, new)) {
-                    put(done)?;
-                }
-            }
+fn write_field(text: &LoroText, key: MarkKey, mut changes: Vec<Change>) -> LoroResult<()> {
+    changes.retain(|(span, old, new)| old != new && !span.is_empty());
+    changes.dedup_by(|(next, _, new), (held, _, value)| {
+        let joins = held.end == next.start && value == new;
+        if joins {
+            held.end = next.end;
         }
+        joins
+    });
+    for (span, _, value) in changes {
+        match value {
+            Some(value) => text.mark(span.to_usize_range(), key.as_str(), value),
+            None => text.unmark(span.to_usize_range(), key.as_str()),
+        }?;
     }
-    open.map_or(Ok(()), put)
+    Ok(())
 }
 
 /// The unit tests of this module.

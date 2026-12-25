@@ -14,7 +14,8 @@ use crate::message::{Body, ParagraphLook, RunLook};
 use super::text_merge::{Edit, Moved, merge_edits, merge_moved};
 
 /// The body that keeps the change from `base` to `stored` and the one from
-/// `base` to `typed`. The edits bring the letters of `stored` to it. Where both set one field of one letter, the typed look holds.
+/// `base` to `typed`. The edits bring the letters of `stored` to it. Where both
+/// set one field of one letter, the typed look holds.
 pub fn merge_body(base: &Body, stored: &Body, typed: &Body) -> (Body, Vec<Edit>) {
     if typed == base {
         return (stored.clone(), Vec::new());
@@ -37,27 +38,17 @@ pub fn merge_body(base: &Body, stored: &Body, typed: &Body) -> (Body, Vec<Edit>)
     (merged, merge.edits)
 }
 
-/// Bring to `merged` the looks of the letters of `moved`.
+/// Bring to `merged` the looks of the letters of `moved`. Letters an edit
+/// brought are plain there, so they take each field the typed look sets.
 fn carry_runs(merged: &mut Body, base: &Body, typed: &Body, moved: &Moved) {
-    let mut from = moved.typed.start;
-    while from < moved.typed.end {
-        let into = from.len_from(moved.typed.start);
-        let (new, mut to) = typed.run_at(from);
-        let old = moved.base.map(|at| {
-            let (old, end) = base.run_at(at + into);
-            // The base run ends as many letters on in the typed text.
-            let end = end.map(|end| from + end.len_from(at + into));
-            to = [to, end].into_iter().flatten().min();
-            old
-        });
-        let to = to.unwrap_or(moved.typed.end).min(moved.typed.end);
-        let span = Span::<Char>::from_len(moved.merged + into, to.len_from(from));
-        match old {
-            Some(old) if old == new => {}
-            Some(old) => merged.restyle(span, |look| look.take_changes(&old, &new)),
-            None => merged.restyle(span, |look| look.clone_from(&new)),
+    let plain = Body::default();
+    let was = moved.base.map_or((&plain, Pos::ZERO), |at| (base, at));
+    for (span, new, old) in typed.beside(moved.typed.start, was, moved.typed.len()) {
+        if old != new {
+            let start = moved.merged + span.start.len_from(moved.typed.start);
+            let span = Span::<Char>::from_len(start, span.len());
+            merged.restyle(span, |look| look.take_changes(old, new));
         }
-        from = to;
     }
 }
 

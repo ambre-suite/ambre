@@ -4,7 +4,7 @@
 //! same markers. So a text keeps its look when an edit opens
 //! (`TOILE-UI-501`).
 
-use ambre_canvas::{Palette, SpanShape, TextLength, hundredths, paragraph_start};
+use ambre_canvas::{Palette, Parley, SpanShape, TextLength, hundredths, paragraph_start};
 use ambre_core::cell::CellVAlign;
 use ambre_core::index::{Pos, Span};
 use ambre_core::paragraph::LIST_STEP;
@@ -88,7 +88,7 @@ pub(crate) fn body_spans(
     while at < end {
         let (look, to) = body.run_at(at);
         let to = to.unwrap_or(end).min(end);
-        spans.push(run_span(host, &look, style, bytes.span(Span::new(at, to))));
+        spans.push(run_span(host, look, style, bytes.span(Span::new(at, to))));
         at = to;
     }
     let step = size.get() * LIST_STEP;
@@ -174,7 +174,7 @@ pub(crate) struct PlacedMarker {
     /// The look of the first letter of the item, which the marker takes.
     look: RunLook,
     /// Where the text of the item starts, and its baseline.
-    start: ambre_core::Point<Px<ambre_canvas::Parley>>,
+    start: ambre_core::Point<Px<Parley>>,
 }
 
 /// The markers of the lists of `body`, beside the lines of `layout`.
@@ -189,7 +189,7 @@ pub(crate) fn placed_markers(body: &Body, layout: &ambre_draw::Layout<Brush>) ->
         .filter_map(|(at, text)| {
             Some(PlacedMarker {
                 text,
-                look: body.run_at(at).0,
+                look: body.run_at(at).0.clone(),
                 start: paragraph_start(layout, bytes.span(Span::new(at, at)).start)?,
             })
         })
@@ -198,13 +198,13 @@ pub(crate) fn placed_markers(body: &Body, layout: &ambre_draw::Layout<Brush>) ->
 
 /// How the markers of a body are drawn: the style of its element, and the
 /// size and the transform its lines are drawn at.
-pub(crate) struct MarkerPen<'p, L> {
+pub(crate) struct MarkerPen<'p> {
     pub host: TextHost,
     pub style: &'p ElementStyle,
     /// The size of the body, in the units its lines are laid out in.
-    pub size: L,
+    pub size: Px<Parley>,
     /// The size of a run that sets its own, in those units.
-    pub run_size: &'p dyn Fn(ambre_core::FontSize) -> L,
+    pub run_size: &'p dyn Fn(ambre_core::FontSize) -> Px<Parley>,
     /// The ink of a run that sets none.
     pub ink: Color,
     pub opacity: ambre_core::Bounded<ambre_core::Opacity>,
@@ -214,11 +214,11 @@ pub(crate) struct MarkerPen<'p, L> {
 
 /// Draw `markers`, each left of its first line by a step of the list. A
 /// marker wider than the step ends a gap before the text.
-pub(crate) fn paint_markers<S: DrawSurface, L: TextLength>(
-    surface: &mut S,
+pub(crate) fn paint_markers(
+    surface: &mut dyn DrawSurface,
     walk: &mut BoardWalk<'_>,
     markers: &[PlacedMarker],
-    pen: &MarkerPen<'_, L>,
+    pen: &MarkerPen<'_>,
 ) {
     for marker in markers {
         let size = marker.look.size.map_or(pen.size, pen.run_size);
@@ -234,10 +234,10 @@ pub(crate) fn paint_markers<S: DrawSurface, L: TextLength>(
                 slant: marker.look.slant.unwrap_or(pen.style.font.italic),
                 family: Some(family.unwrap_or(pen.style.font.face())),
                 // Wide enough for any number, so a marker is one line.
-                ..ambre_canvas::Look::body(size, L::from_layout_units(Px::new(1.0e4)))
+                ..ambre_canvas::Look::body(Px::<Doc>::from_layout_units(size), Px::new(1.0e4))
             },
         );
-        let base = pen.size.layout_units().get();
+        let base = pen.size.get();
         let left = (marker.start.x.get() - base * LIST_STEP)
             .min(marker.start.x.get() - base * MARKER_GAP - layout.width());
         let ink = marker
@@ -267,8 +267,8 @@ pub(crate) fn paint_markers<S: DrawSurface, L: TextLength>(
 /// across and down its box (`TOILE-310`). The transform pushed before the walk scales
 /// the glyphs, so a body reads at the same size relative to its card at every
 /// zoom.
-pub(super) fn paint_text<S: DrawSurface>(
-    surface: &mut S,
+pub(super) fn paint_text(
+    surface: &mut dyn DrawSurface,
     e: &DisplayElement,
     body: &Body,
     host: TextHost,
@@ -381,8 +381,8 @@ pub(super) fn paint_text<S: DrawSurface>(
         let pen = MarkerPen {
             host,
             style: &e.style,
-            size: font_size,
-            run_size: &|size| size.to_px(),
+            size: font_size.layout_units(),
+            run_size: &|size| size.to_px().layout_units(),
             ink: color,
             opacity,
             to_surface,

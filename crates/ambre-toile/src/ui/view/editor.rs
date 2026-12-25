@@ -4,6 +4,7 @@
 use super::*;
 use crate::message::TextEdit;
 use crate::ui::walk::TEXT_PAD;
+use ambre_canvas::TextLength as _;
 use ambre_core::Flag as _;
 
 impl ToileView {
@@ -668,10 +669,10 @@ impl ToileView {
                         &super::walk::MarkerPen {
                             host: *host,
                             style,
-                            size: ed.style().base_size.zoomed(zoom),
+                            size: ed.style().base_size.zoomed(zoom).layout_units(),
                             run_size: &|size| {
                                 let size: Px<ambre_core::Doc> = size.to_px();
-                                size.zoomed(zoom)
+                                size.zoomed(zoom).layout_units()
                             },
                             ink: ed.style().color,
                             opacity: style.opacity,

@@ -19,7 +19,7 @@ fn spelled(body: &Body) -> (Vec<(char, RunLook)>, Vec<ParagraphLook>) {
         .text()
         .chars()
         .enumerate()
-        .map(|(i, c)| (c, body.run_at(Pos::from_usize(i)).0))
+        .map(|(i, c)| (c, body.run_at(Pos::from_usize(i)).0.clone()))
         .collect();
     (
         letters,
