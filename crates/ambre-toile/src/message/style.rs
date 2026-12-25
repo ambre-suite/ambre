@@ -340,20 +340,16 @@ impl ElementStyle {
     /// does not know is reported, never silently reset. A later layout change
     /// then adds a migration row that decodes the older version.
     pub fn try_from_bytes(bytes: &[u8]) -> Option<Self> {
-        match bytes.split_first() {
-            None => Some(Self::default()),
-            Some((&first, body)) => match StyleLayout::from_byte(first)? {
-                // The two fields V2 adds are absent options, one zero byte
-                // each, so a V1 value reads as the same style with neither.
-                StyleLayout::V1 => {
-                    let mut whole = Vec::with_capacity(body.len() + 2);
-                    whole.extend_from_slice(body);
-                    whole.extend_from_slice(&[0, 0]);
-                    postcard::from_bytes::<Self>(&whole).ok().map(Self::held)
-                }
-                StyleLayout::V2 => postcard::from_bytes::<Self>(body).ok().map(Self::held),
-            },
-        }
+        let Some((&first, body)) = bytes.split_first() else {
+            return Some(Self::default());
+        };
+        // The two fields V2 adds are absent options, one zero byte each, so a
+        // V1 value reads as the same style with neither.
+        let body = match StyleLayout::from_byte(first)? {
+            StyleLayout::V1 => std::borrow::Cow::Owned([body, &[0, 0]].concat()),
+            StyleLayout::V2 => body.into(),
+        };
+        postcard::from_bytes::<Self>(&body).ok().map(Self::held)
     }
 
     /// The style with each length held inside the style bound. A peer writes

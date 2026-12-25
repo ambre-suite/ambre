@@ -160,8 +160,8 @@ pub struct Run {
 /// The body of an element.
 ///
 /// Two bodies that draw alike compare equal: neighbours of one look are one
-/// run, and the plain looks at the end are not listed. `Debug` prints the
-/// length of the text alone (`ZK-006`).
+/// run, and the plain looks at the end are not listed. `Debug` prints
+/// how many letters, runs and looks it holds, and no letter (`ZK-006`).
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(from = "BodyParts")]
 pub struct Body {
@@ -189,8 +189,8 @@ impl std::fmt::Debug for Body {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Body")
             .field("text", &crate::RedactedChars::of(&self.text))
-            .field("runs", &self.runs)
-            .field("paragraphs", &self.paragraphs)
+            .field("runs", &self.runs.len())
+            .field("paragraphs", &self.paragraphs.len())
             .finish()
     }
 }
@@ -310,44 +310,23 @@ impl Body {
             })
     }
 
-    /// Each paragraph with its letters cut run by run, in one pass.
+    /// Each paragraph with its letters cut run by run.
     #[must_use]
     pub fn lines(&self) -> Vec<BodyLine<'_>> {
-        let mut runs = self.runs.iter().map(|run| (run.len.to_usize(), &run.look));
-        // A run past the last one covers every letter left.
-        let rest = (usize::MAX, &PLAIN);
-        let (mut left, mut look) = runs.next().unwrap_or(rest);
-        let mut looks = self.paragraphs.iter().copied();
-        self.text
-            .split_inclusive('\n')
-            .chain(self.text.ends_with('\n').then_some(""))
-            .chain(self.text.is_empty().then_some(""))
-            .map(|paragraph| {
-                let mut pieces = Vec::new();
-                let mut start = 0;
-                for (at, c) in paragraph.char_indices() {
-                    if left == 0 {
-                        if start < at {
-                            pieces.push((&paragraph[start..at], look));
-                        }
-                        start = at;
-                        (left, look) = runs.next().unwrap_or(rest);
-                    }
-                    left -= 1;
-                    if c == '\n' {
-                        break;
-                    }
-                }
-                let held = paragraph.strip_suffix('\n').unwrap_or(paragraph);
-                if start < held.len() {
-                    pieces.push((&held[start..], look));
-                }
-                BodyLine {
-                    look: looks.next().unwrap_or_default(),
-                    pieces,
-                }
-            })
-            .collect()
+        let mut lines = Vec::new();
+        for (span, mut text, look) in self.paragraphs() {
+            let (mut at, mut pieces) = (span.start, Vec::new());
+            while at < span.end {
+                let (look, to) = self.run_at(at);
+                let to = to.unwrap_or(span.end).min(span.end);
+                let cut = crate::char_to_byte(text, Pos::ZERO + to.len_from(at));
+                let (piece, rest) = text.split_at(cut.to_usize());
+                pieces.push((piece, look));
+                (at, text) = (to, rest);
+            }
+            lines.push(BodyLine { look, pieces });
+        }
+        lines
     }
 
     /// The look at letter `at`, and where the run that holds it ends. A run

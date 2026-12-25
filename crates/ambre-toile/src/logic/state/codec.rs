@@ -157,9 +157,8 @@ pub(super) fn write_clip_fields<'a, K: FieldKey>(
             ClipValue::Body(body) => {
                 if let Some(ElementKey::Body) = ElementKey::parse(k.as_str())
                     && let Ok(text) = m.insert_container(k, LoroText::new())
-                    && text.insert(0, body.text()).is_ok()
                 {
-                    let _ = body_marks::write(&text, body);
+                    fill_body(&text, body);
                 }
             }
             ClipValue::Bin(b) => {
@@ -530,11 +529,15 @@ pub(super) fn body_text_or_seed(m: &Fields<ElementKey>) -> Option<LoroText> {
 /// even when `body` is empty, so every peer types into the one container
 /// (`TOILE-030`).
 pub(super) fn seed_body(m: &Fields<ElementKey>, body: &Body) {
-    if let Ok(text) = m.insert_container(ElementKey::Body, LoroText::new())
-        && !body.text().is_empty()
-        && text.insert(0, body.text()).is_ok()
-    {
-        let _ = body_marks::write(&text, body);
+    if let Ok(text) = m.insert_container(ElementKey::Body, LoroText::new()) {
+        fill_body(&text, body);
+    }
+}
+
+/// Put `body` in the empty `text`.
+fn fill_body(text: &LoroText, body: &Body) {
+    if !body.text().is_empty() && text.insert(0, body.text()).is_ok() {
+        let _ = body_marks::write(text, body);
     }
 }
 
