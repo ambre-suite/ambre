@@ -338,7 +338,11 @@ impl TrameView {
         self.formula.reference = self.selection_ref().reference.as_str().to_owned();
         // An action of the bar is of its text too, when the focus left before
         // the frame that reads it (`TRAME-UI-169`).
-        if self.formula.focused == BarFocus::Focused || self.formula.action.is_some() {
+        // So is a text typed just before the focus left (`TRAME-UI-278`).
+        if self.formula.focused == BarFocus::Focused
+            || self.formula.action.is_some()
+            || self.formula.text != self.formula.shown
+        {
             let text = self.formula.text.clone();
             if let Some(ed) = self.editor.as_mut() {
                 if ed.text() != text {
@@ -361,6 +365,10 @@ impl TrameView {
                     super::FormulaBarSync::Refresh => self.show_formula_text(seed),
                     super::FormulaBarSync::Idle => {}
                 }
+            }
+            // The editor took the text, so it is no longer a typed one.
+            if self.editor.is_some() {
+                self.formula.shown = text;
             }
         } else if let Some(ed) = self.editor.as_ref() {
             let buffer = ed.text();

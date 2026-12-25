@@ -421,6 +421,48 @@ async fn f4_anchors_a_reference_and_a_copy_holds_it() {
     wait_cell(&page, 0, 4, "A5, =A1+B$1").await;
 }
 
+/// `TRAME-UI-278`: the page draws no frame from the first character typed in
+/// the formula bar to a key pressed in the grid. The formula still lands on the
+/// cell the bar was on.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build and chromedriver; run just test-browser"
+)]
+async fn a_commit_of_the_bar_lands_with_no_frame_before_the_next_key() {
+    let page = Page::new_document("trame").await;
+    go_to(&page, 0, 4).await;
+    page.wait_announced("A5, empty").await;
+    page.browser
+        .script(
+            "const next = window.requestAnimationFrame.bind(window); \
+             const held = []; \
+             window.requestAnimationFrame = (f) => held.push(f); \
+             window.releaseFrames = () => { \
+               window.requestAnimationFrame = next; \
+               held.forEach((f) => next(f)); \
+             };",
+            json!([]),
+        )
+        .await;
+    // The frame asked for before the hold still runs. The next ones wait.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    page.browser
+        .script(
+            "document.getElementById('ambre-formula-input').focus();",
+            json!([]),
+        )
+        .await;
+    type_text(&page, "=A1+B1").await;
+    press(&page, &[F4, F4, ENTER]).await;
+    focus_grid(&page).await;
+    press(&page, &[DOWN]).await;
+    page.browser
+        .script("window.releaseFrames();", json!([]))
+        .await;
+    wait_cell(&page, 0, 4, "A5, =A1+B$1").await;
+}
+
 /// Writes `21` and `=A1*2` in `A1:B1`, and copies the two cells.
 async fn copy_a_formula(page: &Page) {
     page.browser.permit("clipboard-read").await;
