@@ -16,7 +16,6 @@ use ambre_chrome::{
     ActionButton, ActionFace, ActionFlow, ColourField, Debouncer, Field, FontField, FontSizeSelect,
     JoinedGroup, LengthField, PanelContent, PanelSection, Pressed,
 };
-use ambre_core::Flag as _;
 use ambre_core::{Board, Bounded, Commands, FontSize, Px, Radians, Rgba, StaticKey, StoredBoard};
 use leptos::prelude::*;
 use std::time::Duration;
@@ -109,14 +108,14 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
     // A drag in the colour picker over whole texts is one command. Under edit
     // the letters follow it.
     let ink_wait = Debouncer::new();
-    let on_ink = move |ink: Option<Rgba>| {
+    let on_ink = Callback::new(move |ink: Option<Rgba>| {
         let edit = TextEdit::Ink(ink);
         if kind.get_untracked() == PanelKind::Text {
             write.run(edit);
         } else {
             ink_wait.call(RESTYLE_DEBOUNCE, move || write.run(edit));
         }
-    };
+    });
 
     let base = move || model.get().map(|m| (m.base, m.mixed));
     let colour = move |field: fn(&ElementStyle) -> Option<Rgba>,
@@ -382,7 +381,7 @@ pub fn toile_panel(signals: ToilePanelSignals) -> PanelContent {
                     value=colour(|s| s.text_color, |m| m.text_color)
                     default=Signal::derive(|| Rgba::from_bits(0x1a1a_1aff))
                     reset_label=ambre_commands::tr!("Default")
-                    on_write=Callback::new(move |c| on_ink(c))
+                    on_write=on_ink
                     layout=ambre_chrome::ColourLayout::Current
                 />
             </Field>
