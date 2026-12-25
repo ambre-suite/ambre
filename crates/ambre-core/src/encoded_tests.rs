@@ -1,5 +1,5 @@
 use super::{
-    Encoded, EncodedKind, FixedBytes, MASTER_KEY_SALT_LEN, MasterKeySalt, SealedName,
+    Encoded, EncodedKind, FixedBytes, MASTER_KEY_SALT_LEN, MasterKeySalt, SealedDevice, SealedName,
     WrappedDocKey, WrappedMasterKey,
 };
 
@@ -44,6 +44,7 @@ fn a_fixed_role_refuses_any_other_length() {
     // Audit `P59`: no unversioned layout of either is read.
     assert_eq!(Encoded::<WrappedDocKey>::LENGTHS, [73, 105, 1193, 1225]);
     assert_eq!(Encoded::<WrappedMasterKey>::LENGTHS, [73]);
+    assert!(reads::<SealedDevice>(43) && !reads::<SealedDevice>(44));
     for unversioned in [72, 104] {
         assert!(!reads::<WrappedDocKey>(unversioned), "{unversioned}");
     }

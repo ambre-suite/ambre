@@ -44,6 +44,8 @@ mod read_cursors;
 mod retention;
 /// The leases that finalize and fold a closed segment.
 mod segment_leases;
+/// The sessions of an account, one row per sign-in.
+mod sessions;
 /// The queries of the settings document of a user.
 mod settings;
 /// The bytes the storage cap counts for an account.
@@ -128,6 +130,10 @@ pub use retention::{clear_retention, expired_documents, record_retention, retent
 pub use segment_leases::{
     FinalizeLease, FoldLease, FoldTerms, LeaseTerms, commit_finalization, commit_fold, settle_fold,
     take_finalize_lease, take_fold_lease,
+};
+pub use sessions::{
+    Caller, SignedIn, close_session, end_other_sessions, end_session, list_sessions, name_session,
+    open_session, purge_sessions, session_is_live, use_session,
 };
 pub use settings::{SettingsClaim, claim_settings_document, settings_document};
 pub use storage::{

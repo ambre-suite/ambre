@@ -53,6 +53,7 @@ fn a_creation_answers_as_the_bool_it_was() {
 
 fn session(user_id: Id<User>) -> auth::AuthSession {
     auth::AuthSession {
+        session: None,
         user_id,
         signing_pubkey: ambre_core::FixedBytes::<ambre_core::PublicKey>::from_array(
             signing_key_of(user_id).verifying_key().to_bytes(),

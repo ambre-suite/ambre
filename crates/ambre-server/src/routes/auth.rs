@@ -128,7 +128,7 @@ pub async fn dev_login(
     // session, as a provider sign-in does (`SRV-027`).
     let signing_pubkey = account_session_key(&user);
 
-    let tokens = auth::issue_session(&state, user_id, signing_pubkey).await?;
+    let tokens = crate::sessions::open(&state, user_id, signing_pubkey).await?;
     tracing::debug!(user_id = %user_id, provider = "dev", "login");
 
     Ok(axum::Json(DevLoginResponse {
@@ -185,7 +185,8 @@ pub struct RefreshResponse {
 /// Atomically claims the refresh token in Redis, and returns a new access +
 /// refresh pair. The rotation means a stolen token replayed after its first
 /// legitimate use is rejected. A revoked, expired, or already-claimed token yields
-/// 401.
+/// 401. So does the token of an ended session, under a code of its own
+/// (`SRV-466`).
 ///
 /// The claim has to be atomic. Reading the record and then deleting it would let
 /// two concurrent requests bearing the same token both mint a session.
@@ -194,9 +195,7 @@ pub async fn refresh(
     body: Json<RefreshRequest>,
 ) -> Result<impl IntoResponse, AppError> {
     let req = body.into_inner();
-    let data = redis_ops::refresh_consume(&state.redis, &req.refresh_token)
-        .await?
-        .ok_or(AppError::Unauthorized)?;
+    let (data, session) = crate::sessions::renew(&state, &req.refresh_token).await?;
     let signing_pubkey = match data.signing_pubkey {
         Some(key) => Some(key),
         // A session minted before the keys reads the register: a key store
@@ -204,7 +203,7 @@ pub async fn refresh(
         // renewal then carries the key the account registered (`SRV-320`).
         None => registered_key(&state, &data.user_id).await?,
     };
-    let tokens = auth::issue_session(&state, data.user_id, signing_pubkey).await?;
+    let tokens = auth::mint_pair(&state, data.user_id, signing_pubkey, session).await?;
     Ok(axum::Json(RefreshResponse {
         access_token: tokens.access_token,
         refresh_token: tokens.refresh_token,
@@ -294,7 +293,7 @@ pub async fn oidc_callback(
     let user_id = user.id;
     let signing_pubkey = account_session_key(&user);
 
-    let tokens = auth::issue_session(&state, user_id, signing_pubkey).await?;
+    let tokens = crate::sessions::open(&state, user_id, signing_pubkey).await?;
     tracing::debug!(user_id = %user_id, provider = %provider, "login");
 
     Ok(axum::Json(CallbackResponse {

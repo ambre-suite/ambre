@@ -189,6 +189,9 @@ closed_words! {
     pub enum RefusalCode {
         /// No valid session.
         Unauthorized => "UNAUTHORIZED",
+        /// The user ended this session from another one, so no renewal cures
+        /// it (`SRV-466`).
+        SessionEnded => "SESSION_ENDED",
         /// The role does not allow the request.
         Forbidden => "FORBIDDEN",
         /// The account still owes its key setup.
@@ -239,7 +242,7 @@ impl RefusalCode {
     #[must_use]
     pub const fn status(self) -> HttpStatus {
         HttpStatus(match self {
-            Self::Unauthorized => 401,
+            Self::Unauthorized | Self::SessionEnded => 401,
             Self::Forbidden | Self::SetupRequired => 403,
             Self::NotFound => 404,
             Self::Conflict

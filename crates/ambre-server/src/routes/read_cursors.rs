@@ -168,6 +168,7 @@ mod tests {
 
     fn session(user_id: Id<User>, key: u8) -> auth::AuthSession {
         auth::AuthSession {
+            session: None,
             user_id,
             signing_pubkey: FixedBytes::<PublicKey>::from_array([key; 32]),
         }

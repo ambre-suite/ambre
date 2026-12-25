@@ -28,6 +28,8 @@ mod push;
 mod read_cursors;
 /// The router of every `/api` route.
 mod router;
+/// The routes of the open sessions of an account.
+mod sessions;
 /// The routes of the settings document of an account.
 mod settings;
 /// The routes that share a document and rotate its key.
@@ -68,6 +70,7 @@ pub use orgs::{
 pub use push::{get_push_key, set_push_level, subscribe, unsubscribe};
 pub use read_cursors::{get_activity, mark_read, set_read_cursor};
 pub use router::api_router;
+pub use sessions::{end_other_sessions, end_session, list_sessions, name_session};
 pub use settings::{claim_settings_document, get_settings_document};
 pub use share::{
     invite_to_document, list_key_links, revoke_and_rotate, revoke_from_document,

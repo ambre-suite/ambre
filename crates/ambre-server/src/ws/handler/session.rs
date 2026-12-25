@@ -44,7 +44,8 @@ enum FirstFrameRefusal {
 async fn authenticate_first_frame(
     state: &AppState,
     socket: &mut WebSocket,
-) -> Result<(auth::AuthSession, TimeSpan<Sec>), FirstFrameRefusal> {
+    connection: &ConnectionId,
+) -> Result<(auth::AuthSession, TimeSpan<Sec>, SessionWatch), FirstFrameRefusal> {
     let first = tokio::time::timeout(AUTH_DEADLINE, payload::first_frame(socket))
         .await
         .ok()
@@ -56,7 +57,12 @@ async fn authenticate_first_frame(
                 auth::authenticate_token(state, &token).map_err(FirstFrameRefusal::Session)?;
             let left = auth::token_left(state, &token, crate::s3::unix_now())
                 .map_err(FirstFrameRefusal::Session)?;
-            Ok((session, left))
+            // The token check reads no store (`SRV-090`), so a socket asks
+            // apart whether the user ended the session (`SRV-467`).
+            let watch = SessionWatch::open(state, session.user_id, session.session, connection)
+                .await
+                .map_err(FirstFrameRefusal::Session)?;
+            Ok((session, left, watch))
         }
         Err(ambre_protocol::ws::WireDecodeError::UnsupportedVersion(version))
             if version < ambre_protocol::version::CURRENT_VERSION.get() =>
@@ -81,8 +87,22 @@ fn refusal_close(error: &AppError) -> Bounded<CloseCode> {
     }
 }
 
+/// Why the loop of a socket stopped.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SocketEnd {
+    /// The user ended the session: the client is told (`SRV-467`).
+    SessionEnded,
+    /// The peer left, the token expired, or a route was lost.
+    Dropped,
+}
+
+/// How long the close frame of an ended session may take to leave.
+const CLOSE_GRACE: Duration = Duration::from_secs(2);
+
 async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
-    let (session, token_left) = match authenticate_first_frame(&state, &mut socket).await {
+    let connection_id = ConnectionId::new();
+    let first = authenticate_first_frame(&state, &mut socket, &connection_id).await;
+    let (session, token_left, mut watch) = match first {
         Ok(s) => s,
         Err(FirstFrameRefusal::OlderWire) => {
             // An older client cannot read the close code below, which it does
@@ -109,7 +129,10 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
             // The refusal never reaches `AppError::into_response`, so log it here
             // by severity: a rejected session is routine, a server fault is loud.
             match e {
-                AppError::Unauthorized | AppError::SessionExpired | AppError::SetupRequired => {
+                AppError::Unauthorized
+                | AppError::SessionExpired
+                | AppError::SessionEnded
+                | AppError::SetupRequired => {
                     tracing::debug!("WS auth rejected: {e}")
                 }
                 _ => tracing::error!("WS auth failed (server fault): {e}"),
@@ -132,7 +155,6 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
     let (outbound_tx, mut outbound_rx) = mpsc::channel::<StoredPayload>(256);
 
     let user_id = session.user_id;
-    let connection_id = ConnectionId::new();
 
     let mut conn = WsConnectionState {
         user_id,
@@ -150,10 +172,26 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
 
     let (mut ws_sink, mut ws_stream) = socket.split();
 
-    let outbound_handle = tokio::spawn(async move {
-        while let Some(bytes) = outbound_rx.recv().await {
-            if ws_sink.send(bytes.into_message()).await.is_err() {
-                break;
+    let (close_tx, mut close_rx) = mpsc::channel::<Bounded<CloseCode>>(1);
+    let mut outbound_handle = tokio::spawn(async move {
+        loop {
+            tokio::select! {
+                biased;
+                Some(code) = close_rx.recv() => {
+                    let _ = ws_sink
+                        .send(Message::Close(Some(axum::extract::ws::CloseFrame {
+                            code: code.get(),
+                            reason: code.reason().unwrap_or_default().into(),
+                        })))
+                        .await;
+                    break;
+                }
+                bytes = outbound_rx.recv() => {
+                    let Some(bytes) = bytes else { break };
+                    if ws_sink.send(bytes.into_message()).await.is_err() {
+                        break;
+                    }
+                }
             }
         }
     });
@@ -185,7 +223,7 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
     // peers hear it leave.
     let serve = async {
         if routed.is_err() {
-            return;
+            return SocketEnd::Dropped;
         }
         // The membership of each watched document is read again on this period, so a
         // removal stops the broadcasts of a silent socket too (`SRV-043`).
@@ -202,7 +240,11 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
         loop {
             let frame = tokio::select! {
                 frame = payload::next_frame(&mut ws_stream) => frame,
+                () = watch.ended() => return SocketEnd::SessionEnded,
                 _ = sweep.tick() => {
+                    if watch.ended_unheard(&state).await {
+                        return SocketEnd::SessionEnded;
+                    }
                     access::sweep_revoked(&state, &mut conn, &connection_id).await;
                     // The claim of the device lapses unless renewed, so an
                     // instance that dies leaves it silent for one claim at
@@ -358,8 +400,17 @@ async fn handle_ws(mut socket: WebSocket, state: Arc<AppState>) {
                 access::drop_lost_routes(&state, &mut conn, doc, &connection_id).await;
             }
         }
+        SocketEnd::Dropped
     };
-    crate::supervise::contained("socket", serve).await;
+    let end = crate::supervise::contained("socket", serve).await;
+    if end == Some(SocketEnd::SessionEnded) {
+        tracing::debug!("WS closed: the user ended its session");
+        // The close code of a refused session. The client renews, and the
+        // refusal of the renewal tells it why (`SRV-466`).
+        let _ = close_tx.send(Bounded::<CloseCode>::UNAUTHORIZED).await;
+        let _ = tokio::time::timeout(CLOSE_GRACE, &mut outbound_handle).await;
+    }
+    watch.close(&state).await;
 
     // Deregister every topic this connection watched from the hub (the hub
     // drops its Redis subscription when the last interested connection leaves).

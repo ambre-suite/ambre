@@ -83,10 +83,19 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
 
 | ID | Kind | Statement (RFC 2119) | Sources | Mechanism | Gap | Status |
 |---|---|---|---|---|---|---|
-| `SRV-009` | `FAIL` | A refresh token MUST be consumable exactly once, including by two callers at the same instant. | this spec section 3; audit `M6` | `ambre_server::redis_ops::redis_integration_tests::refresh_consume_rejects_a_replayed_token` -- the second use fails; `::only_one_racing_caller_claims_a_refresh_token` -- exactly one of two concurrent claims wins, database tier | none | verified |
+| `SRV-009` | `FAIL` | A refresh token MUST be consumable exactly once, including by two callers at the same instant. | this spec section 3; audit `M6` | `ambre_server::sessions::tests::a_replayed_refresh_token_is_refused` -- the second use fails, database tier; `ambre_server::redis_ops::redis_integration_tests::only_one_racing_caller_claims_a_refresh_token` -- exactly one of two concurrent claims wins, database tier | none | verified |
 | `SRV-026` | `POST` | A sign-out MUST revoke the caller's own refresh token. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_session_crosses_instances_and_a_sign_out_ends_it_on_both` -- after a sign-out on one instance, the refresh token is refused on both | none | verified |
 | `SRV-092` | `FRAME` | A sign-out MUST NOT revoke a token it did not issue to this caller. | this spec section 3 | `ambre_server::routes::tests::handler_tests::a_sign_out_revokes_no_token_of_another_caller` -- a foreign refresh token survives, and the caller's own is revoked | none | verified |
 | `SRV-320` | `POST` | A renewal of a session minted before the keys MUST carry the signing key the account registered since. | this spec section 3; `SRV-027`; `ambre-spec-sync.md`, `SYNC-296` | `ambre_server::routes::tests::handler_tests::a_renewal_after_the_key_store_carries_the_registered_key` -- database tier: of two keyless pairs, one stores the keys, and the refresh of the other mints a token under the stored key | none | verified |
+| `SRV-465` | `POST` | The list of sessions MUST name each open session of the caller, and none of another account. | this spec section 3, a session | `ambre_server::sessions::tests::a_user_lists_their_own_open_sessions` -- database tier: two devices of one account and one of another, where a renewal keeps its session and both times are cut to the hour | none | verified |
+| `SRV-466` | `POST` | An ended session MUST be refused at each later renewal, under a code of its own at the first. | this spec section 3, the end of a session; `SRV-009` | `ambre_server::sessions::tests::an_ended_offline_device_is_refused_when_it_returns` -- database tier: a device ended while it was away reads `SESSION_ENDED`, and the device that ended it renews | none | verified |
+| `SRV-467` | `POST` | The end of a session MUST close its document sockets and its call seats within seconds. | this spec section 3, the end of a session; `SRV-090` | `ambre_server::sessions::tests::an_end_closes_the_open_socket_of_the_session`; `ambre_server::ws::handler::call::tests::a_call_seat_ends_with_its_session`; `ambre_server::ws::handler::ended::tests::a_sweep_reads_an_end_no_broadcast_told` -- database tier: each closes under a token still valid, the socket of another session stays, and a lost broadcast is read by the next sweep | none | verified |
+| `SRV-468` | `POST` | A sign-out MUST end its session, and close its sockets as an end does. | this spec section 3, the end of a session; `SRV-026`; `SRV-467` | `ambre_server::sessions::tests::a_sign_out_closes_the_sockets_of_its_session` -- database tier | none | verified |
+| `SRV-469` | `FAIL` | A renewal that races the end of its session MUST NOT leave a session that lives. | this spec section 3, the end of a session; `SRV-466` | `ambre_server::sessions::tests::a_renewal_that_races_the_end_leaves_no_live_session` -- database tier: twenty races, then the one order where the end lands between the read and the mint, whose pair renews nothing | none | verified |
+| `SRV-470` | `FAIL` | Two devices that end each other at once MUST leave exactly one of them signed in. | this spec section 3, the end of a session | `ambre_server::sessions::tests::two_devices_that_end_each_other_leave_one` -- database tier: twenty rounds, one by one and all the others | none | verified |
+| `SRV-471` | `FAIL` | Given a session older than the table of sessions, its renewal MUST adopt it with no name, unless the user ended every other session since. | this spec section 3, a session | `ambre_server::sessions::tests::a_session_older_than_the_list_is_adopted_or_ended`; `::the_sessions_migration_keeps_the_rows_of_a_running_relay` -- database tier: two renewals adopt one session, a device not seen yet is refused, and the migration keeps the rows it finds | none | verified |
+| `SRV-472` | `POST` | A session no refresh token can still renew MUST leave the list, and its row MUST be deleted. | this spec section 3, a session | `ambre_server::sessions::tests::an_expired_session_leaves_the_list_and_the_table` -- database tier | none | verified |
+| `SRV-473` | `FAIL` | A socket MUST NOT open under the access token of an ended session. | this spec section 3, the end of a session; `SRV-090`; `SRV-467` | `ambre_server::sessions::tests::a_renewal_that_races_the_end_leaves_no_live_session` -- database tier: the token minted across the end is still valid, and the relay closes its socket at the authentication | none | verified |
 
 ### 1.5 A session survives a page reload
 
@@ -113,7 +122,7 @@ status values are normative in `ambre-spec-template.md`. The prefix is `SRV`, sh
   and sees none of the three secrets behind them (`ZK-003`, `SRV-091`). What it mints is its own
   token, and `SRV-012` refuses it every other cryptographic act. The socket takes its token in its
   first frame, so no address carries one (`SRV-031`).
-* **Verification.** 64 `verified`. What holds is what a request test can drive: the token gate, the
+* **Verification.** 73 `verified`. What holds is what a request test can drive: the token gate, the
   address namespace, the one-shot key write and the refresh race. A provider exchange runs against a
   stub that signs its own identity tokens. A real provider never runs under a test.
 ---
@@ -128,7 +137,7 @@ Two people over one address namespace, which is the only state a session shares.
 | holds an account under Bob's address, which she asserted | signs in with his provider, on that address | one account, Bob's | Alice loses the address; Bob signs in. Each member who invited Alice's account is told (`SRV-029`, `SRV-295`) | `db::users::tests::oidc_login_reclaims_email_from_unverified_squatter`; `routes::tests::handler_tests::a_reclaim_tells_each_inviter_of_the_account_that_held_the_address` |
 | signs in with her provider | asserts Alice's address on an account | one account, Alice's | Bob is refused (`SRV-029`) | `db::users::tests::verified_email_cannot_be_squatted_by_setup` |
 | looks for a way to create an account with no provider | watches | no account | no route creates it (`SRV-319`) | `routes::tests::handler_tests::the_relay_serves_no_anonymous_account_setup` |
-| renews her session twice with one refresh token | watches | one live refresh token | the second renewal is refused, and Alice signs in again (`SRV-009`) | `redis_ops::redis_integration_tests::refresh_consume_rejects_a_replayed_token` |
+| renews her session twice with one refresh token | watches | one live refresh token | the second renewal is refused, and Alice signs in again (`SRV-009`) | `sessions::tests::a_replayed_refresh_token_is_refused` |
 | signs out | holds Alice's refresh token | no refresh token for Alice | Bob's renewal is refused too (`SRV-026`) | `routes::tests::handler_tests::logout_clears_session` |
 
 ---
@@ -235,8 +244,8 @@ not verified, is refused after the exchange (`SRV-408`, audit `W615`).
 
 | Token | Form | Lifetime | Revoked by |
 |---|---|---|---|
-| the access token | signed by the relay, carrying the identity and its signing key, verified locally (`SRV-003`) | fifteen minutes (`SRV-025`) | nothing: it dies at its expiry |
-| the refresh token | an opaque value, resolved in the ephemeral store | thirty days | a sign-out, or its own single use (`SRV-009`, `SRV-026`) |
+| the access token | signed by the relay, carrying the identity and its signing key, verified locally (`SRV-003`) | fifteen minutes (`SRV-025`) | nothing: it dies at its expiry. No socket opens under the token of an ended session (`SRV-473`) |
+| the refresh token | an opaque value, resolved in the ephemeral store | thirty days | a sign-out, the end of its session, or its own single use (`SRV-009`, `SRV-026`, `SRV-466`) |
 
 **A socket lives as long as its token.** A document socket ends when the access token that
 opened it expires (`SRV-303`). A call seat would then end within fifteen minutes. So the client
@@ -244,9 +253,53 @@ hands its seat each fresh token of a renewal, and the seat ends when the latest 
 (`SRV-449`). A relay that predates the refresh drops it as a frame that does not decode, and
 keeps the seat. So the frame took no wire version.
 
-**A sign-out ends a socket at its token.** A sign-out revokes the refresh token alone. The access
-token dies at its expiry, and no renewal follows. So a seat of a session that signed out, like its
-document socket, ends at most fifteen minutes later, never at the sign-out itself.
+**A session.** A session is one sign-in of an account on one device. A renewal replaces the token
+pair and keeps the session (`SRV-465`). The refresh record and the access token both name it. The
+relay holds one row per session:
+
+| Field | Form on the relay |
+|---|---|
+| the identifier | drawn at random, so it carries no time |
+| the name of the device: its browser and its system | sealed by the device, forty-three bytes for every device (`ZK-072`) |
+| the sign-in, and the last renewal | cut to the hour |
+
+It holds no network address and no user agent. The list leaves out a session whose last refresh
+token expired, and the pass of the flusher deletes its row (`SRV-472`).
+
+A record written before the relay kept sessions names none. Its first renewal opens a session with
+no name and no time of sign-in, since the relay never knew either (`SRV-471`).
+
+**The end of a session.** A user ends one session or all the others, from any device. The end
+deletes the row, and the push subscription of the device goes with it (`PUSH-029`). A renewal reads
+the row before it spends the refresh token, so an ended session is refused (`SRV-466`). The relay
+answers `SESSION_ENDED`, a `401` that an older client reads as any other.
+
+The relay then tells each socket of the session on a topic of its own. A document socket closes with
+the code of a refused session, and a call seat closes. A socket that missed the broadcast reads the
+row at its next sweep, and a call seat at its next heartbeat (`SRV-467`). A sign-out ends its own
+session the same way (`SRV-468`).
+
+Two devices may end each other at the same instant. Each request locks the sessions of the account
+in one order and reads its own again. So the second finds its session gone and ends nothing
+(`SRV-470`).
+
+A session not adopted yet is in no list. The end of all the others marks the account for the
+lifetime of a refresh token, and the mark refuses each such record.
+
+**What the end of a session does not do.**
+
+* It does not stop an HTTP request under an access token already minted. The token check reads no
+  store (`SRV-090`), so such a request passes until the token expires, fifteen minutes at most.
+* It does not reach a device that is offline. That device learns of the end at its next renewal.
+* It does not erase what the device holds. The local copies stay on its disk, sealed under a key
+  the seed derives (`RESID-025`).
+* It does not sign the device out of the provider. A person who holds the device and its provider
+  session still needs the passphrase to open anything.
+
+**The lock on a stolen device.** The kept session holds the seed under a WebCrypto key that cannot
+be exported. A person who can use the browser profile can still ask the browser to open it. So until
+the page learns of the end, the lock is the one of the system: its screen lock and the encryption of
+its disk.
 
 **Why the access token carries the signing key.** The live write path verifies a signature per
 delta. Reading the key from the token turns that into a local comparison. A lookup per delta would
@@ -260,8 +313,7 @@ under the key it stored (`SRV-027`).
 
 A key write can land while another pair of the account stays keyless: a second tab, or a page
 reloaded during the setup. The renewal of a keyless pair reads the register, so the next pair
-carries the registered key (`SRV-320`). The read happens only for a keyless pair, never on the
-renewal of a set-up account.
+carries the registered key (`SRV-320`). The read of the key happens only for a keyless pair.
 
 **An account before its keys.** It stores none, rather than a stand-in. The search, the key lookup
 and the invite pass over it, so no document key is ever wrapped to it (`SRV-163`).
@@ -387,7 +439,7 @@ where each of those is drawn.
 | An account comes from a provider, or from the development sign-in | an account setup that takes a self-asserted address, which the relay served until audit `W67` | the address is what a share resolves against. A setup lets an outsider claim a person's address first and receive the keys of every document shared to it. The reclaim only renames the address later, after the keys are wrapped (`SRV-319`) |
 | The first key store carries a proof the registered key signs | the session alone, with the unique index of `SRV-293` | the index refuses a second registration, not the first. An outsider who registers a member's key first takes that member's edits from attribution once invited. The signing key never leaves the client, so only its holder signs (`SRV-294`) |
 | The proof signs the account | a challenge the relay mints and keeps | the account already names one registration, and a challenge adds a round trip and a record to expire. A proof over another account fails, so a proof read on the wire registers nothing (`SRV-294`) |
-| A renewal of a keyless pair reads the register | a keyless pair stays keyless until a sign-in | a page reloaded during the setup holds a keyless pair while its first store lands. The socket refuses that pair, and its renewal would never carry the key. Only a keyless pair reads the register, so the renewal of a set-up account stays free of a query (`SRV-320`) |
+| A renewal of a keyless pair reads the register | a keyless pair stays keyless until a sign-in | a page reloaded during the setup holds a keyless pair while its first store lands. The socket refuses that pair, and its renewal would never carry the key. Only a keyless pair reads the keys of the register (`SRV-320`) |
 | A provider account is keyed by the issuer and the subject | the provider word and the subject, which the relay keyed by until the `oidc` provider | a subject is unique within one issuer alone. A relay that changes its issuer, or a `google` provider discovered at another issuer, would sign two people in to one account (`SRV-344`) |
 | The client build names the issuer of the `oidc` provider | the relay names it to the client in its configuration answer | the client would then follow any host a relay names, and `CHROME-139` exists to refuse that. The build names the host, so a relay alone cannot move it |
 | The key set is fetched again on an unknown key id, once a minute at most | the key set of the discovery, kept until a restart | a provider that rotates its key would refuse every sign-in until the relay restarts (`SRV-342`) |
@@ -395,6 +447,9 @@ where each of those is drawn.
 | The development sign-in derives its keys from the name | a fixture account with a stored passphrase | it is a secret to store and keep in step for an account whose only requirement is to be the same on every run. Deriving from the name gives that with nothing stored, and the switch that enables it is off by default |
 | The kept session is sealed under a WebCrypto key that cannot be exported | the refresh token in `localStorage`, in the clear | any script of the origin reads it whole, and a copy of the profile directory carries it away. A key that cannot be exported keeps the bytes of the seal key out of every script, so a copy of the storage alone opens nothing |
 | The device keeps the seed beside the refresh token | a passphrase prompt at every reload, to open the sealed seed the relay stores | the call proofs and every reload would wait on a person. The owner chose a session that survives a reload, sealed on the device (`SRV-323`) |
+| A device names itself, and the relay stores the name sealed | the relay stores the user agent of the sign-in | a user agent names the exact versions of a browser and a system, and a backup would hold one per device of each account. The relay still sees that header on each request, so the seal protects what it stores and not what it is sent (`ZK-072`) |
+| A renewal reads the row of its session | a mark in the ephemeral store per ended session | a mark lost with that store signs an ended device in again. The row is the proof that a session lives, so a lost store ends a session and never revives one. The cost is one query per renewal, about four an hour for a device in use |
+| The register is read when a socket opens, never when a token is checked | a session read on every request | the check of a token would wait on a store at each request and each delta (`SRV-090`). The requests an ended session can still send are bounded by one token lifetime |
 
 ---
 
@@ -402,9 +457,6 @@ where each of those is drawn.
 
 * **A relay names one OpenID Connect issuer.** The deployment reads the credentials of Google and
   of one issuer, and a client build offers one of the two.
-* **A sign-out revokes one token, and a person may hold several.** Each renewal mints a refresh
-  token, and a sign-out revokes the one the client presents. A session opened on another device
-  survives it, and nothing lists what a person holds.
 * **The relay never expires an account.** Nothing removes an account, its sealed material or its
   public keys, and no route deletes one.
 

@@ -253,7 +253,7 @@ pub async fn create_account(
     )
     .await?;
     register_fixture_post_quantum_keys(&state.db, user.id, *req.exchange_pubkey.as_array()).await;
-    let tokens = crate::auth::issue_session(&state, user.id, Some(req.signing_pubkey)).await?;
+    let tokens = crate::sessions::open(&state, user.id, Some(req.signing_pubkey)).await?;
     Ok(axum::Json(serde_json::json!({
         "user_id": user.id.to_string(),
         "access_token": tokens.access_token,

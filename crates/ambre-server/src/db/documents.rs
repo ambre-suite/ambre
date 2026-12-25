@@ -72,7 +72,9 @@ pub async fn get_document(
 /// [`AppError::Internal`] for a time before the Unix epoch. Postgres writes
 /// the column with `now()` alone, so such a time is a corrupt row. The
 /// caller answers 500 and the log names the time (`SRV-244`).
-fn relayed_at(time: chrono::DateTime<chrono::Utc>) -> Result<Instant<Relayed>, AppError> {
+pub(super) fn relayed_at(
+    time: chrono::DateTime<chrono::Utc>,
+) -> Result<Instant<Relayed>, AppError> {
     u64::try_from(time.timestamp_millis())
         .map(Instant::new)
         .map_err(|_| AppError::Internal(format!("a relay time before the Unix epoch: {time}")))

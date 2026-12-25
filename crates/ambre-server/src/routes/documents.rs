@@ -58,8 +58,9 @@ pub async fn me(
 
 // -- Logout --------------------------------------------------------
 
-/// Request body for logout: the refresh token to revoke. The access token
-/// stays valid until its short `exp`; revoking the refresh prevents renewal.
+/// Request body for logout: the refresh token to revoke. The session ends with
+/// it, and its sockets close (`SRV-468`). The access token stays valid for a
+/// request until its short `exp`.
 #[derive(serde::Deserialize)]
 pub struct LogoutRequest {
     #[serde(default)]
@@ -85,6 +86,7 @@ pub async fn logout(
             _ => {}
         }
     }
+    crate::sessions::sign_out(&state, &auth).await?;
     tracing::debug!(user_id = %auth.user_id, "logout");
     Ok(super::Done::json(ambre_core::WriteStatus::LoggedOut))
 }

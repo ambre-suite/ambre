@@ -25,6 +25,7 @@ mod retention;
 mod routes;
 mod s3;
 mod secrets;
+mod sessions;
 mod state;
 mod storage_cap;
 mod supervise;

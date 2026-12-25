@@ -38,9 +38,19 @@ pub async fn refresh_get(
             AppError::Redis(crate::error::FaultText::of("invalid pubkey in refresh", e))
         })?;
 
+    // Absent on a record written before the relay kept sessions (`SRV-471`).
+    let session = fields
+        .get("session_id")
+        .map(|id| ambre_core::Uuid::parse_str(id).map(Id::<Session>::from_uuid))
+        .transpose()
+        .map_err(|e| {
+            AppError::Redis(crate::error::FaultText::of("invalid session in refresh", e))
+        })?;
+
     Ok(Some(RefreshData {
         user_id,
         signing_pubkey,
+        session,
     }))
 }
 
@@ -71,6 +81,10 @@ pub async fn refresh_create(
     if let Some(hex) = &signing_pubkey_hex {
         args.extend(["signing_pubkey_hex", hex.as_str()]);
     }
+    let session = data.session.map(|id| id.to_string());
+    if let Some(id) = &session {
+        args.extend(["session_id", id.as_str()]);
+    }
     crate::secrets::token::refresh_key(token, |key| {
         redis.eval::<i64>(HASH_WITH_TTL_LUA, [key], args)
     })
@@ -95,7 +109,8 @@ pub async fn refresh_delete(
 ///
 /// `DEL` is atomic and reports how many keys it removed, so when several callers
 /// race on the same token exactly one observes `1`. That caller owns the claim;
-/// every other one observes `0` and must be rejected as a replay.
+/// every other one observes `0` and must be rejected as a replay. A read then
+/// an unchecked delete would let two callers of one token both renew.
 pub async fn refresh_claim(
     redis: &Client,
     token: &Credential<RefreshToken>,
@@ -104,26 +119,6 @@ pub async fn refresh_claim(
         .await
         .map_err(|e| AppError::Redis(crate::error::FaultText::of("refresh claim del", e)))?;
     Ok(removed == 1)
-}
-
-/// Reads a refresh-token record and claims it, yielding the data only to the
-/// caller that won the claim.
-///
-/// A `refresh_get` followed by an unchecked `refresh_delete` is not sufficient
-/// for rotation. Two concurrent requests presenting the same token both observe
-/// the record before either deletes it. Both then mint a fresh session, and the
-/// replay goes undetected. Gating on the [`refresh_claim`] result closes that.
-pub async fn refresh_consume(
-    redis: &Client,
-    token: &Credential<RefreshToken>,
-) -> Result<Option<RefreshData>, AppError> {
-    let Some(data) = refresh_get(redis, token).await? else {
-        return Ok(None);
-    };
-    if !refresh_claim(redis, token).await? {
-        return Ok(None);
-    }
-    Ok(Some(data))
 }
 
 /// Identity bound to a refresh token in Redis.
@@ -135,6 +130,43 @@ pub struct RefreshData {
     pub user_id: Id<User>,
     /// `None` for an account that has not registered its keys (`SRV-027`).
     pub signing_pubkey: Option<FixedBytes<PublicKey>>,
+    /// The session the token renews, `None` on a record written before the
+    /// relay kept sessions (`SRV-471`).
+    pub session: Option<Id<Session>>,
+}
+
+/// The key that refuses every refresh record of `user` with no session.
+fn unnamed_ended_key(user: &Id<User>) -> String {
+    format!("user:{{{user}}}:unnamed-ended")
+}
+
+/// Refuses from now on each refresh record of `user` that names no session
+/// (`SRV-471`). The user ended every other device, and no list shows such a
+/// record. The mark outlives the last of those records, then goes.
+pub async fn end_unnamed_sessions(
+    redis: &Client,
+    user: &Id<User>,
+    ttl: TimeSpan<Sec>,
+) -> Result<(), AppError> {
+    redis
+        .set_with_options(
+            unnamed_ended_key(user),
+            "1",
+            None,
+            SetExpiration::Ex(ttl.get().max(1)),
+        )
+        .await
+        .map(|_| ())
+        .map_err(|e| AppError::Redis(crate::error::FaultText::of("unnamed sessions end", e)))
+}
+
+/// Whether [`end_unnamed_sessions`] ran for `user`.
+pub async fn unnamed_sessions_ended(redis: &Client, user: &Id<User>) -> Result<bool, AppError> {
+    let found: usize = redis
+        .exists([unnamed_ended_key(user)])
+        .await
+        .map_err(|e| AppError::Redis(crate::error::FaultText::of("unnamed sessions read", e)))?;
+    Ok(found > 0)
 }
 
 /// Stores OIDC authorization state in Redis with a 10-minute TTL.
