@@ -37,32 +37,38 @@ impl ProseState {
     }
 
     /// The payload of a whole selection, whatever the view shows of it
-    /// (`PROSE-UI-040`), the pictures it crosses with it (`PROSE-UI-527`). It
-    /// writes nothing (`PROSE-UI-109`).
+    /// (`PROSE-UI-040`), the pictures it covers with it (`PROSE-UI-527`,
+    /// `PROSE-UI-544`). It writes nothing (`PROSE-UI-109`).
     pub(in crate::logic) fn copy_range(
         &mut self,
         ticket: ambre_bus::CopyTicket,
         anchor: (BlockId, Pos<DocChar>),
         focus: (BlockId, Pos<DocChar>),
     ) -> ProseOutcome {
+        // A band or a note is out of the flow, and a range there is its own.
         let order = if anchor.0 == focus.0 {
             vec![tree_id(anchor.0)]
         } else {
             self.document_order()
         };
+        let at = |id: BlockId| order.iter().position(|block| *block == tree_id(id));
+        let covered = match (at(anchor.0), at(focus.0)) {
+            (Some(a), Some(b)) => order.get(a.min(b)..=a.max(b)).unwrap_or_default(),
+            _ => &[],
+        };
         let mut spans = self.selected_spans(anchor, focus).into_iter().peekable();
         let mut blocks = Vec::new();
-        for id in order {
-            if let Some((_, span)) = spans.next_if(|(block, _)| *block == block_id(id)) {
-                let Some(body) = self.body_of(&id) else {
+        for id in covered {
+            if let Some((_, span)) = spans.next_if(|(block, _)| *block == block_id(*id)) {
+                let Some(body) = self.body_of(id) else {
                     continue;
                 };
                 blocks.push(ClipBlock {
-                    kind: self.clip_kind(&id),
+                    kind: self.clip_kind(id),
                     runs: marked_runs(&body, span).into_iter().map(clip_run).collect(),
                 });
-            } else if !blocks.is_empty() && spans.peek().is_some() {
-                blocks.extend(self.copied_picture(&id));
+            } else {
+                blocks.extend(self.copied_picture(id));
             }
         }
         self.answer_copy(ticket, blocks)

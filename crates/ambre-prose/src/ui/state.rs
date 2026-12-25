@@ -178,6 +178,9 @@ pub struct ProseUiState {
     /// (`PROSE-UI-430` to `PROSE-UI-434`). View state alone: no command
     /// carries it (`PROSE-UI-442`).
     pub formatting_marks: ambre_client_core::FormattingMarks,
+    /// Where the caret stood after a colon this user typed, which waits for a
+    /// space or Enter to take its form (`PROSE-FEAT-475`).
+    pub(crate) typed_colon: Option<crate::ui::caret::Spot>,
     /// The label of a page break, shaped in the interface language while the
     /// marks show (`PROSE-UI-434`).
     pub(crate) break_label: Option<(String, crate::logic::layout::run::ShapedRun)>,
@@ -248,6 +251,9 @@ pub struct ProseUiState {
     /// The selection an Escape dismissed the format bar over. The bar stays
     /// hidden until the selection changes (`PROSE-UI-164`).
     pub(crate) bar_dismissed: Option<(crate::ui::caret::Spot, crate::ui::caret::Spot)>,
+    /// Whether the selection is one of the whole document. It then takes the
+    /// pictures at its edges too (`PROSE-UI-544`).
+    pub(crate) whole: crate::ui::input::clipboard::Whole,
     /// The last pointer of the drag in flight, and its autoscroll
     /// (`PROSE-UI-038`). Both go with the drag.
     pub(crate) drag_pointer: Option<ambre_core::Point<ambre_core::Px<ambre_core::View>>>,

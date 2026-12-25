@@ -295,6 +295,7 @@ impl LogicState {
             let holds_every_change = session.holds_every_change();
             if let Some(settings) = settings {
                 self.adopt_dictionary(&settings.dictionary);
+                self.adopt_punctuation(settings.prose_punctuation);
                 self.send_to_ui(UiEvent::SettingsChanged { settings });
             }
             if let Some(snapshot) = copy {

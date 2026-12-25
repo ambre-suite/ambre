@@ -101,6 +101,7 @@ impl ProseUiState {
             return Consumed::Yes;
         }
         self.picture_selected = picture.map(|(block, _)| block);
+        self.whole = crate::ui::input::clipboard::Whole::No;
         // A press outside every sheet leaves nothing in focus and writes
         // nothing. The context panel then shows the page (`PROSE-UI-327`,
         // `PROSE-UI-328`).

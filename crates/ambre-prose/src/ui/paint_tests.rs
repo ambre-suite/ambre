@@ -2693,7 +2693,7 @@ fn each_edge_draws_in_its_own_line_and_colour() {
     let (mut state, table) = document_with_table(ambre_core::PeerId::new(1), 1, 2);
     state.load_faces(&crate::logic::layout::fonts::shipped_faces());
     let mut draw = |at, preset, line, colour| {
-        let command = ProseCommand::DrawTableBorders {
+        let command = ProseCommand::DrawTableBorders(crate::message::TableBorders {
             table_id: block_id(table),
             start: pos(at),
             end: pos(at),
@@ -2702,7 +2702,7 @@ fn each_edge_draws_in_its_own_line_and_colour() {
                 line,
                 colour: Some(Rgb::from_bits(colour)),
             },
-        };
+        });
         assert!(state.handle_command(command).update.is_some());
     };
     draw((0, 0), BorderPreset::Top, BorderLine::Dashed, 0x00ff_0000);

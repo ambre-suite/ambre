@@ -592,6 +592,48 @@ fn a_paste_into_an_open_editor_never_waits_for_a_read() {
     assert_eq!(rig.host.borrow().pastes.len(), 1);
 }
 
+/// A transfer of `entries` and of one PNG file of three bytes.
+fn with_picture(entries: &[(&str, &str)]) -> web_sys::DataTransfer {
+    let data = transfer(entries);
+    let parts = js_sys::Array::of1(&js_sys::Uint8Array::from([4u8, 5, 6].as_slice()));
+    let options = web_sys::FilePropertyBag::new();
+    options.set_type("image/png");
+    let file =
+        web_sys::File::new_with_buffer_source_sequence_and_options(&parts, "a.png", &options)
+            .expect("a file");
+    data.items().add_with_file(&file).expect("added");
+    data
+}
+
+/// `UI-THREAD-090`: a picture with no text beside it pastes as a page that
+/// holds it, in place of the address the browser wrote. Beside a text, or into
+/// an open editor, it is not read.
+#[wasm_bindgen_test]
+async fn a_picture_alone_on_the_clipboard_pastes_as_a_page() {
+    let rig = Rig::new();
+    for entries in [vec![], vec![("text/html", "<img src=\"https://a/b.png\">")]] {
+        let ended = rig.next_paste();
+        let ev = rig.clip("paste", &with_picture(&entries));
+        assert!(ev.default_prevented());
+        let _ = ended.await;
+        let (blob, source) = rig.host.borrow_mut().pastes.pop().expect("a paste");
+        assert_eq!(source, PasteSource::Foreign);
+        assert_eq!(blob.text, "");
+        assert_eq!(
+            blob.html.as_deref(),
+            Some("<img src=\"data:;base64,BAUG\">")
+        );
+    }
+
+    rig.clip("paste", &with_picture(&[("text/plain", "a cell")]));
+    let pasted = rig.host.borrow_mut().pastes.pop();
+    assert_eq!(pasted, Some((blob_of("a cell"), PasteSource::Foreign)));
+    rig.host.borrow_mut().intake = PasteIntake::TextAlone;
+    let ev = rig.clip("paste", &with_picture(&[]));
+    assert!(!ev.default_prevented());
+    assert!(rig.host.borrow().pastes.is_empty());
+}
+
 fn blob_of(text: &str) -> ambre_bus::ClipboardBlob {
     ambre_bus::ClipboardBlob {
         text: text.to_owned(),

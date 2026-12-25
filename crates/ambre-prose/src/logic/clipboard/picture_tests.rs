@@ -630,6 +630,77 @@ fn a_deletion_across_pictures_takes_them() {
     assert_eq!(drawn(&state), before);
 }
 
+/// `PROSE-UI-544`: a copy whose ends are pictures lands them at its two edges.
+/// A paste over such a range replaces them once its files are stored, and one
+/// undo gives the first document back.
+#[test]
+fn a_range_from_picture_to_picture_takes_both() {
+    let (mut source, ..) = passage(1);
+    let blocks = source.root_blocks();
+    let whole = (blocks[1], *blocks.get(4).expect("a picture"));
+    let answer_of = source.handle_command(ProseCommand::CopyRange {
+        ticket: ambre_bus::CopyTicket::FIRST,
+        anchor: (whole.0, Pos::<DocChar>::ZERO),
+        focus: (whole.1, Pos::<DocChar>::ZERO),
+    });
+    assert!(answer_of.update.is_none(), "a copy writes nothing");
+    let mut waiting = source
+        .take_copied_pictures()
+        .expect("a copy owes its files");
+    while waiting.next_file().is_some() {
+        waiting.take_file(Some(Payload::new(png(30, 20))));
+    }
+    let bytes = clipboard(waiting.completed());
+
+    let (mut state, first, last) = passage(2);
+    state.handle_command(ProseCommand::DeleteText {
+        block_id: last,
+        range: ambre_core::index::Span::<DocChar>::new(
+            Pos::<DocChar>::ZERO,
+            Pos::<DocChar>::new(5),
+        ),
+    });
+    let before = drawn(&state);
+    let picture = state.root_blocks()[1];
+    state.caret = Some(tree_id(last));
+    paste(&mut state, (picture, 0), Some((last, 0)), &bytes);
+    assert_eq!(drawn(&state), before, "nothing lands before the files");
+    let outcome = answer(&mut state, Some('f'));
+    assert_eq!(refusal(&outcome), None);
+    let landed = [
+        "above",
+        "[f 120 Figure 1]",
+        "middle",
+        "[f 40 ]",
+        "[f 60 ]",
+        "",
+    ];
+    assert_eq!(drawn(&state), landed);
+    assert_eq!(state.root_blocks()[0], first);
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(drawn(&state), before);
+}
+
+/// `PROSE-UI-544`: while suggesting, a deletion from picture to picture marks
+/// the text between them, and each picture stays.
+#[test]
+fn a_suggested_deletion_from_picture_to_picture_marks_the_text() {
+    let (mut state, ..) = passage(1);
+    let before = drawn(&state);
+    let blocks = state.root_blocks();
+    state.set_user_id(Id::mint());
+    state.handle_command(ProseCommand::EnableTrackChanges {
+        mode: crate::message::EditMode::Suggesting,
+    });
+    let outcome = state.handle_command(ProseCommand::DeleteRange {
+        anchor: (blocks[1], Pos::<DocChar>::ZERO),
+        focus: (blocks[4], Pos::<DocChar>::ZERO),
+    });
+    assert_eq!(refusal(&outcome), None);
+    assert!(outcome.update.is_some(), "the text is marked");
+    assert_eq!(drawn(&state), before);
+}
+
 /// `PROSE-UI-531`: a passage pasted in a cell keeps its text there, and its
 /// pictures land in order after the table. A header refuses it, and stores
 /// nothing.
@@ -694,4 +765,85 @@ fn the_files_of_one_copy_share_the_bound() {
     let (mut state, first, last) = passage(1);
     let bytes = copy_passage(&mut state, (first, last), |_| Some(vec![0; bound / 2 + 1]));
     assert!(bytes.as_bytes().len() > bound / 2 && bytes.as_bytes().len() < bound);
+}
+
+/// The base64 of `bytes`, as a page spells a file.
+fn base64(bytes: &[u8]) -> String {
+    const SYMBOLS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let symbol = |group: &[u8], at: usize| {
+        let byte = |i: usize| u32::from(group.get(i).copied().unwrap_or(0));
+        let word = byte(0) << 16 | byte(1) << 8 | byte(2);
+        char::from(SYMBOLS[(word >> (18 - 6 * at) & 63) as usize])
+    };
+    let groups = bytes.chunks(3);
+    groups
+        .flat_map(|group| (0..=group.len()).map(move |at| symbol(group, at)))
+        .collect()
+}
+
+fn paste_page(state: &mut ProseState, at: (BlockId, u32), html: String) -> ProseOutcome {
+    state.handle_converted(ProseCommand::Paste {
+        at: (at.0, Pos::<DocChar>::new(at.1)),
+        over: None,
+        text: String::new(),
+        html: Some(html),
+        payload: None,
+    })
+}
+
+/// `PROSE-UI-226`, `PROSE-UI-531`: a pasted page stores the picture its address holds, then
+/// lands it at its place, at the size the page states. A picture held in a
+/// cell lands after its table. One undo takes the whole back.
+#[test]
+fn a_page_lands_its_pictures_at_their_place() {
+    let (mut state, text, picture) = document(1, Id::mint());
+    state.handle_command(ProseCommand::DeleteBlock { block_id: picture });
+    let img = format!(
+        "<img width=60 src='data:image/png;base64,{}'>",
+        base64(&png(30, 20))
+    );
+    let html = format!("<p>one</p><p>two {img}</p><p>three</p>");
+    let outcome = paste_page(&mut state, (text, 5), html);
+    assert_eq!(refusal(&outcome), None);
+    assert_eq!(drawn(&state), ["above"], "the file is stored first");
+    let outcome = answer(&mut state, Some('e'));
+    assert_eq!(refusal(&outcome), None);
+    assert_eq!(drawn(&state), ["aboveone", "two", "[e 60 ]", "three"]);
+    let id = state.root_blocks()[2];
+    let record = state.image_record(&tree_id(id)).expect("a picture");
+    assert_eq!(record.size, size(60.0, 40.0), "the height follows the file");
+    state.handle_command(ProseCommand::Undo);
+    assert_eq!(drawn(&state), ["above"]);
+
+    let table = format!("<table><tr><td>a{img}</td><td>b</td></tr></table><p>under</p>");
+    paste_page(&mut state, (text, 5), table);
+    answer(&mut state, Some('e'));
+    let blocks = kinds(&state);
+    let table = blocks
+        .iter()
+        .position(|kind| matches!(kind, Some(BlockType::Table)))
+        .expect("a table");
+    assert!(
+        matches!(blocks[table + 1], Some(BlockType::Image)),
+        "{blocks:?}"
+    );
+}
+
+/// `PROSE-UI-541`: a picture that a page names by an address asks the network
+/// for nothing. The text lands and the picture is counted. Alone, it is
+/// refused under a name of its own.
+#[test]
+fn a_remote_picture_of_a_page_is_counted_and_never_fetched() {
+    let (mut state, text, _) = document(1, Id::mint());
+    let img = "<img src='https://example.org/a.png' alt='logo'>";
+    let outcome = paste_page(&mut state, (text, 5), format!("<p>one</p>{img}"));
+    assert!(state.take_media_requests().is_empty());
+    assert_eq!(
+        refusal(&outcome),
+        Some(ProseRefusal::PicturesLeftOut(Count::new(1)))
+    );
+    assert_eq!(drawn(&state)[0], "aboveone");
+    let outcome = paste_page(&mut state, (text, 5), img.to_owned());
+    assert_eq!(refusal(&outcome), Some(ProseRefusal::PictureAtAnAddress));
+    assert!(outcome.update.is_none());
 }
