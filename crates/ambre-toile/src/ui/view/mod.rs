@@ -132,6 +132,8 @@ use driver::NO_FRAME_CONTAINS;
 #[cfg(any(test, target_arch = "wasm32"))]
 use driver::NO_FRAME_HOLDS;
 #[cfg(any(test, target_arch = "wasm32"))]
+use driver::NO_LINES;
+#[cfg(any(test, target_arch = "wasm32"))]
 use driver::NO_TEXT_HERE;
 #[cfg(any(test, target_arch = "wasm32"))]
 use driver::NOTHING_TO_ZOOM;

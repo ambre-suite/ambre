@@ -139,6 +139,7 @@ describe! {
     REMOVE_FROM_FRAME: menu::REMOVE_FROM_FRAME, words!("Remove from frame"), Some(StaticKey::<Icons>::new("selection-drag")), &[], OBJECT, ContextPanel;
     EXPORT_FRAME_PNG: menu::EXPORT_FRAME_PNG, words!("Export frame as PNG"), Some(StaticKey::<Icons>::new("file-image-outline")), &[], OBJECT, ContextPanel;
     EDIT_TEXT: menu::EDIT_TEXT, words!("Text"), Some(StaticKey::<Icons>::new("format-text")), &[KeyBinding::new(ModifierKeys::NONE, Key::Enter)], OBJECT, ContextPanel => words!("Edits the text of the shape");
+    SPLIT_LINES: menu::SPLIT_LINES, words!("One note per line"), Some(StaticKey::<Icons>::new("note-split")), &[], OBJECT, ContextPanel => words!("Makes one note of each line");
     SELECT_ALL: menu::SELECT_ALL, words!("Select all"), Some(StaticKey::<Icons>::new("select-all")), &[KeyBinding::primary(KeyChar::A)], SELECTION, ContextPanel;
     REACT_THUMBSUP: menu::REACT_THUMBSUP, words!("React: thumbs up"), Some(StaticKey::<Icons>::new("thumb-up")), &[], REACTION, ContextPanel;
     REACT_HEART: menu::REACT_HEART, words!("React: heart"), Some(StaticKey::<Icons>::new("heart")), &[], REACTION, ContextPanel;

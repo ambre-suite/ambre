@@ -619,7 +619,7 @@ impl LogicState {
                 );
                 return self.owe_layout(document_id);
             }
-            // A page lands its plain text without the module (`TOILE-354`).
+            // A page lands its plain text without the module.
             (
                 Some(DocState::Toile(state)),
                 AppCommand::Toile(ToileCommand::PasteForeign {

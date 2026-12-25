@@ -29,6 +29,11 @@ pub(super) const NO_FRAME_TO_PRESENT: ambre_commands::TitleWords =
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(super) const NO_FRAME_CONTAINS: ambre_commands::TitleWords =
     ambre_commands::words!("No frame contains the selection, so nothing was added.");
+/// What the user is told when the selection is no note a split can cut
+/// (`TOILE-UI-531`).
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(super) const NO_LINES: ambre_commands::TitleWords =
+    ambre_commands::words!("Select one unlocked note of two lines or more first.");
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(super) const NO_FRAME_HOLDS: ambre_commands::TitleWords =
     ambre_commands::words!("The selection is in no frame, so nothing was removed.");

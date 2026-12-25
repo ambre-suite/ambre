@@ -61,7 +61,7 @@ fn the_bytes_of_another_application_leave_the_page() {
     }
 }
 
-/// `TOILE-353`, `TOILE-359`: a text alone lands as its letters, and a blank
+/// `TOILE-359`: a text alone lands as its letters, and a blank
 /// clipboard as nothing.
 #[test]
 fn a_text_alone_lands_and_a_blank_one_does_not() {

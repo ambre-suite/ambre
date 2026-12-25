@@ -54,7 +54,7 @@ fn a_formatted_page_reads_into_runs_and_items() {
     assert_eq!(body, expected);
 }
 
-/// `TOILE-362`: a range of a sheet reads as one line per row. An empty cell
+/// A range of a sheet reads as one line per row. An empty cell
 /// and a merged one keep their tab, and a cell of two lines stays in its row.
 #[test]
 fn a_row_of_a_sheet_reads_as_one_line() {
@@ -67,7 +67,7 @@ fn a_row_of_a_sheet_reads_as_one_line() {
     assert_eq!(bold, [at(5, 10)]);
 }
 
-/// `TOILE-362`: a page lays its text out in a table. A table of one column
+/// A page lays its text out in a table. A table of one column
 /// and a row that holds a list keep each of their blocks.
 #[test]
 fn a_table_that_lays_a_page_out_keeps_its_paragraphs() {

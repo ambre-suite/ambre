@@ -5094,6 +5094,16 @@ body {
     color: var(--accent);
 }
 
+/* The labelled entry that leads the bar right after a paste
+   (`TOILE-UI-532`). */
+.ambre-selbar > .ambre-kit-command {
+    order: 0;
+    flex: none;
+    border-color: transparent;
+    background: var(--accent-soft);
+    white-space: nowrap;
+}
+
 /* A switch only some of the selected letters have shows the soft accent in
    stripes (`TOILE-UI-516`). */
 .toile-text-bar .ambre-icon-button[aria-pressed="mixed"],

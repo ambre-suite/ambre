@@ -4,7 +4,11 @@
 use ambre_bus::{ClipboardBlob, Token};
 use ambre_commands::{TitleWords, words};
 use ambre_core::id::{Element, Id};
+#[cfg(any(test, target_arch = "wasm32"))]
+use ambre_core::{Commands, StaticKey};
 
+#[cfg(any(test, target_arch = "wasm32"))]
+use crate::message::DisplayElement;
 use crate::message::{ClipboardPayload, ElementCreation, ForeignPaste, ToileError};
 
 /// What a paste on the bare board lands.
@@ -86,6 +90,21 @@ pub(crate) enum PasteStep<'a> {
 }
 
 impl JustPasted {
+    /// The command that leads the context bar in this moment: the split of
+    /// the pasted note into one note per line (`TOILE-UI-532`).
+    #[cfg(any(test, target_arch = "wasm32"))]
+    pub(crate) fn lead(
+        &self,
+        selection: &[Id<Element>],
+        selected: &[DisplayElement],
+    ) -> Option<StaticKey<Commands>> {
+        let Self::Note(pasted) = self else {
+            return None;
+        };
+        (super::menu::splittable(selection, selected) == Some(pasted))
+            .then_some(super::menu::SPLIT_LINES)
+    }
+
     /// The state after `step`. The next action of the user ends the moment.
     #[must_use]
     pub(crate) fn step(self, step: PasteStep<'_>) -> Self {

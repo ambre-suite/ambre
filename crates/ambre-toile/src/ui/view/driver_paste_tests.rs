@@ -132,3 +132,58 @@ fn the_moment_after_a_paste_ends_at_the_next_change() {
     rig.frame();
     assert_eq!(rig.view.just_pasted, JustPasted::No);
 }
+
+/// A note `id` that holds `text`, selected on a board of its own.
+fn holding(id: &str, text: &str) -> Rig {
+    let mut rig = Rig::new();
+    let mut note = sticky(id, A);
+    note.geom = crate::message::DisplayGeom::Sticky(text.into());
+    rig.show(vec![DisplayNode::Element(note.clone())]);
+    rig.view.selection = vec![eid(id)];
+    rig.frame();
+    rig.view.selection_data = vec![note];
+    rig.sent();
+    rig
+}
+
+/// `TOILE-UI-531`: the command splits one note of two lines or more. Over
+/// anything else it sends nothing, and the user is told why.
+#[test]
+fn the_split_command_takes_one_note_of_two_lines() {
+    let split = crate::ui::menu::SPLIT_LINES;
+    let mut rig = holding("a", "one\ntwo");
+    rig.view.apply_menu_command(split);
+    let sent = rig.sent();
+    assert!(
+        matches!(&sent[..], [ToileCommand::SplitNote { id }] if *id == eid("a")),
+        "{sent:?}"
+    );
+    assert!(rig.notices.take().is_empty());
+
+    let mut rig = holding("a", "one\n \n");
+    rig.view.apply_menu_command(split);
+    assert!(rig.sent().is_empty());
+    assert_eq!(rig.notices.take().len(), 1);
+}
+
+/// `TOILE-UI-532`: the split leads the context bar right after the paste of a
+/// note of two lines, and over no other selection.
+#[test]
+fn the_split_leads_the_bar_right_after_the_paste() {
+    let lead = |rig: &Rig| {
+        let bar = rig
+            .view
+            .float_bar_at(ambre_core::Point::new(Px::ZERO, Px::ZERO));
+        bar.expect("a bar").lead
+    };
+    let mut rig = holding("a", "one\ntwo");
+    assert_eq!(lead(&rig), None, "no paste came before");
+    rig.view.just_pasted = JustPasted::Note(eid("a"));
+    assert_eq!(lead(&rig), Some(crate::ui::menu::SPLIT_LINES));
+    rig.view.apply_menu_command(crate::ui::menu::BRING_FRONT);
+    assert_eq!(lead(&rig), None, "the next action ends it");
+
+    let mut rig = holding("a", "one line");
+    rig.view.just_pasted = JustPasted::Note(eid("a"));
+    assert_eq!(lead(&rig), None);
+}

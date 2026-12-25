@@ -50,9 +50,21 @@ msgstr " votre compte utilise "
 msgid " · presenting"
 msgstr " · présente"
 
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "Makes one note of each line"
+msgstr "Fait une note de chaque ligne"
+
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "Nothing to paste: no text and no picture was found."
 msgstr "Rien à coller : aucun texte et aucune image trouvés."
+
+#: crates/ambre-toile/src/ui/commands.rs
+msgid "One note per line"
+msgstr "Une note par ligne"
+
+#: crates/ambre-toile/src/ui/view/driver.rs
+msgid "Select one unlocked note of two lines or more first."
+msgstr "Sélectionnez d'abord une note déverrouillée d'au moins deux lignes."
 
 #: crates/ambre-toile/src/ui/paste.rs
 msgid "This copy holds more items than a board takes at once."

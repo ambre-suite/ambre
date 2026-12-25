@@ -545,3 +545,7 @@ async fn the_menu_key_opens_the_board_menu_and_runs_an_entry() {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
 }
+
+/// The paste of another application on a bare board.
+#[path = "toile_paste_tests.rs"]
+mod paste;

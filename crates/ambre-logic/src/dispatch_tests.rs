@@ -3381,7 +3381,7 @@ fn pasted_page(document_id: Id<Document>, text: &str, html: &str) -> LogicComman
     }
 }
 
-/// `TOILE-354`: a page pasted on a board lands its plain text when its module
+/// A page pasted on a board lands its plain text when its module
 /// does not come, and the board says nothing went wrong.
 #[test]
 fn a_page_pasted_on_a_board_lands_its_text_when_its_module_does_not_come() {
@@ -3405,7 +3405,7 @@ fn a_page_pasted_on_a_board_lands_its_text_when_its_module_does_not_come() {
     assert!(!answers.iter().any(|a| matches!(a, ToileEvent::Interop(_))));
 }
 
-/// `TOILE-359`: a page with no plain text is read twice, for a picture and
+/// A page with no plain text is read twice, for a picture and
 /// then for its letters. The second read leaves with the first answer.
 #[cfg(not(target_arch = "wasm32"))]
 #[test]

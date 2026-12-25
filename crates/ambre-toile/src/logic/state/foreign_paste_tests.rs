@@ -1,5 +1,7 @@
 use ambre_bus::interop::InteropAnswer;
 use ambre_convert::{Conversion, ConvertError, Converted, Converter};
+#[cfg(not(target_arch = "wasm32"))]
+use ambre_core::crdt::CrdtName as _;
 use ambre_core::{Count, Elements, StopCause, Weight};
 use base64::Engine as _;
 use kurbo::{Point, Rect, Size};
@@ -185,7 +187,7 @@ fn png() -> Vec<u8> {
 
 fn picture_page(bytes: &[u8]) -> String {
     let file = base64::engine::general_purpose::STANDARD.encode(bytes);
-    format!("<img src='data:image/png;base64,{file}'>")
+    format!("<img src='data:;base64,{file}'>")
 }
 
 /// The boxes, the kinds and the uploads `out` left, for two boards that must
@@ -285,6 +287,18 @@ fn a_text_past_the_bound_or_blank_is_refused() {
         ToileError::NothingToPaste
     );
     assert_eq!(st.element_count(), Count::<Elements>::new(1));
+}
+
+/// `TOILE-365`: a paste changes no element the board holds.
+#[test]
+fn a_paste_changes_no_other_element() {
+    let mut st = ToileState::new();
+    let _ = st.handle_command(typed("there before"));
+    let before = board(&st);
+    let _ = st.handle_command(typed("pasted"));
+    let after = board(&st);
+    assert_eq!(after.len(), 2);
+    assert_eq!(after[..1], before);
 }
 
 /// `TOILE-363`: a note grows with its text, up to its widest and its tallest.
@@ -439,4 +453,115 @@ fn two_peers_read_one_paste_and_one_split() {
     assert_eq!(board(&a), board(&b));
     let read: Vec<String> = board(&a).into_iter().map(|(_, text, _)| text).collect();
     assert_eq!(read, ["one!", "two", "three"]);
+}
+
+/// `TOILE-360`: a letter a peer types meanwhile in a line that moved out is
+/// kept, at the end of the first note. No note comes back half empty.
+#[test]
+fn a_letter_typed_in_a_line_that_moved_out_is_kept() {
+    let mut a = ToileState::new();
+    let mut b = ToileState::new();
+    let id = created(&a.handle_command(typed("one\ntwo")));
+    b.apply_remote_snapshot(&a.export_snapshot());
+    let from_a = split(&mut a, &id).update.expect("a split writes");
+    let from_b = b
+        .handle_command(ToileCommand::SetText {
+            id: id.clone(),
+            base: "one\ntwo".into(),
+            text: "one\ntwo!".into(),
+        })
+        .update
+        .expect("an edit writes");
+    b.apply_remote(&from_a);
+    a.apply_remote(&from_b);
+    assert_eq!(board(&a), board(&b));
+    let read: Vec<String> = board(&a).into_iter().map(|(_, text, _)| text).collect();
+    assert_eq!(read, ["one!", "two"]);
+}
+
+/// What `st` holds beside its elements and their order, and the members each
+/// group and frame lists.
+#[cfg(not(target_arch = "wasm32"))]
+fn links(st: &ToileState) -> impl PartialEq + std::fmt::Debug + use<> {
+    let loro::LoroValue::Map(board) = st.deep_value() else {
+        panic!("a board is a map");
+    };
+    let mut board = board.unwrap();
+    let elements = board.remove(super::super::names::Root::Elements.as_str());
+    board.remove(super::super::names::Root::Layers.as_str());
+    let Some(loro::LoroValue::Map(elements)) = elements else {
+        panic!("the elements are a map");
+    };
+    let held: std::collections::BTreeMap<_, _> = elements
+        .unwrap()
+        .into_iter()
+        .filter_map(|(id, element)| {
+            let element = element.into_map().ok()?;
+            Some((id, element.get("children").cloned()?))
+        })
+        .collect();
+    (board, held)
+}
+
+/// `TOILE-364`: what points at the note still does after a split: an arrow, a
+/// group, a frame and a comment.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_split_keeps_what_points_at_the_note() {
+    use crate::message::{Anchor, Cap, CommentAnchor, EndCaps, PathType};
+    for holder in [ElementKind::Group, ElementKind::Frame] {
+        let mut st = ToileState::new();
+        st.set_user_id(Id::<ambre_core::id::User>::mint());
+        let id = created(&st.handle_command(typed("one\ntwo")));
+        let beside = |kind, at| ToileCommand::CreateElement {
+            kind,
+            at,
+            size: Size::new(50.0, 50.0),
+            content: InitContent::None,
+            fill: None,
+            correlate: Some(Token::FIRST),
+        };
+        let rect = ElementKind::Shape(ShapeKind::Rect);
+        let other = created(&st.handle_command(beside(rect, Point::ZERO)));
+        let frame = created(&st.handle_command(beside(ElementKind::Frame, Point::ZERO)));
+        for command in [
+            ToileCommand::CreateConnector {
+                from: other.clone(),
+                from_anch: Anchor::Right,
+                to: id.clone(),
+                to_anch: Anchor::Left,
+                path_type: PathType::Straight,
+                arrows: EndCaps {
+                    start: Cap::Plain,
+                    end: Cap::Arrow,
+                },
+            },
+            ToileCommand::CreateComment {
+                anchor: CommentAnchor::Element(id.clone()),
+                body: "why".to_owned(),
+                ts: ambre_core::Instant::<ambre_bus::Authored>::new(1),
+            },
+            if holder == ElementKind::Group {
+                ToileCommand::GroupElements {
+                    ids: vec![id.clone(), other],
+                }
+            } else {
+                ToileCommand::SetFrameChildren {
+                    frame,
+                    add: vec![id.clone()],
+                    remove: Vec::new(),
+                }
+            },
+        ] {
+            assert!(
+                st.handle_command(command).update.is_some(),
+                "the board is set"
+            );
+        }
+        let before = links(&st);
+        assert!(format!("{before:?}").contains(id.as_str()), "it is linked");
+        let notes = notes_of(&split(&mut st, &id));
+        assert_eq!(texts(&st, &notes), ["one", "two"]);
+        assert_eq!(links(&st), before);
+    }
 }

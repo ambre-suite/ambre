@@ -3,7 +3,7 @@
 //! The walk of a paste reads the HTML of Prose, of a word processor or of a
 //! page into blocks. This maps them onto a body. A body holds no link, no
 //! highlight, no raised letter and no table, so each lands as its text. A row
-//! of a table lands as one line, its cells apart by a tab (`TOILE-362`).
+//! of a table lands as one line, its cells apart by a tab.
 
 use ambre_core::{
     Body, Bounded, FontFamily, FontSize, ListItem, ListKind, ParagraphLook, Rgba, Run, RunLook,
@@ -39,8 +39,8 @@ fn blocks_of(item: ClipItem) -> Vec<ClipBlock> {
 }
 
 /// The blocks of one row: one line for the cells of a sheet. A page lays its
-/// text out in tables too. So a row of one cell keeps its blocks, and so does
-/// a row that holds a list, a heading, a code block or a picture.
+/// text out in tables too. So a row of one cell keeps its blocks. A row that
+/// holds a list, a heading, a code block or a picture does as well.
 fn row_blocks(row: ClipRow) -> Vec<ClipBlock> {
     let columns = row.cells.len();
     let cells: Vec<Vec<ClipBlock>> = row
