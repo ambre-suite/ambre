@@ -1063,6 +1063,25 @@ fn only_a_text_typed_in_the_bar_opens_a_session() {
     );
 }
 
+/// `TRAME-UI-169`: a commit from the bar writes the bar's text, even when the
+/// focus left the bar before the frame that reads the commit, and the cell's
+/// buffer is still behind.
+#[test]
+fn a_commit_whose_bar_lost_the_focus_writes_the_text_of_the_bar() {
+    let mut rig = Rig::new();
+    rig.frame();
+    rig.view.formula.focused = BarFocus::Focused;
+    rig.view.formula.text = "=A".to_owned();
+    rig.frame();
+    rig.sent();
+    rig.view.formula.text = "=A1+B$1".to_owned();
+    rig.view.formula.action = Some(FormulaAction::Commit(CommitDirection::Down));
+    rig.view.formula.focused = BarFocus::Blurred;
+    rig.frame();
+    let sent = rig.sent();
+    assert_eq!(committed(&sent), Some("=A1+B$1"), "sent {sent:?}");
+}
+
 /// `CHROME-102`: a press on a cell gives the keyboard focus to the pipe.
 #[test]
 fn a_press_on_a_cell_focuses_the_pipe() {

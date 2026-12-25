@@ -336,7 +336,9 @@ impl TrameView {
         // The name box names the range, and the content below shows the
         // anchor, which is the active cell (`TRAME-UI-091`).
         self.formula.reference = self.selection_ref().reference.as_str().to_owned();
-        if self.formula.focused == BarFocus::Focused {
+        // An action of the bar is of its text too, when the focus left before
+        // the frame that reads it (`TRAME-UI-169`).
+        if self.formula.focused == BarFocus::Focused || self.formula.action.is_some() {
             let text = self.formula.text.clone();
             if let Some(ed) = self.editor.as_mut() {
                 if ed.text() != text {
