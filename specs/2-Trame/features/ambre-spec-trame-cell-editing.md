@@ -169,7 +169,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TRAME-UI-282` | `POST` | A command that names cells, rows or columns MUST act on the lines its author saw when it left, wherever a peer moved them since. | this spec section 3, the lines a command names | `ambre_trame::ui::view::view_tests::moved_lines::a_write_lands_on_the_line_its_author_saw` -- a property: own and remote inserts, deletes, moves and sorts, own undo and redo, texts, pastes and clears, with each message held back at will; `::each_write_lands_on_its_row_after_an_insert_above`; `::a_write_follows_its_row_through_a_sort_and_a_scattered_block_is_refused`; `ambre_trame::logic::shown_lines::tests::a_long_sort_tells_the_lines_of_the_selection`; `::a_fill_of_the_sheet_left_behind_lands_on_its_rows`; `ambre_trame::ui::view::view_tests::moved_lines::the_screen_follows_its_lines_before_an_answer` | none | verified |
 | `TRAME-UI-285` | `FRAME` | A command MUST NOT write on, move or delete a line its author did not name. | this spec section 3, the lines a command names; `TRAME-UI-282` | `ambre_trame::ui::view::view_tests::moved_lines::a_write_lands_on_the_line_its_author_saw`; `::a_delete_of_a_gone_row_takes_no_other` | none | verified |
-| `TRAME-UI-283` | `FAIL` | Given a line a peer deleted, or a block whose lines are no longer one run, the command MUST write nothing and say so. After a refused insert, delete, move or sort, the positions its author sent since MUST be refused too. | this spec section 3, the lines a command names | `ambre_trame::ui::view::view_tests::moved_lines::a_delete_of_a_gone_row_takes_no_other`; `::a_write_follows_its_row_through_a_sort_and_a_scattered_block_is_refused`; `::a_text_typed_on_a_refused_new_row_comes_back` | none | verified |
+| `TRAME-UI-283` | `FAIL` | Given a line a peer deleted, or a block whose lines are no longer one run, the command MUST write nothing and say so. After a refused insert, delete, move, sort or paste, the positions its author sent since MUST be refused too. | this spec section 3, the lines a command names | `ambre_trame::ui::view::view_tests::moved_lines::a_delete_of_a_gone_row_takes_no_other`; `::a_write_follows_its_row_through_a_sort_and_a_scattered_block_is_refused`; `::a_text_typed_on_a_refused_new_row_comes_back`; `::a_refused_paste_of_a_cut_keeps_its_source` | none | verified |
 
 
 * **Budget.** four rows of `ambre-spec-budgets.md section 1` -- the keystroke to a draft, the
@@ -267,8 +267,8 @@ while the command is on its way. The two threads therefore agree on a layout of 
 
 1. A merge that moves a line of the active sheet makes a new layout. Logic keeps the order the
    view still shows, and sends `LinesMoved` ahead of every other event.
-2. The view moves its cells, its sizes and its editor by the runs. Then it sends `Shows`, and
-   its selection. A new line shows no cell until the usual answer.
+2. The view moves its cells, its sizes, its selection and its editor by the runs. Then it sends
+   `Shows`, and its selection. A new line shows no cell until the usual answer.
 3. Until `Shows` arrives, Logic reads each position on the order the view showed. It then writes
    on the same line, by its id, wherever it is now (`TRAME-UI-282`).
 4. A gone line, or a block whose lines are no longer one run, refuses the whole command
@@ -279,7 +279,7 @@ costs nothing: no order is kept and no position is read again.
 
 An own insert that crosses a peer's change reads two ways: its author counts the new row in, and
 the kept order does not. Logic then tells a layout with no run. It refuses each position until
-the view confirms that layout. A refused insert, delete, move or sort does the same.
+the view confirms that layout. A refused insert, delete, move, sort or paste does the same.
 
 A sort by a peer can cut the axis into one run per row. Past a bound, the event tells the lines
 of the selection alone, and the view drops the other cells until the answer. The orders kept are

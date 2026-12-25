@@ -184,6 +184,19 @@ impl TrameRelay {
                     }
                 });
             }
+            // The columns the dialog and the popover name follow their lines
+            // (`TRAME-UI-286`). One whose range is no longer one block closes.
+            TrameEvent::LinesMoved { rows, cols, .. } => {
+                self.sort_dialog.update(|st| {
+                    *st = st.take().and_then(|st| st.followed(rows, cols));
+                });
+                self.filter_popover.update(|st| {
+                    *st = st.take().and_then(|mut st| {
+                        st.col = cols.kept(st.col)?;
+                        Some(st)
+                    });
+                });
+            }
             // A filter took effect, or was cleared: the popover closes either
             // way. The view publishes the flag.
             TrameEvent::FilterApplied { .. } | TrameEvent::FilterCleared => {

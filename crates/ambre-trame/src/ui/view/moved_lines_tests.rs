@@ -211,6 +211,11 @@ impl Table {
         texts
     }
 
+    /// Every text the document holds.
+    fn state_labels(&mut self) -> BTreeSet<String> {
+        self.texts().into_keys().collect()
+    }
+
     /// The labels the screen shows for the cell at `r`, `c`.
     fn seen(&self, r: u32, c: u32) -> (String, String) {
         let view = &self.rig.view;
@@ -693,5 +698,183 @@ fn a_text_whose_sheet_is_gone_stays_in_the_editor() {
         table.frame();
         table.settle();
         assert_eq!(table.texts().get("new"), None);
+    }
+}
+
+/// The labels of the rows a selection covers, on the screen.
+fn selected_rows(table: &Table) -> BTreeSet<String> {
+    let rows = table.rig.view.state.selection.live_rect().rows();
+    rows.into_iter()
+        .map(|r| table.seen(r.get(), 0).0)
+        .filter(|label| !label.is_empty())
+        .collect()
+}
+
+/// `TRAME-UI-286`: the selection, its active cell and an open editor stand on
+/// the lines they were on, in the view and in the Logic thread.
+#[test]
+fn the_selection_and_the_editor_follow_their_lines() {
+    let mut table = Table::new();
+    table.rig.view.state.select_rect(rect(2, 1, 3, 2));
+    table.view_sends(table.rig.view.set_active_cmd());
+    table.settle();
+    table.peer_runs(TrameCommand::InsertRow { at: row(1) });
+    table.peer_runs(TrameCommand::InsertColumn { at: col(1) });
+    table.settle();
+    assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 4, 3));
+    // A row inserted inside joins the block, and a deleted one leaves it.
+    table.peer_runs(TrameCommand::InsertRow { at: row(4) });
+    table.settle();
+    assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 5, 3));
+    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.settle();
+    assert_eq!(table.rig.view.state.selection.live_rect(), rect(3, 2, 4, 3));
+    let state = &table.state;
+    assert_eq!(state.selection_corners(), (at(3, 2), at(4, 3)));
+
+    table.rig.type_text("new");
+    table.settle();
+    table.peer_runs(TrameCommand::InsertRow { at: row(0) });
+    table.settle();
+    assert_eq!(table.rig.view.editor.as_ref().map(|e| e.at), Some(at(4, 2)));
+    let live = table.rig.view.state.selection.live_rect();
+    assert_eq!(live, rect(4, 2, 5, 3), "the range of a fill stays");
+}
+
+/// `TRAME-UI-286`: a header selection keeps its line, and the whole sheet
+/// stays the whole sheet.
+#[test]
+fn a_band_follows_its_line() {
+    let mut table = Table::new();
+    table.rig.view.select_axis(AxisPos::Row(row(3)));
+    table.view_sends(table.rig.view.set_active_cmd());
+    table.settle();
+    table.peer_runs(TrameCommand::InsertRow { at: row(1) });
+    table.peer_runs(TrameCommand::InsertColumn { at: col(0) });
+    table.settle();
+    let selection = &table.rig.view.state.selection;
+    assert_eq!(selection.kind, SelKind::Rows);
+    assert_eq!((selection.anchor, selection.corner), (at(4, 0), at(4, 0)));
+    table.view_sends(TrameCommand::DeleteSelectedRows);
+    table.settle();
+    assert!(!table.state_labels().contains("r3"));
+}
+
+/// `TRAME-UI-287`: a selection whose lines are all gone falls on the nearest
+/// cell. One of several blocks gives way to another.
+#[test]
+fn a_selection_whose_lines_are_gone_falls_beside_them() {
+    let mut table = Table::new();
+    table.rig.view.select_cell(at(3, 1));
+    table.settle();
+    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.settle();
+    assert_eq!(table.rig.view.state.active_cell(), at(3, 1));
+
+    let mut table = Table::new();
+    table.rig.view.select_cell(at(1, 1));
+    table.rig.view.state.selection.add_disjoint(at(3, 1));
+    table.settle();
+    table.peer_runs(TrameCommand::DeleteRow { at: row(3) });
+    table.settle();
+    let selection = &table.rig.view.state.selection;
+    assert_eq!(selection.live_rect(), rect(1, 1, 1, 1));
+    assert!(selection.extra.is_empty());
+}
+
+/// `TRAME-UI-288`: a cut waits for its paste while a peer moves the block. The
+/// paste clears the cells that were cut, or none once the block is apart.
+#[test]
+fn a_cut_clears_the_block_it_took() {
+    for (change, cleared) in [
+        (TrameCommand::InsertRow { at: row(1) }, true),
+        (TrameCommand::InsertRow { at: row(3) }, false),
+    ] {
+        let mut table = Table::new();
+        table.rig.view.state.clipboard_anchor = Some(rect(2, 0, 3, 0));
+        let home = table.rig.view.state.active_sheet.clone();
+        table.rig.view.cut_pending = Some(home);
+        table.peer_runs(change);
+        table.settle();
+        table.rig.view.select_cell(at(9, 3));
+        table.rig.view.grid_paste_text("new");
+        table.rig.view.finish_paste();
+        table.settle();
+        let labels = table.state_labels();
+        for label in ["r1", "r4", "r5"] {
+            assert!(labels.contains(label), "{label} was not cut");
+        }
+        for label in ["r2", "r3"] {
+            assert_eq!(labels.contains(label), !cleared, "{label}");
+        }
+    }
+}
+
+/// `TRAME-UI-283`, `TRAME-UI-125`: a paste a peer's insert refuses clears no cut source. The
+/// clear left right after the paste, and counts on it.
+#[test]
+fn a_refused_paste_of_a_cut_keeps_its_source() {
+    let mut table = Table::new();
+    table.rig.view.state.clipboard_anchor = Some(rect(1, 0, 2, 0));
+    let home = table.rig.view.state.active_sheet.clone();
+    table.rig.view.cut_pending = Some(home);
+    table.rig.view.select_cell(at(4, 2));
+    table.settle();
+    table.peer_runs(TrameCommand::InsertRow { at: row(5) });
+    let held = table.texts();
+    table.rig.view.grid_paste_text("x\ny");
+    table.rig.view.finish_paste();
+    table.settle();
+    assert_eq!(table.texts(), held);
+    assert_eq!(table.told, ["refused", "refused"]);
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 96, ..ProptestConfig::default() })]
+
+    /// `TRAME-UI-286`, `TRAME-UI-289`: whatever a peer does to the lines, the
+    /// selection covers no labelled row the user did not select. The active
+    /// cell keeps its row while that row is there.
+    #[test]
+    fn a_selection_covers_no_line_its_user_did_not_select(
+        (from, to) in (1..ROWS, 1..ROWS),
+        steps in proptest::collection::vec(step(), 1..30)
+    ) {
+        let mut table = Table::new();
+        table.rig.view.state.select_rect(rect(from, 1, to, 1));
+        table.rig.view.state.selection.anchor = at(from, 1);
+        table.rig.view.state.selection.corner = at(to, 1);
+        table.view_sends(table.rig.view.set_active_cmd());
+        table.settle();
+        let chosen = selected_rows(&table);
+        let own = table.seen(from, 0).0;
+        for step in steps {
+            match step {
+                Step::PeerInsertsRow(r) => table.peer_runs(TrameCommand::InsertRow { at: row(r) }),
+                Step::PeerDeletesRow(r) => table.peer_runs(TrameCommand::DeleteRow { at: row(r) }),
+                Step::PeerMovesRow(a, b) if a != b => {
+                    table.peer_runs(TrameCommand::MoveRow { from: row(a), to: row(b) });
+                }
+                Step::LogicRuns => {
+                    table.logic_step();
+                }
+                Step::ViewHears => {
+                    table.view_step();
+                }
+                _ => {}
+            }
+        }
+        table.settle();
+        let covered = selected_rows(&table);
+        let labels = table.state_labels();
+        if chosen.iter().any(|label| labels.contains(label)) {
+            prop_assert!(covered.is_subset(&chosen), "{covered:?} of {chosen:?}");
+        }
+        if labels.contains(&own) {
+            let active = table.rig.view.state.active_cell();
+            prop_assert_eq!(table.seen(active.row.get(), 0).0, own);
+        }
+        let live = &table.rig.view.state.selection;
+        prop_assert_eq!(table.state.selection_corners(), (live.anchor, live.corner));
     }
 }

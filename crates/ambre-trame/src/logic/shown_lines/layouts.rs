@@ -279,11 +279,11 @@ impl TrameState {
 
     /// The answer to a command that names a line a peer moved or deleted.
     ///
-    /// The author of a refused insert, delete or move counts its lines in all
-    /// the same. So the positions they sent after it are refused too.
+    /// The author of a refused insert, delete or paste counts it in all the
+    /// same. So the positions they sent after it are refused too.
     pub(super) fn refuse(&mut self, cmd: &TrameCommand) -> TrameOutcome {
         let mut told: Vec<TrameEvent> = Vec::new();
-        if commands::moves_lines(cmd) {
+        if commands::others_count_on(cmd) {
             told.extend(self.lose_shown_lines());
         }
         told.push(TrameEvent::DataReset);

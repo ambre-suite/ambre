@@ -7,7 +7,7 @@
 
 pub use ambre_core::Cells;
 pub use construct::{TrameConstruct, TrameReport};
-pub use moves::{LineLayout, LineMoves, LineNow, LineRun, Told, kept_cell};
+pub use moves::{LineLayout, LineMoves, LineNow, LineRun, SpanNow, Told, kept_cell};
 pub use refusal::TrameRefusal;
 pub use stats::{CellFloat, NumericStats};
 

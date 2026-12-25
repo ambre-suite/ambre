@@ -6419,10 +6419,11 @@ ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula:
 ambre-trame | src/logic/formula/functions/builtins_b.rs | crate::logic::formula::functions::builtins_b | counts_on(n) | param | f64	math	the argument of a date function as the sheet computed it, before it is a year, a month or a day
 ambre-trame | src/logic/number_format.rs | crate::logic::number_format | NO_DATE | const | &str	free-text	the marks a date format shows for a number no calendar names
 ambre-trame | src/logic/shown_lines/commands.rs | crate::logic::shown_lines::commands | Then<'_>::here() | ret | bool	generic	predicate result: whether a command names the sheet on screen
-ambre-trame | src/logic/shown_lines/commands.rs | crate::logic::shown_lines::commands | moves_lines() | ret | bool	generic	predicate result: whether a command adds, removes or reorders lines
+ambre-trame | src/logic/shown_lines/commands.rs | crate::logic::shown_lines::commands | others_count_on() | ret | bool	generic	predicate result: whether what its author sent after a command counts on it
 ambre-trame | src/logic/shown_lines/order.rs | crate::logic::shown_lines::order | LineOrder::outlives() | ret | bool	generic	predicate result: whether an own edit left each position of the order on its line
 ambre-trame | src/logic/shown_lines/runs.rs | crate::logic::shown_lines::runs | grown_at_end() | ret | bool	generic	predicate result: whether lines were added past the end alone
 ambre-trame | src/logic/shown_lines/runs.rs | crate::logic::shown_lines::runs | holds_still() | ret | bool	generic	predicate result: whether each line stayed where it was
+ambre-trame | src/message/event/moves.rs | crate::message::event::moves | LineMoves<L>::takes_in() | ret | bool	generic	predicate result: whether a line from outside a block now stands inside it
 ambre-trame | src/message/event/vocabulary.rs | crate::message::event::vocabulary | TrameEvent::EditTargetGone.text | field | Option<String>	free-text	the texts no cell took, which their author reads again in the editor
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::adopt_height() | ret | bool	generic	predicate or did-it-change return
 ambre-trame | src/ui/grid/viewport.rs | crate::ui::grid::viewport | TrameUiState::show_whole() | ret | bool	generic	predicate or did-it-change return

@@ -304,9 +304,10 @@ impl TrameState {
     }
 }
 
-/// Whether `cmd` adds, removes or reorders lines, so that its author counts
-/// the lines after it another way.
-pub(super) const fn moves_lines(cmd: &TrameCommand) -> bool {
+/// Whether what its author sent after `cmd` counts on it. An insert, a delete,
+/// a move and a sort change which line each position names. A cut clears its
+/// source right after its paste.
+pub(super) const fn others_count_on(cmd: &TrameCommand) -> bool {
     use TrameCommand as C;
     matches!(
         cmd,
@@ -329,5 +330,8 @@ pub(super) const fn moves_lines(cmd: &TrameCommand) -> bool {
             | C::SortSheetAsc
             | C::SortSheetDesc
             | C::SortSelectionMulti { .. }
+            | C::PasteRange { .. }
+            | C::PasteText { .. }
+            | C::PasteClipboardAtActive { .. }
     )
 }

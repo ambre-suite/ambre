@@ -214,6 +214,34 @@ impl TrameView {
         self.show_formula_text(text);
     }
 
+    /// Carry the gestures under way along with the lines a peer moved. One whose
+    /// lines are gone or apart ends, and does nothing on its release. A cut
+    /// block then clears no cell at its paste.
+    fn follow_gestures(&mut self, moved: &crate::ui::grid::LinesMoved) {
+        if self.state.clipboard_anchor.is_none() {
+            self.cut_pending = None;
+        }
+        self.fill_drag = self
+            .fill_drag
+            .take()
+            .and_then(|(rect, block)| Some((moved.same_rect(rect)?, block)));
+        if self.fill_drag.is_none() {
+            self.state.fill_preview = None;
+        }
+        self.reorder_drag = self.reorder_drag.and_then(|line| moved.header(line));
+        if self.reorder_drag.is_none() {
+            self.state.reorder_preview = None;
+        }
+        self.resize_drag = self.resize_drag.and_then(|hit| moved.border(hit));
+        if self.resize_drag.is_none() {
+            self.state.resize_preview = None;
+        }
+        self.pending_column_fit = self
+            .pending_column_fit
+            .take()
+            .and_then(|(col, cells)| Some((moved.cols.kept(col)?, cells)));
+    }
+
     /// Carry what the view holds of the sheet along with the lines a peer
     /// moved. Then tell the Logic thread that the view shows them
     /// (`TRAME-UI-282`). A view that missed an event drops its cells.
@@ -221,11 +249,17 @@ impl TrameView {
         if self.layout.is_some_and(|shown| shown != moved.from) {
             self.state.forget_cells();
         } else {
-            self.state.follow_lines(&moved.rows, &moved.cols);
+            let active = self.state.active_cell();
+            self.state.follow_lines(moved);
+            self.follow_gestures(moved);
             if let Some(editor) = self.editor.as_mut() {
+                let here = editor.at == active;
                 editor.at = moved.near(editor.at);
                 let at = editor.at;
-                self.state.select(at);
+                // The editor is drawn on the active cell.
+                if here && self.state.active_cell() != at {
+                    self.state.select(at);
+                }
             }
         }
         self.layout = Some(moved.to);

@@ -31,13 +31,13 @@ use ambre_core::id::Sheet;
 use ambre_core::id::{Document, Id};
 use ambre_core::index::{Len, Pos};
 use ambre_trame::chrome::{
-    self, BOLD, FindMode, FindReplace, FindReplaceState, ITALIC, MERGE, REDO, ReorderSheet,
-    ReplaceRequest, SelStats, SheetTabs, SortApply, SortDialog, SortDialogState, StatusBar,
-    StyleState, UNDO,
+    self, BOLD, FilterPopoverState, FindMode, FindReplace, FindReplaceState, ITALIC, MERGE, REDO,
+    ReorderSheet, ReplaceRequest, SelStats, SheetTabs, SortApply, SortDialog, SortDialogState,
+    StatusBar, StyleState, UNDO,
 };
 use ambre_trame::message::{
-    BorderLine, CellFormat, CellHAlign, CellStyle, CellVAlign, SheetName, SheetTab,
-    SheetVisibility, TrameCommand, TrameEvent,
+    BorderLine, CellFormat, CellHAlign, CellStyle, CellVAlign, LineMoves, LineRun, SheetName,
+    SheetTab, SheetVisibility, Told, TrameCommand, TrameEvent,
 };
 use ambre_trame::ui::commands as registry;
 use leptos::mount::mount_to;
@@ -2208,6 +2208,63 @@ fn the_sort_reply_opens_the_dialog_over_its_columns() {
         .collect();
     assert_eq!(labels, ["Column D", "Column E", "Column F"]);
     root.remove();
+}
+
+/// `TRAME-UI-286`: a peer inserts a column to the left, and the dialog and the
+/// popover name the same columns still. One inserted inside the range changes
+/// the columns the dialog lists, so it closes.
+#[wasm_bindgen_test]
+fn the_sort_dialog_and_the_filter_popover_follow_their_lines() {
+    let _owner = OwnerScope::new();
+    let relay = relay();
+    let event = |event| Event::Viewport {
+        document_id: Id::<Document>::mint(),
+        event,
+    };
+    let col = Pos::<Col>::new;
+    let inserted = |at: u32| {
+        let run = |from: u32, to: u32, len: u32| LineRun {
+            from: col(from),
+            to: col(to),
+            len: Len::<Col>::new(len),
+        };
+        TrameEvent::LinesMoved {
+            from: ambre_core::Seq::nth(1),
+            to: ambre_core::Seq::nth(2),
+            rows: LineMoves {
+                runs: vec![LineRun {
+                    from: Pos::<Row>::ZERO,
+                    to: Pos::<Row>::ZERO,
+                    len: Len::<Row>::new(u32::MAX),
+                }],
+                told: Told::Every,
+            },
+            cols: LineMoves {
+                runs: vec![run(0, 0, at), run(at, at + 1, 100)],
+                told: Told::Every,
+            },
+        }
+    };
+    relay.sort_dialog.set(Some(SortDialogState {
+        r1: Pos::<Row>::new(2),
+        c1: col(3),
+        r2: Pos::<Row>::new(9),
+        c2: col(5),
+    }));
+    relay.filter_popover.set(Some(FilterPopoverState {
+        col: col(4),
+        at: ambre_core::Point::new(ambre_core::Px::ZERO, ambre_core::Px::ZERO),
+    }));
+    relay.absorb(&event(inserted(1)));
+    let dialog = relay.sort_dialog.get_untracked().expect("the range holds");
+    assert_eq!((dialog.c1, dialog.c2), (col(4), col(6)));
+    let popover = relay
+        .filter_popover
+        .get_untracked()
+        .expect("the column is there");
+    assert_eq!(popover.col, col(5));
+    relay.absorb(&event(inserted(5)));
+    assert_eq!(relay.sort_dialog.get_untracked(), None);
 }
 
 /// `TRAME-UI-150`: the dialog holds one level at least and one per column at

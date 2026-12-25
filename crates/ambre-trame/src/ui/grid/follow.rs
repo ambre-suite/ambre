@@ -15,6 +15,41 @@ pub(crate) struct LinesMoved {
 }
 
 impl LinesMoved {
+    /// Where `rect` stands, wider for a line inserted inside it and narrower
+    /// for a deleted one. `None` when it is gone, or no longer one block.
+    pub(crate) fn rect(&self, rect: CellRect) -> Option<CellRect> {
+        let (top, bottom) = self.rows.block(rect.rows(), LAST_ROW)?;
+        let (left, right) = self.cols.block(rect.cols(), LAST_COL)?;
+        Some(CellRect::spanning(
+            CellPos::new(top, left),
+            CellPos::new(bottom, right),
+        ))
+    }
+
+    /// Where `rect` stands when it holds the same lines and no other.
+    pub(crate) fn same_rect(&self, rect: CellRect) -> Option<CellRect> {
+        let now = self.rect(rect)?;
+        (now.rows().len() == rect.rows().len() && now.cols().len() == rect.cols().len())
+            .then_some(now)
+    }
+
+    /// The header line `line`, or `None` when it is gone.
+    pub(crate) fn header(&self, line: AxisPos) -> Option<AxisPos> {
+        Some(match line {
+            AxisPos::Col(col) => AxisPos::Col(self.cols.kept(col)?),
+            AxisPos::Row(row) => AxisPos::Row(self.rows.kept(row)?),
+        })
+    }
+
+    /// The boundary a drag resizes, or `None` when its line is gone.
+    pub(crate) fn border(&self, hit: HeaderHit) -> Option<HeaderHit> {
+        match hit {
+            HeaderHit::ColBorder(col) => Some(HeaderHit::ColBorder(self.cols.kept(col)?)),
+            HeaderHit::RowBorder(row) => Some(HeaderHit::RowBorder(self.rows.kept(row)?)),
+            _ => None,
+        }
+    }
+
     /// The cell to stand on for a reader who stood at `at`.
     pub(crate) fn near(&self, at: CellPos) -> CellPos {
         CellPos::new(self.rows.near(at.row), self.cols.near(at.col))
@@ -33,10 +68,20 @@ fn kept_sizes<L: Axis>(
 }
 
 impl TrameUiState {
-    /// Move each cell the grid holds with its lines. A new line shows no cell
+    /// Move the selection, the marks and each cell the grid holds with their
+    /// lines. A new line shows no cell
     /// until the Logic thread answers, and the cell of a line that is gone
     /// goes with it.
-    pub(crate) fn follow_lines(&mut self, rows: &LineMoves<Row>, cols: &LineMoves<Col>) {
+    pub(crate) fn follow_lines(&mut self, moved: &LinesMoved) {
+        let (rows, cols) = (&moved.rows, &moved.cols);
+        self.selection = self.selection.followed(moved);
+        self.clipboard_anchor = self.clipboard_anchor.and_then(|rect| moved.same_rect(rect));
+        self.fill_preview = self.fill_preview.and_then(|rect| moved.same_rect(rect));
+        self.reorder_preview = self.reorder_preview.map(|slot| match slot {
+            AxisPos::Col(col) => AxisPos::Col(cols.near(col)),
+            AxisPos::Row(row) => AxisPos::Row(rows.near(row)),
+        });
+        self.hover_header = None;
         let kept = |at: CellPos| kept_cell(rows, cols, at);
         self.cell_cache = self
             .cell_cache
