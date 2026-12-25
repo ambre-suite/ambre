@@ -7816,3 +7816,7 @@ msgid "{count} picture was left out of the paste. Insert it from its file."
 msgid_plural "{count} pictures were left out of the paste. Insert them from their files."
 msgstr[0] "{count} image n’a pas été collée. Insérez-la depuis son fichier."
 msgstr[1] "{count} images n’ont pas été collées. Insérez-les depuis leurs fichiers."
+
+#: crates/ambre-app/src/switchboard.rs
+msgid "You no longer have access to this document. It takes no more changes."
+msgstr "Vous n’avez plus accès à ce document. Il n’accepte plus de modifications."

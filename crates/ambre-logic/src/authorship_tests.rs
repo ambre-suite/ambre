@@ -1075,6 +1075,49 @@ fn an_edit_the_trash_caught_travels_after_the_restore() {
     assert_eq!(states, [TrashState::InTrash, TrashState::Restored]);
 }
 
+/// `RESID-050`: a member removed from an open document writes no more of it.
+/// Nothing leaves, and what they wrote before stays. The removal of another
+/// member changes nothing here.
+#[test]
+fn a_removed_member_writes_no_more_of_an_open_document() {
+    let mut rig = rig();
+    let document_id = rig.document_id;
+    let (me, other) = (Id::<User>::mint(), Id::<User>::mint());
+    rig.state.my_user_id = Some(me);
+    let removed = |rig: &mut Rig, revoked_user_id| {
+        rig.state.handle_logic_event(LogicEvent::MemberRevoked {
+            document_id,
+            revoked_user_id,
+        });
+    };
+    let write = |rig: &mut Rig, text: &str| {
+        rig.state.handle_logic_command(LogicCommand::App {
+            document_id,
+            command: AppCommand::Trame(TrameCommand::SetCellText {
+                row: Pos::<Row>::new(1),
+                col: Pos::<Col>::new(1),
+                text: text.to_owned(),
+            }),
+        });
+    };
+    let empty = held(&rig);
+    removed(&mut rig, other);
+    write(&mut rig, "kept");
+    let kept = held(&rig);
+    assert_ne!(kept, empty, "the removal of another member refused an edit");
+
+    removed(&mut rig, me);
+    write(&mut rig, "lost");
+    assert_eq!(held(&rig), kept, "a removed member wrote into the document");
+    rig.state.answer_pass();
+    assert!(
+        !rig.sync
+            .try_iter()
+            .any(|cmd| matches!(cmd, SyncCommand::SendUpdate { .. })),
+        "an edit left for a document its writer cannot reach"
+    );
+}
+
 /// `SYNC-380`, `SYNC-381`: an open the trash refuses says so as a push does,
 /// and an erased document says it is erased. Another failure stays a failed
 /// open.

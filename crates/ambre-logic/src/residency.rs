@@ -103,18 +103,10 @@ impl LogicState {
     /// (`RESID-047`, `AUTHOR-028`).
     pub(crate) fn document_trash(&mut self, document_id: Id<Document>, state: TrashState) {
         if state != TrashState::Restored {
-            self.end_uploads(document_id);
-        }
-        self.settle_import(document_id);
-        if state != TrashState::Restored {
-            let _ = self.duplicate_lost(document_id, ambre_bus::DuplicateFailure::Unreadable);
-        }
-        self.drop_sends(document_id);
-        let shown = self.docs.get_mut(&document_id).map(|doc| {
-            doc.role = ambre_core::Role::Viewer;
-            doc.state.doc_type()
-        });
-        if let Some(doc_type) = shown.filter(|_| state == TrashState::Restored) {
+            self.document_lost(document_id);
+        } else if let Some(doc_type) = self.docs.get(&document_id).map(|doc| doc.state.doc_type()) {
+            self.settle_import(document_id);
+            self.drop_sends(document_id);
             // What the last pass owes the store lands before the read.
             self.answer_document(document_id, crate::AnswerFor::Closing);
             self.docs.remove(&document_id);
@@ -132,6 +124,19 @@ impl LogicState {
             });
         }
         self.send_to_ui(UiEvent::DocumentTrash { document_id, state });
+    }
+
+    /// The relay takes no more write of `document_id` from this user: it is in
+    /// the trash, or they were removed from it (`RESID-046`, `RESID-050`).
+    /// What waits stays in the local store, and none of it is sent.
+    pub(crate) fn document_lost(&mut self, document_id: Id<Document>) {
+        self.end_uploads(document_id);
+        self.settle_import(document_id);
+        let _ = self.duplicate_lost(document_id, ambre_bus::DuplicateFailure::Unreadable);
+        self.drop_sends(document_id);
+        if let Some(doc) = self.docs.get_mut(&document_id) {
+            doc.role = ambre_core::Role::Viewer;
+        }
     }
 
     /// Ends each request a document in the trash still waits on, as a refusal
