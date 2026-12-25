@@ -749,7 +749,8 @@ hundreds of them. Such a departure opens none (`SYNC-388`).
 
 The relay refuses every later write of the leaver, since no row grants one. The cap would add one
 thing: a peer refuses a late delta that the relay lets through. Without it, a relay and a person who
-stole the seed could together add an edit under the key of the deleted account. The next rotation of the key ends that.
+stole the seed could together add an edit under the key of the deleted account. The next rotation
+of the key ends that.
 
 **A channel caps each document on its own.** Each document of a channel numbers the clocks of an
 author on its own, and the `meta` log vouches for all of them. A revoke or a departure on that log
