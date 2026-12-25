@@ -172,11 +172,25 @@ fn take(run: &mut RunLook, paragraph: &mut ParagraphLook, key: &str, value: &Lor
 /// The body `text` holds.
 pub(crate) fn read(text: &LoroText) -> Body {
     let mut letters = String::with_capacity(text.len_utf8());
+    let pieces = text.to_delta();
+    // Most bodies carry no mark, and theirs costs no walk of the letters.
+    let plain = pieces.iter().all(|piece| match piece {
+        TextDelta::Insert { attributes, .. } => attributes.iter().flatten().next().is_none(),
+        _ => true,
+    });
+    if plain {
+        for piece in &pieces {
+            if let TextDelta::Insert { insert, .. } = piece {
+                letters.push_str(insert);
+            }
+        }
+        return letters.into();
+    }
     let mut runs = Vec::new();
     let mut paragraphs = Vec::new();
     // Whether the next letter opens a paragraph.
     let mut opens = true;
-    for piece in text.to_delta() {
+    for piece in pieces {
         let TextDelta::Insert { insert, attributes } = piece else {
             continue;
         };

@@ -50,6 +50,8 @@ impl ToileState {
             return ToileOutcome::display_only(Vec::new());
         }
         let _ = write_edits(&body, &edits);
+        // Even between two plain bodies: a mark outlives its last letter, and
+        // a letter typed there takes it.
         let _ = body_marks::write(&body, &merged);
         self.doc.commit();
         self.emit_with_update(vec![self.viewport_event()])

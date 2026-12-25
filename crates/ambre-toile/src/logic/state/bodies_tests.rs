@@ -6,7 +6,7 @@ use kurbo::{Point, Size, Vec2};
 use super::*;
 use crate::logic::command::{DisplayNode, InitContent, ToileCommand};
 use crate::logic::document::values::{ElementKind, ShapeKind};
-use crate::message::{DisplayElement, ListKind};
+use crate::message::{DisplayElement, ListKind, RunLook};
 
 fn span(start: u32, end: u32) -> Span<Char> {
     Span::<Char>::new(Pos::new(start), Pos::new(end))
@@ -429,6 +429,33 @@ fn an_empty_last_paragraph_keeps_no_look() {
         .map(|(_, _, look)| look.align)
         .collect();
     assert_eq!(looks, [Some(TextAlign::Center), None]);
+}
+
+/// A text whose bold letters all went reads plain. What is typed there next
+/// is plain too, and both peers read it so (`TOILE-327`).
+#[test]
+fn letters_typed_where_bold_ones_went_stay_plain() {
+    for (gone, at) in [(span(0, 4), 0), (span(3, 8), 3), (span(0, 9), 0)] {
+        let mut a = ToileState::new();
+        let id = create(&mut a, ElementKind::Sticky, "one\ntwo x");
+        edit(&mut a, &id, |body| {
+            body.restyle(gone, |look| look.weight = Some(Weight::Bold));
+            body.realign(gone, |look| look.align = Some(TextAlign::Right));
+        });
+        edit(&mut a, &id, |body| {
+            body.splice(gone, "", RunLook::default())
+        });
+        edit(&mut a, &id, |body| {
+            body.realign(span(0, 0), |look| *look = Default::default());
+        });
+        let left = body(&a, &id);
+        assert!(left.is_plain(), "{gone:?}");
+        edit(&mut a, &id, |body| {
+            body.splice(span(at, at), "new", RunLook::default());
+        });
+        assert!(body(&a, &id).is_plain(), "{gone:?}");
+        assert_eq!(body(&peer_of(&a), &id), body(&a, &id));
+    }
 }
 
 /// `TOILE-UI-508`: a change of a look writes no letter, and reaches no other
