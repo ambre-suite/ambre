@@ -146,6 +146,7 @@ fn a_page_with_text() -> PdfPage {
             style: ElementStyle::default(),
             geom: DisplayGeom::Text("Ambre".into()),
             link: None,
+            frame: None,
             group: None,
             frame: None,
         }));

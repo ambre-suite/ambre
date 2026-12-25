@@ -96,10 +96,14 @@ pub fn lone<'a>(
 
 /// A selection as nodes, its elements before its arrows.
 pub fn nodes_of(elements: &[Id<Element>], arrows: &[Id<Connector>]) -> Vec<NodeId> {
-    let elements = elements.iter().cloned().map(NodeId::Element);
-    elements
-        .chain(arrows.iter().cloned().map(NodeId::Connector))
-        .collect()
+    let mut nodes = Vec::new();
+    for id in elements {
+        nodes.push(NodeId::Element(id.clone()));
+    }
+    for id in arrows {
+        nodes.push(NodeId::Connector(id.clone()));
+    }
+    nodes
 }
 
 /// Put the selected arrows in a delete or a paint-order move resolved for the
