@@ -195,9 +195,8 @@ pub struct Marks<'m> {
     /// preview bounds, not the committed geometry. They stay on the object
     /// during the drag. Empty at rest.
     pub gesture: &'m HashMap<Id<Element>, AnimatedElement>,
-    /// The selected arrow, if one is (`toile-connectors`). Exclusive with
-    /// `selection`, so at most one of the two boxes is drawn.
-    pub arrow: Option<&'m Id<Connector>>,
+    /// The selected arrows (`toile-connectors`), beside the elements.
+    pub arrows: &'m [Id<Connector>],
 }
 
 /// Paint the transient overlay: find highlights, the selection bounding box + 8
@@ -225,7 +224,7 @@ pub fn paint_overlay<S: DrawSurface>(
         find_hits,
         find_focus,
         gesture,
-        arrow,
+        arrows,
     } = marks;
     if mode.is_presenting() {
         // Navigation only: a badge says a slide carries a link.
@@ -245,10 +244,15 @@ pub fn paint_overlay<S: DrawSurface>(
         None => {}
     }
 
-    // A selected arrow gets its line traced in the selection colour and a handle
-    // on each end, which is what a re-aim grabs (`toile-connectors`).
-    if let Some(id) = arrow {
+    // A selected arrow gets its line traced in the selection colour. Alone, it
+    // gets a handle on each end too, which is what a re-aim grabs
+    // (`toile-connectors`).
+    let lone = super::arrow::lone(selection, arrows);
+    for id in arrows {
         paint_arrow_selection(surface, id, vp, cam, palette);
+        if lone == Some(id) {
+            paint_arrow_handles(surface, id, vp, cam, palette);
+        }
     }
 
     // Link badges (`toile-links`): one per linked element, in screen space so
@@ -531,7 +535,7 @@ fn paint_find_highlights<S: DrawSurface>(
     }
 }
 
-/// Trace a selected arrow and put a handle on each end. The arrow has no box.
+/// Trace a selected arrow. The arrow has no box.
 /// A rectangle around a diagonal line would cover half the diagram and say
 /// nothing about which end a drag would move. The line itself is the
 /// selection feedback (`toile-connectors`).
@@ -545,9 +549,6 @@ fn paint_arrow_selection<S: DrawSurface>(
     let Some(path) = super::arrow::path_of(vp, id) else {
         return; // the arrow left the culled set, or an endpoint is gone
     };
-    let Some((from, to)) = super::arrow::endpoints(path) else {
-        return;
-    };
     surface.push_transform(cam.world_to_screen());
     surface.stroke_path(
         path,
@@ -555,9 +556,22 @@ fn paint_arrow_selection<S: DrawSurface>(
         &Stroke::new(cam.to_board(ARROW_SELECT_W).get()),
     );
     surface.pop_transform();
-    let w2s = cam.world_to_screen();
-    draw_handle(surface, w2s * from, palette);
-    draw_handle(surface, w2s * to, palette);
+}
+
+/// Put a handle on each end of the one selected arrow.
+fn paint_arrow_handles<S: DrawSurface>(
+    surface: &mut S,
+    id: &Id<Connector>,
+    vp: &DisplayViewport,
+    cam: &ViewportTransform,
+    palette: &Palette,
+) {
+    let ends = super::arrow::path_of(vp, id).and_then(super::arrow::endpoints);
+    if let Some((from, to)) = ends {
+        let w2s = cam.world_to_screen();
+        draw_handle(surface, w2s * from, palette);
+        draw_handle(surface, w2s * to, palette);
+    }
 }
 
 /// Draw the badge of every linked element in the culled frame. Each is a

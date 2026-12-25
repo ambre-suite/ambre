@@ -138,41 +138,12 @@ pub enum Styled {
     Arrow,
 }
 
-/// Derive the inspector model from the UI selection and the culled viewport, or
-/// `None` when nothing selectable is in the selection. Pure: reads only the
-/// `DisplayViewport` and the selection ids. Connectors are not addressed by the
-/// element inspector, so only `DisplayElement`s contribute.
-/// The inspector's model for a selected arrow: its own style, nothing mixed.
-/// An arrow is always a selection of one, so no field can diverge
-/// (`toile-connectors`).
-pub fn arrow_style_scope(id: &Id<Connector>, display: &DisplayViewport) -> Option<StyleModel> {
-    let base = display.nodes.iter().find_map(|n| match n {
-        DisplayNode::Connector(c) if &c.id == id => Some(c.style.clone()),
-        _ => None,
-    })?;
-    Some(StyleModel {
-        base,
-        mixed: MixedFlags::default(),
-        kind: Styled::Arrow,
-        placement: None,
-        lone: None,
-        kinds: Vec::new(),
-        drawn_size: None,
-    })
-}
-
-pub fn style_scope_for(
-    selection: &[Id<Element>],
-    selected: &[DisplayElement],
-) -> Option<StyleModel> {
-    // Resolve the selected ids to their styles, in selection order. `selected`
-    // is the whole selection's data from Logic, off-screen included
-    // (`TOILE-UI-070`).
-    let mut styles = selection
-        .iter()
-        .filter_map(|id| selected.iter().find(|e| &e.id == id).map(|e| &e.style));
-
-    // The first resolved element seeds the base; an empty (or all-unresolved)
+/// The first style, and which fields the others give another value: what the
+/// panel shows for a selection of many. `None` for no style at all.
+fn common_style<'a>(
+    mut styles: impl Iterator<Item = &'a crate::message::ElementStyle>,
+) -> Option<(crate::message::ElementStyle, MixedFlags)> {
+    // The first resolved style seeds the base; an empty (or all-unresolved)
     // selection yields no model, so the inspector stays hidden.
     let base = styles.next()?.clone();
 
@@ -192,6 +163,42 @@ pub fn style_scope_for(
         mixed.strikethrough |= Mix::when(s.font.strikethrough != base.font.strikethrough);
         mixed.corner |= Mix::when(s.corner != base.corner);
     }
+
+    Some((base, mixed))
+}
+
+/// The inspector's model for selected arrows: the style they share, read off
+/// the culled display (`toile-connectors`).
+pub fn arrow_style_scope(ids: &[Id<Connector>], display: &DisplayViewport) -> Option<StyleModel> {
+    let (base, mixed) = common_style(display.nodes.iter().filter_map(|n| match n {
+        DisplayNode::Connector(c) if ids.contains(&c.id) => Some(&c.style),
+        _ => None,
+    }))?;
+    Some(StyleModel {
+        base,
+        mixed,
+        kind: Styled::Arrow,
+        placement: None,
+        lone: None,
+        kinds: Vec::new(),
+        drawn_size: None,
+    })
+}
+
+/// Derive the inspector model from the UI selection, or `None` when nothing
+/// selectable is in the selection. Pure.
+pub fn style_scope_for(
+    selection: &[Id<Element>],
+    selected: &[DisplayElement],
+) -> Option<StyleModel> {
+    // Resolve the selected ids to their styles, in selection order. `selected`
+    // is the whole selection's data from Logic, off-screen included
+    // (`TOILE-UI-070`).
+    let (base, mixed) = common_style(
+        selection
+            .iter()
+            .filter_map(|id| selected.iter().find(|e| &e.id == id).map(|e| &e.style)),
+    )?;
 
     Some(StyleModel {
         base,

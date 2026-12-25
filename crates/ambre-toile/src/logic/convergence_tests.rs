@@ -635,8 +635,8 @@ fn an_arrow_carries_its_own_style() {
         ..Default::default()
     };
 
-    let out = st.handle_command(ToileCommand::RestyleConnector {
-        id: one.clone(),
+    let out = st.handle_command(ToileCommand::RestyleConnectors {
+        ids: vec![one.clone()],
         style: red.clone(),
     });
     assert!(out.update.is_some(), "a restyle broadcasts a delta");
@@ -645,6 +645,65 @@ fn an_arrow_carries_its_own_style() {
     assert_eq!(got.stroke_w, red.stroke_w);
     // The second arrow keeps its own style: the register is per connector.
     assert_eq!(conn_style(&st, &two).stroke, None);
+}
+
+/// `TOILE-352`: one restyle writes every arrow it names, and one undo takes
+/// it back from all of them.
+#[test]
+fn a_restyle_of_many_arrows_is_one_undo_item() {
+    let mut st = ToileState::new();
+    let arrows = [create_connector(&mut st), create_connector(&mut st)];
+    let stroke = Some(Rgba::from_bits(0xCC22_22FF));
+    let red = ElementStyle {
+        stroke,
+        ..Default::default()
+    };
+    st.handle_command(ToileCommand::RestyleConnectors {
+        ids: arrows.to_vec(),
+        style: red,
+    });
+    assert!(arrows.iter().all(|c| conn_style(&st, c).stroke == stroke));
+    st.handle_command(ToileCommand::Undo);
+    assert!(arrows.iter().all(|c| conn_style(&st, c).stroke.is_none()));
+}
+
+/// `TOILE-351`: elements and arrows deleted together go and come back as one.
+/// A locked element stays, and the arrow between two others goes by its own id.
+#[test]
+fn elements_and_arrows_delete_as_one_undo_item() {
+    let mut st = ToileState::new();
+    let named = create_connector(&mut st);
+    let kept = create_connector(&mut st);
+    let lone = create_rect(&mut st, Point::new(0.0, 300.0), Size::new(10.0, 10.0));
+    let locked = create_rect(&mut st, Point::new(0.0, 400.0), Size::new(10.0, 10.0));
+    st.handle_command(ToileCommand::LockElements {
+        ids: vec![locked.clone()],
+        lock: crate::message::LockState::Locked,
+    });
+    let before = (live_ids(&st), st.layer_order().to_vec());
+    let nodes = vec![
+        NodeId::Element(lone.clone()),
+        NodeId::Element(locked.clone()),
+        NodeId::Connector(named.clone()),
+    ];
+    st.handle_command(ToileCommand::DeleteNodes { nodes });
+    assert_eq!(st.connector_ids(), std::slice::from_ref(&kept));
+    let live = live_ids(&st);
+    assert!(!live.contains(&lone) && live.contains(&locked));
+    assert_eq!(live.len(), before.0.len() - 1, "the ends of the arrow stay");
+    assert_eq!(st.layer_order().len(), before.1.len() - 2);
+    st.handle_command(ToileCommand::Undo);
+    assert_eq!((live_ids(&st), st.layer_order().to_vec()), before);
+
+    // An id the board lost refuses the whole delete.
+    let out = st.handle_command(ToileCommand::DeleteNodes {
+        nodes: vec![
+            NodeId::Element(lone),
+            NodeId::Connector(Id::<Connector>::from_text("nope".into())),
+        ],
+    });
+    assert!(out.update.is_none());
+    assert_eq!((live_ids(&st), st.layer_order().to_vec()), before);
 }
 
 /// `TOILE-UI-452`, the stored half: an arrow is born with no colour of its
@@ -663,8 +722,8 @@ fn a_new_arrow_carries_no_colour_of_its_own() {
 #[test]
 fn restyling_a_missing_arrow_is_refused() {
     let mut st = ToileState::new();
-    let out = st.handle_command(ToileCommand::RestyleConnector {
-        id: Id::<Connector>::from_text("nope".into()),
+    let out = st.handle_command(ToileCommand::RestyleConnectors {
+        ids: vec![Id::<Connector>::from_text("nope".into())],
         style: ElementStyle::default(),
     });
     assert!(out.update.is_none(), "a refused restyle writes nothing");
@@ -6366,6 +6425,10 @@ enum PeerOp {
     CutNth {
         nth: usize,
     },
+    /// One element and one arrow deleted together (`TOILE-351`).
+    DeleteNodesNth {
+        nth: usize,
+    },
     ReorderNthToBack {
         nth: usize,
     },
@@ -6480,6 +6543,7 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         (0usize..6, any::<bool>()).prop_map(|(nth, locked)| PeerOp::LockNth { nth, locked }),
         (0usize..6).prop_map(|nth| PeerOp::DuplicateNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::CutNth { nth }),
+        (0usize..6).prop_map(|nth| PeerOp::DeleteNodesNth { nth }),
     ]
 }
 
@@ -6558,6 +6622,14 @@ fn apply_local(
                 ids: vec![id],
                 delta: Vec2::new(16.0, 16.0),
             })
+        }
+        PeerOp::DeleteNodesNth { nth: n } => {
+            let arrows = st.connector_ids();
+            let arrow = arrows.get(n % arrows.len().max(1)).cloned();
+            let nodes = std::iter::once(NodeId::Element(nth(*n)?))
+                .chain(arrow.map(NodeId::Connector))
+                .collect();
+            st.handle_command(ToileCommand::DeleteNodes { nodes })
         }
         PeerOp::CutNth { nth: n } => {
             let id = nth(*n)?;

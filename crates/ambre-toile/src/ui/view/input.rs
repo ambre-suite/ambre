@@ -363,7 +363,7 @@ impl ToileView {
         self.gesture_overrides.clear();
         self.panning = None;
         self.selection.clear();
-        self.arrow = None;
+        self.arrows.clear();
         self.arrow_drag = None;
     }
 

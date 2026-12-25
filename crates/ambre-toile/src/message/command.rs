@@ -389,8 +389,11 @@ pub enum ToileCommand {
         to: Id<Element>,
         anch: Anchor,
     },
-    DeleteConnector {
-        id: Id<Connector>,
+    /// Delete elements and arrows together, as one undo item. An element goes
+    /// by the rules of `DeleteElements`; a selection that holds an arrow sends
+    /// this (`toile-selection`).
+    DeleteNodes {
+        nodes: Vec<NodeId>,
     },
     /// Set or clear the link register of one element (`toile-links`). `None`
     /// clears it. One register write and one undo item; nothing else on the
@@ -399,10 +402,11 @@ pub enum ToileCommand {
         id: Id<Element>,
         link: Option<LinkTarget>,
     },
-    /// Overwrite an arrow's style register, whole, like `RestyleElements` does
-    /// for an element (`toile-connectors`).
-    RestyleConnector {
-        id: Id<Connector>,
+    /// Overwrite the style register of each arrow, whole, like
+    /// `RestyleElements` does for an element (`toile-connectors`). One undo
+    /// item.
+    RestyleConnectors {
+        ids: Vec<Id<Connector>>,
         style: ElementStyle,
     },
     /// Write an arrow's caption. The whole caption travels as `text`, with
@@ -565,9 +569,9 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::Redo
             | Self::CreateConnector { .. }
             | Self::RetargetConnector { .. }
-            | Self::DeleteConnector { .. }
+            | Self::DeleteNodes { .. }
             | Self::SetLink { .. }
-            | Self::RestyleConnector { .. }
+            | Self::RestyleConnectors { .. }
             | Self::SetConnectorLabel { .. }
             | Self::CommitStroke { .. }
             | Self::CopyElements { .. }

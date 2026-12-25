@@ -50,10 +50,10 @@ pub struct ToileView {
     /// list is asked for at each select-all: one read at the open would miss
     /// every element created since.
     pub(super) select_all_pending: bool,
-    /// The selected arrow (`toile-connectors`). Exclusive with
-    /// [`selection`](Self::selection): an arrow has no box, so it never joins a
-    /// marquee, a group or a transform, and selecting one clears the other.
-    pub(super) arrow: Option<Id<Connector>>,
+    /// The selected arrows (`toile-connectors`), beside
+    /// [`selection`](Self::selection). An arrow has no box, so it takes part in
+    /// a delete, a style and the paint order, never in a group or a transform.
+    pub(super) arrows: Vec<Id<Connector>>,
     /// An endpoint drag in flight: the arrow, the dragged end, and where the
     /// pointer is. The write happens on release (`toile-connectors`).
     pub(super) arrow_drag: Option<(Id<Connector>, End)>,

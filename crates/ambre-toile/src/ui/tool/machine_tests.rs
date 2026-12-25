@@ -8,6 +8,7 @@ use super::super::geometry::rotate_handle_point;
 use super::super::geometry::selection_bounds;
 use super::super::geometry::world_rect_to_screen;
 use super::super::geometry::{edge_handle_at, resize_rect, rotate_about};
+use super::super::select::PressMode;
 use super::super::select::ROTATE_OFFSET;
 use super::super::select::SelectOutcome;
 use super::*;
@@ -190,6 +191,33 @@ fn pointer_down_on_a_member_selects_the_group() {
         }
         other => panic!("expected the group to be selected, got {other:?}"),
     }
+}
+
+/// `TOILE-UI-521`: a group counts as one under `Shift`: a click on one member
+/// adds it, and a click on another member takes it out.
+#[test]
+fn a_shift_click_on_a_member_takes_the_group_as_one() {
+    let id = |s: &str| Id::<Element>::from_text(s.into());
+    let disp = viewport(vec![
+        member_elem("m", Rect::new(0.0, 0.0, 100.0, 100.0), "g"),
+        member_elem("n", Rect::new(200.0, 0.0, 300.0, 100.0), "g"),
+        group_node("g", Rect::new(0.0, 0.0, 300.0, 100.0), None),
+    ]);
+    let cam = cam();
+    let mut tool = SelectTool::new();
+    tool.mode = PressMode::Add;
+    let mut click = |x: f64, held: &[Id<Element>]| {
+        let w = Point::new(x, 50.0);
+        let down = tool.pointer_down(w, to_screen(&cam, w), held, &disp, &cam, None);
+        match (down, tool.pointer_up(w, &disp)) {
+            (SelectOutcome::SelectionChanged(ids), SelectOutcome::None)
+            | (SelectOutcome::None, SelectOutcome::SelectionChanged(ids)) => ids,
+            other => panic!("one change per click, got {other:?}"),
+        }
+    };
+    let held = click(50.0, &[id("x")]);
+    assert_eq!(held, [id("x"), id("g")]);
+    assert_eq!(click(250.0, &held), [id("x")]);
 }
 
 // Camera with identity-ish mapping: at zoom 1 and origin-centered, world (0,0)

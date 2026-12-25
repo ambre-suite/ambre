@@ -742,7 +742,7 @@ fn overlay_draws_box_and_handles_for_single_selection() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -811,7 +811,7 @@ fn a_receiving_frame_wears_the_outline_of_a_selected_shape() {
                 find_hits: &[],
                 find_focus: None,
                 gesture: &HashMap::default(),
-                arrow: None,
+                arrows: &[],
             },
             PresentMode::Editing,
         );
@@ -874,7 +874,7 @@ fn overlay_draws_no_corner_square_for_a_selected_group() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -928,7 +928,7 @@ fn a_multi_selection_wears_an_upright_union_box_and_no_resize_handle() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -1059,7 +1059,7 @@ fn overlay_paints_no_editing_surface_while_presenting() {
             find_hits: &[Id::<Element>::from_text("r".into())],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Presenting,
     );
@@ -1113,7 +1113,7 @@ fn overlay_box_follows_gesture_override_bounds() {
             find_hits: &[],
             find_focus: None,
             gesture: &gesture,
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -1180,7 +1180,7 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: Some(&selected),
+            arrows: std::slice::from_ref(&selected),
         },
         PresentMode::Editing,
     );
@@ -1204,6 +1204,66 @@ fn a_selected_arrow_gets_two_handles_and_no_box() {
             .any(|o| matches!(o, DrawOp::StrokePath { .. })),
         "the arrow's own line is traced"
     );
+}
+
+/// `TOILE-UI-351`: only an arrow selected alone re-aims, so arrows selected
+/// together, or one beside an element, are traced and wear no handle.
+#[test]
+fn arrows_selected_together_wear_no_handle() {
+    let id = |s: &str| Id::<Connector>::from_text(s.into());
+    let node = |s: &str| {
+        let mut path = ambre_draw::BezPath::new();
+        path.move_to((0.0, 0.0));
+        path.line_to((100.0, 0.0));
+        DisplayNode::Connector(DisplayConnector {
+            id: id(s),
+            path,
+            style: ElementStyle::default(),
+            arrows: crate::message::EndCaps {
+                start: crate::message::Cap::Plain,
+                end: crate::message::Cap::Arrow,
+            },
+            label: String::new(),
+        })
+    };
+    let vp = DisplayViewport {
+        version: ambre_core::Seq::ZERO,
+        grid_unit: grid::BASE_GRID,
+        ground: crate::message::BoardGround::Theme,
+        pins: Vec::new(),
+        slides: Default::default(),
+        reactions: Default::default(),
+        viewport: Default::default(),
+        nodes: vec![node("c"), node("d")],
+    };
+    let off_screen = [Id::<Element>::from_text("e".into())];
+    for (selection, arrows) in [
+        (&[][..], vec![id("c"), id("d")]),
+        (&off_screen[..], vec![id("c")]),
+    ] {
+        let mut surface = RecordingSurface::new();
+        paint_overlay(
+            &mut surface,
+            &vp,
+            &cam(),
+            &LIGHT_PALETTE,
+            Marks {
+                selection,
+                preview: None,
+                find_hits: &[],
+                find_focus: None,
+                gesture: &HashMap::default(),
+                arrows: &arrows,
+            },
+            PresentMode::Editing,
+        );
+        let count = |f: fn(&DrawOp) -> bool| surface.ops().iter().filter(|o| f(o)).count();
+        assert_eq!(count(|o| matches!(o, DrawOp::FillRect { .. })), 0);
+        assert_eq!(
+            count(|o| matches!(o, DrawOp::StrokePath { .. })),
+            arrows.len()
+        );
+    }
 }
 
 /// `TOILE-UI-406`: a linked element gets a badge outside its top-right
@@ -1237,7 +1297,7 @@ fn a_linked_element_gets_a_badge() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -1276,7 +1336,7 @@ fn a_vanished_arrow_paints_nothing() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: Some(&selected),
+            arrows: std::slice::from_ref(&selected),
         },
         PresentMode::Editing,
     );
@@ -1322,7 +1382,7 @@ fn overlay_outlines_visible_find_hits() {
             find_hits: &hits,
             find_focus: Some(&Id::<Element>::from_text("b".into())),
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -1378,7 +1438,7 @@ fn the_current_match_is_outlined_apart_from_the_rest() {
             find_hits: &hits,
             find_focus: Some(&Id::<Element>::from_text("b".into())),
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -1453,7 +1513,7 @@ fn overlay_rotates_box_and_handles_for_a_rotated_element() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -1990,7 +2050,7 @@ fn several_selected_elements_show_their_union_box_alone() {
             find_hits: &[],
             find_focus: None,
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -2040,7 +2100,7 @@ fn a_match_out_of_view_gets_no_outline() {
             find_hits: &hits,
             find_focus: Some(&hits[0]),
             gesture: &HashMap::default(),
-            arrow: None,
+            arrows: &[],
         },
         PresentMode::Editing,
     );
@@ -2086,7 +2146,7 @@ fn every_preview_tracks_the_geometry_it_will_commit() {
                 find_hits: &[],
                 find_focus: None,
                 gesture: &HashMap::default(),
-                arrow: None,
+                arrows: &[],
             },
             PresentMode::Editing,
         );

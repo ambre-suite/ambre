@@ -192,8 +192,9 @@ impl ToileView {
             // a caption editor on one closes; an arrow merely culled from the
             // frame keeps both (`TOILE-UI-386`, `TOILE-UI-388`).
             ToileEvent::ArrowsGone(gone) => {
-                if self.arrow.as_ref().is_some_and(|c| gone.contains(c)) {
-                    self.arrow = None;
+                let held = self.arrows.len();
+                self.arrows.retain(|c| !gone.contains(c));
+                if self.arrows.len() < held {
                     self.arrow_drag = None;
                     self.needs_full = true;
                 }
@@ -202,7 +203,7 @@ impl ToileView {
             // Every element id on the board, for select-all (`TOILE-UI-033`).
             ToileEvent::BoardIds(ids) => {
                 if std::mem::take(&mut self.select_all_pending) {
-                    self.arrow = None;
+                    self.arrows.clear();
                     self.selection = ids;
                     self.overlay_dirty = true;
                 }

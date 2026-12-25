@@ -131,9 +131,9 @@ impl fmt::Debug for ToileCommand {
                 to,
                 anch,
             } => fields!("RetargetConnector", id, endpoint, to, anch),
-            Self::DeleteConnector { id } => fields!("DeleteConnector", id),
+            Self::DeleteNodes { nodes } => fields!("DeleteNodes", nodes),
             Self::SetLink { id, link } => fields!("SetLink", id, link),
-            Self::RestyleConnector { id, style } => fields!("RestyleConnector", id, style),
+            Self::RestyleConnectors { ids, style } => fields!("RestyleConnectors", ids, style),
             Self::SetConnectorLabel { id, base, text } => f
                 .debug_struct("SetConnectorLabel")
                 .field("id", id)

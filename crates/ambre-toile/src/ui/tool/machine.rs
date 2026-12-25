@@ -187,6 +187,21 @@ impl ToolMachine {
         self.select.grid = grid;
     }
 
+    /// Whether the last press adds to the selection.
+    pub fn press_mode(&self) -> super::PressMode {
+        self.select.mode
+    }
+
+    /// The marquee being dragged, in world space.
+    pub fn marquee(&self) -> Option<Rect> {
+        self.select.marquee()
+    }
+
+    /// Say whether the next press adds to the selection.
+    pub fn set_press_mode(&mut self, mode: super::PressMode) {
+        self.select.mode = mode;
+    }
+
     /// The step a creation lands on now, `None` when it lands free: the
     /// snap of this user and the grid they show decide (`TOILE-UI-466`).
     fn snap_step(&self, display: &DisplayViewport, cam: &ViewportTransform) -> Option<Px<Board>> {

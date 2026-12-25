@@ -207,9 +207,9 @@ impl ToileState {
                 to,
                 anch,
             } => self.retarget_connector(id, endpoint, to, anch),
-            ToileCommand::DeleteConnector { id } => self.delete_connector(id),
+            ToileCommand::DeleteNodes { nodes } => self.delete_nodes(nodes),
             ToileCommand::SetLink { id, link } => self.set_link(&id, link),
-            ToileCommand::RestyleConnector { id, style } => self.restyle_connector(id, style),
+            ToileCommand::RestyleConnectors { ids, style } => self.restyle_connectors(&ids, &style),
             ToileCommand::SetConnectorLabel { id, base, text } => {
                 self.set_connector_label(id, &base, &text)
             }

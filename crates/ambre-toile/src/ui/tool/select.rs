@@ -1,7 +1,8 @@
 //! The Select tool: move, resize, rotate and marquee over the selection.
 
+use ambre_commands::ModifierKeys;
 use ambre_core::id::{Element, Id};
-use ambre_core::{Board, Px};
+use ambre_core::{Board, Flags, Px};
 use ambre_draw::{Point, Rect};
 
 use super::geometry::{carried_by, placed_at};
@@ -52,6 +53,26 @@ pub enum Handle {
     Rotate,
 }
 
+/// Whether a press adds to the selection or replaces it (`toile-selection`).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum PressMode {
+    #[default]
+    Replace,
+    /// `Shift` is held: a click adds what it hits or takes it out, and a
+    /// marquee adds what it covers.
+    Add,
+}
+
+impl PressMode {
+    pub fn of(mods: Flags<ModifierKeys>) -> Self {
+        if mods.contains(ModifierKeys::SHIFT) {
+            Self::Add
+        } else {
+            Self::Replace
+        }
+    }
+}
+
 /// What a single pointer event produced. Not `PartialEq`: the `Command` variant
 /// wraps `ToileCommand`, which is deliberately not comparable (it carries opaque
 /// payloads). Callers `match` on it.
@@ -77,6 +98,9 @@ pub(super) enum Drag {
         /// The top-left corner of the moved box at press, and the grid step
         /// it lands on, `None` when the move lands free (`TOILE-UI-025`).
         snap: Option<(Point, Px<Board>)>,
+        /// The selected element a click under `Shift` takes out of the
+        /// selection. A drag moves it with the rest (`TOILE-UI-521`).
+        dropped: Option<Id<Element>>,
     },
     Resize {
         id: Id<Element>,
@@ -114,6 +138,9 @@ pub(super) enum Drag {
         /// The group scope at press time, so release resolves each hit the way a
         /// click would (`TOILE-UI-236`).
         scope: Option<Id<Element>>,
+        /// What the marquee adds to: the selection at press under `Shift`,
+        /// else nothing (`TOILE-UI-522`).
+        base: Vec<Id<Element>>,
     },
 }
 
@@ -125,6 +152,8 @@ pub struct SelectTool {
     pub grid: super::grid::GridShown,
     /// Whether this user keeps the snap on, which a snap needs too.
     pub snap: super::grid::SnapToGrid,
+    /// What the next press does to the selection.
+    pub mode: PressMode,
 }
 
 impl Drag {
@@ -235,11 +264,14 @@ impl SelectTool {
             Some(hit) => {
                 let id = resolve_group_target(hit, display, scope);
                 let changed = !selection.contains(&id);
-                let ids = if changed {
-                    vec![id]
-                } else {
-                    selection.to_vec()
-                };
+                let mut ids = selection.to_vec();
+                let mut dropped = None;
+                match (self.mode, changed) {
+                    (PressMode::Replace, true) => ids = vec![id],
+                    (PressMode::Replace, false) => {}
+                    (PressMode::Add, true) => ids.push(id),
+                    (PressMode::Add, false) => dropped = Some(id),
+                }
                 let snap = step
                     .and_then(|step| selection_bounds(&ids, display).map(|b| (b.origin(), step)));
                 self.drag = Some(Drag::Move {
@@ -247,6 +279,7 @@ impl SelectTool {
                     start: world,
                     last: world,
                     snap,
+                    dropped,
                 });
                 if changed {
                     SelectOutcome::SelectionChanged(ids)
@@ -259,6 +292,10 @@ impl SelectTool {
                     start: world,
                     current: world,
                     scope: scope.cloned(),
+                    base: match self.mode {
+                        PressMode::Add => selection.to_vec(),
+                        PressMode::Replace => Vec::new(),
+                    },
                 });
                 SelectOutcome::None
             }
@@ -297,13 +334,17 @@ impl SelectTool {
         };
         match drag {
             Drag::Move {
-                ids,
+                mut ids,
                 start,
                 last,
                 snap,
+                dropped,
             } => {
                 let delta = Drag::delta(start, last, snap);
-                if delta.hypot2() <= f64::EPSILON {
+                if let Some(out) = dropped.filter(|_| last == start) {
+                    ids.retain(|id| *id != out);
+                    SelectOutcome::SelectionChanged(ids)
+                } else if delta.hypot2() <= f64::EPSILON {
                     SelectOutcome::None
                 } else {
                     SelectOutcome::Command(ToileCommand::MoveElements { ids, delta })
@@ -343,11 +384,12 @@ impl SelectTool {
                 start,
                 current,
                 scope,
+                base,
             } => {
                 let rect = Rect::from_points(start, current);
                 // Each covered element resolves to the target a click would
                 // return: the top-most group, or itself (`TOILE-UI-236`).
-                let mut targets = Vec::new();
+                let mut targets = base;
                 for hit in marquee_hits(&display.nodes, rect) {
                     let target = resolve_group_target(hit, display, scope.as_ref());
                     if !targets.contains(&target) {
@@ -447,6 +489,7 @@ impl SelectTool {
                 start,
                 last,
                 snap,
+                ..
             }) => {
                 let delta = Drag::delta(*start, *last, *snap);
                 let moved = carried_by(ids, display).moved;
@@ -475,6 +518,7 @@ impl SelectTool {
             start,
             last,
             snap,
+            ..
         }) = self.drag.as_ref()
         else {
             return Vec::new();

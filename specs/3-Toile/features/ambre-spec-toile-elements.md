@@ -70,6 +70,7 @@ status values are normative in `ambre-spec-template.md`.
 |---|---|---|---|---|---|---|
 | `TOILE-034` | `POST` | Deleting an element MUST drop its paint-order entry, its bounds and its index entry in the commit that removes it. | this spec section 3 | `ambre_toile::logic::convergence_tests::delete_drops_owned_connectors` -- it reads the population and the paint order once the removal lands | none | verified |
 | `TOILE-198` | `POST` | Deleting an element MUST remove every connector that touched it at either endpoint. | this spec section 3 | `ambre_toile::logic::convergence_tests::delete_drops_owned_connectors` -- it deletes one of two joined elements and leaves the board with the other alone | none | verified |
+| `TOILE-351` | `POST` | Elements and arrows deleted by one gesture MUST leave as one undo item, each element by the rules of this table. | this spec section 3; `TOILE-UI-525` | `ambre_toile::logic::convergence_tests::elements_and_arrows_delete_as_one_undo_item` -- a locked element kept, and an unknown arrow that refuses the whole; proptest -- `ambre_toile::logic::convergence_tests::two_peers_converge`, which draws the pair | none | verified |
 | `TOILE-199` | `POST` | Deleting a group MUST take its members with it. | this spec section 3 | `ambre_toile::logic::convergence_tests::deleting_a_group_cascades_to_members` | none | verified |
 | `TOILE-271` | `POST` | Deleting an element MUST drop its id from every membership list that names it, a frame's as well as a group's. | this spec section 3; `TOILE-149` | `ambre_toile::logic::convergence_tests::a_delete_takes_the_id_off_its_frame_list` -- the frame's list read back on the deleter and on the peer the delta reached; `::a_pruned_group_leaves_its_frame_list` -- a group the delete emptied leaves the frame that held it; `::a_delete_concurrent_with_a_reorder_leaves_no_frame_member_behind` -- the history `TOILE-017` found, each peer's caches equal to a rebuild; `ambre_toile::logic::state::groups::cache_tests::a_stored_frame_list_naming_a_deleted_element_still_edits` -- a board an older build stored with the stale entry loads, and a remove or a frame delete keeps the caches equal to a rebuild | none | verified |
 | `TOILE-200` | `FRAME` | A delete MUST NOT remove an element that is neither named nor a member of one that is. | this spec section 3 | structural -- the handler expands the named ids to their subtrees once and walks that set alone | none | verified |
@@ -104,7 +105,7 @@ status values are normative in `ambre-spec-template.md`.
   multiplier (`features/ambre-spec-toile-tools.md`).
 * **Boundary.** none of its own: an element lives in the Logic thread's document and leaves as bytes
   the Sync worker seals (`ZK-001`). No lifecycle command opens a socket or holds a key.
-* **Verification.** 47 `verified`. Align and distribute holds through nine tests over the pure
+* **Verification.** 48 `verified`. Align and distribute holds through nine tests over the pure
   geometry and five over the handler. A place in the 2-peer property strategy lets `TOILE-037` claim
   convergence rather than assert it. The lock is driven through every command it binds. A birth is
   held on its box, its seed and its style.

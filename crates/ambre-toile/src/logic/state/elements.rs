@@ -19,7 +19,7 @@ use crate::logic::document::values::{
 use crate::logic::index::ElementBounds;
 use crate::logic::text_merge::merge_edits;
 use ambre_bus::Token;
-use ambre_core::id::{Element, Id};
+use ambre_core::id::{Connector, Element, Id};
 
 use super::codec::{
     bin_of, body_text_or_seed, content_matches, expanded_aabb, locked, store_corner, store_size,
@@ -498,11 +498,32 @@ impl ToileState {
     }
 
     pub(super) fn delete_elements(&mut self, ids: &[Id<Element>]) -> ToileOutcome {
+        self.delete_all(ids, &[])
+    }
+
+    /// Delete elements and arrows in one commit (`TOILE-351`).
+    pub(super) fn delete_nodes(&mut self, nodes: Vec<NodeId>) -> ToileOutcome {
+        let (mut elements, mut arrows) = (Vec::new(), Vec::new());
+        for node in nodes {
+            match node {
+                NodeId::Element(id) => elements.push(id),
+                NodeId::Connector(id) => arrows.push(id),
+            }
+        }
+        self.delete_all(&elements, &arrows)
+    }
+
+    fn delete_all(&mut self, ids: &[Id<Element>], arrows: &[Id<Connector>]) -> ToileOutcome {
         // An id the board does not hold answers an error, not a silent skip
         // (`TOILE-201`).
         for id in ids {
             if self.element_map(id).is_none() {
                 return self.err_no_element(id);
+            }
+        }
+        for id in arrows {
+            if self.connector_map(id).is_none() {
+                return self.err_no_connector(id);
             }
         }
         // A locked element refuses the delete as it refuses every other write
@@ -514,7 +535,11 @@ impl ToileState {
             .cloned()
             .collect();
         let deck_before = self.slide_order();
-        if ids.is_empty() || !self.delete_from_doc(&ids) {
+        if !arrows.is_empty() {
+            self.drop_connectors(arrows);
+        }
+        let deleted = !ids.is_empty() && self.delete_from_doc(&ids);
+        if !deleted && arrows.is_empty() {
             return ToileOutcome::display_only(Vec::new());
         }
         self.doc.commit();

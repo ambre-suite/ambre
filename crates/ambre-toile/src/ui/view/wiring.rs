@@ -160,7 +160,7 @@ impl ToileView {
             selection_data: Vec::new(),
             selection_framed: Vec::new(),
             select_all_pending: false,
-            arrow: None,
+            arrows: Vec::new(),
             arrow_drag: None,
             group_scope: None,
             preview: None,

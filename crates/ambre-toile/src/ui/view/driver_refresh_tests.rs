@@ -245,7 +245,7 @@ impl Member {
             Focus::Nothing => {}
             Focus::Shape => member.rig.view.selection = vec![ids.left.clone()],
             Focus::Frame => member.rig.view.selection = vec![ids.frame.clone()],
-            Focus::Arrow => member.rig.view.arrow = Some(ids.arrow.clone()),
+            Focus::Arrow => member.rig.view.arrows = vec![ids.arrow.clone()],
         }
         member.rig.view.open_thread(ids.thread.clone());
         member.refresh();
@@ -400,7 +400,7 @@ impl Member {
                 "selection",
                 format!(
                     "{:?} {:?} {:?}",
-                    view.selection, view.arrow, view.selection_framed
+                    view.selection, view.arrows, view.selection_framed
                 ),
             ),
             (
@@ -411,18 +411,7 @@ impl Member {
                     view.selection_data.iter().map(plain).collect::<Vec<_>>()
                 ),
             ),
-            (
-                "style panel",
-                format!(
-                    "{:?}",
-                    match view.arrow.as_ref() {
-                        Some(c) if view.selection.is_empty() =>
-                            crate::ui::style::arrow_style_scope(c, d),
-                        _ =>
-                            crate::ui::style::style_scope_for(&view.selection, &view.selection_data),
-                    }
-                ),
-            ),
+            ("style panel", format!("{:?}", view.panel_style())),
             (
                 "menu",
                 format!(
@@ -671,13 +660,15 @@ writes! { ids;
         to: ids.right.clone(),
         anch: Anchor::Top,
     },
-    DeleteConnector => ToileCommand::DeleteConnector { id: ids.arrow.clone() },
+    DeleteNodes => ToileCommand::DeleteNodes {
+        nodes: vec![NodeId::Connector(ids.arrow.clone())],
+    },
     SetLink => ToileCommand::SetLink {
         id: ids.left.clone(),
         link: Some(LinkTarget::Frame(ids.frame.clone())),
     },
-    RestyleConnector => ToileCommand::RestyleConnector {
-        id: ids.arrow.clone(),
+    RestyleConnectors => ToileCommand::RestyleConnectors {
+        ids: vec![ids.arrow.clone()],
         style: ElementStyle {
             stroke: Some(Rgba::from_bits(0x1122_33ff)),
             ..ElementStyle::default()
@@ -772,9 +763,9 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         C::Redo => Write::Redo,
         C::CreateConnector { .. } => Write::CreateConnector,
         C::RetargetConnector { .. } => Write::RetargetConnector,
-        C::DeleteConnector { .. } => Write::DeleteConnector,
+        C::DeleteNodes { .. } => Write::DeleteNodes,
         C::SetLink { .. } => Write::SetLink,
-        C::RestyleConnector { .. } => Write::RestyleConnector,
+        C::RestyleConnectors { .. } => Write::RestyleConnectors,
         C::SetConnectorLabel { .. } => Write::SetConnectorLabel,
         C::CommitStroke { .. } => Write::CommitStroke,
         C::PasteElements { .. } => Write::PasteElements,
