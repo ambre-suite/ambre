@@ -767,7 +767,7 @@ impl ToileState {
 
     /// The slide sequence: a root container, so it exists in every peer's
     /// document from the start and is created by nobody (`TOILE-029`).
-    fn order_list(&self) -> LoroMovableList {
+    pub(super) fn order_list(&self) -> LoroMovableList {
         self.doc.get_movable_list(Root::PresentationOrder.as_str())
     }
 }

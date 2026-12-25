@@ -102,6 +102,13 @@ impl ToileView {
                     self.edit_pending_open = Some(id);
                 }
             }
+            // The new slide is what the user works on next, so it is selected
+            // and brought on screen.
+            ToileEvent::SlideAdded(id) => {
+                self.selection = vec![id.clone()];
+                self.arrows.clear();
+                self.follow_link(LinkAction::GoToFrame(id));
+            }
             // Find results (`toile-find`): stash the highlight set, and request
             // the focus element's geometry so the camera can recenter on it.
             // The reply may concern an off-screen match absent from `display`.

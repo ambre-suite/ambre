@@ -86,6 +86,8 @@ mod schema_reading;
 mod schema_shape;
 /// The stored file of a picture on screen, fetched and decoded at the sharp edge.
 mod sharp;
+/// Adding a slide to the show.
+mod slides;
 
 pub use clip_pictures::BoardCopy;
 #[cfg(any(test, feature = "fixtures"))]

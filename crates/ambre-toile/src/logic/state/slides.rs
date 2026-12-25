@@ -1,0 +1,118 @@
+//! Adding a slide to the show of a [`ToileState`](super::ToileState)
+//! (`toile-presentation`).
+
+use ambre_core::hash::HashSet;
+use ambre_core::id::{Element, Frame, Id};
+use kurbo::{Point, Rect};
+use loro::LoroValue;
+
+use super::ToileState;
+use super::codec::stored_rect;
+use crate::logic::command::{InitContent, ToileEvent, ToileOutcome};
+use crate::logic::document::values::ElementKind;
+use crate::message::{FIRST_SLIDE, SlideFormat, slide_beside};
+
+impl ToileState {
+    /// Add an empty slide after the current one, as one undo item. The current
+    /// slide is the frame that holds `near`, `near` itself when it is a frame,
+    /// and else the last slide of the show. The first slide of a board is
+    /// centred on `at`.
+    pub(super) fn add_slide(
+        &mut self,
+        near: Option<&Id<Element>>,
+        at: Point,
+        format: SlideFormat,
+    ) -> ToileOutcome {
+        let shown = self.show_order();
+        let current = near
+            .and_then(|id| self.slide_of(id))
+            .or_else(|| shown.last().cloned());
+        let beside = current.as_ref().and_then(|frame| {
+            let id = Id::<Element>::from(frame.clone());
+            let size = stored_rect(&self.element_map(&id)?).size();
+            Some((*self.bounds.get(&id)?, format.size(size)))
+        });
+        let (corner, size) = match beside {
+            Some((bounds, size)) => (
+                slide_beside(bounds, size, self.bounds.values().copied()),
+                size,
+            ),
+            None => {
+                let size = format.size(FIRST_SLIDE);
+                (Rect::from_center_size(at, size).origin(), size)
+            }
+        };
+        let id = match self.create_element_inner(
+            ElementKind::Frame,
+            corner,
+            size,
+            InitContent::None,
+            None,
+        ) {
+            Ok(id) => id,
+            Err(e) => return ToileOutcome::display_only(vec![ToileEvent::Error(e)]),
+        };
+        let before = self.slide_order();
+        if let Some(frame) = self.frame(&id) {
+            self.order_slide(&shown, current.as_ref(), &frame);
+        }
+        self.doc.commit();
+        let mut events = vec![ToileEvent::SlideAdded(id), self.viewport_event()];
+        events.extend(self.deck_change(&before));
+        self.emit_with_update(events)
+    }
+
+    /// The frame `id` is, or the nearest one that holds it.
+    fn slide_of(&self, id: &Id<Element>) -> Option<Id<Frame>> {
+        // A peer can write a container into itself, so each is met once.
+        let mut met = HashSet::default();
+        let mut next = Some(id.clone());
+        while let Some(id) = next {
+            if let Some(frame) = self.frame(&id) {
+                return Some(frame);
+            }
+            next = self.holder_of(&id);
+            if !met.insert(id) {
+                break;
+            }
+        }
+        None
+    }
+
+    /// Put `frame` right after `current` in the show, without committing.
+    /// `shown` is the show before it. A board with no written order gets one
+    /// only when the reading order would play the slide elsewhere.
+    fn order_slide(&self, shown: &[Id<Frame>], current: Option<&Id<Frame>>, frame: &Id<Frame>) {
+        let list = self.order_list();
+        let LoroValue::List(written) = list.get_deep_value() else {
+            return;
+        };
+        let after = |id: &str| current.is_some_and(|c| c.as_str() == id);
+        if written.is_empty() {
+            let show = self.show_order();
+            let at = show.iter().position(|f| f == frame);
+            let previous = at.and_then(|at| show.get(at.checked_sub(1)?));
+            if previous == current {
+                return;
+            }
+            for id in shown {
+                let _ = list.push(id.as_str());
+                if after(id.as_str()) {
+                    let _ = list.push(frame.as_str());
+                }
+            }
+            return;
+        }
+        // The raw list, since a peer can leave an entry the order skips.
+        let place = written
+            .iter()
+            .position(|v| matches!(v, LoroValue::String(id) if after(id)))
+            .map_or(written.len(), |at| at + 1);
+        let _ = list.insert(place, frame.as_str());
+    }
+}
+
+/// The unit tests of this module.
+#[cfg(test)]
+#[path = "slides_tests.rs"]
+mod tests;

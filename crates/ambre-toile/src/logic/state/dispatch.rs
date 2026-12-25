@@ -129,6 +129,9 @@ impl ToileState {
             ToileCommand::SeedNewDocument => self.seed_new_document(),
             ToileCommand::EditBoard(edit) => self.edit_board(edit),
             ToileCommand::SetSlideOrder { order } => self.set_slide_order(&order),
+            ToileCommand::AddSlide { near, at, format } => {
+                self.add_slide(near.as_ref(), at, format)
+            }
             ToileCommand::NextSlide => self.next_slide(),
             ToileCommand::PrevSlide => self.prev_slide(),
             ToileCommand::GotoSlide(idx) => self.goto_slide(idx),

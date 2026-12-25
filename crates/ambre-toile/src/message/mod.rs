@@ -51,6 +51,8 @@ mod present;
 mod reactions;
 /// The look of a run as CSS.
 mod run_css;
+/// Where a new slide lies, and how large it is.
+mod slide;
 /// The style register of an element.
 mod style;
 /// One change of the look of a text.
@@ -98,6 +100,7 @@ pub use reactions::{
     Reaction, ReactionCounts, ReactionKind, Reactions, VoteTotal, VoteWeight, Votes,
 };
 pub(crate) use run_css::{InkProperty, escape, run_css};
+pub use slide::{FIRST_SLIDE, SlideFormat, slide_beside};
 pub use style::{
     ElementStyle, FRAME_NAME_MAX, FontSizeChoice, FontSpec, SHAPE_CORNER, STICKY_CORNER,
     STICKY_DEFAULT_FILL, STYLE_MAX_LENGTH, Shadow, StyleLayout, TEXT_FONT_SIZE_MAX,

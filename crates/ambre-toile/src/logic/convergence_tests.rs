@@ -6492,6 +6492,10 @@ enum PeerOp {
     AlignAll {
         op: u8,
     },
+    // Adds a slide after the nth element, or the last slide of the show.
+    AddSlideNth {
+        nth: usize,
+    },
     // The advisory lock (`TOILE-033`): every later op on a locked element
     // must write nothing, on both peers alike.
     LockNth {
@@ -6544,6 +6548,7 @@ fn op_strategy() -> impl Strategy<Value = PeerOp> {
         (0usize..6).prop_map(|nth| PeerOp::DuplicateNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::CutNth { nth }),
         (0usize..6).prop_map(|nth| PeerOp::DeleteNodesNth { nth }),
+        (0usize..6).prop_map(|nth| PeerOp::AddSlideNth { nth }),
     ]
 }
 
@@ -6631,6 +6636,11 @@ fn apply_local(
                 .collect();
             st.handle_command(ToileCommand::DeleteNodes { nodes })
         }
+        PeerOp::AddSlideNth { nth: n } => st.handle_command(ToileCommand::AddSlide {
+            near: nth(*n),
+            at: Point::ZERO,
+            format: crate::message::SlideFormat::Wide,
+        }),
         PeerOp::CutNth { nth: n } => {
             let id = nth(*n)?;
             st.handle_command(ToileCommand::CutElements { ids: vec![id] })

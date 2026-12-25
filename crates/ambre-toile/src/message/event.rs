@@ -75,6 +75,8 @@ pub enum ToileEvent {
         id: Id<Element>,
         correlate: Option<ambre_bus::token::Token<ElementCreation>>,
     },
+    /// The slide an `AddSlide` made, for the view that asked to show it.
+    SlideAdded(Id<Element>),
     /// Result of `CopyElements`: the UI stashes it and may mirror it to the OS
     /// clipboard for cross-tab paste (`toile-clipboard`). It echoes the ticket.
     Clipboard(Option<ambre_bus::CopyTicket>, ClipboardPayload),
@@ -244,6 +246,7 @@ impl fmt::Debug for ToileEvent {
                 .field("id", id)
                 .field("correlate", correlate)
                 .finish(),
+            Self::SlideAdded(id) => f.debug_tuple("SlideAdded").field(id).finish(),
             Self::Clipboard(ticket, payload) => f
                 .debug_tuple("Clipboard")
                 .field(ticket)

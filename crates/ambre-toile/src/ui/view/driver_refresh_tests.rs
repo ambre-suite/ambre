@@ -600,6 +600,11 @@ writes! { ids;
     EditBoard => ToileCommand::EditBoard(BoardEdit::Ground(BoardGround::Tint(
         Rgba::from_bits(0xFFEE_DDFF),
     ))),
+    AddSlide => ToileCommand::AddSlide {
+        near: Some(ids.frame.clone()),
+        at: Point::ZERO,
+        format: crate::message::SlideFormat::Current,
+    },
     SetSlideOrder => ToileCommand::SetSlideOrder {
         order: vec![slide(&ids.other_frame), slide(&ids.frame)],
     },
@@ -756,6 +761,7 @@ fn kind_of(cmd: &ToileCommand) -> Kind {
         // Each setting of the board needs its own look, so a new one stops
         // the build here too.
         C::EditBoard(BoardEdit::Ground(_)) => Write::EditBoard,
+        C::AddSlide { .. } => Write::AddSlide,
         C::SetSlideOrder { .. } => Write::SetSlideOrder,
         C::EditNotes { .. } => Write::EditNotes,
         C::SetAutoLayout { .. } => Write::SetAutoLayout,

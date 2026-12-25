@@ -3,9 +3,9 @@
 use super::{
     AlignOp, Anchor, AutoLayout, BoardEdit, Body, BoolOp, Broadcast, ClipboardPayload,
     CommentAnchor, ElementKind, ElementStyle, End, EndCaps, FindOptions, InitContent, LinkTarget,
-    NodeId, PathType, PresencePayload, PresentFocus, Reaction, Slide, Sources, StatsRequestKind,
-    StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport, ToileImportFormat,
-    ToileInterop, Viewport, ZTarget,
+    NodeId, PathType, PresencePayload, PresentFocus, Reaction, Slide, SlideFormat, Sources,
+    StatsRequestKind, StrokePoint, TextDelta, TextEdit, ThreadMessage, ToileExport, ToileImport,
+    ToileImportFormat, ToileInterop, Viewport, ZTarget,
 };
 use ambre_core::Rgba;
 use ambre_core::id::{Connector, Element, Frame, Id, Thread, User};
@@ -233,6 +233,14 @@ pub enum ToileCommand {
     /// here.
     SetSlideOrder {
         order: Vec<Id<Frame>>,
+    },
+    /// Add an empty slide after the current one: the frame that holds `near`,
+    /// or the last slide of the show. `at` is where the first slide of a board
+    /// is centred. One undo item, the order of the show included.
+    AddSlide {
+        near: Option<Id<Element>>,
+        at: Point,
+        format: SlideFormat,
     },
     /// Step the local playback cursor to the next / previous slide, saturating at
     /// the deck bounds (`toile-presentation`). Local only -- no CRDT
@@ -569,6 +577,7 @@ impl ambre_bus::Mutation for ToileCommand {
             | Self::SeedNewDocument
             | Self::EditBoard(..)
             | Self::SetSlideOrder { .. }
+            | Self::AddSlide { .. }
             | Self::NextSlide
             | Self::PrevSlide
             | Self::GotoSlide(..)
