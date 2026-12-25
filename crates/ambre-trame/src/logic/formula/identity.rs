@@ -27,6 +27,17 @@ use super::types::{
     SheetQualifier, SpanLines, StoredAxis, StoredCell,
 };
 
+/// Where the formula a [`reanchor`] reads sits. It decides what a reference to
+/// a line the sheet lacks becomes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placement {
+    /// On a cell: the reference freezes into `#REF!` (`TRAME-277`).
+    Placed,
+    /// Under a removed line: the reference stays as it is, since both lines may
+    /// come back (`TRAME-382`).
+    Unplaced,
+}
+
 /// The structural edit a [`reanchor`] follows on one axis, in positions of the
 /// old layout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -376,6 +387,7 @@ fn follows_on<'a>(
 ///
 /// A reference to a line the new layout lacks is frozen into a literal
 /// `#REF!`. No element of a deleted line then stays in the text (`TRAME-277`).
+/// A formula that places on no cell keeps it instead (`TRAME-382`).
 ///
 /// Returns `None` when no reference moved, so the walk renders and writes
 /// nothing for the formula (`TRAME-277`).
@@ -385,11 +397,12 @@ pub fn reanchor(
     old: &SheetIndex,
     new: &SheetIndex,
     edit: AxisEdit,
+    placement: Placement,
 ) -> Option<Expr> {
     let moved = std::cell::Cell::new(Moved::No);
     let after = match edit {
-        AxisEdit::Rows(edit) => reanchor_on(expr, edited, old, new, edit, &moved),
-        AxisEdit::Cols(edit) => reanchor_on(expr, edited, old, new, edit, &moved),
+        AxisEdit::Rows(edit) => reanchor_on(expr, edited, old, new, edit, placement, &moved),
+        AxisEdit::Cols(edit) => reanchor_on(expr, edited, old, new, edit, placement, &moved),
     };
     (moved.get() == Moved::Yes).then_some(after)
 }
@@ -438,11 +451,16 @@ fn reanchor_on<L: CellAxis>(
     old: &SheetIndex,
     new: &SheetIndex,
     edit: LineEdit<L>,
+    placement: Placement,
     moved: &std::cell::Cell<Moved>,
 ) -> Expr {
     map_refs(expr, &|q, node| {
         let before = node.clone();
         let after = reanchor_node(q, node, edited, old, new, edit);
+        // A reference node turns into a literal only where it freezes.
+        if placement == Placement::Unplaced && matches!(after, Expr::Literal(_)) {
+            return before;
+        }
         if !same_reference(&before, &after) {
             moved.set(Moved::Yes);
         }

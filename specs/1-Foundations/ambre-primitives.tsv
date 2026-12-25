@@ -3707,8 +3707,8 @@ ambre-trame | src/logic/formula/identity.rs | crate::logic::formula::identity | 
 ambre-trame | src/logic/state.rs | crate::logic::state | TrameState.engine_skipped | field | bool	local	whether the last reseed left a stored cell out of the engine; only the impl of TrameState writes it, and it never leaves the Logic thread
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Removal.filter_dropped | field | bool	local	whether the active filter went with the removed line; a private struct that lives inside one structural edit
 ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::engine_needs_reseed() | ret | bool	generic	predicate
-ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::reanchor_one(key) | param | &str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
-ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | TrameState::reanchor_one(text) | param | &str	generic	the stored formula text the walk reads, before it is parsed
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.key | field | &'a str	foreign-api	a stored cell key as Loro reports it, handed back to the map insert of the rewrite
+ambre-trame | src/logic/structural/lines.rs | crate::logic::structural::lines | Read.text | field | &'a str	generic	the stored formula text the walk reads, before it is parsed
 ambre-trame | src/logic/remote/apply.rs | crate::logic::remote::apply | TrameState::carries() | ret | bool	generic	predicate: whether the engine may carry a remote batch
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::edit_text() | ret | String	free-text	free text: user content, label, message or display string
 ambre-trame | src/logic/commands.rs | crate::logic::commands | TrameState::history_carries() | ret | bool	generic	predicate: whether the engine may carry an undo or a redo

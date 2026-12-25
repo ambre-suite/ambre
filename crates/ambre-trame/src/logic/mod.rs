@@ -186,6 +186,12 @@ mod structural_tests;
 mod parked_tests;
 
 // Host-only, on `proptest` like the structural tests.
+/// A formula under a line another peer removed (`TRAME-382`).
+#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
+mod unplaced_tests;
+
+// Host-only, on `proptest` like the structural tests.
 /// The carried remote apply against a full rebuild (`TRAME-282`).
 #[cfg(test)]
 #[cfg(not(target_arch = "wasm32"))]

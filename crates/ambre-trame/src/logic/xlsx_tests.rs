@@ -972,6 +972,14 @@ fn export_as(state: &mut TrameState, export: TrameExport) -> (xl::Workbook, Tram
     (read.expect("the export reads back").workbook, out)
 }
 
+/// The formula at `at` of `Sheet1` leaves as `wanted`, in each format.
+pub(super) fn formula_leaves_as(state: &mut TrameState, at: &str, wanted: &str) {
+    for format in [TrameExport::Xlsx, TrameExport::Ods] {
+        let (book, _) = export_as(state, format);
+        assert_eq!(excel_text(content_at(&book, "Sheet1", at)), wanted);
+    }
+}
+
 /// Trame's form of the whole document, in an order of its own. Each cell
 /// comes with the bytes of its style, sorted by place, beside each sheet's
 /// layout. A column width reads as zero. An xlsx file counts a width in

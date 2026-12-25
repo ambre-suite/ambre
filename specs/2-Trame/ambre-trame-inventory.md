@@ -23,7 +23,7 @@
 | `trame-named-ranges` | A user gives a range a name -- `TOTAL` for `A1:A3` -- and writes `=SUM(TOTAL)` instead of the coordinates. | implemented | 11 |  |
 | `trame-pdf-export` | Trame's half of the shared PDF export (`ambre-spec-pdf-export.md`): the pagination that cuts a grid into pages, and the persisted page setup. | implemented | 22 |  |
 | `trame-resize` | A user drags the boundary of a column header and the column takes the new width, for everyone. | implemented | 24 |  |
-| `trame-rows-and-columns` | A user inserts a row above the one they are on, deletes the three they selected, or drags a column to another position. | implemented | 49 |  |
+| `trame-rows-and-columns` | A user inserts a row above the one they are on, deletes the three they selected, or drags a column to another position. | implemented | 50 |  |
 | `trame-sort` | A user orders a block of rows by one column, or by several in priority order. | implemented | 25 |  |
 | `trame-cell-editing` | A user types into a cell. | partial | 74 |  |
 | `trame-cell-merges` | A user joins a rectangle of cells into one block. | partial | 45 |  |
@@ -43,4 +43,4 @@
 | `trame-status-bar` | A user selects a block of cells and reads its total without writing a formula. | partial | 17 |  |
 | `trame-undo` | Trame's half of the shared undo model (`ambre-spec-undo.md`): what one item is on a grid, and which caches an undo rebuilds. | partial | 16 |  |
 
-**27 features: 10 implemented, 17 partial, 0 design-only. 819 contract rows, 0 loose.**
+**27 features: 10 implemented, 17 partial, 0 design-only. 820 contract rows, 0 loose.**

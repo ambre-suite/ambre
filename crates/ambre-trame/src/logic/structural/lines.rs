@@ -6,7 +6,7 @@ use crate::logic::document::{Axes, CellKey, Removed};
 use crate::logic::formula::ACTIVE_SHEET;
 use crate::logic::formula::SheetQualifier;
 use crate::logic::formula::engine::Carry;
-use crate::logic::formula::identity::{self, AxisEdit, LineEdit};
+use crate::logic::formula::identity::{self, AxisEdit, LineEdit, Placement};
 use crate::logic::formula::text::{CellText, StoredForm};
 use ambre_core::index::{Len, Pos, Span};
 
@@ -86,11 +86,14 @@ impl TrameState {
             ));
         }
         // A formula that places on no cell is one the engine names nowhere,
-        // and the full walk reads it all the same. Its text changes like any
-        // other: a reference to a gone line is frozen (`TRAME-277`).
-        let mut walked: Vec<(Id<Sheet>, CellKey, String)> = reread
+        // and the full walk reads it all the same. Its ranges follow the edit,
+        // and its references to a gone line stay (`TRAME-382`).
+        let mut walked: Vec<(Id<Sheet>, CellKey, String, Placement)> = reread
             .iter()
-            .map(|(r, text)| (r.sheet.clone(), r.key.clone(), text.clone()))
+            .map(|(r, text)| {
+                let (sheet, key) = (r.sheet.clone(), r.key.clone());
+                (sheet, key, text.clone(), Placement::Placed)
+            })
             .collect();
         for sheet in &self.sheets_by_idx {
             let Some(keys) = self.unplaced.get(sheet) else {
@@ -102,7 +105,8 @@ impl TrameState {
             walked.extend(keys.iter().filter_map(|key| {
                 match map.get(key.as_str()).map(|v| v.get_deep_value()) {
                     Some(LoroValue::String(text)) => {
-                        Some((sheet.clone(), key.clone(), text.to_string()))
+                        let (sheet, key) = (sheet.clone(), key.clone());
+                        Some((sheet, key, text.to_string(), Placement::Unplaced))
                     }
                     _ => None,
                 }
@@ -112,11 +116,17 @@ impl TrameState {
         // operations of one edit the same on every run, whatever the order the
         // set hands the formulas out in.
         walked.sort_unstable_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
-        for (sheet, key, text) in &walked {
+        for (sheet, key, text, placement) in &walked {
             let map = self
                 .doc
                 .get_map(SheetContainer::of(SheetRoot::Cells, sheet).as_str());
-            self.reanchor_one(&map, sheet, key.as_str(), text, &new, edit);
+            let read = Read {
+                sheet,
+                key: key.as_str(),
+                text,
+                placement: *placement,
+            };
+            self.reanchor_one(&map, read, &new, edit);
         }
         let reread = reread.into_iter().map(|(r, _)| r).collect();
         Walk {
@@ -190,22 +200,30 @@ impl TrameState {
                 if held.conceals(key) {
                     continue;
                 }
-                self.reanchor_one(&map, sheet, key, text, new, edit);
+                let placement = match held.place(key) {
+                    Some(_) => Placement::Placed,
+                    None => Placement::Unplaced,
+                };
+                let read = Read {
+                    sheet,
+                    key,
+                    text,
+                    placement,
+                };
+                self.reanchor_one(&map, read, new, edit);
             }
         }
     }
 
-    /// Re-anchor the stored text `text` of the cell `key` of `sheet`, and
-    /// write it back when it changed.
-    fn reanchor_one(
-        &self,
-        map: &loro::LoroMap,
-        sheet: &Id<Sheet>,
-        key: &str,
-        text: &str,
-        new: &SheetIndex,
-        edit: AxisEdit,
-    ) {
+    /// Re-anchor the stored text `read` holds, and write it back when it
+    /// changed.
+    fn reanchor_one(&self, map: &loro::LoroMap, read: Read<'_>, new: &SheetIndex, edit: AxisEdit) {
+        let Read {
+            sheet,
+            key,
+            text,
+            placement,
+        } = read;
         let active = &self.active_sheet;
         let Some(body) = text.strip_prefix('=') else {
             return;
@@ -229,7 +247,8 @@ impl TrameState {
         };
         // Most formulas name no line the edit moves: those render and write
         // nothing.
-        let Some(after) = identity::reanchor(ast, &edited, &self.index, new, edit) else {
+        let Some(after) = identity::reanchor(ast, &edited, &self.index, new, edit, placement)
+        else {
             return;
         };
         let after = render::render(&after);
@@ -675,6 +694,14 @@ impl TrameState {
             ephemeral: None,
         }
     }
+}
+
+/// One stored text the re-anchor walk reads, and where it sits.
+struct Read<'a> {
+    sheet: &'a Id<Sheet>,
+    key: &'a str,
+    text: &'a str,
+    placement: Placement,
 }
 
 /// What a structural edit leaves the engine to do once it commits.
