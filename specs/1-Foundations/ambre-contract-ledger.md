@@ -21,14 +21,14 @@
   register. `human-review` owes none: it is a decision, not debt.
 * How each layer is tested is `ambre-spec-testing.md`.
 
-**6971 rows: 6590 shipped, of which 18 loose. 381 unbuilt.**
+**6976 rows: 6596 shipped, of which 18 loose. 380 unbuilt.**
 
 | Status | Foundations | Trame | Toile | Prose | Murmure | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `verified` | 2544 | 767 | 1099 | 1396 | 766 | 6572 |
+| `verified` | 2546 | 767 | 1099 | 1400 | 766 | 6578 |
 | `failing` |  |  |  |  |  | 0 |
 | `human-review` | 18 |  |  |  |  | 18 |
-| `unimplemented` | 134 | 47 | 34 | 17 | 149 | 381 |
+| `unimplemented` | 134 | 47 | 34 | 16 | 149 | 380 |
 
 ## THE SHIPPED SIDE, PER DOCUMENT
 
@@ -44,7 +44,7 @@
 | `ambre-spec-call-proofs.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-cell-controls.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-chrome.md` | 82 | 81 | 81 |  | 1 |
-| `ambre-spec-clipboard.md` | 30 | 29 | 29 |  | 1 |
+| `ambre-spec-clipboard.md` | 32 | 31 | 31 |  | 1 |
 | `ambre-spec-commands.md` | 20 | 20 | 20 |  |  |
 | `ambre-spec-delta-order.md` | 24 | 24 | 24 |  |  |
 | `ambre-spec-design-tokens.md` | 13 | 13 | 13 |  |  |
@@ -148,7 +148,7 @@
 | `ambre-spec-toile-viewport.md` | 51 | 49 | 49 |  | 2 |
 | `ambre-spec-toile-z-order.md` | 16 | 16 | 16 |  |  |
 | `ambre-spec-prose-schema.md` | 38 | 38 | 38 |  |  |
-| `ambre-spec-prose-clipboard.md` | 53 | 52 | 52 |  | 1 |
+| `ambre-spec-prose-clipboard.md` | 56 | 56 | 56 |  |  |
 | `ambre-spec-prose-comments.md` | 40 | 40 | 40 |  |  |
 | `ambre-spec-prose-cross-references.md` | 17 | 17 | 17 |  |  |
 | `ambre-spec-prose-drop-caps.md` | 26 | 26 | 26 |  |  |
@@ -220,7 +220,7 @@
 | `ambre-spec-call-proofs.md` | PROOF-001..020 |
 | `ambre-spec-cell-controls.md` | CHROME-635..651 |
 | `ambre-spec-chrome.md` | CHROME-001..005,008..015,085..094,105..106,109..115,199..206,270..284,347..352,367,376,387..388,392..396,465..469,502,581,601,619..620,625,630 |
-| `ambre-spec-clipboard.md` | UI-THREAD-006..010,022..025,043..047,053..057,061,080..089 |
+| `ambre-spec-clipboard.md` | UI-THREAD-006..010,022..025,043..047,053..057,061,080..091 |
 | `ambre-spec-commands.md` | UI-THREAD-011,019,026..028,035..042,073..079 |
 | `ambre-spec-delta-order.md` | SYNC-006..007,024..033,082..087,101,131,147..148,276,361 |
 | `ambre-spec-design-tokens.md` | UI-THREAD-029..034,065..066,068..072 |
@@ -279,7 +279,7 @@
 | `ambre-spec-presence.md` | PRESENCE-001..018 |
 | `ambre-spec-profile.md` | PROFILE-001..012 |
 | `ambre-spec-prose-accessibility.md` | PROSE-UI-066..069,077..081 |
-| `ambre-spec-prose-clipboard.md` | PROSE-157,163; PROSE-FEAT-460; PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249,511..516,518..519,521..532 |
+| `ambre-spec-prose-clipboard.md` | PROSE-157,163; PROSE-FEAT-460; PROSE-UI-013,040..044,105..112,219..227,234..235,237..240,249,511..516,518..519,521..535 |
 | `ambre-spec-prose-comments.md` | PROSE-FEAT-001,009,075..081,185..204,279,295..297,358; PROSE-UI-049..050,144,231..232,412 |
 | `ambre-spec-prose-cross-references.md` | PROSE-FEAT-014,072..074,128..135; PROSE-UI-048,084..086,364 |
 | `ambre-spec-prose-drop-caps.md` | PROSE-FEAT-380..391; PROSE-IO-173..178; PROSE-UI-445..452 |

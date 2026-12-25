@@ -221,7 +221,12 @@ fn file_of(
             return known(files, &|known| {
                 known.copied_from.is_some() && known.copied_from == picture.address
             })
-            .ok_or(ProseRefusal::PictureOfAnotherDocument);
+            .ok_or(match picture.address {
+                Some(_) => ProseRefusal::PictureOfAnotherDocument,
+                // A page names an address the paste never reads: a fetch would
+                // tell its host who pastes, and when (`PROSE-UI-533`).
+                None => ProseRefusal::PictureAtAnAddress,
+            });
         }
     };
     let unreadable = |_| ProseRefusal::PictureUnreadable;

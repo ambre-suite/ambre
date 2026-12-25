@@ -40,6 +40,9 @@ ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::render_fatal(mes
 ambre-app | src/host/frame.rs | crate::host::frame | FrameHost::sync_children() | ret | bool	generic	predicate result
 ambre-app | src/host/frame.rs | crate::host::frame | reconcile_children() | ret | bool	generic	a fact, selects no mode: whether the board must recomposite
 ambre-app | src/host/frame.rs | crate::host::frame | reconcile_children(pump) | param | impl FnMut(&mut C)->bool	generic	a fact, selects no mode: whether the pumped child changed on its own
+ambre-app | src/host/picture.rs | crate::host::picture | page_of() | ret | Option<String>	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
+ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures(html) | param | String	free-text	the HTML of a paste as the browser gives it
+ambre-app | src/host/picture.rs | crate::host::picture | with_local_pictures() | ret | String	free-text	the HTML of a pasted page, as ClipboardBlob.html holds it
 ambre-app | src/host/view.rs | crate::host::view | AppView::captures_pointer() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::drags_text() | ret | bool	generic	predicate result
 ambre-app | src/host/view.rs | crate::host::view | AppView::drop_text(text) | param | String	free-text	dropped text
@@ -1977,6 +1980,15 @@ ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | ink() | ret | bool	generic	whether a pasted colour reads as the page's body ink, so it sets no mark
 ambre-convert | src/engine/prose/html_read/walk.rs | crate::engine::prose::html_read::walk | ordered_style(kind) | param | Option<&str>	foreign-api	the type attribute of a pasted ordered list as html5ever yields it; the match returns an OrderedStyle
 ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | set(raw) | param | &str	generic	a candidate mark value read off pasted HTML; pasted turns it into a MarkValue or drops it
+ambre-convert | src/engine/prose/html_read/marks.rs | crate::engine::prose::html_read::marks | Declarations<'a>::value() | ret | Option<&'a str>	foreign-api	the text of one style declaration of a pasted element, which its caller parses
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | Address<'a>::of(src) | param | &'a str	foreign-api	the src attribute of a pasted img as html5ever yields it; the match returns an Address
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | Address::Data.0 | field | &'a str	foreign-api	the base64 of a data: address, decoded into a Payload at once
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | side(style) | param | Option<&str>	foreign-api	a CSS length of a pasted img; the parse returns a Px
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | side(attribute) | param | Option<&str>	foreign-api	the width or height attribute of a pasted img; the parse returns a Px
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | RTF_TYPE | const | &str	generic	the type attribute the host writes on the element that carries an RTF
+ambre-convert | src/engine/prose/html_read/picture.rs | crate::engine::prose::html_read::picture | Reader::ends_on_picture() | ret | bool	generic	yes/no fact or predicate answer, selects no mode
+ambre-convert | src/engine/prose/html_read/rtf.rs | crate::engine::prose::html_read::rtf | pictures(rtf) | param | &str	foreign-api	the RTF another program wrote, read once
+ambre-convert | src/engine/prose/html_read/rtf.rs | crate::engine::prose::html_read::rtf | ASIDE | const | [&str;3]	foreign-api	the control words of the RTF format whose groups a paste skips
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ELEMENTS | const | [(MarkRoot,&str);7]	generic	each flag mark with the HTML element name a copy writes for it, in nesting order
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::close() | ret | &'static str	generic	the closing tag of a list element, spelled from the enum that carries its style
 ambre-prose | src/logic/clipboard/html_write.rs | crate::logic::clipboard::html_write | ListElement::open() | ret | &'static str	generic	the opening tag of a list element, spelled from the enum that carries its style
@@ -6268,6 +6280,7 @@ ambre-core | src/push.rs | crate::push | NotifyLevel::parse(word) | param | &str
 ambre-core | src/push.rs | crate::push | NotifyLevel::wakes() | ret | bool	generic	predicate result: whether a message wakes a member
 ambre-core | src/push.rs | crate::push | PushRoute::names() | ret | bool	generic	predicate result: whether a route names a member
 ambre-core | src/push.rs | crate::push | ROUTE_NAMED_MAX | const | usize	generic	bound / bit constant
+ambre-core | src/payload.rs | crate::payload | Payload<K>::from_base64(text) | param | &str	foreign-api	base64 text of a data: address, decoded at once
 ambre-server | src/db/push.rs | crate::db::push | PushTarget.endpoint | field | String	foreign-api	the endpoint text a TEXT column hands back, parsed to PushEndpoint before a post
 ambre-server | src/db/push.rs | crate::db::push | SUBSCRIPTIONS_PER_ACCOUNT | const | i64	foreign-api	the cap a SQL LIMIT binds, which Postgres reads as a BIGINT
 ambre-server | src/db/push.rs | crate::db::push | owns_subscription() | ret | Result<bool,AppError>	generic	predicate result: whether the caller owns the subscription

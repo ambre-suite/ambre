@@ -245,6 +245,7 @@ fn a_paste_that_lost_a_picture_reaches_the_user() {
             ProseRefusal::PicturesLeftOut(ambre_core::Count::new(3)),
         ),
         (paste, ProseRefusal::PictureOfAnotherDocument),
+        (paste, ProseRefusal::PictureAtAnAddress),
         (
             RefusedAction::Command(ProseCommand::REPLY_TO_COMMENT_NAME),
             ProseRefusal::PictureNotStored,
@@ -262,6 +263,7 @@ fn a_paste_that_lost_a_picture_reaches_the_user() {
     let text = root.text_content().unwrap_or_default();
     assert!(text.contains("3 pictures were left out"), "{text}");
     assert!(text.contains("Copy it again"), "{text}");
+    assert!(text.contains("Copy the picture alone"), "{text}");
     assert!(!text.contains("could not be saved"), "{text}");
     root.remove();
 }

@@ -7792,6 +7792,10 @@ msgid "The copied picture was not loaded yet. Copy it again."
 msgstr "L’image copiée n’était pas encore chargée. Copiez-la de nouveau."
 
 #: crates/ambre-prose/src/chrome/notify.rs
+msgid "Only the address of this picture was copied. Copy the picture alone."
+msgstr "Seule l’adresse de cette image a été copiée. Copiez l’image seule."
+
+#: crates/ambre-prose/src/chrome/notify.rs
 msgid "This picture cannot be pasted. Insert it from its file."
 msgstr "Cette image ne peut pas être collée. Insérez-la depuis son fichier."
 

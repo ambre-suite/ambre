@@ -214,6 +214,13 @@ impl HtmlTree {
         Self { nodes }
     }
 
+    /// The place of each node, in no order a reader may rest on but the one
+    /// the page wrote them in.
+    #[must_use]
+    pub fn positions(&self) -> ambre_core::index::Span<HtmlNode> {
+        self.nodes.positions()
+    }
+
     /// The node at `pos`, or `None` past the end of the arena.
     #[must_use]
     pub fn get(&self, pos: Pos<HtmlNode>) -> Option<&HtmlNodeData> {

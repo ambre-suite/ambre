@@ -1352,3 +1352,53 @@ async fn a_cut_passage_pastes_its_picture_into_another_document() {
         wait_counted(&page, "2 words").await;
     }
 }
+
+/// `PROSE-UI-226`, `UI-THREAD-090`: a screenshot pasted from the clipboard
+/// reaches the page, and so does the picture a pasted page holds, with its
+/// text. One undo takes each paste back.
+#[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(
+    not(feature = "browser"),
+    ignore = "needs a build, chromedriver and the services; run just test-browser"
+)]
+async fn a_pasted_page_and_a_screenshot_land_their_pictures() {
+    use base64::Engine as _;
+    let page = Page::new_document("prose").await;
+    write(&page, "above").await;
+    wait_counted(&page, "1 word").await;
+    let square = image::RgbImage::from_pixel(120, 120, image::Rgb([255, 0, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    square
+        .write_to(&mut png, image::ImageFormat::Png)
+        .expect("a PNG");
+    let png = base64::engine::general_purpose::STANDARD.encode(png.into_inner());
+    let html = format!("<p>one</p><p><img src='data:image/png;base64,{png}'></p><p>two</p>");
+    for (html, text, counted) in [("", "", "1 word"), (html.as_str(), "one two", "2 words")] {
+        page.browser
+            .script(
+                // Firefox takes no transfer in the constructor of the event.
+                "const [png, html, text] = arguments; \
+                 const data = new DataTransfer(); \
+                 if (html) { data.setData('text/html', html); data.setData('text/plain', text); } \
+                 else data.items.add(new File([Uint8Array.from(atob(png), c => c.charCodeAt(0))], \
+                   'image.png', { type: 'image/png' })); \
+                 const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true }); \
+                 Object.defineProperty(paste, 'clipboardData', { value: data }); \
+                 document.activeElement.dispatchEvent(paste);",
+                json!([png, html, text]),
+            )
+            .await;
+        let deadline = std::time::Instant::now() + STEP;
+        while picture_drawn(&page).await.is_none() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "no picture was pasted beside the text {text:?}"
+            );
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+        wait_counted(&page, counted).await;
+        chord(&page, &[CONTROL], "z").await;
+        wait_picture(&page, None).await;
+        wait_counted(&page, "1 word").await;
+    }
+}

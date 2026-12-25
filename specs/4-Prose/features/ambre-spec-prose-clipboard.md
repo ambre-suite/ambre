@@ -22,7 +22,7 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-163` | `INV` | The paste reader MUST lay out no table grid past the paste cell bound: such a table MUST land as its blocks. | this spec section 3; `PROSE-157`, `PROSE-UI-240`; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::prose::html_read::table::tests::a_grid_past_the_paste_cell_bound_is_never_laid_out` -- one cell sixty-four columns wide over two hundred rows of no cell reads as its blocks, and over three rows as a table | none | verified |
 | `PROSE-UI-105` | `INV` | The view MUST NOT serialize document content: the payload MUST be built where the document lives. | this spec section 5 | structural -- the payload type is private to `crates/ambre-prose/src/logic/clipboard/`, and the view sends the selection's two ends; `ambre_prose::logic::clipboard::tests::a_copy_covers_the_whole_selection_and_writes_nothing` | none | verified |
 | `PROSE-UI-041` | `INV` | The view MUST NOT touch the system clipboard: reading and writing it MUST be the host's, inside the window the user's gesture opens. | this spec section 3; `ambre-spec-clipboard.md` | structural -- `web-sys` is a wasm-only dependency of `crates/ambre-prose` given to the reply field, and no Prose source names the clipboard API, which the host in `crates/ambre-app/src/host/mod.rs` alone reads and writes | none | verified |
-| `PROSE-UI-106` | `INV` | No format other than the plain-text mirror, the HTML half and this application's own bytes MUST be read from or written to the system clipboard. | this spec section 5 | structural -- `ambre_bus::ClipboardBlob` holds the plain text, the HTML and this application's bytes and nothing else, and the host adds only the token that names its copy | none | verified |
+| `PROSE-UI-106` | `INV` | No format other than the plain-text mirror, the HTML half and this application's own bytes MUST be written to the system clipboard, and no other MUST reach the view from it. | this spec section 5 | structural -- `ambre_bus::ClipboardBlob` holds the plain text, the HTML and this application's bytes and nothing else, and the host adds only the token that names its copy. The pictures it reads cross inside the HTML (`UI-THREAD-090`, `UI-THREAD-091`) | none | verified |
 | `PROSE-UI-107` | `IO` | Content copied in Ambre and pasted back into Ambre MUST return with the marks and the block structure it was copied with. | this spec section 3 | `ambre_prose::logic::clipboard::tests::a_rich_paste_keeps_types_and_marks`; `::a_typed_kind_keeps_its_payload_bytes` -- the ordinal style and the code language encode as the bare code and text they replaced | none | verified |
 | `PROSE-UI-219` | `IO` | A paste of HTML MUST keep its headings, paragraphs, lists, to-do items, code blocks, links and character formatting, Google Docs and Word fragments included. | this spec section 3 | `ambre_prose::logic::clipboard::tests::each_html_fixture_pastes_as_its_golden_says` -- a Word, a Google Docs, a web page and a PDF viewer fixture, each against a golden text; `::the_html_half_alone_pastes_what_the_rich_half_does` -- Ambre's own HTML; `ambre_prose::logic::clipboard::html_paste::a_google_docs_fragment_keeps_its_blocks_and_marks`; `::a_word_fragment_keeps_its_list_and_drops_its_bullet_glyph`; `::white_space_collapses_outside_a_pre_and_stays_inside_one`; `::colours_and_sizes_land_canonical`; `::a_word_clipboard_document_reads_as_its_fragment`; `::a_google_docs_clipboard_fragment_keeps_list_highlight_and_link`; `::a_pdf_text_layer_reads_one_paragraph_per_line` -- the reader, one source at a time; `ambre_prose::ui::input_tests::an_html_half_keeps_a_short_paste_off_the_typing_path` -- the view hands the half on | none | verified |
 | `PROSE-UI-220` | `INV` | A paste of HTML MUST insert only text and the formatting this document knows: no script, style, hidden content, embedded object or link outside http, https and mailto MUST reach the document. | this spec section 5 | `ambre_prose::logic::clipboard::html_paste::hostile_markup_leaves_only_its_text` | none | verified |
@@ -32,7 +32,8 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-240` | `IO` | A table that cannot land as a table MUST land as one block or more per cell, in reading order: a table inside a pasted cell, one wider than 64 columns, and one pasted where no table can sit. | this spec section 3 | `ambre_prose::logic::clipboard::html_paste::a_nested_or_too_wide_table_reads_as_its_cells` -- a span of 65, of 1 000 and one past `u32` read as cells, and 64 columns read as a table; `ambre_prose::logic::clipboard::tests::a_table_pasted_inside_a_cell_lands_as_its_cells` | none | verified |
 | `PROSE-UI-512` | `IO` | A picture copied and pasted in one document MUST return with its address, its size, its alignment, its alternative text and its caption. | this spec section 3; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::a_picture_comes_back_whole_and_one_undo_takes_it_away`; `ambre_belt::prose::tests::a_selected_picture_answers_escape_and_delete` -- belt, in a browser | none | verified |
 | `PROSE-UI-527` | `IO` | A copied text that holds pictures, pasted in its document or in another, MUST return each one at its place, as one undo item, with its size, its alignment and its two texts. | this spec section 3; `PROSE-UI-107`; `PROSE-FEAT-206` | `ambre_prose::logic::clipboard::picture::tests::a_passage_keeps_its_pictures_in_its_document`; `::a_passage_keeps_its_pictures_in_another_document` -- a file two pictures share is stored once; `ambre_belt::prose::tests::a_cut_passage_pastes_its_picture_into_another_document` -- belt, in a browser | none | verified |
-| `PROSE-UI-226` | `IO` | A paste of HTML holding a picture the clipboard also carries MUST land the picture at its place in the text. | this spec section 3 | not built | unbuilt -- lands with the `Rich paste: pictures` Story (`ambre-roadmap.md`) | unimplemented |
+| `PROSE-UI-226` | `IO` | A paste of HTML holding a picture the clipboard also carries MUST land the picture at its place in the text. | this spec section 3 | `ambre_prose::logic::clipboard::picture::tests::a_page_lands_its_pictures_at_their_place` -- a picture in a cell of a pasted table lands after it; `ambre_convert::engine::prose::html_read::picture::tests::a_picture_lands_beside_the_paragraph_that_holds_it`; `::a_picture_takes_the_size_its_page_states`; `ambre_belt::prose::tests::a_pasted_page_and_a_screenshot_land_their_pictures` -- belt, in a browser | none | verified |
+| `PROSE-UI-534` | `IO` | A paste from Word MUST take the pictures its HTML names on the disk from its RTF, by their order, only when both hold as many. | this spec section 3; `UI-THREAD-091` | `ambre_convert::engine::prose::html_read::picture::tests::the_rtf_half_gives_word_its_pictures`; `ambre_convert::engine::prose::html_read::rtf::tests::each_picture_of_an_rtf_text_is_read_once_in_order`; `::a_cut_rtf_text_reads_to_its_end` | none | verified |
 
 ### 1.2 Copy
 
@@ -79,8 +80,10 @@ status values are normative in `ambre-spec-template.md`.
 | `PROSE-UI-515` | `FAIL` | A pasted picture with no area, or aimed at a band or a note, MUST be refused, and a side past the display bound MUST be held to it. | this spec section 3 | `ambre_prose::logic::clipboard::picture::tests::a_crafted_picture_lands_within_the_bounds_or_not_at_all` | none | verified |
 | `PROSE-UI-528` | `FAIL` | A paste MUST leave out a picture it cannot store, land the rest, and tell how many it left out. | this spec section 3; `PROSE-UI-524` | `ambre_prose::logic::clipboard::picture::tests::a_picture_a_paste_cannot_store_is_left_out_and_counted` | none | verified |
 | `PROSE-UI-529` | `FRAME` | A paste that lands once its pictures are stored MUST NOT move the caret of an author who typed or left the paragraph meanwhile. | derived | `ambre_prose::logic::clipboard::picture::tests::a_late_paste_leaves_the_caret_of_an_author_who_moved_on` | none | verified |
-| `PROSE-UI-531` | `POST` | A text pasted in a block of no root place MUST keep its text there, and its pictures MUST land in their order after the root block that holds it. | this spec section 3; `PROSE-FEAT-052` | `ambre_prose::logic::clipboard::picture::tests::a_passage_in_a_cell_puts_its_pictures_after_the_table` -- a header refuses it before any file leaves | none | verified |
+| `PROSE-UI-531` | `POST` | A text pasted in a block of no root place MUST keep its text there, and its pictures MUST land in their order after the root block that holds it. | this spec section 3; `PROSE-FEAT-052` | `ambre_prose::logic::clipboard::picture::tests::a_passage_in_a_cell_puts_its_pictures_after_the_table` -- a header refuses it before any file leaves; `::a_page_lands_its_pictures_at_their_place` -- the pictures of a pasted table | none | verified |
 | `PROSE-UI-532` | `FAIL` | A paste refused for a picture, or that left one out, MUST be told to the author on the screen. | this spec section 3; `PROSE-UI-528` | `ambre_prose::tests::chrome_panel::a_paste_that_lost_a_picture_reaches_the_user` | none | verified |
+| `PROSE-UI-533` | `FAIL` | A pasted picture the clipboard names by an address alone MUST NOT be fetched. It MUST be left out and counted, and alone, refused by name. | this spec section 3; `ZK-001`; `PROSE-IO-054` | `ambre_prose::logic::clipboard::picture::tests::a_remote_picture_of_a_page_is_counted_and_never_fetched`; `ambre_convert::engine::prose::html_read::picture::tests::a_remote_picture_is_named_and_never_read` | none | verified |
+| `PROSE-UI-535` | `FAIL` | A pasted page MUST leave out each picture file past the pasted files bound. | this spec section 3; `ambre-spec-budgets.md section 6` | `ambre_convert::engine::prose::html_read::picture::tests::the_files_of_a_page_share_a_bound` | none | verified |
 | `PROSE-UI-112` | `FRAME` | A paste MUST NOT change a block outside the range it replaces, and MUST NOT reformat the text that surrounds it. | derived | `ambre_prose::logic::clipboard::tests::a_paste_mid_paragraph_leaves_the_neighbours_alone` | none | verified |
 
 ### 1.5 Open the page menu from the keyboard
@@ -98,7 +101,7 @@ status values are normative in `ambre-spec-template.md`.
   It carries the user's own selection, already plaintext on their machine; nothing is encrypted,
   nothing is sent, and the host performs the write (`PROSE-UI-041`). The browser's own handling is
   outside Ambre's control, and gates the mirror (`ambre-spec-clipboard.md`).
-* **Verification.** 52 `verified`, 1 `unimplemented`. The Logic rows are host tests over a real
+* **Verification.** 56 `verified`. The Logic rows are host tests over a real
   document, a round trip included; the view rows drive the input queue with a recording sender.
   `PROSE-UI-041`, `PROSE-UI-105` and `PROSE-UI-106` are held by where the types live.
 
@@ -189,9 +192,8 @@ passes the same validation a typed mark does. Scripts, styles, hidden elements, 
 embedded objects and Word's list glyphs leave nothing (`PROSE-UI-220`).
 
 The style of a container and a near-black ink
-are the page's theme, and set no mark (`PROSE-UI-224`). A picture reads as nothing, until
-`PROSE-UI-226` lands. A PDF viewer's text layer reads as one paragraph per visual line, as its
-plain text does.
+are the page's theme, and set no mark (`PROSE-UI-224`). A PDF viewer's text layer reads as one
+paragraph per visual line, as its plain text does.
 
 **Reading a table.** The module lays an outermost table out on its grid, as a browser places its
 cells. A covered slot points left or up at its merged cell, so the grid carries no count. The paste
@@ -257,6 +259,20 @@ last one answers. The whole paste is then one commit.
 | suggestion mode | a cut marks the text and leaves the pictures; a paste is refused |
 | a viewer | copies the pictures with the text, and pastes nothing |
 
+**The pictures of a pasted page.** A picture splits no paragraph: it lands before one whose text has
+not begun, and after any other. The paste then treats it as a copied one (`PROSE-UI-226`).
+
+| The page holds | What lands |
+|---|---|
+| a file in a `data:` address | the picture, at the size the page states |
+| a screenshot, with no text beside it | the picture (`UI-THREAD-090`) |
+| an address on the disk, as Word writes | the picture of the RTF, when the browser gives it (`PROSE-UI-534`) |
+| any other address | the text; the picture is counted, and no address is fetched (`PROSE-UI-533`) |
+| a picture in a cell of a table | the picture, after the table (`PROSE-UI-531`) |
+| a picture of one pixel, or with no address | nothing, and nothing is counted |
+| a GIF, a WebP or an SVG file | counted: the document stores a PNG or a JPEG alone |
+| files past the bound of a page | counted (`PROSE-UI-535`) |
+
 **What the clipboard shows.** The file is in clear there, as copied text is, and another program of
 the device may read it. The relay learns nothing of a copy, so each `ZK` rule holds. The paste seals
 the file again under the key of the target document (`ambre-spec-zero-knowledge.md`).
@@ -320,7 +336,8 @@ their chord lists, and decodes none of them itself.
 | The Logic thread builds the payload | serializing the selection in the view | it requires the view to hold the document, which is the one thing `PROSE-UI-001` forbids. The document lives on the Logic thread, and that is the only place the whole selection can be read |
 | The payload covers the selection, never the window | building the payload from the display list | the display list is culled by construction, so a user selecting forty pages gets what was built for the frame. The loss is invisible until the paste, and then it is silent |
 | The host owns the system clipboard | calling the clipboard from the view | browsers grant clipboard access only inside the window a user gesture opens, and that window is the host's event handler. A worker or a view that asks later is refused, and the refusal cannot be retried or reported usefully |
-| The clipboard carries plain text, HTML and this application's own bytes | plain text and the private bytes only | a paste from Google Docs, Word or a web page loses every heading, list and link, and a copy into them does too. HTML is the one rich format every browser exposes; RTF and Markdown are not readable from a web page |
+| The clipboard carries plain text, HTML and this application's own bytes | plain text and the private bytes only | a paste from Google Docs, Word or a web page loses every heading, list and link, and a copy into them does too. HTML is the one rich format every browser exposes. The RTF is read for the pictures of a Word copy alone, since Chrome gives it to a paste event and to no other read |
+| A remote picture is named and never fetched | fetching the address, by the page or through the relay | the fetch tells its host who pastes, and when. Through the relay, it tells the relay which page the author reads (`ambre-spec-zero-knowledge.md`) |
 | HTML is read off the UI thread through an allow-list | sanitizing markup on the UI thread and inserting what survives | the UI thread would parse untrusted content inside the frame budget. An allow-list that emits the document's own blocks and marks keeps nothing it does not know, so no markup survives to be escaped later |
 | An arena sink for `html5ever` | `markup5ever_rcdom` | its authors publish it as unofficial and meant for tests, and its reference-counted nodes free a deep tree recursively |
 | The kept payload is gated on the mirror | pasting the kept payload whenever there is one | it pastes what the user copied ten minutes ago. The payload in memory is not what the clipboard holds, since another application may have replaced it, and the plain-text mirror is the one field both sides wrote and can compare |
@@ -348,8 +365,10 @@ their chord lists, and decodes none of them itself.
 * **A picture before the first text, or after the last one, stays out of a selection.** The two
   ends of a selection sit in a text. So "select all" on a document that opens on a picture covers
   every block but that one.
-* **The pictures of a pasted page do not land.**
-  The `Rich paste: pictures` Story (`ambre-roadmap.md`) rules on them.
+* **Most pages name their pictures by an address.** A browser and Google Docs put no file beside
+  the HTML of a text, so the paste counts those pictures. "Copy image" gives the file.
+* **No run pasted from a real Word.** The tests hold a text shaped as its RTF. The Paste button
+  reads no RTF, so the pictures of a Word copy are counted there.
 * **Firefox carries no picture to another tab.** It refuses the private types (`UI-THREAD-055`), so
   another tab reads the text and the HTML alone. Each picture lands there as its caption, or its
   alternative text without one. In one tab the kept copy serves.
